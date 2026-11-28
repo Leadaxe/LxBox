@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Сторож сборки F-Droid (задача 719): смотрит head_pipeline самого нового
 # открытого MR com.leadaxe.lxbox* в fdroiddata; при failed — комментарий в
-# issue FDROID_WATCH_ISSUE (переоткрыть, если закрыт), один раз на пайплайн.
+# issue FDROID_WATCH_ISSUE (переоткрыть, если закрыт), один раз на пайплайн;
+# в комментарии — failure_reason и первые строки ошибки из лога джоба.
 #
 # Переменные:
 #   FDROID_WATCH_ISSUE  номер issue-носителя (обязателен)
@@ -71,13 +72,6 @@ case "$pl_status" in
     ;;
 esac
 
-# --- тревога ---
-jobs="$(gitlab_get "projects/$pl_project/pipelines/$pl_id/jobs?scope[]=failed&per_page=100")"
-job_lines="$(jq -r '.[] | "- `\(.name)`: \(.web_url)"' <<<"$jobs")"
-[[ -n "$job_lines" ]] || job_lines="- (no failed jobs listed)"
-log "Failed jobs:"
-log "$job_lines"
-
 marker="<!-- fdroid-watch pipeline:$pl_id -->"
 issue_json="$(gh issue view "$ISSUE" --repo "$REPO" --json state,comments)"
 issue_state="$(jq -er '.state' <<<"$issue_json")"
@@ -85,6 +79,36 @@ if jq -e --arg m "$marker" 'any(.comments[]; .body | contains($m))' <<<"$issue_j
   log "Issue #$ISSUE already has the alert for pipeline $pl_id, nothing to do."
   exit 0
 fi
+
+# Строки ошибки из лога джоба (задача 719, доработка 28.11): до трёх различных,
+# без цветовых кодов и префикса раннера; нет таких — последняя «ERROR: Job
+# failed…». Лог не скачался — пусто, тревога уходит без строк.
+job_error_lines() {
+  local raw lines
+  raw="$(curl -sS --fail --max-time 120 --retry 2 --retry-delay 5 -L "$1/raw" 2>/dev/null)" || return 0
+  raw="$(tr -d '\r\033' <<<"$raw" | sed -E 's/\[[0-9;]*[A-Za-z]//g; s/^[0-9T:.-]+Z [0-9]{2}[OE]\+? ?//')"
+  lines="$(grep -E '^(fatal|error|Error|ERROR|FAILURE|FAILED|E):? |^[A-Za-z_.]*(Exception|Error): ' <<<"$raw" \
+    | grep -vE '^ERROR: (No files to upload|Job failed)' | awk '!seen[$0]++' | head -3 || true)"
+  [[ -n "$lines" ]] || lines="$(grep -E '^ERROR: Job failed' <<<"$raw" | tail -1 || true)"
+  [[ -n "$lines" ]] && cut -c1-300 <<<"$lines"
+  return 0
+}
+
+# --- тревога ---
+jobs="$(gitlab_get "projects/$pl_project/pipelines/$pl_id/jobs?scope[]=failed&per_page=100")"
+job_lines=""
+while IFS=$'\t' read -r j_name j_reason j_url; do
+  [[ -n "$j_url" ]] || continue
+  job_lines+="- \`$j_name\` ($j_reason): $j_url"$'\n'
+  err="$(job_error_lines "$j_url")"
+  if [[ -n "$err" ]]; then
+    job_lines+=$'  ```\n'"$(sed 's/^/  /' <<<"$err")"$'\n  ```\n'
+  fi
+done < <(jq -r '.[] | [.name, (.failure_reason // "unknown"), .web_url] | @tsv' <<<"$jobs")
+job_lines="${job_lines%$'\n'}"
+[[ -n "$job_lines" ]] || job_lines="- (no failed jobs listed)"
+log "Failed jobs:"
+log "$job_lines"
 
 body="F-Droid build failed for $mr_url
 
