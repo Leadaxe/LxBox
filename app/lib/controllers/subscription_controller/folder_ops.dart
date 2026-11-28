@@ -15,6 +15,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   http.Client? get httpClientForTesting;
   List<ServerList> _lists();
   Future<void> _persist();
+  Future<void> _persistAccount(Future<void> Function() write);
+  void _warnAccountDropped(String kind);
   Future<NodeLinkChange?> _relink(
     List<ServerList> before, {
     Map<NodeSpec, NodeSpec> renamed = const {},
@@ -228,8 +230,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<WarpAccount?> _tryRegisterWarp(WarpClient warp, String now) async {
     try {
       final acc = await warp.register(nowIso8601: now);
-      await SettingsStorage.setWarpAccount(acc);
+      await _persistAccount(() => SettingsStorage.setWarpAccount(acc));
       return acc;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('WARP');
+      return null;
     } catch (e) {
       AppLog.I.warning('generateWarp: WARP register failed: $e');
       return null;
@@ -239,8 +244,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<MasqueAccount?> _tryRegisterMasque(WarpClient warp, String now) async {
     try {
       final acc = await warp.registerMasque(nowIso8601: now);
-      await SettingsStorage.setMasqueAccount(acc);
+      await _persistAccount(() => SettingsStorage.setMasqueAccount(acc));
       return acc;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('MASQUE');
+      return null;
     } catch (e) {
       AppLog.I.warning('generateWarp: MASQUE register failed: $e');
       lastScanNote = 'MASQUE (h3/h2) unavailable: registration failed — $e';

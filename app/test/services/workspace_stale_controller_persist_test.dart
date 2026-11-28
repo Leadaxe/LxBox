@@ -13,6 +13,8 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/subscription/auto_updater.dart';
+import 'package:lxbox/services/warp/masque_account.dart';
+import 'package:lxbox/services/warp/warp_client.dart';
 import 'package:lxbox/services/workspaces/workspace_controller.dart';
 import 'package:lxbox/services/workspaces/workspace_store.dart';
 
@@ -351,6 +353,35 @@ void main() {
           reason: 'ранняя запись на диске, удержанная — нет');
     });
 
+    test('РЕГРЕСС (ж): регистрация MASQUE, начатая до переключения, не пишет '
+        'аккаунт в новый слот', () async {
+      final cWifi = await setUpTwoSlots();
+      final gate = Completer<void>();
+      final flying = cWifi.addMasque(
+          reuse: false, client: _GatedMasqueClient(gate.future));
+
+      await ws.load('Cell', stopVpn: () async => false);
+      gate.complete();
+      expect(await flying, isNull,
+          reason: 'запись прежнего контроллера оборвана');
+
+      SettingsStorage.resetCacheForTesting();
+      expect(await SettingsStorage.getMasqueAccount(), isNull,
+          reason: 'аккаунт из регистрации прежнего слота в Cell не попал');
+      expect(await sceneUrls(), [urlCell]);
+
+      final cCell = SubscriptionController();
+      await cCell.init();
+      await cCell.rehydrationDone;
+      expect(
+          await cCell.addMasque(
+              reuse: false, client: _GatedMasqueClient(Future.value())),
+          isNotNull);
+      SettingsStorage.resetCacheForTesting();
+      expect((await SettingsStorage.getMasqueAccount())?.deviceId, 'dev-515',
+          reason: 'контроллер текущего слота пишет аккаунт как обычно');
+    });
+
     test('РЕГРЕСС (е): устаревший владелец сцены не мутирует кэш', () async {
       await SettingsStorage.setNodeSort('name', const ['keep']);
 
@@ -366,4 +397,32 @@ void main() {
           reason: 'живой владелец пишет как обычно');
     });
   });
+}
+
+/// §515 — регистрация MASQUE, ответ которой ждёт [gate] (живой HTTP в момент
+/// переключения).
+class _GatedMasqueClient extends WarpClient {
+  _GatedMasqueClient(this.gate);
+  final Future<void> gate;
+
+  @override
+  Future<MasqueAccount> registerMasque({
+    required String nowIso8601,
+    String? sni,
+    String? idleTimeout,
+    String? keepAlive,
+  }) async {
+    await gate;
+    return const MasqueAccount(
+      privKeyDer: 'ZGVy',
+      serverPubDer: 'cHVi',
+      clientV4: '172.16.0.2/32',
+      clientV6: 'fd01::2/128',
+      server: '162.159.198.1',
+      port: 443,
+      deviceId: 'dev-515',
+      token: 'tok-1',
+      createdAt: '2026-01-01T00:00:00Z',
+    );
+  }
 }

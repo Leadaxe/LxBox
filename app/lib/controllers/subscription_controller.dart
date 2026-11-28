@@ -117,6 +117,19 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       WorkspaceController.I.generation != _bornGeneration ||
       WorkspaceController.I.switching;
 
+  /// §515 — аккаунт WARP/MASQUE пишется после сетевой регистрации; за время
+  /// запроса слот мог смениться. Запись идёт от имени владельца сцены: у
+  /// устаревшего контроллера она обрывается [StaleSceneOwnerError] до
+  /// изменения кэша, аккаунт в чужой слот не попадает.
+  @override
+  Future<void> _persistAccount(Future<void> Function() write) =>
+      SettingsStorage.runAsSceneOwner(() => !stale, write);
+
+  @override
+  void _warnAccountDropped(String kind) => AppLog.I.warning(
+      'workspaces: $kind account write dropped — controller from '
+      'generation $_bornGeneration');
+
   @override
   void dispose() {
     _disposed = true;
@@ -682,7 +695,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // (пере)генерируем awg поверх существующего аккаунта; off → снимаем.
       account = _syncWarpObfuscation(account, obfuscate, resolvedParams);
 
-      await SettingsStorage.setWarpAccount(account);
+      await _persistAccount(() => SettingsStorage.setWarpAccount(account));
 
       // §137 — НЕ удаляем прежние WARP-узлы: каждый Get WARP добавляет новый,
       // юзер сам решает нужны ли дубли (разные endpoint/SNI/обфускация). Тег с
@@ -704,6 +717,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       }
       if (_lastError != null) return null;
       return account;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('WARP');
+      return null;
     } catch (e) {
       _lastError = humanizeError(e);
       AppLog.I.error('addWarp failed: ${_lastError?.renderEn()}');
@@ -756,7 +772,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         keepAlive: keepAlive,
       );
 
-      await SettingsStorage.setMasqueAccount(account);
+      await _persistAccount(() => SettingsStorage.setMasqueAccount(account));
 
       // §305 — override endpoint применяем ТОЛЬКО к узлу (после setMasqueAccount,
       // чтобы кеш держал server реги). Срабатывает если задан server ИЛИ port
@@ -785,6 +801,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       await _addMasqueNode(account, tag, vhttp: vhttp);
       if (_lastError != null) return null;
       return account;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('MASQUE');
+      return null;
     } catch (e) {
       _lastError = humanizeError(e);
       AppLog.I.error('addMasque failed: ${_lastError?.renderEn()}');
