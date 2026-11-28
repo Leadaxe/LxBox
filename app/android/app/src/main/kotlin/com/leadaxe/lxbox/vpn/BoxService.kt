@@ -263,7 +263,13 @@ class BoxService(
                     // notification.stop() повторный show() воскресил бы шторку.
                     // Источники: Dart (смена лейбла), Taildrop, deleteIntent
                     // уведомления (юзер смахнул его на Android 14+).
-                    if (status == VpnStatus.Started) {
+                    // §223 D — смахивание (extra deleteIntent) пишется в
+                    // следы дампа; показ тот же, что и раньше.
+                    if (intent.getStringExtra(ServiceNotification.EXTRA_REASON) ==
+                        ServiceNotification.REASON_DELETE
+                    ) {
+                        reshowNotification(NotificationTrace.REASON_DELETE)
+                    } else if (status == VpnStatus.Started) {
                         runCatching {
                             notification.show(
                                 ConfigManager.notificationTitle,
@@ -299,8 +305,49 @@ class BoxService(
                     // (device-наблюдение 02.08: USER_PRESENT стабильно опаздывал).
                     Log.d(TAG, "[vpn] SCREEN_ON → rebindStaleEndpoints")
                     powerLane.post("rebindStaleEndpoints") { commandServer.get()?.rebindStaleEndpoints() }
+                    // §223 D — уведомление, убранное системой (HyperOS), выставляется
+                    // заново безусловно: если шторка только прячет его, в
+                    // активных оно числится, и проверка бы его не заметила.
+                    reshowNotification(NotificationTrace.REASON_SCREEN_ON)
                 }
             }
+        }
+    }
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /// §223 D — повторный показ уведомления VPN, пока туннель в Started.
+    ///
+    /// - `screen_on`, `delete` — безусловно;
+    /// - `tick` — только если уведомления нет среди активных и система может
+    ///   его показать (уведомления приложения разрешены, канал не выключен);
+    ///   пропажа при выключенном канале пишется без показа.
+    ///
+    /// Показ — на main и с повторной проверкой Started уже там: тикер крутится
+    /// на IO, а `notification.stop()` — на main; без перепроверки уведомление
+    /// воскресло бы после остановки. Builder собирается заново (§182), кнопки
+    /// не множатся. Время в уведомлении при `screen_on`/`tick` не двигается.
+    private fun reshowNotification(reason: String) {
+        mainHandler.post {
+            if (status != VpnStatus.Started) return@post
+            runCatching {
+                val wasPresent = ServiceNotification.isPresent()
+                val channel = ServiceNotification.channelState(service)
+                val isTick = reason == NotificationTrace.REASON_TICK
+                if (isTick && wasPresent) return@runCatching
+                val shown = !isTick || channel.canShow
+                if (shown) {
+                    notification.show(
+                        ConfigManager.notificationTitle,
+                        ConfigManager.notificationText.ifEmpty {
+                            L10n.str(service, R.string.status_connected)
+                        },
+                        keepWhen = reason != NotificationTrace.REASON_DELETE,
+                    )
+                }
+                Log.d(TAG, "[vpn §223] reshow reason=$reason wasPresent=$wasPresent shown=$shown")
+                NotificationTrace.record(service, reason, wasPresent, channel, shown)
+            }.onFailure { Log.e(TAG, "reshowNotification($reason) failed", it) }
         }
     }
 
@@ -1129,9 +1176,13 @@ class BoxService(
                 BootReceiver.resetStickyRestarts(appCtx)
                 BootReceiver.setVpnDesired(appCtx, true)
                 watchdogJob?.cancel()
-                watchdogJob = VpnWatchdog.startTicker(appCtx, serviceScope) {
-                    status == VpnStatus.Started
-                }
+                watchdogJob = VpnWatchdog.startTicker(
+                    appCtx, serviceScope,
+                    isStarted = { status == VpnStatus.Started },
+                    // §223 D — раз в минуту: нет уведомления среди активных →
+                    // выставить заново.
+                    onTick = { reshowNotification(NotificationTrace.REASON_TICK) },
+                )
             }
             VpnStatus.Stopped -> {
                 BgLifecycle.startSettled()

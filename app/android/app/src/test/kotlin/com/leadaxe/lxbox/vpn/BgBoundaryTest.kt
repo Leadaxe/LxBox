@@ -524,4 +524,28 @@ class BgBoundaryTest {
         assertEquals(ProcessRole.Role.Unnamed, ProcessRole.roleOf(""))
         assertEquals(ProcessRole.Role.Unnamed, ProcessRole.roleOf(null))
     }
+
+    // ───────────── метки выхода и кольцо смертей `:bg` ─────────────
+
+    @Test
+    fun `bg exit labels are short self-marked ascii`() {
+        assertEquals("self:bg-idle", ExitMarks.bg("idle"))
+        assertEquals("self:bg-quit", ExitMarks.bg("quitApp"))
+        assertEquals("self:bg-recycle-core", ExitMarks.bg("drop the core under the open window"))
+        val other = ExitMarks.bg("Some New Reason!")
+        assertTrue(other.startsWith(ExitMarks.SELF_PREFIX))
+        assertTrue(other.all { it.code < 128 } && other.length <= 128)
+    }
+
+    @Test
+    fun `bg death ring dedupes by timestamp and pid and keeps the newest`() {
+        fun e(ts: Long, pid: Int) = org.json.JSONObject().put("timestamp", ts).put("pid", pid)
+        val old = (1..ExitMarks.JOURNAL_SIZE).map { e(it.toLong(), it) }
+        val merged = ExitMarks.merge(old, listOf(e(5, 5), e(100, 1)))
+        assertEquals(ExitMarks.JOURNAL_SIZE, merged.size)
+        assertEquals(100L, merged.last().getLong("timestamp"))
+        assertEquals(2L, merged.first().getLong("timestamp"))
+        // Повтор той же записи ничего не добавляет.
+        assertEquals(merged.size, ExitMarks.merge(merged, listOf(e(100, 1))).size)
+    }
 }

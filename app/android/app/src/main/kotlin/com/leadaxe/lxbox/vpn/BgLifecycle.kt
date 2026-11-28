@@ -410,6 +410,9 @@ object BgLifecycle {
         // `apply()` пишет файл настроек в фоне; завершение процесса его не
         // ждёт. Пустой `commit()` дожидается записи всего, что уже применено.
         runCatching { BootReceiver.flushPrefs(app) }
+        // §747 — метка штатного выхода (иначе в журнале выходов SIGNALED/9
+        // не отличить от убийства системой).
+        ExitMarks.mark(app, ExitMarks.bg(reason))
         android.os.Process.killProcess(android.os.Process.myPid())
     }
 }

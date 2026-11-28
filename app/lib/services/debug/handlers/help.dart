@@ -656,7 +656,7 @@ GET  /taildrop/service-files                   Service-file counters since proce
 === Diagnostics ===
 
 GET /diag/dump                                 Full JSON pack from DumpBuilder.build (config + vars + subs + log + stderr + exit_info + logcat).
-GET /diag/exit-info                            ApplicationExitInfo (last 5 system exits); empty array on API <30.
+GET /diag/exit-info                            ApplicationExitInfo (up to 16 system exits, with process, pid, self-exit summary); empty array on API <30.
 GET /diag/logcat?count=N&level=L               Logcat tail of our process (N=50..5000, default 1000; level=V|D|I|W|E|F, default E).
 GET /diag/stderr                               filesDir/stderr.log content (Go panic stacktrace from libbox).
 GET /diag/applog?prev=true|false|all           AppLog entries; `prev` filters by fromPreviousSession (default `all`).

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../vpn/platform_channels.dart';
@@ -11,19 +13,21 @@ import '../vpn/platform_channels.dart';
 class ExitInfoReader {
   static const _channel = MethodChannel(PlatformChannels.methods);
 
-  /// Список последних 5 exit'ов нашего пакета с метаданными системы.
-  /// Поля каждой записи (как в `android.app.ApplicationExitInfo`):
+  /// Последние exit'ы нашего пакета (до 16 — больше система не хранит),
+  /// оба процесса (`:ui` и `:bg`) в одном списке. Поля каждой записи:
   ///   - `timestamp`: Long, ms since epoch
+  ///   - `process`: String? — имя процесса (`com.leadaxe.lxbox:bg` / `:ui`)
+  ///   - `pid`: Int
   ///   - `reason`: String — `CRASH | CRASH_NATIVE | ANR | LOW_MEMORY |
   ///     SIGNALED | EXIT_SELF | USER_REQUESTED | …`
+  ///   - `status`: Int (signal-coded для SIGNALED, exit-coded для EXIT_SELF)
+  ///   - `summary`: String? — метка штатного самозавершения (`self:…`).
+  ///     Штатный выход — это `killProcess`, то есть SIGNALED/9, как убийство;
+  ///     без метки SIGNALED/9 — убийство извне.
   ///   - `description`: String? (от системы, может быть null)
   ///   - `importance`: Int (foreground/perceptible/etc.)
-  ///   - `pss`: Long (byte)
-  ///   - `rss`: Long (byte)
-  ///   - `status`: Int (signal-coded для SIGNALED, exit-coded для EXIT_SELF)
-  ///   - `trace`: String? — для CRASH_NATIVE: mini-tombstone (стек,
-  ///     регистры, имена SO, fault address). Для CRASH: stacktrace JVM.
-  ///     Null если система не приложила.
+  ///   - `pss`, `rss`: Long (byte)
+  ///   - `trace`: String? — только для CRASH / CRASH_NATIVE / ANR.
   static Future<List<Map<String, Object?>>> read() async {
     try {
       final raw = await _channel.invokeMethod<List<Object?>>(
@@ -36,6 +40,45 @@ class ExitInfoReader {
           .toList();
     } catch (_) {
       return const [];
+    }
+  }
+
+  /// Своё кольцо смертей процесса `:bg` без метки штатного выхода (до 20,
+  /// старые впереди): системный журнал вытесняют закрытия окна.
+  static Future<List<Map<String, Object?>>> readBgJournal() async {
+    try {
+      final raw = await _channel.invokeMethod<List<Object?>>(
+        'getBgExitJournal',
+      );
+      if (raw == null) return const [];
+      return raw
+          .cast<Map<Object?, Object?>>()
+          .map((m) => m.map((k, v) => MapEntry(k as String, v)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Уведомление VPN: снимок на момент дампа (есть ли среди активных,
+  /// разрешены ли уведомления, importance канала) и следы повторных показов
+  /// (`trace`: последний показ, повод, было ли на месте, счётчики).
+  static Future<Map<String, Object?>?> readNotificationState() async {
+    try {
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'getNotificationState',
+      );
+      if (raw == null) return null;
+      final out = raw.map((k, v) => MapEntry(k as String, v));
+      final trace = out['trace'];
+      if (trace is String) {
+        try {
+          out['trace'] = jsonDecode(trace);
+        } catch (_) {}
+      }
+      return out;
+    } catch (_) {
+      return null;
     }
   }
 }
