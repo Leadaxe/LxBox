@@ -19,6 +19,31 @@
 
 ### Fixed
 
+- **The VPN notification comes back after the system removes it ([details](docs/spec/tasks/223-notification-live-labels.md)).**
+  On HyperOS the notification could disappear from the shade while the VPN kept
+  running, and stayed gone until the app was opened. While the VPN is
+  connected, the notification is now shown again each time the screen turns on,
+  and within a minute if it is missing. The look of the notification does not
+  change. A debug dump now records when and why it was shown again.
+  (RU: уведомление VPN возвращается, если система его убрала. На HyperOS оно
+  пропадало из шторки при работающем VPN и не возвращалось, пока не откроешь
+  приложение. Теперь, пока VPN подключён, уведомление показывается заново при
+  каждом включении экрана и не позже чем через минуту, если его нет. Вид
+  уведомления не меняется. Дамп записывает, когда и почему уведомление
+  показано заново.)
+
+- **The debug dump tells a normal process exit from a kill ([details](docs/spec/tasks/747-two-processes-ui-bg.md)).**
+  Closing the window or a VPN process exiting on its own showed up in the dump
+  as `SIGNALED 9`, the same as a kill by the system, without the process name.
+  Normal exits are now marked, each record names its process, and kills of the
+  VPN process are kept in a separate list so window closes no longer push them
+  out.
+  (RU: дамп отличает штатный выход процесса от убийства. Закрытие окна и
+  штатный выход VPN-процесса выглядели в дампе как `SIGNALED 9`, то есть как
+  убийство системой, и без имени процесса. Теперь штатные выходы помечены, у
+  каждой записи есть имя процесса, а убийства VPN-процесса хранятся отдельным
+  списком, и закрытия окна их больше не вытесняют.)
+
 - **The first start after updating the app no longer fails ([details](docs/spec/tasks/768-rebuild-config-after-app-update.md)).**
   After an update from 2.25.x the config saved by the old version was used
   as is, and the new core rejected it: the first Start failed, and auto-start
