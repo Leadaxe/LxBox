@@ -505,6 +505,16 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // (у Flutter это `app_flutter`, у native — `files`): из-за этой
             // подмены §038-канал stderr и краш-репорты ядра были недостижимы.
             "getFilesDir" -> result.success(context.filesDir.path)
+            // §768 — конфиг собран прошлой версией приложения (метка рядом с
+            // файлом конфига); пометка «фоновый старт ждёт пересборки».
+            "isConfigFromOtherVersion" -> BgClient.onLane {
+                val stale = ConfigFile.isFromOtherVersion(context)
+                BgClient.onMain { result.success(stale) }
+            }
+            "takeStartAfterRebuild" -> BgClient.onLane {
+                val pending = ConfigFile.takeStartAfterRebuild(context)
+                BgClient.onMain { result.success(pending) }
+            }
             "startVPN" -> startVpn(result)
             "getVpnStatus" -> {
                 // Pull-метод для re-sync UI после reattach Flutter-процесса

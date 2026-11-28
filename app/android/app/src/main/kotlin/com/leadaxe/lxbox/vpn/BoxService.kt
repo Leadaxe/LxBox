@@ -689,6 +689,17 @@ class BoxService(
             return
         }
 
+        // §768 — конфиг собрала прошлая версия приложения: новое ядро может его
+        // не принять (2.25.x → 2.26.0). Собирает конфиг только окно, поэтому
+        // здесь не стартуем, а оставляем пометку — окно пересоберёт и поднимет
+        // VPN само. Из окна сюда со старым конфигом не попадают: Start там
+        // пересобирает грязный конфиг до старта.
+        if (ConfigFile.isFromOtherVersion(service)) {
+            ConfigFile.markStartAfterRebuild(service)
+            stopAndAlert(L10n.str(service, R.string.stop_alert_config_from_other_version))
+            return
+        }
+
         // §087 — на genuine смену интерфейса (WiFi↔LTE) дёргаем resetNetwork()
         // (ядро CloseAll + flush DNS + rebind): закрывает стейл-сокеты на мёртвом
         // NIC, иначе app виснет на них до TCP-таймаута. См. docs/spec/tasks/087.

@@ -19,6 +19,20 @@
 
 ### Fixed
 
+- **The first start after updating the app no longer fails ([details](docs/spec/tasks/768-rebuild-config-after-app-update.md)).**
+  After an update from 2.25.x the config saved by the old version was used
+  as is, and the new core rejected it: the first Start failed, and auto-start
+  after a reboot did not bring the VPN up at all. The app now rebuilds a config
+  written by another version before starting. A background start (auto-start,
+  tile) with such a config shows a notification instead; opening the app
+  rebuilds the config and starts the VPN.
+  (RU: первый старт после обновления больше не падает. Раньше после обновления
+  с 2.25.x использовался конфиг, собранный старой версией, и новое ядро его
+  отвергало: первый Start падал, а автозапуск после перезагрузки не поднимал
+  VPN вовсе. Теперь конфиг, собранный другой версией, пересобирается до старта.
+  Фоновый старт (автозапуск, плитка) с таким конфигом показывает уведомление;
+  открытие приложения пересобирает конфиг и поднимает VPN.)
+
 - **Switching workspaces no longer lets one workspace overwrite another ([details](docs/spec/tasks/515-workspace-switch-stale-controller-persist.md)).**
   Changes made by the previous workspace during a switch could land in the new
   one, and an app killed in the middle of a switch could copy the new workspace

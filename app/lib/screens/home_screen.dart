@@ -531,6 +531,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
         // §417 — одноразовый флаг «VPN был поднят до загрузки workspace».
         final autoConnect = WorkspaceController.I.takePendingAutoConnect();
+        // §768 — фоновый старт (автозапуск, плитка) отказал: конфиг был от
+        // прошлой версии приложения. Пересобираем ниже (он грязный) и
+        // поднимаем VPN, о котором человек уже просил.
+        final startAfterRebuild = await _vpn.takeStartAfterRebuild();
+        if (!mounted) return;
         if (hasEntries && emptyConfig && tunnelUp) {
           // §116 case B — конфиг не прочёлся, но туннель жив и несёт рабочий
           // конфиг. НЕ пересобираем (нечего примирять, пересборка+tunnelUp =
@@ -564,6 +569,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         } else if (autoConnect) {
           AppLog.I.warning('workspaces: auto-connect skipped — nothing to '
               'rebuild (entries=$hasEntries dirty=$dirty)');
+        }
+        // §768 — старт, отложенный до пересборки. Пересборка не удалась
+        // (конфиг всё ещё грязный) — со старым конфигом не стартуем.
+        if (startAfterRebuild && !autoConnect && mounted &&
+            !_controller.state.tunnelUp) {
+          if (!_subController.configDirty) {
+            AppLog.I.info('update: starting VPN deferred by the background start');
+            await _runWithCoreRejectGuard();
+          } else {
+            AppLog.I.warning('update: deferred start skipped — config still dirty');
+          }
         }
       }
     } catch (e) {

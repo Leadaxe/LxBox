@@ -76,6 +76,9 @@ class ConfigDirtyCheck {
   ///   - settings mtime > config mtime → true
   ///   - settings mtime <= config mtime → false (config свежее или equal)
   static Future<bool> isDirty() async {
+    // §768 — конфиг собран прошлой версией приложения: после обновления
+    // новое ядро может его не принять, mtime об этом не знает.
+    if (await BoxVpnClient().isConfigFromOtherVersion()) return true;
     final s = await settingsModifiedTime();
     final c = await configModifiedTime();
     if (s == null) return false; // fresh install / no settings

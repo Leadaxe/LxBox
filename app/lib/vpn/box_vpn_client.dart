@@ -98,6 +98,37 @@ class BoxVpnClient {
     }
   }
 
+  /// §768 — конфиг на диске собран другой версией приложения (метки версии
+  /// нет или она чужая). Канал недоступен или ошибка — `false`: поведение
+  /// как до §768.
+  Future<bool> isConfigFromOtherVersion() async {
+    try {
+      final v = await _invoke<bool>(
+        _Methods.isConfigFromOtherVersion,
+        timeout: _Timeouts.config,
+        onTimeoutValue: false,
+      );
+      return v ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// §768 — забрать пометку «фоновый старт отказал из-за конфига прошлой
+  /// версии и ждёт пересборки». Пометка снимается этим вызовом.
+  Future<bool> takeStartAfterRebuild() async {
+    try {
+      final v = await _invoke<bool>(
+        _Methods.takeStartAfterRebuild,
+        timeout: _Timeouts.config,
+        onTimeoutValue: false,
+      );
+      return v ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Read current config from native storage. Empty fallback `{}` чтобы
   /// caller (Builder) мог parse'ить без null-проверок.
   Future<String> getConfig() async {

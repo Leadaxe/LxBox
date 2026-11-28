@@ -18,6 +18,10 @@ class _Methods {
   /// §316 — native `Context.filesDir` (краш-репорты и stderr ядра лежат там,
   /// а НЕ в Dart-овском `getApplicationDocumentsDirectory()` = `app_flutter`).
   static const getFilesDir = 'getFilesDir';
+  /// §768 — конфиг на диске собран прошлой версией приложения.
+  static const isConfigFromOtherVersion = 'isConfigFromOtherVersion';
+  /// §768 — забрать пометку «фоновый старт ждёт пересборки».
+  static const takeStartAfterRebuild = 'takeStartAfterRebuild';
 
   // VPN lifecycle
   static const startVPN = 'startVPN';
