@@ -283,6 +283,39 @@ LxBox — **не отмечен. Этот RPC ни разу не гонялся 
 5. Reload провалился → ядро на старом конфиге → плашка осталась.
 6. Туннель down → `FailedPrecondition` → плашки нет.
 
+## Ядро lx.38: ложная плашка после каждой пересборки (29.11.2026)
+
+**Проблема.** С v2.25.22 шаблон пишет `lx.sniff_guard.nodes.sni_mismatch: true`
+(умолчание ядра). Снимок `GetRunningConfig` прогоняет блок `lx` через
+`option.ResolveLX` и умолчание выбрасывает, `FormatConfig` — нет. Строки
+расходились, вердикт был `stale` после любой пересборки: плашка «Config changed
+— restart VPN to apply», а с Auto-restart — перезапуск туннеля. Разбор —
+`research/ai-pm-plan/config-banner/REPORT.md`.
+
+**Решение — в ядре.** `v1.14.4-lx.38` (`fcbaded12`, SPEC 037 форка):
+`FormatConfig` канонизирует `lx` так же, как снимок. В LxBox — только пин
+(`libbox.version`, `kCoreBuildTagsPin`), коммит `5f06f69d`. javap обоих
+релизных AAR (268 классов) идентичен, build-теги прежние.
+
+**Проверка — эмулятор LxBox_regr (Android 36.1, arm64), CI build-fast
+`2.26.0-dev.50`, 29.11.2026.** Узел WARP, sniff guard по умолчанию.
+
+| | Что | Результат |
+|---|---|---|
+| база | 2.26.0 (lx.37), VPN поднят, `POST /action/rebuild-config` | `config_changed_need_restart: true` — дефект воспроизведён |
+| а | `strings -a lib/arm64-v8a/libbox.so` в APK | только `1.14.4-lx.38`, строк lx.37 нет |
+| д | `install -r` поверх 2.26.0 (подпись та же, versionCode тот же 22600502), Start кнопкой | VPN поднялся, `last_start_error` пуст |
+| б | VPN поднят, в конфиге `sni_mismatch: true`; две пустые пересборки + обновление источников | `staleness=fresh`, флаг `false`, на экране плашки нет |
+| в | `sniff_guard_tls` record_fragment → fragment, пересборка | `staleness=stale`, плашка на экране |
+| г | Auto-restart включён; правка туда-обратно на экране VPN Settings, возврат на главный | `§338: reload skipped — config identical to running`, туннель не перезапущен |
+| г, контроль | то же с настоящей правкой | `auto-reload on settings change`, `reload → ok=true` |
+
+Оговорки. `POST /action/rebuild-config` воронку главного экрана не проходит и
+Auto-restart не вызывает; для (г) использован возврат на главный экран.
+versionCode CI-сборки совпал с 2.26.0, поэтому путь «конфиг другой версии» из
+задачи 768 здесь шёл через отсутствие метки, отдельно не разбирался. На
+телефоне не проверено.
+
 ## Docs to update
 
 - `CHANGELOG.md` — Unreleased.
