@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Статус | ✅ Реализовано (DEVICE-PENDING) |
+| Статус | ✅ Реализовано; Device-verify пп. 1–2 пройдены на эмуляторе 29.11.2026 (ядро lx.38), пп. 3–6 не прогонялись |
 | Дата | 2026-07-31 |
 | Связанные | [`323 on-update action`](323-subscription-on-update-action.md), [`311 running config from kernel`](311-running-config-from-kernel.md), [`116 banner mechanism`](116-banner-mechanism-and-config-banner-fix.md), [`030 vpn reload button`](030-vpn-reload-button.md), kernel SPEC 037/038 |
 
@@ -289,8 +289,7 @@ LxBox — **не отмечен. Этот RPC ни разу не гонялся 
 (умолчание ядра). Снимок `GetRunningConfig` прогоняет блок `lx` через
 `option.ResolveLX` и умолчание выбрасывает, `FormatConfig` — нет. Строки
 расходились, вердикт был `stale` после любой пересборки: плашка «Config changed
-— restart VPN to apply», а с Auto-restart — перезапуск туннеля. Разбор —
-`research/ai-pm-plan/config-banner/REPORT.md`.
+— restart VPN to apply», а с Auto-restart — перезапуск туннеля.
 
 **Решение — в ядре.** `v1.14.4-lx.38` (`fcbaded12`, SPEC 037 форка):
 `FormatConfig` канонизирует `lx` так же, как снимок. В LxBox — только пин
@@ -304,17 +303,18 @@ LxBox — **не отмечен. Этот RPC ни разу не гонялся 
 |---|---|---|
 | база | 2.26.0 (lx.37), VPN поднят, `POST /action/rebuild-config` | `config_changed_need_restart: true` — дефект воспроизведён |
 | а | `strings -a lib/arm64-v8a/libbox.so` в APK | только `1.14.4-lx.38`, строк lx.37 нет |
-| д | `install -r` поверх 2.26.0 (подпись та же, versionCode тот же 22600502), Start кнопкой | VPN поднялся, `last_start_error` пуст |
-| б | VPN поднят, в конфиге `sni_mismatch: true`; две пустые пересборки + обновление источников | `staleness=fresh`, флаг `false`, на экране плашки нет |
+| д | чистая установка 2.26.0, Start (метки `singbox_config.version` нет), затем `install -r` сборки (подпись та же, versionCode тот же 22600502), Start кнопкой | при запуске `dirty=true` → пересборка → метка записана; VPN поднялся, `last_start_error` пуст, пустая пересборка после старта — плашки нет |
+| б | VPN поднят, в конфиге `sni_mismatch: true`; две пустые пересборки через Debug API и пересборка при возврате с экрана VPN Settings | `staleness=fresh`, флаг `false`, на экране плашки нет |
 | в | `sniff_guard_tls` record_fragment → fragment, пересборка | `staleness=stale`, плашка на экране |
 | г | Auto-restart включён; правка туда-обратно на экране VPN Settings, возврат на главный | `§338: reload skipped — config identical to running`, туннель не перезапущен |
 | г, контроль | то же с настоящей правкой | `auto-reload on settings change`, `reload → ok=true` |
 
 Оговорки. `POST /action/rebuild-config` воронку главного экрана не проходит и
 Auto-restart не вызывает; для (г) использован возврат на главный экран.
-versionCode CI-сборки совпал с 2.26.0; сработала ли пересборка «конфиг другой
-версии» из задачи 768, не установлено (bootstrap записал `dirty=false`, метка
-после старта — 22600502). Первый старт прошёл. На
+versionCode CI-сборки совпал с 2.26.0, поэтому ветка «метка другой версии» из
+задачи 768 этой сборкой не проверяется; проверена ветка «метки нет». Первый
+прогон (д) шёл на данных `2.26.0-dev.44`, которая метку уже писала, и в зачёт
+не идёт. На
 телефоне не проверено.
 
 ## Docs to update
