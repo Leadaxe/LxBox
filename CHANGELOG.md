@@ -19,6 +19,19 @@
 
 ### Fixed
 
+- **No more false "Config changed — restart VPN to apply" ([details](docs/spec/tasks/324-saved-vs-running-canonical-diff.md)).**
+  With the VPN on, every config rebuild (a subscription update, saving
+  settings without changes) showed the banner, and with Auto-restart it
+  restarted the tunnel. The core now reports the saved config in the same form
+  as the running one, so the banner shows only after a real change. Core
+  `v1.14.4-lx.38`.
+  (RU: больше нет ложной плашки «Config changed — restart VPN to apply». При
+  включённом VPN каждая пересборка конфига (обновление подписки, сохранение
+  настроек без правок) показывала плашку, а с Auto-restart перезапускала
+  туннель. Теперь ядро отдаёт сохранённый конфиг в той же форме, что
+  работающий, и плашка появляется только после настоящего изменения. Ядро
+  `v1.14.4-lx.38`.)
+
 - **The VPN notification comes back after the system removes it ([details](docs/spec/tasks/223-notification-live-labels.md)).**
   On HyperOS the notification could disappear from the shade while the VPN kept
   running, and stayed gone until the app was opened. While the VPN is
