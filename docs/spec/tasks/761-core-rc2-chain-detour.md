@@ -616,3 +616,5 @@ Dependents у перехваченного узла по-прежнему «Node
 `chainDetourMapOf` отдаёт `(prev, chain, position)`; «корни беды» переносят их в
 пострадавших. Прогнано: analyze по шести файлам — 0; `dependency_graph_test` и
 `chains/chain_takeover_test` — 47 зелёных; `ui_check` и `hardcoded_check --strict` — 0/0.
+
+Эмулятор 30.11: сборка CI 46320586184 (2.26.0-dev.116) — `[B, C]` и `[B, D]` дают в Dependents B подпись «Node — chain ch233, position 2», выключенная цепочка — «Node — direct detour» у A. Пройдено.
