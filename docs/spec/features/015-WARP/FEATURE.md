@@ -261,7 +261,7 @@ transports → N random candidates → links → the "WARP GENERATOR" folder.
 | WARP MASQUE node | Builds a `masque` outbound over HTTP/3 or HTTP/2 with the chosen IP:port, SNI and timeouts, in the core's current schema. | P9–P12 | [masque-node.md](FUNCTIONS/masque-node.md) |
 | Endpoint pool and region | Keeps Cloudflare API hosts, WireGuard and MASQUE addresses and ports, SNI pools and `loc.<cc>` region overrides in one data file. | P12–P14 | [endpoint-pool.md](FUNCTIONS/endpoint-pool.md) |
 | Experiment: WARP node generator | Creates the "WARP GENERATOR" folder of random AWG and MASQUE candidates, so the user can test them and keep what gets through. | P15 | [warp-generator.md](FUNCTIONS/warp-generator.md) |
-| WARP quick start (draft, not implemented) | Where there are no servers, one button registers WARP, adds an AWG and a MASQUE node in a `WARP` folder shown as an auto-select group, tests them and names the failed step; helpers for a blocked registration: stage diagnosis, split-ClientHello retry. | P18–P24 (proposed) | [empty-screen-quick-start.md](FUNCTIONS/empty-screen-quick-start.md) |
+| WARP quick start (draft, not implemented) | Where there are no servers, one button registers WARP, adds an AWG and a MASQUE node in a `WARP` folder shown as an auto-select group, tests 10 candidates per transport in one run and keeps the first working one of each; names the failed step; helpers for a blocked registration: stage diagnosis, split-ClientHello retry. | P18–P25 (proposed) | [empty-screen-quick-start.md](FUNCTIONS/empty-screen-quick-start.md) |
 
 ## Related features
 
