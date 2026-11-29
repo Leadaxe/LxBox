@@ -14,8 +14,9 @@ auto-select group, with one button and without opening any wizard.
 ## What it does
 
 Where the user has no servers at all, the app offers two ways next to each
-other: add your own servers, or take free WARP. One tap on WARP opens a
-window that does everything in front of the user, in two stages.
+other: add your own servers, or take free WARP. One tap on WARP opens the
+"Get WARP" wizard on its `Auto` tab and starts at once; the tab does
+everything in front of the user, in two stages.
 
 **Stage 1 — registration.** The device is registered with Cloudflare WARP
 twice: a WireGuard account and a MASQUE account (the MASQUE one in two
@@ -32,12 +33,12 @@ server list.
 
 The two kept nodes — AmneziaWG (WireGuard with junk packets disguised as
 QUIC) and MASQUE — go into a new folder `WARP`, shown by default as an
-auto-select group. The window ends with "ready" or "not ready" and `OK`.
+auto-select group. The tab ends with "ready" or "not ready" and `OK`.
 
 The nodes are ordinary nodes: once added they behave like any other WireGuard
 or MASQUE node — edit, share, export, back up.
 
-If any step fails, the window shows which step failed and why, in plain words,
+If any step fails, the tab shows which step failed and why, in plain words,
 plus what to try next. "Nothing happened" is never an outcome.
 
 For networks where WARP traffic itself gets through but the registration
@@ -90,27 +91,39 @@ caches; responses of the Cloudflare registration API; the endpoint pool and
 region; the results of the candidates' test run.
 
 **Outputs:** up to two new nodes in the `WARP` folder; the WireGuard and
-MASQUE registration caches; the progress window with the result; a record of
+MASQUE registration caches; the `Auto` tab with the result; a record of
 the registration diagnosis and of every candidate's test result in the app
 log and in the support dump.
 
 ## What the user sees
 
-**Entry points** — two, same button and same flow:
+**The "Get WARP" wizard has two tabs:** `Auto` (this flow, no fields) and
+`Manual` (today's wizard with all its fields: transport, obfuscation,
+endpoint, SNI, WARP+ license, Re-register). `Auto` is the default tab
+everywhere.
+
+**Entry points** — three:
 
 - the empty main screen (VPN off, zero real servers — the same condition as
   the existing "Add a server" hint): the "Add a server" block with "+",
   "Receive from phone", "Restore from backup" stays; next to it — the
   prominent button `Get free WARP servers`;
 - the empty card of the Servers screen: the same button next to the existing
-  "Get Public Test Servers"; nothing else there changes.
+  "Get Public Test Servers"; nothing else there changes;
+- the Servers screen menu item "Get WARP".
 
-**The window** opens on tap and stays until `OK`:
+Conditions: the empty-screen buttons open the wizard on `Auto` and start
+the flow at once — one tap in total. The menu item opens the wizard on
+`Auto` and waits for the `Get WARP` button, so the user can switch to
+`Manual` first. Switching tabs while the flow runs is not possible; after
+the result both tabs are available again.
+
+**The `Auto` tab** while the flow runs and until `OK`:
 
 - the terms line at the top:
   `By using WARP you agree to the Cloudflare WARP Terms of Service.` — with a
   link to Cloudflare's terms page. The same line, with the same link, is shown
-  in the "Get WARP" wizard above `Register`;
+  on the `Manual` tab above `Register`;
 - the steps with the current one marked: `Registering WireGuard account`,
   `Registering MASQUE account`, `Testing 20 candidates`, `Adding servers`. A
   registration served from the cache is shown done with `(saved account)`. A
@@ -157,8 +170,8 @@ log and in the support dump.
 - **P22. Partial success is kept.** A transport with a kept node gets its node
   even if the other transport failed at registration or found no working
   candidate. Since the list is no longer empty after the first node, the
-  missing node is added from the window (`Try again`) or later from the
-  "Get WARP" wizard; the empty-screen button does not come back. A node added
+  missing node is added from the tab (`Try again`) or later from the
+  `Manual` tab; the empty-screen button does not come back. A node added
   by `Try again` goes into the same `WARP` folder. **Witness:**
   `no witness`.
 - **P25. One test run, one winner per transport.** Conditions:
@@ -184,7 +197,7 @@ log and in the support dump.
   nodes; "Tap to connect" works without settings. The folder's view and
   contents are then the user's to change as with any folder. Earlier WARP
   nodes are not touched ([P5](../FEATURE.md#promises)).
-- **No silent end.** The window always ends with a result; closing the app
+- **No silent end.** The tab always ends with a result; closing the app
   mid-way does not cancel registrations already done (their cache stays) and
   leaves neither candidates nor half-added nodes.
 - **Secrets** of the registration never go into the log or the dump
@@ -206,7 +219,7 @@ log and in the support dump.
   "Get WARP" wizard, the experiment and the Debug API `POST /warp` (the
   answer carries the stage per host).
 - A `TLS` failure on every host, split round included, is explained in the
-  window: `Registration is blocked on this network. WARP itself may still
+  tab: `Registration is blocked on this network. WARP itself may still
   work — add a WARP server from another device.` "Add a WARP server" is the
   ordinary node import: a link, a QR code, "Receive from phone" or a backup
   from a device where registration went through.
@@ -252,10 +265,10 @@ log and in the support dump.
 - The attempt is marked in the log and the dump (mode `split`, per host), so
   field reports show how often it saves a registration.
 - **A registration that went through only thanks to the split says so, but
-  not how.** The step in the window is shown done with a second line:
-  `Bypassed a network restriction.` No visible text in the window names the
+  not how.** The step on the tab is shown done with a second line:
+  `Bypassed a network restriction.` No visible text on the tab names the
   method (no "split", "fragment", "ClientHello"); the diagnosis lines in the
-  window show a split attempt the same as a plain one. The method is written
+  tab show a split attempt the same as a plain one. The method is written
   only to the log and the dump. A registration that passed plain gets no
   such line.
 
@@ -279,9 +292,10 @@ log and in the support dump.
 - Stage diagnosis: in every registration path, including the wizard and the
   Debug API.
 - No auto-connect: a separate `Connect` button.
-- The Cloudflare terms line sits in the progress window, and the same line
-  is added to the "Get WARP" wizard above the `Register` button (today the
-  wizard has none).
+- The Cloudflare terms line is on both tabs of the wizard: on `Auto` at the
+  top, on `Manual` above the `Register` button (today the wizard has none).
+- The flow is the `Auto` tab of the "Get WARP" wizard, `Auto` is the default
+  tab everywhere; the empty-screen buttons start it at once.
 - No separate account import: nodes are standard, they travel as standard
   nodes.
 - The split ClientHello is automatic, as a second round after all hosts
