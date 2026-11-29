@@ -92,3 +92,36 @@ Wave A (registration):
   `WarpRegAttempt.userLines()` (one line per host, no method) and `.bypassed`,
   `WarpException.attempt`, `WarpClient.lastAttempt`. A registration that took the cached account
   makes no attempt, so the UI compares `startedAt` with the press time.
+
+Wave B (candidates, test, folder, headless run):
+- The two transports share one probe session: the app can only run one at a time, and a second
+  start evicts the first. So the test runs in rounds. Each round is one probe call with at most
+  one candidate per transport: the next AWG candidate and the next MASQUE one. A transport that
+  has answered drops out of later rounds.
+- A candidate counts as `silent` when the probe ran and the node did not answer. It counts as
+  `error` when the core rejected the node or it could not be built. Some failures are not about
+  the candidate: the VPN came up, the probe session did not start, or a result went missing. These
+  fail the `Testing candidates` step with the reason, never `no working WARP server`.
+- With the VPN on, the flow stops before registering, with the outcome `Not ready: turn the VPN
+  off to test servers`. Nothing is added. The Debug API answers 409.
+- Test target and time: `https://1.1.1.1/cdn-cgi/trace` (no DNS), 8 s per candidate. MASQUE Auto
+  needs the h3 attempt (about 3 s) plus the h2 fallback. Both can be overridden in the Debug API
+  body.
+- Candidate 1 lives in the pool: `wireguard.quick_start {endpoint, domain}` and
+  `masque.quick_start {host, port, sni}`. A `loc.<cc>` section can override it. Without these
+  keys the code falls back to the spec defaults.
+- MASQUE candidates 2–10 pick h3 or h2 at random. h3 uses the h3 hosts and h3 ports; h2 uses the
+  h2 block minus exclusions and the h2 ports. The node itself is always Auto. AWG uses the WG
+  blocks (v6 only with IPv6 on), and in 30 % of cases one of the extra ports.
+- Folder: if a folder named `WARP` already exists, the kept nodes are added to it and its view is
+  left alone (as this task says; the spec's suffix ` 2` for a taken name is not used). `Try
+  again` adds to the folder this flow created. Node tags get the suffix ` 2`, ` 3`… when the tag
+  is taken anywhere in the server list, folder members included.
+- A failure to add the nodes (a storage write) ends the flow with `Not ready`. The `Adding
+  servers` step carries the reason.
+- Registration diagnostics are read from each registration's own client (`lastAttempt`, or
+  `WarpException.attempt`), not from the global `WarpRegDiagnostics.last`. A cached account makes
+  no attempt: the step is marked `fromCache` and gets no diagnostics.
+- Debug API `POST /warp/quick` is mounted as its own prefix (`handlers/warp_quick.dart`, request
+  limit 180 s). Body: `silentCandidates`, `retry` (Try again for one transport), `url`,
+  `timeout_ms`.
