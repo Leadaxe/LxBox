@@ -9,7 +9,7 @@ auto-select group, with one button and without opening any wizard.
 |-------|-------|
 | Feature | [015-WARP](../FEATURE.md) |
 | Promises | P18–P25 (proposed, not in the feature's promise list until implemented) |
-| State | ✍ draft, owner decisions of 2026-11-29 applied; not implemented |
+| State | implemented on develop, accepted on the emulator 2026-11-29; real bypass on T2 LTE not verified with this build |
 
 ## What it does
 
@@ -151,7 +151,7 @@ the result both tabs are available again.
   the VPN on, including the emergency "config failed to load" state, because
   the server test needs the VPN off
   ([009-NODE_HEALTH · P9](../../009-NODE_HEALTH/FEATURE.md#promises)).
-  **Witness:** `no witness` (not implemented).
+  **Witness:** `no witness`.
 - **P19. One tap — no questions.** Between the tap and the result there are no
   dialogs or fields. The VPN is not started by the flow: `Connect` is a
   separate tap, and the system VPN consent, if asked, follows it.

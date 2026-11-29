@@ -1,6 +1,8 @@
 # 770 — WARP quick start: implementation
 
-Status: in progress (2026-11-29).
+Status: done (2026-11-29). Accepted on the emulator: CI build-fast 46289399525 for items 1–7,
+then 46293927534 for the follow-ups (duplicate lines, a folder per run, test knobs removed). The
+network was broken with iptables only. Not verified: the real bypass on T2 LTE with this build.
 
 Source of truth: [`../features/015-WARP/FUNCTIONS/empty-screen-quick-start.md`](../features/015-WARP/FUNCTIONS/empty-screen-quick-start.md)
 (promises P18–P25). This file only records how the work is split and how it is accepted.
