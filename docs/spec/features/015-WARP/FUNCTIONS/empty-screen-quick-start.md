@@ -26,10 +26,10 @@ already on the device is reused.
 **Stage 2 — finding a working combination.** For each transport the app
 makes 10 candidate nodes on the same account: the first with the default
 values, the other nine with different addresses, ports and domains from the
-endpoint pool. All 20 candidates are tested in one test run. From each
-transport exactly one candidate is kept — the first one in candidate order
-that answered; the other candidates are dropped and never appear in the
-server list.
+endpoint pool. The candidates of one transport are tested one after another
+in candidate order, the two transports side by side; a transport stops at
+its first candidate that answers. That candidate is kept; the others are
+never added to the server list.
 
 The two kept nodes — AmneziaWG (WireGuard with junk packets disguised as
 QUIC) and MASQUE — go into a new folder `WARP`, shown by default as an
@@ -125,12 +125,12 @@ the result both tabs are available again.
   link to Cloudflare's terms page. The same line, with the same link, is shown
   on the `Manual` tab above `Register`;
 - the steps with the current one marked: `Registering WireGuard account`,
-  `Registering MASQUE account`, `Testing 20 candidates`, `Adding servers`. A
+  `Registering MASQUE account`, `Testing candidates`, `Adding servers`. A
   registration served from the cache is shown done with `(saved account)`. A
   failed step shows its diagnosis lines (helper a) right under it;
 - after the test, one line per transport, e.g.
-  `AWG: 4 of 10 answered, kept #1 (120 ms)`,
-  `MASQUE: 0 of 10 answered`;
+  `AWG: #3 answered (120 ms), #1–#2 silent`,
+  `MASQUE: none of 10 answered`;
 - the end:
 
 | Outcome | What is shown |
@@ -174,14 +174,18 @@ the result both tabs are available again.
   `Manual` tab; the empty-screen button does not come back. A node added
   by `Try again` goes into the same `WARP` folder. **Witness:**
   `no witness`.
-- **P25. One test run, one winner per transport.** Conditions:
+- **P25. Candidates in order, one winner per transport.** Conditions:
   - exactly 10 candidates per registered transport: candidate 1 — the
     defaults, candidates 2–10 — from the pool, no two with the same address,
     port and domain;
-  - all candidates of both transports are tested together in one run of the
-    regular server test (VPN off);
-  - the kept node of a transport is the lowest-numbered candidate that
-    answered, not the fastest one: the defaults win whenever they work;
+  - the candidates of one transport are tested strictly one after another,
+    in candidate order, by the regular server test (VPN off); the two
+    transports are tested side by side. Reason: all 10 candidates share one
+    account key, and the server keeps one session per key, so candidates
+    tested at the same time knock each other out and give false timeouts;
+  - a transport stops at its first candidate that answers, and that
+    candidate is kept: the defaults win whenever they work; candidates after
+    it are not tested;
   - candidates that were not kept leave no trace in the server list, the
     config or the folders; their results stay only in the log and the dump.
 
@@ -301,8 +305,10 @@ the result both tabs are available again.
 - The split ClientHello is automatic, as a second round after all hosts
   failed plain (order in P24).
 - Two stages: registration, then 10 candidates per transport — the defaults
-  first, then combinations from the pool; one test run for all of them; one
-  node kept per transport, the rest dropped. Not a fixed combination measured
+  first, then combinations from the pool; one node kept per transport, the
+  rest dropped. Candidates of one transport are tested in order, stopping at
+  the first that answers (implementation decision: they share one account
+  key, so testing them at once gives false timeouts). Not a fixed combination measured
   on many networks in advance.
 - The default AWG masquerade domain and MASQUE SNI are `www.microsoft.com`,
   not `www.google.com`.
