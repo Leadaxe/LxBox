@@ -604,3 +604,8 @@ node "🔁 A" and are not working: 🔁 C — Node — direct detour». Ядро
 по пяти файлам — 0; `dependency_graph_test` (+4 теста), `chains/chain_takeover_test` —
 зелёные. Полный набор — CI.
 
+
+**Эмулятор 30.11 (раздел 4).** Сборка CI 46315995554 (2.26.0-dev.114), стенд QA-empty, все socks
+стенда мёртвы. `[B, C]` — у A нет ⚠ и вкладки Dependents, ⚠ у B с C в Dependents; цепочка
+выключена — ⚠ снова у A с C; `[B, D]` — D в Dependents у B. Не сделано: подпись строки
+Dependents у перехваченного узла по-прежнему «Node — direct detour», без имени цепочки.
