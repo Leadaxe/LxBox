@@ -298,11 +298,17 @@
       "other": "%d 个 VPN 系统开关"
     }
   },
+  "%s (saved account)": {
+    "value": "%s（已保存的账户）"
+  },
   "%s link": {
     "value": "%s 链接"
   },
   "%s · (optional)": {
     "value": "%s · （可选）"
+  },
+  "%s: %d ms": {
+    "value": "%s：%d 毫秒"
   },
   "(optional)": {
     "value": "（可选）"
@@ -419,6 +425,9 @@
   "Add address": {
     "value": "添加地址"
   },
+  "Adding servers": {
+    "value": "正在添加服务器"
+  },
   "Android identifies these apps by one UID. Routing rules and Tunnel apps apply to all of them at once.": {
     "value": "Android 以同一个 UID 识别这些应用。路由规则和 Tunnel apps 会同时作用于它们全部。"
   },
@@ -427,6 +436,15 @@
   },
   "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
     "value": "本地应答 AAAA（IPv6）查询，使匹配的流量走 IPv4。"
+  },
+  "By using WARP you agree to the %s.": {
+    "value": "使用 WARP 即表示您同意%s。"
+  },
+  "Bypassed a network restriction.": {
+    "value": "已绕过网络限制。"
+  },
+  "Cloudflare WARP Terms of Service": {
+    "value": "Cloudflare WARP 服务条款"
   },
   "DNS & RESOLVE": {
     "value": "DNS 与解析"
@@ -591,6 +609,9 @@
   "Edit the Source tab": {
     "value": "请编辑 Source 标签页"
   },
+  "Get free WARP servers": {
+    "value": "获取免费 WARP 服务器"
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "允许 Android 助手控制 VPN、运行网络检查并读取路由设置（Android 16+）"
   },
@@ -675,11 +696,41 @@
   "Non-negative integer": {
     "value": "非负整数"
   },
+  "Not ready": {
+    "value": "未就绪"
+  },
+  "Not ready: couldn't register with Cloudflare": {
+    "value": "未就绪：无法在 Cloudflare 注册"
+  },
+  "Not ready: no working WARP server on this network": {
+    "value": "未就绪：此网络上没有可用的 WARP 服务器"
+  },
+  "Not ready: turn the VPN off to test servers": {
+    "value": "未就绪：测试服务器需要关闭 VPN"
+  },
   "One address per line, IPv4 or IPv6.": {
     "value": "每行一个地址，IPv4 或 IPv6。"
   },
   "Owner": {
     "value": "主节点"
+  },
+  "Partly ready": {
+    "value": "部分就绪"
+  },
+  "Ready": {
+    "value": "就绪"
+  },
+  "Registering MASQUE account": {
+    "value": "正在注册 MASQUE 账户"
+  },
+  "Registering WireGuard account": {
+    "value": "正在注册 WireGuard 账户"
+  },
+  "Registers this device with Cloudflare, tests WARP servers on this network and adds the ones that answer.": {
+    "value": "在 Cloudflare 注册此设备，测试此网络上的 WARP 服务器，并添加有响应的服务器。"
+  },
+  "Registration is blocked on this network. WARP itself may still work — add a WARP server from another device.": {
+    "value": "此网络屏蔽了注册。WARP 本身可能仍然可用——请从另一台设备添加 WARP 服务器。"
   },
   "Relay": {
     "value": "中继节点"
@@ -694,6 +745,18 @@
   },
   "Tap a node to rename it.": {
     "value": "点击节点即可重命名。"
+  },
+  "Testing candidates": {
+    "value": "正在测试候选服务器"
+  },
+  "Try again": {
+    "value": "重试"
+  },
+  "Try again (%s)": {
+    "value": "重试（%s）"
+  },
+  "Try another network, or add your own servers.": {
+    "value": "请尝试其他网络，或添加您自己的服务器。"
   },
   "Used when the rule resolves before routing.": {
     "value": "在规则于路由前解析时生效。"

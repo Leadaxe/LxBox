@@ -445,11 +445,17 @@
       "other": "%d системного переключателя VPN"
     }
   },
+  "%s (saved account)": {
+    "value": "%s (сохранённый аккаунт)"
+  },
   "%s link": {
     "value": "Ссылка %s"
   },
   "%s · (optional)": {
     "value": "%s · (необязательно)"
+  },
+  "%s: %d ms": {
+    "value": "%s: %d мс"
   },
   "(optional)": {
     "value": "(необязательно)"
@@ -596,6 +602,9 @@
   "Add address": {
     "value": "Добавить адрес"
   },
+  "Adding servers": {
+    "value": "Добавление серверов"
+  },
   "Android identifies these apps by one UID. Routing rules and Tunnel apps apply to all of them at once.": {
     "value": "Android различает эти приложения по одному UID. Правила маршрутизации и Tunnel apps действуют на все сразу."
   },
@@ -604,6 +613,15 @@
   },
   "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
     "value": "Отвечать на AAAA-запросы (IPv6) локально, чтобы совпавший трафик шёл по IPv4."
+  },
+  "By using WARP you agree to the %s.": {
+    "value": "Используя WARP, вы соглашаетесь с %s."
+  },
+  "Bypassed a network restriction.": {
+    "value": "Ограничение сети обойдено."
+  },
+  "Cloudflare WARP Terms of Service": {
+    "value": "условиями использования Cloudflare WARP"
   },
   "DNS & RESOLVE": {
     "value": "DNS И РЕЗОЛВ"
@@ -774,6 +792,9 @@
   "Edit the Source tab": {
     "value": "Правьте вкладку Source"
   },
+  "Get free WARP servers": {
+    "value": "Получить бесплатные серверы WARP"
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "Ассистенты Android смогут управлять VPN, проверять сеть и читать настройки маршрутизации (Android 16+)"
   },
@@ -858,11 +879,41 @@
   "Non-negative integer": {
     "value": "Неотрицательное целое число"
   },
+  "Not ready": {
+    "value": "Не готово"
+  },
+  "Not ready: couldn't register with Cloudflare": {
+    "value": "Не готово: не удалось зарегистрироваться в Cloudflare"
+  },
+  "Not ready: no working WARP server on this network": {
+    "value": "Не готово: в этой сети нет рабочего сервера WARP"
+  },
+  "Not ready: turn the VPN off to test servers": {
+    "value": "Не готово: для проверки серверов выключите VPN"
+  },
   "One address per line, IPv4 or IPv6.": {
     "value": "По адресу на строку, IPv4 или IPv6."
   },
   "Owner": {
     "value": "Владелец"
+  },
+  "Partly ready": {
+    "value": "Готово частично"
+  },
+  "Ready": {
+    "value": "Готово"
+  },
+  "Registering MASQUE account": {
+    "value": "Регистрация аккаунта MASQUE"
+  },
+  "Registering WireGuard account": {
+    "value": "Регистрация аккаунта WireGuard"
+  },
+  "Registers this device with Cloudflare, tests WARP servers on this network and adds the ones that answer.": {
+    "value": "Регистрирует устройство в Cloudflare, проверяет серверы WARP в этой сети и добавляет те, что отвечают."
+  },
+  "Registration is blocked on this network. WARP itself may still work — add a WARP server from another device.": {
+    "value": "Регистрация в этой сети заблокирована. Сам WARP может работать — добавьте сервер WARP с другого устройства."
   },
   "Relay": {
     "value": "Звено"
@@ -880,6 +931,18 @@
   },
   "Tap a node to rename it.": {
     "value": "Нажмите на узел, чтобы переименовать его."
+  },
+  "Testing candidates": {
+    "value": "Проверка кандидатов"
+  },
+  "Try again": {
+    "value": "Повторить"
+  },
+  "Try again (%s)": {
+    "value": "Повторить (%s)"
+  },
+  "Try another network, or add your own servers.": {
+    "value": "Попробуйте другую сеть или добавьте свои серверы."
   },
   "Used when the rule resolves before routing.": {
     "value": "Действуют, когда правило резолвит до маршрутизации."

@@ -553,13 +553,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     ));
   }
 
-  /// §025 — открыть full-screen визард Cloudflare WARP.
-  void _openWarpWizard() {
+  /// §025 — открыть full-screen визард Cloudflare WARP (вкладка `Auto`).
+  /// [autoStart] — кнопка пустого экрана: быстрый старт запускается сразу.
+  void _openWarpWizard({bool autoStart = false}) {
     final baseline = _entryIds(widget.subController);
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => WarpWizardScreen(
         subController: widget.subController,
         onAdded: () => _regenerateAndSave(entryBaseline: baseline),
+        autoStart: autoStart,
+        onConnect: widget.homeController.start,
       ),
     ));
   }
@@ -1117,6 +1120,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         onPickPublicTestServer: CommunityServersLoader.enabled
             ? () => unawaited(_pickPublicTestServer())
             : null,
+        // WARP quick start (P18): only with the VPN off — the server test
+        // needs it off.
+        onGetWarp: widget.homeController.state.tunnelUp
+            ? null
+            : () => _openWarpWizard(autoStart: true),
       );
     }
     final rows = _rows(ctrl);

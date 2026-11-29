@@ -125,3 +125,26 @@ Wave B (candidates, test, folder, headless run):
 - Debug API `POST /warp/quick` is mounted as its own prefix (`handlers/warp_quick.dart`, request
   limit 180 s). Body: `silentCandidates`, `retry` (Try again for one transport), `url`,
   `timeout_ms`.
+
+Wave C (UI):
+- The terms link opens `https://www.cloudflare.com/application/terms/`; the spec names no URL.
+- The wizard switches the body by the tab index (no `TabBarView`), so the `Manual` fields keep
+  their state across tab switches. While the flow runs or the config is being saved after it,
+  the tab bar, `Cancel` and Back are locked. `Manual` locks only the tab bar while `Register` runs.
+- After a run that added nodes, the wizard awaits the same `onAdded` as the manual path (config
+  rebuild and save). `Connect` stays disabled until that is done. The `Auto` tab does not close
+  by itself.
+- `Connect` (shown for `Ready` only, as in the outcomes table) closes the wizard and calls
+  `HomeController.start()`, the regular start. The home button and the Servers screen both pass
+  it in.
+- `Try again`: if every transport is retryable, one `Try again` runs the whole flow again (the
+  saved registrations are reused). Otherwise there is one `Try again (AWG)` / `Try again (MASQUE)`
+  per transport, which calls `retry(t)`.
+- `Ready` also lists each kept node as `<tag>: <N> ms`. `Not ready: no working WARP server` adds
+  `Try another network, or add your own servers.` The "registration is blocked" sentence appears
+  under a failed registration step when every host attempt failed at `TLS`.
+- Step labels and outcome titles are translated in the UI. Transport summary lines, step error
+  text and diagnosis lines come from the service and are shown as they are.
+- Servers card: `Get free WARP servers` is not shown with the VPN on. It also shows when the
+  public test servers block is hidden (community servers disabled). Home: the button sits under
+  the `+` button and is not shown in the residual "VPN up, empty config" branch.

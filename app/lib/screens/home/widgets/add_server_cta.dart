@@ -4,6 +4,8 @@ import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../services/subscription/auto_updater.dart';
 import '../../subscriptions_screen.dart';
+import '../../chain_edit/chain_edit_flow.dart' show regenerateSourcesConfig;
+import '../../warp_wizard_screen.dart';
 import '../../../services/l10n/locale_controller.dart';
 
 /// Гайд пустого состояния главного экрана (нет конфига/нод): заголовок, FAB
@@ -73,6 +75,31 @@ class AddServerCta extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            // WARP quick start (spec 015-WARP P18): only with the VPN off —
+            // the residual branch (tunnel up, empty config) has no button.
+            if (!controller.state.tunnelUp) ...[
+              Builder(
+                builder: (innerCtx) => FilledButton.icon(
+                  onPressed: () => Navigator.push(
+                    innerCtx,
+                    MaterialPageRoute<void>(
+                      builder: (_) => WarpWizardScreen(
+                        subController: subController,
+                        onAdded: () async {
+                          await regenerateSourcesConfig(
+                              subController, controller);
+                        },
+                        autoStart: true,
+                        onConnect: controller.start,
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.cloud_outlined),
+                  label: Text(getLocalText.s("Get free WARP servers")),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             if (onReceiveFromPhone != null)
               TextButton.icon(
                 onPressed: onReceiveFromPhone,
