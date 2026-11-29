@@ -37,8 +37,7 @@ worktree_bootstrap — gitignored артефакты для worktree
 Опции:
   --main <путь>   Основное дерево (источник симлинков). По умолчанию — первая
                   запись `git worktree list --porcelain`.
-  --clean         Снять симлинки и удалить app/contract/ (каталог в git:
-                  вернуть — git checkout -- app/contract).
+  --clean         Снять симлинки. app/contract/ не трогает: каталог в git.
   -h, --help      Эта справка.
 
 Переменные:
@@ -257,13 +256,6 @@ EOF
   echo "worktree_bootstrap: app/contract/ восстановлен ($actual_sha)"
 }
 
-clean_contract() {
-  if [ -d "$CONTRACT_DIR" ]; then
-    rm -rf "$CONTRACT_DIR"
-    echo "worktree_bootstrap: удалён $CONTRACT_DIR"
-  fi
-}
-
 assert_tracked_clean() {
   local paths=(
     app/assets/contract
@@ -301,7 +293,6 @@ contract_ok=0
 
 if [ "$MODE" = "clean" ]; then
   clean_links
-  clean_contract
 else
   bootstrap_links
   if restore_contract; then

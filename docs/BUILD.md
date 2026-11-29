@@ -89,7 +89,7 @@ From the repository root:
 | Symlinks `libs/`, signing files, `local.properties`, `.keys/` from the main tree (first entry in `git worktree list`, or `--main <path>`) | ✓ |
 | Restores `app/contract/` via `git archive <source_sha> contract` from the launcher repo (`~/projects/singbox-launcher`, or `LX_CONTRACT_REPO`) | ✓ when `source_sha=` is present in `app/contract.lock` |
 | Touches `app/assets/contract/`, `docs/contract/`, `app/contract.lock` | ✗ guarded — script exits and reverts if they change |
-| `--clean` removes symlinks and `app/contract/` | ✓ |
+| `--clean` removes symlinks; `app/contract/` is committed and stays | ✓ |
 
 Default `bash app/tool/sync_contract.sh` restores `app/contract/` from
 `source_sha` in the lock (same as bootstrap) and does **not** rewrite mirrors.
