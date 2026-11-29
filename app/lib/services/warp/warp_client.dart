@@ -10,6 +10,8 @@ import 'masque_keys.dart';
 import 'masquerade_params.dart';
 import 'warp_account.dart';
 import 'warp_endpoint_picker.dart';
+import 'warp_reg_diagnostics.dart';
+import 'warp_reg_transport.dart';
 
 /// §025 — клиент регистрации Cloudflare WARP.
 ///
@@ -19,8 +21,11 @@ import 'warp_endpoint_picker.dart';
 /// Приватник не покидает телефон. НЕ ходим на
 /// сторонние воркеры-генераторы — они отдают приватник со своего сервера.
 class WarpException implements Exception {
-  WarpException(this.message);
+  WarpException(this.message, {this.attempt});
   final String message;
+
+  /// Попытка регистрации со стадиями по хостам (P23), если сбой — в ней.
+  final WarpRegAttempt? attempt;
   @override
   String toString() => 'WarpException: $message';
 }
@@ -61,15 +66,26 @@ class WarpApi {
 class WarpClient {
   /// [apiHosts] — §418: хосты API по порядку предпочтения. null → из asset
   /// (`api.hosts`), при битом asset — [WarpApi.fallbackHosts].
-  WarpClient({http.Client? client, Duration? timeout, List<String>? apiHosts})
-      : _client = client ?? http.Client(),
-        // §418 — таймаут на ОДИН запрос к одному хосту (не на весь перебор):
-        // глухой хост из РФ молчит до таймаута, 5 с — цена перехода к
+  ///
+  /// [client] — готовый HTTP-клиент (тесты): стадии не различаются, второго
+  /// круга нет. [transport] — свой транспорт (тесты перебора). Без обоих —
+  /// боевой [IoWarpRegTransport] со стадиями и вторым кругом.
+  WarpClient({
+    http.Client? client,
+    Duration? timeout,
+    List<String>? apiHosts,
+    WarpRegTransport? transport,
+  })  : _transport = transport ??
+            (client != null
+                ? ClientWarpRegTransport(client)
+                : IoWarpRegTransport()),
+        // §418 — таймаут на ОДНУ стадию запроса к одному хосту (не на весь
+        // перебор): глухой хост молчит до таймаута, 5 с — цена перехода к
         // запасному. Здоровый ответ /reg укладывается в 0.5–4 с.
         _timeout = timeout ?? const Duration(seconds: 5),
         _apiHosts = apiHosts;
 
-  final http.Client _client;
+  final WarpRegTransport _transport;
   final Duration _timeout;
   final List<String>? _apiHosts;
 
@@ -77,6 +93,13 @@ class WarpClient {
   /// (PATCH enroll, license, account) идут на него же: устройство и token
   /// выданы им, на другой хост их не носим.
   String? _activeHost;
+
+  /// Режим, в котором ответил [_activeHost] (P24): дальше — в нём же.
+  WarpRegMode _activeMode = WarpRegMode.plain;
+
+  /// Последняя попытка регистрации этого клиента (стадии по хостам).
+  WarpRegAttempt? get lastAttempt => _lastAttempt;
+  WarpRegAttempt? _lastAttempt;
 
   Future<List<String>> _hosts() async {
     final given = _apiHosts;
@@ -92,29 +115,102 @@ class WarpClient {
           ? _apiHosts!.first
           : WarpApi.fallbackHosts.first);
 
-  /// §418 — POST /reg с перебором хостов. Сетевая ошибка или таймаут →
-  /// следующий хост; любой HTTP-ответ (включая 4xx/5xx) — итог, дальше не
-  /// идём: хост жив, проблема не в доступности. Победитель → [_activeHost].
+  /// Вызов после регистрации (PATCH enroll, license) — тем же хостом и режимом.
+  Future<http.Response> _send(String method, Uri uri,
+          {required Map<String, String> headers, String? body}) =>
+      _transport.send(method, uri,
+          headers: headers, body: body, mode: _activeMode, timeout: _timeout);
+
+  /// §418 + P23/P24 — POST /reg с перебором хостов. Сначала все хосты как
+  /// есть; потом — только те, у кого TCP встал, а TLS не прошёл, — с
+  /// ClientHello двумя TLS-записями. Любой HTTP-ответ (включая 4xx/5xx) —
+  /// итог, дальше не идём. Победитель и его режим → [_activeHost],
+  /// [_activeMode]. Попытка со стадиями → [WarpRegDiagnostics] и лог.
   Future<http.Response> _postReg(String body) async {
     final hosts = await _hosts();
-    final failed = <String>[];
-    for (final host in hosts) {
+    final attempt = WarpRegAttempt();
+    _lastAttempt = attempt;
+    attempt.networkType = await _transport.networkType();
+
+    Future<http.Response?> tryHost(String base, WarpRegMode mode) async {
+      final uri = WarpApi.reg(base);
+      final rec = WarpHostAttempt(uri.host, mode);
+      attempt.attempts.add(rec);
       try {
-        final resp = await _client
-            .post(WarpApi.reg(host), headers: WarpApi.headers(), body: body)
-            .timeout(_timeout);
-        _activeHost = host;
-        if (failed.isNotEmpty) {
-          AppLog.I.info('WARP: registered via $host after '
-              '${failed.length} unreachable host(s)');
-        }
+        final resp = await _transport.send('POST', uri,
+            headers: WarpApi.headers(),
+            body: body,
+            mode: mode,
+            timeout: _timeout,
+            record: rec);
+        if (resp.statusCode == 200) _checkResponse(resp, rec);
+        _activeHost = base;
+        _activeMode = mode;
+        attempt
+          ..finalHost = uri.host
+          ..finalMode = mode;
         return resp;
-      } catch (e) {
-        AppLog.I.warning('WARP: API host $host unreachable: $e');
-        failed.add('$host: $e');
+      } on WarpStageException catch (e) {
+        AppLog.I.warning('WARP: API host ${uri.host} '
+            '${mode == WarpRegMode.split ? '(split ClientHello) ' : ''}'
+            'failed at $e');
+        return null;
       }
     }
-    throw WarpException('network error: ${failed.join('; ')}');
+
+    http.Response? resp;
+    for (final base in hosts) {
+      resp = await tryHost(base, WarpRegMode.plain);
+      if (resp != null) break;
+    }
+    if (resp == null && _transport.supportsSplit) {
+      final tlsFailed = [
+        for (final base in hosts)
+          if (attempt.attempts
+              .any((a) => a.host == Uri.parse(base).host && a.failedAtTls))
+            base,
+      ];
+      for (final base in tlsFailed) {
+        resp = await tryHost(base, WarpRegMode.split);
+        if (resp != null) break;
+      }
+    }
+
+    attempt.finishedAt = DateTime.now();
+    WarpRegDiagnostics.publish(attempt);
+    final head = 'WARP registration attempt: '
+        '${attempt.ok ? 'ok' : 'failed'}'
+        ' via ${attempt.finalHost ?? '-'}'
+        '${attempt.bypassed ? ' (ClientHello split into two TLS records)' : ''}'
+        ', network ${attempt.networkType ?? '?'}';
+    final lines = [head, ...attempt.logLines().map((l) => '  $l')].join('\n');
+    if (attempt.ok) {
+      AppLog.I.info(lines);
+    } else {
+      AppLog.I.warning(lines);
+    }
+    if (resp == null) {
+      throw WarpException(
+          'network error: ${attempt.userLines().join('; ')}',
+          attempt: attempt);
+    }
+    return resp;
+  }
+
+  /// Стадия `Response`: 200, но тело — не годная регистрация.
+  static void _checkResponse(http.Response resp, WarpHostAttempt rec) {
+    String? err;
+    try {
+      final j = jsonDecode(resp.body);
+      if (j is! Map ||
+          (j['id'] as String? ?? '').isEmpty ||
+          (j['token'] as String? ?? '').isEmpty) {
+        err = 'not a valid registration';
+      }
+    } catch (_) {
+      err = 'not JSON';
+    }
+    rec.add(WarpRegStage.response, 0, err);
   }
 
   /// Генерирует X25519-пару. Возвращает (privateBase64, publicBase64) — оба
@@ -218,7 +314,8 @@ class WarpClient {
     if (resp.statusCode != 200) {
       throw WarpException(
           'registration failed (HTTP ${resp.statusCode}). API version may '
-          'have changed (${WarpApi.version}).');
+          'have changed (${WarpApi.version}).',
+          attempt: _lastAttempt);
     }
 
     final Map<String, dynamic> json;
@@ -357,7 +454,8 @@ class WarpClient {
     if (regResp.statusCode != 200) {
       throw WarpException(
           'MASQUE registration failed (HTTP ${regResp.statusCode}). API '
-          'version may have changed (${WarpApi.version}).');
+          'version may have changed (${WarpApi.version}).',
+          attempt: _lastAttempt);
     }
     final Map<String, dynamic> regJson;
     try {
@@ -379,10 +477,8 @@ class WarpClient {
     });
     final http.Response patchResp;
     try {
-      patchResp = await _client
-          .patch(WarpApi.device(_host, deviceId),
-              headers: WarpApi.headers(bearer: token), body: patchBody)
-          .timeout(_timeout);
+      patchResp = await _send('PATCH', WarpApi.device(_host, deviceId),
+          headers: WarpApi.headers(bearer: token), body: patchBody);
     } catch (e) {
       throw WarpException('network error (MASQUE enroll): $e');
     }
@@ -496,13 +592,12 @@ class WarpClient {
       return acc.copyWith(license: license);
     }
     try {
-      final resp = await _client
-          .patch(
-            WarpApi.account(_host, acc.deviceId),
-            headers: WarpApi.headers(bearer: acc.token),
-            body: jsonEncode({'license': license}),
-          )
-          .timeout(_timeout);
+      final resp = await _send(
+        'PATCH',
+        WarpApi.account(_host, acc.deviceId),
+        headers: WarpApi.headers(bearer: acc.token),
+        body: jsonEncode({'license': license}),
+      );
       if (resp.statusCode != 200) {
         AppLog.I.warning('WARP: license not applied (HTTP ${resp.statusCode})');
         return acc.copyWith(license: license);
@@ -519,5 +614,5 @@ class WarpClient {
     }
   }
 
-  void close() => _client.close();
+  void close() => _transport.close();
 }
