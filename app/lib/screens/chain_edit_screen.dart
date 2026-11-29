@@ -428,8 +428,9 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
   List<Widget> _issueBanners(List<ChainFormIssue> issues, ColorScheme cs) {
     if (issues.isEmpty) return const [];
     return [
-      for (final i in issues)
+      for (final (n, i) in issues.indexed)
         Container(
+          key: ValueKey('chain-issue-${i.code.name}-$n'),
           margin: const EdgeInsets.only(bottom: 6),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(

@@ -198,4 +198,68 @@ void main() {
       expect(hops.single.isUnknown, isTrue);
     });
   });
+
+  // §761 (доработка 29.11) — путь по конфигу ядра: хоп цепочки `chain-hop`
+  // своей строкой не показывается, путь идёт через его `outbound`, строка
+  // позиции получает метку цепочки.
+  group('runtimeChainOf — хоп цепочки ядра', () {
+    Map<String, dynamic> hop(String chain, int i, String outbound) => {
+          'tag': '$chain#$i',
+          'type': 'chain-hop',
+          'chain': chain,
+          'position': i,
+          'outbound': outbound,
+          if (i > 0) 'below': '$chain#${i - 1}',
+        };
+
+    test('C с detour = ch#0 → путь через позицию 0, хоп без строки', () {
+      // Цепочка [B, C], у C собственный detour был A — ядро поставило ch#0.
+      final cfg = _cfg([
+        _ob('A', 'socks'),
+        _ob('B', 'socks', detour: 'Bd'),
+        _ob('Bd', 'vless'),
+        _ob('C', 'vless', detour: 'ch#0'),
+        hop('ch', 0, 'B'),
+        hop('ch', 1, 'C'),
+        _ob('ch', 'chain'),
+      ]);
+      final hops = runtimeChainOf('C', cfg, directions: const []);
+      expect(_tags(hops), ['Bd', 'B', 'C'],
+          reason: 'позиция 0 идёт своим detour; строки ch#0 нет');
+      expect(hops.any((h) => h.type == 'chain-hop'), isFalse);
+      final b = hops[1];
+      expect(b.chainPosition, (chain: 'ch', position: 0));
+      expect(hops[0].chainPosition, isNull);
+      expect(hops[2].chainPosition, isNull);
+    });
+
+    test('позиция — группа: метка на группе, не на выбранном узле', () {
+      final cfg = _cfg([
+        _ob('X', 'vless'),
+        _ob('Y', 'vless'),
+        _ob('G', 'selector', members: ['X', 'Y']),
+        _ob('A', 'vless'),
+        _ob('D', 'vless', detour: 'ch#1'),
+        hop('ch', 0, 'A'),
+        hop('ch', 1, 'G'),
+        hop('ch', 2, 'D'),
+      ]);
+      final hops = runtimeChainOf('D', cfg,
+          directions: const [], selectedOf: (t) => t == 'G' ? 'Y' : null);
+      expect(_tags(hops), ['Y', 'G', 'D']);
+      expect(hops[1].chainPosition, (chain: 'ch', position: 1));
+      expect(hops[0].chainPosition, isNull);
+      expect(hops[0].viaSelection, isTrue);
+    });
+
+    test('конфиг приложения без хопов → меток нет', () {
+      final cfg = _cfg([
+        _ob('A', 'vless'),
+        _ob('C', 'vless', detour: 'A'),
+      ]);
+      final hops = runtimeChainOf('C', cfg, directions: const []);
+      expect(_tags(hops), ['A', 'C']);
+      expect(hops.every((h) => h.chainPosition == null), isTrue);
+    });
+  });
 }

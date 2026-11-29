@@ -10,6 +10,9 @@ import '../models/direction.dart';
 import '../models/config_node.dart';
 import '../models/dependency_graph.dart';
 import '../services/probe/chain_layer_probe.dart';
+import '../services/chains/chain_takeover.dart'
+    show ChainDetourOverride, chainDetourOverrides, chainTagsOf;
+import '../services/chains/chain_trouble_state.dart' show chainBodiesOfParsed;
 import '../services/runtime_chain.dart';
 import '../models/server_list.dart' show NodeRecordFlag;
 import '../services/settings_storage.dart';
@@ -101,8 +104,26 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// §258 — цепочка считается на каждый build Route, не снимком при открытии:
   /// выбор группы на пути меняется и не с этого экрана (главная, Debug API,
   /// reselect urltest), Route слушает контроллер и читает свежий выбор ядра.
-  List<RuntimeHop> get _hops =>
-      runtimeChainOf(widget.tag, widget.config, directions: _directions);
+  List<RuntimeHop> get _hops => runtimeChainOf(
+      widget.tag, _effectiveConfig ?? widget.config,
+      directions: _directions);
+
+  /// §761 (доработка 29.11) — конфиг работающего ядра после перезаписи
+  /// (`GetEffectiveConfig`): Route идёт по `detour`, с которым ядро запустило
+  /// узлы, и через хопы цепочек. Снимается один раз при открытии (unary-RPC).
+  /// `null` — ядро не ответило или узла в нём нет: Route по конфигу
+  /// приложения, как раньше.
+  ParsedConfig? _effectiveConfig;
+
+  /// §761 (доработка 29.11) — цепочки, заменившие собственный `detour` этого
+  /// узла, по собранному конфигу приложения (от туннеля не зависит).
+  late final List<ChainDetourOverride> _detourOverrides = () {
+    final bodies = chainBodiesOfParsed(widget.config);
+    return [
+      for (final o in chainDetourOverrides(bodies, chainTagsOf(bodies)))
+        if (o.node == widget.tag) o,
+    ];
+  }();
 
   /// §344 — живой пул round_robin-группы (§208 `getPool`). `null` = ещё не
   /// спросили / клиент недоступен (туннель down, §209) — НЕ пустой пул.
@@ -257,6 +278,15 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     super.initState();
     unawaited(_load());
     unawaited(_loadCoreJson());
+    unawaited(_loadEffectiveConfig());
+  }
+
+  Future<void> _loadEffectiveConfig() async {
+    final raw = await CcChannel.instance.getEffectiveConfig();
+    if (raw == null || !mounted) return;
+    final parsed = ParsedConfig.parse(raw);
+    if (parsed[widget.tag] == null) return;
+    setState(() => _effectiveConfig = parsed);
   }
 
   Future<void> _loadCoreJson() async {
@@ -534,6 +564,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
         _sectionHeader(context, 'Parameters'),
         ..._paramRows(context, node),
         const SizedBox(height: 16),
+        for (final o in _detourOverrides) _detourOverrideRow(context, o),
         _sectionHeader(context, 'Route'),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -553,6 +584,37 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// §761 (доработка 29.11) — цепочка заменила собственный `detour` узла.
+  /// Вид — как предупреждение редактора цепочки (`_issueBanners`).
+  Widget _detourOverrideRow(BuildContext context, ChainDetourOverride o) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      key: ValueKey('chain-detour-override-${o.chain}'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: cs.tertiaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_outlined,
+              size: 18, color: cs.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              getLocalText.s(
+                  "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.",
+                  o.chain, o.position + 1, o.detour, o.prev),
+              style: TextStyle(fontSize: 12, color: cs.onSurface),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -932,6 +994,8 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       if (hop.isUnknown) 'not in config' else hop.type,
       if (hop.viaSelection) 'current pick',
       if (isSelf) 'this node',
+      if (hop.chainPosition case final cp?)
+        getLocalText.s("chain %s, position %d", cp.chain, cp.position + 1),
     ].join(' · ');
     final icon = hop.isUnknown
         ? Icons.help_outline

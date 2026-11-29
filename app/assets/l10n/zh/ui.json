@@ -7190,5 +7190,14 @@
   },
   "Body": {
     "value": "正文"
+  },
+  "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "\"%s\"（在\"%s\"中）有自己的 detour \"%s\"；在此链中它改为经由位置 %d（\"%s\"）。"
+  },
+  "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "\"%s\" 有自己的 detour \"%s\"；在此链中它改为经由位置 %d（\"%s\"）。"
+  },
+  "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.": {
+    "value": "链 \"%s\"（位置 %d）替换了此节点的 detour \"%s\"：流量在所有路由上都经由 \"%s\"，而不仅是在链中。"
   }
 }

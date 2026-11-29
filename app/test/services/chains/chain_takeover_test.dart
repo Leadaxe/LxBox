@@ -234,4 +234,110 @@ void main() {
     expect(f.chain, 'ch2');
     expect(f.fault, ChainTakeoverFault.otherChain);
   });
+
+  // Доработка 29.11 (LxBox#233) — цепочка заменила собственный detour узла.
+  group('chainDetourOverrides', () {
+    Map<String, dynamic> d(String tag, String detour, [String type = 'vless']) =>
+        {'tag': tag, 'type': type, 'detour': detour};
+    List<ChainDetourOverride> run(List<Map<String, dynamic>> obs) {
+      final bodies = chainBodiesOf(_cfg(obs));
+      return chainDetourOverrides(bodies, chainTagsOf(bodies));
+    }
+
+    test('узел позиции 3 со своим detour → одна находка, позиция ниже', () {
+      final r = run([
+        _n('A'),
+        _n('B'),
+        _n('Z'),
+        d('C', 'Z'),
+        _c('ch', ['A', 'B', 'C']),
+      ]);
+      expect(r, hasLength(1));
+      final o = r.single;
+      expect(o.chain, 'ch');
+      expect(o.node, 'C');
+      expect(o.position, 2);
+      expect(o.via, 'C');
+      expect(o.viaGroup, isFalse);
+      expect(o.detour, 'Z');
+      expect(o.prev, 'B');
+    });
+
+    test('позиция 1 (вход) — ядро не трогает', () {
+      expect(run([d('A', 'Z'), _n('Z'), _n('B'), _c('ch', ['A', 'B'])]),
+          isEmpty);
+    });
+
+    test('detour равен позиции ниже — путь тот же', () {
+      expect(
+          run([_n('A'), _n('B'), d('C', 'B'), _c('ch', ['A', 'B', 'C'])]),
+          isEmpty);
+    });
+
+    test('нет собственного detour (или пустой) — нечего заменять', () {
+      expect(run([_n('A'), _n('C'), _c('ch', ['A', 'C'])]), isEmpty);
+      expect(run([_n('A'), d('C', ''), _c('ch', ['A', 'C'])]), isEmpty);
+    });
+
+    test('direct и block на позиции не считаются', () {
+      expect(
+          run([
+            _n('A'),
+            d('direct', 'Z', 'direct'),
+            d('block', 'Z', 'block'),
+            _n('Z'),
+            _g('G', ['direct', 'block']),
+            _c('ch', ['A', 'G']),
+          ]),
+          isEmpty);
+    });
+
+    test('лист группы на позиции — находка через группу, выбранный и нет', () {
+      final r = run([
+        _n('A'),
+        _n('Z'),
+        d('X', 'Z'),
+        d('Y', 'Z'),
+        _g('G', ['X', 'Y']),
+        _c('ch', ['A', 'G']),
+      ]);
+      expect([for (final o in r) o.node], unorderedEquals(['X', 'Y']));
+      expect(r.every((o) => o.via == 'G' && o.viaGroup && o.prev == 'A'),
+          isTrue);
+    });
+
+    test('вложенная группа — лист любой глубины', () {
+      final r = run([
+        _n('A'),
+        _n('Z'),
+        d('X', 'Z'),
+        _g('inner', ['X']),
+        _g('outer', ['inner']),
+        _c('ch', ['A', 'outer']),
+      ]);
+      expect(r.single.node, 'X');
+      expect(r.single.via, 'outer');
+      expect(r.single.position, 1);
+    });
+
+    test('выпавшая цепочка (кольцо) — предупреждения нет', () {
+      expect(
+          run([
+            _n('A'),
+            _n('Z'),
+            d('X', 'Z'),
+            _g('G', ['A', 'X']),
+            _c('ch', ['A', 'G']),
+          ]),
+          isEmpty);
+    });
+
+    test('цепочки нет в списке (выключена, не собрана) — предупреждения нет',
+        () {
+      final bodies = chainBodiesOf(
+          _cfg([_n('A'), _n('Z'), d('C', 'Z'), _c('ch', ['A', 'C'])]));
+      expect(chainDetourOverrides(bodies, const []), isEmpty);
+      expect(chainDetourOverrides(bodies, chainTagsOf(bodies)), hasLength(1));
+    });
+  });
 }

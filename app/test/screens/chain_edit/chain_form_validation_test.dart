@@ -253,6 +253,83 @@ void main() {
     });
   });
 
+  // Доработка 29.11 (LxBox#233) — цепочка заменила собственный detour узла:
+  // предупреждение на узел, сохранение не блокируется.
+  group('detour заменён цепочкой', () {
+    ({String section, Map<String, dynamic> body}) ob(Map<String, dynamic> b) =>
+        (section: 'outbounds', body: b);
+    final bodies = {
+      'A': ob({'tag': 'A', 'type': 'vless'}),
+      'B': ob({'tag': 'B', 'type': 'vless'}),
+      'Z': ob({'tag': 'Z', 'type': 'vless'}),
+      'C': ob({'tag': 'C', 'type': 'vless', 'detour': 'Z'}),
+      'X': ob({'tag': 'X', 'type': 'vless', 'detour': 'Z'}),
+      'G': ob({
+        'tag': 'G',
+        'type': 'selector',
+        'outbounds': ['X'],
+      }),
+    };
+
+    test('узел позиции 3 со своим detour — предупреждение, не блок', () {
+      final issues = validateChainForm(
+        const ChainFormState(tag: 'mine', hops: ['A', 'B', 'C']),
+        ChainFormContext(
+          bodies: bodies,
+          candidates: chainHopLookup([
+            _node('A'),
+            _node('B'),
+            _node('C', detour: true),
+          ]),
+        ),
+      );
+      final w = _find(issues, ChainIssueCode.detourReplaced)!;
+      expect(w.level, ChainIssueLevel.warning);
+      expect(w.hops, ['C']);
+      expect(_codes(issues), isNot(contains(ChainIssueCode.detourIgnoredOnLink)),
+          reason: 'о той же позиции справка не повторяет');
+      expect(chainFormCanSave(issues), isTrue);
+      final o = chainFormDetourOverrides(
+              const ChainFormState(tag: 'mine', hops: ['A', 'B', 'C']), bodies)
+          .single;
+      expect((o.node, o.position, o.detour, o.prev), ('C', 2, 'Z', 'B'));
+    });
+
+    test('лист группы на позиции — находка через группу', () {
+      final issues = validateChainForm(
+        const ChainFormState(tag: 'mine', hops: ['A', 'G']),
+        ChainFormContext(bodies: bodies),
+      );
+      final w = _find(issues, ChainIssueCode.detourReplaced)!;
+      expect(w.hops, ['G']);
+    });
+
+    test('detour равен позиции ниже — без находки', () {
+      final issues = validateChainForm(
+        const ChainFormState(tag: 'mine', hops: ['Z', 'C']),
+        ChainFormContext(bodies: bodies),
+      );
+      expect(_codes(issues), isNot(contains(ChainIssueCode.detourReplaced)));
+    });
+
+    test('выключенная цепочка — без находки', () {
+      final issues = validateChainForm(
+        const ChainFormState(tag: 'mine', hops: ['A', 'C'], enabled: false),
+        ChainFormContext(bodies: bodies),
+      );
+      expect(_codes(issues), isNot(contains(ChainIssueCode.detourReplaced)));
+    });
+
+    test('цепочка с блокирующей находкой — без находки', () {
+      final issues = validateChainForm(
+        const ChainFormState(tag: '', hops: ['A', 'C']),
+        ChainFormContext(bodies: bodies),
+      );
+      expect(_codes(issues), contains(ChainIssueCode.tagEmpty));
+      expect(_codes(issues), isNot(contains(ChainIssueCode.detourReplaced)));
+    });
+  });
+
   group('detour (T7) — зависит от позиции', () {
     test('детур позиции 0 — ПРЕДУПРЕЖДЕНИЕ, сохранять не мешает', () {
       // Узел идёт в сеть как есть, вместе со своим детуром: реальный путь

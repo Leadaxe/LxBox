@@ -74,6 +74,23 @@
 
 ### Fixed
 
+- **A chain that replaces a server's own detour is now visible
+  ([details](docs/USER_GUIDE.md#a-chain-replaces-the-detour-of-a-server-past-position-1)).**
+  A server at position 2 or further of a hop chain goes through the previous
+  position on every route, and its own detour stops working. The chain
+  editor now warns about each such server, and the server's View details →
+  Overview shows the warning above Route; saving is not blocked. With the VPN
+  on, Route shows the path the core actually runs instead of the server's own
+  detour, and the hop at a chain position is labelled with the chain and the
+  position.
+  (RU: Цепочка, заменившая собственный detour сервера, теперь видна. Сервер
+  на позиции 2 и дальше идёт через предыдущую позицию на любом маршруте, и
+  его собственный detour перестаёт действовать. Редактор цепочки
+  предупреждает о каждом таком сервере, а View details → Overview сервера
+  показывает предупреждение над Route; сохранение не запрещено. При
+  включённом VPN Route показывает путь, который выполняет ядро, а хоп на
+  позиции цепочки подписан цепочкой и позицией.)
+
 - **No more false "Config changed — restart VPN to apply" ([details](docs/spec/tasks/324-saved-vs-running-canonical-diff.md)).**
   With the VPN on, every config rebuild (a subscription update, saving
   settings without changes) showed the banner, and with Auto-restart it

@@ -7478,5 +7478,14 @@
   },
   "Body": {
     "value": "Тело"
+  },
+  "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "У «%s» в «%s» свой detour «%s»; в этой цепочке он идёт через позицию %d («%s»)."
+  },
+  "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "У «%s» свой detour «%s»; в этой цепочке он идёт через позицию %d («%s»)."
+  },
+  "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.": {
+    "value": "Цепочка «%s» (позиция %d) заменяет detour этого узла «%s»: трафик идёт через «%s» на любом маршруте, а не только в цепочке."
   }
 }

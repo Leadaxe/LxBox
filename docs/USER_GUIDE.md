@@ -54,6 +54,7 @@ code — about the logic and the order in which to set things up.
   - [Positions follow packet order](#positions-follow-packet-order)
   - [The editor refuses to save a chain that breaks four rules](#the-editor-refuses-to-save-a-chain-that-breaks-four-rules)
   - [One server or direction has one path through chains](#one-server-or-direction-has-one-path-through-chains)
+  - [A chain replaces the detour of a server past position 1](#a-chain-replaces-the-detour-of-a-server-past-position-1)
   - [The Diagnostics tab shows which hop breaks the chain](#the-diagnostics-tab-shows-which-hop-breaks-the-chain)
   - [A chain needs a recent core and compatible hops](#a-chain-needs-a-recent-core-and-compatible-hops)
 - [IPv6 in the tunnel is off; turn it on only if your network supports it](#ipv6-in-the-tunnel-is-off-turn-it-on-only-if-your-network-supports-it)
@@ -1474,6 +1475,31 @@ The chain settings `idle_timeout`, `strip` and `strip_evasion` are gone: a
 saved chain or a backup is read without them, and the editor has no
 Advanced block.
 
+### A chain replaces the detour of a server past position 1
+
+A server at position 2 or further, or a server inside a direction at such a
+position, gets the previous position as its detour. Its own detour stops
+working everywhere, not only inside the chain: a direction, the auto twin's
+test and the ping reach the server through the previous position too. A
+server at position 1 keeps its own detour.
+
+The app warns when a server loses its own detour this way. It does not warn
+when the detour already points at the previous position, because the path
+stays the same. The warning does not block saving. It shows in two places:
+
+- the chain editor, one line per server:
+  `"<server>" has its own detour "<detour>"; in this chain it goes through
+  position N ("<previous>") instead.` If the server sits inside a direction
+  at that position, the line names the direction too;
+- the server's View details → Overview, above Route:
+  `Chain "<chain>" (position N) replaces this node's detour "<detour>":
+  traffic goes through "<previous>" on every route, not only in the chain.`
+
+With the VPN on, Route on the Overview tab shows the path the core actually
+runs, with the chain's detour in place of the server's own one. The hop at a
+chain position carries the label `chain <name>, position N`. With the VPN
+off, Route shows the path from the app's config.
+
 ### The Diagnostics tab shows which hop breaks the chain
 
 The **Diagnostics** tab on the chain's node screen measures each hop as part
@@ -2737,7 +2763,10 @@ before 2.26.0 such a chain left B reachable directly as well.
    line lists both A and B.
 
 If a chain `[A, B]` already exists next to the detour, one of them is
-enough: inside a chain B's own detour does not apply.
+enough: the chain replaces B's own detour everywhere, not only inside the
+chain. When B's detour points at a server other than A, the app warns on the
+chain editor and on B's View details; see
+[A chain replaces the detour of a server past position 1](#a-chain-replaces-the-detour-of-a-server-past-position-1).
 
 ### A service closed in your country goes through its own direction
 

@@ -182,4 +182,36 @@ void main() {
         find.widgetWithIcon(IconButton, Icons.check));
     expect(save.onPressed, isNotNull);
   });
+
+  // Доработка 29.11 (LxBox#233) — узел позиции 2 со своим detour, не равным
+  // позиции 1: строка-предупреждение, сохранение доступно.
+  testWidgets('цепочка заменяет detour узла — предупреждение, не блок',
+      (tester) async {
+    const chain = SourceChain(
+        tag: 'via-de', hops: [NodeLink(tag: 'home'), NodeLink(tag: 'de-exit')]);
+    await tester.pumpWidget(MaterialApp(
+      home: ChainEditScreen(
+        initial: chain,
+        config: ParsedConfig.parse(jsonEncode({
+          'outbounds': [
+            {'tag': 'home', 'type': 'vless'},
+            {'tag': 'fb', 'type': 'vless'},
+            {'tag': 'de-exit', 'type': 'vless', 'detour': 'fb'},
+          ],
+        })),
+        directions: const [Direction(tag: 'vpn-1', label: 'vpn-1')],
+        chains: const [chain],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final rows = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>)
+            .value
+            .startsWith('chain-issue-detourReplaced-'));
+    expect(rows, findsOneWidget);
+    final save = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.check));
+    expect(save.onPressed, isNotNull);
+  });
 }
