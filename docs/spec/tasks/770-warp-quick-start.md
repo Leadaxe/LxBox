@@ -1,0 +1,73 @@
+# 770 — WARP quick start: implementation
+
+Status: in progress (2026-11-29).
+
+Source of truth: [`../features/015-WARP/FUNCTIONS/empty-screen-quick-start.md`](../features/015-WARP/FUNCTIONS/empty-screen-quick-start.md)
+(promises P18–P25). This file only records how the work is split and how it is accepted.
+
+## Waves
+
+The waves run one after another or side by side as noted; each one leaves `develop` working.
+
+**A — registration (helpers a and b).** Files: `app/lib/services/warp/warp_client.dart` and new
+files next to it.
+- Host order: `api.devices.cloudflare.com` plain → `api.cloudflareclient.com` plain → the same hosts
+  with the ClientHello split into two TLS records (P24). The split round runs only for hosts whose
+  TLS failed after TCP connected. The host that answered serves the rest of the flow (MASQUE PATCH,
+  license, account) in the same mode.
+- The split is done by a loopback relay in Dart. The HTTP client connects to `127.0.0.1:<port>`,
+  the relay connects to the real address and rewrites the first TLS record (handshake, `0x16`)
+  into two records. TLS and SNI stay with the real host name.
+- Stage diagnostics (P23): `DNS`, `TCP`, `TLS`, `HTTP`, `Response`, per host and per round. The
+  result goes to the app log and to the dump as "last WARP registration attempt". It applies to
+  every registration path: the wizard, the generator and the Debug API.
+- Debug fault knob for tests and the emulator. It is only set through the Debug API and never
+  persisted. A host marked `tlsSilentPlain` behaves as if TLS got no answer in plain mode, and
+  passes when split. A host marked `dead` fails at TCP.
+
+**B — candidates, test, folder, headless run.** New service (for example
+`app/lib/services/warp/quick_start.dart`), `folder_ops.dart` and the Debug API.
+- Candidate 1 for each transport is the defaults:
+  - AWG: `162.159.192.1:2408`, masquerade `www.microsoft.com`, obfuscation QUIC, Chrome,
+    Jc/Jmin/Jmax 4/40/70, reserved off, keepalive 25 s;
+  - MASQUE: `162.159.198.2:443`, SNI `www.microsoft.com`, Auto h3→h2.
+- Candidates 2–10 are drawn from `warp_endpoints.json` for the usage region, with no repeats.
+- Candidates of one transport are tested strictly one after another through `ProbeRunner`. It
+  works on unsaved nodes with the VPN off. The two transports are tested side by side. A
+  transport stops at the first candidate that answers.
+- The kept nodes go into the folder `WARP`, whose view is auto-select. If the folder exists,
+  the new nodes are added to it.
+- Registration cache: reuse it (P20).
+- Debug API `POST /warp/quick` runs the whole flow headless and returns steps, per-transport
+  lines and the outcome as JSON. It accepts:
+  - the fault knobs of wave A;
+  - `silentCandidates: {"awg":[1,2],"masque":[...]}`, which makes those candidates count as
+    silent without being tested.
+
+**C — UI.** `warp_wizard_screen.dart`, the Servers empty state, the home empty state.
+- The `Auto` and `Manual` tabs; `Auto` is the default. Steps, transport lines, outcomes and
+  buttons follow the spec.
+- The terms line is on both tabs.
+- `Get free WARP servers` on both empty screens opens `Auto` and starts the flow at once.
+- The menu item opens `Auto` and waits for the user.
+- `Bypassed a network restriction.` appears with no method.
+
+## Acceptance (emulator, CI build-fast APK)
+
+1. With no servers, the home screen and the Servers screen each show `Get free WARP servers`.
+   With a server present, neither shows it.
+2. Pressing the button runs the flow and ends in `Ready`. The `WARP` folder has 2 nodes, and its
+   view is auto-select. The VPN is not started.
+3. A second run uses the saved accounts and shows `(saved account)`.
+4. With `silentCandidates awg [1,2]`, the AWG line reads `#3 answered …, #1–#2 silent`. Exactly
+   one AWG node is added.
+5. With `api.cloudflareclient.com` marked `dead` and `api.devices.cloudflare.com` marked
+   `tlsSilentPlain`, the run still registers and shows `Bypassed a network restriction.`. The
+   log and the dump name the method.
+6. With both hosts `dead`, the run ends in `Not ready: couldn't register with Cloudflare`, with
+   stage lines under the failed step.
+7. The menu opens on `Auto` and does not start. `Manual` still registers as before. The terms
+   line appears on both tabs.
+
+Not covered: the real bypass on T2 LTE with the new build. The owner's phone runs the Play
+build, and a CI APK does not install there.
