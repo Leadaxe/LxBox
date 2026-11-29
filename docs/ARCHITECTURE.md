@@ -1398,10 +1398,10 @@ app/assets/contract/registry/protocols/  # the body schema per protocol (vless, 
 ```
 
 `assets/contract/` is a **mirror** of the vendored copy `app/contract/`, laid down by
-`tool/sync_contract.sh`. The copy itself is gitignored (its source of truth is the launcher
-repo), but the registry has to reach the APK — CI and the F-Droid buildserver have no launcher
-checkout, and a missing asset directory fails `flutter build` outright. So exactly the files the
-app reads live in git, and `tool/check_contract_lock.dart` refuses a mirror that drifted from the
+`tool/sync_contract.sh`. The copy is committed too (its source of truth is still the launcher
+repo; without the copy CI skipped the corpus), and the registry has to reach the APK — CI and the F-Droid buildserver have no launcher
+checkout, and a missing asset directory fails `flutter build` outright. So the files the app
+reads are mirrored into `assets/contract/`, and `tool/check_contract_lock.dart` refuses a mirror that drifted from the
 copy. Flutter asset directories are not recursive, hence `registry/` and `registry/protocols/`
 are declared separately in `pubspec.yaml`.
 

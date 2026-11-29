@@ -205,14 +205,13 @@ Owner's decision, 2026-09-18.
 - Red CI is fixed at once, as its own commit.
 - With several agents: the executor pushes and does not wait; a separate on-duty
   agent watches CI; the next task starts without waiting.
-- ⚠ `app/contract/` is gitignored and absent on CI. A test reading it without an
-  `existsSync` gate is green locally and red on CI. Tests that need the registry
-  read the committed mirror `app/assets/contract`.
-- ⚠ A fresh git worktree lacks gitignored artifacts (libbox AAR, signing,
-  `app/contract/`): run `./tool/worktree_bootstrap.sh` from the repo root before
-  APK builds or corpus tests (`BUILD.md` → “Git worktree bootstrap”).
-  `bash app/tool/sync_contract.sh` restores `app/contract/` from the lock; a bump
-  needs `--to <sha>` or `LX_CONTRACT_SRC`.
+- The vendored contract copy `app/contract/` is committed, so CI and every
+  worktree have it. Tests that need the registry read the mirror
+  `app/assets/contract` (`CONTRACT.md` → “CI trap”).
+- ⚠ A fresh git worktree lacks gitignored artifacts (libbox AAR, signing): run
+  `./tool/worktree_bootstrap.sh` from the repo root before APK builds
+  (`BUILD.md` → “Git worktree bootstrap”). A contract bump needs `--to <sha>` or
+  `LX_CONTRACT_SRC=<launcher>/contract` (`CONTRACT.md` → “Syncing the copy”).
 - Release pre-flight for tests = **green CI on the `develop` head**, re-checked
   through the API by `head_sha`, not a local run (`RELEASE_PROCESS.md` §2.1).
 - Test tree mirrors `lib/` by area (models, parser, builder, subscription,
