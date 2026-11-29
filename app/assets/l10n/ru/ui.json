@@ -3842,6 +3842,9 @@
   "Node — direct detour": {
     "value": "Узел — прямой detour"
   },
+  "Node — chain %s, position %d": {
+    "value": "Узел — цепочка %s, позиция %d"
+  },
   "Node — via \"%1$s\"": {
     "value": "Узел — через \"%1$s\""
   },

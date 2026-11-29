@@ -33,7 +33,8 @@ mixin _DependencyHealthMixin on ChangeNotifier {
   /// Задача 761 (доработка 30.11) — узлы, которым собранные цепочки заменили
   /// или прописали `detour` ([chainDetourMapOf]). Битый JSON — пусто (граф
   /// сам деградирует в пустой).
-  static Map<String, String> _chainDetourOf(String raw) {
+  static Map<String, ({String prev, String chain, int position})>
+      _chainDetourOf(String raw) {
     if (raw.isEmpty) return const {};
     try {
       return chainDetourMapOf(jsonDecode(raw) as Map<String, dynamic>);

@@ -609,3 +609,10 @@ node "🔁 A" and are not working: 🔁 C — Node — direct detour». Ядро
 стенда мёртвы. `[B, C]` — у A нет ⚠ и вкладки Dependents, ⚠ у B с C в Dependents; цепочка
 выключена — ⚠ снова у A с C; `[B, D]` — D в Dependents у B. Не сделано: подпись строки
 Dependents у перехваченного узла по-прежнему «Node — direct detour», без имени цепочки.
+
+**Подпись в Dependents (решение владельца 30.11).** У узла, чью зависимость задала цепочка,
+строка Dependents пишет `Node — chain <цепочка>, position <N>` (позиция узла, с 1)
+вместо «Node — direct detour». `DependentRef` получил `chain` и `chainPosition`,
+`chainDetourMapOf` отдаёт `(prev, chain, position)`; «корни беды» переносят их в
+пострадавших. Прогнано: analyze по шести файлам — 0; `dependency_graph_test` и
+`chains/chain_takeover_test` — 47 зелёных; `ui_check` и `hardcoded_check --strict` — 0/0.

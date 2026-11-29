@@ -492,6 +492,13 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
         return a.tag.compareTo(b.tag);
       });
     String subtitleOf(DependentRef d) {
+      // Задача 761 (доработка 30.11) — зависимость задала цепочка: подпись
+      // называет её и позицию узла (с 1), как подпись хопа в Route.
+      final chain = d.chain;
+      final position = d.chainPosition;
+      if (chain != null && position != null) {
+        return getLocalText.s("Node — chain %s, position %d", chain, position + 1);
+      }
       final via = d.via;
       if (via == null) {
         return d.isDns

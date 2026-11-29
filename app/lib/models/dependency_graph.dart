@@ -9,6 +9,8 @@ class DependentRef {
     required this.kind,
     required this.tag,
     this.via,
+    this.chain,
+    this.chainPosition,
   });
 
   /// `'dns'` — DNS-сервер конфига; `'node'` — outbound/endpoint.
@@ -22,6 +24,12 @@ class DependentRef {
   /// detour на корень.
   final String? via;
 
+  /// Задача 761 (доработка 30.11) — зависимость задала цепочка: узел стоит в
+  /// цепочке [chain] на позиции [chainPosition] (с 0, как у ядра) и ведётся
+  /// через позицию перед ним. `null` — зависимость по собственному `detour`.
+  final String? chain;
+  final int? chainPosition;
+
   bool get isDns => kind == 'dns';
 
   @override
@@ -29,10 +37,12 @@ class DependentRef {
       other is DependentRef &&
       other.kind == kind &&
       other.tag == tag &&
-      other.via == via;
+      other.via == via &&
+      other.chain == chain &&
+      other.chainPosition == chainPosition;
 
   @override
-  int get hashCode => Object.hash(kind, tag, via);
+  int get hashCode => Object.hash(kind, tag, via, chain, chainPosition);
 
   @override
   String toString() => 'DependentRef($kind $tag via=$via)';
@@ -94,7 +104,8 @@ class DependencyGraph {
   /// доработка 30.11). Считает вызывающий (`chainDetourOverrides`).
   factory DependencyGraph.fromConfig(
     String configRaw, {
-    Map<String, String> chainDetour = const {},
+    Map<String, ({String prev, String chain, int position})> chainDetour =
+        const {},
   }) {
     if (configRaw.isEmpty) return const DependencyGraph.empty();
     final dependents = <String, List<DependentRef>>{};
@@ -114,10 +125,15 @@ class DependencyGraph {
         if (tag is! String || tag.isEmpty) continue;
         final type = o['type'] as String? ?? '';
         if (!ConfigNode.kControlTypes.contains(type)) payload.add(tag);
-        final detour = chainDetour[tag] ?? o['detour'];
+        final byChain = chainDetour[tag];
+        final detour = byChain?.prev ?? o['detour'];
         if (detour is String && detour.isNotEmpty) {
-          (dependents[detour] ??= [])
-              .add(DependentRef(kind: 'node', tag: tag));
+          (dependents[detour] ??= []).add(DependentRef(
+            kind: 'node',
+            tag: tag,
+            chain: byChain?.chain,
+            chainPosition: byChain?.position,
+          ));
         }
         if (type == 'selector' || type == 'urltest') {
           final members = (o['outbounds'] as List<dynamic>? ?? const [])
@@ -207,6 +223,8 @@ class DependencyGraph {
             kind: dep.kind,
             tag: dep.tag,
             via: cur == root ? null : cur,
+            chain: dep.chain,
+            chainPosition: dep.chainPosition,
           ));
           if (!dep.isDns) queue.add(dep.tag);
         }

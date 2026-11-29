@@ -3584,6 +3584,9 @@
   "Node — direct detour": {
     "value": "节点 —— 直连 detour"
   },
+  "Node — chain %s, position %d": {
+    "value": "节点 —— 链 %s，位置 %d"
+  },
   "Node — via \"%1$s\"": {
     "value": "节点 —— 经「%1$s」"
   },

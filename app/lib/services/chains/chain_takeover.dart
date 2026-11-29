@@ -522,16 +522,20 @@ List<String> applyChainTakeover(Map<String, dynamic> config) {
   return [for (final f in failures) f.warning];
 }
 
+/// Куда цепочка ведёт перехваченный узел: [prev] — тег позиции перед ним,
+/// [chain] и [position] (с 0, как у ядра) — где стоит сам узел.
+typedef ChainDetourTarget = ({String prev, String chain, int position});
+
 /// Задача 761 (доработка 30.11) — путь узлов по перехвату цепочек собранного
-/// [config]: тег узла → тег позиции цепочки перед ним, для узлов, которым
+/// [config]: тег узла → позиция цепочки перед ним, для узлов, которым
 /// цепочка заменила или прописала `detour`. Узел с `detour`, равным позиции
 /// перед ним, сюда не входит — его путь и так тот. Граф зависимостей
 /// (`DependencyGraph.fromConfig`) берёт отсюда, от кого узел зависит.
-Map<String, String> chainDetourMapOf(Map<String, dynamic> config) {
+Map<String, ChainDetourTarget> chainDetourMapOf(Map<String, dynamic> config) {
   final bodies = chainBodiesOf(config);
   return {
     for (final o
         in chainDetourOverrides(bodies, chainTagsOf(bodies), includeSet: true))
-      o.node: o.prev,
+      o.node: (prev: o.prev, chain: o.chain, position: o.position),
   };
 }

@@ -203,13 +203,26 @@ void main() {
 
     test('[B, C] при C.detour = A: от A никто не зависит, C зависит от B', () {
       final c = cfg();
-      expect(chainDetourMapOf(c), {'C': 'B'});
+      expect(chainDetourMapOf(c), {'C': (prev: 'B', chain: 'ch', position: 1)});
       final g = graphOf(c);
       expect(g.directDependents('A'), isEmpty);
-      expect(g.directDependents('B').map((d) => d.tag), ['C']);
+      final dep = g.directDependents('B').single;
+      expect(dep.tag, 'C');
+      expect(dep.chain, 'ch');
+      expect(dep.chainPosition, 1);
       final sick = g.computeSick(
           selections: const {}, delays: delays({'A': -1}));
       expect(sick, isEmpty);
+    });
+
+    test('мёртвая позиция B: C в пострадавших с цепочкой и позицией', () {
+      final g = graphOf(cfg());
+      final sick = g.computeSick(
+          selections: const {}, delays: delays({'B': -1}));
+      final c = sick['B']!.single;
+      expect(c.tag, 'C');
+      expect(c.chain, 'ch');
+      expect(c.chainPosition, 1);
     });
 
     test('[B, D] без собственного detour: D зависит от B', () {
