@@ -86,7 +86,8 @@ diagnosis record in the app log and in the support dump.
 
 - the terms line at the top:
   `By using WARP you agree to the Cloudflare WARP Terms of Service.` — with a
-  link to Cloudflare's terms page;
+  link to Cloudflare's terms page. The same line, with the same link, is shown in the
+  "Get WARP" wizard above `Register`;
 - the steps with the current one marked: `Registering WireGuard account`,
   `Registering MASQUE account`, `Adding servers`, `Testing servers`. A step
   served from the cache is shown done with `(saved account)`. A failed step
@@ -207,7 +208,9 @@ diagnosis record in the app log and in the support dump.
 - Stage diagnosis: in every registration path, including the wizard and the
   Debug API.
 - No auto-connect: a separate `Connect` button.
-- The Cloudflare terms line sits in the progress window.
+- The Cloudflare terms line sits in the progress window, and the same line
+  is added to the "Get WARP" wizard above the `Register` button (today the
+  wizard has none).
 - The region is not a question of this flow: the pool is read as in the
   wizard.
 - No separate account import: nodes are standard, they travel as standard
