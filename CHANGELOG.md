@@ -10,6 +10,25 @@
 
 ### Added
 
+- **WARP quick start: free working servers from one button on an empty screen ([details](docs/spec/features/015-WARP/FUNCTIONS/empty-screen-quick-start.md)).**
+  The empty home screen and the empty Servers screen now show a WARP button
+  next to adding your own servers. One tap registers the device with
+  Cloudflare WARP, tests up to 10 candidates per transport and keeps one
+  working AmneziaWG node and one working MASQUE node in a new `WARP` folder
+  with auto-select. If registration fails, the window names the step and the
+  address instead of failing silently, and a failed plain registration is
+  retried with the first TLS message split into records. The Get WARP wizard
+  now has `Auto` (default) and `Manual` tabs; both show the line "By using
+  WARP you agree to the Cloudflare terms." with a link.
+  (RU: Быстрый старт WARP: на пустом главном экране и пустом экране Servers
+  рядом с добавлением своих серверов появилась кнопка WARP. Одно нажатие
+  регистрирует устройство в Cloudflare WARP, проверяет до 10 кандидатов на
+  транспорт и оставляет по одному рабочему узлу AmneziaWG и MASQUE в новой
+  папке `WARP` с автовыбором. Если регистрация не прошла, окно называет шаг и
+  адрес, а после неудачи обычной регистрации попытка повторяется с
+  разбиением первого TLS-сообщения на записи. Мастер Get WARP получил вкладки
+  `Auto` (по умолчанию) и `Manual`; на обеих — строка «By using WARP you agree
+  to the Cloudflare terms.» со ссылкой.)
 - **URL Check shows what the server answered ([details](docs/spec/features/013-DIAGNOSTICS/FUNCTIONS/url-check.md)).**
   At the Full depth the tab sends one more request to the same address, as
   ordinary L×Box traffic, and shows the status, response headers and body
