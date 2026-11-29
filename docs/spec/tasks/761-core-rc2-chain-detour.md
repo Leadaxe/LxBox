@@ -567,3 +567,13 @@ LxBox: по SPEC 165 ALGORITHM К1 первое — кольцо (NL дости�
 `chain_edit/chain_edit_screen_smoke_test`, `chains/chain_trouble_state_test` —
 82 теста, все зелёные; `ui_check --strict` и `hardcoded_check --strict` —
 0/0. Полный набор — на CI. Эмулятор — не делался (за сессией-проверяющим).
+
+**Эмулятор 30.11 (сессия-проверяющий).** Сборка CI 46312951257 (develop `34b40d1b`,
+2.26.0-dev.110), стенд в воркспейсе QA-empty: socks-узлы A, B, C (`detour = A`), D (без
+`detour`), цепочка `ch233`. Пройдено: `[B, C]` — плашка о замене над Route, Route
+Phone → B (chain ch233, position 1) → C, в редакторе одна строка про C, серой справки
+нет; `[A, C]` — ни плашки, ни строк, Route через A с подписью позиции; цепочка
+выключена — ни плашек, ни подписи; `[B, D]` — info-плашка «sets this node's detour»
+на Overview D, в редакторе строк про D нет. Overview без туннеля с главного не
+открыть (нет списка узлов) — этот случай покрыт виджет-тестом. Скриншоты — в
+`research/issue-233-lolpoi/` (не в репозитории).
