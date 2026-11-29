@@ -5,27 +5,27 @@
 [![Version](https://img.shields.io/github/v/release/Leadaxe/LxBox?label=version)](https://github.com/Leadaxe/LxBox/releases)
 [![Dart](https://img.shields.io/badge/Dart-3.11%2B-blue)](https://dart.dev/)
 
-**One button for a beginner, almost unlimited options for an expert.**
+**One button for a beginner, nearly limitless options for an expert.**
 
 **L×Box** (also written *LxBox*) is a free, open-source **VPN and proxy client for Android**
 built on the [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) core, a [sing-box](https://sing-box.sagernet.org/) fork.
 
-The first secure tunnel starts with one tap, through free Cloudflare WARP. No complicated
-setup: install the app and use it. A subscription is added as an ordinary link and is ready
-to work at once.
+The first secure tunnel starts with a single tap, over free Cloudflare WARP. Nothing to
+configure: install the app and start using it. A subscription goes in as a plain link and
+is ready to use right away.
 
-For experienced users L×Box gives professional-grade control over network traffic:
+Experienced users get full control over their network traffic:
 
 - more than 12 protocols running at the same time in any combination, including WireGuard ·
   AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 ·
   TUIC · OpenVPN;
-- any combination of servers and multi-hop tunnel chains, traffic balancing and automatic
-  server selection;
-- flexible routing by app, domain, IP address and other rules;
-- in-depth DNS control;
-- network traffic analysis and profiling tools.
+- any mix of servers, multi-hop tunnel chains, load balancing and automatic server
+  selection;
+- routing by app, domain, IP address and other criteria;
+- fine-grained DNS control;
+- tools for analysing and profiling network traffic.
 
-You decide how deep into the settings to go. No ads, no telemetry, no L×Box account.
+How deep you go into the settings is up to you. No ads, no telemetry, no L×Box account.
 English and Russian UI.
 
 <p align="center">
