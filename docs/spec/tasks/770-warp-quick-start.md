@@ -61,8 +61,8 @@ files next to it.
    view is auto-select. The VPN is not started.
 3. A second run uses the saved accounts and shows `(saved account)`. Its nodes go into a new
    folder `WARP 2`.
-4. (Knobs removed 2026-11-29; repeat with the iptables rules of "Owner decision 2026-11-29".)
-   With `silentCandidates awg [1,2]`, the AWG line reads `#3 answered …, #1–#2 silent`. Exactly
+4. (Items 4–6 used the knobs, removed 2026-11-29; to repeat them, use the iptables rules of
+   "Owner decision 2026-11-29".) With `silentCandidates awg [1,2]`, the AWG line reads `#3 answered …, #1–#2 silent`. Exactly
    one AWG node is added.
 5. With `api.cloudflareclient.com` marked `dead` and `api.devices.cloudflare.com` marked
    `tlsSilentPlain`, the run still registers and shows `Bypassed a network restriction.`. The
