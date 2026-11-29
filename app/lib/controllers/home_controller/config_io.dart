@@ -195,6 +195,35 @@ mixin _ConfigIoMixin on ChangeNotifier {
     );
   }
 
+  /// §324 (ревизия 30.11.2026) — флаг «нужен перезапуск» по снапшоту
+  /// работающего конфига, а не только по сохранению. Зовётся после каждого
+  /// захвата снапшота (§311: старт, reload, возврат процесса UI к живому
+  /// туннелю). Флаг живёт в памяти процесса UI: когда систему убивает только
+  /// его, а туннель в `:bg` крутит старый конфиг, новый процесс поднимался с
+  /// `false`, и плашка «Config changed — restart VPN to apply» пропадала.
+  /// `stale` — поднять, `fresh` — снять, `unknown` — не трогать.
+  Future<void> _reconcileRestartFlag() async {
+    if (!_state.tunnelUp) return;
+    final String? saved;
+    final StalenessVerdict verdict;
+    try {
+      saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null || saved.trim().isEmpty || !_state.tunnelUp) return;
+      verdict = await _checkStaleness(saved);
+    } catch (e) {
+      // Нет канала / файла — ответить нельзя, флаг не трогаем.
+      _addDebug(DebugSource.app, '[vpn] §324 capture verdict failed: $e');
+      return;
+    }
+    if (verdict == StalenessVerdict.unknown || !_state.tunnelUp) return;
+    final need = verdict == StalenessVerdict.stale;
+    _addDebug(DebugSource.app,
+        '[vpn] §324 staleness on running-config capture=${verdict.name} → need_restart=$need');
+    if (need != _state.configChangedNeedRestart) {
+      _emit(_state.copyWith(configChangedNeedRestart: need));
+    }
+  }
+
   /// §771 — крутит ли ядро сохранённый конфиг [savedText]: тот же вердикт
   /// §324 по каноническому снапшоту работающего конфига из ядра. Не зависит
   /// от флага «нужен перезапуск», который живёт только в памяти процесса UI.

@@ -74,6 +74,16 @@
 
 ### Fixed
 
+- **The "Config changed — restart VPN to apply" banner survives the app being closed ([details](docs/spec/features/003-CONFIG_BUILD/FUNCTIONS/apply-to-running-tunnel.md)).**
+  If the system closed only the app's interface while the VPN kept running on
+  the old config, the banner was gone when the app was opened again. The app
+  now asks the core what config it runs each time it reconnects to it, so the
+  banner comes back when a restart is still needed.
+  (RU: плашка «Config changed — restart VPN to apply» больше не пропадает,
+  если система закрыла только интерфейс приложения, а VPN работает на старом
+  конфиге: при каждом подключении к ядру приложение сверяет с ним
+  сохранённый конфиг, и плашка возвращается, пока перезапуск нужен.)
+
 - **A chain that replaces a server's own detour is now visible
   ([details](docs/USER_GUIDE.md#a-chain-replaces-the-detour-of-a-server-past-position-1)).**
   A server at position 2 or further of a hop chain goes through the previous

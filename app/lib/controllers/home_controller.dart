@@ -11,6 +11,7 @@ import '../models/direction.dart' show UrltestMode;
 import '../models/home_state.dart';
 import '../services/app_log.dart';
 import '../services/automation/event_emitter.dart';
+import '../services/config_dirty_check.dart';
 import '../services/config_staleness.dart';
 import '../services/error_format.dart';
 import '../services/file_import.dart';
@@ -859,6 +860,11 @@ class HomeController extends ChangeNotifier
   void debugSetRunningConfigRaw(String raw) =>
       _emit(_state.copyWith(runningConfigRaw: raw));
 
+  /// §324 — пересчёт флага «нужен перезапуск» по снапшоту, как после захвата
+  /// running config (тест возврата процесса UI к живому туннелю).
+  @visibleForTesting
+  Future<void> debugReconcileRestartFlag() => _reconcileRestartFlag();
+
   /// §677 — засеять снапшот групп ядра (`ccGroups`) без стрима: тест хвоста
   /// mass-ping проверяет, по каким urltest-группам идёт групповой URLTest.
   @visibleForTesting
@@ -1558,6 +1564,7 @@ class HomeController extends ChangeNotifier
           _addDebug(DebugSource.app,
               '[cc] running config captured (${raw.length} bytes)');
           _reapplyDisabledEndpoints(); // §557 — новый box стартовал
+          unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
           return;
         }
         // null = ядро ещё не STARTED; == staleRaw = box ещё не подменён.
@@ -1575,6 +1582,7 @@ class HomeController extends ChangeNotifier
         _addDebug(DebugSource.app,
             '[cc] running config unchanged after reload (${echoedRaw.length} bytes)');
         _reapplyDisabledEndpoints(); // §557 — новый box стартовал
+        unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
       } else if (!_disposed) {
         _addDebug(DebugSource.app,
             '[cc] running config unavailable after $_groupsPullMaxAttempts attempts');
