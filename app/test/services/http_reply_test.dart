@@ -109,7 +109,8 @@ void main() {
     });
   });
 
-  testWidgets('binary body is not drawn, headers are shown', (tester) async {
+  testWidgets('binary body is not drawn, headers collapsed until tapped',
+      (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
         body: HttpReplyView(
@@ -123,6 +124,10 @@ void main() {
         ),
       ),
     ));
+    expect(find.text('Headers (2)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reply-headers')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reply-headers-toggle')));
+    await tester.pump();
     expect(find.byKey(const ValueKey('reply-headers')), findsOneWidget);
     expect(find.textContaining('server: x'), findsOneWidget);
     expect(find.byKey(const ValueKey('reply-binary')), findsOneWidget);
@@ -143,7 +148,7 @@ void main() {
       ),
     ));
     expect(find.text('Content-Type: text/plain'), findsOneWidget);
-    expect(find.byKey(const ValueKey('reply-headers')), findsNothing);
+    expect(find.byKey(const ValueKey('reply-headers-toggle')), findsNothing);
     expect(find.text('ip=1.2.3.4'), findsOneWidget);
   });
 }

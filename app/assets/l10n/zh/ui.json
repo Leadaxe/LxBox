@@ -443,8 +443,8 @@
   "Bypassed a network restriction.": {
     "value": "已绕过网络限制。"
   },
-  "Cloudflare WARP Terms of Service": {
-    "value": "Cloudflare WARP 服务条款"
+  "Cloudflare terms": {
+    "value": "Cloudflare 条款"
   },
   "DNS & RESOLVE": {
     "value": "DNS 与解析"
@@ -2719,6 +2719,9 @@
   },
   "Haptic feedback": {
     "value": "震动反馈"
+  },
+  "Headers (%s)": {
+    "value": "响应头 (%s)"
   },
   "Headers copied": {
     "value": "请求头已复制"

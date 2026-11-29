@@ -40,7 +40,7 @@ split-tunneling list.
 | What is visible | When |
 |-----------------|------|
 | Summary line, findings, stage tree | every run (the core test) |
-| Response block: `<status> · <N>ms`, copy button, headers `Name: value`, body in a frame | Full depth, the exchange happened (any status) |
+| Response block: `<status> · <N>ms`, copy button, a collapsed "Headers (N)" row (tap shows `Name: value` lines), body in a frame | Full depth, the exchange happened (any status) |
 | "Response was longer and got cut off." | the body is longer than 64 KiB |
 | "Binary body, %s bytes — not shown." | the body is binary (rule below) |
 | Error text in red inside the block | the exchange did not happen |

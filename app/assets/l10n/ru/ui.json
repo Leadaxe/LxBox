@@ -620,8 +620,8 @@
   "Bypassed a network restriction.": {
     "value": "Ограничение сети обойдено."
   },
-  "Cloudflare WARP Terms of Service": {
-    "value": "условиями использования Cloudflare WARP"
+  "Cloudflare terms": {
+    "value": "условиями Cloudflare"
   },
   "DNS & RESOLVE": {
     "value": "DNS И РЕЗОЛВ"
@@ -2956,6 +2956,9 @@
   },
   "Haptic feedback": {
     "value": "Виброотклик"
+  },
+  "Headers (%s)": {
+    "value": "Заголовки (%s)"
   },
   "Headers copied": {
     "value": "Заголовки скопированы"

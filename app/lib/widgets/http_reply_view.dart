@@ -7,10 +7,20 @@ import '../services/l10n/locale_controller.dart';
 /// §769 — ответ сервера как есть: `<статус> · <N>ms` с кнопкой копирования,
 /// Content-Type или заголовки, тело в рамке. Общий для карточки узла
 /// (заголовков нет — ядро их не отдаёт) и вкладки URL Check.
-class HttpReplyView extends StatelessWidget {
+/// Заголовки по умолчанию свёрнуты в строку «Headers (N)», раскрываются тапом.
+class HttpReplyView extends StatefulWidget {
   const HttpReplyView({super.key, required this.reply});
 
   final HttpReply reply;
+
+  @override
+  State<HttpReplyView> createState() => _HttpReplyViewState();
+}
+
+class _HttpReplyViewState extends State<HttpReplyView> {
+  bool _headersOpen = false;
+
+  HttpReply get reply => widget.reply;
 
   String _copyText() {
     final headers = reply.headers;
@@ -75,15 +85,41 @@ class HttpReplyView extends StatelessWidget {
             child: SelectableText('Content-Type: ${reply.contentType}',
                 style: mono),
           ),
-        if (headers != null && headers.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SelectableText(
-              [for (final (k, v) in headers) '$k: $v'].join('\n'),
-              key: const ValueKey('reply-headers'),
-              style: mono,
+        if (headers != null && headers.isNotEmpty) ...[
+          InkWell(
+            key: const ValueKey('reply-headers-toggle'),
+            onTap: () => setState(() => _headersOpen = !_headersOpen),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      getLocalText.s("Headers (%s)", '${headers.length}'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                  Icon(
+                    _headersOpen ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
+          if (_headersOpen)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: SelectableText(
+                [for (final (k, v) in headers) '$k: $v'].join('\n'),
+                key: const ValueKey('reply-headers'),
+                style: mono,
+              ),
+            )
+          else
+            const SizedBox(height: 8),
+        ],
         if (reply.binary)
           Text(
             getLocalText.s(
