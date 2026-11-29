@@ -251,6 +251,12 @@ log and in the support dump.
   **Witness:** `no witness`.
 - The attempt is marked in the diagnosis (`TLS (split ClientHello)`), so field
   reports show how often it saves a registration.
+- **A registration that went through only thanks to the split says so.** The
+  step in the window is shown done with a second line:
+  `Bypassed a network restriction: the normal request was blocked, the split one went through.`
+  The same fact goes into the log and the dump ("last WARP registration
+  attempt": host, mode split). A registration that passed plain gets no such
+  line.
 
 ## Boundaries — not done now
 
