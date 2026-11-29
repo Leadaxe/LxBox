@@ -5,15 +5,28 @@
 [![Version](https://img.shields.io/github/v/release/Leadaxe/LxBox?label=version)](https://github.com/Leadaxe/LxBox/releases)
 [![Dart](https://img.shields.io/badge/Dart-3.11%2B-blue)](https://dart.dev/)
 
-**One app, three levels: one tap, a subscription link, full control.**
+**One button for a beginner, almost unlimited options for an expert.**
 
 **L×Box** (also written *LxBox*) is a free, open-source **VPN and proxy client for Android**
-on the [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) core, a [sing-box](https://sing-box.sagernet.org/)
-fork. The first encrypted tunnel takes one button, through free Cloudflare WARP. A subscription
-is pasted as a link and works. Experienced users get any combination of WireGuard, Tailscale,
-VLESS, Hysteria2, TrustTunnel and other servers (more than 12 protocols), deep routing rules
-including per-app ones, DNS control and in-depth traffic profiling tools. No ads, no telemetry,
-no L×Box account. English and Russian UI.
+built on the [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) core, a [sing-box](https://sing-box.sagernet.org/) fork.
+
+The first secure tunnel starts with one tap, through free Cloudflare WARP. No complicated
+setup: install the app and use it. A subscription is added as an ordinary link and is ready
+to work at once.
+
+For experienced users L×Box gives professional-grade control over network traffic:
+
+- more than 12 protocols running at the same time in any combination, including WireGuard ·
+  AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 ·
+  TUIC · OpenVPN;
+- any combination of servers and multi-hop tunnel chains, traffic balancing and automatic
+  server selection;
+- flexible routing by app, domain, IP address and other rules;
+- in-depth DNS control;
+- network traffic analysis and profiling tools.
+
+You decide how deep into the settings to go. No ads, no telemetry, no L×Box account.
+English and Russian UI.
 
 <p align="center">
   <a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get L×Box on F-Droid" height="80"></a>
