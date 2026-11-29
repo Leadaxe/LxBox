@@ -5,16 +5,15 @@
 [![Version](https://img.shields.io/github/v/release/Leadaxe/LxBox?label=version)](https://github.com/Leadaxe/LxBox/releases)
 [![Dart](https://img.shields.io/badge/Dart-3.11%2B-blue)](https://dart.dev/)
 
-**L×Box** (also written *LxBox*) is a free, open-source **VPN and proxy client for Android**,
-powered by [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) — a [sing-box](https://sing-box.sagernet.org/)
-fork with AmneziaWG 2.0, native XHTTP and a MASQUE outbound.
+**One app, three levels: one tap, a subscription link, full control.**
 
-It runs **VLESS (REALITY, XHTTP, post-quantum ML-KEM-768), VMess, Trojan, Shadowsocks,
-Hysteria2, TUIC v5, AnyTLS, NaïveProxy, WireGuard, AmneziaWG, Cloudflare WARP and
-Tailscale — all in one app, in a single VpnService**, so protocols that would normally
-fight each other for Android's one VPN slot coexist in one core. Multi-subscription
-management, rule-based routing, per-app split tunneling, full DNS control, detour
-chains and load balancing. No ads, no telemetry, no account. English and Russian UI.
+**L×Box** (also written *LxBox*) is a free, open-source **VPN and proxy client for Android**
+on the [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) core, a [sing-box](https://sing-box.sagernet.org/)
+fork. The first encrypted tunnel takes one button, through free Cloudflare WARP. A subscription
+is pasted as a link and works. Experienced users get any combination of WireGuard, Tailscale,
+VLESS, Hysteria2, TrustTunnel and other servers (more than 12 protocols), deep routing rules
+including per-app ones, DNS control and in-depth traffic profiling tools. No ads, no telemetry,
+no L×Box account. English and Russian UI.
 
 <p align="center">
   <a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get L×Box on F-Droid" height="80"></a>
@@ -39,7 +38,7 @@ chains and load balancing. No ads, no telemetry, no account. English and Russian
   with a cycle detector and per-hop latency diagnostics.
 - **Join your tailnet from the phone without the Tailscale app.** A `tailscale` endpoint
   runs inside the core, with MagicDNS, exit nodes and device ping.
-- **Get past DPI.** REALITY, XHTTP, TLS fragmentation, ECH, uTLS fingerprints,
+- **Resilient protocols.** REALITY, XHTTP, TLS fragmentation, ECH, uTLS fingerprints,
   AmneziaWG 1.x/2.0 obfuscation and MASQUE-over-QUIC, all configurable per node.
 - **Manage many subscriptions.** Import by URL, file, QR or pasted link; deduplicate
   nodes, disable individual servers, rewrite them with filter rules, auto-update on six
