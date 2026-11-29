@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import '../models/direction.dart' show UrltestMode;
 import '../models/home_state.dart';
 import '../services/app_log.dart';
 import '../services/automation/event_emitter.dart';
+import '../services/chains/chain_takeover.dart' show chainDetourMapOf;
 import '../services/config_dirty_check.dart';
 import '../services/config_staleness.dart';
 import '../services/error_format.dart';

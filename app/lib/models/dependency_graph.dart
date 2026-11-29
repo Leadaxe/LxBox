@@ -87,7 +87,15 @@ class DependencyGraph {
 
   /// Malformed JSON → пустой граф (запросы отдают пусто, UI молчит — та же
   /// деградация, что у [ParsedConfig.parse]).
-  factory DependencyGraph.fromConfig(String configRaw) {
+  ///
+  /// [chainDetour] — узлы, которым цепочка заменила или прописала `detour`
+  /// (тег узла → тег позиции перед ним): ядро ведёт их через эту позицию,
+  /// поэтому зависят они от неё, а не от собственного `detour` (задача 761,
+  /// доработка 30.11). Считает вызывающий (`chainDetourOverrides`).
+  factory DependencyGraph.fromConfig(
+    String configRaw, {
+    Map<String, String> chainDetour = const {},
+  }) {
     if (configRaw.isEmpty) return const DependencyGraph.empty();
     final dependents = <String, List<DependentRef>>{};
     final selectorMembers = <String, List<String>>{};
@@ -106,7 +114,7 @@ class DependencyGraph {
         if (tag is! String || tag.isEmpty) continue;
         final type = o['type'] as String? ?? '';
         if (!ConfigNode.kControlTypes.contains(type)) payload.add(tag);
-        final detour = o['detour'];
+        final detour = chainDetour[tag] ?? o['detour'];
         if (detour is String && detour.isNotEmpty) {
           (dependents[detour] ??= [])
               .add(DependentRef(kind: 'node', tag: tag));

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/dependency_graph.dart';
+import 'package:lxbox/services/chains/chain_takeover.dart'
+    show chainDetourMapOf;
 
 /// §355 — граф detour-зависимостей: health-правила и BFS-распространение.
 void main() {
@@ -176,5 +178,58 @@ void main() {
       {'yandex_udp', 'wg-ep'},
     );
     expect(g.directDependents('RU').single.tag, 'chained');
+  });
+
+  /// Задача 761 (доработка 30.11): узел, которого перехватила цепочка, зависит
+  /// от позиции перед ним, а не от собственного `detour`.
+  group('перехват цепочкой', () {
+    Map<String, dynamic> cfg({
+      List<String> chain = const ['B', 'C'],
+      bool withChain = true,
+    }) =>
+        {
+          'outbounds': [
+            {'type': 'socks', 'tag': 'A', 'server': '127.0.0.1'},
+            {'type': 'socks', 'tag': 'B', 'server': '127.0.0.1'},
+            {'type': 'socks', 'tag': 'C', 'server': '127.0.0.1', 'detour': 'A'},
+            {'type': 'socks', 'tag': 'D', 'server': '127.0.0.1'},
+            if (withChain) {'type': 'chain', 'tag': 'ch', 'outbounds': chain},
+          ],
+        };
+
+    DependencyGraph graphOf(Map<String, dynamic> c) => DependencyGraph.fromConfig(
+        jsonEncode(c),
+        chainDetour: chainDetourMapOf(c));
+
+    test('[B, C] при C.detour = A: от A никто не зависит, C зависит от B', () {
+      final c = cfg();
+      expect(chainDetourMapOf(c), {'C': 'B'});
+      final g = graphOf(c);
+      expect(g.directDependents('A'), isEmpty);
+      expect(g.directDependents('B').map((d) => d.tag), ['C']);
+      final sick = g.computeSick(
+          selections: const {}, delays: delays({'A': -1}));
+      expect(sick, isEmpty);
+    });
+
+    test('[B, D] без собственного detour: D зависит от B', () {
+      final g = graphOf(cfg(chain: ['B', 'D']));
+      expect(g.directDependents('B').map((d) => d.tag), ['D']);
+      // C вне цепочки — по-прежнему зависит от A.
+      expect(g.directDependents('A').map((d) => d.tag), ['C']);
+    });
+
+    test('[A, C] — detour равен позиции перед узлом: зависимость та же', () {
+      final c = cfg(chain: ['A', 'C']);
+      expect(chainDetourMapOf(c), isEmpty);
+      expect(graphOf(c).directDependents('A').map((d) => d.tag), ['C']);
+    });
+
+    test('цепочки нет в собранном конфиге (выключена) — граф как раньше', () {
+      final c = cfg(withChain: false);
+      expect(chainDetourMapOf(c), isEmpty);
+      expect(graphOf(c).directDependents('A').map((d) => d.tag), ['C']);
+      expect(graphOf(c).directDependents('B'), isEmpty);
+    });
   });
 }

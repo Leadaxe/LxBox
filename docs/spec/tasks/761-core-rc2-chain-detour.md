@@ -596,3 +596,11 @@ node "🔁 A" and are not working: 🔁 C — Node — direct detour». Ядро
 Проверка: юнит-тест графа — `[B, C]` при `C.detour = A`: у A зависимых нет, у B
 есть C; `[B, D]` без `detour`: у B есть D; выключенная (не эмитированная) цепочка —
 граф как раньше. Эмулятор — сессия-проверяющий, тот же стенд.
+
+**Реализация 30.11.** `chainDetourMapOf(config)` в `chain_takeover.dart` (узел → позиция
+перед ним, поверх `chainDetourOverrides(…, includeSet: true)`); `DependencyGraph.fromConfig`
+получил `chainDetour` и берёт оттуда `detour` перехваченных узлов; считает его
+`HomeController` (`_chainDetourOf` в `dependency_health.dart`). Прогнано: `flutter analyze`
+по пяти файлам — 0; `dependency_graph_test` (+4 теста), `chains/chain_takeover_test` —
+зелёные. Полный набор — CI.
+
