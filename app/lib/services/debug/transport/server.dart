@@ -32,6 +32,7 @@ import '../handlers/settings.dart';
 import '../handlers/state.dart';
 import '../handlers/subs.dart';
 import '../handlers/warp.dart';
+import '../handlers/warp_quick.dart';
 import '../handlers/wifi_history.dart';
 import 'config.dart';
 import 'middleware/access_log.dart';
@@ -171,6 +172,9 @@ class DebugServer {
         '/taildrop/send': config.requestTimeout > kTaildropSendRequestTimeout
             ? config.requestTimeout
             : kTaildropSendRequestTimeout,
+        '/warp/quick': config.requestTimeout > kWarpQuickRequestTimeout
+            ? config.requestTimeout
+            : kWarpQuickRequestTimeout,
       }),
     ];
   }
@@ -242,6 +246,8 @@ Router buildDebugRouter() {
     // вердикты, плашка и диалог предела наблюдаемы и управляемы снаружи.
     ..mount('/core_reject', coreRejectHandler)
     ..mount('/warp', warpHandler)
+    // WARP quick start headless (`Auto` tab of Get WARP); longest prefix wins.
+    ..mount('/warp/quick', warpQuickHandler)
     ..mount('/settings', settingsHandler)
     ..mount('/wifi_history', wifiHistoryHandler)
     ..mount('/profiler', profilerHandler)
