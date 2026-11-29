@@ -25,6 +25,7 @@
       "2606:4700:d1::/64"
     ],
     "recommended_endpoint": "engage.cloudflareclient.com:2408",
+    "quick_start": { "endpoint": "162.159.192.1:2408", "domain": "www.microsoft.com" },
     "endpoints_preset": [
       "engage.cloudflareclient.com:2408",
       "engage.cloudflareclient.com:500",
@@ -52,6 +53,7 @@
   "masque": {
     "hosts_preset": ["162.159.198.2", "162.159.199.2"],
     "recommended_host": "162.159.198.2",
+    "quick_start": { "host": "162.159.198.2", "port": 443, "sni": "www.microsoft.com" },
     "h3": {
       "hosts_extra": ["162.159.198.1", "162.159.199.1"],
       "ports": [443, 500, 1701, 4500, 4443, 8443, 8095]

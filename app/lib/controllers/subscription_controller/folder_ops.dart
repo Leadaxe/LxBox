@@ -227,6 +227,94 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return _recreateScanFolder(seedUris);
   }
 
+  /// WARP quick start — folder of the kept nodes (view: auto-select).
+  static const kQuickStartFolderName = 'WARP';
+
+  /// WARP quick start — caches a fresh registration (P20) under the scene
+  /// guard. Throws [StaleSceneOwnerError] when the controller is stale.
+  Future<void> saveQuickStartWarpAccount(WarpAccount acc) =>
+      _persistAccount(() => SettingsStorage.setWarpAccount(acc));
+  Future<void> saveQuickStartMasqueAccount(MasqueAccount acc) =>
+      _persistAccount(() => SettingsStorage.setMasqueAccount(acc));
+
+  /// WARP quick start — adds the kept nodes in one write. Each node gets
+  /// [baseTag] or ` 2`, ` 3`… when the tag is taken anywhere in the server
+  /// list; [uriFor] renders the node with that tag. Target folder: the one with
+  /// [folderId] (an earlier add of the same flow), else an existing folder
+  /// named [kQuickStartFolderName] (its view is left alone), else a new one
+  /// with the auto-select view.
+  Future<({String folderId, String folderName, List<String> tags})>
+      addWarpQuickStartNodes(
+    List<({String baseTag, String Function(String tag) uriFor})> nodes, {
+    String? folderId,
+  }) async {
+    // Disabled folder members count too: enabling one later must not clash.
+    final taken = <String>{};
+    for (final l in _lists()) {
+      if (l is FolderServers) {
+        for (final m in l.members) {
+          if (m.node != null) taken.add(m.node!.tag);
+        }
+      } else {
+        for (final n in l.nodes) {
+          taken.add(n.tag);
+        }
+      }
+    }
+    final members = <FolderMember>[];
+    final tags = <String>[];
+    for (final n in nodes) {
+      var tag = n.baseTag;
+      for (var i = 2; taken.contains(tag); i++) {
+        tag = '${n.baseTag} $i';
+      }
+      taken.add(tag);
+      final uri = n.uriFor(tag);
+      final m = FolderMember(raw: uri, nameHint: tag);
+      if (m.node == null) throw StateError('node for "$tag" did not parse');
+      members.add(m);
+      tags.add(tag);
+    }
+
+    int? idx;
+    for (var i = 0; i < _entries.length; i++) {
+      final l = _entries[i].list;
+      if (l is FolderServers && folderId != null && l.id == folderId) idx = i;
+    }
+    if (idx == null) {
+      for (var i = 0; i < _entries.length; i++) {
+        final l = _entries[i].list;
+        if (l is FolderServers && l.name == kQuickStartFolderName) {
+          idx = i;
+          break;
+        }
+      }
+    }
+    final FolderServers folder;
+    if (idx != null) {
+      final entry = _entries[idx];
+      final old = entry.list as FolderServers;
+      folder = old.copyWith(members: [...old.members, ...members]);
+      entry._replaceList(folder);
+      entry.nodeCount = folder.nodes.length;
+    } else {
+      folder = FolderServers(
+        id: newUuidV4(),
+        name: kQuickStartFolderName,
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        members: members,
+        replace: const SourceReplace(
+            mode: ReplaceMode.auto, tag: kQuickStartFolderName),
+      );
+      _entries.add(SubscriptionEntry(list: folder, nodeCount: members.length));
+    }
+    await _persist();
+    notifyListeners();
+    return (folderId: folder.id, folderName: folder.name, tags: tags);
+  }
+
   Future<WarpAccount?> _tryRegisterWarp(WarpClient warp, String now) async {
     try {
       final acc = await warp.register(nowIso8601: now);
