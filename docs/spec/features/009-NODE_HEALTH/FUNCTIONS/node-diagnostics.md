@@ -39,15 +39,19 @@ clears the previous reply. Exchange timeout — 10 s; the body is limited to
 
 **Inputs:** the node (a parsed node of a subscription, folder or server; from
 the built-config view screen — only the tag); VPN state; the core's
-`getURLViaOutbound` reply — status, body, truncation flag, destination
-address, exchange time or error text.
+`getURLViaOutbound` reply — status, response headers, the redirects it
+followed, body, truncation flags, destination address, exchange time or error
+text.
 
 **Outputs:**
 
 | What is visible | When |
 |-----------------|------|
 | `<status> · <N>ms`, monospace body, copy button | the exchange happened (any HTTP status; 2xx highlighted) |
-| `Content-Type: …` under the status | the core reported the type |
+| A collapsed "Redirects (N)" row; a tap shows each hop: `<status> <address>`, `→ <Location>`, the hop's headers | the request was redirected on the way to the final reply |
+| A collapsed "Headers (N) · HTTP <code>" row; a tap shows `Name: value` lines of the final reply; the body stays expanded | the core returned headers |
+| "Some headers did not fit into 16 KiB and are not shown." | the core dropped whole headers by its size limit |
+| `Content-Type: …` under the status | the core returned no headers but reported the type |
 | "Binary body, %s bytes — not shown." instead of the body | the body is binary (same rule as [URL Check](../../013-DIAGNOSTICS/FUNCTIONS/url-check.md)) |
 | "Response was longer and got cut off." | the body was truncated by the core |
 | "Connected to %s from inside the tunnel" | the core reported the destination address |
@@ -74,9 +78,11 @@ address, exchange time or error text.
   | the temporary session did not come up | the session error text |
   | `cancelled` | the run was removed by a stop or by backgrounding |
 
-- **Response headers are not shown:** the core's request through a node
-  returns status, body and Content-Type only. Showing them needs the core to
-  return the headers; a local inbound in the temporary session was rejected —
+- **Response headers and redirects come from the core** (since core
+  `v1.14.4-lx.39`): the names are sorted, repeated values of one name
+  (`Set-Cookie`) are separate lines, the order of different names is not
+  the server's. The copy button copies the hops, the status, the headers and
+  the body. A local inbound in the temporary session was rejected for this —
   it would work only with the VPN off.
 - A non-2xx (for example, 429 from a rate-limited service) is an ordinary
   result, not a sign of a dead node.
@@ -111,4 +117,4 @@ address, exchange time or error text.
 | 3 | [501](../../../tasks/501-diagnostics-notifications-merge.md) | Released v2.25.0 | Notifications inside the Diagnostics tab, dot on the label |
 | 4 | [546](../../../tasks/546-emitters-drop-registry-rule-copies.md) | — | Registry check in the session — by the core version of the live build |
 | 5 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Islands; own Endpoint; Path MTU island on direct |
-| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Content-Type line; binary body not drawn |
+| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Content-Type line; binary body not drawn; all response headers and the redirect chain from the core |

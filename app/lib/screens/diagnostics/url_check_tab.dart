@@ -10,7 +10,7 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/http_reply.dart';
 import '../../services/diagnostics/url_check_history.dart';
 import '../../services/l10n/locale_controller.dart';
-import '../../services/settings_storage.dart';
+import '../../services/subscription/user_agent.dart';
 import '../../widgets/ui_helpers.dart';
 import '../../vpn/cc_channel.dart';
 import '../../widgets/banner_palette.dart';
@@ -49,9 +49,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
 
   /// §769 — отдельный запрос приложения на тот же адрес (глубина Full):
   /// ответ сервера как есть. В историю не пишется.
-  HttpReplyFetch? _replyFetch;
+  /// Ответ, который сделал тест (Full); снят с итога до записи в историю.
   HttpReply? _reply;
-  ReplyRoute? _replyRoute;
 
   /// Показан сохранённый результат из истории: время той проверки.
   DateTime? _savedAt;
@@ -87,7 +86,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   void _onHome() {
     if (!mounted) return;
     // Туннель упал во время теста — тест прерван вместе с ядром.
-    if (!_tunnelUp && (_running || _replyFetch != null)) _stop();
+    if (!_tunnelUp && _running) _stop();
     setState(() {});
   }
 
@@ -116,19 +115,28 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       if (!mounted || !identical(_trace, trace)) return;
       setState(() {
         trace.apply(e);
-        if (trace.finished) _running = false;
+        if (trace.finished) {
+          _running = false;
+          final r = trace.result;
+          if (r != null) {
+            _reply = HttpReply.fromConnectionTest(r);
+            // История тела и заголовков не хранит.
+            trace.result = r.withoutReply();
+          }
+        }
       });
       if (trace.finished) {
         _sub?.cancel();
         _record(trace);
       }
     });
-    if (_depth == ConnectionTestDepth.http) unawaited(_startReply(link));
     final ok = await _cc.startConnectionTest(
       link: link,
       packageName: _packageName,
       depth: _depth,
       fresh: _fresh,
+      userAgent: resolveAppUserAgent(),
+      maxBytes: HttpReply.maxBytes,
     );
     if (!ok && mounted && identical(_trace, trace)) {
       setState(() {
@@ -140,33 +148,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     }
   }
 
-  /// §769 — свой `GET` приложения: путь — как у обычного трафика L×Box.
-  Future<void> _startReply(String link) async {
-    final fetch = HttpReplyFetch();
-    _replyFetch = fetch;
-    final route = await resolveReplyRoute();
-    if (!mounted || !identical(_replyFetch, fetch)) return;
-    setState(() => _replyRoute = route);
-    if (route == ReplyRoute.socksOnly) {
-      _replyFetch = null;
-      return;
-    }
-    final viaProxy =
-        route == ReplyRoute.localProxy ? await SettingsStorage.getVpnMode() : null;
-    if (!mounted || !identical(_replyFetch, fetch)) return;
-    final reply = await fetch.run(link, viaProxy: viaProxy);
-    if (!mounted || !identical(_replyFetch, fetch) || reply == null) return;
-    setState(() {
-      _reply = reply;
-      _replyFetch = null;
-    });
-  }
-
   void _stop() {
-    _replyFetch?.cancel();
-    _replyFetch = null;
     _reply = null;
-    _replyRoute = null;
     _sub?.cancel();
     _sub = null;
     if (_running) {
@@ -553,21 +536,11 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     );
   }
 
-  /// §769 — блок Response: что ответил сервер на отдельный запрос приложения.
+  /// §769 — блок Response: что ответил сервер на запрос самого теста.
   List<Widget> _replyBlock(BuildContext context) {
-    final route = _replyRoute;
     final reply = _reply;
-    if (route == null && reply == null && _replyFetch == null) return const [];
+    if (reply == null) return const [];
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final caption = switch (route) {
-      ReplyRoute.localProxy =>
-        getLocalText.s("Sent by L×Box through the local proxy"),
-      ReplyRoute.bypass => getLocalText
-          .s("L×Box is excluded from the tunnel — this request went around it."),
-      _ => getLocalText.s("Sent by L×Box through the tunnel, like any app"),
-    };
     return [
       const SizedBox(height: 16),
       Text(
@@ -578,30 +551,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           fontWeight: FontWeight.bold,
         ),
       ),
-      Text(caption, style: muted),
-      if (_runApp.isNotEmpty)
-        Text(
-          getLocalText
-              .s("Sent as L×Box, not as the chosen app — routing may differ."),
-          style: muted,
-        ),
       const Divider(),
-      if (route == ReplyRoute.socksOnly)
-        Text(getLocalText.s("Not available when the local proxy is SOCKS only."))
-      else if (reply == null)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        )
-      else
-        HttpReplyView(reply: reply),
+      HttpReplyView(reply: reply, collapseBody: true),
     ];
   }
 

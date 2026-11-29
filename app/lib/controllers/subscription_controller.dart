@@ -20,6 +20,7 @@ import '../models/subscription_meta.dart';
 import '../models/tls_policy.dart';
 import '../models/tunnel_status.dart';
 import '../models/validation.dart';
+import '../services/rule_hits.dart';
 import '../services/app_log.dart';
 import '../services/taildrop_tags_sync.dart' show pushTaildropTags;
 import 'subscription_controller/cache_rehydrate.dart';
@@ -2397,6 +2398,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       _templateWarningsStamp++;
       notifyListeners();
     }
+    // §771 — карта «запись конфига → правило вкладки Rules» рядом с конфигом:
+    // по ней вкладка раскладывает счётчики срабатываний ядра.
+    await RuleOriginsStore.save(result.configJson, result.ruleOrigins);
     return result.configJson;
   }
 

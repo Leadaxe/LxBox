@@ -141,11 +141,12 @@ The feature protects two principles:
   no numbers. **Witness:** unit "threshold 1340 → 1340", "small does not pass
   → unreachable". **Mutation:** the result counted as the ping payload.
 - **P26. URL Check shows what the server answered, as is.** At the Full
-  depth the app sends its own request to the address as ordinary app traffic
-  and shows the status, response headers and body without following
-  redirects; a binary body is not drawn. **Witness:** widget test "binary
-  body is not drawn, headers are shown". **Mutation:** redirects followed —
-  the 3xx of the address disappears.
+  depth the block shows the status, response headers and body of the reply
+  the core connection test itself got, without following redirects; there is
+  no second request of the app; a binary body is not drawn. **Witness:**
+  widget test "binary body is not drawn, headers collapsed until tapped",
+  unit test "connection test reply: body bytes decoded, headers kept".
+  **Mutation:** redirects followed — the 3xx of the address disappears.
 
 ## Controlled parameters
 
@@ -244,7 +245,7 @@ START → core connection and DNS stream → buffer (retention window) → Profi
 | Core profiling | Captures goroutine, CPU, heap and allocation pprof snapshots of the running core and hands them over as a file. | P24 | [core-profiling.md](FUNCTIONS/core-profiling.md) |
 | Live events | Records TCP/UDP and DNS events of the device on an explicit START within a retention window, exports them and raises the owner and DNS banners. | P20, P21 | [live-events.md](FUNCTIONS/live-events.md) |
 | Coded notifications | Groups same-code notifications into one entry with a count and opens the link of a notification sent by the core. | P22, P23 | [coded-notifications.md](FUNCTIONS/coded-notifications.md) |
-| URL Check | Runs the core's connection test for one address as a stage tree and, at the Full depth, shows the server's reply — status, headers, body — from a separate request of the app. | P26 | [url-check.md](FUNCTIONS/url-check.md) |
+| URL Check | Runs the core's connection test for one address as a stage tree and, at the Full depth, shows the server's reply — status, headers, body — of the test's own request. | P26 | [url-check.md](FUNCTIONS/url-check.md) |
 | Path MTU | Measures the largest packet that reaches a target unfragmented past the tunnel on the direct node and recommends the MTU for WireGuard / AWG / MASQUE nodes. | P25 | [path-mtu.md](FUNCTIONS/path-mtu.md) |
 
 Debug API moved to [027-DEBUG_API](../027-DEBUG_API/FEATURE.md).

@@ -636,6 +636,8 @@ class CcChannel {
     String packageName = '',
     ConnectionTestDepth depth = ConnectionTestDepth.http,
     bool fresh = false,
+    String userAgent = '',
+    int maxBytes = 0,
   }) async {
     try {
       final ok = await _methods.invokeMethod<bool>(_CcMethods.ccStartConnectionTest, {
@@ -643,6 +645,10 @@ class CcChannel {
         'package_name': packageName,
         'depth': depth.wire,
         'fresh': fresh,
+        // §769 — ответ теста показывается в блоке Response: тот же UA, что
+        // у диагностики узла, и тот же кламп тела. 0 — дефолт ядра.
+        'user_agent': userAgent,
+        'max_bytes': maxBytes,
       });
       return ok == true;
     } on PlatformException {

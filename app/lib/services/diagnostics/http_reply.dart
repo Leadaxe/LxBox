@@ -1,20 +1,24 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:package_info_plus/package_info_plus.dart';
+import '../../vpn/cc_channel.dart';
+import 'connection_test.dart';
 
-import '../settings_storage.dart';
-import '../subscription/user_agent.dart';
-
-/// §769 — ответ сервера как есть: статус, заголовки, тело.
+/// §769 — ответ сервера как есть: статус, заголовки, редиректы, тело.
+/// Источник всегда ядро: запрос через узел (`GetURLViaOutbound`) или тест
+/// соединения вкладки URL Check.
 ///
-/// [headers] — `null`, когда источник заголовков не отдаёт (запрос ядра через
-/// узел); пустой список — сервер их не прислал.
+/// [headers] — `null`, когда источник заголовков не отдал; пустой список —
+/// сервер их не прислал.
 class HttpReply {
+  /// Кламп тела, которое просим у ядра для блока Response (URL Check).
+  static const int maxBytes = 64 * 1024;
+
   const HttpReply({
     this.status = 0,
     this.headers,
+    this.headersTruncated = false,
+    this.redirects = const [],
     this.contentType = '',
     this.body = '',
     this.bodyBytes = 0,
@@ -26,6 +30,8 @@ class HttpReply {
 
   final int status;
   final List<(String, String)>? headers;
+  final bool headersTruncated;
+  final List<CcRedirectHop> redirects;
   final String contentType;
   final String body;
   final int bodyBytes;
@@ -35,6 +41,42 @@ class HttpReply {
   final String error;
 
   bool get ok => error.isEmpty;
+
+  /// Запрос ядра через узел: тело уже строкой (ядро декодирует само).
+  factory HttpReply.fromGetUrl(CcGetUrlResult r) => HttpReply(
+        status: r.status,
+        headers: r.headers,
+        headersTruncated: r.headersTruncated,
+        redirects: r.redirects,
+        contentType: r.contentType,
+        body: r.content,
+        bodyBytes: utf8.encode(r.content).length,
+        truncated: r.truncated,
+        binary: isBinaryText(r.contentType, r.content),
+        elapsedMs: r.elapsedMs,
+        error: r.error,
+      );
+
+  /// Ответ, который сделал тест соединения. `null` — HTTP-обмена не было.
+  static HttpReply? fromConnectionTest(TestResult r) {
+    if (!r.hasReply) return null;
+    final bytes = r.body ?? Uint8List(0);
+    // Обрезка могла рассечь многобайтовый символ — хвост не делает тело
+    // бинарным.
+    final binary = isBinaryBody(r.contentType,
+        r.truncated ? bytes.sublist(0, utf8SafeEnd(bytes)) : bytes);
+    return HttpReply(
+      status: r.httpStatus,
+      headers: r.headers,
+      headersTruncated: r.headersTruncated,
+      contentType: r.contentType,
+      body: binary ? '' : utf8.decode(bytes, allowMalformed: true),
+      bodyBytes: bytes.length,
+      truncated: r.truncated,
+      binary: binary,
+      elapsedMs: r.elapsedMs,
+    );
+  }
 }
 
 /// §769 — текстовый ли Content-Type. Пустой тип — решает само тело.
@@ -67,149 +109,16 @@ bool isBinaryText(String contentType, String body) =>
     body.contains('\u0000') ||
     body.contains('�');
 
-/// Как запрос из приложения доберётся до ядра.
-enum ReplyRoute {
-  /// tun ловит трафик L×Box.
-  tunnel,
-
-  /// Режим proxy с HTTP-совместимым inbound: явно через локальный прокси.
-  localProxy,
-
-  /// Режим proxy, протокол SOCKS: `HttpClient` его не умеет — не шлём.
-  socksOnly,
-
-  /// L×Box в списке исключений раздельного туннелирования — мимо туннеля.
-  bypass,
-}
-
-/// §769 — путь запроса по настройкам режима и раздельного туннелирования.
-ReplyRoute replyRouteFor({
-  required VpnModeConfig mode,
-  required TunAppsConfig tunApps,
-  required String ownPackage,
-}) {
-  if (!mode.hasTun) {
-    return mode.proxyProtocol == VpnModeConfig.protoSocks
-        ? ReplyRoute.socksOnly
-        : ReplyRoute.localProxy;
+/// Конец тела без рассечённого многобайтового символа в хвосте.
+int utf8SafeEnd(List<int> b) {
+  var end = b.length;
+  // Откатываемся через продолжения 10xxxxxx и стартовый байт символа.
+  var i = end - 1;
+  var cont = 0;
+  while (i >= 0 && cont < 3 && (b[i] & 0xC0) == 0x80) {
+    i--;
+    cont++;
   }
-  if (tunApps.isDeny && tunApps.packages.contains(ownPackage)) {
-    return ReplyRoute.bypass;
-  }
-  return ReplyRoute.tunnel;
-}
-
-Future<ReplyRoute> resolveReplyRoute() async {
-  final mode = await SettingsStorage.getVpnMode();
-  final apps = await SettingsStorage.getTunApps();
-  var own = '';
-  try {
-    own = (await PackageInfo.fromPlatform()).packageName;
-  } catch (_) {}
-  return replyRouteFor(mode: mode, tunApps: apps, ownPackage: own);
-}
-
-/// §769 — один `GET` из приложения: редиректы не следуют, таймаут и кламп
-/// тела. Отмена — [cancel] (рвёт соединение, результат не приходит).
-class HttpReplyFetch {
-  static const timeout = Duration(seconds: 10);
-  static const int maxBytes = 64 * 1024;
-
-  HttpClient? _client;
-  bool _cancelled = false;
-
-  void cancel() {
-    _cancelled = true;
-    _client?.close(force: true);
-  }
-
-  /// `null` — отменено.
-  Future<HttpReply?> run(String url, {VpnModeConfig? viaProxy}) async {
-    final client = HttpClient()
-      ..connectionTimeout = timeout
-      ..userAgent = resolveAppUserAgent();
-    _client = client;
-    if (viaProxy != null) {
-      final host = viaProxy.proxyListen == VpnModeConfig.listenPublic
-          ? VpnModeConfig.listenLocal
-          : viaProxy.proxyListen;
-      client.findProxy = (_) => 'PROXY $host:${viaProxy.proxyPort}';
-      if (viaProxy.effectiveAuth) {
-        client.addProxyCredentials(
-          host,
-          viaProxy.proxyPort,
-          '',
-          HttpClientBasicCredentials(
-              viaProxy.proxyUsername, viaProxy.proxyPassword),
-        );
-      }
-    }
-    final sw = Stopwatch()..start();
-    try {
-      final req = await client.getUrl(Uri.parse(url)).timeout(timeout);
-      req.followRedirects = false;
-      final resp = await req.close().timeout(timeout);
-      final headers = <(String, String)>[];
-      resp.headers.forEach((name, values) {
-        for (final v in values) {
-          headers.add((name, v));
-        }
-      });
-      final bytes = <int>[];
-      var truncated = false;
-      await for (final chunk in resp.timeout(timeout)) {
-        final room = maxBytes - bytes.length;
-        if (chunk.length > room) {
-          bytes.addAll(chunk.take(room));
-          truncated = true;
-          break;
-        }
-        bytes.addAll(chunk);
-      }
-      sw.stop();
-      final ct = resp.headers.contentType?.toString() ??
-          resp.headers.value(HttpHeaders.contentTypeHeader) ??
-          '';
-      // Обрезка могла рассечь многобайтовый символ — хвост не делает тело
-      // бинарным.
-      final binary = isBinaryBody(
-          ct, truncated ? bytes.sublist(0, _utf8SafeEnd(bytes)) : bytes);
-      if (_cancelled) return null;
-      return HttpReply(
-        status: resp.statusCode,
-        headers: headers,
-        contentType: ct,
-        body: binary ? '' : utf8.decode(bytes, allowMalformed: true),
-        bodyBytes: bytes.length,
-        truncated: truncated,
-        binary: binary,
-        elapsedMs: sw.elapsedMilliseconds,
-      );
-    } catch (e) {
-      if (_cancelled) return null;
-      return HttpReply(error: _errorText(e));
-    } finally {
-      client.close(force: true);
-    }
-  }
-
-  static int _utf8SafeEnd(List<int> b) {
-    var end = b.length;
-    // Откатываемся через продолжения 10xxxxxx и стартовый байт символа.
-    var i = end - 1;
-    var cont = 0;
-    while (i >= 0 && cont < 3 && (b[i] & 0xC0) == 0x80) {
-      i--;
-      cont++;
-    }
-    if (i >= 0 && (b[i] & 0xC0) == 0xC0) end = i;
-    return end;
-  }
-
-  static String _errorText(Object e) {
-    if (e is TimeoutException) return 'Timed out';
-    if (e is SocketException) return e.message.isEmpty ? '$e' : e.message;
-    if (e is HandshakeException) return 'TLS: ${e.message}';
-    return e.toString();
-  }
+  if (i >= 0 && (b[i] & 0xC0) == 0xC0) end = i;
+  return end;
 }

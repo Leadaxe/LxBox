@@ -7167,19 +7167,28 @@
   "Binary body, %s bytes — not shown.": {
     "value": "二进制正文，%s 字节 — 不显示。"
   },
-  "Sent by L×Box through the local proxy": {
-    "value": "由 L×Box 通过本地代理发送"
+  "Redirects (%s)": {
+    "value": "重定向（%s）"
   },
-  "L×Box is excluded from the tunnel — this request went around it.": {
-    "value": "L×Box 已被排除在隧道之外 — 此请求绕过了隧道。"
+  "Rule hits are counted for the config the VPN started with — reconnect to see them for the current rules.": {
+    "value": "命中次数按 VPN 启动时的配置统计——重新连接后即可看到当前规则的命中次数。"
   },
-  "Sent by L×Box through the tunnel, like any app": {
-    "value": "由 L×Box 像其他应用一样通过隧道发送"
+  "Some headers did not fit into 16 KiB and are not shown.": {
+    "value": "部分响应头超出 16 KiB，未显示。"
   },
-  "Sent as L×Box, not as the chosen app — routing may differ.": {
-    "value": "以 L×Box 身份发送，而非所选应用 — 路由可能不同。"
+  "Hits since %s": {
+    "value": "自 %s 起的命中次数"
   },
-  "Not available when the local proxy is SOCKS only.": {
-    "value": "本地代理仅为 SOCKS 时不可用。"
+  "Hits while the VPN is on": {
+    "value": "VPN 开启期间的命中次数"
+  },
+  "Never matched (%s)": {
+    "value": "从未命中（%s）"
+  },
+  "Every rule has matched.": {
+    "value": "每条规则都已命中过。"
+  },
+  "Body": {
+    "value": "正文"
   }
 }

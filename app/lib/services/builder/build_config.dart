@@ -35,6 +35,7 @@ import 'post_steps.dart';
 import '../chains/chain_takeover.dart' show applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'registry_gate.dart';
+import 'rule_origins.dart';
 import 'rule_set_registry.dart';
 import 'server_list_build.dart';
 import 'source_replace_build.dart';
@@ -98,10 +99,15 @@ class BuildResult {
   /// бы миксин дважды.
   final Map<String, dynamic>? configBeforeMixins;
 
+  /// §771 — кто выпустил каждую запись `route.rules` / `dns.rules` итогового
+  /// конфига: по ней вкладка Rules раскладывает счётчики ядра.
+  final RuleOrigins ruleOrigins;
+
   const BuildResult({
     required this.configJson,
     required this.config,
     this.configBeforeMixins,
+    this.ruleOrigins = const RuleOrigins(),
     required this.validation,
     required this.emitWarnings,
     required this.generatedVars,
@@ -1106,6 +1112,8 @@ Future<BuildResult?> _buildConfig({
     configJson: jsonEncode(built),
     config: built,
     configBeforeMixins: settings.mixins.isEmpty ? null : config,
+    ruleOrigins: RuleOrigins.of(built,
+        before: settings.mixins.isEmpty ? null : config),
     validation: validation,
     emitWarnings: [
       for (final w in templateItems) _renderTemplateWarning(w),

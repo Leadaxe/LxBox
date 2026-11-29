@@ -14,6 +14,7 @@ import io.nekohasekai.libbox.ConnectionTestStage
 import io.nekohasekai.libbox.Connections
 import io.nekohasekai.libbox.DnsQuery
 import io.nekohasekai.libbox.GetURLResult
+import io.nekohasekai.libbox.HTTPHeaderIterator
 import io.nekohasekai.libbox.HTTPHeaders
 import io.nekohasekai.libbox.ImpairStatus
 import io.nekohasekai.libbox.Libbox
@@ -631,6 +632,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         packageName: String,
         depth: Int,
         fresh: Boolean,
+        userAgent: String = "",
+        maxBytes: Int = 0,
     ) {
         stopConnectionTest()
         val gen = connTestGen.incrementAndGet()
@@ -644,6 +647,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 setAppDNS(true)
                 setDepth(depth)
                 setFresh(fresh)
+                // §769 — ответ теста идёт в блок Response вкладки URL Check.
+                userAgentHeaders(userAgent)?.let { setHeaders(it) }
+                if (maxBytes > 0) setMaxBytes(maxBytes)
             }
             val session = client.startConnectionTest(request, ConnectionTestCallback(gen))
             connTestSession.getAndSet(session)?.runCatching { cancel() }
@@ -705,7 +711,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                         "attrs" to connTestAttrs(f.attrs()),
                     ))
                 }
-                // Тело не передаём: экран показывает статус и размер, не ответ.
+                // §769 — тело и заголовки того же ответа: блок Response вкладки
+                // URL Check показывает их вместо своего запроса приложения.
                 connTestEmitter.offer(mapOf(
                     "event" to "result",
                     "error" to (result.errorMessage() ?: ""),
@@ -714,6 +721,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                     "http_status" to result.httpStatus(),
                     "content_type" to (result.contentType() ?: ""),
                     "body_bytes" to (result.body()?.size ?: 0),
+                    "body" to (result.body() ?: ByteArray(0)),
+                    "headers" to httpHeaderPairs(result.headers()),
+                    "headers_truncated" to result.headersTruncated(),
                     "truncated" to result.truncated(),
                     "elapsed_ms" to result.elapsedMs(),
                     "stages_truncated" to result.stagesTruncated(),
@@ -772,18 +782,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             val r: GetURLResult = client.getURLViaOutbound(
                 tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent),
             )
-            // ГРАБЛЯ: у GetURLResult геттеры БЕЗ `get`-префикса (`content()`,
-            // `status()`), в отличие от URLTestOutboundResult.getDelay() —
-            // gomobile снимает префикс, когда имя поля не начинается с Get.
-            mapOf(
-                "status" to r.status(),
-                "content" to r.content(),
-                "truncated" to r.truncated(),
-                "contentType" to r.contentType(),
-                "remoteAddr" to r.remoteAddr(),
-                "elapsedMs" to r.elapsedMs(),
-                "error" to "",
-            )
+            getUrlResultMap(r)
         }.getOrElse {
             mapOf("error" to (it.message ?: "getURLViaOutbound failed"))
         }
@@ -827,7 +826,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             .start()
     }
 
-    /// §4.7 — снапшот route+DNS правил (только для диагностики).
+    /// §4.7 — снапшот route+DNS правил со счётчиками срабатываний (вкладка
+    /// Rules, ядро SPEC 167).
     /// §209 — через ensurePingClient (lifecycle-независим). `null` = клиент
     /// недоступен, `[]` = правил нет.
     fun getRules(): List<Map<String, Any>>? {
@@ -845,6 +845,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                     "payload" to r.getPayload(),
                     "action" to r.getAction(),
                     "isDNS" to r.getIsDNS(),
+                    // Ядро SPEC 167: позиция в своём списке конфига и счёт
+                    // с последнего старта ядра; в конце списка — запись final.
+                    "index" to r.getIndex(),
+                    "matchCount" to r.getMatchCount(),
+                    "upload" to r.getUpload(),
+                    "download" to r.getDownload(),
                 ))
             }
             out
@@ -1562,3 +1568,45 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 internal fun userAgentHeaders(userAgent: String): HTTPHeaders? =
     if (userAgent.isBlank()) null
     else HTTPHeaders().apply { add("User-Agent", userAgent) }
+
+/// §769 — заголовки ответа ядра (SPEC 058 §2.4) парами `[name, value]`:
+/// имена отсортированы, повторы одного имени — отдельными парами.
+internal fun httpHeaderPairs(it: HTTPHeaderIterator?): List<List<String>> {
+    val out = ArrayList<List<String>>()
+    while (it != null && it.hasNext()) {
+        val h = it.next() ?: continue
+        out.add(listOf(h.key() ?: "", h.value() ?: ""))
+    }
+    return out
+}
+
+/// §392/§769 — `GetURLResult` в карту для Dart (`CcGetUrlResult.fromMap`).
+/// ГРАБЛЯ: у GetURLResult геттеры БЕЗ `get`-префикса (`content()`,
+/// `status()`), в отличие от URLTestOutboundResult.getDelay() — gomobile
+/// снимает префикс, когда имя поля не начинается с Get.
+internal fun getUrlResultMap(r: GetURLResult): Map<String, Any> {
+    val redirects = ArrayList<Map<String, Any>>()
+    val ri = r.redirects()
+    while (ri != null && ri.hasNext()) {
+        val hop = ri.next() ?: continue
+        redirects.add(mapOf(
+            "link" to (hop.link() ?: ""),
+            "status" to hop.status(),
+            "location" to (hop.location() ?: ""),
+            "remoteAddr" to (hop.remoteAddr() ?: ""),
+            "headers" to httpHeaderPairs(hop.headers()),
+        ))
+    }
+    return mapOf(
+        "status" to r.status(),
+        "content" to r.content(),
+        "truncated" to r.truncated(),
+        "contentType" to r.contentType(),
+        "remoteAddr" to r.remoteAddr(),
+        "elapsedMs" to r.elapsedMs(),
+        "headers" to httpHeaderPairs(r.headers()),
+        "headersTruncated" to r.headersTruncated(),
+        "redirects" to redirects,
+        "error" to "",
+    )
+}

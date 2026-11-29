@@ -66,7 +66,9 @@ List<String> healDetourDroppedDnsRefs(
         out.add(r);
         continue;
       }
-      out.add(dnsRuleAsReject(r));
+      final rejected = dnsRuleAsReject(r);
+      ruleOwner[rejected] = ruleOwner[r]; // §771 — копия несёт владельца
+      out.add(rejected);
       rulesChanged = true;
       warnings.add('DNS rule #$i now rejects: its server "$server" was dropped '
           '(detour is not in the config).');

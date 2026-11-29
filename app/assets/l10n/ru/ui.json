@@ -7455,19 +7455,28 @@
   "Binary body, %s bytes — not shown.": {
     "value": "Бинарное тело, %s байт — не показано."
   },
-  "Sent by L×Box through the local proxy": {
-    "value": "Отправлено L×Box через локальный прокси"
+  "Redirects (%s)": {
+    "value": "Редиректы (%s)"
   },
-  "L×Box is excluded from the tunnel — this request went around it.": {
-    "value": "L×Box исключён из туннеля — этот запрос прошёл мимо него."
+  "Rule hits are counted for the config the VPN started with — reconnect to see them for the current rules.": {
+    "value": "Срабатывания считаются для конфига, с которым запущен VPN, — переподключитесь, чтобы увидеть их для текущих правил."
   },
-  "Sent by L×Box through the tunnel, like any app": {
-    "value": "Отправлено L×Box через туннель, как любым приложением"
+  "Some headers did not fit into 16 KiB and are not shown.": {
+    "value": "Часть заголовков не уместилась в 16 КиБ и не показана."
   },
-  "Sent as L×Box, not as the chosen app — routing may differ.": {
-    "value": "Отправлено от L×Box, а не от выбранного приложения — маршрут может отличаться."
+  "Hits since %s": {
+    "value": "Срабатывания с %s"
   },
-  "Not available when the local proxy is SOCKS only.": {
-    "value": "Недоступно, когда локальный прокси только SOCKS."
+  "Hits while the VPN is on": {
+    "value": "Срабатывания, пока VPN включён"
+  },
+  "Never matched (%s)": {
+    "value": "Ни разу не сработали (%s)"
+  },
+  "Every rule has matched.": {
+    "value": "Каждое правило уже срабатывало."
+  },
+  "Body": {
+    "value": "Тело"
   }
 }

@@ -169,7 +169,13 @@ Future<void> applyCustomDns(
     mirrorGroupEmitted = true;
     for (final m in dnsMirrors) {
       final rule = dnsMirrorRule(m, emittedServerTags);
-      if (rule != null) outRules.add(rule);
+      if (rule == null) continue;
+      // §771 — владелец: правило-дерево по ruleId; у пресета метка уже на
+      // теле (его id копии).
+      if (ruleOwner[rule] == null && m.ruleId != null) {
+        ruleOwner[rule] = m.ruleId;
+      }
+      outRules.add(rule);
     }
   }
 

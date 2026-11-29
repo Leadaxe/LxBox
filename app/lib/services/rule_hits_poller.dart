@@ -1,0 +1,114 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../controllers/home_controller.dart';
+import 'builder/rule_origins.dart';
+import 'rule_hits.dart';
+import '../vpn/cc_channel.dart';
+
+/// §771 — опрос счётчиков срабатываний правил (ядро SPEC 167) для карточки
+/// «By routing rule» экрана статистики: пока экран открыт — раз в [period].
+///
+/// [snapshot] `null` — показывать нечего (VPN выключен, ядро не ответило).
+class RuleHitsPoller extends ChangeNotifier {
+  RuleHitsPoller(this._home, {CcChannel? cc}) : _cc = cc ?? CcChannel.instance;
+
+  static const period = Duration(seconds: 5);
+
+  final HomeController _home;
+  final CcChannel _cc;
+
+  RuleHitsSnapshot? snapshot;
+
+  /// С какого момента идёт счёт: старт VPN, а после перезагрузки конфига
+  /// (сумма счётчиков упала — ядро начало заново) — момент, когда это
+  /// заметили.
+  DateTime? since;
+
+  Timer? _timer;
+  bool _busy = false;
+  bool _disposed = false;
+
+  /// Карта сохранённого конфига и текст, для которого она прочитана.
+  String? _originsFor;
+  RuleOrigins? _origins;
+  int _lastTotal = -1;
+
+  bool get active => _timer != null;
+
+  void setActive(bool value) {
+    if (value == active) return;
+    if (value) {
+      _timer = Timer.periodic(period, (_) => _tick());
+      unawaited(_tick());
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  Future<void> _tick() async {
+    if (_busy || _disposed) return;
+    _busy = true;
+    try {
+      final next = await _read();
+      if (_disposed) return;
+      snapshot = next;
+      notifyListeners();
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<RuleHitsSnapshot?> _read() async {
+    final state = _home.state;
+    if (!state.tunnelUp) {
+      since = null;
+      _lastTotal = -1;
+      return null;
+    }
+    final List<CcRule> rules;
+    try {
+      rules = await _cc.getRules();
+    } catch (_) {
+      return null;
+    }
+    if (rules.isEmpty) return null;
+    final total = rules.fold<int>(0, (s, r) => s + r.matchCount);
+    final connected = state.connectedSince;
+    if (since == null || (connected != null && connected.isAfter(since!))) {
+      since = connected ?? DateTime.now();
+    }
+    if (_lastTotal >= 0 && total < _lastTotal) since = DateTime.now();
+    _lastTotal = total;
+
+    // Сохранённый конфиг новее работающего — раскладывать не по чему.
+    if (state.configChangedNeedRestart) {
+      return const RuleHitsSnapshot.reconnect();
+    }
+    final raw = state.configRaw;
+    if (!identical(raw, _originsFor)) {
+      _origins = await RuleOriginsStore.loadForSavedConfig();
+      _originsFor = raw;
+    }
+    final origins = _origins;
+    // Конфиг собран без карты (до обновления приложения или правкой руками):
+    // разложить нельзя, пока конфиг не пересоберут и ядро его не подхватит.
+    if (origins == null) {
+      final m = matchRuleHits(const RuleOrigins(), rules);
+      return m.status == RuleHitsStatus.unsupported
+          ? m
+          : const RuleHitsSnapshot.reconnect();
+    }
+    return matchRuleHits(origins, rules);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    _timer = null;
+    super.dispose();
+  }
+}

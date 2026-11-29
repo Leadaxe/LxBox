@@ -130,6 +130,17 @@ The feature protects four principles:
   `interrupt_on_switch_test.dart` was removed on 2026-11-01 together with the
   global toggle. The flag belongs to
   [026-DIRECTIONS](../026-DIRECTIONS/FEATURE.md).
+- **P23. Rule statistics count every rule since the core started, or say
+  why they cannot.** "By routing rule" shows the core counters of each rule —
+  hits and traffic since the core start, closed connections included, zero
+  rules behind the "Never matched" filter; counters are laid onto rules only
+  when the core runs the saved config and the config map matches the core's
+  entries, otherwise the card says to reconnect. **Witness**: units "terminal
+  entries count; resolve-only takes its own count", "verb mismatch →
+  reconnect", "buildConfig marks each entry with its rule"; widget test "rules
+  with traffic are listed, zeros behind the filter". **Mutation**: counters
+  laid by position without the check — after a reorder without a restart the
+  hits land on the wrong rules.
 
 ## Controlled parameters
 
@@ -223,7 +234,7 @@ tunnel service ──status──► Connected/Disconnected (independent of the 
 |----------|--------------|----------|------|
 | Status and traffic bar | Shows the tunnel state and the traffic bar on the home screen: volume, app and server connections, connection time and the VPN bypass warning. | P1, P4 | [connection-status.md](FUNCTIONS/connection-status.md) |
 | Core data channels and energy model | Delivers core subscriptions to the screens at the rate the user sees, sleeps in the background and recovers after the app is reopened. | P2, P3, P5 | [data-channels.md](FUNCTIONS/data-channels.md) |
-| Traffic statistics | Shows the session volume, the number of live connections, process memory and traffic per routing rule down to a single connection. | P6 | [traffic-statistics.md](FUNCTIONS/traffic-statistics.md) |
+| Traffic statistics | Shows the session volume, the number of live connections, process memory and traffic per routing rule down to a single connection. | P6 P23 | [traffic-statistics.md](FUNCTIONS/traffic-statistics.md) |
 | Live connections | Lists live and recently closed connections with the routing line, highlights one-way ones and closes one or all. | P7, P8, P22 | [live-connections.md](FUNCTIONS/live-connections.md) |
 | NETWORKS pseudo-direction | Shows Tailscale nodes without `exit_node` as a separate row on the home screen, with their live state instead of latency. | P19 | [networks-direction.md](FUNCTIONS/networks-direction.md) |
 | Running config and freshness verdict | Keeps a snapshot of the config the core runs and answers whether the saved config matches it: "matches", "stale" or "don't know". | P20, P21 | [running-config.md](FUNCTIONS/running-config.md) |

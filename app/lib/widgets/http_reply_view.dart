@@ -2,16 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/diagnostics/http_reply.dart';
+import '../services/format_utils.dart';
 import '../services/l10n/locale_controller.dart';
 
 /// §769 — ответ сервера как есть: `<статус> · <N>ms` с кнопкой копирования,
-/// Content-Type или заголовки, тело в рамке. Общий для карточки узла
-/// (заголовков нет — ядро их не отдаёт) и вкладки URL Check.
-/// Заголовки по умолчанию свёрнуты в строку «Headers (N)», раскрываются тапом.
+/// заголовки (или Content-Type, если источник их не отдал), цепочка редиректов,
+/// тело в рамке. Общий для карточки узла и вкладки URL Check.
+/// Заголовки и редиректы по умолчанию свёрнуты в строки «Headers (N)» и
+/// «Redirects (N)», раскрываются тапом.
 class HttpReplyView extends StatefulWidget {
-  const HttpReplyView({super.key, required this.reply});
+  const HttpReplyView({
+    super.key,
+    required this.reply,
+    this.collapseBody = false,
+  });
 
   final HttpReply reply;
+
+  /// Тело свёрнуто в строку «Body · <объём>» (URL Check); в карточке узла
+  /// тело развёрнуто.
+  final bool collapseBody;
 
   @override
   State<HttpReplyView> createState() => _HttpReplyViewState();
@@ -19,19 +29,53 @@ class HttpReplyView extends StatefulWidget {
 
 class _HttpReplyViewState extends State<HttpReplyView> {
   bool _headersOpen = false;
+  bool _redirectsOpen = false;
+  bool _bodyOpen = false;
 
   HttpReply get reply => widget.reply;
 
   String _copyText() {
     final headers = reply.headers;
-    if (headers == null) return reply.body;
+    if (headers == null && reply.redirects.isEmpty) return reply.body;
     return [
+      for (final hop in reply.redirects) ...[
+        '${hop.status} ${hop.link}',
+        for (final (k, v) in hop.headers) '$k: $v',
+        if (hop.headers.isEmpty) 'Location: ${hop.location}',
+        '',
+      ],
       '${reply.status}',
-      for (final (k, v) in headers) '$k: $v',
+      for (final (k, v) in headers ?? const <(String, String)>[]) '$k: $v',
       '',
       reply.body,
     ].join('\n');
   }
+
+  /// Свёрнутая строка «<заголовок> ▾», раскрывается тапом.
+  Widget _toggleRow(
+    ThemeData theme, {
+    required Key key,
+    required String label,
+    required bool open,
+    required VoidCallback onTap,
+  }) =>
+      InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+              Icon(
+                open ? Icons.expand_less : Icons.expand_more,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -85,28 +129,51 @@ class _HttpReplyViewState extends State<HttpReplyView> {
             child: SelectableText('Content-Type: ${reply.contentType}',
                 style: mono),
           ),
-        if (headers != null && headers.isNotEmpty) ...[
-          InkWell(
-            key: const ValueKey('reply-headers-toggle'),
-            onTap: () => setState(() => _headersOpen = !_headersOpen),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
+        if (reply.redirects.isNotEmpty) ...[
+          _toggleRow(
+            theme,
+            key: const ValueKey('reply-redirects-toggle'),
+            label: getLocalText.s(
+                "Redirects (%s)", '${reply.redirects.length}'),
+            open: _redirectsOpen,
+            onTap: () => setState(() => _redirectsOpen = !_redirectsOpen),
+          ),
+          if (_redirectsOpen)
+            Padding(
+              key: const ValueKey('reply-redirects'),
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      getLocalText.s("Headers (%s)", '${headers.length}'),
-                      style: theme.textTheme.bodyMedium,
+                  for (final hop in reply.redirects)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: SelectableText(
+                        [
+                          // l10n-exempt: HTTP-код, адреса и заголовки
+                          '${hop.status} ${hop.link}',
+                          '→ ${hop.location}',
+                          for (final (k, v) in hop.headers) '  $k: $v',
+                        ].join('\n'),
+                        style: mono,
+                      ),
                     ),
-                  ),
-                  Icon(
-                    _headersOpen ? Icons.expand_less : Icons.expand_more,
-                    size: 18,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
                 ],
               ),
-            ),
+            )
+          else
+            const SizedBox(height: 4),
+        ],
+        if (headers != null && headers.isNotEmpty) ...[
+          _toggleRow(
+            theme,
+            key: const ValueKey('reply-headers-toggle'),
+            label: reply.status > 0
+                // l10n-exempt: код ответа HTTP
+                ? '${getLocalText.s("Headers (%s)", '${headers.length}')} · HTTP ${reply.status}'
+                : getLocalText.s("Headers (%s)", '${headers.length}'),
+            open: _headersOpen,
+            onTap: () => setState(() => _headersOpen = !_headersOpen),
           ),
           if (_headersOpen)
             Padding(
@@ -120,6 +187,16 @@ class _HttpReplyViewState extends State<HttpReplyView> {
           else
             const SizedBox(height: 8),
         ],
+        if (reply.headersTruncated)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              getLocalText.s(
+                  "Some headers did not fit into 16 KiB and are not shown."),
+              key: const ValueKey('reply-headers-truncated'),
+              style: muted,
+            ),
+          ),
         if (reply.binary)
           Text(
             getLocalText.s(
@@ -127,30 +204,45 @@ class _HttpReplyViewState extends State<HttpReplyView> {
             key: const ValueKey('reply-binary'),
             style: muted,
           )
-        else
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border.all(color: theme.dividerColor),
-              borderRadius: BorderRadius.circular(4),
+        else if (widget.collapseBody && reply.body.isEmpty)
+          Text(getLocalText.s("(empty response)"),
+              key: const ValueKey('reply-body-empty'), style: muted)
+        else ...[
+          if (widget.collapseBody)
+            _toggleRow(
+              theme,
+              key: const ValueKey('reply-body-toggle'),
+              // l10n-exempt: объём тела
+              label: '${getLocalText.s("Body")} · ${formatBytes(reply.bodyBytes, spaced: true)}',
+              open: _bodyOpen,
+              onTap: () => setState(() => _bodyOpen = !_bodyOpen),
             ),
-            child: SelectableText(
-              reply.body.isEmpty
-                  ? getLocalText.s("(empty response)")
-                  : reply.body,
-              key: const ValueKey('reply-body'),
-              style: mono,
+          if (!widget.collapseBody || _bodyOpen) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(color: theme.dividerColor),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: SelectableText(
+                reply.body.isEmpty
+                    ? getLocalText.s("(empty response)")
+                    : reply.body,
+                key: const ValueKey('reply-body'),
+                style: mono,
+              ),
             ),
-          ),
-        if (reply.truncated)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              getLocalText.s("Response was longer and got cut off."),
-              style: muted,
-            ),
-          ),
+            if (reply.truncated)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  getLocalText.s("Response was longer and got cut off."),
+                  style: muted,
+                ),
+              ),
+          ],
+        ],
       ],
     );
   }

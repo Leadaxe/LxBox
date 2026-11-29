@@ -6,6 +6,8 @@
 /// неизвестное показывается как есть, модель ничего не отбрасывает.
 library;
 
+import 'dart:typed_data';
+
 /// Глубина теста — значения `ConnectionTestDepth` ядра.
 enum ConnectionTestDepth {
   http(0),
@@ -139,6 +141,9 @@ class TestResult {
     this.truncated = false,
     this.elapsedMs = 0,
     this.stagesTruncated = false,
+    this.body,
+    this.headers = const [],
+    this.headersTruncated = false,
   });
 
   /// Ошибка самого теста (неверный запрос, `busy`); пусто — тест прошёл.
@@ -154,6 +159,34 @@ class TestResult {
   final int elapsedMs;
   final bool stagesTruncated;
 
+  /// Тело того же ответа, что сделал тест (кламп — `maxBytes` запроса);
+  /// `null` — ответа не было (глубина ниже Full, обрыв до HTTP).
+  final Uint8List? body;
+
+  /// Заголовки того же ответа (ядро SPEC 139 §3.3): имена отсортированы,
+  /// повторы одного имени — отдельными парами. Редирект тест не следует —
+  /// 3xx приходит со своим `Location` среди них.
+  final List<(String, String)> headers;
+
+  /// Часть заголовков отброшена лимитом ядра 16 KiB.
+  final bool headersTruncated;
+
+  /// Обмен HTTP состоялся (есть статус ответа).
+  bool get hasReply => error.isEmpty && httpStatus > 0;
+
+  /// Тот же итог без тела и заголовков — для истории, которая их не хранит.
+  TestResult withoutReply() => TestResult(
+        error: error,
+        rootCause: rootCause,
+        findings: findings,
+        httpStatus: httpStatus,
+        contentType: contentType,
+        bodyBytes: bodyBytes,
+        truncated: truncated,
+        elapsedMs: elapsedMs,
+        stagesTruncated: stagesTruncated,
+      );
+
   factory TestResult.fromMap(Map<String, dynamic> m) => TestResult(
         error: '${m['error'] ?? ''}',
         rootCause: _int(m['root_cause']),
@@ -168,6 +201,17 @@ class TestResult {
         truncated: m['truncated'] == true,
         elapsedMs: _int(m['elapsed_ms']),
         stagesTruncated: m['stages_truncated'] == true,
+        body: switch (m['body']) {
+          final Uint8List b => b,
+          final List<dynamic> l => Uint8List.fromList(l.cast<int>()),
+          _ => null,
+        },
+        headers: [
+          if (m['headers'] is List)
+            for (final e in m['headers'] as List)
+              if (e is List && e.length == 2) ('${e[0]}', '${e[1]}'),
+        ],
+        headersTruncated: m['headers_truncated'] == true,
       );
 }
 

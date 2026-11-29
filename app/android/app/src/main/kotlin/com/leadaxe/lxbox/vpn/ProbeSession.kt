@@ -191,16 +191,7 @@ object ProbeSession : CommandServerHandler {
             val r = s.client.getURLViaOutbound(
                 tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent),
             )
-            // Геттеры без `get`-префикса — см. BoxCommandClient.getUrlViaOutbound.
-            mapOf(
-                "status" to r.status(),
-                "content" to r.content(),
-                "truncated" to r.truncated(),
-                "contentType" to r.contentType(),
-                "remoteAddr" to r.remoteAddr(),
-                "elapsedMs" to r.elapsedMs(),
-                "error" to "",
-            )
+            getUrlResultMap(r)
         }.getOrElse {
             mapOf("error" to (it.message ?: "getURLViaOutbound failed"))
         }

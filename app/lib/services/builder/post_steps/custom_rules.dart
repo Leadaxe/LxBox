@@ -213,7 +213,7 @@ List<String> _applyPresetSingle(
   // шаблона сохраняется.
   if (routeEnabled) {
     for (final r in raw.routingRules) {
-      registry.addRule(r);
+      registry.addRule(r, owner: cr.id);
     }
   }
 
@@ -226,6 +226,8 @@ List<String> _applyPresetSingle(
       // §253: по одной записи на правило, порядок шаблона сохранён — группа
       // эмитится подряд (mirror-эмиссия обходит список линейно).
       for (final r in raw.dnsRules) {
+        // §771 — владелец DNS-записи пресета: копия пресета, не presetId.
+        ruleOwner[r] = cr.id;
         state.dnsMirrors.add(DnsMirrorEntry(
           presetId: cr.presetId,
           ruleName: match.label,
@@ -432,10 +434,11 @@ _TreeEmitted _applyTreeSingle(
   // теги); resolve-only — терминальное не выпускается (трафик проваливается
   // к следующим правилам / route.final).
   if (cr.resolveActive) {
-    out.routeRules.add(registry.addRule(ruleTreeResolveRule(match, cr.resolve!)));
+    out.routeRules.add(registry
+        .addRule(ruleTreeResolveRule(match, cr.resolve!), owner: cr.id));
   }
   if (!(cr.resolveActive && cr.resolve!.only)) {
-    out.routeRules.add(registry.addRule(res.routeRule!));
+    out.routeRules.add(registry.addRule(res.routeRule!, owner: cr.id));
   }
   if (dnsMirrors != null) {
     // §6.11 — Block HTTPS → Force IPv4 → сервер либо пара Fixed IP.
@@ -622,7 +625,7 @@ List<String> _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
           'Raw-JSON rule "$name" skipped: empty after dropping comment keys.');
       return warnings;
     }
-    registry.addRule(decoded);
+    registry.addRule(decoded, owner: cr.id);
   } else if (decoded is List) {
     var added = 0;
     var dropped = 0;
@@ -632,7 +635,7 @@ List<String> _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
         // Правило целиком из комментариев → пустой объект в route.rules ядру
         // тоже не нужен (нет ни матчеров, ни action) — пропускаем.
         if (e.isEmpty) continue;
-        registry.addRule(e);
+        registry.addRule(e, owner: cr.id);
         added++;
       }
     }

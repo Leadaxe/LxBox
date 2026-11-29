@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -336,20 +335,10 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                           plan: ProbeDetourPlan.single(widget.probeDetour!),
                           padding: const EdgeInsets.only(bottom: 8),
                         ),
-                      // §769 — статус, Content-Type, тело; заголовков ядро
-                      // через узел не отдаёт.
+                      // §769 — статус, заголовки, редиректы, тело (ядро
+                      // SPEC 058 §2.4).
                       HttpReplyView(
-                        reply: HttpReply(
-                          status: outcome.result.status,
-                          contentType: outcome.result.contentType,
-                          body: outcome.result.content,
-                          bodyBytes: utf8.encode(outcome.result.content).length,
-                          truncated: outcome.result.truncated,
-                          binary: isBinaryText(outcome.result.contentType,
-                              outcome.result.content),
-                          elapsedMs: outcome.result.elapsedMs,
-                          error: outcome.result.error,
-                        ),
+                        reply: HttpReply.fromGetUrl(outcome.result),
                       ),
                       if (outcome.ok) ...[
                         if (outcome.result.remoteAddr.isNotEmpty)

@@ -45,6 +45,20 @@ class ConfigDirtyCheck {
     return getApplicationDocumentsDirectory();
   }
 
+  /// §771 — каталог конфига ядра (рядом с ним живёт карта происхождения
+  /// правил).
+  static Future<Directory> configDir() => _configDir();
+
+  /// §771 — текст сохранённого конфига ядра; `null` — файла нет.
+  static Future<String?> readSavedConfig() async {
+    final f = File('${(await _configDir()).path}/$_singboxConfigFileName');
+    try {
+      return await f.exists() ? await f.readAsString() : null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   /// Сброс кэша `filesDir` между тестами (мок канала меняется от теста к
   /// тесту, а кэш — статик процесса).
   static void resetForTesting() {

@@ -30,17 +30,38 @@
   `Auto` (по умолчанию) и `Manual`; на обеих — строка «By using WARP you agree
   to the Cloudflare terms.» со ссылкой.)
 - **URL Check shows what the server answered ([details](docs/spec/features/013-DIAGNOSTICS/FUNCTIONS/url-check.md)).**
-  At the Full depth the tab sends one more request to the same address, as
-  ordinary L×Box traffic, and shows the status, response headers and body
-  under the stage tree; redirects are shown, not followed. The URL field is a
-  combo box: ▾ lists ready checks and recent addresses. Node diagnostics now
-  shows the Content-Type, and a binary body is no longer drawn as text.
-  (RU: URL Check показывает, что ответил сервер: на глубине Full вкладка шлёт
-  ещё один запрос на тот же адрес как обычный трафик L×Box и показывает
-  статус, заголовки ответа и тело под деревом стадий; редиректы показываются,
-  а не выполняются. Поле адреса — комбобокс: ▾ даёт готовые проверки и
-  недавние адреса. Диагностика узла показывает Content-Type, бинарное тело
-  больше не рисуется текстом.)
+  At the Full depth the tab shows the status, response headers and body of
+  the reply the core connection test itself got, under the stage tree; there
+  is no second request, so the reply takes the same route as the test, as the
+  chosen app, in any VPN mode. Redirects are shown, not followed. The URL field
+  is a combo box: ▾ lists ready checks and recent addresses. Node diagnostics
+  now shows all response headers and the redirect chain the request followed,
+  and a binary body is no longer drawn as text. Core `v1.14.4-lx.39`.
+  (RU: URL Check показывает, что ответил сервер: на глубине Full вкладка
+  показывает под деревом стадий статус, заголовки ответа и тело того ответа,
+  что получил сам тест соединения ядра; второго запроса нет, поэтому ответ
+  идёт тем же маршрутом, что и тест, от имени выбранного приложения, в любом
+  режиме VPN. Редиректы показываются, а не выполняются. Поле адреса —
+  комбобокс: ▾ даёт готовые проверки и недавние адреса. Диагностика узла
+  показывает все заголовки ответа и цепочку пройденных редиректов, бинарное
+  тело больше не рисуется текстом. Ядро `v1.14.4-lx.39`.)
+- **Statistics count every rule since the VPN started ([details](docs/spec/features/012-LIVE_STATE/FUNCTIONS/traffic-statistics.md)).**
+  The "By routing rule" card on the Stats tab now takes the counters from the
+  core: each rule that matched since the VPN started, with its number of hits,
+  DNS queries and traffic, stays in the card after its connections close.
+  The "Never matched" filter lists the rules that never fired — dead rules or
+  rules shadowed by one above. If the rules changed and the VPN was not
+  restarted, the card asks to reconnect instead of showing wrong numbers.
+  A tap on the numbers switches them to percent and back. Core
+  `v1.14.4-lx.39`.
+  (RU: Статистика считает каждое правило с запуска VPN: карточка «By routing
+  rule» на вкладке Stats берёт счётчики из ядра — каждое сработавшее правило
+  с числом срабатываний, DNS-запросов и трафиком остаётся в карточке и после
+  закрытия его соединений. Фильтр «Never matched» показывает правила, которые
+  не сработали ни разу, — мёртвые или перекрытые правилом выше. Если правила
+  поменялись, а VPN не перезапущен, карточка просит переподключиться, а не
+  показывает чужие числа. Тап по числам переключает их на проценты и
+  обратно. Ядро `v1.14.4-lx.39`.)
 
 ### Changed
 

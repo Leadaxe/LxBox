@@ -140,7 +140,9 @@ internal object BgCcMethods {
             val pkg = a.str("package_name")
             val depth = a.int("depth", 0)
             val fresh = a.bool("fresh", false)
-            if (cc != null) bg { cc.startConnectionTest(link, pkg, depth, fresh) }
+            val ua = a.str("user_agent")
+            val maxBytes = a.int("max_bytes", 0)
+            if (cc != null) bg { cc.startConnectionTest(link, pkg, depth, fresh, ua, maxBytes) }
             cc != null
         }
         "ccStopConnectionTest" -> {

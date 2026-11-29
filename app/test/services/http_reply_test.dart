@@ -1,13 +1,15 @@
-import 'dart:io';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/services/diagnostics/connection_test.dart';
 import 'package:lxbox/services/diagnostics/http_reply.dart';
-import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:lxbox/widgets/http_reply_view.dart';
 
-// §769 — ответ сервера в диагностике: правило «бинарное», путь запроса,
-// сам запрос (редиректы не следуют, обрезка тела), вид блока.
+// §769 — ответ сервера в диагностике: правило «бинарное», ответ из ядра
+// (запрос через узел и тест соединения), вид блока.
 void main() {
   group('binary rule', () {
     test('text types with UTF-8 body are text', () {
@@ -26,86 +28,83 @@ void main() {
     });
   });
 
-  group('route', () {
-    const own = 'com.leadaxe.lxbox';
-    ReplyRoute r(String mode, {String proto = 'mixed', TunAppsConfig? apps}) =>
-        replyRouteFor(
-          mode: const VpnModeConfig.defaults()
-              .copyWith(mode: mode, proxyProtocol: proto),
-          tunApps: apps ?? const TunAppsConfig(mode: 'off', packages: []),
-          ownPackage: own,
-        );
-    test('tun modes go through the tunnel', () {
-      expect(r('vpn'), ReplyRoute.tunnel);
-      expect(r('vpn_proxy'), ReplyRoute.tunnel);
-      expect(r('vpn', apps: const TunAppsConfig(mode: 'allow', packages: [])),
-          ReplyRoute.tunnel);
+  group('from core', () {
+    test('connection test reply: body bytes decoded, headers kept', () {
+      final r = HttpReply.fromConnectionTest(TestResult(
+        httpStatus: 302,
+        contentType: 'text/html',
+        body: Uint8List.fromList(utf8.encode('moved')),
+        headers: const [('Location', '/target'), ('Server', 'x')],
+        headersTruncated: true,
+        elapsedMs: 12,
+      ))!;
+      expect(r.status, 302);
+      expect(r.body, 'moved');
+      expect(r.bodyBytes, 5);
+      expect(r.binary, isFalse);
+      expect(r.headers, contains(('Location', '/target')));
+      expect(r.headersTruncated, isTrue);
     });
-    test('deny list with L×Box goes around', () {
+    test('connection test without an HTTP exchange gives no reply', () {
+      expect(HttpReply.fromConnectionTest(const TestResult()), isNull);
       expect(
-          r('vpn',
-              apps: const TunAppsConfig(mode: 'deny', packages: [own])),
-          ReplyRoute.bypass);
+          HttpReply.fromConnectionTest(
+              const TestResult(httpStatus: 200, error: 'busy')),
+          isNull);
     });
-    test('proxy mode: local proxy unless SOCKS only', () {
-      expect(r('proxy'), ReplyRoute.localProxy);
-      expect(r('proxy', proto: 'http'), ReplyRoute.localProxy);
-      expect(r('proxy', proto: 'socks'), ReplyRoute.socksOnly);
-    });
-  });
-
-  group('fetch', () {
-    late HttpServer server;
-    setUp(() async {
-      // Тестовый биндинг подменяет HttpClient заглушкой с 400 — здесь нужен
-      // настоящий обмен с локальным сервером.
-      HttpOverrides.global = null;
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((req) async {
-        final res = req.response;
-        switch (req.uri.path) {
-          case '/redirect':
-            res.statusCode = 302;
-            res.headers.set('Location', '/target');
-          case '/big':
-            res.headers.contentType = ContentType.text;
-            res.write('a' * (HttpReplyFetch.maxBytes + 100));
-          default:
-            res.headers.set('X-Test', 'yes');
-            res.headers.contentType = ContentType.text;
-            res.write('hello');
-        }
-        await res.close();
-      });
-    });
-    tearDown(() => server.close(force: true));
-
-    String url(String p) => 'http://127.0.0.1:${server.port}$p';
-
-    test('status, headers and body', () async {
-      final r = (await HttpReplyFetch().run(url('/')))!;
-      expect(r.ok, isTrue);
-      expect(r.status, 200);
-      expect(r.headers, contains(('x-test', 'yes')));
-      expect(r.body, 'hello');
+    test('cut body: split multibyte tail does not make it binary', () {
+      final bytes = utf8.encode('привет');
+      final r = HttpReply.fromConnectionTest(TestResult(
+        httpStatus: 200,
+        contentType: 'text/plain',
+        body: Uint8List.fromList(bytes.sublist(0, bytes.length - 1)),
+        truncated: true,
+      ))!;
       expect(r.binary, isFalse);
     });
-    test('redirect is not followed', () async {
-      final r = (await HttpReplyFetch().run(url('/redirect')))!;
-      expect(r.status, 302);
-      expect(r.headers, contains(('location', '/target')));
+    test('history copy drops body and headers', () {
+      final t = TestResult(
+        httpStatus: 200,
+        body: Uint8List.fromList([1, 2]),
+        headers: const [('A', 'b')],
+      ).withoutReply();
+      expect(t.body, isNull);
+      expect(t.headers, isEmpty);
+      expect(t.httpStatus, 200);
     });
-    test('body is cut at the limit', () async {
-      final r = (await HttpReplyFetch().run(url('/big')))!;
-      expect(r.truncated, isTrue);
-      expect(r.bodyBytes, HttpReplyFetch.maxBytes);
+    test('node reply carries headers and the redirect chain', () {
+      final r = HttpReply.fromGetUrl(CcGetUrlResult.fromMap({
+        'status': 200,
+        'content': 'ok',
+        'contentType': 'text/plain',
+        'elapsedMs': 5,
+        'error': '',
+        'headers': [
+          ['Server', 'cloudflare'],
+          ['Set-Cookie', 'a=1'],
+          ['Set-Cookie', 'b=2'],
+        ],
+        'redirects': [
+          {
+            'link': 'http://a/',
+            'status': 301,
+            'location': 'https://a/',
+            'headers': [
+              ['Location', 'https://a/'],
+            ],
+          },
+        ],
+      }));
+      expect(r.headers, hasLength(3));
+      expect(r.redirects.single.status, 301);
+      expect(r.redirects.single.location, 'https://a/');
+      expect(r.redirects.single.headers, [('Location', 'https://a/')]);
     });
-    test('connection error is a result with error text', () async {
-      final port = server.port;
-      await server.close(force: true);
-      final r = (await HttpReplyFetch().run('http://127.0.0.1:$port/'))!;
-      expect(r.ok, isFalse);
-      expect(r.error, isNotEmpty);
+    test('node reply from a native side without headers keeps null', () {
+      final r = HttpReply.fromGetUrl(CcGetUrlResult.fromMap(
+          {'status': 200, 'content': '', 'error': ''}));
+      expect(r.headers, isNull);
+      expect(r.redirects, isEmpty);
     });
   });
 
@@ -124,7 +123,7 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Headers (2)'), findsOneWidget);
+    expect(find.text('Headers (2) · HTTP 200'), findsOneWidget);
     expect(find.byKey(const ValueKey('reply-headers')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('reply-headers-toggle')));
     await tester.pump();
@@ -150,5 +149,63 @@ void main() {
     expect(find.text('Content-Type: text/plain'), findsOneWidget);
     expect(find.byKey(const ValueKey('reply-headers-toggle')), findsNothing);
     expect(find.text('ip=1.2.3.4'), findsOneWidget);
+  });
+
+  testWidgets('redirect chain collapsed until tapped; cut headers noted',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: HttpReplyView(
+          reply: HttpReply(
+            status: 200,
+            headers: [('Server', 'x')],
+            headersTruncated: true,
+            redirects: [
+              CcRedirectHop(
+                  link: 'http://a/', status: 301, location: 'https://a/'),
+            ],
+            body: 'ok',
+          ),
+        ),
+      ),
+    ));
+    expect(find.text('Redirects (1)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reply-redirects')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reply-redirects-toggle')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('reply-redirects')), findsOneWidget);
+    expect(find.textContaining('301 http://a/'), findsOneWidget);
+    expect(find.byKey(const ValueKey('reply-headers-truncated')),
+        findsOneWidget);
+  });
+
+  testWidgets('URL Check: body collapsed behind a size row', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: HttpReplyView(
+          collapseBody: true,
+          reply: HttpReply(status: 200, body: 'hello', bodyBytes: 5),
+        ),
+      ),
+    ));
+    expect(find.byKey(const ValueKey('reply-body')), findsNothing);
+    expect(find.textContaining('Body ·'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reply-body-toggle')));
+    await tester.pump();
+    expect(find.text('hello'), findsOneWidget);
+  });
+
+  testWidgets('URL Check: empty body is one line without a toggle',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: HttpReplyView(
+          collapseBody: true,
+          reply: HttpReply(status: 204),
+        ),
+      ),
+    ));
+    expect(find.byKey(const ValueKey('reply-body-empty')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reply-body-toggle')), findsNothing);
   });
 }
