@@ -44,13 +44,13 @@ The user has no knobs in this flow. The values are fixed:
 | Node | Parameter | Value |
 |------|-----------|-------|
 | AWG | Obfuscation | on, masquerade protocol QUIC, browser Chrome, Jc/Jmin/Jmax 4/40/70 |
-| AWG | Endpoint | random from the pool's WireGuard blocks (as the wizard does when obfuscation is turned on) |
-| AWG | Masquerade domain | random from the pool |
+| AWG | Endpoint | the fixed quick-start endpoint from the pool (not random) |
+| AWG | Masquerade domain | the fixed quick-start domain from the pool |
 | AWG | Bind to this device (reserved) | off (the wizard default with obfuscation) |
 | AWG | Keepalive | 25 s |
 | MASQUE | Transport | Auto (h3 → h2) |
-| MASQUE | Endpoint IP / port | the server from the registration / the first port of the set |
-| MASQUE | SNI | random from the pool |
+| MASQUE | Endpoint IP / port | the fixed quick-start address and port from the pool |
+| MASQUE | SNI | the fixed quick-start SNI from the pool |
 | both | WARP+ license | none (free account) |
 | both | Re-register | off: a registration already on the device is reused |
 | folder | Name and view | `WARP`, exactly these two nodes; view "Auto" (one auto-select group) |
@@ -59,8 +59,19 @@ These differ from the "Get WARP" wizard defaults (obfuscation off, endpoint
 `engage.cloudflareclient.com:2408`) on purpose: the plain WireGuard handshake
 is the first thing DPI blocks.
 
-The pool is read with the "Usage region" setting applied, the same way the
-wizard reads it; the flow has no choice of its own here.
+**One stable combination, not a lottery.** The quick start does not
+randomise: every user gets the same endpoint, port, SNI and masquerade
+domain, chosen so that it works in most regions. The combination lives in
+the endpoint pool as its own "quick start" entry, so it is replaced without
+changing logic when Cloudflare or the blocks move. A region section of the
+pool (`loc.<country>`, picked by "Usage region") may override it only where
+the default is known to fail in that country.
+
+Candidates to measure before release (owner's question 2): AWG
+`162.159.192.1:2408` with masquerade domain `www.google.com`; MASQUE
+`162.159.198.2:443` (the address answers both h3 and h2) with SNI
+`www.cloudflare.com`. Not `engage.cloudflareclient.com:2408` — that endpoint
+is dropped whole on Russian mobile networks.
 
 ## Inputs / Outputs
 
@@ -170,23 +181,36 @@ diagnosis record in the app log and in the support dump.
   link, a QR code, "Receive from phone" or a backup from a device where
   registration went through.
 
-### Helper (b) — split ClientHello retry (unverified hypothesis)
+### Helper (b) — retry with the ClientHello split into TLS records
 
-- **Status: an unverified hypothesis.** Two unknowns: whether a split
-  ClientHello gets through the blocks seen on registration, and whether the
-  app's own registration request can be sent this way at all (today TLS
-  fragmentation is a property of the core config,
-  [016-DPI_HARDENING](../../016-DPI_HARDENING/FEATURE.md), while registration
-  is a direct request from the app).
+- **Measured on 2026-11-29** (Android phone, T2 LTE in Russia, no VPN, Wi-Fi
+  off; a test client sending the same registration host and path):
+
+  | Host | Plain | TCP split (1 byte / inside SNI / 5-byte pieces) | Two TLS records (at byte 1 / inside SNI) |
+  |------|-------|------------------------------------------------|------------------------------------------|
+  | `api.devices.cloudflare.com` | passes | passes | passes |
+  | `api.cloudflareclient.com` | TCP connects, then silence after ClientHello — 6 s timeout, every time | same timeout, every variant | passes, ~0.1–0.2 s, every time, both addresses |
+
+  On a home Wi-Fi network everything passed, but that network's router
+  intercepts traffic, so it is not evidence.
+- **What this shows.** On this network the block is "silence after
+  ClientHello", not a reset; cutting the ClientHello into TCP segments does
+  not help; splitting it into two TLS records does. The request can be sent
+  this way by the app itself, without the core.
+- **What it does not show.** On this network the first host already passes
+  without tricks, so the user would register anyway. No network has been
+  seen yet where both hosts are blocked and the split saves the
+  registration. One operator, one day.
 - **P24. The retry runs only after a TLS-stage failure.** Conditions, all
-  required: the plain attempt to this host failed at the `TLS` stage; the
-  host's TCP connect succeeded. Exceptions: no retry after `DNS`, `TCP`,
-  `HTTP` or `Response` failures — splitting cannot help there (for example
-  `api.cloudflareclient.com`, which is silent on TCP from Russia).
-  **Witness:** `no witness`.
+  required: the plain attempt to this host failed at the `TLS` stage (reset,
+  or no answer to ClientHello within the timeout); the host's TCP connect
+  succeeded. Exceptions: no retry after `DNS`, `TCP`, `HTTP` or `Response`
+  failures — splitting cannot help there. The retry splits the ClientHello
+  into two TLS records; it does not cut TCP segments. **Witness:**
+  `no witness`.
 - The attempt is marked in the diagnosis (`TLS (split ClientHello)`), so field
-  reports tell whether the hypothesis holds. If it never helps, the helper is
-  removed. Automatic or by a button — open question 1.
+  reports show how often it saves a registration. Automatic or by a button —
+  open question 1.
 
 ## Boundaries — not done now
 
@@ -211,16 +235,21 @@ diagnosis record in the app log and in the support dump.
 - The Cloudflare terms line sits in the progress window, and the same line
   is added to the "Get WARP" wizard above the `Register` button (today the
   wizard has none).
-- The region is not a question of this flow: the pool is read as in the
-  wizard.
+- The nodes use one stable default combination that works in most regions,
+  not random values; a region may override it in the pool.
 - No separate account import: nodes are standard, they travel as standard
   nodes.
 
 ## Open questions for the owner
 
 1. **Split ClientHello: automatic or by button.** Recommendation: automatic,
-   only after a TLS-stage failure, with the attempt marked in the diagnosis.
-   A button would ask a beginner a question they cannot answer.
+   only after a TLS-stage failure, with the attempt marked in the
+   diagnosis. The measurement shows it is cheap (one extra attempt, ~0.2 s)
+   and a button would ask a beginner a question they cannot answer.
+2. **The default combination.** Recommendation: take the candidates above,
+   measure them through the real core on Russian LTE (two operators) and on
+   one foreign network before release; fix the winners in the pool's quick
+   start entry.
 
 ## Docs to update
 
