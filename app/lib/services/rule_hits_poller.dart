@@ -81,9 +81,11 @@ class RuleHitsPoller extends ChangeNotifier {
     }
     if (rules.isEmpty) return null;
     final total = rules.fold<int>(0, (s, r) => s + r.matchCount);
-    final connected = state.connectedSince;
-    if (since == null || (connected != null && connected.isAfter(since!))) {
-      since = connected ?? DateTime.now();
+    // Старт или reload ядра (метка контроллера); сумма упала — ядро начало
+    // заново мимо этого процесса UI: момент, когда это заметили.
+    final started = _home.coreCountingSince;
+    if (since == null || (started != null && started.isAfter(since!))) {
+      since = started ?? DateTime.now();
     }
     if (_lastTotal >= 0 && total < _lastTotal) since = DateTime.now();
     _lastTotal = total;

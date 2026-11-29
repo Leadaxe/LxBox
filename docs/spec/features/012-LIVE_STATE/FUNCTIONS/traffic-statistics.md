@@ -67,8 +67,9 @@ build stores next to the config.
 - **Rule counters (By routing rule) come from the core, not from the live
   connections:** a rule whose connections are already closed stays in the
   card. The count starts at the core start and restarts on a config reload;
-  "Hits since" shows the VPN start, or the moment a restart was noticed (the
-  sum went down).
+  "Hits since" shows the VPN start or the last successful reload; a restart
+  this app process did not see (the sum went down) — the moment it was
+  noticed.
 - **One rule — several config entries.** A rule hit is the sum of its
   terminal entries (all but `sniff`, `resolve`, `route-options`): a
   connection stops at exactly one terminal entry. A rule with only
@@ -105,4 +106,4 @@ build stores next to the config.
 | 3 | [165](../../../tasks/165-rule-name-registry.md) | Implemented | Rule name from the catalog + cache |
 | 4 | [176](../../../tasks/176-connections-filterstate-all-consumer-side-filter.md) | Implemented, device-verified | Stats — a slice of live ones only |
 | 5 | [242](../../../tasks/242-stats-memory-detail-popup.md) | — | Memory breakdown, navigation by tapping the chips |
-| 6 | [771](../../../tasks/771-rule-hit-counters.md) | In progress | By routing rule from the core counters: hits and traffic since the VPN start, Never matched filter |
+| 6 | [771](../../../tasks/771-rule-hit-counters.md) | Done | By routing rule from the core counters: hits and traffic since the VPN start, Never matched filter |

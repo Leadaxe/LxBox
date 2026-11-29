@@ -173,6 +173,12 @@ class HomeController extends ChangeNotifier
   /// Cooldown timestamps для recovery actions (reloadVpn / resetNetwork) —
   /// чтобы юзер не спамил кнопками при тревоге. См. spec 030 / 031.
   DateTime? _lastReloadTap;
+
+  /// §771 — когда текущая сессия ядра начала считать (счётчики правил ядра
+  /// обнуляются и на старте, и на успешном reload). `null` — неизвестно
+  /// (reload прошёл мимо этого процесса UI) — тогда время подключения.
+  DateTime? get coreCountingSince => _coreCountingSince ?? _state.connectedSince;
+  DateTime? _coreCountingSince;
   DateTime? _lastResetNetworkTap;
   static const _defaultRecoveryCooldown = Duration(seconds: 3);
   static Duration _recoveryCooldown = _defaultRecoveryCooldown;
@@ -580,6 +586,7 @@ class HomeController extends ChangeNotifier
     if (tunnel == TunnelStatus.connected) {
       // Фича 478 — ядро приняло конфиг: сигнальный/финальный старт удался.
       _settleStartOutcome(null);
+      if (prevTunnel != TunnelStatus.connected) _coreCountingSince = null;
       _emit(_state.copyWith(
         tunnel: tunnel,
         connectedSince: DateTime.now(),
@@ -1215,6 +1222,7 @@ class HomeController extends ChangeNotifier
       // конфигом — жать было нечего. Только при ok: провалившийся reload
       // оставил ядро на старом конфиге, плашка там честная.
       if (ok && !_disposed) {
+        _coreCountingSince = DateTime.now(); // §771 — счётчики ядра с нуля
         _emit(_state.copyWith(configChangedNeedRestart: false));
       }
     } catch (e) {
