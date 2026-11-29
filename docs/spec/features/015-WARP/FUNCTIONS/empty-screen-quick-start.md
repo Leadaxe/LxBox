@@ -11,6 +11,12 @@ auto-select group, with one button and without opening any wizard.
 | Promises | P18–P25 (proposed, not in the feature's promise list until implemented) |
 | State | implemented on develop, accepted on the emulator 2026-11-29; real bypass on T2 LTE not verified with this build |
 
+## Goal
+
+The simplest possible mode for a new user: one button, and that's it. No
+fields, no choices, no knowledge of protocols, endpoints or Cloudflare; the
+user presses the button and gets working servers or an honest "not ready".
+
 ## What it does
 
 Where the user has no servers at all, the app offers two ways next to each
@@ -121,7 +127,7 @@ the result both tabs are available again.
 **The `Auto` tab** while the flow runs and until `OK`:
 
 - the terms line at the top:
-  `By using WARP you agree to the Cloudflare WARP Terms of Service.` — with a
+  `By using WARP you agree to the Cloudflare terms.` (one line) — with a
   link to Cloudflare's terms page. The same line, with the same link, is shown
   on the `Manual` tab above `Register`;
 - the steps with the current one marked: `Registering WireGuard account`,

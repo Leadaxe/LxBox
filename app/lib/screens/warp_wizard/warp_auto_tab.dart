@@ -11,7 +11,7 @@ import '../../widgets/safe_bottom.dart';
 /// line on both tabs of the wizard).
 const String kWarpTermsUrl = 'https://www.cloudflare.com/application/terms/';
 
-/// `By using WARP you agree to the Cloudflare WARP Terms of Service.` with
+/// `By using WARP you agree to the Cloudflare terms.` (one line) with
 /// the tappable link. Shared by the `Auto` and `Manual` tabs.
 class WarpTermsLine extends StatefulWidget {
   const WarpTermsLine({super.key});
@@ -42,7 +42,7 @@ class _WarpTermsLineState extends State<WarpTermsLine> {
         .textTheme
         .bodySmall
         ?.copyWith(color: cs.onSurfaceVariant);
-    final link = getLocalText.s("Cloudflare WARP Terms of Service");
+    final link = getLocalText.s("Cloudflare terms");
     final full = getLocalText.s("By using WARP you agree to the %s.", link);
     final at = full.indexOf(link);
     final spans = at < 0
@@ -59,9 +59,15 @@ class _WarpTermsLineState extends State<WarpTermsLine> {
             ),
             TextSpan(text: full.substring(at + link.length)),
           ];
-    return Text.rich(
-      TextSpan(style: base, children: spans),
-      textAlign: TextAlign.center,
+    // Always one line: a long translation shrinks instead of wrapping.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text.rich(
+        TextSpan(style: base, children: spans),
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }
