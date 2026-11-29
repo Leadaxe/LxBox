@@ -181,6 +181,35 @@ void main() {
       expect(s.status, RuleHitsStatus.unsupported);
     });
 
+    test('rules fingerprint ignores key order and the rest of the config',
+        () {
+      final a = {
+        'experimental': {'clash_api': {}},
+        'route': {
+          'rules': [
+            {'domain': ['a'], 'outbound': 'x'},
+          ],
+        },
+      };
+      final b = {
+        'route': {
+          'rules': [
+            {'outbound': 'x', 'domain': ['a']},
+          ],
+          'final': 'y',
+        },
+      };
+      expect(rulesFingerprint(a), rulesFingerprint(b));
+      final c = {
+        'route': {
+          'rules': [
+            {'domain': ['b'], 'outbound': 'x'},
+          ],
+        },
+      };
+      expect(rulesFingerprint(a), isNot(rulesFingerprint(c)));
+    });
+
     test('compact count', () {
       expect(compactCount(9999), '9999');
       expect(compactCount(12345), '12.3K');

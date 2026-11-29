@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import '../controllers/home_controller.dart';
 import 'builder/rule_origins.dart';
+import 'config_dirty_check.dart';
+import 'config_staleness.dart';
 import 'rule_hits.dart';
 import '../vpn/cc_channel.dart';
 
@@ -30,9 +32,12 @@ class RuleHitsPoller extends ChangeNotifier {
   bool _busy = false;
   bool _disposed = false;
 
-  /// Карта сохранённого конфига и текст, для которого она прочитана.
-  String? _originsFor;
+  /// Карта сохранённого конфига и вердикт «ядро крутит сохранённый конфиг»;
+  /// [_loadedForSaved] / [_loadedForRunning] — для каких текстов посчитаны.
+  String? _loadedForSaved;
+  String? _loadedForRunning;
   RuleOrigins? _origins;
+  StalenessVerdict _verdict = StalenessVerdict.unknown;
   int _lastTotal = -1;
 
   bool get active => _timer != null;
@@ -83,24 +88,30 @@ class RuleHitsPoller extends ChangeNotifier {
     if (_lastTotal >= 0 && total < _lastTotal) since = DateTime.now();
     _lastTotal = total;
 
-    // Сохранённый конфиг новее работающего — раскладывать не по чему.
-    if (state.configChangedNeedRestart) {
-      return const RuleHitsSnapshot.reconnect();
-    }
-    final raw = state.configRaw;
-    if (!identical(raw, _originsFor)) {
-      _origins = await RuleOriginsStore.loadForSavedConfig();
-      _originsFor = raw;
+    // Карта и вердикт пересчитываются, когда сменился сохранённый конфиг
+    // или снапшот работающего конфига из ядра.
+    if (!identical(state.configRaw, _loadedForSaved) ||
+        !identical(state.runningConfigRaw, _loadedForRunning)) {
+      _loadedForSaved = state.configRaw;
+      _loadedForRunning = state.runningConfigRaw;
+      final text = await ConfigDirtyCheck.readSavedConfig();
+      _origins = text == null ? null : await RuleOriginsStore.loadFor(text);
+      _verdict = text == null
+          ? StalenessVerdict.unknown
+          : await _home.savedConfigVerdict(text);
     }
     final origins = _origins;
     // Конфиг собран без карты (до обновления приложения или правкой руками):
-    // разложить нельзя, пока конфиг не пересоберут и ядро его не подхватит.
-    if (origins == null) {
-      final m = matchRuleHits(const RuleOrigins(), rules);
-      return m.status == RuleHitsStatus.unsupported
-          ? m
-          : const RuleHitsSnapshot.reconnect();
-    }
+    // раскладывать не по чему — пусть остаётся прежняя карточка.
+    if (origins == null) return const RuleHitsSnapshot.unsupported();
+    // Ядро крутит не сохранённый конфиг. Вердикт по снапшоту ядра; если
+    // ответить нельзя (снапшота нет) — флаг «нужен перезапуск».
+    final stale = switch (_verdict) {
+      StalenessVerdict.stale => true,
+      StalenessVerdict.unknown => state.configChangedNeedRestart,
+      _ => false,
+    };
+    if (stale) return const RuleHitsSnapshot.reconnect();
     return matchRuleHits(origins, rules);
   }
 

@@ -195,6 +195,12 @@ mixin _ConfigIoMixin on ChangeNotifier {
     );
   }
 
+  /// §771 — крутит ли ядро сохранённый конфиг [savedText]: тот же вердикт
+  /// §324 по каноническому снапшоту работающего конфига из ядра. Не зависит
+  /// от флага «нужен перезапуск», который живёт только в памяти процесса UI.
+  Future<StalenessVerdict> savedConfigVerdict(String savedText) =>
+      _checkStaleness(savedText);
+
   Future<bool> saveConfigRaw(String raw) async {
     if (raw.trim().isEmpty) {
       _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.configIsEmpty)));

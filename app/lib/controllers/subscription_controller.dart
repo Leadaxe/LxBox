@@ -2400,7 +2400,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     }
     // §771 — карта «запись конфига → правило вкладки Rules» рядом с конфигом:
     // по ней вкладка раскладывает счётчики срабатываний ядра.
-    await RuleOriginsStore.save(result.configJson, result.ruleOrigins);
+    await RuleOriginsStore.save(result.config, result.ruleOrigins);
     return result.configJson;
   }
 

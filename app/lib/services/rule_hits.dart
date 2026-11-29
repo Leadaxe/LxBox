@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 
@@ -159,17 +160,39 @@ RuleHitsSnapshot matchRuleHits(RuleOrigins origins, List<CcRule> rules) {
   );
 }
 
-/// §771 — карта происхождения правил рядом с конфигом ядра: по хешу текста
-/// конфига, последние [keep] сборок (сборка для просмотра без сохранения не
-/// затирает карту сохранённого конфига).
+/// §771 — отпечаток правил конфига: sha256 канонической формы (ключи
+/// отсортированы) пары `[route.rules, dns.rules]`. Не текст всего файла:
+/// нативная запись конфига перекодирует JSON (снимает `clash_api`), и хеш
+/// текста с собранным не сошёлся бы.
+String rulesFingerprint(Map<String, dynamic> config) {
+  Object? canon(Object? v) => switch (v) {
+        final Map m => {
+            for (final k in (m.keys.map((e) => '$e').toList()..sort()))
+              k: canon(m[k]),
+          },
+        final List l => [for (final e in l) canon(e)],
+        _ => v,
+      };
+  List<dynamic> rules(String section) {
+    final s = config[section];
+    final r = s is Map ? s['rules'] : null;
+    return r is List ? r : const [];
+  }
+
+  return sha256
+      .convert(utf8.encode(jsonEncode(canon([rules('route'), rules('dns')]))))
+      .toString();
+}
+
+/// §771 — карта происхождения правил рядом с конфигом ядра: по отпечатку
+/// правил ([rulesFingerprint]), последние [keep] сборок (сборка для
+/// просмотра без сохранения не затирает карту сохранённого конфига).
 class RuleOriginsStore {
   RuleOriginsStore._();
 
   static const fileName = 'rule_origins.json';
   static const keep = 4;
 
-  static String hashOf(String configJson) =>
-      sha256.convert(utf8.encode(configJson)).toString();
 
   static Future<File> _file() async =>
       File('${(await ConfigDirtyCheck.configDir()).path}/$fileName');
@@ -189,12 +212,13 @@ class RuleOriginsStore {
     }
   }
 
-  /// Записать карту для конфига [configJson]. Сбой записи не валит сборку:
+  /// Записать карту для собранного [config]. Сбой записи не валит сборку:
   /// счётчиков просто не будет.
-  static Future<void> save(String configJson, RuleOrigins origins) async {
+  static Future<void> save(
+      Map<String, dynamic> config, RuleOrigins origins) async {
     try {
       final f = await _file();
-      final sha = hashOf(configJson);
+      final sha = rulesFingerprint(config);
       final builds = [
         {'sha': sha, 'origins': origins.toJson()},
         for (final b in await _read(f))
@@ -206,12 +230,16 @@ class RuleOriginsStore {
     } catch (_) {}
   }
 
-  /// Карта сохранённого конфига ядра; `null` — конфига нет или карты для
-  /// него нет (собран до появления карты).
-  static Future<RuleOrigins?> loadForSavedConfig() async {
-    final text = await ConfigDirtyCheck.readSavedConfig();
-    if (text == null) return null;
-    final sha = hashOf(text);
+  /// Карта для сохранённого конфига [savedText]; `null` — карты для него нет
+  /// (собран до появления карты или правлен руками).
+  static Future<RuleOrigins?> loadFor(String savedText) async {
+    final String sha;
+    try {
+      sha = await Isolate.run(() => rulesFingerprint(
+          Map<String, dynamic>.from(jsonDecode(savedText) as Map)));
+    } catch (_) {
+      return null;
+    }
     for (final b in await _read(await _file())) {
       if (b['sha'] == sha && b['origins'] is Map) {
         return RuleOrigins.fromJson(
