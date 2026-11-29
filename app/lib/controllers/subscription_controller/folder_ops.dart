@@ -240,9 +240,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// WARP quick start — adds the kept nodes in one write. Each node gets
   /// [baseTag] or ` 2`, ` 3`… when the tag is taken anywhere in the server
   /// list; [uriFor] renders the node with that tag. Target folder: the one with
-  /// [folderId] (an earlier add of the same flow), else an existing folder
-  /// named [kQuickStartFolderName] (its view is left alone), else a new one
-  /// with the auto-select view.
+  /// [folderId] (an earlier add of the same run, `Try again`), else a NEW
+  /// folder [kQuickStartFolderName] with the auto-select view — ` 2`, ` 3`…
+  /// when the name is taken by a folder, a group name or a node tag. Existing
+  /// folders, the user's `WARP` included, are never touched.
   Future<({String folderId, String folderName, List<String> tags})>
       addWarpQuickStartNodes(
     List<({String baseTag, String Function(String tag) uriFor})> nodes, {
@@ -281,15 +282,6 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final l = _entries[i].list;
       if (l is FolderServers && folderId != null && l.id == folderId) idx = i;
     }
-    if (idx == null) {
-      for (var i = 0; i < _entries.length; i++) {
-        final l = _entries[i].list;
-        if (l is FolderServers && l.name == kQuickStartFolderName) {
-          idx = i;
-          break;
-        }
-      }
-    }
     final FolderServers folder;
     if (idx != null) {
       final entry = _entries[idx];
@@ -298,15 +290,24 @@ mixin _FolderOpsMixin on ChangeNotifier {
       entry._replaceList(folder);
       entry.nodeCount = folder.nodes.length;
     } else {
+      final names = <String>{
+        ...taken,
+        ...sourceReplaceNames(_lists()),
+        for (final l in _lists())
+          if (l is FolderServers) l.name,
+      };
+      var name = kQuickStartFolderName;
+      for (var i = 2; names.contains(name); i++) {
+        name = '$kQuickStartFolderName $i';
+      }
       folder = FolderServers(
         id: newUuidV4(),
-        name: kQuickStartFolderName,
+        name: name,
         enabled: true,
         tagPrefix: '',
         detourPolicy: DetourPolicy.defaults,
         members: members,
-        replace: const SourceReplace(
-            mode: ReplaceMode.auto, tag: kQuickStartFolderName),
+        replace: SourceReplace(mode: ReplaceMode.auto, tag: name),
       );
       _entries.add(SubscriptionEntry(list: folder, nodeCount: members.length));
     }

@@ -35,8 +35,9 @@ files next to it.
 - Candidates of one transport are tested strictly one after another through `ProbeRunner`. It
   works on unsaved nodes with the VPN off. The two transports are tested side by side. A
   transport stops at the first candidate that answers.
-- The kept nodes go into the folder `WARP`, whose view is auto-select. If the folder exists,
-  the new nodes are added to it.
+- The kept nodes go into a new folder `WARP` (` 2`, ` 3`… if the name is taken), whose view is
+  auto-select. `Try again` adds to the folder of the same run. (Was: "If the folder exists, the
+  new nodes are added to it" — superseded 2026-11-29, see Decisions.)
 - Registration cache: reuse it (P20).
 - Debug API `POST /warp/quick` runs the whole flow headless and returns steps, per-transport
   lines and the outcome as JSON. It accepts:
@@ -58,8 +59,10 @@ files next to it.
    With a server present, neither shows it.
 2. Pressing the button runs the flow and ends in `Ready`. The `WARP` folder has 2 nodes, and its
    view is auto-select. The VPN is not started.
-3. A second run uses the saved accounts and shows `(saved account)`.
-4. With `silentCandidates awg [1,2]`, the AWG line reads `#3 answered …, #1–#2 silent`. Exactly
+3. A second run uses the saved accounts and shows `(saved account)`. Its nodes go into a new
+   folder `WARP 2`.
+4. (Knobs removed 2026-11-29; repeat with the iptables rules of "Owner decision 2026-11-29".)
+   With `silentCandidates awg [1,2]`, the AWG line reads `#3 answered …, #1–#2 silent`. Exactly
    one AWG node is added.
 5. With `api.cloudflareclient.com` marked `dead` and `api.devices.cloudflare.com` marked
    `tlsSilentPlain`, the run still registers and shows `Bypassed a network restriction.`. The
@@ -113,10 +116,16 @@ Wave B (candidates, test, folder, headless run):
 - MASQUE candidates 2–10 pick h3 or h2 at random. h3 uses the h3 hosts and h3 ports; h2 uses the
   h2 block minus exclusions and the h2 ports. The node itself is always Auto. AWG uses the WG
   blocks (v6 only with IPv6 on), and in 30 % of cases one of the extra ports.
-- Folder: if a folder named `WARP` already exists, the kept nodes are added to it and its view is
-  left alone (as this task says; the spec's suffix ` 2` for a taken name is not used). `Try
-  again` adds to the folder this flow created. Node tags get the suffix ` 2`, ` 3`… when the tag
-  is taken anywhere in the server list, folder members included.
+- ~~Folder: if a folder named `WARP` already exists, the kept nodes are added to it and its view
+  is left alone (as this task says; the spec's suffix ` 2` for a taken name is not used).~~
+  Superseded 2026-11-29 (three runs put six nodes into one folder): the spec rule applies. Each
+  full run creates a new folder `WARP`, ` 2`, ` 3`… when the name is taken by a folder, a group
+  name (any source's Auto/Selector tag) or a node tag. Its view is Auto with the group tag equal
+  to the folder name, and it holds exactly the run's kept nodes. Existing folders, a user's `WARP`
+  included, are never touched. `Try again` adds to the folder of the same run; if that run added
+  nothing, or its folder was deleted meanwhile, it creates a new one. The Debug API keeps the last
+  run's folder in memory, so `{"retry":…}` adds there. Node tags get the suffix ` 2`, ` 3`… when
+  the tag is taken anywhere in the server list, folder members included.
 - A failure to add the nodes (a storage write) ends the flow with `Not ready`. The `Adding
   servers` step carries the reason.
 - Registration diagnostics are read from each registration's own client (`lastAttempt`, or

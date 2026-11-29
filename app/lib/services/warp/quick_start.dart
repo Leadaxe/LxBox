@@ -427,7 +427,8 @@ abstract class WarpQuickStartHost {
   Future<QuickProbeReply> probe(List<NodeSpec> nodes);
 
   /// Adds the kept nodes in one write; [folderId] — the folder of an earlier
-  /// add of this flow (Try again), if any. Throws on failure.
+  /// add of the same run (Try again), if any; null — a new folder. Throws on
+  /// failure.
   Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes, {String? folderId});
 }
 
@@ -582,7 +583,11 @@ Future<QuickRoundsResult> runQuickRounds({
 
 /// The quick-start flow. One instance per `Auto` tab (or Debug API call).
 class WarpQuickStart extends ChangeNotifier {
-  WarpQuickStart(this._host, {Random? rng}) : _rng = rng ?? Random.secure();
+  /// [folderId] — the folder of an earlier run that `retry` adds to (the
+  /// Debug API keeps it across requests); `run` always starts a new folder.
+  WarpQuickStart(this._host, {Random? rng, String? folderId})
+      : _rng = rng ?? Random.secure(),
+        _folderId = folderId;
 
   final WarpQuickStartHost _host;
   final Random _rng;
@@ -593,6 +598,9 @@ class WarpQuickStart extends ChangeNotifier {
   WarpAccount? _warp;
   MasqueAccount? _masque;
   String? _folderId;
+
+  /// The folder this run added its nodes to; null — nothing added yet.
+  String? get folderId => _folderId;
 
   bool get isRunning => _state.running;
 
@@ -620,6 +628,7 @@ class WarpQuickStart extends ChangeNotifier {
     if (_state.running) return _state;
     _warp = null;
     _masque = null;
+    _folderId = null; // a full run creates its own folder
     _set(QuickStartState.initial().copyWith(running: true));
     try {
       if (await _host.vpnRunning()) {
@@ -643,7 +652,7 @@ class WarpQuickStart extends ChangeNotifier {
 
   /// `Try again` for one transport: registers it if it has no account yet,
   /// then a new set of 10 (candidate 1 the defaults again, 2–10 redrawn).
-  /// Kept nodes go into the same folder.
+  /// Kept nodes go into the folder of the same run.
   Future<QuickStartState> retry(QuickTransport t) async {
     if (_state.running) return _state;
     _set(_state.copyWith(running: true, clearOutcome: true));

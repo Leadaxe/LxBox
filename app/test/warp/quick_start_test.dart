@@ -251,4 +251,71 @@ void main() {
       expect(node.vhttp, 'auto');
     });
   });
+
+  group('flow folder', () {
+    setUpAll(loadEngineSections);
+    tearDownAll(unloadEngineSections);
+
+    test('a full run starts a new folder; Try again adds to the same run',
+        () async {
+      final host = _FolderHost();
+      final flow = WarpQuickStart(host, rng: Random(1));
+
+      await flow.run();
+      expect(flow.folderId, 'folder-1');
+      await flow.retry(QuickTransport.awg);
+      await flow.run();
+      await flow.retry(QuickTransport.awg);
+
+      expect(host.addCalls, [null, 'folder-1', null, 'folder-2']);
+      expect(flow.folderId, 'folder-2');
+    });
+  });
+}
+
+/// AWG from the saved account, MASQUE never registers; every probe answers;
+/// [addNodes] records the folder it was asked to add to.
+class _FolderHost implements WarpQuickStartHost {
+  final addCalls = <String?>[];
+  var _folders = 0;
+
+  @override
+  Future<bool> vpnRunning() async => false;
+  @override
+  Future<ScanPool?> loadPool() async => null;
+  @override
+  Future<bool> allowV6() async => false;
+  @override
+  Future<WarpAccount?> cachedWarp() async => const WarpAccount(
+        privKey: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+        peerPub: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
+        clientV4: '172.16.0.2',
+        clientV6: 'fd01::2',
+        clientId: 'AQID',
+        accountId: 'acc-1',
+        deviceId: 'dev-1',
+        token: 'tok-1',
+        endpoint: 'engage.cloudflareclient.com:2408',
+        createdAt: '2026-01-01T00:00:00Z',
+      );
+  @override
+  Future<MasqueAccount?> cachedMasque() async => null;
+  @override
+  Future<QuickRegistration<WarpAccount>> registerWarp() async =>
+      const QuickRegistration.failed('unused');
+  @override
+  Future<QuickRegistration<MasqueAccount>> registerMasque() async =>
+      const QuickRegistration.failed('no answer');
+  @override
+  Future<QuickProbeReply> probe(List<NodeSpec> nodes) async => QuickProbeReply(
+      {for (var i = 0; i < nodes.length; i++) i: const ProbeResult(ProbeStatus.ok)});
+  @override
+  Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes,
+      {String? folderId}) async {
+    addCalls.add(folderId);
+    return QuickAddResult(
+        folderId: folderId ?? 'folder-${++_folders}',
+        folderName: 'WARP',
+        tags: [for (final n in nodes) n.baseTag]);
+  }
 }
