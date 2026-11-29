@@ -81,6 +81,14 @@ class AppLog extends ChangeNotifier {
   /// Ошибки с момента последнего открытия журнала (или с запуска).
   int get errorsSinceSeen => _errorsTotal - _errorsSeenAt;
 
+  /// Туннель останавливается или остановлен: ошибки ядра в счётчик не идут.
+  /// При остановке ядро пишет error на каждое закрытое соединение — это не
+  /// сбой. Выставляет `HomeController` по Stop и событиям статуса.
+  bool _coreTeardown = false;
+
+  /// См. [_coreTeardown]; в журнал записи попадают как раньше.
+  set coreTeardown(bool v) => _coreTeardown = v;
+
   /// Журнал открыт — счётчик обнуляется.
   void markErrorsSeen() {
     if (_errorsSeenAt == _errorsTotal) return;
@@ -225,7 +233,10 @@ class AppLog extends ChangeNotifier {
     while (queue.length > cap) {
       queue.removeLast();
     }
-    if (level == DebugLevel.error) _errorsTotal++;
+    if (level == DebugLevel.error &&
+        !(_coreTeardown && source == DebugSource.core)) {
+      _errorsTotal++;
+    }
     if (kDebugMode) {
       // ignore: avoid_print
       print('[${source.name}/${level.name}] $line');
@@ -413,6 +424,7 @@ class AppLog extends ChangeNotifier {
     }
     _persistDirty.clear();
     _persistInitialized = false;
+    _coreTeardown = false;
     // Окно троттлинга тоже: таймер прошлого теста (в т.ч. fake-таймер из
     // отработавшей зоны fakeAsync) иначе проглотит первое уведомление.
     _notifyThrottleTimer?.cancel();

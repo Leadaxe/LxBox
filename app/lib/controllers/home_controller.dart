@@ -555,6 +555,18 @@ class HomeController extends ChangeNotifier
   void _handleStatusEvent(TunnelStatusEvent event) {
     final tunnel = event.status;
     final prevTunnel = _state.tunnel;
+    // §614 — ошибки ядра при остановке (обрыв всех соединений) не считаются
+    // в «Errors (N)»; error/unknown режим не меняют.
+    switch (tunnel) {
+      case TunnelStatus.stopping ||
+            TunnelStatus.disconnected ||
+            TunnelStatus.revoked:
+        AppLog.I.coreTeardown = true;
+      case TunnelStatus.connecting || TunnelStatus.connected:
+        AppLog.I.coreTeardown = false;
+      case TunnelStatus.error || TunnelStatus.unknown:
+        break;
+    }
     _addDebug(DebugSource.core,
         'status=${event.raw}${event.errorReason != null ? " reason=${event.errorReason}" : ""}');
     _addDebug(DebugSource.app,
@@ -1152,6 +1164,8 @@ class HomeController extends ChangeNotifier
     // нативные (плитка, Intent API, Locale) приходят событием
     // `vpn-stop-requested` (`automation_dispatcher.dart`). Без прогона — no-op.
     CoreRejectState.I.cancelRun();
+    // §614 — до события `stopping`: ядро может начать рвать соединения раньше.
+    AppLog.I.coreTeardown = true;
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _stopInternal();
