@@ -65,7 +65,7 @@ class ClientWarpRegTransport extends WarpRegTransport {
           .then(http.Response.fromStream)
           .timeout(timeout);
       record?.add(WarpRegStage.http, sw.elapsedMilliseconds,
-          resp.statusCode == 200 ? null : 'HTTP ${resp.statusCode}');
+          resp.statusCode == 200 ? null : 'code ${resp.statusCode}');
       record?.httpStatus = resp.statusCode;
       return resp;
     } catch (e) {
@@ -198,7 +198,7 @@ class IoWarpRegTransport extends WarpRegTransport {
       resp.headers.forEach((k, v) => respHeaders[k] = v.join(','));
       record?.httpStatus = resp.statusCode;
       record?.add(WarpRegStage.http, sw.elapsedMilliseconds,
-          resp.statusCode == 200 ? null : 'HTTP ${resp.statusCode}');
+          resp.statusCode == 200 ? null : 'code ${resp.statusCode}');
       return http.Response.bytes(bytes.takeBytes(), resp.statusCode,
           headers: respHeaders);
     } on TimeoutException {
