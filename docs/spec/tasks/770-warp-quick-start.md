@@ -145,6 +145,10 @@ Wave C (UI):
   under a failed registration step when every host attempt failed at `TLS`.
 - Step labels and outcome titles are translated in the UI. Transport summary lines, step error
   text and diagnosis lines come from the service and are shown as they are.
+- (2026-11-29) A failed registration step shows one line per host (P23). The client's error text
+  `network error: <host> — …; <host> — …` only repeats those lines, so the flow drops it from the
+  step (`error` empty in the state and in `POST /warp/quick`); the log keeps the full text. An
+  error that adds something beyond the host lines is still shown above them.
 - Servers card: `Get free WARP servers` is not shown with the VPN on. It also shows when the
   public test servers block is hidden (community servers disabled). Home: the button sits under
   the `+` button and is not shown in the residual "VPN up, empty config" branch.

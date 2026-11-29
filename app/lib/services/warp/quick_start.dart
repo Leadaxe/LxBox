@@ -725,10 +725,19 @@ class WarpQuickStart extends ChangeNotifier {
           id,
           (s) => s.copyWith(
               state: QuickStepState.failed,
-              error: r.error,
+              error: _stepError(r),
               diagnostics: r.diagnostics));
       AppLog.I.warning('WARP quick start: ${id.label} failed: ${r.error}');
     }
+  }
+
+  /// P23: the per-host lines are shown under the step; an error that only
+  /// repeats them (`network error: <host> — TCP: …; <host> — …`) is dropped,
+  /// so each host appears once. The log keeps the full text.
+  static String _stepError(QuickRegistration<Object> r) {
+    final lines = r.diagnostics?.userLines() ?? const <String>[];
+    if (lines.isNotEmpty && lines.every(r.error.contains)) return '';
+    return r.error;
   }
 
   List<QuickCandidate> _buildSet(
