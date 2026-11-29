@@ -14,6 +14,7 @@ import 'oom_reports.dart';
 import 'settings_storage.dart';
 import 'stderr_reader.dart';
 import 'version_info.dart';
+import 'warp/warp_reg_diagnostics.dart';
 import '../vpn/box_vpn_client.dart';
 
 /// Собирает единый файл-дамп для репорта: конфиг + логи + подписки +
@@ -117,6 +118,9 @@ class DumpBuilder {
       'logcat_tail': logcatTail,
       'goroutines_stack': goroutinesStack,  // §207 — null если туннель не активен
       'stop_stuck_goroutines': stopStuck,  // §668 — null если зависаний не было
+      // 015-WARP P23 — последняя попытка регистрации WARP: стадии по хостам,
+      // способ второго круга. null — в этой сессии не регистрировались.
+      'warp_last_registration': WarpRegDiagnostics.last.value?.toJson(),
     };
 
     final dir = await getTemporaryDirectory();

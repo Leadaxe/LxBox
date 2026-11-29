@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import '../../warp/masquerade_params.dart';
+import '../../warp/warp_reg_diagnostics.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 import '_shared.dart';
+import 'warp_faults.dart';
 
 /// `POST /warp` — регистрирует Cloudflare WARP узел тем же путём, что кнопка
 /// «Get WARP» в визарде (`SubscriptionController.addWarp`). Узел добавляется в
@@ -34,6 +36,8 @@ import '_shared.dart';
 /// `?rebuild=true` — после успеха регенерит config + reload ядра (узел в
 /// рантайме без отдельного rebuild-config).
 Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
+  final diag = warpDiagHandler(req, ctx); // /warp/faults, /warp/last-attempt
+  if (diag != null) return diag;
   if (req.path != '/warp') throw NotFound('warp path: ${req.path}');
   if (req.method != 'POST') {
     throw BadRequest('method ${req.method} not allowed on /warp (use POST)');
@@ -47,6 +51,7 @@ Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
   final forceNew = fieldBool(body, 'forceNew') ?? false;
   final endpoint = fieldString(body, 'endpoint');
   final quicParams = _parseQuicParams(body);
+  final startedAt = DateTime.now();
 
   final account = await sub.addWarp(
     licenseKey: (licenseKey == null || licenseKey.trim().isEmpty)
@@ -61,8 +66,15 @@ Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
     quicParams: quicParams,
   );
 
+  // Попытка регистрации этого вызова (P23); null — взят кэш аккаунта.
+  final attempt = WarpRegDiagnostics.last.value;
+  final reg = (attempt != null && !attempt.startedAt.isBefore(startedAt))
+      ? attempt
+      : null;
   if (account == null) {
-    throw BadRequest('addWarp failed: ${sub.lastError?.renderEn() ?? ''}');
+    final stages = reg == null ? '' : ' [${reg.logLines().join('; ')}]';
+    throw BadRequest(
+        'addWarp failed: ${sub.lastError?.renderEn() ?? ''}$stages');
   }
 
   final extras = await maybeRebuild(req, ctx);
@@ -73,6 +85,7 @@ Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
     'obfuscated': account.awg != null,
     'endpoint': account.endpoint,
     'address': account.clientV4,
+    'registration': reg?.toJson(),
     ...extras,
   }, status: 201);
 }
