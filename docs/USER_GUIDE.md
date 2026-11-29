@@ -1100,15 +1100,18 @@ section of a routing rule is simpler than writing a DNS rule by hand.
 
 ## Detour sends a server to the internet through another server
 
-The **Detour server** setting sends a server to the internet through another
+The **Detour server** setting makes L×Box connect to a server through another
 server instead of directly. Other clients call the same thing a jump server,
 relay or chain.
 
 ```
   you → [Server A] → [Server B] → internet
-                     ▲
-              detour of server A: A goes out through B
+         ▲
+  detour of server B = A: B is reached through A; sites see B's IP
 ```
+
+The server picked in **Detour server** is the first hop. The server whose
+setting you change is the exit: sites see its IP.
 
 Detour solves three problems:
 
@@ -1179,8 +1182,8 @@ such as WARP or a subscription server, does not make a link.
 
 ### Detours form a chain but not a loop
 
-Detours can form a chain: A through B, B through C, and traffic goes
-`you → A → B → C → internet`. This is a chain of detours; the
+Detours can form a chain: C through B, B through A (the detour of C is B, the
+detour of B is A), and traffic goes `you → A → B → C → internet`. This is a chain of detours; the
 [Hop chain](#hop-chains--a-route-you-build-yourself) source is a different
 thing, compared in its own section. Inside a folder such chains link its
 members: a member goes out through another member of the same folder. A member
