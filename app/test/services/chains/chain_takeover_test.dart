@@ -340,4 +340,106 @@ void main() {
       expect(chainDetourOverrides(bodies, chainTagsOf(bodies)), hasLength(1));
     });
   });
+
+  // Решения 30.11 — узлу без своего detour цепочка его прописывает.
+  group('chainDetourOverrides includeSet', () {
+    List<ChainDetourOverride> run(List<Map<String, dynamic>> obs) {
+      final bodies = chainBodiesOf(_cfg(obs));
+      return chainDetourOverrides(bodies, chainTagsOf(bodies),
+          includeSet: true);
+    }
+
+    test('узел позиции 2 без detour → находка без detour, позиция ниже', () {
+      final r = run([_n('A'), _n('B'), _c('ch', ['A', 'B'])]);
+      final o = r.single;
+      expect(o.node, 'B');
+      expect(o.position, 1);
+      expect(o.detour, isNull);
+      expect(o.setsDetour, isTrue);
+      expect(o.prev, 'A');
+      expect(o.viaGroup, isFalse);
+    });
+
+    test('пустой detour — то же, что без detour', () {
+      final o = run([
+        _n('A'),
+        {'tag': 'B', 'type': 'vless', 'detour': ''},
+        _c('ch', ['A', 'B']),
+      ]).single;
+      expect(o.setsDetour, isTrue);
+    });
+
+    test('без includeSet такие узлы не отдаются', () {
+      final bodies =
+          chainBodiesOf(_cfg([_n('A'), _n('B'), _c('ch', ['A', 'B'])]));
+      expect(chainDetourOverrides(bodies, chainTagsOf(bodies)), isEmpty);
+    });
+
+    test('замена и прописывание вместе, позиция 1 не в счёт', () {
+      final r = run([
+        _n('A'),
+        _n('B'),
+        _n('Z'),
+        {'tag': 'C', 'type': 'vless', 'detour': 'Z'},
+        _c('ch', ['A', 'B', 'C']),
+      ]);
+      expect({for (final o in r) o.node: o.detour},
+          {'B': null, 'C': 'Z'});
+    });
+
+    test('лист группы на позиции', () {
+      final r = run([
+        _n('A'),
+        _n('X'),
+        _n('Y'),
+        _g('G', ['X', 'Y']),
+        _c('ch', ['A', 'G']),
+      ]);
+      expect([for (final o in r) o.node], unorderedEquals(['X', 'Y']));
+      expect(r.every((o) => o.setsDetour && o.via == 'G' && o.prev == 'A'),
+          isTrue);
+    });
+
+    test('вложенная группа — лист любой глубины', () {
+      final o = run([
+        _n('A'),
+        _n('X'),
+        _g('inner', ['X']),
+        _g('outer', ['inner']),
+        _c('ch', ['A', 'outer']),
+      ]).single;
+      expect(o.node, 'X');
+      expect(o.via, 'outer');
+      expect(o.setsDetour, isTrue);
+    });
+
+    test('direct и block на позиции не считаются', () {
+      expect(
+          run([
+            _n('A'),
+            _n('direct', 'direct'),
+            _n('block', 'block'),
+            _g('G', ['direct', 'block']),
+            _c('ch', ['A', 'G']),
+          ]),
+          isEmpty);
+      expect(run([_n('A'), _n('direct', 'direct'), _c('ch', ['A', 'direct'])]),
+          isEmpty);
+    });
+
+    test('выключенная цепочка (нет в списке) и выпавшая — ничего', () {
+      final bodies =
+          chainBodiesOf(_cfg([_n('A'), _n('B'), _c('ch', ['A', 'B'])]));
+      expect(chainDetourOverrides(bodies, const [], includeSet: true),
+          isEmpty);
+      expect(
+          run([
+            _n('A'),
+            _n('X'),
+            _g('G', ['A', 'X']),
+            _c('ch', ['A', 'G']),
+          ]),
+          isEmpty);
+    });
+  });
 }

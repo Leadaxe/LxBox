@@ -143,17 +143,18 @@ void main() {
       ],
     });
 
-    Future<void> open(WidgetTester tester) async {
+    Future<void> open(WidgetTester tester,
+        {String tag = 'C', ParsedConfig? config}) async {
       final home = HomeController();
       addTearDown(home.dispose);
       await tester.pumpWidget(MaterialApp(
         home: OutboundViewScreen(
-          tag: 'C',
+          tag: tag,
           kind: 'socks',
           json: '{}',
           detourCount: 1,
           onCopy: (_) {},
-          config: appConfig,
+          config: config ?? appConfig,
           subController: SubscriptionController(),
           homeController: home,
         ),
@@ -170,6 +171,7 @@ void main() {
       await open(tester);
       expect(find.byKey(const ValueKey('chain-detour-override-ch')),
           findsOneWidget);
+      expect(find.byKey(const ValueKey('chain-detour-set-ch')), findsNothing);
       expect(find.text('B'), findsOneWidget);
       expect(find.text('A'), findsNothing);
       expect(find.text('ch#0'), findsNothing);
@@ -186,6 +188,39 @@ void main() {
       expect(find.text('A'), findsOneWidget);
       expect(find.text('B'), findsNothing);
       expect(find.textContaining('chain ch, position'), findsNothing);
+    });
+
+    // Решения 30.11 — у узла D своего detour нет, цепочка [B, D] его
+    // прописывает: над Route справка (info), не предупреждение.
+    testWidgets('узел без своего detour — справка о прописанном detour',
+        (tester) async {
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      await open(tester,
+          tag: 'D',
+          config: ParsedConfig.parse(jsonEncode({
+            'outbounds': [
+              node('B'),
+              node('D'),
+              {'type': 'chain', 'tag': 'ch', 'outbounds': ['B', 'D']},
+            ],
+          })));
+      expect(find.byKey(const ValueKey('chain-detour-set-ch')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('chain-detour-override-ch')),
+          findsNothing);
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('chain-detour-set-ch')),
+              matching: find.byIcon(Icons.info_outline)),
+          findsOneWidget);
+    });
+
+    testWidgets('узел позиции 1 — справки нет', (tester) async {
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      await open(tester, tag: 'B');
+      expect(find.byKey(const ValueKey('chain-detour-set-ch')), findsNothing);
+      expect(find.byKey(const ValueKey('chain-detour-override-ch')),
+          findsNothing);
     });
   }
 }

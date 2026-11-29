@@ -74,9 +74,6 @@ enum ChainIssueCode {
   /// Позиция 0 со своим detour: реальный путь ДЛИННЕЕ показанного.
   detourAtEntry,
 
-  /// Позиции ≥1 со своим detour: ядро перезапишет его безусловно.
-  detourIgnoredOnLink,
-
   /// Узел позиции ≥ 1 (сам или лист группы там) со своим detour, не равным
   /// позиции ниже: ядро заменяет его на путь через позицию ниже везде, не
   /// только в цепочке (доработка 29.11, LxBox#233). Одна находка на узел.
@@ -376,29 +373,6 @@ List<ChainFormIssue> validateChainForm(
       hops: [o.via],
     ));
   }
-  // Позицию, о которой уже сказано выше, справка не повторяет.
-  final replacedHops = {
-    for (final o in replaced)
-      if (!o.viaGroup) o.node,
-  };
-  final detoured = <String>[];
-  for (var i = 1; i < hops.length; i++) {
-    if ((ctx.candidates[hops[i]]?.detour ?? false) &&
-        !replacedHops.contains(hops[i]) &&
-        !detoured.contains(hops[i])) {
-      detoured.add(hops[i]);
-    }
-  }
-  if (detoured.isNotEmpty) {
-    soft.add(ChainFormIssue(
-      code: ChainIssueCode.detourIgnoredOnLink,
-      level: ChainIssueLevel.info,
-      message: getLocalText.s("Positions %s have their own detour — it does not apply inside a chain: "
-        "a position past the first always dials through the previous one. The path is exactly "
-        "as shown.", _list(detoured)),
-      hops: detoured,
-    ));
-  }
 
   // §393/SPEC 074 — грабли живых прогонов 24-25.08, ловим до запуска.
   // TCP-транспортные протоколы, через которые UDP-туннелю ехать некуда,
@@ -515,10 +489,10 @@ List<ChainDetourOverride> chainFormDetourOverrides(
 String chainDetourOverrideMessage(ChainDetourOverride o) => o.viaGroup
     ? getLocalText.s(
         "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.",
-        o.node, o.via, o.detour, o.position, o.prev)
+        o.node, o.via, o.detour!, o.position, o.prev)
     : getLocalText.s(
         "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.",
-        o.node, o.detour, o.position, o.prev);
+        o.node, o.detour!, o.position, o.prev);
 
 /// Что не так и что сделать — для находки формы и для плашки главного
 /// экрана. `null` — отказ, который форма называет своей находкой (повтор,

@@ -75,6 +75,12 @@ Direction groups; the chain tag in Direction pools; warnings with codes
   View details → Overview above Route. A node at the first position, a
   `detour` equal to the previous position, a disabled or dropped chain — no
   warning.
+- A node under the same conditions without its own `detour` gets one from
+  the chain too. The chain editor shows nothing for it (giving positions a
+  `detour` is what a chain is for); the node's View details → Overview shows
+  an info-level note above Route naming the chain, the position and the
+  previous position. The editor has no separate note about a position's own
+  `detour`: one line per node at most.
 - Route on the node's Overview follows the running core's effective config
   when the core returns it: the core's `detour`, chain hops (`chain-hop`)
   walked through their `outbound` without a row of their own, the row the
@@ -120,4 +126,4 @@ Direction groups; the chain tag in Direction pools; warnings with codes
 | 7 | [524](../../../tasks/524-unified-source-entries.md) | Released v2.25.3 | A chain is a row of the shared source list |
 | 8 | [594](../../../tasks/594-chain-label-removed-tag-only.md) | Done | The chain name (label) removed again: the tag is the one name |
 | 9 | [609](../../../tasks/609-chain-tag-editable.md) | Done | The tag is editable, like a node's: the place in the list stays, references follow the new tag |
-| 10 | [761](../../../tasks/761-core-rc2-chain-detour.md) | Done (develop, core rc2) | No `idle_timeout`/`strip_evasion`/`strip`; one path per node; a fixed local port past the first position drops the chain; warning when a chain replaces a node's own `detour`, Route from the core's effective config |
+| 10 | [761](../../../tasks/761-core-rc2-chain-detour.md) | Done (develop, core rc2) | No `idle_timeout`/`strip_evasion`/`strip`; one path per node; a fixed local port past the first position drops the chain; warning when a chain replaces a node's own `detour`, a note when it sets a missing one, Route from the core's effective config |

@@ -52,8 +52,9 @@
 
 - Предупреждения и справки сохранению не мешают: пропавшие позиции (только
   когда снимок целей уже разобран), detour у первой позиции («the real
-  path is longer than shown»), detour у звеньев («does not apply inside a
-  chain»), WireGuard за TCP-хопом, MASQUE с фиксированным h3 на звене.
+  path is longer than shown»), собственный detour узла, который цепочка
+  заменяет после первой позиции («… in this chain it goes through position …
+  instead»), WireGuard за TCP-хопом, MASQUE с фиксированным h3 на звене.
 - Блока Advanced нет (задача 761): ядро `v1.14.4-lx.37-rc.2` отвергает
   `idle_timeout`, `strip_evasion`, `strip`; сохранённые раньше значения
   отбрасываются при чтении (контракт 1.1.184).

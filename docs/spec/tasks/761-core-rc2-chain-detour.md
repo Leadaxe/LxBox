@@ -550,3 +550,20 @@ LxBox: по SPEC 165 ALGORITHM К1 первое — кольцо (NL дости�
    цепочки.
 3. Route при поднятом туннеле уже показывает этот путь с подписью позиции
    цепочки (раздел 1) — отдельной работы не нужно.
+
+**Реализация 30.11 (вторая итерация).** `ChainIssueCode.detourIgnoredOnLink`
+снят целиком: значение, текст, производитель в `validateChainForm`, дедуп
+`replacedHops`, переводы ru/zh. `chainDetourOverrides` получил флаг
+`includeSet`: с ним отдаются и узлы без собственного `detour` (пустой
+считается за отсутствующий), у таких `ChainDetourOverride.detour == null`,
+`setsDetour == true`. Редактор (`chainFormDetourOverrides`) зовёт без флага —
+строка только о замене. Overview зовёт с флагом; плашка `setsDetour` — в виде
+находки уровня info редактора (`surfaceContainerHighest`, `info_outline`),
+ключ `chain-detour-set-<chain>`.
+
+Прогнано локально (30.11): `flutter analyze` по изменённым файлам — 0
+замечаний; `flutter test` — `chains/chain_takeover_test`,
+`chain_edit/chain_form_validation_test`, `outbound_view_route_live_test`,
+`chain_edit/chain_edit_screen_smoke_test`, `chains/chain_trouble_state_test` —
+82 теста, все зелёные; `ui_check --strict` и `hardcoded_check --strict` —
+0/0. Полный набор — на CI. Эмулятор — не делался (за сессией-проверяющим).

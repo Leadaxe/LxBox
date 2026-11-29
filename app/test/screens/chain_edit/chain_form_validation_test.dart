@@ -286,8 +286,8 @@ void main() {
       final w = _find(issues, ChainIssueCode.detourReplaced)!;
       expect(w.level, ChainIssueLevel.warning);
       expect(w.hops, ['C']);
-      expect(_codes(issues), isNot(contains(ChainIssueCode.detourIgnoredOnLink)),
-          reason: 'о той же позиции справка не повторяет');
+      expect(issues.where((i) => i.hops.contains('C')), hasLength(1),
+          reason: 'на узел — одна плашка');
       expect(chainFormCanSave(issues), isTrue);
       final o = chainFormDetourOverrides(
               const ChainFormState(tag: 'mine', hops: ['A', 'B', 'C']), bodies)
@@ -320,6 +320,16 @@ void main() {
       expect(_codes(issues), isNot(contains(ChainIssueCode.detourReplaced)));
     });
 
+    test('узел без своего detour — в редакторе строки нет', () {
+      // Прописать detour позициям — назначение цепочки; об этом говорит
+      // только экран узла.
+      final issues = validateChainForm(
+        const ChainFormState(tag: 'mine', hops: ['A', 'B']),
+        ChainFormContext(bodies: bodies),
+      );
+      expect(issues, isEmpty);
+    });
+
     test('цепочка с блокирующей находкой — без находки', () {
       final issues = validateChainForm(
         const ChainFormState(tag: '', hops: ['A', 'C']),
@@ -345,28 +355,22 @@ void main() {
       expect(chainFormCanSave(issues), isTrue);
     });
 
-    test('детур позиций ≥1 — СПРАВКА: ядро перезапишет его безусловно', () {
+    test('детур позиций ≥1 без тел конфига — справки нет', () {
+      // Решения 30.11: справку `detour не действует` сняли; о замене detour
+      // говорит только detourReplaced, а он считается по телам конфига.
       final issues = validateChainForm(
         const ChainFormState(tag: 'via-de', hops: ['home', 'de-exit']),
         _ctx([_node('home'), _node('de-exit', detour: true)]),
       );
-      final n = _find(issues, ChainIssueCode.detourIgnoredOnLink);
-      expect(n, isNotNull);
-      expect(n!.level, ChainIssueLevel.info);
-      expect(n.hops, ['de-exit']);
-      expect(chainFormCanSave(issues), isTrue);
+      expect(issues, isEmpty);
     });
 
-    test('детур и на входе, и на звене — две РАЗНЫЕ находки', () {
-      // Сказать про обе одно и то же значило бы соврать про одну из них.
+    test('детур и на входе, и на звене — только находка входа', () {
       final issues = validateChainForm(
         const ChainFormState(tag: 'via-de', hops: ['home', 'de-exit']),
         _ctx([_node('home', detour: true), _node('de-exit', detour: true)]),
       );
-      expect(_codes(issues), containsAll([
-        ChainIssueCode.detourAtEntry,
-        ChainIssueCode.detourIgnoredOnLink,
-      ]));
+      expect(_codes(issues), {ChainIssueCode.detourAtEntry});
       expect(chainFormCanSave(issues), isTrue);
     });
   });

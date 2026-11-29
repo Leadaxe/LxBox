@@ -116,11 +116,13 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   ParsedConfig? _effectiveConfig;
 
   /// §761 (доработка 29.11) — цепочки, заменившие собственный `detour` этого
-  /// узла, по собранному конфигу приложения (от туннеля не зависит).
+  /// узла или прописавшие его, когда своего нет (решения 30.11), по
+  /// собранному конфигу приложения (от туннеля не зависит).
   late final List<ChainDetourOverride> _detourOverrides = () {
     final bodies = chainBodiesOfParsed(widget.config);
     return [
-      for (final o in chainDetourOverrides(bodies, chainTagsOf(bodies)))
+      for (final o in chainDetourOverrides(bodies, chainTagsOf(bodies),
+          includeSet: true))
         if (o.node == widget.tag) o,
     ];
   }();
@@ -587,29 +589,37 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     );
   }
 
-  /// §761 (доработка 29.11) — цепочка заменила собственный `detour` узла.
-  /// Вид — как предупреждение редактора цепочки (`_issueBanners`).
+  /// §761 (доработка 29.11) — цепочка заменила собственный `detour` узла
+  /// (warning) или прописала его узлу без своего (info, решения 30.11).
+  /// Вид — как находки редактора цепочки (`_issueBanners`) того же уровня.
   Widget _detourOverrideRow(BuildContext context, ChainDetourOverride o) {
     final cs = Theme.of(context).colorScheme;
+    final own = o.detour;
     return Container(
-      key: ValueKey('chain-detour-override-${o.chain}'),
+      key: ValueKey(own == null
+          ? 'chain-detour-set-${o.chain}'
+          : 'chain-detour-override-${o.chain}'),
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: cs.tertiaryContainer,
+        color: own == null ? cs.surfaceContainerHighest : cs.tertiaryContainer,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_outlined,
+          Icon(own == null ? Icons.info_outline : Icons.warning_amber_outlined,
               size: 18, color: cs.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              getLocalText.s(
-                  "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.",
-                  o.chain, o.position + 1, o.detour, o.prev),
+              own == null
+                  ? getLocalText.s(
+                      "Chain \"%s\" (position %d) sets this node's detour: traffic goes through \"%s\" on every route, not only in the chain.",
+                      o.chain, o.position + 1, o.prev)
+                  : getLocalText.s(
+                      "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.",
+                      o.chain, o.position + 1, own, o.prev),
               style: TextStyle(fontSize: 12, color: cs.onSurface),
             ),
           ),

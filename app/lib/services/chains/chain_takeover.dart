@@ -224,12 +224,14 @@ typedef _BuiltChain = ({
 }
 
 /// Узел, которому цепочка заменила собственный `detour` (доработка 29.11,
-/// LxBox#233). Позиции — с 0, как у ядра.
+/// LxBox#233) или прописала его, когда своего нет (решения 30.11,
+/// [setsDetour]). Позиции — с 0, как у ядра.
 ///
 /// [via] — тег позиции, через которую узел достигнут (равен [node], если узел
 /// стоит позицией сам; иначе — группа позиции). [prev] — тег позиции ниже:
 /// ядро ставит узлу `detour = <chain>#<position − 1>`, трафик узла идёт через
-/// [prev] везде, не только в цепочке.
+/// [prev] везде, не только в цепочке. [detour] — собственный `detour` узла;
+/// `null` — своего нет, цепочка его прописала.
 class ChainDetourOverride {
   const ChainDetourOverride({
     required this.chain,
@@ -244,11 +246,14 @@ class ChainDetourOverride {
   final String node;
   final int position;
   final String via;
-  final String detour;
+  final String? detour;
   final String prev;
 
   /// Узел пришёл через группу позиции.
   bool get viaGroup => via != node;
+
+  /// Своего `detour` у узла нет: цепочка его прописала, а не заменила.
+  bool get setsDetour => detour == null;
 
   @override
   String toString() =>
@@ -264,10 +269,14 @@ class ChainDetourOverride {
 /// этот `detour` не равен тегу позиции ниже (путь тот же). Позиция 0 ядром
 /// не переписывается. Выключенная цепочка в собранный конфиг не попадает —
 /// её отсеивает вызывающий, не передавая в [chains].
+///
+/// [includeSet] — плюс узлы без собственного `detour` при тех же прочих
+/// условиях: цепочка им его прописывает ([ChainDetourOverride.setsDetour]).
 List<ChainDetourOverride> chainDetourOverrides(
   ChainBodies bodies,
-  List<String> chains,
-) {
+  List<String> chains, {
+  bool includeSet = false,
+}) {
   final out = <ChainDetourOverride>[];
   for (final c in _runTakeover(bodies, chains).built) {
     for (final e in c.reached.entries) {
@@ -276,15 +285,16 @@ List<ChainDetourOverride> chainDetourOverrides(
       final body = bodies[e.key]?.body;
       if (body == null || _kGroupTypes.contains(body['type'])) continue;
       final d = body['detour'];
-      if (d is! String || d.isEmpty) continue;
+      final own = d is String && d.isNotEmpty ? d : null;
+      if (own == null && !includeSet) continue;
       final prev = c.positions[i - 1];
-      if (d == prev) continue;
+      if (own == prev) continue;
       out.add(ChainDetourOverride(
         chain: c.chain,
         node: e.key,
         position: i,
         via: e.value.via,
-        detour: d,
+        detour: own,
         prev: prev,
       ));
     }

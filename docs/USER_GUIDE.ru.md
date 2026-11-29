@@ -1477,6 +1477,13 @@ Proton; см. рецепт
   `Chain "<chain>" (position N) replaces this node's detour "<detour>":
   traffic goes through "<previous>" on every route, not only in the chain.`
 
+Сервер на позиции 2 и дальше без собственного detour тоже получает detour
+от цепочки. Редактор цепочки об этом молчит: давать позициям detour и есть
+назначение цепочки. Зато на экране сервера View details → Overview над Route
+показывается справка:
+`Chain "<chain>" (position N) sets this node's detour: traffic goes through
+"<previous>" on every route, not only in the chain.`
+
 При включённом VPN Route на вкладке Overview показывает путь, который
 выполняет ядро: с detour цепочки вместо собственного detour сервера. Хоп на
 позиции цепочки подписан `chain <name>, position N`. При выключенном VPN

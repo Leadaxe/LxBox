@@ -92,14 +92,19 @@
   Overview shows the warning above Route; saving is not blocked. With the VPN
   on, Route shows the path the core actually runs instead of the server's own
   detour, and the hop at a chain position is labelled with the chain and the
-  position.
+  position. A server there without a detour of its own shows a note on its
+  Overview that the chain sets one. The chain editor's grey note that a
+  position's own detour does not apply inside a chain is gone.
   (RU: Цепочка, заменившая собственный detour сервера, теперь видна. Сервер
   на позиции 2 и дальше идёт через предыдущую позицию на любом маршруте, и
   его собственный detour перестаёт действовать. Редактор цепочки
   предупреждает о каждом таком сервере, а View details → Overview сервера
   показывает предупреждение над Route; сохранение не запрещено. При
   включённом VPN Route показывает путь, который выполняет ядро, а хоп на
-  позиции цепочки подписан цепочкой и позицией.)
+  позиции цепочки подписан цепочкой и позицией. Сервер там без
+  собственного detour показывает на Overview справку, что detour ему задаёт
+  цепочка. Серая справка редактора о том, что собственный detour позиции
+  внутри цепочки не действует, убрана.)
 
 - **No more false "Config changed — restart VPN to apply" ([details](docs/spec/tasks/324-saved-vs-running-canonical-diff.md)).**
   With the VPN on, every config rebuild (a subscription update, saving

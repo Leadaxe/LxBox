@@ -1495,6 +1495,13 @@ stays the same. The warning does not block saving. It shows in two places:
   `Chain "<chain>" (position N) replaces this node's detour "<detour>":
   traffic goes through "<previous>" on every route, not only in the chain.`
 
+A server at position 2 or further that has no detour of its own gets one
+from the chain too. The chain editor says nothing about it, because giving
+positions a detour is what a chain does. The server's View details →
+Overview shows a note above Route instead:
+`Chain "<chain>" (position N) sets this node's detour: traffic goes through
+"<previous>" on every route, not only in the chain.`
+
 With the VPN on, Route on the Overview tab shows the path the core actually
 runs, with the chain's detour in place of the server's own one. The hop at a
 chain position carries the label `chain <name>, position N`. With the VPN
