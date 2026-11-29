@@ -9,7 +9,7 @@ auto-select group, with one button and without opening any wizard.
 |-------|-------|
 | Feature | [015-WARP](../FEATURE.md) |
 | Promises | P18–P24 (proposed, not in the feature's promise list until implemented) |
-| State | ✍ draft, owner decisions of 2026-11-29 applied; one question open; not implemented |
+| State | ✍ draft, owner decisions of 2026-11-29 applied; one question open (default combination); not implemented |
 
 ## What it does
 
@@ -67,7 +67,7 @@ changing logic when Cloudflare or the blocks move. A region section of the
 pool (`loc.<country>`, picked by "Usage region") may override it only where
 the default is known to fail in that country.
 
-Candidates to measure before release (owner's question 2): AWG
+Candidates to measure before release (owner's question 1): AWG
 `162.159.192.1:2408` with masquerade domain `www.google.com`; MASQUE
 `162.159.198.2:443` (the address answers both h3 and h2) with SNI
 `www.cloudflare.com`. Not `engage.cloudflareclient.com:2408` — that endpoint
@@ -201,16 +201,26 @@ diagnosis record in the app log and in the support dump.
   without tricks, so the user would register anyway. No network has been
   seen yet where both hosts are blocked and the split saves the
   registration. One operator, one day.
-- **P24. The retry runs only after a TLS-stage failure.** Conditions, all
-  required: the plain attempt to this host failed at the `TLS` stage (reset,
-  or no answer to ClientHello within the timeout); the host's TCP connect
-  succeeded. Exceptions: no retry after `DNS`, `TCP`, `HTTP` or `Response`
-  failures — splitting cannot help there. The retry splits the ClientHello
-  into two TLS records; it does not cut TCP segments. **Witness:**
-  `no witness`.
+- **P24. Attempt order: all hosts plain, then the split round.** Automatic,
+  no button (owner decision 2026-11-29):
+  1. `api.devices.cloudflare.com` — plain;
+  2. `api.cloudflareclient.com` — plain;
+  3. if neither gave an HTTP response — the same hosts in the same order with
+     the ClientHello split into two TLS records (TCP segments are not cut).
+
+  Conditions and exceptions:
+  - any HTTP response, from any attempt, is final — no further attempts
+    ([P2](../FEATURE.md#promises));
+  - the split round takes only hosts whose plain attempt failed at the `TLS`
+    stage (reset, or no answer to ClientHello within the timeout) with TCP
+    connected; a host that failed at `DNS` or `TCP` is skipped — splitting
+    cannot help there;
+  - the host that answered serves the rest of the flow (MASQUE enrollment,
+    license) in the same mode, plain or split.
+
+  **Witness:** `no witness`.
 - The attempt is marked in the diagnosis (`TLS (split ClientHello)`), so field
-  reports show how often it saves a registration. Automatic or by a button —
-  open question 1.
+  reports show how often it saves a registration.
 
 ## Boundaries — not done now
 
@@ -239,14 +249,12 @@ diagnosis record in the app log and in the support dump.
   not random values; a region may override it in the pool.
 - No separate account import: nodes are standard, they travel as standard
   nodes.
+- The split ClientHello is automatic, as a second round after all hosts
+  failed plain (order in P24).
 
 ## Open questions for the owner
 
-1. **Split ClientHello: automatic or by button.** Recommendation: automatic,
-   only after a TLS-stage failure, with the attempt marked in the
-   diagnosis. The measurement shows it is cheap (one extra attempt, ~0.2 s)
-   and a button would ask a beginner a question they cannot answer.
-2. **The default combination.** Recommendation: take the candidates above,
+1. **The default combination.** Recommendation: take the candidates above,
    measure them through the real core on Russian LTE (two operators) and on
    one foreign network before release; fix the winners in the pool's quick
    start entry.
