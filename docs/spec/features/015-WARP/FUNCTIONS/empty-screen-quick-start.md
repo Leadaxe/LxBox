@@ -1,37 +1,41 @@
 [English](empty-screen-quick-start.md) · [Русский](empty-screen-quick-start.ru.md)
 
-# WARP quick start — working servers from the empty main screen without settings
+# WARP quick start — working servers from an empty server list without settings
 
-A new user who has no servers yet gets two working WARP nodes in an
-auto-select group with one button, without opening any wizard.
+A new user who has no servers yet gets two working WARP nodes, folded into an
+auto-select group, with one button and without opening any wizard.
 
 | Field | Value |
 |-------|-------|
 | Feature | [015-WARP](../FEATURE.md) |
-| Promises | P18–P26 (proposed, not in the feature's promise list until implemented) |
-| State | ✍ draft for the owner's approval, 2026-11-29; not implemented |
+| Promises | P18–P24 (proposed, not in the feature's promise list until implemented) |
+| State | ✍ draft, owner decisions of 2026-11-29 applied; one question open; not implemented |
 
 ## What it does
 
-On the empty main screen (no servers at all) the app offers two ways next to
-each other: add your own servers, or take free WARP. One tap on WARP:
+Where the user has no servers at all, the app offers two ways next to each
+other: add your own servers, or take free WARP. One tap on WARP opens a
+window that does everything in front of the user:
 
 1. registers the device with Cloudflare WARP (or reuses a registration that is
    already on the device);
-2. adds two nodes with fixed parameters and no questions: an AmneziaWG node
-   (WireGuard with junk packets disguised as QUIC) and a MASQUE node;
-3. puts both nodes into one auto-select group, which becomes the selected
-   node of the default Direction;
-4. immediately checks both nodes and shows the result.
+2. adds two standard nodes with fixed parameters and no questions: an
+   AmneziaWG node (WireGuard with junk packets disguised as QUIC) and a MASQUE
+   node;
+3. puts both nodes into a new folder `WARP`, shown by default as an
+   auto-select group;
+4. checks both nodes;
+5. ends with "ready" or "not ready" and an `OK` button.
 
-If any step fails, the user sees which step failed and why, in plain words,
+The nodes are ordinary nodes: once added they behave like any other WireGuard
+or MASQUE node — edit, share, export, back up.
+
+If any step fails, the window shows which step failed and why, in plain words,
 plus what to try next. "Nothing happened" is never an outcome.
 
-The same flow has three registration helpers for networks where WARP traffic
-itself gets through but the registration request does not: a diagnosis of
-where the registration breaks, an experimental retry with a split TLS
-ClientHello, and import of a WARP registration from another device or from
-the desktop launcher.
+For networks where WARP traffic itself gets through but the registration
+request does not, the flow has two helpers: a diagnosis of where the
+registration breaks, and an experimental retry with a split TLS ClientHello.
 
 ## Parameters
 
@@ -40,7 +44,7 @@ The user has no knobs in this flow. The values are fixed:
 | Node | Parameter | Value |
 |------|-----------|-------|
 | AWG | Obfuscation | on, masquerade protocol QUIC, browser Chrome, Jc/Jmin/Jmax 4/40/70 |
-| AWG | Endpoint | random from the pool's WireGuard blocks for the current region (as the wizard does when obfuscation is turned on) |
+| AWG | Endpoint | random from the pool's WireGuard blocks (as the wizard does when obfuscation is turned on) |
 | AWG | Masquerade domain | random from the pool |
 | AWG | Bind to this device (reserved) | off (the wizard default with obfuscation) |
 | AWG | Keepalive | 25 s |
@@ -49,65 +53,68 @@ The user has no knobs in this flow. The values are fixed:
 | MASQUE | SNI | random from the pool |
 | both | WARP+ license | none (free account) |
 | both | Re-register | off: a registration already on the device is reused |
-| group | Kind and name | auto-select (urltest) group `WARP` holding exactly these two nodes |
+| folder | Name and view | `WARP`, exactly these two nodes; view "Auto" (one auto-select group) |
 
 These differ from the "Get WARP" wizard defaults (obfuscation off, endpoint
 `engage.cloudflareclient.com:2408`) on purpose: the plain WireGuard handshake
 is the first thing DPI blocks.
 
-The account terms line — see "What the user sees".
+The pool is read with the "Usage region" setting applied, the same way the
+wizard reads it; the flow has no choice of its own here.
 
 ## Inputs / Outputs
 
 **Inputs:** a tap on the WARP button; the WireGuard and MASQUE registration
-caches; responses of the Cloudflare registration API; the endpoint pool and
-region; for import — a file or clipboard text.
+caches; responses of the Cloudflare registration API; the endpoint pool.
 
-**Outputs:** two new nodes and the `WARP` auto-select group; the WireGuard and
-MASQUE registration caches; a result screen (success, partial success or
-failure with the failed step); a registration diagnosis record in the app log
-and in the support dump.
+**Outputs:** two new nodes in the `WARP` folder; the WireGuard and MASQUE
+registration caches; the progress window with the result; a registration
+diagnosis record in the app log and in the support dump.
 
 ## What the user sees
 
-Empty main screen (VPN off, zero real servers — the same condition as the
-existing "Add a server" hint):
+**Entry points** — two, same button and same flow:
 
-- the existing "Add a server" block with "+", "Receive from phone", "Restore
-  from backup" stays;
-- a new prominent button `Get free WARP servers` with one line under it:
-  `Cloudflare WARP: free, no account needed. Two servers are added and tested automatically.`;
-- a line about Cloudflare's terms: `⟦OWNER-TEXT: CLOUDFLARE TERMS LINE⟧` —
-  the text is written by the owner; the line is not shipped while the
-  placeholder is in place;
-- a secondary link `I already have a WARP account` — import (see below).
+- the empty main screen (VPN off, zero real servers — the same condition as
+  the existing "Add a server" hint): the "Add a server" block with "+",
+  "Receive from phone", "Restore from backup" stays; next to it — the
+  prominent button `Get free WARP servers`;
+- the empty card of the Servers screen: the same button next to the existing
+  "Get Public Test Servers"; nothing else there changes.
 
-During the flow — a progress list of steps with the current one marked:
-`Registering WireGuard account`, `Registering MASQUE account`,
-`Adding servers`, `Testing servers`. A step served from the cache is shown
-as done with `(saved account)`.
+**The window** opens on tap and stays until `OK`:
 
-Result:
+- the terms line at the top:
+  `By using WARP you agree to the Cloudflare WARP Terms of Service.` — with a
+  link to Cloudflare's terms page;
+- the steps with the current one marked: `Registering WireGuard account`,
+  `Registering MASQUE account`, `Adding servers`, `Testing servers`. A step
+  served from the cache is shown done with `(saved account)`. A failed step
+  shows its diagnosis lines (helper a) right under it;
+- the end:
 
 | Outcome | What is shown |
 |---------|---------------|
-| Both nodes added, at least one answered the test | `WARP is ready` + the latency of each node + `Connect` button |
-| Both nodes added, neither answered | `Servers added, but neither responded` + the per-node error + hints: try another network, add your own servers |
-| One registration failed, the other succeeded | the node that succeeded is added and tested; the failed step is shown with its diagnosis and a `Try again` button for the missing node |
-| Both registrations failed | `Couldn't register with Cloudflare` + the diagnosis of each attempt + `Try again`, `Import WARP account`, `Add your own server` |
+| Both nodes added, at least one answered the test | `Ready` + the latency of each node + `Connect` and `OK` |
+| Both nodes added, neither answered | `Not ready: servers added, but neither responded` + the per-node error + hints: try another network, add your own servers; `OK` |
+| One registration failed, the other succeeded | `Partly ready` — the node that succeeded is added and tested; the failed step with its diagnosis; `Try again` for the missing node; `OK` |
+| Both registrations failed | `Not ready: couldn't register with Cloudflare` + the diagnosis of each attempt + `Try again`, `OK` |
 
 ## Rules and invariants
 
-- **P18. The button appears only on the truly empty screen.** Shown with the
-  VPN off and zero real servers in the config and in the sources (the
-  condition of [007-NODE_LIST · P11](../../007-NODE_LIST/FEATURE.md#promises)).
-  Exceptions: not shown with the VPN on, including the emergency "config
-  failed to load" state, because the server test needs the VPN off
+- **P18. The button appears only where there are no servers.** On the main
+  screen — with the VPN off and zero real servers in the config and in the
+  sources (the condition of
+  [007-NODE_LIST · P11](../../007-NODE_LIST/FEATURE.md#promises)); on the
+  Servers screen — when its source list is empty. Exceptions: not shown with
+  the VPN on, including the emergency "config failed to load" state, because
+  the server test needs the VPN off
   ([009-NODE_HEALTH · P9](../../009-NODE_HEALTH/FEATURE.md#promises)).
   **Witness:** `no witness` (not implemented).
 - **P19. One tap — no questions.** Between the tap and the result there are no
-  dialogs or fields, except the system VPN consent if the user then presses
-  `Connect`. **Witness:** `no witness`.
+  dialogs or fields. The VPN is not started by the flow: `Connect` is a
+  separate tap, and the system VPN consent, if asked, follows it.
+  **Witness:** `no witness`.
 - **P20. The registration cache is respected.** If a WireGuard or MASQUE
   registration is already on the device (servers were deleted, a backup was
   restored), it is reused and no new registration is made for that transport
@@ -120,23 +127,26 @@ Result:
   [P2](../FEATURE.md#promises): any HTTP response is final for that host.
   **Witness:** `no witness`.
 - **P22. Partial success is kept.** A node whose registration succeeded is
-  added even if the other one failed. Since the screen is no longer empty
-  after the first node, the missing node is added from the result screen
-  (`Try again`) or later from the "Get WARP" wizard; the empty-screen button
-  does not come back. **Witness:** `no witness`.
-- **Nodes and group.** The nodes get the usual WARP tags
-  (`🔥⛈️ WARP (AWG 1.5)`, `🔥🎭 WARP (MASQUE)`, suffix ` 2`… if taken). Both go
-  into one `WARP` group of the auto-select kind; the group is selected in the
-  default Direction so that "Tap to connect" works without settings. Earlier
-  WARP nodes are not touched ([P5](../FEATURE.md#promises)).
+  added even if the other one failed. Since the list is no longer empty after
+  the first node, the missing node is added from the window (`Try again`) or
+  later from the "Get WARP" wizard; the empty-screen button does not come
+  back. A node added by `Try again` goes into the same `WARP` folder.
+  **Witness:** `no witness`.
+- **Nodes and folder.** The nodes get the usual WARP tags
+  (`🔥⛈️ WARP (AWG 1.5)`, `🔥🎭 WARP (MASQUE)`, suffix ` 2`… if taken). The
+  folder `WARP` (suffix ` 2`… if the name is taken) is created with the "Auto"
+  view, so the user's Directions get one auto-select group instead of two
+  nodes; "Tap to connect" works without settings. The folder's view and
+  contents are then the user's to change as with any folder. Earlier WARP
+  nodes are not touched ([P5](../FEATURE.md#promises)).
 - **Test.** Right after adding, both nodes are tested with the regular server
   test (VPN off). The result is shown per node; the test does not delete or
   disable a node that did not answer.
-- **No silent end.** The flow always ends on the result screen; leaving the
-  screen mid-way does not cancel registrations already done (their cache
-  stays) and does not leave half-added nodes.
-- **Secrets** of the registration and import never go into the log or the
-  dump ([P16](../FEATURE.md#promises)).
+- **No silent end.** The window always ends with a result; closing the app
+  mid-way does not cancel registrations already done (their cache stays) and
+  does not leave half-added nodes.
+- **Secrets** of the registration never go into the log or the dump
+  ([P16](../FEATURE.md#promises)).
 
 ### Helper (a) — where the registration breaks
 
@@ -150,9 +160,14 @@ Result:
 - The same record (time, network type, host, resolved address, stage, error,
   elapsed time; no keys or tokens) goes into the app log and into the support
   dump as "last WARP registration attempt".
-- A `TLS` failure on every host while the WARP data plane may still work is
-  explained in the message: `Registration is blocked on this network. WARP
-  itself may still work — import an account from another device.`
+- The same diagnosis is used by every registration path: this flow, the
+  "Get WARP" wizard, the experiment and the Debug API `POST /warp` (the
+  answer carries the stage per host).
+- A `TLS` failure on every host is explained in the window: `Registration is
+  blocked on this network. WARP itself may still work — add a WARP server
+  from another device.` "Add a WARP server" is the ordinary node import: a
+  link, a QR code, "Receive from phone" or a backup from a device where
+  registration went through.
 
 ### Helper (b) — split ClientHello retry (unverified hypothesis)
 
@@ -170,74 +185,47 @@ Result:
   **Witness:** `no witness`.
 - The attempt is marked in the diagnosis (`TLS (split ClientHello)`), so field
   reports tell whether the hypothesis holds. If it never helps, the helper is
-  removed.
-
-### Helper (c) — import an existing WARP registration
-
-- **Explicit exception to "the key is born on the device".** Import brings a
-  private key created elsewhere. It is a deliberate user action; the key came
-  from the user's own device or launcher.
-- **P25. Import adds nodes without a registration request.** After import the
-  flow continues from "Adding servers" using the imported registration; no
-  request goes to Cloudflare. **Witness:** `no witness`.
-- Sources: the `warp[]` entries of an LX Backup file (file or clipboard),
-  including a backup made by the desktop launcher if it carries `warp[]`
-  (not confirmed — open question 6). Only `warp[]` is taken from the file;
-  servers, settings and the rest of the backup are not applied.
-- An entry without the private key or the peer key is rejected with a
-  message, as on restore ([P17](../FEATURE.md#promises)).
-- **P26. Import does not silently replace a live registration.** If a
-  registration of the same transport is already on the device, the user is
-  asked `Replace the saved WARP account?`; without a yes the existing one
-  stays. (A full backup restore keeps its current rule: it never replaces a
-  live registration.) **Witness:** `no witness`.
-- One imported transport is enough: a WireGuard-only import gives the AWG node
-  and offers to register MASQUE.
+  removed. Automatic or by a button — open question 1.
 
 ## Boundaries — not done now
 
 - **No silent endpoint search.** On failure the flow does not quietly try
   other endpoints or ports for ~30 s; it reports and stops. Choosing other
   endpoints remains the wizard's and the experiment's job.
+- No special "WARP account import": a WARP node from another device comes in
+  as any node does (link, QR, "Receive from phone", backup).
 - No registration through another node or detour; no "register via a proxy".
 - No WARP+ license in this flow (the wizard has it).
-- No auto-start of the VPN after success: `Connect` is a separate tap (open
-  question 4).
+- No auto-start of the VPN after success.
 - No removal of the Cloudflare device on repeated attempts (as in the wizard).
-- The "Get WARP" wizard, the experiment and the Debug API `POST /warp` keep
-  their behavior; whether they also get the stage diagnosis — open question 3.
+
+## Owner decisions (2026-11-29)
+
+- Entry points: the empty main screen and the empty Servers card.
+- Grouping: a folder of the two nodes whose default view is the auto-select
+  group.
+- Stage diagnosis: in every registration path, including the wizard and the
+  Debug API.
+- No auto-connect: a separate `Connect` button.
+- The Cloudflare terms line sits in the progress window.
+- The region is not a question of this flow: the pool is read as in the
+  wizard.
+- No separate account import: nodes are standard, they travel as standard
+  nodes.
 
 ## Open questions for the owner
 
-1. **Where the button lives.** Recommendation: on the empty main screen only;
-   the Servers screen's empty card (with "Get Public Test Servers") gets the
-   same button as a second entry point, nothing else changes there.
-2. **The group.** Recommendation: a separate `WARP` auto-select group selected
-   in the default Direction, rather than turning on the Direction's auto twin
-   (off out of the box) — it does not change the user's Directions.
-3. **Stage diagnosis everywhere.** Recommendation: yes — the same diagnosis in
-   the "Get WARP" wizard and in the Debug API; registration is one mechanism.
-4. **Auto-connect after success.** Recommendation: no, a `Connect` button —
-   the system VPN consent must be the user's own tap.
-5. **Split ClientHello: automatic or by button.** Recommendation: automatic,
-   only after a TLS-stage failure, marked in the diagnosis; until field data
-   confirms it, release it as experimental.
-6. **Import formats.** Recommendation: LX Backup `warp[]` only in the first
-   version; check whether the launcher writes `warp[]` and, if not, ask the
-   launcher for it. A plain WireGuard config of a WARP account (`wgcf`
-   profile) already imports as a node, not as an account — leave as is.
-7. **Cloudflare terms line.** The text is yours; until it is written the
-   button ships without the line or not at all — your call. Recommendation:
-   not at all.
-8. **Region.** Recommendation: the endpoint pool's region override applies as
-   in the wizard; no separate choice in this flow.
+1. **Split ClientHello: automatic or by button.** Recommendation: automatic,
+   only after a TLS-stage failure, with the attempt marked in the diagnosis.
+   A button would ask a beginner a question they cannot answer.
 
 ## Docs to update
 
 `[deferred till release]`: `CHANGELOG.md` (Unreleased — the new button);
-`FEATURE.md` of 015-WARP — move P18–P26 into the promise list with witnesses;
-007-NODE_LIST empty-states — the new button in the "no real servers" row;
-`docs/api/debug-api-reference.md` — if the diagnosis reaches `POST /warp`.
+`FEATURE.md` of 015-WARP — move P18–P24 into the promise list with
+witnesses; 007-NODE_LIST empty-states — the new button in the "no real
+servers" row; `docs/api/debug-api-reference.md` — the stage diagnosis in the
+`POST /warp` answer.
 
 ## Revisions
 

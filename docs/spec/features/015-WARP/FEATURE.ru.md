@@ -242,7 +242,7 @@ WG и MASQUE; записи `warp[]` в резервной копии; снек �
 | MASQUE-узел WARP | Собирает outbound `masque` поверх HTTP/3 или HTTP/2 с выбранными IP:портом, SNI и таймаутами, в текущей схеме ядра. | P9–P12 | [masque-node.md](FUNCTIONS/masque-node.ru.md) |
 | Пул endpoint'ов и регион | Хранит хосты API Cloudflare, адреса и порты WireGuard и MASQUE, SNI-пулы и региональные переопределения `loc.<cc>` в одном файле данных. | P12–P14 | [endpoint-pool.md](FUNCTIONS/endpoint-pool.ru.md) |
 | Эксперимент: генератор WARP-узлов | Создаёт папку «WARP GENERATOR» из случайных кандидатов AWG и MASQUE, чтобы пользователь проверил их и оставил то, что проходит. | P15 | [warp-generator.md](FUNCTIONS/warp-generator.ru.md) |
-| Быстрый старт WARP (черновик, не реализовано) | На пустом главном экране одна кнопка регистрирует WARP и добавляет узлы AWG и MASQUE в группу автовыбора, проверяет их и называет сорвавшийся шаг; помощники при заблокированной регистрации: диагностика по стадиям, повтор с разрезанным ClientHello, импорт аккаунта. | P18–P26 (предложены) | [empty-screen-quick-start.md](FUNCTIONS/empty-screen-quick-start.ru.md) |
+| Быстрый старт WARP (черновик, не реализовано) | Там, где серверов нет, одна кнопка регистрирует WARP, добавляет узлы AWG и MASQUE в папку `WARP`, показанную группой автовыбора, проверяет их и называет сорвавшийся шаг; помощники при заблокированной регистрации: диагностика по стадиям, повтор с разрезанным ClientHello. | P18–P24 (предложены) | [empty-screen-quick-start.md](FUNCTIONS/empty-screen-quick-start.ru.md) |
 
 ## Связанные фичи
 
