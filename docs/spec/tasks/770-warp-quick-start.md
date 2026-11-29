@@ -148,3 +148,19 @@ Wave C (UI):
 - Servers card: `Get free WARP servers` is not shown with the VPN on. It also shows when the
   public test servers block is hidden (community servers disabled). Home: the button sits under
   the `+` button and is not shown in the residual "VPN up, empty config" branch.
+
+## Owner decision 2026-11-29: test knobs are temporary
+
+The registration fault knob (`/warp/faults`, `WarpHostFault`) and `silentCandidates` in
+`POST /warp/quick` are temporary and do not belong in the app. Acceptance on the emulator uses
+iptables on the rooted AVD instead. That tests the real split, not a stub:
+
+- DPI on SNI: `iptables -I OUTPUT -p tcp --dport 443 -m string --string "<host>" --algo bm -j DROP`.
+  A plain ClientHello carries the whole host name and is dropped. The split cuts the name, so it
+  passes.
+- A dead host: `-d <ip> --dport 443 -j REJECT`.
+- A silent candidate: `-p udp -d <ip> --dport <port> -j DROP`.
+
+After acceptance, remove the knob and `silentCandidates` from the code, the Debug API help, the
+`debug-api-reference.md` and the tests. Keep the stage diagnostics and `GET /warp/last-attempt`:
+they are product, not test hooks.
