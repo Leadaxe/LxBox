@@ -64,11 +64,11 @@ Candidate 1 — the defaults:
 | Transport | Endpoint | Domain |
 |-----------|----------|--------|
 | AWG | `162.159.192.1:2408` | masquerade domain `www.microsoft.com` |
-| MASQUE | `162.159.198.2:443` (the address answers both h3 and h2) | SNI `www.cloudflare.com` |
+| MASQUE | `162.159.198.2:443` (the address answers both h3 and h2) | SNI `www.microsoft.com` |
 
 Not `engage.cloudflareclient.com:2408` — that endpoint is dropped whole on
-Russian mobile networks. Not `www.google.com` as the AWG masquerade domain —
-the owner rated it worse. The defaults live in the endpoint pool, so they
+Russian mobile networks. Not `www.google.com` as the AWG masquerade domain or
+the MASQUE SNI — the owner rated it worse. The defaults live in the endpoint pool, so they
 are changed without changing logic; a region section of the pool
 (`loc.<country>`, picked by "Usage region") may override them.
 
@@ -283,8 +283,8 @@ log and in the support dump.
   first, then combinations from the pool; one test run for all of them; one
   node kept per transport, the rest dropped. Not a fixed combination measured
   on many networks in advance.
-- The AWG masquerade domain by default is `www.microsoft.com`, not
-  `www.google.com`.
+- The default AWG masquerade domain and MASQUE SNI are `www.microsoft.com`,
+  not `www.google.com`.
 
 ## Open questions for the owner
 
