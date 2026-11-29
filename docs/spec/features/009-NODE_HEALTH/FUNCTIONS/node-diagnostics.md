@@ -47,6 +47,8 @@ address, exchange time or error text.
 | What is visible | When |
 |-----------------|------|
 | `<status> · <N>ms`, monospace body, copy button | the exchange happened (any HTTP status; 2xx highlighted) |
+| `Content-Type: …` under the status | the core reported the type |
+| "Binary body, %s bytes — not shown." instead of the body | the body is binary (same rule as [URL Check](../../013-DIAGNOSTICS/FUNCTIONS/url-check.md)) |
 | "Response was longer and got cut off." | the body was truncated by the core |
 | "Connected to %s from inside the tunnel" | the core reported the destination address |
 | Source caption: "Through this node in the running core — not through your current route" / "Through this node in a temporary core session" | always with a result |
@@ -72,6 +74,10 @@ address, exchange time or error text.
   | the temporary session did not come up | the session error text |
   | `cancelled` | the run was removed by a stop or by backgrounding |
 
+- **Response headers are not shown:** the core's request through a node
+  returns status, body and Content-Type only. Showing them needs the core to
+  return the headers; a local inbound in the temporary session was rejected —
+  it would work only with the VPN off.
 - A non-2xx (for example, 429 from a rate-limited service) is an ordinary
   result, not a sign of a dead node.
 - The body is not parsed: the user reads what the service sent; a change of
@@ -105,3 +111,4 @@ address, exchange time or error text.
 | 3 | [501](../../../tasks/501-diagnostics-notifications-merge.md) | Released v2.25.0 | Notifications inside the Diagnostics tab, dot on the label |
 | 4 | [546](../../../tasks/546-emitters-drop-registry-rule-copies.md) | — | Registry check in the session — by the core version of the live build |
 | 5 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Islands; own Endpoint; Path MTU island on direct |
+| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | In progress | Content-Type line; binary body not drawn |

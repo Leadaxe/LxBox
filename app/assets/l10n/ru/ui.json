@@ -7380,13 +7380,28 @@
   "Source — the node's original text. Save writes it as is.": {
     "value": "Source — исходный текст узла. Save записывает его как есть."
   },
-  "Recent checks": {
-    "value": "Последние проверки"
-  },
   "History": {
     "value": "История"
   },
   "Saved result from %s": {
     "value": "Сохранённый результат от %s"
+  },
+  "Binary body, %s bytes — not shown.": {
+    "value": "Бинарное тело, %s байт — не показано."
+  },
+  "Sent by L×Box through the local proxy": {
+    "value": "Отправлено L×Box через локальный прокси"
+  },
+  "L×Box is excluded from the tunnel — this request went around it.": {
+    "value": "L×Box исключён из туннеля — этот запрос прошёл мимо него."
+  },
+  "Sent by L×Box through the tunnel, like any app": {
+    "value": "Отправлено L×Box через туннель, как любым приложением"
+  },
+  "Sent as L×Box, not as the chosen app — routing may differ.": {
+    "value": "Отправлено от L×Box, а не от выбранного приложения — маршрут может отличаться."
+  },
+  "Not available when the local proxy is SOCKS only.": {
+    "value": "Недоступно, когда локальный прокси только SOCKS."
   }
 }

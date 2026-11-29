@@ -8,6 +8,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **URL Check shows what the server answered ([details](docs/spec/features/013-DIAGNOSTICS/FUNCTIONS/url-check.md)).**
+  At the Full depth the tab sends one more request to the same address, as
+  ordinary L×Box traffic, and shows the status, response headers and body
+  under the stage tree; redirects are shown, not followed. The URL field is a
+  combo box: ▾ lists ready checks and recent addresses. Node diagnostics now
+  shows the Content-Type, and a binary body is no longer drawn as text.
+  (RU: URL Check показывает, что ответил сервер: на глубине Full вкладка шлёт
+  ещё один запрос на тот же адрес как обычный трафик L×Box и показывает
+  статус, заголовки ответа и тело под деревом стадий; редиректы показываются,
+  а не выполняются. Поле адреса — комбобокс: ▾ даёт готовые проверки и
+  недавние адреса. Диагностика узла показывает Content-Type, бинарное тело
+  больше не рисуется текстом.)
+
 ### Changed
 
 - **`vpn://` links take a name after `#`, like `awg://` ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**

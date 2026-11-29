@@ -7092,13 +7092,28 @@
   "Source — the node's original text. Save writes it as is.": {
     "value": "Source — 节点的原始文本。Save 会按原样写入。"
   },
-  "Recent checks": {
-    "value": "最近的检查"
-  },
   "History": {
     "value": "历史记录"
   },
   "Saved result from %s": {
     "value": "%s 保存的结果"
+  },
+  "Binary body, %s bytes — not shown.": {
+    "value": "二进制正文，%s 字节 — 不显示。"
+  },
+  "Sent by L×Box through the local proxy": {
+    "value": "由 L×Box 通过本地代理发送"
+  },
+  "L×Box is excluded from the tunnel — this request went around it.": {
+    "value": "L×Box 已被排除在隧道之外 — 此请求绕过了隧道。"
+  },
+  "Sent by L×Box through the tunnel, like any app": {
+    "value": "由 L×Box 像其他应用一样通过隧道发送"
+  },
+  "Sent as L×Box, not as the chosen app — routing may differ.": {
+    "value": "以 L×Box 身份发送，而非所选应用 — 路由可能不同。"
+  },
+  "Not available when the local proxy is SOCKS only.": {
+    "value": "本地代理仅为 SOCKS 时不可用。"
   }
 }

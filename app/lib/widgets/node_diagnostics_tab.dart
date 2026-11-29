@@ -1,13 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../models/tunnel_status.dart';
 import '../screens/subscription_detail_screen/widgets/node_notifications_view.dart';
 import '../services/diagnostics/diagnostic_check.dart';
+import '../services/diagnostics/http_reply.dart';
 import '../services/diagnostics/node_diagnostics_runner.dart';
 import '../services/error_format.dart';
 import '../services/l10n/locale_controller.dart';
@@ -16,6 +17,7 @@ import '../services/tailscale_network.dart';
 import '../vpn/box_vpn_client.dart';
 import '../vpn/cc_channel.dart';
 import 'banner_palette.dart';
+import 'http_reply_view.dart';
 import 'probe_detour_note.dart';
 import 'safe_bottom.dart';
 import 'template_var_list.dart';
@@ -334,66 +336,22 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                           plan: ProbeDetourPlan.single(widget.probeDetour!),
                           padding: const EdgeInsets.only(bottom: 8),
                         ),
-                      if (!outcome.ok)
-                        Text(
-                          outcome.result.error,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: theme.colorScheme.error),
-                        )
-                      else ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                // Не-2xx — результат, а не сбой: показываем статус ровно
-                                // так же, как 200 (kernel SPEC 058 §2.1).
-                                // l10n-exempt: HTTP-код + число мс, слов нет
-                                '${outcome.result.status} · ${outcome.result.elapsedMs}ms',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: outcome.result.status >= 200 &&
-                                          outcome.result.status < 300
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.tertiary,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.copy, size: 18),
-                              tooltip: getLocalText.s("Copy"),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () {
-                                Clipboard.setData(
-                                    ClipboardData(text: outcome.result.content));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(getLocalText.s("Copied"))));
-                              },
-                            ),
-                          ],
+                      // §769 — статус, Content-Type, тело; заголовков ядро
+                      // через узел не отдаёт.
+                      HttpReplyView(
+                        reply: HttpReply(
+                          status: outcome.result.status,
+                          contentType: outcome.result.contentType,
+                          body: outcome.result.content,
+                          bodyBytes: utf8.encode(outcome.result.content).length,
+                          truncated: outcome.result.truncated,
+                          binary: isBinaryText(outcome.result.contentType,
+                              outcome.result.content),
+                          elapsedMs: outcome.result.elapsedMs,
+                          error: outcome.result.error,
                         ),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: theme.dividerColor),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: SelectableText(
-                            outcome.result.content.isEmpty
-                                ? getLocalText.s("(empty response)")
-                                : outcome.result.content,
-                            style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                          ),
-                        ),
-                        if (outcome.result.truncated)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              getLocalText.s("Response was longer and got cut off."),
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          ),
+                      ),
+                      if (outcome.ok) ...[
                         if (outcome.result.remoteAddr.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),

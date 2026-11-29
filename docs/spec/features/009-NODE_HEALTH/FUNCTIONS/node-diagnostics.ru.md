@@ -46,6 +46,8 @@
 | Что видно | Когда |
 |-----------|-------|
 | `<статус> · <N>ms`, тело моноширинно, кнопка копирования | обмен состоялся (любой HTTP-статус; 2xx выделен) |
+| `Content-Type: …` под статусом | ядро сообщило тип |
+| «Binary body, %s bytes — not shown.» вместо тела | тело бинарное (то же правило, что в [URL Check](../../013-DIAGNOSTICS/FUNCTIONS/url-check.ru.md)) |
 | «Response was longer and got cut off.» | тело обрезано ядром |
 | «Connected to %s from inside the tunnel» | ядро сообщило адрес назначения |
 | Подпись источника: «Through this node in the running core — not through your current route» / «Through this node in a temporary core session» | всегда при результате |
@@ -71,6 +73,10 @@
   | не поднялась временная сессия | текст ошибки сессии |
   | `cancelled` | прогон снят остановкой или сворачиванием |
 
+- **Заголовки ответа не показываются:** запрос ядра через узел отдаёт только
+  статус, тело и Content-Type. Чтобы их показать, ядро должно отдавать
+  заголовки; локальный inbound во временной сессии отвергнут — он работал бы
+  только при выключенном VPN.
 - Не-2xx (например, 429 лимитированного сервиса) — обычный результат, а не
   признак мёртвого узла.
 - Тело не разбирается: пользователь читает то, что прислал сервис; смена
@@ -102,3 +108,4 @@
 | 3 | [501](../../../tasks/501-diagnostics-notifications-merge.md) | Released v2.25.0 | Уведомления внутри вкладки Diagnostics, точка на ярлыке |
 | 4 | [546](../../../tasks/546-emitters-drop-registry-rule-copies.md) | — | Проверка реестра в сессии — по версии ядра боевой сборки |
 | 5 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Острова; свой Endpoint; остров Path MTU у direct |
+| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | In progress | Строка Content-Type; бинарное тело не рисуется |
