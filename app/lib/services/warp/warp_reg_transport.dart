@@ -81,7 +81,7 @@ class ClientWarpRegTransport extends WarpRegTransport {
 /// Боевой транспорт на dart:io: сам разрешает имя, соединяется, делает TLS с
 /// настоящим именем хоста (проверка сертификата и SNI — как обычно) и
 /// отдаёт готовый сокет в [HttpClient]. В режиме [WarpRegMode.split] TCP
-/// идёт через [TlsSplitRelay]. Учитывает [WarpFaults].
+/// идёт через [TlsSplitRelay].
 class IoWarpRegTransport extends WarpRegTransport {
   @override
   bool get supportsSplit => true;
@@ -112,7 +112,6 @@ class IoWarpRegTransport extends WarpRegTransport {
       WarpHostAttempt? record}) async {
     final host = uri.host;
     final port = uri.hasPort ? uri.port : 443;
-    final fault = WarpFaults.of(host);
 
     Never fail(WarpRegStage stage, Stopwatch sw, String msg) {
       record?.add(stage, sw.elapsedMilliseconds, msg);
@@ -142,9 +141,6 @@ class IoWarpRegTransport extends WarpRegTransport {
     Socket raw;
     TlsSplitRelay? relay;
     try {
-      if (fault == WarpHostFault.dead) {
-        throw const SocketException('connection refused (test fault)');
-      }
       if (mode == WarpRegMode.split) {
         relay = await TlsSplitRelay.open(addr, port, timeout: timeout);
         raw = await Socket.connect(InternetAddress.loopbackIPv4, relay.port,
@@ -162,11 +158,6 @@ class IoWarpRegTransport extends WarpRegTransport {
     sw = Stopwatch()..start();
     final SecureSocket sec;
     try {
-      if (fault == WarpHostFault.tlsSilentPlain && mode == WarpRegMode.plain) {
-        // Как на T2 LTE: TCP встал, на рукопожатие — тишина до таймаута.
-        await Future<void>.delayed(timeout);
-        throw TimeoutException('test fault');
-      }
       sec = await SecureSocket.secure(raw, host: host).timeout(timeout);
     } catch (e) {
       raw.destroy();

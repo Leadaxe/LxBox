@@ -7,7 +7,7 @@ import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 import '_shared.dart';
-import 'warp_faults.dart';
+import 'warp_last_attempt.dart';
 
 /// `POST /warp` — регистрирует Cloudflare WARP узел тем же путём, что кнопка
 /// «Get WARP» в визарде (`SubscriptionController.addWarp`). Узел добавляется в
@@ -36,7 +36,7 @@ import 'warp_faults.dart';
 /// `?rebuild=true` — после успеха регенерит config + reload ядра (узел в
 /// рантайме без отдельного rebuild-config).
 Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
-  final diag = warpDiagHandler(req, ctx); // /warp/faults, /warp/last-attempt
+  final diag = warpDiagHandler(req, ctx); // /warp/last-attempt
   if (diag != null) return diag;
   if (req.path != '/warp') throw NotFound('warp path: ${req.path}');
   if (req.method != 'POST') {

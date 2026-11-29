@@ -1316,14 +1316,11 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 `/warp/last-attempt`), `null`, если взят сохранённый аккаунт. При ошибке текст `400` несёт
 стадии по хостам.
 
-### Стадии регистрации и неисправности хостов
+### Стадии регистрации
 
 | Endpoint | Метод | Body / ответ |
 |---|---|---|
 | `/warp/last-attempt` | GET | `{attempt: {...} \| null}` — последняя попытка регистрации |
-| `/warp/faults` | GET | `{ok, hosts: {host: fault}}` |
-| `/warp/faults` | POST | `{"hosts": {host: "tlsSilentPlain" \| "dead"}}` — заменяет набор целиком |
-| `/warp/faults` | DELETE | снимает все неисправности |
 
 Регистрация идёт так: сначала все хосты API как есть, потом второй круг — только хостам, у
 которых TCP встал, а TLS не прошёл, — с ClientHello, разложенным в две TLS-записи. Хост, который
@@ -1335,18 +1332,9 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 ok, stages: [{stage: DNS|TCP|TLS|HTTP|Response, ms, error?}]}`. Та же запись попадает в лог и в
 дамп (`warp_last_registration`).
 
-Неисправности — только для тестов: живут в памяти до перезапуска, ставятся только здесь.
-- `tlsSilentPlain` — обычный TLS ведёт себя как «нет ответа» (таймаут стадии TLS); второй круг
-  проходит как обычно.
-- `dead` — TCP не соединяется.
-
 ```bash
-curl -X POST -H "$HDR" -H "Content-Type: application/json" \
-  -d '{"hosts":{"api.devices.cloudflare.com":"tlsSilentPlain","api.cloudflareclient.com":"dead"}}' \
-  "$BASE/warp/faults"
-curl -X POST -H "$HDR" -d '{"forceNew":true}' "$BASE/warp"   # → registration.bypassed: true
+curl -X POST -H "$HDR" -d '{"forceNew":true}' "$BASE/warp"   # → registration: {...}
 curl -H "$HDR" "$BASE/warp/last-attempt"
-curl -X DELETE -H "$HDR" "$BASE/warp/faults"
 ```
 
 ---

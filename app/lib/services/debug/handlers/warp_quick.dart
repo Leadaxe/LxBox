@@ -18,7 +18,6 @@ const kWarpQuickRequestTimeout = Duration(seconds: 180);
 /// Body (all optional):
 /// ```jsonc
 /// {
-///   "silentCandidates": {"awg": [1, 2], "masque": []}, // counted silent, not tested
 ///   "retry": "awg",          // Try again for one transport (new flow instance:
 ///                            //   registers if needed, new set, same WARP folder)
 ///   "url": "https://1.1.1.1/cdn-cgi/trace",
@@ -34,7 +33,6 @@ Future<DebugResponse> warpQuickHandler(
   }
   final body = req.jsonBodyAsMap();
   final sub = ctx.requireSub();
-  final silent = _parseSilent(body);
   final timeoutMs = fieldInt(body, 'timeout_ms') ?? kQuickProbeTimeoutMs;
   if (timeoutMs <= 0) throw const BadRequest('field "timeout_ms" must be > 0');
   final url = fieldString(body, 'url')?.trim();
@@ -53,33 +51,11 @@ Future<DebugResponse> warpQuickHandler(
     probeTimeoutMs: timeoutMs,
   ));
   final state = retry == null
-      ? await flow.run(forcedSilent: silent)
-      : await flow.retry(retry, forcedSilent: silent);
+      ? await flow.run()
+      : await flow.retry(retry);
   final json = {'ok': state.outcome != QuickOutcomeKind.vpnRunning, ...state.toJson()};
   if (state.outcome == QuickOutcomeKind.vpnRunning) {
     return JsonResponse(json, status: 409);
   }
   return JsonResponse(json);
-}
-
-Map<QuickTransport, Set<int>> _parseSilent(Map<String, dynamic> body) {
-  final v = body['silentCandidates'];
-  if (v == null) return const {};
-  if (v is! Map) {
-    throw BadRequest(
-        'field "silentCandidates" must be object, got ${v.runtimeType}');
-  }
-  final out = <QuickTransport, Set<int>>{};
-  for (final e in v.entries) {
-    final t = QuickTransport.fromWire(e.key.toString());
-    if (t == null) {
-      throw BadRequest('silentCandidates: unknown transport "${e.key}"');
-    }
-    final list = e.value;
-    if (list is! List || list.any((x) => x is! int)) {
-      throw BadRequest('silentCandidates.${e.key} must be a list of integers');
-    }
-    out[t] = list.cast<int>().toSet();
-  }
-  return out;
 }

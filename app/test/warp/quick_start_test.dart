@@ -170,30 +170,6 @@ void main() {
       expect(r.kept[QuickTransport.awg]!.spec.index, 1);
     });
 
-    test('forced-silent candidates are not probed', () async {
-      final probed = <int>[];
-      final results = <QuickCandidateResult>[];
-      final r = await runQuickRounds(
-        sets: {QuickTransport.awg: _set(QuickTransport.awg, 10)},
-        forcedSilent: {
-          QuickTransport.awg: {1, 2}
-        },
-        probe: (round) async {
-          probed.add(round[QuickTransport.awg]!.spec.index);
-          return const QuickProbeReply(
-              {0: ProbeResult(ProbeStatus.ok, delayMs: 5)});
-        },
-        onResult: (_, res) => results.add(res),
-      );
-      expect(probed, [3]);
-      expect(r.kept[QuickTransport.awg]!.spec.index, 3);
-      expect(results.map((x) => (x.spec.index, x.verdict, x.forced)), [
-        (1, QuickVerdict.silent, true),
-        (2, QuickVerdict.silent, true),
-        (3, QuickVerdict.answered, false),
-      ]);
-    });
-
     test('a running VPN or a lost result stops the search, not "silent"',
         () async {
       final vpn = await runQuickRounds(

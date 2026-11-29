@@ -21,7 +21,7 @@ files next to it.
 - Stage diagnostics (P23): `DNS`, `TCP`, `TLS`, `HTTP`, `Response`, per host and per round. The
   result goes to the app log and to the dump as "last WARP registration attempt". It applies to
   every registration path: the wizard, the generator and the Debug API.
-- Debug fault knob for tests and the emulator. It is only set through the Debug API and never
+- (Removed after acceptance, see "Owner decision 2026-11-29".) Debug fault knob for tests and the emulator. It is only set through the Debug API and never
   persisted. A host marked `tlsSilentPlain` behaves as if TLS got no answer in plain mode, and
   passes when split. A host marked `dead` fails at TCP.
 
@@ -40,8 +40,8 @@ files next to it.
 - Registration cache: reuse it (P20).
 - Debug API `POST /warp/quick` runs the whole flow headless and returns steps, per-transport
   lines and the outcome as JSON. It accepts:
-  - the fault knobs of wave A;
-  - `silentCandidates: {"awg":[1,2],"masque":[...]}`, which makes those candidates count as
+  - the fault knobs of wave A (removed after acceptance);
+  - (removed after acceptance) `silentCandidates: {"awg":[1,2],"masque":[...]}`, which makes those candidates count as
     silent without being tested.
 
 **C — UI.** `warp_wizard_screen.dart`, the Servers empty state, the home empty state.
@@ -87,7 +87,7 @@ Wave A (registration):
 - With an injected `http.Client` (tests) the stages are not told apart: any failure counts as
   `TCP`, and no split round runs. The real path is `IoWarpRegTransport`.
 - The `tlsSilentPlain` fault really connects TCP, then waits out the TLS timeout. `dead` fails TCP
-  at once, after the real DNS lookup.
+  at once, after the real DNS lookup. (Removed 2026-11-29 together with the knob.)
 - UI surface: `WarpRegDiagnostics.last` (a `ValueNotifier<WarpRegAttempt?>`),
   `WarpRegAttempt.userLines()` (one line per host, no method) and `.bypassed`,
   `WarpException.attempt`, `WarpClient.lastAttempt`. A registration that took the cached account
@@ -123,8 +123,8 @@ Wave B (candidates, test, folder, headless run):
   `WarpException.attempt`), not from the global `WarpRegDiagnostics.last`. A cached account makes
   no attempt: the step is marked `fromCache` and gets no diagnostics.
 - Debug API `POST /warp/quick` is mounted as its own prefix (`handlers/warp_quick.dart`, request
-  limit 180 s). Body: `silentCandidates`, `retry` (Try again for one transport), `url`,
-  `timeout_ms`.
+  limit 180 s). Body: `retry` (Try again for one transport), `url`, `timeout_ms`
+  (`silentCandidates` removed 2026-11-29).
 
 Wave C (UI):
 - The terms link opens `https://www.cloudflare.com/application/terms/`; the spec names no URL.
@@ -164,3 +164,9 @@ iptables on the rooted AVD instead. That tests the real split, not a stub:
 After acceptance, remove the knob and `silentCandidates` from the code, the Debug API help, the
 `debug-api-reference.md` and the tests. Keep the stage diagnostics and `GET /warp/last-attempt`:
 they are product, not test hooks.
+
+Done 2026-11-29: `WarpHostFault`/`WarpFaults`, the fault lookup in the registration transport,
+`/warp/faults` (handler, help, reference) and `silentCandidates` (with `forcedSilent` and the
+`forced` result field) are gone. `GET /warp/last-attempt` moved to
+`handlers/warp_last_attempt.dart`. The unit test of forced-silent candidates was dropped: the
+fake-probe tests of `runQuickRounds` already cover a silent candidate moving on to the next.

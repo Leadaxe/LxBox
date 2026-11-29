@@ -201,12 +201,11 @@ POST /warp/quick                               WARP quick start headless (the Au
                                                   another (transports side by side), first that answers is kept, kept
                                                   nodes go to folder WARP (auto-select view). VPN is not started; VPN on
                                                   → 409, outcome vpn_running. Sync, up to ~3 min. Body (all optional):
-                                                  {"silentCandidates":{"awg":[1,2],"masque":[]}, // count silent, untested
-                                                   "retry":"awg|masque",     // Try again for one transport
+                                                  {"retry":"awg|masque",     // Try again for one transport
                                                    "url":"https://1.1.1.1/cdn-cgi/trace","timeout_ms":8000}
                                                   → {ok, running, steps:[{id,label,state,from_cache?,bypassed?,error?,
                                                   diagnosis?,attempt?}], transports:[{name,registered,tested:[{index,
-                                                  endpoint,domain,result:answered|silent|error,delay_ms?,message?,forced?}],
+                                                  endpoint,domain,result:answered|silent|error,delay_ms?,message?}],
                                                   kept,kept_tag?,summary}], outcome:ready|partly_ready|no_working_server|
                                                   could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?}
 
@@ -846,11 +845,8 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/pathmtu', 'params': {'target': 'host or IP (default 8.8.8.8)'}, 'description': '§725: Path MTU past the tunnel (ICMP echo with DF on the physical network, binary search up to the interface MTU). Sync, up to ~25 s → {target,ip,iface,transport,iface_mtu,vpn_running,path_mtu,status:ok|unreachable|no_network|below_floor|cancelled|error,recommend:{wireguard,masque}|null,probes:[{size,status,rtt_ms}]}'},
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
-    {'method': 'GET', 'path': '/warp/faults', 'description': 'Registration fault knobs per API host (in memory only) → {ok,hosts:{host:fault}}'},
-    {'method': 'POST', 'path': '/warp/faults', 'body': '{"hosts":{"api.devices.cloudflare.com":"tlsSilentPlain","api.cloudflareclient.com":"dead"}}', 'description': 'Replace registration fault knobs. tlsSilentPlain: plain TLS gets no answer (TLS stage timeout), split ClientHello passes; dead: TCP fails. Never persisted.'},
-    {'method': 'DELETE', 'path': '/warp/faults', 'description': 'Clear registration fault knobs'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
-    {'method': 'POST', 'path': '/warp/quick', 'body': '{silentCandidates?:{awg?:[int],masque?:[int]}, retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 10 candidates per transport tested in order, kept nodes into folder WARP (auto-select). VPN not started; VPN on → 409. Sync up to ~3 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
+    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 10 candidates per transport tested in order, kept nodes into folder WARP (auto-select). VPN not started; VPN on → 409. Sync up to ~3 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},

@@ -124,7 +124,6 @@ class QuickCandidateResult {
     this.verdict, {
     this.delayMs = 0,
     this.message = '',
-    this.forced = false,
   });
 
   final QuickCandidateSpec spec;
@@ -132,15 +131,11 @@ class QuickCandidateResult {
   final int delayMs;
   final String message;
 
-  /// Counted silent without a test (Debug API `silentCandidates`).
-  final bool forced;
-
   Map<String, Object?> toJson() => {
         ...spec.toJson(),
         'result': verdict.name,
         if (verdict == QuickVerdict.answered) 'delay_ms': delayMs,
         if (message.isNotEmpty) 'message': message,
-        if (forced) 'forced': true,
       };
 }
 
@@ -516,15 +511,13 @@ class QuickRoundsResult {
 /// (all candidates of a transport share one account key — testing two at once
 /// gives false timeouts), the transports side by side in the same round (one
 /// probe session per process: two parallel runs would evict each other). A
-/// transport stops at its first answering candidate. [forcedSilent] —
-/// 1-based indexes counted silent without a test.
+/// transport stops at its first answering candidate.
 Future<QuickRoundsResult> runQuickRounds({
   required Map<QuickTransport, List<QuickCandidate>> sets,
   required Future<QuickProbeReply> Function(
           Map<QuickTransport, QuickCandidate> round)
       probe,
   required void Function(QuickTransport t, QuickCandidateResult r) onResult,
-  Map<QuickTransport, Set<int>> forcedSilent = const {},
 }) async {
   final next = {for (final t in sets.keys) t: 0};
   final kept = <QuickTransport, QuickCandidate>{};
@@ -535,12 +528,6 @@ Future<QuickRoundsResult> runQuickRounds({
       final list = sets[t]!;
       while (next[t]! < list.length) {
         final c = list[next[t]!];
-        if (forcedSilent[t]?.contains(c.spec.index) ?? false) {
-          next[t] = next[t]! + 1;
-          onResult(t, QuickCandidateResult(c.spec, QuickVerdict.silent,
-              message: 'counted silent (debug)', forced: true));
-          continue;
-        }
         if (c.node == null) {
           next[t] = next[t]! + 1;
           onResult(t, QuickCandidateResult(c.spec, QuickVerdict.error,
@@ -629,8 +616,7 @@ class WarpQuickStart extends ChangeNotifier {
 
   /// The whole flow. Returns the final state; a call while running returns
   /// the current state without starting anything.
-  Future<QuickStartState> run(
-      {Map<QuickTransport, Set<int>> forcedSilent = const {}}) async {
+  Future<QuickStartState> run() async {
     if (_state.running) return _state;
     _warp = null;
     _masque = null;
@@ -644,9 +630,7 @@ class WarpQuickStart extends ChangeNotifier {
         await _register(t);
       }
       await _searchAndAdd(
-        [for (final t in QuickTransport.values) if (_hasAccount(t)) t],
-        forcedSilent,
-      );
+          [for (final t in QuickTransport.values) if (_hasAccount(t)) t]);
       return _finish(_computeOutcome());
     } on _Stop catch (s) {
       return _finish(
@@ -660,8 +644,7 @@ class WarpQuickStart extends ChangeNotifier {
   /// `Try again` for one transport: registers it if it has no account yet,
   /// then a new set of 10 (candidate 1 the defaults again, 2–10 redrawn).
   /// Kept nodes go into the same folder.
-  Future<QuickStartState> retry(QuickTransport t,
-      {Map<QuickTransport, Set<int>> forcedSilent = const {}}) async {
+  Future<QuickStartState> retry(QuickTransport t) async {
     if (_state.running) return _state;
     _set(_state.copyWith(running: true, clearOutcome: true));
     _transport(t, (s) => QuickTransportState(t, registered: s.registered));
@@ -673,7 +656,7 @@ class WarpQuickStart extends ChangeNotifier {
       }
       if (!_hasAccount(t)) await _register(t);
       if (_hasAccount(t)) {
-        await _searchAndAdd([t], forcedSilent);
+        await _searchAndAdd([t]);
       } else {
         _step(QuickStepId.testCandidates,
             (s) => s.copyWith(state: QuickStepState.skipped));
@@ -771,8 +754,7 @@ class WarpQuickStart extends ChangeNotifier {
     return QuickCandidate(s, node, uriFor);
   }
 
-  Future<void> _searchAndAdd(List<QuickTransport> ts,
-      Map<QuickTransport, Set<int>> forcedSilent) async {
+  Future<void> _searchAndAdd(List<QuickTransport> ts) async {
     if (ts.isEmpty) {
       _step(QuickStepId.testCandidates,
           (s) => s.copyWith(state: QuickStepState.skipped));
@@ -796,7 +778,6 @@ class WarpQuickStart extends ChangeNotifier {
 
     final rounds = await runQuickRounds(
       sets: sets,
-      forcedSilent: forcedSilent,
       probe: (round) async {
         final order = round.keys.toList();
         return _host.probe([for (final t in order) round[t]!.node!]);
