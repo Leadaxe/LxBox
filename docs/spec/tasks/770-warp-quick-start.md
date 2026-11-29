@@ -71,3 +71,24 @@ files next to it.
 
 Not covered: the real bypass on T2 LTE with the new build. The owner's phone runs the Play
 build, and a CI APK does not install there.
+
+## Decisions
+
+Wave A (registration):
+- The split point is the middle of the host name in SNI. Without SNI, the split falls after the
+  first byte of the handshake body. Both records go out in one socket write.
+- The timeout counts per stage: DNS, TCP, TLS and HTTP get 5 s each, not 5 s per request.
+- The TLS error text on screen is `no answer to the handshake`. The spec example says "after
+  ClientHello", but the tab must not name the method, so that word stays out of visible lines.
+  The log and the dump name the method (`ClientHello split into two TLS records`).
+- A non-200 code reads `HTTP: code 429`. A 200 without `id`/`token`, or one that is not JSON,
+  reads `Response: …`. The check runs right after POST /reg, so a later parse error in the
+  config body is not reflected in the stages.
+- With an injected `http.Client` (tests) the stages are not told apart: any failure counts as
+  `TCP`, and no split round runs. The real path is `IoWarpRegTransport`.
+- The `tlsSilentPlain` fault really connects TCP, then waits out the TLS timeout. `dead` fails TCP
+  at once, after the real DNS lookup.
+- UI surface: `WarpRegDiagnostics.last` (a `ValueNotifier<WarpRegAttempt?>`),
+  `WarpRegAttempt.userLines()` (one line per host, no method) and `.bypassed`,
+  `WarpException.attempt`, `WarpClient.lastAttempt`. A registration that took the cached account
+  makes no attempt, so the UI compares `startedAt` with the press time.
