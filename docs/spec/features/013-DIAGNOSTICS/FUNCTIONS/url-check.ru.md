@@ -90,4 +90,4 @@ User-Agent тот же, что у диагностики узла.
 | 1 | [687](../../../tasks/687-diagnostics-url-check.md) | Released | Вкладка URL Check: тест соединения ядра, дерево стадий |
 | 2 | [688](../../../tasks/688-url-check-stage-details.md) | Released | Детали стадий |
 | 3 | [765](../../../tasks/765-url-check-history.md) | Done | История проверок до перезапуска приложения |
-| 4 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | In progress | Блок ответа (статус, заголовки, тело); комбобокс адреса с готовыми проверками |
+| 4 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Блок ответа (статус, заголовки, тело); комбобокс адреса с готовыми проверками |

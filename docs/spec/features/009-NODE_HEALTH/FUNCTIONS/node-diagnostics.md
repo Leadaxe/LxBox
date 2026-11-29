@@ -111,4 +111,4 @@ address, exchange time or error text.
 | 3 | [501](../../../tasks/501-diagnostics-notifications-merge.md) | Released v2.25.0 | Notifications inside the Diagnostics tab, dot on the label |
 | 4 | [546](../../../tasks/546-emitters-drop-registry-rule-copies.md) | — | Registry check in the session — by the core version of the live build |
 | 5 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Islands; own Endpoint; Path MTU island on direct |
-| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | In progress | Content-Type line; binary body not drawn |
+| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Content-Type line; binary body not drawn |

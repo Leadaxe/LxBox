@@ -108,4 +108,4 @@
 | 3 | [501](../../../tasks/501-diagnostics-notifications-merge.md) | Released v2.25.0 | Уведомления внутри вкладки Diagnostics, точка на ярлыке |
 | 4 | [546](../../../tasks/546-emitters-drop-registry-rule-copies.md) | — | Проверка реестра в сессии — по версии ядра боевой сборки |
 | 5 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Острова; свой Endpoint; остров Path MTU у direct |
-| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | In progress | Строка Content-Type; бинарное тело не рисуется |
+| 6 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Строка Content-Type; бинарное тело не рисуется |

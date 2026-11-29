@@ -90,4 +90,4 @@ split-tunneling list.
 | 1 | [687](../../../tasks/687-diagnostics-url-check.md) | Released | URL Check tab: core connection test, stage tree |
 | 2 | [688](../../../tasks/688-url-check-stage-details.md) | Released | Stage details |
 | 3 | [765](../../../tasks/765-url-check-history.md) | Done | History of checks until app restart |
-| 4 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | In progress | Reply block (status, headers, body); URL combo box with ready checks |
+| 4 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Reply block (status, headers, body); URL combo box with ready checks |
