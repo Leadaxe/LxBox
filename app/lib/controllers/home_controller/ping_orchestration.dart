@@ -215,6 +215,13 @@ mixin _PingMixin on ChangeNotifier {
   /// но не грузит главный поток бёрстом notifyListeners.
   static const _massPingFlushMs = 120;
 
+  /// Задача 772 — интервал флаша растёт с числом узлов: каждый флаш — полная
+  /// перестройка главной, и на тысяче узлов 8 перестроек в секунду держали
+  /// главный поток окна занятым весь прогон (~4 мин). До ~240 узлов — прежние
+  /// 120 мс, на тысяче и больше — 500 мс.
+  static int _massPingFlushMsFor(int nodes) =>
+      (nodes ~/ 2).clamp(_massPingFlushMs, 500);
+
   /// Запланировать автопинг через 5 сек после connect, если включено в
   /// App Settings (`auto_ping_on_start`, default true). Пингуем только
   /// активную группу (`runMassUrltest` использует `_state.nodes` — ноды
@@ -352,7 +359,7 @@ mixin _PingMixin on ChangeNotifier {
     }
 
     final flushTimer =
-        Timer.periodic(const Duration(milliseconds: _massPingFlushMs), (_) {
+        Timer.periodic(Duration(milliseconds: _massPingFlushMsFor(nodes.length)), (_) {
       if (_massPingEpoch != epoch) return;
       flush();
     });

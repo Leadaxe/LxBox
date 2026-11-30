@@ -429,6 +429,7 @@ class HomeController extends ChangeNotifier
     _statusSub?.cancel();
     _ccStatusSub?.cancel();
     _ccGroupsSub?.cancel();
+    _resetGroupsGate();
     _groupsPullTimer?.cancel();
     _tailnetSub?.cancel();
     _openConnectSub?.cancel(); // §654
@@ -539,6 +540,11 @@ class HomeController extends ChangeNotifier
   @visibleForTesting
   void debugHandleStatusEvent(TunnelStatusEvent event) =>
       _handleStatusEvent(event);
+
+  /// Задача 772 — снимок групп так, как его отдаёт стрим ядра (с
+  /// ограничением частоты применения).
+  @visibleForTesting
+  void debugOnCcGroups(List<CcGroup> groups) => _onCcGroups(groups);
 
   /// §290 — засеять минимум state для тестов `switchNode`-гейта и
   /// automation-preconditions (группа/tunnel/активная нода/список групп) без
@@ -1443,6 +1449,7 @@ class HomeController extends ChangeNotifier
   Future<void> _startCcStreams() async {
     _ccStatusSub?.cancel();
     _ccGroupsSub?.cancel();
+    _resetGroupsGate();
     // §122 КРИТИЧНО — ПОРЯДОК: сперва навешиваем Dart-подписки (это
     // инициализирует ленивые `late final` стримы CcChannel → ставит native
     // sink'и через EventChannel.onListen), и ТОЛЬКО ПОТОМ connectScreen().
@@ -1778,6 +1785,7 @@ class HomeController extends ChangeNotifier
     _ccStatusSub = null;
     _ccGroupsSub?.cancel();
     _ccGroupsSub = null;
+    _resetGroupsGate();
     _groupsPullTimer?.cancel();
     _groupsPullTimer = null;
     _lastCcStatusAt = null;
@@ -1844,7 +1852,37 @@ class HomeController extends ChangeNotifier
           '[cc] empty groups push ignored (have ${_state.ccGroups.length} live)');
       return;
     }
+    // Задача 772 — не чаще раза в [_groupsApplyMinInterval]: во время замеров
+    // ядро шлёт дерево групп до 4 раз в секунду (`urlTestPushMinInterval`
+    // 250 мс), и на тысяче узлов каждое применение — полная перестройка
+    // главной. Первый снимок применяется сразу, следующие в окне склеиваются
+    // в последний (снимок полный, replace-not-merge — промежуточные не нужны).
+    if (_groupsGate != null) {
+      _pendingGroups = groups;
+      return;
+    }
+    _applyGroupsGated(groups);
+  }
+
+  static const _groupsApplyMinInterval = Duration(milliseconds: 500);
+  Timer? _groupsGate;
+  List<CcGroup>? _pendingGroups;
+
+  void _applyGroupsGated(List<CcGroup> groups) {
     _applyGroups(groups);
+    _groupsGate = Timer(_groupsApplyMinInterval, () {
+      _groupsGate = null;
+      final pending = _pendingGroups;
+      _pendingGroups = null;
+      if (pending == null || _disposed || !_state.tunnelUp) return;
+      _applyGroupsGated(pending);
+    });
+  }
+
+  void _resetGroupsGate() {
+    _groupsGate?.cancel();
+    _groupsGate = null;
+    _pendingGroups = null;
   }
 
   /// Задача 724 — какое Направление показать на главном экране: текущее, пока
