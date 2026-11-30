@@ -34,7 +34,7 @@ String urltestModeHint(UrltestMode m) => switch (m) {
 /// Значок режима.
 IconData urltestModeIcon(UrltestMode m) => switch (m) {
       UrltestMode.fastest => Icons.bolt,
-      UrltestMode.balancer => Icons.hub_outlined,
+      UrltestMode.balancer => Icons.shuffle,
       UrltestMode.hold => Icons.push_pin_outlined,
       UrltestMode.failover => Icons.format_list_numbered,
     };
