@@ -662,7 +662,8 @@ final class _Ctx {
     final kept = <String, Object?>{};
     _building[prefix] = kept;
     try {
-      return _sanitizeObjectBody(src, order, fields, prefix, kept, out);
+      return _sanitizeObjectBody(
+          src, order, fields, prefix, kept, out, wildcard);
     } finally {
       _building.remove(prefix);
     }
@@ -675,6 +676,7 @@ final class _Ctx {
     String prefix,
     Map<String, Object?> kept,
     Map<String, dynamic> out,
+    bool wildcard,
   ) {
     String? prevPath;
     for (final key in order) {
@@ -831,8 +833,8 @@ final class _Ctx {
     }
     // Контракт 1.1.122 — сквозные ключи wildcard видны связям так же, как
     // описанные (`unless_set: ["tls.client_key"]` на неописанном пути): без
-    // записи в снимке разобранная ветка читалась бы «ключ снят».
-    final wildcard = order.contains(kWildcardField);
+    // записи в снимке разобранная ветка читалась бы «ключ снят». Признак
+    // посчитан в [sanitizeObject]: `order` за обход не меняется.
     if (wildcard) {
       for (final key in src.keys) {
         if (fields.containsKey(key)) continue;

@@ -88,7 +88,12 @@ final class FieldSchema {
   final Map<String, FieldSchema>? _nested;
   final Map<String, FieldSchema>? _variants;
 
-  String get type => raw['type'] as String? ?? 'string';
+  // Задача 772 — атрибуты, которые санитайзер читает у каждого поля каждого
+  // узла, вычисляются один раз на экземпляр, как связи ниже (§549 R3): схема
+  // и `raw` под ней после `load()` не меняются. Списки и карты, которые
+  // геттер раньше строил заново, отдаются неизменяемыми: вызывающий,
+  // который вздумает их править, упадёт, а не испортит схему.
+  late final String type = raw['type'] as String? ?? 'string';
 
   /// Цель ссылки у НЕ развёрнутого поля (`type: ref`). После загрузки такое
   /// поле остаётся только там, где ссылку разрешить не удалось (§553).
@@ -138,7 +143,7 @@ final class FieldSchema {
   /// переносит и не снимает.
   bool get managed => raw['managed'] == true;
 
-  bool get required => raw['required'] == true;
+  late final bool required = raw['required'] == true;
 
   /// §612 (контракт 1.1.110, PARSING_PRINCIPLES §6.3) — когда снимается
   /// обязательность ОТСУТСТВУЮЩЕГО поля: `{set, absent, code}`. `null` —
@@ -154,12 +159,12 @@ final class FieldSchema {
 
   /// `trim` | `lower` | `trim_lower` | `hex_only` — нормализация ДО
   /// проверки enum/format.
-  String? get normalize => raw['normalize'] as String?;
+  late final String? normalize = raw['normalize'] as String?;
 
   /// §464 (W2d) — код, который ставится, если [normalize] ИЗМЕНИЛА значение.
   /// Нормализация без него молчалива (`trim_lower` у enum'ов), с ним —
   /// объявляет потерю: `0x1a2` → `01a2` это ДРУГОЙ short_id.
-  String? get normalizeCode => raw['normalize_code'] as String?;
+  late final String? normalizeCode = raw['normalize_code'] as String?;
 
   /// §464 (W2d) — дефолт, который ядру НУЖЕН: без поля outbound не
   /// поднимается вовсе (полоса hysteria v1 — «missing upload speed» фаталом
@@ -168,7 +173,7 @@ final class FieldSchema {
   /// Форма реестра: `{"absent": true, "value": 100}`; §473 (контракт 1.1.5)
   /// добавил ей условие `when` — дефолт, зависящий от РОДА узла (1280 у
   /// AmneziaWG, у обычного WireGuard поля нет вовсе).
-  Map<String, dynamic>? get defaultWhen =>
+  late final Map<String, dynamic>? defaultWhen =
       (raw['default_when'] as Map?)?.cast<String, dynamic>();
 
   /// §473 (контракт 1.1.5) — УСЛОВНЫЙ потолок значения.
@@ -182,7 +187,7 @@ final class FieldSchema {
   /// Форма: `{max, code, when, except_sources?, note_code?}`.
   /// `except_sources` — входы, на которых замены НЕТ: значение остаётся, узел
   /// получает `note_code` (см. [BodySource]).
-  Map<String, dynamic>? get maxWhen =>
+  late final Map<String, dynamic>? maxWhen =
       (raw['max_when'] as Map?)?.cast<String, dynamic>();
 
   /// §481 (контракт 1.1.11) — УСЛОВНЫЙ ПОРОГ снизу, зеркало [maxWhen] с
@@ -204,7 +209,7 @@ final class FieldSchema {
   ///
   /// Обычный [min] здесь не подошёл: он действует всегда и снял бы паддинг у
   /// каждого обычного AmneziaWG-узла, где порога нет вовсе.
-  Map<String, dynamic>? get minWhen =>
+  late final Map<String, dynamic>? minWhen =
       (raw['min_when'] as Map?)?.cast<String, dynamic>();
 
   /// §481 (контракт 1.1.12, PARSING_PRINCIPLES §6.1) — ВЫКЛЮЧАТЕЛЬ ВНУТРИ САМОГО ОБЪЕКТА:
@@ -218,10 +223,10 @@ final class FieldSchema {
   ///
   /// Допустим у `type: object` и у секции суб-схемы ([BodySchema.absentWhen]);
   /// у `tls` объявлен ОДИН раз, на секции, и переезжает через `ref`.
-  Map<String, dynamic>? get absentWhen =>
+  late final Map<String, dynamic>? absentWhen =
       (raw['absent_when'] as Map?)?.cast<String, dynamic>();
 
-  String? get format => raw['format'] as String?;
+  late final String? format = raw['format'] as String?;
 
   /// §477 (контракт 1.1.9) — регулярное выражение на строковое значение,
   /// проверяется ПОСЛЕ [normalize] и после [absentValues].
@@ -234,7 +239,7 @@ final class FieldSchema {
   /// Невалидное или некомпилируемое выражение санитайзер ПРОПУСКАЕТ (реестр
   /// вправе уехать вперёд кода, 24.1), поэтому опечатку обязан ловить линтер
   /// — `registry_invariant_test.dart`, группа «§477 — pattern».
-  String? get pattern => raw['pattern'] as String?;
+  late final String? pattern = raw['pattern'] as String?;
 
   /// Контракт 1.1.40 — регулярное выражение на ЭЛЕМЕНТ списка
   /// (`listable_string`/`string_array`), заведено по нашему запросу
@@ -269,14 +274,18 @@ final class FieldSchema {
   /// Сравнение ТОЧНОЕ и только строковое. Без этого атрибута правило судило
   /// бы выключатель (`encryption: "none"`) как строку грамматики и хоронило
   /// бы узел за выключенную настройку.
-  List<String>? get absentValues =>
-      (raw['absent_values'] as List?)?.map((e) => '$e').toList();
+  late final List<String>? absentValues = _absentValues();
+
+  List<String>? _absentValues() {
+    final v = raw['absent_values'] as List?;
+    return v == null ? null : List.unmodifiable([for (final e in v) '$e']);
+  }
 
   /// Минимальная версия ядра; ниже неё ключ снимается на сборке (24.1.6).
-  String? get minCore => raw['min_core'] as String?;
+  late final String? minCore = raw['min_core'] as String?;
 
   /// ОС, на которой поле работает; на прочих ключ снимается на сборке.
-  String? get platform => raw['platform'] as String?;
+  late final String? platform = raw['platform'] as String?;
 
   /// Контракт 1.1.60 — тег сборки ядра, без которого поле ядру неизвестно.
   /// Сам по себе описателен; действует только вместе с [onCoreUnsupported].
@@ -286,12 +295,12 @@ final class FieldSchema {
   /// Требование того же уровня ([buildTag]/[minCore]) не выполнено → узел
   /// снимается на сборке ([nodeCoreRefusal]). Без атрибута `min_core` поля
   /// работает прежним полевым гейтом (снимается ключ).
-  CoreUnsupported? get onCoreUnsupported =>
+  late final CoreUnsupported? onCoreUnsupported =
       CoreUnsupported.tryParse(raw['on_core_unsupported']);
 
   /// Контракт 1.1.60 — требования и уровень ФОРМЫ-ДИАПАЗОНА `N-M` у
   /// `awg_range`, когда они отличаются от числовой формы.
-  RangeForm? get rangeForm => RangeForm.tryParse(raw['range_form']);
+  late final RangeForm? rangeForm = RangeForm.tryParse(raw['range_form']);
 
   /// Контракт 1.1.60 — уровень протокола, который даёт заданное поле
   /// (`BodySchema.levels`), и суффикс подписи (`level_mark`). Только модель:
@@ -309,15 +318,16 @@ final class FieldSchema {
   /// `even` | `odd` — требование к чётности длины (reality.short_id).
   String? get lenParity => raw['len_parity'] as String?;
 
-  List<Object?>? get values => (raw['values'] as List?)?.cast<Object?>();
+  late final List<Object?>? values = (raw['values'] as List?)?.cast<Object?>();
 
-  Map<String, dynamic>? get onInvalid =>
+  late final Map<String, dynamic>? onInvalid =
       (raw['on_invalid'] as Map?)?.cast<String, dynamic>();
 
-  List<String>? get forbiddenFor =>
+  late final List<String>? forbiddenFor =
       (raw['forbidden_for'] as List?)?.cast<String>();
 
-  List<String>? get allowedFor => (raw['allowed_for'] as List?)?.cast<String>();
+  late final List<String>? allowedFor =
+      (raw['allowed_for'] as List?)?.cast<String>();
 
   /// Код для `allowed_for`/`forbidden_for`.
   String? get code => raw['code'] as String?;
@@ -331,8 +341,14 @@ final class FieldSchema {
   /// (`tls_not_applicable_quic`, severity info).
   ///
   /// Схема без записи в словаре берёт общий [code].
-  Map<String, String>? get forbiddenCodes =>
-      (raw['forbidden_codes'] as Map?)?.map((k, v) => MapEntry('$k', '$v'));
+  late final Map<String, String>? forbiddenCodes = _forbiddenCodes();
+
+  Map<String, String>? _forbiddenCodes() {
+    final v = raw['forbidden_codes'] as Map?;
+    return v == null
+        ? null
+        : Map.unmodifiable(v.map((k, x) => MapEntry('$k', '$x')));
+  }
 
   /// §469 — код запрета для [scheme]: точечный из [forbiddenCodes], иначе
   /// общий [code]. `null` — кода реестр не назвал.
@@ -379,7 +395,12 @@ final class FieldSchema {
   Object? get defaultValue => raw['default'];
 
   /// Описание элемента массива (`type: array`).
-  FieldSchema? get items {
+  ///
+  /// Один экземпляр на поле: новый на каждый вызов терял бы свои кэши
+  /// ([fields], [order]) на каждом элементе массива (пиры WireGuard).
+  late final FieldSchema? items = _items();
+
+  FieldSchema? _items() {
     final it = raw['items'];
     return it is Map ? FieldSchema(it.cast<String, dynamic>()) : null;
   }
