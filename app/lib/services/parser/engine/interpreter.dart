@@ -30,6 +30,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../../models/node_warning.dart';
 import '../../contract/registry.dart';
 import '../drop_verdict.dart';
+import '../text_lines.dart';
 import 'decoders.dart';
 import 'ini_space.dart';
 import 'lexer.dart';
@@ -1019,9 +1020,10 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
 }
 
 /// Имя первой секции INI (`[Interface]` → `Interface`); `null` — секций нет.
-/// Комментарные и пустые строки до неё пропускаются.
+/// Комментарные и пустые строки до неё пропускаются. Документ читается
+/// только до первой значащей строки ([lazyLines]).
 String? _firstIniSection(String text) {
-  for (final raw in text.split(RegExp(r'\r?\n'))) {
+  for (final raw in lazyLines(text)) {
     final l = raw.trim();
     if (l.isEmpty) continue;
     if (l.startsWith('#') || l.startsWith('//') || l.startsWith(';')) continue;
