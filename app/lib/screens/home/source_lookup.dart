@@ -184,6 +184,106 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
   }
 }
 
+/// Задача 772 — [ownerOfTag] и [storedNodeOfEmittedTag] для многих тегов
+/// одного прохода. Поодиночке оба ищут линейно по всем узлам, а хранимый
+/// узел ещё и пересчитывает identity всего списка подписки — на каждый тег
+/// (уведомления строк главной: теги × узлы, на 6 тыс. узлов — секунды
+/// главного потока). Здесь индекс «голый тег → первый узел» и identity
+/// строятся один раз на запись.
+///
+/// Результат тот же, что у одиночных функций: кандидаты тега в том же
+/// порядке (как есть, затем без суффикса `-<digits>`), записи по порядку,
+/// внутри записи — первый узел, у которого голый тег совпал со своим тегом
+/// или с тегом звена цепочки (у папки — только тег члена). Записи и узлы
+/// внутри прохода не меняются: объект живёт один проход.
+final class EmittedTagLookup {
+  EmittedTagLookup(this.entries);
+
+  final List<SubscriptionEntry> entries;
+
+  final _byTag = <int, Map<String, int>>{};
+  final _ids = <int, Map<NodeSpec, String>>{};
+
+  static final _dedupSuffix = RegExp(r'^(.*)-\d+$');
+
+  /// Голый тег → индекс первого узла (члена папки) записи [ei].
+  Map<String, int> _index(int ei) => _byTag[ei] ??= () {
+        final out = <String, int>{};
+        final list = entries[ei].list;
+        if (list is FolderServers) {
+          for (var mi = 0; mi < list.members.length; mi++) {
+            final tag = list.members[mi].node?.tag;
+            if (tag != null) out.putIfAbsent(tag, () => mi);
+          }
+        } else {
+          final nodes = list.nodes;
+          for (var k = 0; k < nodes.length; k++) {
+            out.putIfAbsent(nodes[k].tag, () => k);
+            for (var hop = nodes[k].chained; hop != null; hop = hop.chained) {
+              out.putIfAbsent(hop.tag, () => k);
+            }
+          }
+        }
+        return out;
+      }();
+
+  List<String> _candidates(String tag) {
+    final m = _dedupSuffix.firstMatch(tag);
+    return m == null ? [tag] : [tag, m.group(1)!];
+  }
+
+  /// То же, что [ownerOfTag].
+  TagOwner? ownerOf(String culpritTag) {
+    for (final cand in _candidates(culpritTag)) {
+      for (var ei = 0; ei < entries.length; ei++) {
+        final list = entries[ei].list;
+        final at = _index(ei)[TagResolver.stripPrefix(cand, list.tagPrefix)];
+        if (at == null) continue;
+        return list is FolderServers
+            ? TagOwner(ei, memberIndex: at)
+            : TagOwner(ei);
+      }
+    }
+    return null;
+  }
+
+  /// То же, что [storedNodeOfEmittedTag].
+  ({NodeSpec node, List<StoredWarning> stored})? storedNodeOf(
+      String emittedTag) {
+    final owner = ownerOf(emittedTag);
+    if (owner == null) return null;
+    final list = entries[owner.entryIndex].list;
+    switch (list) {
+      case FolderServers f:
+        final mi = owner.memberIndex;
+        if (mi == null) return null;
+        final m = f.members[mi];
+        final n = m.node;
+        if (n == null) return null;
+        return (node: n, stored: m.warnings);
+      case SubscriptionServers sub:
+        final index = _index(owner.entryIndex);
+        for (final cand in _candidates(emittedTag)) {
+          final k = index[TagResolver.stripPrefix(cand, sub.tagPrefix)];
+          if (k == null) continue;
+          final n = sub.nodes[k];
+          final id = (_ids[owner.entryIndex] ??=
+              sourceNodeIdentities(sub.nodes))[n];
+          return (
+            node: n,
+            stored: id == null
+                ? const <StoredWarning>[]
+                : sub.nodeWarnings[id] ?? const <StoredWarning>[],
+          );
+        }
+        return null;
+      case UserServer us:
+        if (us.nodes.isEmpty) return null;
+        return (node: us.nodes.first, stored: us.warnings);
+    }
+  }
+}
+
 TagOwner? ownerOfNode(NodeSpec node, List<SubscriptionEntry> entries) {
   for (var ei = 0; ei < entries.length; ei++) {
     final list = entries[ei].list;

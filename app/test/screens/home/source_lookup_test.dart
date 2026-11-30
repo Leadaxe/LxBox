@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/core_reject_verdict.dart';
 import 'package:lxbox/screens/home/source_lookup.dart';
 
 import '../../parser/engine_test_setup.dart';
@@ -225,6 +226,78 @@ void main() {
         _sub(id: 'B', tagPrefix: '🇷🇺', nodes: ['M1']),
       ];
       expect(ownerOfTag('🇷🇺 M1', entries)?.entryIndex, 0);
+    });
+  });
+
+  // Задача 772 — пакетный поиск на проход строк главной: тот же владелец и
+  // тот же хранимый узел, что у одиночных функций, на любом теге.
+  group('EmittedTagLookup == ownerOfTag / storedNodeOfEmittedTag', () {
+    NodeSpec chain(String tag, String hop) => VlessSpec(
+          id: 'id-$tag',
+          tag: tag,
+          label: tag,
+          server: '1.2.3.4',
+          port: 443,
+          rawSource: 'vless://stub',
+          uuid: '00000000-0000-0000-0000-000000000000',
+          chained: _node(hop),
+        );
+
+    test('совпадает на своих, дедуп-, звеньевых и чужих тегах', () {
+      final subA = SubscriptionServers(
+        id: 'A',
+        name: 'A',
+        enabled: true,
+        tagPrefix: 'P',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example.com/A',
+        nodes: [
+          _node('M1'),
+          _node('M1'),
+          _node('X-2'),
+          chain('C1', 'HOP'),
+          _node('HOP'),
+          _node('Z'),
+        ],
+        nodeWarnings: const {
+          'M1': [StoredWarning(code: 'w1')],
+          'HOP': [StoredWarning(code: 'w2')],
+        },
+      );
+      final entries = [
+        SubscriptionEntry(list: subA),
+        _sub(id: 'B', tagPrefix: 'P', nodes: ['Z', 'Y']),
+        _sub(id: 'C', tagPrefix: '', nodes: ['M1', 'Q-3']),
+        _folder(id: 'F', tagPrefix: 'F'),
+        _user(id: 'U', nodes: ['UU']),
+        _user(id: 'U0', nodes: const []),
+      ];
+      final lookup = EmittedTagLookup(entries);
+      final tags = <String>[
+        for (final e in entries)
+          for (final n in e.list.nodes) ...[
+            '${e.list.tagPrefix} ${n.tag}',
+            '${e.list.tagPrefix} ${n.tag}-2',
+            n.tag,
+            '${n.tag}-7',
+          ],
+        'P X-2', 'P X', 'P X-2-2', 'P HOP', 'HOP', 'Q', 'Q-3', 'F M1',
+        'nobody', 'nobody-1', '', '-1', 'P ',
+      ];
+      for (final t in tags) {
+        final a = ownerOfTag(t, entries);
+        final b = lookup.ownerOf(t);
+        expect((b?.entryIndex, b?.memberIndex),
+            (a?.entryIndex, a?.memberIndex),
+            reason: 'owner of "$t"');
+        final sa = storedNodeOfEmittedTag(t, entries);
+        final sb = lookup.storedNodeOf(t);
+        expect(identical(sb?.node, sa?.node), isTrue,
+            reason: 'stored node of "$t"');
+        expect(sb?.stored.map((w) => w.code).toList(),
+            sa?.stored.map((w) => w.code).toList(),
+            reason: 'stored warnings of "$t"');
+      }
     });
   });
 }
