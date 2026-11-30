@@ -109,6 +109,19 @@ void main() {
         reason: '§323 — идентичная запись без снимка гасит флаг');
   });
 
+  // Задача 772 — текст, равный записанному `configRaw`, — «не изменилось»
+  // без канонизации. Текст здесь нарочно не JSON: канонизация на нём бросает,
+  // и прежний путь ответил бы «изменилось» (флаг поднят). Погашенный флаг
+  // показывает, что сравнение решилось по равенству текстов.
+  test('тот же текст, что в configRaw, — без канонизации, флаг гасится',
+      () async {
+    const notJson = 'not json {';
+    expect(await controller.saveParsedConfig(notJson), isTrue);
+    controller.markConfigChangedNeedRestart();
+    expect(await controller.saveParsedConfig(notJson), isTrue);
+    expect(controller.state.configChangedNeedRestart, isFalse);
+  });
+
   // §324 (ревизия 30.11.2026) — процесс UI убит при живом туннеле: флаг жил в
   // памяти и пропадал. После захвата снапшота он берётся из вердикта ядра.
   test('после захвата снапшота: running ≠ saved на диске → флаг поднят',
