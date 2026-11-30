@@ -208,6 +208,22 @@ class DependencyGraph {
       }
     });
 
+    // Urltest-группы, у которых мёртв весь состав, и обратный индекс
+    // «член → его urltest-группы» — один раз на вызов: [dead] внутри вызова
+    // не меняется. Раньше на каждой вершине обхода перебирались все группы с
+    // `contains`/`every` по составу — при сотнях мёртвых корней и составе на
+    // тысячу узлов это сотни миллисекунд на каждый слив массового пинга.
+    // Порядок групп у члена — порядок [_urltestMembers], как у прежнего
+    // `forEach`, поэтому обход и `via` не меняются.
+    final deadGroupsOf = <String, List<String>>{};
+    _urltestMembers.forEach((group, members) {
+      if (!members.every(dead.contains)) return;
+      for (final m in members) {
+        final list = deadGroupsOf[m] ??= <String>[];
+        if (list.isEmpty || list.last != group) list.add(group);
+      }
+    });
+
     final result = <String, List<DependentRef>>{};
     for (final root in dead) {
       final visited = <String>{root};
@@ -234,13 +250,9 @@ class DependencyGraph {
           if (visited.add(group)) queue.add(group);
         }
         // 3. Urltest-группы больны только при ПОЛНОСТЬЮ мёртвом составе.
-        _urltestMembers.forEach((group, members) {
-          if (visited.contains(group) || !members.contains(cur)) return;
-          if (members.every(dead.contains)) {
-            visited.add(group);
-            queue.add(group);
-          }
-        });
+        for (final group in deadGroupsOf[cur] ?? const <String>[]) {
+          if (visited.add(group)) queue.add(group);
+        }
       }
       if (affected.isNotEmpty) result[root] = affected;
     }
