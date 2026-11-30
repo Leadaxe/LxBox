@@ -182,6 +182,15 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         }
     }
 
+    /// Задача 774 — групповой URL-тест без окна (как `BoxCommandClient.
+    /// urlTestGroup`): ядро проверяет всех членов группы [tag]. Fire-and-forget
+    /// в ядре. true = команда принята.
+    fun urlTestGroup(tag: String): Boolean {
+        val client = ensurePingClient() ?: return false
+        return runCatching { client.urlTest(tag); true }
+            .getOrElse { Log.w(TAG, "urlTestGroup failed: ${it.message}"); false }
+    }
+
     /// Выбор узла [tag] в селекторе [group]. `null` — успех, иначе текст ошибки.
     fun selectOutbound(group: String, tag: String): String? {
         val client = ensurePingClient() ?: return "no command client"

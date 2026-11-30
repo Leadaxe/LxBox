@@ -2304,6 +2304,66 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return null;
   }
 
+  /// Задача 774 — момент последней неудачной регистрации второго аккаунта (по
+  /// виду): сборки идут часто, без паузы каждая стучалась бы в Cloudflare.
+  static final Map<String, DateTime> _secondAccountFailedAt = {};
+  static const _secondAccountRetry = Duration(minutes: 10);
+
+  /// Задача 774 — при «Wi-Fi + мобильная сеть вместе» узлы WARP и MASQUE
+  /// раздваиваются по сетям, и копии через сотовую нужна своя регистрация:
+  /// один ключ = одна сессия у Cloudflare. Регистрируем один раз, когда есть
+  /// что раздваивать: WireGuard-узел с пиром нашего WARP-аккаунта / узел
+  /// MASQUE профиля `cloudflare`. Сбой — не повод не собирать: узел тогда
+  /// просто остаётся в одной сети.
+  Future<void> _ensureCellularAccounts(List<ServerList> lists,
+      {WarpClient? client}) async {
+    final vars = await SettingsStorage.getAllVars();
+    if (vars['network_merge'] != 'true') return;
+    final nodes = [for (final l in lists) ...l.nodes];
+    final warp = client ?? WarpClient();
+    String now() => DateTime.now().toUtc().toIso8601String();
+
+    final main = await SettingsStorage.getWarpAccount();
+    if (main != null &&
+        await SettingsStorage.getWarpAccountCellular() == null &&
+        nodes.any((n) =>
+            n is WireguardSpec &&
+            n.peers.any((p) => p.publicKey == main.peerPub))) {
+      await _registerSecondAccount('WARP', () async {
+        final acc = await warp.register(nowIso8601: now());
+        await _persistAccount(
+            () => SettingsStorage.setWarpAccountCellular(acc));
+      });
+    }
+
+    if (await SettingsStorage.getMasqueAccountCellular() == null &&
+        nodes.any((n) => n is MasqueSpec && n.profile == 'cloudflare')) {
+      await _registerSecondAccount('MASQUE', () async {
+        final acc = await warp.registerMasque(nowIso8601: now());
+        await _persistAccount(
+            () => SettingsStorage.setMasqueAccountCellular(acc));
+      });
+    }
+  }
+
+  Future<void> _registerSecondAccount(
+      String kind, Future<void> Function() register) async {
+    final failedAt = _secondAccountFailedAt[kind];
+    if (failedAt != null &&
+        DateTime.now().difference(failedAt) < _secondAccountRetry) {
+      return;
+    }
+    try {
+      await register();
+      _secondAccountFailedAt.remove(kind);
+      AppLog.I.info('network merge: second $kind registration done');
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('$kind (cellular)');
+    } catch (e) {
+      _secondAccountFailedAt[kind] = DateTime.now();
+      AppLog.I.warning('network merge: second $kind registration failed: $e');
+    }
+  }
   Future<String> _generate() async {
     AppLog.I.info('Generating config...');
     _progressMessage = const SubStatusBuildingConfig();
@@ -2336,6 +2396,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // пресет (`tailscale`) у пользователя с уже засеянными дефолтами.
     await SettingsStorage.seedDefaultPresets();
     await SettingsStorage.seedLateDefaultPresets();
+
+    // Задача 774 — вторые аккаунты WARP/MASQUE для копий узлов через сотовую.
+    await _ensureCellularAccounts(lists);
 
     // §674 — тот же снимок хранилища читает превью пула Направлений.
     final settings = await readStoredBuildSettings(

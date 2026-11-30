@@ -56,3 +56,53 @@ Future<void> _setMasqueAccount(MasqueAccount? account, {bool flush = true}) asyn
   SettingsStorage._cache = data;
   if (flush) await _save();
 }
+
+// Задача 774 — вторая регистрация WARP для копии `@cellular` узла WARP
+// (Wi-Fi + мобильная сеть вместе). Storage key: `warp_account_cellular`.
+// Отдельный аккаунт = отдельная сессия у Cloudflare: копии через Wi-Fi и
+// через сотовую сеть с одним ключом отбирали бы сессию друг у друга.
+
+Future<WarpAccount?> _getWarpAccountCellular() async {
+  final data = await _load();
+  final raw = data['warp_account_cellular'];
+  if (raw is Map<String, dynamic>) {
+    return WarpAccount.fromJson(raw);
+  }
+  return null;
+}
+
+Future<void> _setWarpAccountCellular(WarpAccount? account,
+    {bool flush = true}) async {
+  final data = await _load();
+  if (account == null) {
+    data.remove('warp_account_cellular');
+  } else {
+    data['warp_account_cellular'] = account.toJson();
+  }
+  SettingsStorage._cache = data;
+  if (flush) await _save();
+}
+
+// Задача 774 — вторая регистрация MASQUE для копии `@cellular` узла MASQUE.
+// Storage key: `masque_account_cellular`. Причина та же, что у WARP выше.
+
+Future<MasqueAccount?> _getMasqueAccountCellular() async {
+  final data = await _load();
+  final raw = data['masque_account_cellular'];
+  if (raw is Map<String, dynamic>) {
+    return MasqueAccount.fromJson(raw);
+  }
+  return null;
+}
+
+Future<void> _setMasqueAccountCellular(MasqueAccount? account,
+    {bool flush = true}) async {
+  final data = await _load();
+  if (account == null) {
+    data.remove('masque_account_cellular');
+  } else {
+    data['masque_account_cellular'] = account.toJson();
+  }
+  SettingsStorage._cache = data;
+  if (flush) await _save();
+}

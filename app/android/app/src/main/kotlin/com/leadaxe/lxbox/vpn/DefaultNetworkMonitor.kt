@@ -85,6 +85,18 @@ object DefaultNetworkMonitor {
     /// появляется в `NetworkInterface.getByName` с задержкой. Полный async-
     /// рефакторинг (через scope, как в `checkUpdate`) меняет контракт первичной
     /// нотификации → отдельная device-verified задача.
+    /// Повторно сообщить ядру текущую сеть по умолчанию: оно перечитает список
+    /// сетей (`getInterfaces`). Для сети, которая появилась или пропала, не
+    /// став сетью по умолчанию (сотовая рядом с Wi-Fi, [CellularKeeper]).
+    /// Сеть по умолчанию та же — ядро соединения не сбрасывает, и
+    /// [maybeResetOnSwitch] не зовётся.
+    fun refreshInterfaces() {
+        val l = listener ?: return
+        val s = scope ?: return  // service already dead — don't touch Go objects
+        val network = defaultNetwork
+        s.launch(Dispatchers.IO) { notifySync(network, l) }
+    }
+
     private fun notifySync(network: Network?, listener: InterfaceUpdateListener) {
         runCatching {
             if (network == null) {

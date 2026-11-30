@@ -778,6 +778,10 @@ class BoxService(
         try {
             // §703 — на `initialize cache-file: timeout` (файл держит зависший
             // в закрытии прежний Box) удалить cache.db и повторить один раз.
+            // Wi-Fi + мобильная сеть: сотовая сеть нужна узлам с
+            // `network_type: cellular` — поднимаем до старта ядра, чтобы она
+            // успела попасть в первый `getInterfaces`.
+            CellularKeeper.apply(config)
             CacheDbLockRetry.startOrRetry("vpn") {
                 cs.startOrReloadService(config, buildOverrideOptions(config))
             }
@@ -975,6 +979,7 @@ class BoxService(
         forceStopScope.launch {
             trace.mark(stopSnapshot())
             trace.step("closeFileDescriptor", 3_000) { closeFileDescriptor("doStop") }
+            CellularKeeper.stop()
             trace.step("DefaultNetworkMonitor.stop", 3_000) {
                 runBlocking { DefaultNetworkMonitor.stop() }
             }
@@ -1085,6 +1090,7 @@ class BoxService(
         forceTeardown = forceStopScope.launch {
             trace.mark(stopSnapshot())
             trace.step("closeFileDescriptor", 2_000) { closeFileDescriptor("doForceStop") }
+            CellularKeeper.stop()
             trace.step("DefaultNetworkMonitor.stop", 2_000) {
                 runBlocking { DefaultNetworkMonitor.stop() }
             }
@@ -1120,6 +1126,7 @@ class BoxService(
         // `setStatus(Stopped)` вместо silent stop.
         closeFileDescriptor("stopAndAlert")
         DefaultNetworkMonitor.stop()
+        CellularKeeper.stop()
         closeCommandServerAtomic("stopAndAlert: $message")
 
         withContext(Dispatchers.Main) {
@@ -1261,6 +1268,7 @@ class BoxService(
                 Log.e(TAG, "serviceReload: empty config")
                 return@runCatching
             }
+            CellularKeeper.apply(config)
             runCatching { cs.startOrReloadService(config, buildOverrideOptions(config)) }
                 .onSuccess {
                     // §654 C — после reload прежний стрим статуса мог

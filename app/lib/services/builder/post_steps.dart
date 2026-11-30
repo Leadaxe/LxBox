@@ -19,6 +19,8 @@ import '../json_clone.dart';
 import '../parser/uri_utils.dart' show isValidRealityPublicKey;
 import '../parser/utls_fingerprint.dart';
 import '../settings_storage.dart' show SettingsStorage, TunAppsConfig;
+import '../warp/masque_account.dart' show MasqueAccount;
+import '../warp/warp_account.dart' show WarpAccount;
 import 'core_chain_capability.dart'
     show coreSupportsDnsGroupHosts, kDnsGroupHostsMinCoreVersion;
 import 'detour_yields.dart' show yieldToBuildDetour;
@@ -63,3 +65,4 @@ part 'post_steps/heal_unknown_utls_fingerprints.dart';
 part 'post_steps/heal_invalid_reality.dart';
 part 'post_steps/sanitize_outbound_graph.dart';
 part 'post_steps/sanitize_urltest_timings.dart';
+part 'post_steps/network_merge.dart';

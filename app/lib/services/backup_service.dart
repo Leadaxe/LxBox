@@ -75,6 +75,8 @@ const _topLevelAppKeys = {
   'late_presets_seeded', // §578 — guard разового seed поздних пресетов
   'warp_account',
   'masque_account', // §130 — MASQUE-WARP аккаунт (ECDSA-ключи + endpoint)
+  'warp_account_cellular', // 774 — второй WARP для копии `@cellular`
+  'masque_account_cellular', // 774 — второй MASQUE для копии `@cellular`
   'interrupt_connections_on_switch', // §143 §9 — LEGACY: не пишется; едет в старых бэкапах
   'node_sort_mode',
   'node_manual_order',

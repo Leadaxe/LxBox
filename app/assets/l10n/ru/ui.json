@@ -7502,5 +7502,35 @@
   },
   "Chain \"%s\" (position %d) sets this node's detour: traffic goes through \"%s\" on every route, not only in the chain.": {
     "value": "Цепочка «%s» (позиция %d) задаёт detour этого узла: трафик идёт через «%s» на любом маршруте, а не только в цепочке."
+  },
+  "Wi-Fi + mobile data": {
+    "value": "Wi-Fi + мобильная сеть"
+  },
+  "Mobile data": {
+    "value": "Мобильная сеть"
+  },
+  "peak %s": {
+    "value": "пик %s"
+  },
+  "%1$d active · %2$d total": {
+    "value": "%1$d активных · %2$d всего"
+  },
+  "not checked yet": {
+    "value": "ещё не проверялась"
+  },
+  "not responding": {
+    "value": "не отвечает"
+  },
+  "%d ms": {
+    "value": "%d мс"
+  },
+  "%1$d of %2$d up · %3$s": {
+    "value": "%1$d из %2$d работают · %3$s"
+  },
+  "up · %s": {
+    "value": "работает · %s"
+  },
+  "weight %1$d of %2$d": {
+    "value": "вес %1$d из %2$d"
   }
 }

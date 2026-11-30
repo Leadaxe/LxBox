@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../services/format_utils.dart';
 import 'memory_detail_sheet.dart';
+import 'network_merge_card.dart';
+import 'network_merge_stats.dart';
 import 'overview_models.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/safe_bottom.dart';
@@ -31,6 +33,8 @@ class OverviewTab extends StatefulWidget {
     required this.detourChain,
     this.ruleHits,
     this.ruleHitsSince,
+    this.networkMerge,
+    this.networkMergeWeights,
   });
 
   final bool loading;
@@ -53,6 +57,13 @@ class OverviewTab extends StatefulWidget {
   /// открытым соединениям, как раньше.
   final RuleHitsSnapshot? ruleHits;
   final DateTime? ruleHitsSince;
+
+  /// Задача 774 — статистика по сетям при «Wi-Fi + мобильная сеть вместе».
+  /// `null` — функция выключена или данных ещё нет: карточки нет.
+  final (MergeNetStats, MergeNetStats)? networkMerge;
+
+  /// Задача 774 — веса Wi-Fi : мобильная из конфига; `null` — не показывать.
+  final (int, int)? networkMergeWeights;
 
   @override
   State<OverviewTab> createState() => _OverviewTabState();
@@ -108,6 +119,14 @@ class _OverviewTabState extends State<OverviewTab> {
             ),
           ),
         ),
+        if (widget.networkMerge case final nm?) ...[
+          const SizedBox(height: 8),
+          NetworkMergeCard(
+            wifi: nm.$1,
+            cellular: nm.$2,
+            weights: widget.networkMergeWeights,
+          ),
+        ],
         const SizedBox(height: 16),
         Text(getLocalText.s("Traffic by Rule"), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),

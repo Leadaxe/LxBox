@@ -212,6 +212,9 @@ class SettingsStorage {
     'log_level',
     'masque_idle_timeout',
     'mtu_align',
+    'network_merge',
+    'network_merge_weight',
+    'network_merge_direct',
     'proxy_auth',
     'proxy_listen',
     'proxy_pass',
@@ -291,6 +294,8 @@ class SettingsStorage {
     'warp_account',
     'masque_account', // §130/§219 — MASQUE-WARP аккаунт; был в бэкапе, но не в
     //                   allowlist → терялся при restore (default-deny)
+    'warp_account_cellular', // 774 — второй WARP для копии `@cellular`
+    'masque_account_cellular', // 774 — второй MASQUE для копии `@cellular`
     'last_global_update', // §593 — LEGACY (§010F снят): не пишется и не читается;
     //                        известен, чтобы старый бэкап не дал «unknown keys»
     'presets_migrated', // §159 — переиспользуется как «дефолты засеяны» (seed guard)
@@ -1491,6 +1496,24 @@ class SettingsStorage {
   static Future<void> setWarpAccount(WarpAccount? account,
           {bool flush = true}) =>
       _setWarpAccount(account, flush: flush);
+
+  /// Задача 774 — второй WARP-аккаунт для копии `@cellular` узла WARP или null.
+  static Future<WarpAccount?> getWarpAccountCellular() =>
+      _getWarpAccountCellular();
+
+  /// Задача 774 — persist (или очистить при null) второй WARP-аккаунт.
+  static Future<void> setWarpAccountCellular(WarpAccount? account,
+          {bool flush = true}) =>
+      _setWarpAccountCellular(account, flush: flush);
+
+  /// Задача 774 — второй MASQUE-аккаунт для копии `@cellular` узла MASQUE.
+  static Future<MasqueAccount?> getMasqueAccountCellular() =>
+      _getMasqueAccountCellular();
+
+  /// Задача 774 — persist (или очистить при null) второй MASQUE-аккаунт.
+  static Future<void> setMasqueAccountCellular(MasqueAccount? account,
+          {bool flush = true}) =>
+      _setMasqueAccountCellular(account, flush: flush);
 
   /// §130 — закешированный MASQUE-WARP аккаунт или null.
   static Future<MasqueAccount?> getMasqueAccount() => _getMasqueAccount();

@@ -119,6 +119,8 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 ├─ node_budget                   int           §714 — the app-wide node budget, default 1000 (absent key), min 1, no upper limit
 ├─ warp_account                  object?       §025 — the cached WARP account (see the section below)
 ├─ masque_account                object?       §130 — the cached MASQUE-WARP account (see the section below)
+├─ warp_account_cellular         object?       774 — a second WARP account for the `@cellular` copy of WARP nodes (Wi-Fi + mobile data); same shape as warp_account
+├─ masque_account_cellular       object?       774 — a second MASQUE account for the `@cellular` copy of MASQUE nodes; same shape as masque_account
 ├─ tun_apps                      object        §046 — split tunneling (see the section below)
 ├─ vpn_mode                      object?       §119 — the inbound mode (see the section below)
 └─ native_prefs                  object        §189 — a MIRROR of the Android prefs (`boxvpn_boot.*`).
@@ -230,6 +232,8 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
   "node_budget":        1000,      // §714 — app-wide node budget; absent = 1000
   "warp_account":       { … },     // §025 — the cached WARP account (secrets)
   "masque_account":     { … },     // §130 — the cached MASQUE-WARP account (secrets)
+  "warp_account_cellular":   { … }, // 774 — second WARP account for `@cellular` copies (secrets)
+  "masque_account_cellular": { … }, // 774 — second MASQUE account for `@cellular` copies (secrets)
   "tun_apps":           { … },     // §046 — split-tunneling
   "vpn_mode":           { … },     // §119 — the inbound mode
   "native_prefs":       { … }      // §189 — a mirror of boxvpn_boot.* (the JSON is the truth)

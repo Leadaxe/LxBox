@@ -901,5 +901,47 @@
   },
   "Reply empty to HTTPS/SVCB DNS records (RFC 9460) for every domain, so apps such as Chrome do not use ECH and the site name stays visible to domain rules. Turn off to allow ECH; domain rules then miss ECH sites unless FakeIP is on.": {
     "value": "对所有域名的 HTTPS/SVCB DNS 记录（RFC 9460）返回空应答，使 Chrome 等应用不使用 ECH，网站名称对域名规则保持可见。关闭则允许 ECH；此时除非开启 FakeIP，域名规则将无法匹配使用 ECH 的网站。"
+  },
+  "Wi-Fi + mobile data together": {
+    "value": "同时使用 Wi-Fi 和移动数据"
+  },
+  "Use Wi-Fi and mobile data at the same time: new connections are spread over both networks, so apps that open many connections (browsers, downloads, torrents) get the speed of both. One connection always stays on one network. Each node is split into a Wi-Fi copy and a mobile copy under a load balancer. Cloudflare WARP and MASQUE nodes get a second free registration for the mobile copy; other WireGuard/AmneziaWG, OpenVPN and Tailscale nodes stay on one network. Mobile data stays on while the VPN runs — watch your data plan. Needs Auto-detect interface.": {
+    "value": "同时使用 Wi-Fi 和移动数据：新连接分配到两个网络上，打开多个连接的应用（浏览器、下载、种子）可以获得两者的速度。单个连接始终只走一个网络。每个节点会拆分为走 Wi-Fi 的副本和走移动数据的副本，并置于负载均衡器之下。Cloudflare WARP 和 MASQUE 节点会为移动数据副本额外注册一个免费账户；其他 WireGuard/AmneziaWG、OpenVPN 和 Tailscale 节点保持在一个网络上。VPN 运行期间移动数据保持开启，请留意流量套餐。需要开启“自动检测接口”。"
+  },
+  "Wi-Fi : mobile weight": {
+    "value": "Wi-Fi : 移动数据 权重"
+  },
+  "How new connections are shared between the networks. 2:1 sends two connections over Wi-Fi for every one over mobile data. Pick the side with the faster or cheaper network. If one network stops answering, everything goes over the other.": {
+    "value": "新连接在两个网络之间的分配方式。2:1 表示每走一个移动数据连接，就走两个 Wi-Fi 连接。把更多份额给更快或更便宜的网络。如果一个网络无响应，所有流量都走另一个。"
+  },
+  "Equal (1:1)": {
+    "value": "均等 (1:1)"
+  },
+  "More Wi-Fi (2:1)": {
+    "value": "偏向 Wi-Fi (2:1)"
+  },
+  "Mostly Wi-Fi (3:1)": {
+    "value": "主要 Wi-Fi (3:1)"
+  },
+  "More mobile (1:2)": {
+    "value": "偏向移动数据 (1:2)"
+  },
+  "Mostly mobile (1:3)": {
+    "value": "主要移动数据 (1:3)"
+  },
+  "Direct traffic via": {
+    "value": "直连流量经由"
+  },
+  "Which network carries traffic that goes direct, past the VPN. Both: split like the VPN traffic, so sites may see two of your addresses. Wi-Fi first or Mobile data first: one network, and the other only while the first is down.": {
+    "value": "不经 VPN 的直连流量走哪个网络。两个网络：像 VPN 流量一样分配，网站可能看到你的两个地址。优先 Wi-Fi 或优先移动数据：只用一个网络，仅在其不可用时才用另一个。"
+  },
+  "Both networks": {
+    "value": "两个网络"
+  },
+  "Wi-Fi first": {
+    "value": "优先 Wi-Fi"
+  },
+  "Mobile data first": {
+    "value": "优先移动数据"
   }
 }
