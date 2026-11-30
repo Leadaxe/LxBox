@@ -2700,8 +2700,8 @@
   "Fallback for unmatched traffic (route.final)": {
     "value": "Куда идёт несовпавший трафик (route.final)"
   },
-  "Fastest": {
-    "value": "Самый быстрый"
+  "fastest node": {
+    "value": "fastest node"
   },
   "fetching subscriptions…": {
     "value": "загрузка подписок…"
@@ -3005,8 +3005,11 @@
   "Hides matching nodes from routing. They stay visible, struck through.": {
     "value": "Скрывает подходящие узлы из маршрутизации. Они остаются видимыми, зачёркнутыми."
   },
-  "Hold until failure": {
-    "value": "Держать до отказа"
+  "hold until failure": {
+    "value": "hold until failure"
+  },
+  "priority failover": {
+    "value": "priority failover"
   },
   "Home-screen shortcut": {
     "value": "Ярлык на главном экране"
@@ -3354,8 +3357,8 @@
   "Load": {
     "value": "Загрузить"
   },
-  "Load balance": {
-    "value": "Балансировка"
+  "load balance pool": {
+    "value": "load balance pool"
   },
   "Load from file": {
     "value": "Загрузить из файла"
@@ -5861,8 +5864,17 @@
   "just now": {
     "value": "только что"
   },
-  "keep the fastest server until it fails": {
-    "value": "держит самый быстрый сервер, пока он не откажет"
+  "Keeps the selected node until its check fails, then takes the fastest.": {
+    "value": "Держит выбранный узел, пока проходит его проверка, затем берёт самый быстрый."
+  },
+  "First alive node in list order. Returns to a higher node once it recovers. Last = reserve.": {
+    "value": "Первый живой узел по порядку списка. Возвращается на узел выше, когда тот оживёт. Последний — резерв."
+  },
+  "order: %s": {
+    "value": "порядок: %s"
+  },
+  "order: %s (+%d more)": {
+    "value": "порядок: %s (ещё +%d)"
   },
   "latency-tested twin of this direction": {
     "value": "двойник этого Направления с тестом задержки"
@@ -5956,8 +5968,8 @@
   "sing-box server preview (read-only)": {
     "value": "превью сервера sing-box (только чтение)"
   },
-  "single best server by latency": {
-    "value": "один лучший сервер по задержке"
+  "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
+    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на tolerance."
   },
   "Selected server": {
     "value": "Выбранный сервер"
@@ -5968,8 +5980,8 @@
   "slot %d": {
     "value": "слот %d"
   },
-  "spread connections across a pool of servers": {
-    "value": "распределяет соединения по пулу серверов"
+  "Connections spread over a pool of the N best nodes.": {
+    "value": "Соединения распределяются по пулу из N лучших узлов."
   },
   "srs": {
     "value": "srs"

@@ -68,8 +68,10 @@ int _migrateLeastTestToFailover(Map<String, dynamic> doc) {
   bool fix(Object? auto) {
     if (auto is! Map) return false;
     final mode = auto['mode'];
-    if (mode != null && mode != UrltestMode.leastTest.wire) return false;
-    auto['mode'] = UrltestMode.failover.wire;
+    // §773 — документ здесь уже формы 2 (миграция формы идёт при чтении):
+    // Fastest — `fastest`, Hold — `hold`.
+    if (mode != null && mode != UrltestMode.fastest.wire) return false;
+    auto['mode'] = UrltestMode.hold.wire;
     return true;
   }
 
@@ -94,7 +96,7 @@ int _migrateLeastTestToFailover(Map<String, dynamic> doc) {
         final strategy = group['strategy'];
         if (strategy == null) {
           group['strategy'] = <String, dynamic>{
-            'mode': UrltestMode.failover.wire,
+            'mode': UrltestMode.hold.wire,
           };
           n++;
         } else if (fix(strategy)) {

@@ -426,13 +426,17 @@ mixin _PingMixin on ChangeNotifier {
     final model = _state.activeModel;
     final tags = <String>[];
     for (final g in _state.urltestGroups) {
-      final mode = model[g.tag]?.raw['mode'];
-      if (mode != null && mode != 'least_test') {
-        final why = mode == 'round_robin'
-            ? 'core tests the pool'
-            : 'no reselect outside failure';
-        _addDebug(
-            DebugSource.app, 'Group URLTest skipped: ${g.tag} ($mode, $why)');
+      // §773 — режим по телу: имена ядра до и после lx.40 (Hold — `tolerance:
+      // false`, Load balance — `mode: balancer`, failback — `mode: failover`).
+      final kind = UrltestMode.ofBody(model[g.tag]?.raw);
+      if (kind != UrltestMode.fastest) {
+        final why = switch (kind) {
+          UrltestMode.balancer => 'core tests the pool',
+          UrltestMode.failover => 'core keeps the list order',
+          _ => 'no reselect outside failure',
+        };
+        _addDebug(DebugSource.app,
+            'Group URLTest skipped: ${g.tag} (${kind.wire}, $why)');
         continue;
       }
       tags.add(g.tag);

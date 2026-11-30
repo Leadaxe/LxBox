@@ -239,7 +239,7 @@ void main() {
         ctx(),
       );
       final auto2 = asMap(r2)['auto'] as Map;
-      expect(auto2['mode'], 'round_robin');
+      expect(auto2['mode'], 'balancer'); // §773 — синоним формы 1 пишется именем формы 2
       expect((auto2['balancer'] as Map)['pool'], 4);
       expect(auto2['url'], 'https://ping.example/gen204');
 

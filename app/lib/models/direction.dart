@@ -84,32 +84,89 @@ int clampDirectionTolerance(int v) => v < 0 ? 0 : (v > _kToleranceMax ? _kTolera
 int clampDirectionPoolTolerance(int v) =>
     v < 0 ? 0 : (v > kMaxPoolTolerance ? kMaxPoolTolerance : v);
 
-/// §208 — режим выбора узла в auto-группе (urltest, ядро SPEC 019 V2).
-/// `leastTest` — апстрим: один лучший по delay (как было всегда).
-/// `roundRobin` — балансировка по пулу (читает [Direction.auto] balancer-поля).
+/// Режим выбора узла в авто-группе (`urltest`). §773 (ядро lx.40, SPEC 168):
+/// значения хранения — имена режимов ядра плюс `hold`:
+/// - `fastest` — один самый быстрый по задержке (умолчание);
+/// - `balancer` — балансировка по пулу ([Direction.auto] balancer-поля, §208);
+/// - `hold` — удерживать выбранный узел до его отказа (§612); в ядре это
+///   `fastest` + `tolerance: false`;
+/// - `failover` — первый живой узел по порядку `outbounds`, возврат на узел
+///   выше, когда он оживёт (подпись «failback»).
+///
+/// До §773 хранение писало `least_test` / `round_robin` / `failover` (= Hold):
+/// такие документы читает [fromLegacyWire] и переводит миграция
+/// [renameLegacyUrltestModes].
 enum UrltestMode {
-  leastTest('least_test'),
-  roundRobin('round_robin'),
-
-  /// §612 (контракт 1.1.111, ядро SPEC 116, lx.12) — самый быстрый на момент
-  /// выбора удерживается до своего отказа, пробуется только он. Эмит — без
-  /// `tolerance` (не действует) и без `balancer` (ядро не стартует).
+  fastest('fastest'),
+  balancer('balancer'),
+  hold('hold'),
   failover('failover');
 
   const UrltestMode(this.wire);
 
-  /// Значение в config-JSON (`mode`).
+  /// Значение режима (`mode`).
   final String wire;
 
-  static UrltestMode fromWire(String? s) =>
-      UrltestMode.values.firstWhere((m) => m.wire == s,
-          orElse: () => UrltestMode.leastTest);
+  /// `mode` в записи хранения; `null` — ключ не пишется: Fastest — умолчание
+  /// (контракт 1.1.190, явный `fastest` читается и приводится к отсутствию).
+  String? get storedWire => this == UrltestMode.fastest ? null : wire;
+
+  /// Значение хранения текущей формы → режим; незнакомое и `null` — Fastest.
+  /// Прежние имена `least_test` / `round_robin` понимаются (однозначны);
+  /// `failover` — упорядоченный режим: документы старой формы, где он значил
+  /// Hold, идут через [fromLegacyWire].
+  static UrltestMode fromWire(String? s) => switch (s) {
+        'least_test' => UrltestMode.fastest,
+        'round_robin' => UrltestMode.balancer,
+        _ => UrltestMode.values.firstWhere((m) => m.wire == s,
+            orElse: () => UrltestMode.fastest),
+      };
+
+  /// Значение хранения ДО §773 (`storage_version` 1, `lx_backup` ≤ 3, URI
+  /// `autogroup://`): `failover` — Hold.
+  static UrltestMode fromLegacyWire(String? s) =>
+      s == 'failover' ? UrltestMode.hold : fromWire(s);
+
+  /// Значение `tolerance` в теле `urltest`: у Hold — `false` (ядро SPEC 168),
+  /// у Fastest — число мс [ms]. У balancer и failover ядро lx.40 tolerance не
+  /// читает (и предупреждает на старте) — эмит его не пишет ([includesTolerance]).
+  Object kernelTolerance(int ms) => this == UrltestMode.hold ? false : ms;
+
+  /// Пишется ли `tolerance` в тело `urltest`: только у Fastest и Hold.
+  bool get includesTolerance =>
+      this == UrltestMode.fastest || this == UrltestMode.hold;
+
+  /// `mode` тела `urltest`; `null` — ключ не пишется (Fastest — умолчание
+  /// ядра).
+  String? get kernelMode => switch (this) {
+        UrltestMode.fastest => null,
+        UrltestMode.balancer => 'balancer',
+        UrltestMode.hold => 'fastest',
+        UrltestMode.failover => 'failover',
+      };
+
+  /// Режим по ТЕЛУ `urltest` (собранный конфиг или срез работающего ядра).
+  /// Принимает имена ядра до и после lx.40:
+  /// - `tolerance: false` → Hold;
+  /// - `mode: failover` → упорядоченный failover;
+  /// - `mode: balancer` / `round_robin` или есть `balancer{}` → Load balance;
+  /// - иначе (`fastest`, `least_test`, без `mode`) → Fastest.
+  static UrltestMode ofBody(Map<String, dynamic>? raw) {
+    if (raw == null) return UrltestMode.fastest;
+    if (raw['tolerance'] == false) return UrltestMode.hold;
+    final mode = raw['mode'];
+    if (mode == 'failover') return UrltestMode.failover;
+    if (mode == 'balancer' || mode == 'round_robin' || raw['balancer'] is Map) {
+      return UrltestMode.balancer;
+    }
+    return UrltestMode.fastest;
+  }
 }
 
 /// §612 — режим НОВЫХ авто-групп, свёрток и автовыбора Направлений (форма
 /// создания). Запись без `mode` по-прежнему читается `least_test` (умолчание
 /// схемы контракта): это про то, что предлагает форма, а не про чтение.
-const UrltestMode kNewAutoMode = UrltestMode.failover;
+const UrltestMode kNewAutoMode = UrltestMode.hold;
 
 /// §208 — компонент ключа sticky-сессии (round_robin, `balancer.sticky_hash`).
 enum StickyHashKey {
@@ -164,7 +221,7 @@ class DirectionAuto {
     this.tolerance = 50,
     this.idleTimeout = '30m',
     this.interruptExistConnections = false,
-    this.mode = UrltestMode.leastTest,
+    this.mode = UrltestMode.fastest,
     this.pool = 3,
     this.poolTolerance = 0,
     this.stickyHash = kDefaultStickyHash,
@@ -252,9 +309,9 @@ class DirectionAuto {
         'tolerance': clampDirectionTolerance(tolerance),
         'idle_timeout': idleTimeout,
         'interrupt_exist_connections': interruptExistConnections,
-        // §208 — mode всегда; balancer всегда (для round-trip storage). Билдер
+        // §208/§773 — mode кроме Fastest (умолчание); balancer всегда (round-trip storage). Билдер
         // решает, эмитить ли balancer в config-ЯДРА (только round_robin).
-        'mode': mode.wire,
+        'mode': ?mode.storedWire,
         'balancer': {
           'pool': clampDirectionPool(pool),
           'pool_tolerance': clampDirectionPoolTolerance(poolTolerance),

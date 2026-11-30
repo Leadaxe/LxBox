@@ -1,5 +1,5 @@
 {
-  "lx_backup": 3,
+  "lx_backup": 4,
   "exported_by": {
     "app": "lxbox",
     "version": "0.0.0+0",
@@ -1687,7 +1687,6 @@
       "include_block": true,
       "interrupt_exist_connections": true,
       "auto": {
-        "mode": "least_test",
         "url": "https://cp.cloudflare.com/generate_204",
         "interval": "5m",
         "tolerance": 50,
@@ -1712,7 +1711,6 @@
       "ping_url": "https://ya.ru/",
       "ping_timeout_ms": 10000,
       "auto": {
-        "mode": "least_test",
         "url": "https://cp.cloudflare.com/generate_204",
         "interval": "15m",
         "tolerance": 50,
@@ -1727,7 +1725,6 @@
       "invert": true,
       "interrupt_exist_connections": true,
       "auto": {
-        "mode": "least_test",
         "url": "https://cp.cloudflare.com/generate_204",
         "interval": "5m",
         "tolerance": 50,
@@ -1743,7 +1740,6 @@
       "include_direct": true,
       "interrupt_exist_connections": true,
       "auto": {
-        "mode": "least_test",
         "url": "https://cp.cloudflare.com/generate_204",
         "interval": "5m",
         "tolerance": 50,

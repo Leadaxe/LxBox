@@ -15,7 +15,7 @@ User state lives in `lxbox_settings.json`; the catalog of presets, vars and sect
 ```
 lxbox_settings.json                          # SettingsStorage (Dart), the main state file
 │
-├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records.
+├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773).
 │                                                No key = the 2.23.2 form, migrated on the next _load()
 │
 ├─ vars                          object          template-vars override + app feature flags
@@ -205,7 +205,7 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 
 ```jsonc
 {
-  "storage_version":    1,         // §439 — the form of the document (no key = the 2.23.2 form)
+  "storage_version":    2,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
   "vars":               { … },     // Map<String,String>
   "sources":            [ … ],     // §439 — subscription / server / folder records, then chain records
   "rules":              [ … ],     // §439 — route rule records: inline / srs / preset
@@ -313,14 +313,16 @@ start, a workspace load (`clearCache` → `_load`) and tests all pass through it
    node references → NodeLinks (`migrate_node_links.dart`, below); `autogroup://`
    members → `kind: auto` records (`migrateAutogroupMembers`); keys with no readers
    removed; `channels`/`channels_migrated` renamed to `directions`/`directions_migrated`
-   when the new names are absent; `storage_version: 1`.
+   when the new names are absent; auto-group modes renamed to form 2;
+   `storage_version: 2`.
 3. A copy of the original bytes goes to `lxbox_settings.json.v0.bak` — only when there
    is no copy yet (tmp + rename; the first original is never overwritten).
 4. The new document is written by `_atomicSave` (§072); `.bak` then holds the old file.
 5. One info line in AppLog; losses (unreadable records, unreadable json rules,
    non-numeric ports, DNS shapes older than §044) as a warning with names.
 
-`configDirty` is not raised: the migration does not change `config.json`. The golden
+`configDirty` is not raised, except for renamed auto-group modes (form 2, below): the
+migration does not change `config.json`. The golden
 tests (`test/storage_migration/golden_config_test.dart`) build the config from two
 2.23.2 fixtures before and after the migration and compare bytes.
 
@@ -331,7 +333,22 @@ tests (`test/storage_migration/golden_config_test.dart`) build the config from t
 | inside the rename of step 4 | old or new file | migrates again, or nothing |
 | after step 4 | new file, `.bak` = old file | nothing; a broken main file restores `.bak` of the old form and migrates it |
 
-Idempotent: a document with `storage_version: 1` and no legacy keys is not touched.
+Idempotent: a document with the current `storage_version` and no legacy keys is not
+touched.
+
+**Form 2 — auto-group modes (§773).** The `mode` of an auto group
+(`directions[].auto`, `sources[].replace.auto`, `sources[].nodes[kind=auto].group.strategy`)
+is `fastest | balancer | hold | failover`; `fastest` is the default and is stored as a missing key (an explicit `fastest` is read). In form 1 it was
+`least_test | round_robin | failover`, where `failover` meant hold. Since `failover`
+changed meaning, a document is translated by its version, not by the value: below 2
+(or no version) `least_test` → key removed (fastest), `round_robin → balancer`, `failover → hold`;
+an unknown value and a missing `mode` stay as they are. The same step runs for the
+`storage` block of the internal backup, the Debug `POST /backup/import` body and
+workspace slots (they all go through `migrateStorageDoc`). LX Backup files with
+`lx_backup` ≤ 3 get the same translation before parsing; the app writes `lx_backup: 4`.
+When the on-disk migration translates at least one group, `configDirty` is raised: the
+config of the previous build carries `mode: failover` for hold, which core lx.40 reads
+as the ordered mode.
 A document with both the version and 2.23.2 keys (2.23.2 installed over 2.23.3 data
 with `adb install -r -d`) keeps its `sources`/`rules`/`dns` records and drops the
 2.23.2 keys with a warning. A version higher than known is read as the current form,

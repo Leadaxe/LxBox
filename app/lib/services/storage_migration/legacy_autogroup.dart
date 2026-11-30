@@ -145,7 +145,8 @@ LegacyAutogroup? legacyAutogroupSpec(
         tolerance: int.tryParse(q['tolerance'] ?? '') ?? d.tolerance,
         idleTimeout: q['idle_timeout'] ?? d.idleTimeout,
         interruptExistConnections: q['interrupt'] == '1',
-        mode: UrltestMode.fromWire(q['mode']),
+        // §773 — URI ранних сборок: `failover` = Hold.
+        mode: UrltestMode.fromLegacyWire(q['mode']),
         pool: int.tryParse(q['pool'] ?? '') ?? d.pool,
         poolTolerance: clampPoolTolerance(
             int.tryParse(q['pool_tolerance'] ?? '') ?? d.poolTolerance),

@@ -110,12 +110,15 @@ void main() {
       ];
 
   for (final passive in [true, _absent]) {
-    test('passive_check=$passive → least_test становится failover', () async {
+    // §773 — документ формы 1 сначала переводится в форму 2 при чтении
+    // (`least_test` → без ключа, `round_robin` → `balancer`), затем §612
+    // пишет Hold как `hold`.
+    test('passive_check=$passive → least_test становится hold', () async {
       final out = await run(doc(passive: passive));
       expect(modes(out), [
-        'failover', 'failover', 'round_robin', null, // Направления
-        'failover', // свёртка
-        'failover', 'least_test', 'round_robin', // узлы: auto, selector, rr
+        'hold', 'hold', 'balancer', null, // Направления
+        'hold', // свёртка
+        'hold', null, 'balancer', // узлы: auto, selector, rr
       ]);
       expect(out.containsKey('urltest_passive_check'), isFalse);
       expect(out['urltest_mode_migrated'], isTrue);
@@ -124,15 +127,24 @@ void main() {
 
   test('passive_check=false → режимы не меняются, ключ снят', () async {
     final out = await run(doc(passive: false));
-    expect(modes(out), modes(doc()));
+    // §773 — только перевод формы 1 → 2.
+    expect(modes(out), [
+      null, null, 'balancer', null, // Направления
+      null, // свёртка
+      null, null, 'balancer', // узлы: auto, selector, rr
+    ]);
     expect(out.containsKey('urltest_passive_check'), isFalse);
     expect(out['urltest_mode_migrated'], isTrue);
   });
 
-  test('повторно не идёт: маркер стоит, least_test остаётся', () async {
+  test('повторно не идёт: маркер стоит, Fastest остаётся', () async {
     final d = doc()..['urltest_mode_migrated'] = true;
     final out = await run(d);
-    expect(modes(out), modes(doc()));
+    expect(modes(out), [
+      null, null, 'balancer', null, // Направления
+      null, // свёртка
+      null, null, 'balancer', // узлы: auto, selector, rr
+    ]);
   });
 }
 

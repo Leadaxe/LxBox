@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/direction.dart' show UrltestMode;
 import 'package:lxbox/models/auto_select.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/dns_ref.dart';
@@ -53,18 +54,35 @@ Map<String, dynamic> _server(String tag, String host, {Object? sections}) => {
 
 void main() {
   group('§438 версии формата', () {
-    test('пишем 3 (§757), читаем 3, 2 и legacy 1', () async {
-      expect(kLxBackupVersion, kLxBackupFormat11);
+    test('пишем 4 (§773), читаем 4, 3, 2 и legacy 1', () async {
+      expect(kLxBackupVersion, kLxBackupFormat12);
       final out = await buildLxBackup(lists: const [], rules: const [], vars: const {});
-      expect((jsonDecode(out.json) as Map)['lx_backup'], 3);
+      expect((jsonDecode(out.json) as Map)['lx_backup'], 4);
       expect(parseLxBackup(_file({})).version, 2);
       expect(parseLxBackup(jsonEncode({'lx_backup': 3})).version, 3);
+      expect(parseLxBackup(jsonEncode({'lx_backup': 4})).version, 4);
       expect(parseLxBackup(jsonEncode({'lx_backup': 1})).version, 1);
     });
 
-    test('больше читаемого и вне {1, 2, 3} — отказ', () {
-      expect(() => parseLxBackup(jsonEncode({'lx_backup': 4})), throwsFormatException);
+    test('больше читаемого и вне {1, 2, 3, 4} — отказ', () {
+      expect(() => parseLxBackup(jsonEncode({'lx_backup': 5})), throwsFormatException);
       expect(() => parseLxBackup(jsonEncode({'lx_backup': 0})), throwsFormatException);
+    });
+
+    // §773 — режим авто-группы: в файле ≤ 3 `failover` = Hold, в 4 —
+    // упорядоченный режим.
+    test('режим failover читается по версии файла', () {
+      UrltestMode modeOf(int v) => parseLxBackup(jsonEncode({
+            'lx_backup': v,
+            'directions': [
+              {
+                'tag': 'vpn-1',
+                'auto': {'mode': 'failover'},
+              },
+            ],
+          })).directions.single.auto!.mode;
+      expect(modeOf(3), UrltestMode.hold);
+      expect(modeOf(4), UrltestMode.failover);
     });
 
     test('ключи 0.12 в файле 1.0 — неизвестные', () {

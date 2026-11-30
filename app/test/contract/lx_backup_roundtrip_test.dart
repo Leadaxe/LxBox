@@ -334,7 +334,7 @@ void main() {
       expect(out.warnings, isEmpty,
           reason: 'в состоянии нет настроек без дома в 1.0');
       final doc = jsonDecode(out.json) as Map<String, dynamic>;
-      expect(doc['lx_backup'], 3); // §757 — контракт 1.1.179
+      expect(doc['lx_backup'], 4); // §773 — контракт 1.1.190
       expect(doc.keys, [
         'lx_backup',
         'exported_by',

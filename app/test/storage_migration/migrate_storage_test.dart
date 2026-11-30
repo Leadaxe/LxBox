@@ -188,7 +188,7 @@ void main() {
         'directions_migrated',
         'tun_apps',
       ]);
-      expect(r.doc['storage_version'], 1);
+      expect(r.doc['storage_version'], 2);
       expect(r.doc['route_final'], 'vpn-1');
       expect(r.doc['directions'], input['directions']);
       expect(r.doc['tun_apps'], input['tun_apps']);
@@ -513,7 +513,7 @@ void main() {
       final first = migrateStorageDoc(_legacyDoc());
       final second = migrateStorageDoc(first.doc);
       expect(second.migrated, isFalse);
-      expect(second.foundVersion, 1);
+      expect(second.foundVersion, 2);
       expect(identical(second.doc, first.doc), isTrue);
       expect(second.info, isEmpty);
       expect(second.warnings, isEmpty);
@@ -527,7 +527,7 @@ void main() {
       });
       expect(r.migrated, isTrue);
       expect(r.doc, {
-        'storage_version': 1,
+        'storage_version': 2,
         'vars': {'log_level': 'info'},
         'route_final': 'vpn-1',
       });
@@ -547,8 +547,8 @@ void main() {
       };
       final r = migrateStorageDoc(doc);
       expect(r.migrated, isTrue);
-      expect(r.foundVersion, 1);
-      expect(r.doc['storage_version'], 1);
+      expect(r.foundVersion, 2);
+      expect(r.doc['storage_version'], 2);
       expect(r.doc.containsKey('server_lists'), isFalse);
       expect(r.doc.containsKey('custom_rules'), isFalse);
       expect(r.doc['sources'], current['sources']);
@@ -560,13 +560,13 @@ void main() {
 
     test('версия выше известной без легаси-ключей: документ как есть', () {
       final doc = {
-        'storage_version': 2,
+        'storage_version': 3,
         'sources': [],
         'future_key': {'x': 1},
       };
       final r = migrateStorageDoc(doc);
       expect(r.migrated, isFalse);
-      expect(r.foundVersion, 2);
+      expect(r.foundVersion, 3);
       expect(identical(r.doc, doc), isTrue);
     });
 
@@ -575,7 +575,7 @@ void main() {
         'storage_version': 'one',
         'custom_rules': [],
       });
-      expect(r.doc['storage_version'], 1);
+      expect(r.doc['storage_version'], 2);
       expect(r.doc['rules'], isEmpty);
       expect(r.warnings.single, contains('"one"'));
     });
@@ -637,7 +637,7 @@ void main() {
           ['early', 'late', 'no-order']);
 
       final onDisk = readMain();
-      expect(onDisk['storage_version'], 1);
+      expect(onDisk['storage_version'], 2);
       for (final k in kLegacyStorageKeys) {
         expect(onDisk.containsKey(k), isFalse, reason: k);
       }
@@ -648,7 +648,7 @@ void main() {
       expect(SettingsStorage.configDirty, isFalse);
 
       final logs = AppLog.I.entries.map((e) => e.message).join('\n');
-      expect(logs, contains('storage migrated to storage_version 1'));
+      expect(logs, contains('storage migrated to storage_version 2'));
     });
 
     test('повторный старт: файл текущей формы не переписывается, копия та же',
@@ -682,7 +682,7 @@ void main() {
       }));
       final rules = await SettingsStorage.getCustomRules();
       expect(rules.single.name, 'Later');
-      expect(readMain()['storage_version'], 1);
+      expect(readMain()['storage_version'], 2);
       expect(v0().readAsStringSync(), first,
           reason: 'существующая копия — самый первый исходник');
     });
@@ -697,7 +697,7 @@ void main() {
 
       final lists = await SettingsStorage.getServerLists();
       expect(lists, hasLength(3));
-      expect(readMain()['storage_version'], 1);
+      expect(readMain()['storage_version'], 2);
       expect(v0().readAsStringSync(), earlierCopy);
     });
 
@@ -708,14 +708,14 @@ void main() {
 
       expect((await SettingsStorage.getCustomRules()).map((r) => r.name),
           ['Ads', 'Geo', 'Russia direct']);
-      expect(readMain()['storage_version'], 1);
+      expect(readMain()['storage_version'], 2);
       expect(v0().existsSync(), isTrue);
     });
 
     test('версия выше известной: читается как текущая, не переписывается, '
         'незнакомые ключи переживают запись, строка error', () async {
       final doc = {
-        'storage_version': 2,
+        'storage_version': 3,
         'vars': {'log_level': 'info'},
         'future_key': {'x': 1},
       };
@@ -728,18 +728,18 @@ void main() {
       final errors = AppLog.I.entries
           .where((e) => e.level == DebugLevel.error)
           .map((e) => e.message);
-      expect(errors.join('\n'), contains('storage_version 2 is newer'));
+      expect(errors.join('\n'), contains('storage_version 3 is newer'));
 
       await SettingsStorage.setVar('log_level', 'warn');
       final written = readMain();
-      expect(written['storage_version'], 2);
+      expect(written['storage_version'], 3);
       expect(written['future_key'], {'x': 1});
     });
 
     test('новая установка: первая запись несёт storage_version', () async {
       expect(main().existsSync(), isFalse);
       await SettingsStorage.setVar('log_level', 'warn');
-      expect(readMain()['storage_version'], 1);
+      expect(readMain()['storage_version'], 2);
       expect(v0().existsSync(), isFalse);
     });
 

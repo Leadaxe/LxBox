@@ -65,6 +65,25 @@
 
 ### Changed
 
+- **Core sing-box-lx `v1.14.4-lx.40`: auto-select modes under the core names, and a new priority failover mode ([details](docs/spec/tasks/773-core-lx40-urltest-modes.md)).**
+  The mode picker of a Direction, a folded source and a folder auto group now
+  offers four modes — fastest node, load balance pool, hold until failure and
+  the new priority failover — with a short note on how the chosen one works.
+  Priority failover uses the first working server in list order and returns to
+  a higher one once it recovers; the last server is the reserve. Hold until
+  failure behaves as before. Saved Directions, groups and backups are converted
+  on the first start, and older backups keep Hold when imported. Backups made
+  by this version open only in versions that know priority failover.
+  (RU: Ядро sing-box-lx `v1.14.4-lx.40`. В выборе режима Направления,
+  свёрнутого источника и авто-группы папки четыре режима — fastest node, load
+  balance pool, hold until failure и новый priority failover — с короткой
+  подсказкой, как работает выбранный. Priority failover берёт первый рабочий
+  сервер по порядку списка и возвращается на сервер выше, когда тот оживёт;
+  последний сервер — резерв. Hold until failure работает как раньше.
+  Сохранённые Направления, группы и бэкапы переводятся при первом запуске, старые
+  бэкапы при импорте сохраняют Hold. Бэкап этой версии открывается только
+  версиями, знающими priority failover.)
+
 - **`vpn://` links take a name after `#`, like `awg://` ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**
   `vpn://<base64>#name` used to give no node at all. A node added from a
   `vpn://` link now also gets the default emoji, kept next to the link.

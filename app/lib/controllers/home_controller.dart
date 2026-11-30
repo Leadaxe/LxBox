@@ -349,7 +349,7 @@ class HomeController extends ChangeNotifier
     // §208 — auto-теги round_robin-Направлений (для гейта «View pool»).
     _roundRobinAutoTags = {
       for (final c in directions)
-        if (c.auto?.mode == UrltestMode.roundRobin) c.autoTag,
+        if (c.auto?.mode == UrltestMode.balancer) c.autoTag,
     };
     // §251 — storage-fallback тегов селекторов: fold «селектор (выбор)» в
     // routing-строках работает и до первого подключения (двойники тоже —

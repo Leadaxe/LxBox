@@ -8,6 +8,7 @@ import '../models/source_replace.dart';
 import '../services/l10n/locale_controller.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
+import '../widgets/urltest_mode_picker.dart';
 
 /// §125 — полноэкранный редактор Направления роутинга. Идиома проекта
 /// ([custom_rule_edit_screen.dart], [dns_server_edit_screen.dart]):
@@ -709,9 +710,10 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),
-                  // §612 — у failover tolerance не действует и не эмитится:
+                  // §612/§773 — у hold и failback tolerance не действует:
                   // поле скрыто.
-                  if (_autoMode != UrltestMode.failover) ...[
+                  if (_autoMode == UrltestMode.fastest ||
+                      _autoMode == UrltestMode.balancer) ...[
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
@@ -719,12 +721,12 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                       keyboardType: TextInputType.number,
                       // §208 — в Load balance апстрим-tolerance ядром игнорится
                       // (за гистерезис отвечает Pool tolerance) → гасим.
-                      enabled: _autoMode == UrltestMode.leastTest,
+                      enabled: _autoMode == UrltestMode.fastest,
                       decoration: InputDecoration(
                         labelText: getLocalText.s("Tolerance (ms)"),
                         border: const OutlineInputBorder(),
                         isDense: true,
-                        helperText: _autoMode == UrltestMode.roundRobin
+                        helperText: _autoMode == UrltestMode.balancer
                             ? getLocalText.s("used in Fastest mode")
                             : null,
                         helperStyle: const TextStyle(fontSize: 10),
@@ -760,53 +762,25 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               ],
               const SizedBox(height: 12),
 
-              // §208 — режим выбора узла (Fastest = least_test / Load balance =
-              // round_robin). Балансировщик-поля показываются только под Load
-              // balance.
+              // §208/§773 — режим выбора узла, четыре режима сеткой (подписи
+              // общие с лаунчером). Балансировщик-поля — только под Load
+              // balance, порядок переключения — под failback.
               Text(getLocalText.s("Mode"),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
               const SizedBox(height: 6),
-              SegmentedButton<UrltestMode>(
-                segments: [
-                  ButtonSegment(
-                    value: UrltestMode.leastTest,
-                    label: Text(getLocalText.s("Fastest")),
-                    icon: const Icon(Icons.bolt, size: 16),
-                  ),
-                  ButtonSegment(
-                    value: UrltestMode.roundRobin,
-                    label: Text(getLocalText.s("Load balance")),
-                    icon: const Icon(Icons.hub_outlined, size: 16),
-                  ),
-                  // §612 (контракт 1.1.111) — удержание узла до отказа.
-                  ButtonSegment(
-                    value: UrltestMode.failover,
-                    label: Text(getLocalText.s("Hold until failure")),
-                    icon: const Icon(Icons.push_pin_outlined, size: 16),
-                  ),
-                ],
-                selected: {_autoMode},
-                showSelectedIcon: false,
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
-                ),
-                onSelectionChanged: (s) =>
-                    setState(() => _autoMode = s.first),
+              ModeGrid<UrltestMode>(
+                options: urltestModeOptions(),
+                selected: _autoMode,
+                onSelected: (m) => setState(() => _autoMode = m),
               ),
               const SizedBox(height: 4),
-              _previewLine(
-                cs,
-                switch (_autoMode) {
-                  UrltestMode.leastTest =>
-                    getLocalText.s("single best server by latency"),
-                  UrltestMode.roundRobin => getLocalText
-                      .s("spread connections across a pool of servers"),
-                  UrltestMode.failover =>
-                    getLocalText.s("keep the fastest server until it fails"),
-                },
-              ),
-              if (_autoMode == UrltestMode.roundRobin) ..._balancerControls(cs),
+              _previewLine(cs, urltestModeHint(_autoMode)),
+              if (_autoMode == UrltestMode.failover &&
+                  matchedNodes.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                _previewLine(cs, _failbackOrderLine(matchedNodes)),
+              ],
+              if (_autoMode == UrltestMode.balancer) ..._balancerControls(cs),
               const SizedBox(height: 4),
 
               CheckboxListTile(
@@ -825,6 +799,20 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
         ),
       ),
     );
+  }
+
+  /// §773 — порядок переключения failback: узлы Направления в порядке
+  /// списка, первые три и остаток числом.
+  String _failbackOrderLine(List<String> nodes) {
+    const shown = 3;
+    final head = [
+      for (var i = 0; i < nodes.length && i < shown; i++)
+        '${i + 1}. ${nodes[i]}',
+    ].join(' → ');
+    final rest = nodes.length - shown;
+    return rest > 0
+        ? getLocalText.s("order: %s (+%d more)", head, rest)
+        : getLocalText.s("order: %s", head);
   }
 
   Widget _previewLine(ColorScheme cs, String text) => Text(

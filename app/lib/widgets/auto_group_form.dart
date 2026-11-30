@@ -11,6 +11,7 @@ import '../services/node_identity.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/safe_regex.dart';
 import 'urltest_idle_hint.dart';
+import 'urltest_mode_picker.dart';
 import 'dpad_radio_group.dart';
 
 /// §322/§686 — кандидат в пул узла автовыбора: ссылка на члена папки
@@ -50,7 +51,18 @@ enum _MembershipMode { all, rule, explicit }
 
 /// §565 — выбор режима группы: три вида автовыбора (§612 — удержание до
 /// отказа) и ручной род.
-enum _Kind { fastest, balance, hold, manual }
+/// Выбор формы: режим автовыбора (`urltest`) либо ручной род (`selector`).
+/// [mode] — `null` у ручного.
+enum _Kind {
+  fastest(UrltestMode.fastest),
+  balance(UrltestMode.balancer),
+  hold(UrltestMode.hold),
+  failback(UrltestMode.failover),
+  manual(null);
+
+  const _Kind(this.mode);
+  final UrltestMode? mode;
+}
 
 /// §686 — форма узла автовыбора: Name, Servers in the pool (All / Rule / Pick)
 /// с превью состава, Mode, Selected server, Sticky session, Advanced. Одна на
@@ -426,63 +438,33 @@ class AutoGroupFormState extends State<AutoGroupForm> {
         Text(getLocalText.s("Mode"),
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 6),
-        SegmentedButton<_Kind>(
-          segments: [
-            ButtonSegment(
-              value: _Kind.fastest,
-              label: Text(getLocalText.s("Fastest")),
-              icon: const Icon(Icons.bolt, size: 16),
-            ),
-            ButtonSegment(
-              value: _Kind.balance,
-              label: Text(getLocalText.s("Load balance")),
-              icon: const Icon(Icons.hub_outlined, size: 16),
-            ),
-            // §612 (контракт 1.1.111) — удержание узла до отказа.
-            ButtonSegment(
-              value: _Kind.hold,
-              label: Text(getLocalText.s("Hold until failure")),
-              icon: const Icon(Icons.push_pin_outlined, size: 16),
-            ),
-            ButtonSegment(
-              value: _Kind.manual,
-              label: Text(getLocalText.s("Manual")),
-              icon: const Icon(Icons.touch_app_outlined, size: 16),
-            ),
+        // §773 — четыре режима и ручной род сеткой; подписи режимов общие с
+        // лаунчером.
+        ModeGrid<_Kind>(
+          options: [
+            for (final k in _Kind.values)
+              if (k.mode case final m?)
+                ModeGridOption(k, urltestModeLabel(m), urltestModeIcon(m))
+              else
+                ModeGridOption(
+                    k, getLocalText.s("Manual"), Icons.touch_app_outlined),
           ],
-          selected: {_kind},
-          showSelectedIcon: false,
-          style: const ButtonStyle(
-            visualDensity: VisualDensity.compact,
-            textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
-          ),
-          onSelectionChanged: (s) => _update(() {
-            switch (s.first) {
-              case _Kind.manual:
-                _manual = true;
-              case _Kind.fastest:
-                _manual = false;
-                _urlMode = UrltestMode.leastTest;
-              case _Kind.balance:
-                _manual = false;
-                _urlMode = UrltestMode.roundRobin;
-              case _Kind.hold:
-                _manual = false;
-                _urlMode = UrltestMode.failover;
+          selected: _kind,
+          onSelected: (k) => _update(() {
+            if (k.mode case final m?) {
+              _manual = false;
+              _urlMode = m;
+            } else {
+              _manual = true;
             }
           }),
         ),
         const SizedBox(height: 4),
         _previewLine(
           cs,
-          switch (_kind) {
-            _Kind.fastest => getLocalText.s("single best server by latency"),
-            _Kind.balance =>
-              getLocalText.s("spread connections across a pool of servers"),
-            _Kind.hold =>
-              getLocalText.s("keep the fastest server until it fails"),
-            _Kind.manual =>
-              getLocalText.s("you pick the server, no latency tests"),
+          switch (_kind.mode) {
+            final m? => urltestModeHint(m),
+            null => getLocalText.s("you pick the server, no latency tests"),
           },
         ),
 
@@ -522,11 +504,7 @@ class AutoGroupFormState extends State<AutoGroupForm> {
 
   _Kind get _kind => _manual
       ? _Kind.manual
-      : switch (_urlMode) {
-          UrltestMode.roundRobin => _Kind.balance,
-          UrltestMode.failover => _Kind.hold,
-          UrltestMode.leastTest => _Kind.fastest,
-        };
+      : _Kind.values.firstWhere((k) => k.mode == _urlMode);
 
   /// §565 — род selector: выбранный член пула. Отметка — текущий `default`;
   /// без него (или если член выпал из пула) ядро берёт первого.
@@ -754,8 +732,10 @@ class AutoGroupFormState extends State<AutoGroupForm> {
           ),
           style: const TextStyle(fontSize: 13),
         ),
-        // §612 — у failover tolerance не действует и не эмитится: поле скрыто.
-        if (!_manual && _urlMode != UrltestMode.failover) ...[
+        // §612/§773 — у hold и failback tolerance не действует: поле скрыто.
+        if (!_manual &&
+            (_urlMode == UrltestMode.fastest ||
+                _urlMode == UrltestMode.balancer)) ...[
           const SizedBox(height: 10),
           TextField(
             controller: _toleranceCtrl,

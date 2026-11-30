@@ -245,7 +245,7 @@ void main() {
       final r = await build(nodes);
       expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
       final g = byTag(r, auto.tag);
-      expect(g['mode'], 'round_robin');
+      expect(g['mode'], 'balancer'); // §773
       expect(g['interval'], '3h');
       expect(g['idle_timeout'], '3h');
       expect(

@@ -7,6 +7,7 @@ import '../controllers/home_controller.dart';
 import '../services/contract/group_genus.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
+import '../widgets/urltest_mode_picker.dart';
 import '../models/config_node.dart';
 import '../models/dependency_graph.dart';
 import '../services/probe/chain_layer_probe.dart';
@@ -682,11 +683,11 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
         _kvRow(
             context,
             'Mode',
+            // §773 — режим по телу группы, подписи как в выборе режима.
             _isManualGroup
                 ? getLocalText.s("Manual")
-                : _isBalancer
-                    ? getLocalText.s("Load balance")
-                    : getLocalText.s("Fastest")),
+                : urltestModeLabel(
+                    UrltestMode.ofBody(widget.config[widget.tag]?.raw))),
       if (_isBalancer && pool != null) _kvRow(context, 'Pool', '$pool'),
       if (_isBalancer && poolTolerance is int && poolTolerance > 0)
         _kvRow(context, 'Pool tolerance', '$poolTolerance ms'),

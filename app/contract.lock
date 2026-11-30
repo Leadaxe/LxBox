@@ -1,5 +1,5 @@
-source=/Users/macbook/projects/singbox-launcher/contract
+source=/var/folders/nk/7972z82j36bb6cr5_x88wgk00000gn/T/tmp.5m7ykDiyCp/contract
 launcher_repo=/Users/macbook/projects/singbox-launcher
-source_sha=ac687c58b8cb8a37755320161ae1f2e65888a85e
-synced_at=2026-11-29T20:30:30Z
-sha256=2aba149ae370bbc00a78703c64a43ad756500746e3ec61c4b53b7815abad77a1
+source_sha=d958dcfca81f25528cbd211fabd1ae268c5e184c
+synced_at=2026-11-30T15:44:57Z
+sha256=eaaba0dca9687d508f726ea1c81859691b821c4a95fe77f4e1c8d85cb4c29927

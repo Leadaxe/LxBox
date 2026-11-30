@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/contract/group_genus.dart';
 import '../../controllers/subscription_controller.dart';
+import '../../models/direction.dart' show UrltestMode;
 import '../../models/home_state.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -43,9 +44,10 @@ String protoLabel(String type) => type == GroupGenus.manual
 /// §359 — метка режима автовыбора для transport-чипа фильтра.
 /// l10n-exempt: протокольные термины, латиница во всех локалях.
 String autoModeLabel(String mode) => switch (mode) {
-      'least_test' => 'Fastest',
-      'round_robin' => 'Pool',
-      'failover' => 'Hold', // §612
+      'fastest' => 'Fastest',
+      'balancer' => 'Pool',
+      'hold' => 'Hold', // §612
+      'failover' => 'Priority', // §773
       _ => mode,
     };
 
@@ -55,9 +57,10 @@ String autoModeLabel(String mode) => switch (mode) {
 /// узла меняется под пользователем при каждом переключении. Вместо него —
 /// режим и состав:
 ///
-/// - `🎯 [3]` — least_test: выбирает одного быстрейшего из 3;
-/// - `🔀 [15/7]` — round_robin: всего 15 узлов, в работе пул из 7;
-/// - `📌 [3]` — failover (§612): держит выбранного из 3 до его отказа.
+/// - `🎯 [3]` — fastest: выбирает одного быстрейшего из 3;
+/// - `🔀 [15/7]` — balancer: всего 15 узлов, в работе пул из 7;
+/// - `📌 [3]` — hold (§612): держит выбранного из 3 до его отказа;
+/// - `🔢 [3]` — failover (§773, priority failover): первый живой из 3 по порядку.
 ///
 /// `null` — не urltest-группа либо outbound не найден.
 /// §322 — значки живого пула: `🇩🇪, 🇳🇱[2], 🇫🇮` из имён его членов.
@@ -110,11 +113,15 @@ String poolLabelSuffix(List<String> memberLabels, String badge) {
 String? autoGroupLabel(Map<String, dynamic>? raw) {
   if (raw == null || raw['type'] != 'urltest') return null;
   final members = (raw['outbounds'] as List?)?.length ?? 0;
-  // `balancer{}` эмитится только под round_robin (§208 / §4.1 спеки 322).
-  // §612 — failover: `mode` эмитится, `balancer` нет.
-  if (raw['mode'] == 'failover') return '📌 [$members]';
+  // §773 — режим по телу, имена ядра до и после lx.40 (Hold = `tolerance:
+  // false`, failback = `mode: failover`).
+  final kind = UrltestMode.ofBody(raw);
+  if (kind == UrltestMode.hold) return '📌 [$members]';
+  if (kind == UrltestMode.failover) return '🔢 [$members]';
   final balancer = raw['balancer'];
-  if (balancer is! Map) return '🎯 [$members]';
+  if (kind != UrltestMode.balancer || balancer is! Map) {
+    return '🎯 [$members]';
+  }
   // Пул больше состава — ядро схлопывает до доступных; показываем как есть.
   final pool = (balancer['pool'] as num?)?.toInt() ?? members;
   return '🔀 [$members/$pool]';
@@ -180,10 +187,8 @@ class NodeListPresenter {
   /// эмитится в конфиг только под round_robin (ядро SPEC 019, тот же критерий,
   /// что у [autoGroupLabel]), поэтому его наличие и есть признак режима.
   String autoModeOf(String tag, HomeState state) {
-    final raw = state.activeModel[tag]?.raw;
-    // §612 — failover эмитит `mode` без `balancer`.
-    if (raw?['mode'] == 'failover') return 'failover';
-    return (raw?['balancer'] is Map) ? 'round_robin' : 'least_test';
+    // §773 — общий разбор режима; слот — значение хранения.
+    return UrltestMode.ofBody(state.activeModel[tag]?.raw).wire;
   }
 
   /// §103 — transport/security теги ноды для variant-фильтра. Тот же
@@ -218,7 +223,7 @@ class NodeListPresenter {
     'TLS', 'TLS+Vision', 'Reality', 'Reality+Vision',
     'awg', 'awg1.5', 'awg2', 'awg3', 'awg3.1',
     // §359 — режимы узла автовыбора (§322): свой transport-слот, в конец ряда.
-    'least_test', 'round_robin', 'failover',
+    'fastest', 'balancer', 'hold', 'failover',
   ];
 
   static int _variantRank(String v) {

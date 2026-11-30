@@ -139,9 +139,9 @@ NodeLink _memberLink(
 /// явный `["none"]`: пустой список ядро схлопывает в умолчание.
 Map<String, dynamic> autoSelectParamsToStrategy(AutoSelectParams p) {
   const d = AutoSelectParams();
-  final rr = p.mode == UrltestMode.roundRobin;
+  final rr = p.mode == UrltestMode.balancer;
   return {
-    'mode': p.mode.wire,
+    'mode': ?p.mode.storedWire,
     'url': p.url,
     'interval': p.interval,
     'tolerance': p.tolerance,

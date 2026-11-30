@@ -27,7 +27,7 @@ AutoSelectSpec _group(AutoSelectMembership m, {String badge = kDefaultPoolBadge}
       label: 'Fast',
       membership: m,
       poolBadge: badge,
-      params: const AutoSelectParams(mode: UrltestMode.roundRobin, pool: 3),
+      params: const AutoSelectParams(mode: UrltestMode.balancer, pool: 3),
     );
 
 void main() {

@@ -2466,8 +2466,8 @@
   "Fallback for unmatched traffic (route.final)": {
     "value": "未匹配流量的兜底出口（route.final）"
   },
-  "Fastest": {
-    "value": "最快"
+  "fastest node": {
+    "value": "fastest node"
   },
   "fetching subscriptions…": {
     "value": "正在获取订阅…"
@@ -2768,8 +2768,11 @@
   "Hides matching nodes from routing. They stay visible, struck through.": {
     "value": "让匹配的节点不参与路由。它们仍然可见，但会加删除线。"
   },
-  "Hold until failure": {
-    "value": "保持至故障"
+  "hold until failure": {
+    "value": "hold until failure"
+  },
+  "priority failover": {
+    "value": "priority failover"
   },
   "Home-screen shortcut": {
     "value": "主屏快捷方式"
@@ -3108,8 +3111,8 @@
   "Load": {
     "value": "加载"
   },
-  "Load balance": {
-    "value": "负载均衡"
+  "load balance pool": {
+    "value": "load balance pool"
   },
   "Load from file": {
     "value": "从文件载入"
@@ -5588,8 +5591,17 @@
   "just now": {
     "value": "刚刚"
   },
-  "keep the fastest server until it fails": {
-    "value": "保持最快的服务器，直到它失效"
+  "Keeps the selected node until its check fails, then takes the fastest.": {
+    "value": "保持所选节点直到其检测失败，然后选择最快节点。"
+  },
+  "First alive node in list order. Returns to a higher node once it recovers. Last = reserve.": {
+    "value": "按列表顺序取第一个可用节点。上方节点恢复后切回。最后一个为备用。"
+  },
+  "order: %s": {
+    "value": "顺序：%s"
+  },
+  "order: %s (+%d more)": {
+    "value": "顺序：%s（另有 +%d）"
   },
   "latency-tested twin of this direction": {
     "value": "该方向的延迟测速副本"
@@ -5680,8 +5692,8 @@
   "sing-box server preview (read-only)": {
     "value": "sing-box 服务器预览（只读）"
   },
-  "single best server by latency": {
-    "value": "按延迟选出的最优单台服务器"
+  "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
+    "value": "URL 测试延迟最低。其他节点快出 tolerance 以上时切换。"
   },
   "Selected server": {
     "value": "已选服务器"
@@ -5692,8 +5704,8 @@
   "slot %d": {
     "value": "通道 %d"
   },
-  "spread connections across a pool of servers": {
-    "value": "把连接分散到服务器池"
+  "Connections spread over a pool of the N best nodes.": {
+    "value": "连接分散到 N 个最佳节点组成的池。"
   },
   "srs": {
     "value": "srs"
