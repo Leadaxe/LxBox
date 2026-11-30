@@ -25,6 +25,8 @@ import '../storage_migration/rule_set_cache_ids.dart';
 import '../tailscale_state/state_keys.dart';
 import '../settings_storage.dart';
 import '../template_loader.dart';
+import '../warp/masque_account.dart' show MasqueAccount;
+import '../warp/warp_account.dart' show WarpAccount;
 import 'chain_nodes.dart';
 import 'core_chain_capability.dart';
 import 'if_engine.dart';
@@ -178,6 +180,15 @@ class BuildSettings {
   /// `sanitizeOutboundGraph`, до `validateConfig`.
   final List<Mixin> mixins;
 
+  /// Задача 774 — второй WARP-аккаунт для копии `@cellular` узлов WARP при
+  /// `network_merge` (контроллер регистрирует его до сборки). `null` — узлы
+  /// WARP остаются в одной сети.
+  final WarpAccount? cellularWarp;
+
+  /// Задача 774 — второй MASQUE-аккаунт для копии `@cellular` узлов MASQUE
+  /// профиля `cloudflare`. `null` — такие узлы остаются в одной сети.
+  final MasqueAccount? cellularMasque;
+
   const BuildSettings({
     this.userVars = const {},
     this.enabledGroups = const {},
@@ -192,6 +203,8 @@ class BuildSettings {
     this.tailscaleStateRoot = '',
     this.tailscaleStateDirs,
     this.mixins = const [],
+    this.cellularWarp,
+    this.cellularMasque,
   });
 }
 
@@ -1096,6 +1109,14 @@ Future<BuildResult?> _buildConfig({
       registryReport.warningsByEmittedTag.putIfAbsent(t, () => []).add(w);
     }
   }
+
+  // Wi-Fi + мобильная сеть одновременно: узлы раздваиваются по сетям под
+  // балансировщиком с прежним тегом. После санитайзера графа — он видит уже
+  // чистый граф, а новые группы ссылок не ломают (тег узла сохраняется,
+  // копии без detour колец не дают). До миксинов — миксин видит итог.
+  emitWarnings.addAll(applyNetworkMerge(config, vars,
+      cellularWarp: settings.cellularWarp,
+      cellularMasque: settings.cellularMasque));
 
   // §704 — миксины: сырой обход последним шагом. Санитайзер реестра и
   // автоснятия их не видят, валидатор видит результат. Отказ миксина (нет

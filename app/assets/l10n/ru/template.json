@@ -901,5 +901,47 @@
   },
   "Reply empty to HTTPS/SVCB DNS records (RFC 9460) for every domain, so apps such as Chrome do not use ECH and the site name stays visible to domain rules. Turn off to allow ECH; domain rules then miss ECH sites unless FakeIP is on.": {
     "value": "Отвечать пусто на DNS-записи HTTPS/SVCB (RFC 9460) для всех доменов: приложения вроде Chrome не используют ECH, и имя сайта остаётся видно правилам по домену. Выключите, чтобы разрешить ECH; тогда правила по домену не видят сайты с ECH, если не включён FakeIP."
+  },
+  "Wi-Fi + mobile data together": {
+    "value": "Wi-Fi и мобильная сеть вместе"
+  },
+  "Use Wi-Fi and mobile data at the same time: new connections are spread over both networks, so apps that open many connections (browsers, downloads, torrents) get the speed of both. One connection always stays on one network. Each node is split into a Wi-Fi copy and a mobile copy under a load balancer. Cloudflare WARP and MASQUE nodes get a second free registration for the mobile copy; other WireGuard/AmneziaWG, OpenVPN and Tailscale nodes stay on one network. Mobile data stays on while the VPN runs — watch your data plan. Needs Auto-detect interface.": {
+    "value": "Использовать Wi-Fi и мобильную сеть одновременно: новые соединения распределяются по обеим сетям, и приложения, открывающие много соединений (браузеры, загрузки, торренты), получают скорость обеих. Одно соединение всегда идёт по одной сети. Каждый узел раздваивается на копию через Wi-Fi и копию через мобильную сеть под балансировщиком. Узлы Cloudflare WARP и MASQUE получают для мобильной копии вторую бесплатную регистрацию; остальные узлы WireGuard/AmneziaWG, OpenVPN и Tailscale остаются в одной сети. Пока работает VPN, мобильная сеть остаётся включённой — следите за трафиком тарифа. Нужно «Автоопределение интерфейса»."
+  },
+  "Wi-Fi : mobile weight": {
+    "value": "Вес Wi-Fi : мобильная"
+  },
+  "How new connections are shared between the networks. 2:1 sends two connections over Wi-Fi for every one over mobile data. Pick the side with the faster or cheaper network. If one network stops answering, everything goes over the other.": {
+    "value": "Как новые соединения делятся между сетями. 2:1 — два соединения через Wi-Fi на одно через мобильную сеть. Отдайте больше той сети, что быстрее или дешевле. Если одна сеть перестала отвечать, всё идёт через другую."
+  },
+  "Equal (1:1)": {
+    "value": "Поровну (1:1)"
+  },
+  "More Wi-Fi (2:1)": {
+    "value": "Больше Wi-Fi (2:1)"
+  },
+  "Mostly Wi-Fi (3:1)": {
+    "value": "В основном Wi-Fi (3:1)"
+  },
+  "More mobile (1:2)": {
+    "value": "Больше мобильной (1:2)"
+  },
+  "Mostly mobile (1:3)": {
+    "value": "В основном мобильная (1:3)"
+  },
+  "Direct traffic via": {
+    "value": "Прямой трафик через"
+  },
+  "Which network carries traffic that goes direct, past the VPN. Both: split like the VPN traffic, so sites may see two of your addresses. Wi-Fi first or Mobile data first: one network, and the other only while the first is down.": {
+    "value": "Через какую сеть идёт трафик напрямую, мимо VPN. Обе сети — делится как трафик VPN, и сайты могут видеть два ваших адреса. Сначала Wi-Fi или Сначала мобильная — одна сеть, а другая только пока первая недоступна."
+  },
+  "Both networks": {
+    "value": "Обе сети"
+  },
+  "Wi-Fi first": {
+    "value": "Сначала Wi-Fi"
+  },
+  "Mobile data first": {
+    "value": "Сначала мобильная"
   }
 }

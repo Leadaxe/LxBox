@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonDecode;
 
 import 'package:flutter/material.dart';
 
@@ -13,6 +14,7 @@ import '../vpn/box_vpn_client.dart';
 import '../vpn/cc_channel.dart';
 import 'connections_screen.dart';
 import 'live_events_tab.dart';
+import 'stats_screen/network_merge_stats.dart';
 import 'stats_screen/overview_models.dart';
 import 'stats_screen/overview_tab.dart';
 import '../services/l10n/locale_controller.dart';
@@ -71,6 +73,19 @@ class _StatsScreenState extends State<StatsScreen> {
   final _cc = CcChannel.instance;
   StreamSubscription<CcStatus>? _statusSub;
   StreamSubscription<List<CcConnection>>? _connSub;
+  StreamSubscription<List<CcGroup>>? _groupsSub;
+
+  /// Задача 774 — статистика по сетям («Wi-Fi + мобильная сеть вместе»).
+  final _netMeter = NetworkMergeMeter();
+
+  /// Задача 774 — веса Wi-Fi : мобильная из конфига (для карточки).
+  late final (int, int)? _netWeights = () {
+    try {
+      return mergeWeightsOf(jsonDecode(widget.configRaw));
+    } on FormatException {
+      return null;
+    }
+  }();
 
   // §091 — структурные запросы к конфигу через ParsedConfig.
   late final ParsedConfig _intro = ParsedConfig.parse(widget.configRaw);
@@ -88,6 +103,10 @@ class _StatsScreenState extends State<StatsScreen> {
     // установки sink. См. home_controller._startCcStreams.
     _statusSub = _cc.status.listen(_onStatus);
     _connSub = _cc.connections.listen(_onConnections);
+    _groupsSub = _cc.groups.listen((groups) => _netMeter.updateGroups([
+          for (final g in groups)
+            for (final o in g.items) (tag: o.tag, delay: o.urlTestDelay),
+        ]));
     // §2.8 — поднимаем screen-клиент ядра на время видимости экрана.
     unawaited(_cc.connectScreen());
     // §164 — Stats открыт → статистика на FAST 0.1с (плавные счётчики).
@@ -115,6 +134,7 @@ class _StatsScreenState extends State<StatsScreen> {
   void dispose() {
     _statusSub?.cancel();
     _connSub?.cancel();
+    _groupsSub?.cancel();
     unawaited(_cc.disconnectScreen());
     // §164 — Stats закрыт → возвращаем status-стрим на NORMAL 0.5с.
     unawaited(_cc.setStatusFast(false));
@@ -158,6 +178,21 @@ class _StatsScreenState extends State<StatsScreen> {
     // closed до 5 мин) — closed нужны Conns/профайлеру, но не статистике.
     // Фильтруем closedAt>0, иначе _totalConns и byRule/perRule раздулись бы
     // закрытыми строками.
+    // Задача 774 — по сетям считаем все соединения, включая закрытые:
+    // трафик копится приростами по id.
+    _netMeter.updateConnections([
+      for (final c in conns)
+        (
+          id: c.id,
+          chains: c.chains,
+          uplink: c.uplink,
+          downlink: c.downlink,
+          closed: c.closedAt > 0,
+          createdAt: c.createdAt,
+          closedAt: c.closedAt,
+        ),
+    ], now);
+
     final live = conns.where((c) => c.closedAt == 0).toList();
     _totalConns = live.length;
 
@@ -305,6 +340,13 @@ class _StatsScreenState extends State<StatsScreen> {
                 byRule: _byRule,
                 ruleHits: _ruleHits?.snapshot,
                 ruleHitsSince: _ruleHits?.since,
+                networkMergeWeights: _netWeights,
+                networkMerge: _netMeter.hasData
+                    ? (
+                        _netMeter.statsOf(MergeNet.wifi),
+                        _netMeter.statsOf(MergeNet.cellular),
+                      )
+                    : null,
                 detourChain: _detourChain,
               ),
               ConnectionsView(

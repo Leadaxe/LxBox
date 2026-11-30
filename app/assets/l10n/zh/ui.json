@@ -7214,5 +7214,35 @@
   },
   "Chain \"%s\" (position %d) sets this node's detour: traffic goes through \"%s\" on every route, not only in the chain.": {
     "value": "链 \"%s\"（位置 %d）设置了此节点的 detour：流量在所有路由上都经由 \"%s\"，而不仅是在链中。"
+  },
+  "Wi-Fi + mobile data": {
+    "value": "Wi-Fi + 移动数据"
+  },
+  "Mobile data": {
+    "value": "移动数据"
+  },
+  "peak %s": {
+    "value": "峰值 %s"
+  },
+  "%1$d active · %2$d total": {
+    "value": "%1$d 个活动 · 共 %2$d 个"
+  },
+  "not checked yet": {
+    "value": "尚未检测"
+  },
+  "not responding": {
+    "value": "无响应"
+  },
+  "%d ms": {
+    "value": "%d 毫秒"
+  },
+  "%1$d of %2$d up · %3$s": {
+    "value": "%1$d/%2$d 可用 · %3$s"
+  },
+  "up · %s": {
+    "value": "可用 · %s"
+  },
+  "weight %1$d of %2$d": {
+    "value": "权重 %1$d/%2$d"
   }
 }

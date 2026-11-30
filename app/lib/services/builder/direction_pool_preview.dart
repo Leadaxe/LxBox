@@ -48,6 +48,8 @@ Future<BuildSettings> readStoredBuildSettings({
       tailscaleStateRoot: tailscaleStateRoot,
       tailscaleStateDirs: tailscaleStateDirs,
       mixins: await SettingsStorage.getMixins(), // §704
+      cellularWarp: await SettingsStorage.getWarpAccountCellular(), // 774
+      cellularMasque: await SettingsStorage.getMasqueAccountCellular(), // 774
     );
 
 /// Списки источников так, как их видит сборка: §565 / задача 570 — выбор
