@@ -47,12 +47,20 @@ final class QueryPairs {
     for (final p in pairs) {
       if (p.$1 == name) return p.$2;
     }
-    final lower = name.toLowerCase();
-    for (final p in pairs) {
-      if (p.$1.toLowerCase() == lower) return p.$2;
-    }
-    return null;
+    return _byLower[name.toLowerCase()];
   }
+
+  /// Имя в нижнем регистре → значение ПЕРВОЙ пары с таким именем. Строится
+  /// один раз на экземпляр: маппер спрашивает десятки имён, в ссылке их
+  /// единицы, и каждый промах иначе заново переводил бы в нижний регистр все
+  /// имена пар (задача 772, на 5 тыс. узлов поиск 120 → 68 мс).
+  late final Map<String, String> _byLower = () {
+    final m = <String, String>{};
+    for (final p in pairs) {
+      m.putIfAbsent(p.$1.toLowerCase(), () => p.$2);
+    }
+    return m;
+  }();
 
   /// Есть ли имя (в любом регистре). Отличается от `get() != null` только
   /// читаемостью места вызова: пустое значение — это «ключ есть».
