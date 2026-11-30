@@ -65,6 +65,14 @@
 
 ### Changed
 
+- **Core sing-box-lx `v1.14.6-lx.41`: upstream sing-box 1.14.6.**
+  DNS over TCP and TLS no longer hangs on a connection the server dropped
+  silently, and naive no longer stalls after a network change. Settings and
+  auto-select modes work as before.
+  (RU: Ядро sing-box-lx `v1.14.6-lx.41` на базе sing-box 1.14.6. DNS через
+  TCP и TLS больше не зависает на соединении, которое сервер молча закрыл,
+  naive не зависает после смены сети. Настройки и режимы автовыбора работают
+  как раньше.)
 - **Core sing-box-lx `v1.14.4-lx.40`: auto-select modes under the core names, and a new priority failover mode ([details](docs/spec/tasks/773-core-lx40-urltest-modes.md)).**
   The mode picker of a Direction, a folded source and a folder auto group now
   offers four modes — fastest node, load balance pool, hold until failure and
