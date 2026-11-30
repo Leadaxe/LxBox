@@ -710,26 +710,18 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),
-                  // §612/§773 — у hold и failback tolerance не действует:
-                  // поле скрыто.
-                  if (_autoMode == UrltestMode.fastest ||
-                      _autoMode == UrltestMode.balancer) ...[
+                  // §612/§773 — tolerance читает только fastest: у hold,
+                  // balancer и failover поле скрыто, значение хранится.
+                  if (_autoMode == UrltestMode.fastest) ...[
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       controller: _autoToleranceCtrl,
                       keyboardType: TextInputType.number,
-                      // §208 — в Load balance апстрим-tolerance ядром игнорится
-                      // (за гистерезис отвечает Pool tolerance) → гасим.
-                      enabled: _autoMode == UrltestMode.fastest,
                       decoration: InputDecoration(
                         labelText: getLocalText.s("Tolerance (ms)"),
                         border: const OutlineInputBorder(),
                         isDense: true,
-                        helperText: _autoMode == UrltestMode.balancer
-                            ? getLocalText.s("used in Fastest mode")
-                            : null,
-                        helperStyle: const TextStyle(fontSize: 10),
                       ),
                       style: const TextStyle(fontSize: 13),
                     ),

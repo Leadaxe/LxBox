@@ -5734,9 +5734,6 @@
   "used by %s": {
     "value": "被 %s 使用"
   },
-  "used in Fastest mode": {
-    "value": "用于「最快」模式"
-  },
   "user rule": {
     "value": "自定义规则"
   },

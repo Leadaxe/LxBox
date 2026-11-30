@@ -327,16 +327,14 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
                   helper: getLocalText.s("Larger values save battery")),
             ),
           ),
-          // §612/§773 — у hold и failback tolerance не действует: поле
-          // скрыто.
-          if (_autoMode == UrltestMode.fastest ||
-              _autoMode == UrltestMode.balancer) ...[
+          // §612/§773 — tolerance читает только fastest: у hold, balancer
+          // и failover поле скрыто, значение хранится.
+          if (_autoMode == UrltestMode.fastest) ...[
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _toleranceCtrl,
                 keyboardType: TextInputType.number,
-                enabled: _autoMode == UrltestMode.fastest,
                 decoration: deco(getLocalText.s("Tolerance (ms)")),
               ),
             ),

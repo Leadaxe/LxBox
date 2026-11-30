@@ -732,10 +732,9 @@ class AutoGroupFormState extends State<AutoGroupForm> {
           ),
           style: const TextStyle(fontSize: 13),
         ),
-        // §612/§773 — у hold и failback tolerance не действует: поле скрыто.
-        if (!_manual &&
-            (_urlMode == UrltestMode.fastest ||
-                _urlMode == UrltestMode.balancer)) ...[
+        // §612/§773 — tolerance читает только fastest: у hold, balancer и
+        // failover поле скрыто, значение хранится.
+        if (!_manual && _urlMode == UrltestMode.fastest) ...[
           const SizedBox(height: 10),
           TextField(
             controller: _toleranceCtrl,
