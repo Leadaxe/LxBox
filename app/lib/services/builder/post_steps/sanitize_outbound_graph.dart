@@ -396,6 +396,9 @@ bool _sanitizeEntryRefs(
 
   final members = _membersOf(e);
   final kept = <String>[];
+  // Множество рядом со списком: проверка «уже в составе» за O(1). Список
+  // хранит порядок; `contains` по нему давал N² на группу Направления.
+  final keptSet = <String>{};
   final lost = <String>[];
   // Правило 4 — узел, чей detour ведёт в ЭТУ группу, из состава вон, а его
   // detour остаётся (fail-open, эталон `detour_group_cycle.go`: detour задан
@@ -429,7 +432,7 @@ bool _sanitizeEntryRefs(
       if (!cyclic.contains(ref)) cyclic.add(ref);
       continue;
     }
-    if (!kept.contains(ref)) kept.add(ref);
+    if (keptSet.add(ref)) kept.add(ref);
   }
 
   if (lost.isNotEmpty) {
@@ -475,7 +478,7 @@ bool _sanitizeEntryRefs(
   // («default outbound not found», L1). НЕ трогаем default=block, который
   // поставил block-fallback выше/`_buildDirectionGroups`: он в составе.
   final def = e['default'];
-  if (def is String && def.isNotEmpty && !kept.contains(def)) {
+  if (def is String && def.isNotEmpty && !keptSet.contains(def)) {
     if (onDefaultDropped != null) {
       // §612 — `group_default_dropped`: группа стартует с первого члена.
       onDefaultDropped(groupDefaultDropped(tag, def));
@@ -722,7 +725,10 @@ Set<String> _cyclicGraphNodes(
   Map<String, List<String>> memberEdges,
   ({String from, String ref, _EdgeKind kind})? cut,
 ) {
-  List<String> adjOf(String u) => [
+  // Соседи вершины — один раз на вызов: DFS возвращается в вершину после
+  // каждого ребёнка, и пересборка списка на N членов группы давала N².
+  final adjCache = <String, List<String>>{};
+  List<String> adjOf(String u) => adjCache[u] ??= [
         for (final m in memberEdges[u] ?? const <String>[])
           if (!(cut != null &&
               cut.kind != _EdgeKind.detour &&

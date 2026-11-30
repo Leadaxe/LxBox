@@ -385,7 +385,10 @@ Set<String> _cyclicNodes(
   Map<String, List<String>> groupMembers,
   Set<String> removed,
 ) {
-  List<String> adjOf(String u) => [
+  // Соседи вершины — один раз на вызов (DFS возвращается в вершину после
+  // каждого ребёнка: пересборка списка группы давала N²).
+  final adjCache = <String, List<String>>{};
+  List<String> adjOf(String u) => adjCache[u] ??= [
     ...?groupMembers[u],
     if (!removed.contains(u) && detourEdge.containsKey(u)) detourEdge[u]!,
   ];
