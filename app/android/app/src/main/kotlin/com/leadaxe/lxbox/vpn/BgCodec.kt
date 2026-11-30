@@ -5,6 +5,7 @@ import io.flutter.plugin.common.StandardMethodCodec
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
+import java.io.File
 import java.nio.ByteBuffer
 
 /// §747 — отказ вызова `:ui` → `:bg`, который Dart должен увидеть как
@@ -28,6 +29,15 @@ object BgCodec {
     /// Каталог файлов-посылок между процессами (аргументы и ответы вызова
     /// больше предела Binder: конфиг на проверку, профиль pprof).
     const val XFER_DIR = "bg-xfer"
+
+    /// Префикс имени посылки. `File.createTempFile` требует не меньше трёх
+    /// символов: с двухсимвольным префиксом посылка не создавалась вовсе, и
+    /// каждый вызов с аргументом больше [XFER_INLINE_MAX] (конфиг на
+    /// `formatConfig` / `checkConfig`) падал в окне, не дойдя до `:bg`.
+    const val XFER_PREFIX = "xfer-"
+
+    /// Новый пустой файл-посылка в каталоге [dir].
+    fun newXferFile(dir: File): File = File.createTempFile(XFER_PREFIX, ".bin", dir)
 
     /// Значение → байты. null кодируется одним байтом (как внутри списка).
     fun encode(value: Any?): ByteArray {
