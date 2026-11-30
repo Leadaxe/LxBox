@@ -14,8 +14,67 @@ String canonicalJsonForSingbox(String text) {
   if (trimmed.isEmpty) {
     throw const FormatException('Empty input');
   }
+  final strict = _strictCanonical(trimmed);
+  if (strict != null) return strict;
   final dynamic parsed = _json5DecodeNormalized(trimmed);
   return jsonEncode(_toJsonEncodable(parsed));
+}
+
+/// Задача 772 — быстрый путь канонизации: строгий JSON разбирает встроенный
+/// `jsonDecode`, а не разборщик JSON5 на Dart (на конфиге в 2 МБ — доли
+/// секунды против секунды). `null` — текст не строгий JSON или в дереве есть
+/// число, на котором пути расходятся; тогда работает прежний путь JSON5.
+///
+/// На строгом JSON оба пути дают одно дерево с одним исключением: целое
+/// вне int64. `jsonDecode` отдаёт его дробным (`9223372036854775808` →
+/// `9223372036854776000.0`), а JSON5 падает с ошибкой разбора — как и на
+/// `-9223372036854775808` (он разбирает модуль, а потом знак). Такие числа
+/// уводят на прежний путь: дробное с модулем от 2⁶³ или бесконечное и
+/// наименьшее int64. Комментариев в строгом JSON нет, так что прежнее снятие
+/// `#`-комментариев текст не меняет. Равенство путей держит
+/// `test/config_canonical_fast_path_test.dart`.
+String? _strictCanonical(String text) {
+  final Object? parsed;
+  try {
+    parsed = jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+  if (!_sameUnderJson5(parsed)) return null;
+  // Дерево `jsonDecode` уже из JSON-типов с ключами-строками: копия
+  // [_toJsonEncodable] дала бы ту же строку.
+  return jsonEncode(parsed);
+}
+
+const _minInt64 = -9223372036854775807 - 1;
+
+bool _sameUnderJson5(Object? v) {
+  if (v is Map) {
+    for (final e in v.values) {
+      if (!_sameUnderJson5(e)) return false;
+    }
+    return true;
+  }
+  if (v is List) {
+    for (final e in v) {
+      if (!_sameUnderJson5(e)) return false;
+    }
+    return true;
+  }
+  if (v is double) return v.isFinite && v.abs() < 9223372036854775808.0;
+  if (v is int) return v != _minInt64;
+  return true;
+}
+
+/// Прежний путь [canonicalJsonForSingbox] целиком через JSON5, без быстрого
+/// пути — эталон для теста равенства путей.
+@visibleForTesting
+String canonicalJsonViaJson5(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) {
+    throw const FormatException('Empty input');
+  }
+  return jsonEncode(_toJsonEncodable(_json5DecodeNormalized(trimmed)));
 }
 
 /// §333 — json5 на синтакс-ошибке бросает свой `SyntaxException`
