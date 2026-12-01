@@ -4,8 +4,6 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/subscription_detail_screen/widgets/subscription_meta.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_tile.dart';
-import 'package:lxbox/services/parser/uri_parsers.dart';
-import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
 
@@ -15,13 +13,11 @@ import '../parser/engine_test_setup.dart';
 void main() {
   setUpAll(loadEngineSections);
   tearDownAll(unloadEngineSections);
-  tearDown(() => SettingsStorage.nodeBudget.value =
-      SettingsStorage.nodeBudgetDefault);
 
   const regular = 'Showing 448 of 594 nodes: '
       'the node budget (1000) is shared by all subscriptions';
   const manual =
-      'No nodes shown: manual servers use the whole node budget (1)';
+      'No nodes shown: manual servers use the whole node budget (1000)';
 
   SubscriptionEntry subEntry({required int kept, int total = 594}) =>
       SubscriptionEntry(
@@ -37,22 +33,6 @@ void main() {
         ),
         nodeCount: kept,
       );
-
-  SubscriptionEntry manualEntry() {
-    const raw = 'ss://YWVzLTI1Ni1nY206dGVzdA==@example.com:8388#MySS';
-    return SubscriptionEntry(
-      list: UserServer(
-        id: 'u1',
-        name: '',
-        enabled: true,
-        tagPrefix: '',
-        detourPolicy: DetourPolicy.defaults,
-        rawBody: raw,
-        nodes: [parseUri(raw)!],
-      ),
-      nodeCount: 1,
-    );
-  }
 
   SubscriptionController controllerWith(List<SubscriptionEntry> entries) =>
       SubscriptionController()..debugSetEntries(entries);
@@ -84,10 +64,11 @@ void main() {
 
     testWidgets('бюджет занят ручными серверами — своё пояснение',
         (tester) async {
-      SettingsStorage.nodeBudget.value = 1;
+      // Глобальный бюджет не трогаем: его слушают контроллеры соседних
+      // тестов бандла CI, пересчёт оставил бы таймеры.
       final entry = subEntry(kept: 0);
       await pumpMeta(tester, entry,
-          controller: controllerWith([manualEntry(), entry]));
+          controller: _ManualBudgetFull()..debugSetEntries([entry]));
       expect(find.text(manual), findsOneWidget);
     });
 
@@ -124,4 +105,10 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
     });
   });
+}
+
+/// Ручные серверы заняли весь бюджет.
+class _ManualBudgetFull extends SubscriptionController {
+  @override
+  bool get nodeBudgetUsedByManual => true;
 }
