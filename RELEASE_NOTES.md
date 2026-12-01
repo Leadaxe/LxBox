@@ -7,8 +7,9 @@ failure and the new **priority failover** — the first working server in list
 order, back to a higher one once it recovers. **Large subscriptions build
 without the 5-second wait and the window no longer freezes.** **STUN test**
 in node diagnostics and in Diagnostics, by the routing rules with route
-stages. **WARP quick start** from one button on an empty screen. Core
-`v1.14.6-lx.42` on sing-box 1.14.6 with the OpenConnect DTLS security fix.
+stages. **A subscription cut by the node budget says so.** **WARP quick start**
+from one button on an empty screen. Core `v1.14.6-lx.43` on sing-box 1.14.6
+with the OpenConnect DTLS security fix.
 
 **Стабильный релиз поверх [v2.26.0](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.0).**
 
@@ -17,9 +18,9 @@ failure и новый **priority failover** — первый рабочий се
 списка, с возвратом на сервер выше, когда тот оживёт. **Большие подписки
 собираются без 5-секундной паузы, окно больше не замирает.** **STUN-проверка**
 в диагностике узла и в разделе Diagnostics — по правилам маршрутизации, с
-этапами маршрута. **Быстрый старт WARP** одной кнопкой на пустом экране. Ядро
-`v1.14.6-lx.42` на sing-box 1.14.6 с исправлением безопасности DTLS у
-OpenConnect.
+этапами маршрута. **Подписка, урезанная бюджетом узлов, говорит об этом.**
+**Быстрый старт WARP** одной кнопкой на пустом экране. Ядро `v1.14.6-lx.43` на
+sing-box 1.14.6 с исправлением безопасности DTLS у OpenConnect.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
@@ -37,11 +38,12 @@ OpenConnect.
   Hold when imported. Backups made by this version open only in versions that
   know priority failover.
 
-- **Core sing-box-lx `v1.14.6-lx.42` on upstream sing-box 1.14.6.**
+- **Core sing-box-lx `v1.14.6-lx.43` on upstream sing-box 1.14.6.**
   DNS over TCP and TLS no longer hangs on a connection the server dropped
   silently, and naive no longer stalls after a network change. The OpenConnect
-  DTLS handshake gets the pion/dtls security fix (GHSA-7c2r-jhm9-43vf). The core
-  also brings the auto-select modes above and the STUN test by the routing
+  DTLS handshake gets the pion/dtls security fix (GHSA-7c2r-jhm9-43vf). The NAT
+  type detection through a node whose connection is not up yet takes about 10 s
+  instead of running past 30 s. The core also brings the auto-select modes above and the STUN test by the routing
   rules.
 
 ## ✨ New
@@ -57,13 +59,21 @@ OpenConnect.
   and `Manual` tabs; both show the line "By using WARP you agree to the
   Cloudflare terms." with a link.
 
+- **A subscription cut by the node budget says so.**
+  When the app-wide node budget leaves part of a subscription out, the
+  subscription list shows "N of M nodes" with ⚠ (a tap explains why), and the
+  subscription screen shows a red line that opens App settings → General. If
+  manual servers take the whole budget, it says "No nodes shown".
+
 - **STUN test: external address, latency and NAT type.**
   Node diagnostics has a STUN block, and Diagnostics has a STUN [UDP] tab. The
   tab checks either through a chosen node or, with `Core: routing rules`, by the
   routing rules, and then shows the route stages (route, group, dial) like URL
   Check. The ready-made STUN servers and URL checks come from one file shared
-  with the desktop launcher; two of the servers can tell the NAT type. URL Check
-  has a collapsible `Headers (N)` field: a ready-made entry fills in its own
+  with the desktop launcher; two of the servers can tell the NAT type. A test
+  that does not finish in 30 s keeps what it got (address, latency, mapping)
+  and says what is missing instead of a bare "timeout". URL Check has a
+  collapsible `Headers (N)` field: a ready-made entry fills in its own
   headers, and the field is sent with any address.
 
 - **URL Check shows what the server answered.**
@@ -224,13 +234,13 @@ OpenConnect.
   первом запуске, старые бэкапы при импорте сохраняют Hold. Бэкап этой версии
   открывается только версиями, знающими priority failover.
 
-
-- **Ядро sing-box-lx `v1.14.6-lx.42` на базе sing-box 1.14.6.**
+- **Ядро sing-box-lx `v1.14.6-lx.43` на базе sing-box 1.14.6.**
   DNS через TCP и TLS больше не зависает на соединении, которое сервер молча
   закрыл, naive не зависает после смены сети. В рукопожатии DTLS у OpenConnect —
-  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Ядро же даёт режимы
+  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Определение типа NAT
+  через узел, соединение которого ещё не поднято, занимает около 10 с, а не
+  больше 30. Ядро же даёт режимы
   автовыбора выше и STUN-проверку по правилам маршрутизации.
-
 
 ## ✨ Новое
 
@@ -244,16 +254,22 @@ OpenConnect.
   Мастер Get WARP получил вкладки `Auto` (по умолчанию) и `Manual`; на обеих —
   строка «By using WARP you agree to the Cloudflare terms.» со ссылкой.
 
+- **Подписка, урезанная бюджетом узлов, говорит об этом.**
+  Когда общий бюджет узлов оставляет часть подписки за бортом, в списке
+  подписок видно «N of M nodes» с ⚠ (тап объясняет причину), а на экране
+  подписки — красная строка, открывающая App settings → General. Если весь
+  бюджет заняли ручные серверы, подписка пишет «No nodes shown».
 
 - **STUN-проверка: внешний адрес, задержка и тип NAT.**
   В диагностике узла появился блок STUN, в разделе Diagnostics — вкладка STUN [UDP]. Вкладка проверяет через выбранный
   узел или, с `Core: routing rules`, по правилам маршрутизации и тогда
   показывает этапы маршрута (route, group, dial), как URL Check. Готовые
   STUN-серверы и проверки URL берутся из одного файла с десктопным лаунчером;
-  два сервера умеют определять тип NAT. У URL Check появилось сворачиваемое поле
+  два сервера умеют определять тип NAT. Проверка, не уложившаяся в 30 с,
+  оставляет полученное (адрес, задержку, mapping) и называет, чего не хватило,
+  вместо голого «timeout». У URL Check появилось сворачиваемое поле
   `Headers (N)`: готовая запись подставляет свои заголовки, поле уходит с любым
   адресом.
-
 
 - **URL Check показывает, что ответил сервер.**
   На глубине Full вкладка показывает под деревом стадий статус, заголовки ответа
@@ -264,7 +280,6 @@ OpenConnect.
   узла показывает все заголовки ответа и цепочку пройденных редиректов, бинарное
   тело больше не рисуется текстом. Ядро `v1.14.4-lx.39`.
 
-
 - **Статистика считает каждое правило с запуска VPN.**
   Карточка «By routing rule» на вкладке Stats берёт счётчики из ядра — каждое
   сработавшее правило с числом срабатываний, DNS-запросов и трафиком остаётся в
@@ -274,12 +289,10 @@ OpenConnect.
   переподключиться, а не показывает чужие числа. Тап по числам переключает их на
   проценты и обратно. Ядро `v1.14.4-lx.39`.
 
-
 - **OpenConnect: отпечаток сертификата берётся с сервера.**
   Под Pinned fingerprint кнопка Fetch from server подключается к серверу,
   показывает сертификат (кому выдан, кем выдан, срок действия, отпечаток) и по
   Use записывает в узел отпечаток `pin-sha256:` его открытого ключа.
-
 
 - **Сервер OpenConnect: вкладка Network.**
   Вкладка Network у сервера OpenConnect — при включённом VPN видно подключение к
@@ -287,26 +300,22 @@ OpenConnect.
   от шлюза, MTU; при неудаче — текст ошибки ядра. Тап по строке копирует
   значение.
 
-
 - **URL Check хранит историю проверок.**
   У URL Check есть история — блок History внизу вкладки показывает 20 последних
   проверок с временем и итогом; нажатие открывает сохранённый результат целиком,
   без нового запроса, Run проверяет заново. ▾ в конце поля URL подставляет
   недавний адрес. История только в памяти, после перезапуска приложения пуста.
 
-
 - **Delete в меню выделения редактора текста.**
   В меню выделения редактора текста есть Delete — значок корзины перед Cut
   стирает выделенное, не кладя его в буфер обмена; отмена правки возвращает
   текст.
-
 
 - **Редактор текста: Undo и Redo, Go to line, размер текста и другое.**
   Редактор текста — кнопки Undo и Redo над полем; в меню ⋮ Go to line, Replace
   with clipboard (одна правка, Undo возвращает прежний текст), номера строк
   вкл/выкл, размер текста − / + (общий для всех редакторов) и Lock editing —
   поле только для чтения, пока галочку не снимут.
-
 
 ## 🔄 Другие изменения
 
@@ -317,11 +326,9 @@ OpenConnect.
   define тестовой сборки — `LXBOX_NUDGES_URL`. Установленные версии читают ленту
   по старому адресу.
 
-
 - **Ссылки `vpn://` принимают имя после `#`, как `awg://`.**
   Раньше такая ссылка не давала узла вовсе. Узел из `vpn://` получает эмодзи по
   умолчанию, ссылка не меняется.
-
 
 ## 🩹 Исправлено
 
@@ -336,13 +343,11 @@ OpenConnect.
   после каждой пересборки; пересборка занимает 0,6–0,8 с с VPN и без. Сохранение
   конфига и разбор больших подписок тоже стали быстрее.
 
-
 - **Плашка «Config changed — restart VPN to apply» переживает закрытие приложения.**
   Плашка «Config changed — restart VPN to apply» больше не пропадает, если
   система закрыла только интерфейс приложения, а VPN работает на старом конфиге:
   при каждом подключении к ядру приложение сверяет с ним сохранённый конфиг, и
   плашка возвращается, пока перезапуск нужен.
-
 
 - **Цепочка, заменившая собственный detour сервера, теперь видна.**
   Сервер на позиции 2 и дальше идёт через предыдущую позицию на любом маршруте,
@@ -353,7 +358,6 @@ OpenConnect.
   цепочкой и позицией. Сервер там без собственного detour показывает на Overview
   справку, что detour ему задаёт цепочка. Серая справка редактора о том, что
   собственный detour позиции внутри цепочки не действует, убрана.
-
 
 - **Больше нет ложной плашки «Config changed — restart VPN to apply».**
   При включённом VPN каждая пересборка конфига (обновление подписки, сохранение
@@ -388,11 +392,9 @@ OpenConnect.
   убитое посреди смены, на следующем старте копировало новое пространство поверх
   прежнего. Уже затёртые пространства не восстанавливаются.
 
-
 - **Ссылка `vmess://` с `#` в имени сервера снова даёт узел.**
   Ссылка `vmess://` с `#` в имени сервера внутри base64, например `node #1`, не
   давала узла — сервер пропадал из списка.
-
 
 - **Переключатели Tailscale на экране узла сохраняют значение.**
   На экране «View details» переключатели Allow Taildrop и Advertise показывали
@@ -400,14 +402,12 @@ OpenConnect.
   Теперь показывают записанное, как экран узла, с подписью «Applies after VPN
   restart.» до перезапуска VPN.
 
-
 - **Узел из ссылки `vpn://` сохраняется и переименовывается.**
   Узел из ссылки `vpn://` снова сохраняется и переименовывается; Save отвечал
   «Could not parse server config», потому что имя дописывалось в упакованную
   ссылку. Имя своего сервера и узла папки хранится рядом с источником и главнее
   имени внутри него — у ссылок, JSON и `.conf`. Переименование текст источника
   не меняет.
-
 
 </details>
 
