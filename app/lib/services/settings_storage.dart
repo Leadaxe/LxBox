@@ -13,6 +13,7 @@ import '../models/codec/rule_record.dart';
 import '../models/codec/source_record.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
+import '../models/node_link.dart';
 import '../models/dns_ref.dart';
 import '../models/source_chain.dart';
 import '../models/source_entry.dart';
@@ -34,6 +35,7 @@ import 'builder/rule_order.dart' show normalizeRuleOrder;
 import 'storage_migration/migrate_storage.dart';
 import 'storage_migration/folder_all_auto_nodes.dart';
 import 'storage_migration/rule_set_tag_refs.dart';
+import 'settings_storage/node_link_registry.dart' show nodeLinkSourceName;
 import 'subscription/http_cache.dart';
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
@@ -710,10 +712,16 @@ class SettingsStorage {
   static Future<LinkGroup> renameLinkGroup(String oldTag, LinkGroup group) =>
       _renameLinkGroup(oldTag, group);
 
-  /// Удалить группу и вылечить ссылки на неё: члены других групп и позиции
-  /// цепочек снимаются, detour — в None, правила и `route_final` — на `vpn-1`.
+  /// Удалить группу и вылечить ссылки-NodeLink на неё: члены других групп и
+  /// позиции цепочек снимаются, detour — в None. Правила, `route_final` и DNS
+  /// не переписываются, как у удаления цепочки.
   static Future<LinkGroupDeleteResult> removeLinkGroup(String tag) =>
       _removeLinkGroup(tag);
+
+  /// Что удаление группы [tag] задевает (висячие цели правил, `route_final`,
+  /// DNS; сбрасываемые detour) — для подтверждения; ничего не пишет.
+  static Future<LinkGroupDeleteImpact> linkGroupDeleteImpact(String tag) =>
+      _linkGroupDeleteImpact(tag);
 
   /// Ключ записи группы в общем порядке `sources[]`.
   static String sourceKeyForGroup(String tag) => sourceKeyForGroupOf(tag);

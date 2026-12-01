@@ -14,8 +14,10 @@ String linkGroupsLossNote(List<String> groups) {
 
 /// Часть уведомления после удаления: сколько групп задето и какие.
 String linkGroupsTouchedPart(List<String> groups) {
-  final lead = getLocalText.s(
-      "member removed from %s auto group(s)", '${groups.length}');
+  final n = groups.length;
+  final lead = n == 1
+      ? getLocalText.s("Removed from 1 auto group")
+      : getLocalText.plural("Removed from %d auto groups", n);
   return '$lead (${_names(groups, limit: 3)})';
 }
 

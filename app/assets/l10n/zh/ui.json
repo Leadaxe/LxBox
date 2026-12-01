@@ -7448,9 +7448,6 @@
   "leads back here": {
     "value": "会绕回这里"
   },
-  "member removed from %s auto group(s)": {
-    "value": "已从 %s 个自动组移除成员"
-  },
   "Auto group · %2$s %3$s · %1$d members": {
     "value": {
       "other": "自动组 · %2$s %3$s · %1$d 个成员"
@@ -7461,5 +7458,41 @@
   },
   "auto groups: %d": {
     "value": "自动组：%d"
+  },
+  "Removed from 1 auto group": {
+    "value": "已从 1 个自动组移除"
+  },
+  "Removed from %d auto groups": {
+    "value": {
+      "other": "已从 %d 个自动组移除"
+    }
+  },
+  "1 chain position removed": {
+    "value": "已移除 1 个链路位置"
+  },
+  "%d chain positions removed": {
+    "value": {
+      "other": "已移除 %d 个链路位置"
+    }
+  },
+  "1 detour reset to None": {
+    "value": "1 个 detour 已重置为 None"
+  },
+  "%d detours reset to None": {
+    "value": {
+      "other": "%d 个 detour 已重置为 None"
+    }
+  },
+  "Detour resets to None: %s": {
+    "value": "detour 将重置为 None：%s"
+  },
+  "Rules will point to a missing target: %s": {
+    "value": "以下规则将指向不存在的目标：%s"
+  },
+  "Default traffic (route.final) will point to a missing target": {
+    "value": "默认流量（route.final）将指向不存在的目标"
+  },
+  "DNS servers will point to a missing target: %s": {
+    "value": "以下 DNS 服务器将指向不存在的目标：%s"
   }
 }

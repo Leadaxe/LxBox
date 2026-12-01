@@ -273,7 +273,7 @@ NodeLinkChange _mapLinks(
         UserServer u => u.copyWith(detourPolicy: p),
         FolderServers f => f.copyWith(detourPolicy: p),
       };
-      carriers.add(_sourceName(l));
+      carriers.add(nodeLinkSourceName(l));
     }
     if (next is FolderServers) {
       final folderId = next.id;
@@ -414,7 +414,8 @@ NodeLinkChange _mapLinks(
   );
 }
 
-String _sourceName(ServerList l) => switch (l) {
+/// Имя источника [l] для текстов о задетых ссылках (носитель detour).
+String nodeLinkSourceName(ServerList l) => switch (l) {
       UserServer u => u.nodes.isNotEmpty
           ? containerFinalForm(u, u.nodes.first.tag)
           : u.name,

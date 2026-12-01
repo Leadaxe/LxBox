@@ -87,6 +87,7 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
         buildWarnings:
             subController.lastBuildWarningsByTag[group.tag] ?? const [],
         takenTags: taken,
+        deleteImpact: () => SettingsStorage.linkGroupDeleteImpact(group.tag),
       ),
     ),
   );

@@ -438,11 +438,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final parts = [
       if (h.groups.isNotEmpty) linkGroupsTouchedPart(h.groups),
       if (h.positions > 0)
-        getLocalText.s('%s chain position(s) removed', '${h.positions}'),
+        h.positions == 1
+            ? getLocalText.s('1 chain position removed')
+            : getLocalText.plural('%d chain positions removed', h.positions),
       if (h.detours > 0)
-        getLocalText.s('%s detour reference(s) reset to None', '${h.detours}'),
-      if (h.rules > 0)
-        getLocalText.s('%s rule reference(s) switched to vpn-1', '${h.rules}'),
+        h.detours == 1
+            ? getLocalText.s('1 detour reset to None')
+            : getLocalText.plural('%d detours reset to None', h.detours),
     ];
     if (parts.isEmpty || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

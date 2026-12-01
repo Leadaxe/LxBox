@@ -29,6 +29,7 @@ import '../services/builder/node_link_resolve.dart';
 import '../services/builder/server_list_build.dart'
     show kGroupMemberDroppedCode;
 import '../services/l10n/locale_controller.dart';
+import '../services/settings_storage.dart' show LinkGroupDeleteImpact;
 import '../services/link_groups/link_group_texts.dart';
 import '../services/tag_resolver.dart';
 import '../services/link_groups/link_group_graph.dart';
@@ -71,6 +72,7 @@ class LinkGroupEditScreen extends StatefulWidget {
     this.config = const ParsedConfig.empty(),
     this.buildWarnings = const [],
     this.takenTags = const [],
+    this.deleteImpact,
   });
 
   final LinkGroup initial;
@@ -95,6 +97,11 @@ class LinkGroupEditScreen extends StatefulWidget {
 
   /// Корневые теги, занятые другими (серверы, цепочки, группы, Направления).
   final List<String> takenTags;
+
+  /// Что удаление задевает: правила, `route_final` и DNS остаются с висячей
+  /// целью, detour сбрасывается в None — подтверждение называет это. null —
+  /// нечего называть.
+  final Future<LinkGroupDeleteImpact> Function()? deleteImpact;
 
   @override
   State<LinkGroupEditScreen> createState() => _LinkGroupEditScreenState();
@@ -255,6 +262,8 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
 
   Future<void> _delete() async {
     final usage = _usage();
+    final impact = await widget.deleteImpact?.call();
+    if (!mounted) return;
     String names(List<String> l) => l.map((n) => '"$n"').join(', ');
     final message = [
       getLocalText.s("Remove \"%s\"?", widget.initial.tag),
@@ -263,6 +272,21 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       if (usage.chains.isNotEmpty)
         getLocalText.s("Hop chains lose the position: %s", names(usage.chains)),
       if (usage.groups.isNotEmpty) linkGroupsLossNote(usage.groups),
+      // 033 P5: detour сбрасывается в None; правила, route_final и DNS не
+      // переписываются (как у цепочки и в лаунчере) — их цель повиснет.
+      if (impact != null) ...[
+        if (impact.detours.isNotEmpty)
+          getLocalText.s("Detour resets to None: %s", names(impact.detours)),
+        if (impact.rules.isNotEmpty)
+          getLocalText.s("Rules will point to a missing target: %s",
+              names(impact.rules)),
+        if (impact.routeFinal)
+          getLocalText.s(
+              "Default traffic (route.final) will point to a missing target"),
+        if (impact.dnsServers.isNotEmpty)
+          getLocalText.s("DNS servers will point to a missing target: %s",
+              names(impact.dnsServers)),
+      ],
     ].join('\n\n');
     final confirmed = await showDeleteConfirmDialog(
       context,

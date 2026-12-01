@@ -7739,9 +7739,6 @@
   "leads back here": {
     "value": "ведёт обратно сюда"
   },
-  "member removed from %s auto group(s)": {
-    "value": "член снят у авто-групп: %s"
-  },
   "Auto group · %2$s %3$s · %1$d members": {
     "value": {
       "one": "Авто-группа · %2$s %3$s · %1$d член",
@@ -7755,5 +7752,50 @@
   },
   "auto groups: %d": {
     "value": "авто-группы: %d"
+  },
+  "Removed from 1 auto group": {
+    "value": "Снят из 1 авто-группы"
+  },
+  "Removed from %d auto groups": {
+    "value": {
+      "one": "Снят из %d авто-группы",
+      "few": "Снят из %d авто-групп",
+      "many": "Снят из %d авто-групп",
+      "other": "Снят из %d авто-группы"
+    }
+  },
+  "1 chain position removed": {
+    "value": "убрана 1 позиция цепочки"
+  },
+  "%d chain positions removed": {
+    "value": {
+      "one": "убрана %d позиция цепочек",
+      "few": "убрано %d позиции цепочек",
+      "many": "убрано %d позиций цепочек",
+      "other": "убрано %d позиции цепочек"
+    }
+  },
+  "1 detour reset to None": {
+    "value": "1 detour сброшен в None"
+  },
+  "%d detours reset to None": {
+    "value": {
+      "one": "%d detour сброшен в None",
+      "few": "%d detour сброшено в None",
+      "many": "%d detour сброшено в None",
+      "other": "%d detour сброшено в None"
+    }
+  },
+  "Detour resets to None: %s": {
+    "value": "Detour сбросится в None: %s"
+  },
+  "Rules will point to a missing target: %s": {
+    "value": "Правила останутся с несуществующей целью: %s"
+  },
+  "Default traffic (route.final) will point to a missing target": {
+    "value": "Трафик по умолчанию (route.final) останется с несуществующей целью"
+  },
+  "DNS servers will point to a missing target: %s": {
+    "value": "DNS-серверы останутся с несуществующей целью: %s"
   }
 }

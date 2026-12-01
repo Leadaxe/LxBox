@@ -9,6 +9,8 @@ import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/link_group_edit_screen.dart';
 import 'package:lxbox/services/builder/node_link_pool.dart';
+import 'package:lxbox/services/settings_storage.dart'
+    show LinkGroupDeleteImpact;
 
 // Задача 782 W3 — экран группы из ссылок (group-screen): строки-ссылки с
 // местом и ⚠, «Add member» кладёт ссылку в конец, сохранение возвращает
@@ -48,6 +50,7 @@ Future<LinkGroupEditResult?> _pump(
   LinkGroup group, {
   List<LinkGroup> others = const [],
   List<NodeWarning> warnings = const [],
+  LinkGroupDeleteImpact? impact,
   Future<void> Function()? act,
 }) async {
   tester.view.physicalSize = const Size(900, 3000);
@@ -75,6 +78,7 @@ Future<LinkGroupEditResult?> _pump(
                     linkGroupTags: [for (final g in groups) g.tag]),
                 buildWarnings: warnings,
                 takenTags: const ['vpn-1', 'home'],
+                deleteImpact: impact == null ? null : () async => impact,
               ),
             ),
           );
@@ -157,6 +161,40 @@ void main() {
       await tester.tap(find.text('Delete auto group'));
       await tester.pumpAndSettle();
       expect(find.textContaining('"outer"'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+    });
+    expect(r?.wasDeleted, isTrue);
+  });
+
+  testWidgets(
+      'удаление: подтверждение называет detour и висячие цели правил, '
+      'route_final и DNS', (tester) async {
+    final r = await _pump(tester, const LinkGroup(tag: 'g1'),
+        impact: (
+          rules: const ['Streaming', '#3'],
+          routeFinal: true,
+          dnsServers: const ['Cloudflare DoH'],
+          detours: const ['Work'],
+        ), act: () async {
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete auto group'));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      for (final name in const [
+        '"Streaming"',
+        '"#3"',
+        '"Cloudflare DoH"',
+        '"Work"',
+      ]) {
+        expect(find.descendant(of: dialog, matching: find.textContaining(name)),
+            findsOneWidget);
+      }
+      expect(
+          find.descendant(
+              of: dialog, matching: find.textContaining('route.final')),
+          findsOneWidget);
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
     });
