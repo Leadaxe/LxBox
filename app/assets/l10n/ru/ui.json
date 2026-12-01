@@ -7822,37 +7822,13 @@
   "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.": {
     "value": "Удалены узлы автовыбора папок, бравшие все узлы папки: %s. Их заменяют авто-группы."
   },
-  "Moved to vpn-1: 1 rule or default route reference": {
-    "value": "Переведена на vpn-1 1 ссылка правил или маршрута по умолчанию"
+  "Rules and the default route moved to vpn-1: %d": {
+    "value": "Правила и маршрут по умолчанию переведены на vpn-1: %d"
   },
-  "Moved to vpn-1: %d rule or default route references": {
-    "value": {
-      "one": "Переведена на vpn-1 %d ссылка правил или маршрута по умолчанию",
-      "few": "Переведено на vpn-1 %d ссылки правил или маршрута по умолчанию",
-      "many": "Переведено на vpn-1 %d ссылок правил или маршрута по умолчанию",
-      "other": "Переведено на vpn-1 %d ссылки правил или маршрута по умолчанию"
-    }
+  "DNS servers moved to vpn-1: %d": {
+    "value": "DNS-серверы переведены на vpn-1: %d"
   },
-  "Moved to vpn-1: 1 DNS server": {
-    "value": "Переведён на vpn-1 1 DNS-сервер"
-  },
-  "Moved to vpn-1: %d DNS servers": {
-    "value": {
-      "one": "Переведён на vpn-1 %d DNS-сервер",
-      "few": "Переведено на vpn-1 %d DNS-сервера",
-      "many": "Переведено на vpn-1 %d DNS-серверов",
-      "other": "Переведено на vpn-1 %d DNS-сервера"
-    }
-  },
-  "1 detour pointed at them. The build drops it.": {
-    "value": "На них указывал 1 detour. Сборка его снимает."
-  },
-  "%d detours pointed at them. The build drops these detours.": {
-    "value": {
-      "one": "На них указывал %d detour. Сборка снимает эти detour.",
-      "few": "На них указывали %d detour. Сборка снимает эти detour.",
-      "many": "На них указывали %d detour. Сборка снимает эти detour.",
-      "other": "На них указывали %d detour. Сборка снимает эти detour."
-    }
+  "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.": {
+    "value": "Серверы, использовавшие их как detour: %d. Теперь они подключаются напрямую, без detour, пока вы не выберете другой."
   }
 }

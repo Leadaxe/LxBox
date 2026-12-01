@@ -418,11 +418,10 @@ link_group_left_out_test.dart` (3), `test/widgets/outbound_picker_unknown_value_
   nudges не подошла: её контент статичный (`assets/nudges.json`), без данных миграции. Строки EN
   (ru/zh в каталогах): заголовок «Folder auto nodes removed»; «Folder auto nodes that took every
   node of the folder were removed: %s. Auto groups replace them.» (узлы — «тег (папка)»);
-  «Moved to vpn-1: 1 rule or default route reference» / «…: %d rule or default route references»;
-  «Moved to vpn-1: 1 DNS server» / «…: %d DNS servers»; «1 detour pointed at them. The build drops
-  it.» / «%d detours pointed at them. The build drops these detours.»; нулевые строки не
-  показываются; кнопка OK. Формы числа — отдельной строкой для 1 и для %d, без «(s)» (решение
-  AI PM). Текст ждёт утверждения AI PM.
+  «Rules and the default route moved to vpn-1: %d»; «DNS servers moved to vpn-1: %d»; «Servers
+  that used them as a detour: %d. They now connect directly, without a detour, until you pick
+  another one.»; строки с нулём не показываются; кнопка OK. Без «(s)» и без плюралов, одна строка
+  на счётчик. Тексты утверждены AI PM.
 - **Не покрыто:** установки, где миграция уже прошла (маркер стоит, узлы удалены, в том числе
   эмулятор, где нашли дефект), правку не получат — удалённые теги нигде не записаны. Висящее
   правило там чинится руками (цель правила → vpn-1); решение — за координатором.

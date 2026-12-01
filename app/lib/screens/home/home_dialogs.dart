@@ -467,20 +467,14 @@ Future<void> maybeShowFolderAutoNodesNotice(BuildContext context) async {
     getLocalText.s(
         "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.",
         names),
-    if (notice.rules == 1)
-      getLocalText.s("Moved to vpn-1: 1 rule or default route reference")
-    else if (notice.rules > 1)
-      getLocalText.plural(
-          "Moved to vpn-1: %d rule or default route references", notice.rules),
-    if (notice.dnsServers == 1)
-      getLocalText.s("Moved to vpn-1: 1 DNS server")
-    else if (notice.dnsServers > 1)
-      getLocalText.plural("Moved to vpn-1: %d DNS servers", notice.dnsServers),
-    if (notice.detours == 1)
-      getLocalText.s("1 detour pointed at them. The build drops it.")
-    else if (notice.detours > 1)
-      getLocalText.plural(
-          "%d detours pointed at them. The build drops these detours.",
+    if (notice.rules > 0)
+      getLocalText.s(
+          "Rules and the default route moved to vpn-1: %d", notice.rules),
+    if (notice.dnsServers > 0)
+      getLocalText.s("DNS servers moved to vpn-1: %d", notice.dnsServers),
+    if (notice.detours > 0)
+      getLocalText.s(
+          "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.",
           notice.detours),
   ];
   await showDialog<void>(
