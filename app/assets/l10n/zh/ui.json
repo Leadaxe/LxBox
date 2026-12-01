@@ -7352,14 +7352,14 @@
   "Through this group in the running core": {
     "value": "经由运行中内核里的此组"
   },
-  "Went through: %s": {
-    "value": "经由：%s"
+  "Went through %s": {
+    "value": "经由 %s"
   },
-  "Went through: %s — after %s failed": {
-    "value": "经由：%s——%s 失败后重试"
+  "Went through %s after %s failed": {
+    "value": "%2$s 失败后经由 %1$s"
   },
-  "Selected at start: %s": {
-    "value": "开始时选中：%s"
+  "Group selection at start: %s": {
+    "value": "开始时组的选择：%s"
   },
   "Request is sent through the group's current selection": {
     "value": "请求经由该组当前选中的节点发送"

@@ -598,11 +598,11 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         padding: const EdgeInsets.only(top: 8),
         child: Text(
           m.atStart
-              ? getLocalText.s("Selected at start: %s", m.chain)
+              ? getLocalText.s("Group selection at start: %s", m.chain)
               : m.fallbackFor.isNotEmpty
-                  ? getLocalText.s("Went through: %s — after %s failed",
+                  ? getLocalText.s("Went through %s after %s failed",
                       m.chain, m.fallbackFor)
-                  : getLocalText.s("Went through: %s", m.chain),
+                  : getLocalText.s("Went through %s", m.chain),
           key: key,
           style: theme.textTheme.bodySmall
               ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

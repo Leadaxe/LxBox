@@ -90,7 +90,7 @@ void main() {
     expect(calls, isNot(contains('ccGetUrlViaOutbound')));
     expect(lastConnTest['tag'], 'auto');
     expect(find.text('Through this group in the running core'), findsOneWidget);
-    expect(find.text('Went through: FR — after DE failed'), findsOneWidget);
+    expect(find.text('Went through FR after DE failed'), findsOneWidget);
     expect(find.textContaining('ip=203.0.113.7'), findsWidgets);
   });
 
@@ -98,7 +98,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.byKey(const ValueKey('stun-run')));
     await tester.pumpAndSettle();
-    expect(find.text('Selected at start: DE'), findsOneWidget);
+    expect(find.text('Group selection at start: DE'), findsOneWidget);
   });
 
   testWidgets('VPN выключен — текст про группу', (tester) async {
