@@ -406,7 +406,7 @@ final class ExtractSpec {
 
 /// Запись таблицы: один параметр источника (FROZEN `params.<имя>`).
 final class MapperParam {
-  const MapperParam({
+  MapperParam({
     required this.name,
     this.source = const [],
     this.sourceByForm = const {},
@@ -645,13 +645,19 @@ final class MapperParam {
   /// ОДНОМ месте — `emitter.dart`, через [EmitNames].
   final Map<String, dynamic> raw;
 
+  // §772 (волна 4) — ответы на вопросы, которые движок задаёт записи на
+  // каждом узле, считаются один раз: таблица после загрузки не меняется.
+  // `late`, а не в конструкторе: значение не той формы бросает там же и
+  // тогда же, где бросал прежний вопрос к карте, а не роняет загрузку секции.
+
   /// Контракт 1.1.63 — `deref {key, as}`: значение записи есть ссылка на
   /// соседа по документу (исполняет движок, см. `_applyDeref`).
-  Map<String, dynamic>? get deref => (raw['deref'] as Map?)?.cast<String, dynamic>();
+  late final Map<String, dynamic>? deref =
+      (raw['deref'] as Map?)?.cast<String, dynamic>();
 
   /// Контракт 1.1.63 — `substitute {sep, join, tokens}`: подстановка
   /// плейсхолдеров значения из источников.
-  Map<String, dynamic>? get substitute =>
+  late final Map<String, dynamic>? substitute =
       (raw['substitute'] as Map?)?.cast<String, dynamic>();
 
   /// Служебная запись (DRAFT `$`-префикс): у неё нет `maps_to`, и параметром
@@ -659,14 +665,51 @@ final class MapperParam {
   bool get isService => name.startsWith(DraftNames.serviceParamPrefix);
 
   /// `+` читается буквально: явное указание либо вывод из формата.
-  bool get plusLiteral =>
+  late final bool plusLiteral =
       decodeExtra?.plusLiteral ?? (format?.startsWith('base64') ?? false);
 
   /// Все написания имени параметра: канон плюс алиасы. Канон — первое (§0.6).
-  Iterable<String> get spellings sync* {
-    yield name;
-    yield* aliases;
-  }
+  late final List<String> spellings =
+      List.unmodifiable([name, ...aliases]);
+
+  /// `$value` в `when` — селектор записи (MAPPER_ENGINE §10.4).
+  late final bool hasValueSelector = when.containsKey(r'$value');
+
+  /// Образец селектора `$value`.
+  late final Object? valueSelector = when[r'$value'];
+
+  /// Код `on_when_false`.
+  late final String? whenFalseCode = onWhenFalse['code'] as String?;
+
+  /// Код `on_empty`.
+  late final String? emptyCode = onEmpty['code'] as String?;
+
+  /// `default_when: {absent: true, value: …}` со значением: «не сказано» есть
+  /// значение [defaultWhenValue].
+  late final bool absentDefault =
+      defaultWhen['absent'] == true && defaultWhen['value'] != null;
+
+  /// `default_when.absent`.
+  late final bool defaultWhenAbsent = defaultWhen['absent'] == true;
+
+  /// `default_when.value`.
+  late final Object? defaultWhenValue = defaultWhen['value'];
+
+  /// Ветка `sets[""]` — присваивания на ОТСУТСТВИЕ значения; `null` — ветки
+  /// нет или она не объект.
+  late final Map<String, dynamic>? absentSets = () {
+    final v = sets[''];
+    return v is Map && sets.containsKey('') ? v.cast<String, dynamic>() : null;
+  }();
+
+  /// `on_invalid.action`.
+  late final Object? onInvalidAction = onInvalid['action'];
+
+  /// `on_no_match.action`.
+  late final Object? onNoMatchAction = onNoMatch['action'];
+
+  /// `empty: significant` — пустое значение источника тоже значение.
+  late final bool emptySignificant = empty == 'significant';
 }
 
 /// Одна секция-маппер: вид источника у одного протокола (FROZEN `mapper`).

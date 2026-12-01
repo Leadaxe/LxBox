@@ -856,6 +856,14 @@ Map<String, dynamic>? _decodeFormJson(MapperForm form, String decoded,
   return null;
 }
 
+/// §772 (волна 4) — регулярка `detect.regex` компилируется один раз на
+/// выражение, а не на каждую строку подписки. Без перевода Go-групп: предикат
+/// формы исполнялся дословно, так и остаётся.
+RegExp _detectRegex(String re) =>
+    _detectRegexCache[re] ??= RegExp(re);
+
+final Map<String, RegExp> _detectRegexCache = {};
+
 /// Декодеры оболочки формы. Отдельный тип, чтобы не тащить статику в `_Run`.
 abstract final class _RunDecode {
   /// Байты из base64 в любом из четырёх написаний; `null` — не base64.
@@ -865,7 +873,7 @@ abstract final class _RunDecode {
   /// `…ccC=`), а D-030 требует именно её принимать — иначе живой ключ
   /// объявляется мусором. Канонизацию делает вызывающий, кодируя обратно.
   static List<int>? bytes(String raw) {
-    final trimmed = raw.replaceAll(RegExp(r'=+$'), '');
+    final trimmed = trimBase64Padding(raw);
     if (trimmed.isEmpty) return null;
     final values = <int>[];
     for (final unit in trimmed.codeUnits) {
@@ -946,7 +954,8 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     if (!schemeIn.any((s) => s.toLowerCase() == scheme)) return false;
   }
   final re = d['regex'] as String?;
-  if (re != null && !RegExp(re).hasMatch(at == 0 ? text : text.substring(at))) {
+  if (re != null &&
+      !_detectRegex(re).hasMatch(at == 0 ? text : text.substring(at))) {
     return false;
   }
   final txt = (d['text'] as Map?)?.cast<String, dynamic>();
@@ -1054,20 +1063,6 @@ int _skipTrimSpace(String text, int from) {
   return i;
 }
 
-/// Единицы UTF-16, которые регулярка `\s` считает пробелом (ECMAScript:
-/// WhiteSpace + LineTerminator).
-bool _isRegExpSpace(int c) =>
-    (c >= 0x09 && c <= 0x0D) ||
-    c == 0x20 ||
-    c == 0xA0 ||
-    c == 0x1680 ||
-    (c >= 0x2000 && c <= 0x200A) ||
-    c == 0x2028 ||
-    c == 0x2029 ||
-    c == 0x202F ||
-    c == 0x205F ||
-    c == 0x3000 ||
-    c == 0xFEFF;
 
 /// `text.substring(from).replaceAll(RegExp(r'\s+'), '').length >= n` — без
 /// копии: счёт останавливается на [n]-й непробельной единице.
@@ -1075,7 +1070,7 @@ bool _hasNonSpaceUnits(String text, int from, int n) {
   if (n <= 0) return true;
   var count = 0;
   for (var i = from; i < text.length; i++) {
-    if (_isRegExpSpace(text.codeUnitAt(i))) continue;
+    if (isRegExpSpace(text.codeUnitAt(i))) continue;
     if (++count >= n) return true;
   }
   return false;
@@ -1532,11 +1527,9 @@ final class _SectionPlan {
 
   static bool _absentNoop(MapperParam p) {
     if (p.deref != null || p.flatten.isNotEmpty) return false;
-    if (p.onEmpty['code'] != null) return false;
-    if (p.defaultWhen['absent'] == true && p.defaultWhen['value'] != null) {
-      return false;
-    }
-    if (p.sets.containsKey('') || p.empty == 'significant') return false;
+    if (p.emptyCode != null) return false;
+    if (p.absentDefault) return false;
+    if (p.sets.containsKey('') || p.emptySignificant) return false;
     if (!p.source.every(_absentCheckable)) return false;
     for (final l in p.sourceByForm.values) {
       if (!l.every(_absentCheckable)) return false;
@@ -1708,11 +1701,6 @@ final class _SectionPlan {
 /// сколько живёт секция, и не держал её от сборки после перезагрузки реестра.
 final Expando<_SectionPlan> _planCache = Expando<_SectionPlan>('mapper plan');
 
-/// §772 (волна 3) — написания записи готовым списком: `spellings` —
-/// генератор, а читается на каждом источнике `query.<имя>`.
-final Expando<List<String>> _spellingsCache =
-    Expando<List<String>>('mapper spellings');
-
 /// §772 (волна 3) — имена источника `query.<имя>` записи [p] в нижнем
 /// регистре: все написания, если источник назван именем записи, иначе одно.
 final Expando<Map<String, List<String>>> _foldedNamesCache =
@@ -1721,7 +1709,7 @@ final Expando<Map<String, List<String>>> _foldedNamesCache =
 List<String> _foldedSourceNames(MapperParam p, String src) =>
     (_foldedNamesCache[p] ??= <String, List<String>>{})[src] ??= () {
       final name = src.substring('query.'.length);
-      final names = name == p.name ? _spellingsOf(p) : [name];
+      final names = name == p.name ? p.spellings : [name];
       return [for (final n in names) n.toLowerCase()];
     }();
 
@@ -1732,9 +1720,6 @@ final Map<String, String?> _queryNames = {};
 String? _queryNameOf(String src) => _queryNames.putIfAbsent(
     src,
     () => src.startsWith('query.') ? src.substring('query.'.length) : null);
-
-List<String> _spellingsOf(MapperParam p) =>
-    _spellingsCache[p] ??= p.spellings.toList(growable: false);
 
 /// §772 (волна 3) — свёрнутые множества `in` / `not_in` условий `when`: список
 /// условия принадлежит секции и после загрузки не меняется.
@@ -2460,10 +2445,10 @@ final class _Run {
     // БЕЗ `on_when_false`: значение не подавлено, его пишет другая запись.
     // Судится до остальных ключей `when`; источник прочитанным не отмечается
     // (§10.2). Пустое значение = отсутствует.
-    if (p.when.containsKey(r'$value')) {
+    if (p.hasValueSelector) {
       var own = _valueOfBare(p);
       if (own is String && own.isEmpty) own = null;
-      if (!_matches(own, p.when[r'$value'])) {
+      if (!_matches(own, p.valueSelector)) {
         _trace?.add(
           stage: TraceStage.field,
           mapper: _mapperId,
@@ -2492,7 +2477,7 @@ final class _Run {
       // только когда запись его назвала: иначе запись, чьё условие ложно на
       // каждом втором узле, шумела бы впустую. Чтение — без отметки
       // «прочитано» (§10.2): подавленный параметр остаётся тем, чем был.
-      final code = p.onWhenFalse['code'] as String?;
+      final code = p.whenFalseCode;
       if (code != null) {
         final probe = _valueOfBare(p);
         if (probe != null && !(probe is String && probe.isEmpty)) {
@@ -2534,16 +2519,14 @@ final class _Run {
       // значение, и дальше запись исполняется как обычная. Без этого
       // селектор рода узла (`version` у форка Xray, где 2 подразумевается)
       // не отработал бы на конфиге, который версии не пишет вовсе.
-      if (p.defaultWhen['absent'] == true && p.defaultWhen['value'] != null) {
-        raw = p.defaultWhen['value'];
+      if (p.absentDefault) {
+        raw = p.defaultWhenValue;
       } else {
         // Параметра нет. `implies` не срабатывает (он от НАЛИЧИЯ), `sets` — у
         // ключа `""`, если секция его объявила: так выражается «пусто тоже
         // значение» (`security` без параметра включает TLS).
-        final absentSet = p.sets[''];
-        if (absentSet is Map && p.sets.containsKey('')) {
-          _applySets(absentSet.cast<String, dynamic>(), p);
-        }
+        final absentSet = p.absentSets;
+        if (absentSet != null) _applySets(absentSet, p);
         return;
       }
     }
@@ -2568,7 +2551,7 @@ final class _Run {
     // (`sni=Germany&servername=real.host` → `real.host`), и только без
     // такого звена — `default_from`. Код `on_invalid`, если объявлен, — в
     // обоих случаях.
-    if (p.onInvalid['action'] == 'default_from' && value is String) {
+    if (p.onInvalidAction == 'default_from' && value is String) {
       final cond = (p.onInvalid['when'] as Map?)?.cast<String, dynamic>();
       final probe = cond == null ? null : cond['value'];
       if (probe != null && _matches(value, probe)) {
@@ -2634,7 +2617,7 @@ final class _Run {
       // (запись, опознающая вход, который узлом не является вовсе).
       if (!off.matched &&
           p.valueMap.isNotEmpty &&
-          p.onInvalid['action'] == 'drop') {
+          p.onInvalidAction == 'drop') {
         _dropOnTableMiss(p, value is String ? value : '$value');
         return;
       }
@@ -2693,11 +2676,11 @@ final class _Run {
         // (там `on_no_match` уже занят, см. ниже) это «мусор»: закрытый набор
         // написаний тем и отличается от свободного значения, что всё вне его —
         // ошибка автора ссылки, и молчать о ней нельзя.
-        if (p.onNoMatch['action'] == 'drop_node') return;
+        if (p.onNoMatchAction == 'drop_node') return;
         _applyOnNoMatch(p, value);
         _applyImplies(p);
         return;
-      } else if (p.sets.isEmpty && p.onInvalid['action'] == 'drop') {
+      } else if (p.sets.isEmpty && p.onInvalidAction == 'drop') {
         // §514 / контракт 1.1.50–1.1.52 — ПРОМАХ ЗАКРЫТОЙ ТАБЛИЦЫ ПРИ
         // `on_invalid: drop`. Прежде промах означал «вези как пришло», и
         // объявление `{action: drop, code: transport_unsupported}` у
@@ -2741,7 +2724,7 @@ final class _Run {
     // рода записи (`version` у форка Xray) это «узла нет»: своего Spec для
     // другого значения у нас не существует.
     if (!hadSets && p.sets.isNotEmpty && p.onNoMatch.isNotEmpty) {
-      if (p.onNoMatch['action'] == 'drop_node') {
+      if (p.onNoMatchAction == 'drop_node') {
         _dropNode = true;
         return;
       }
@@ -2774,7 +2757,7 @@ final class _Run {
       // объявлена у поля тела своим `on_invalid` с кодом, и санитайзер
       // отбракует значение сам, назвав причину. Молчаливое снятие в маппере
       // лишило бы узел и значения, и объяснения.
-      if (p.onInvalid['action'] == 'keep') {
+      if (p.onInvalidAction == 'keep') {
         typed = value;
       } else {
         _applyOnInvalid(p, raw is String ? raw : '$raw');
@@ -2993,7 +2976,7 @@ final class _Run {
       // потерять. G7: `Endpoint = 2001:db8::1:51820` — голый IPv6, где порт
       // от адреса неотличим (§219), и адресом становится вся строка, а порт
       // берётся из `defaults` той же ветки.
-      if (p.onNoMatch['action'] != 'take_all') return;
+      if (p.onNoMatchAction != 'take_all') return;
       final into = p.onNoMatch['into'] as String?;
       if (into == null) return;
       _write(into, value, p);
@@ -3210,7 +3193,7 @@ final class _Run {
   /// входа значило бы соврать — у двух написаний отсутствия оно разное, а
   /// событие одно. Адрес несёт `path`, его и читает текст реестра.
   void _applyOnEmpty(MapperParam p) {
-    final code = p.onEmpty['code'] as String?;
+    final code = p.emptyCode;
     if (code == null) return;
     warnings.add(NodeWarning.byCode(code, path: p.name, value: ''));
   }
@@ -3250,7 +3233,7 @@ final class _Run {
     for (final src in sources) {
       final v = _readSource(src, p);
       if (v == null) continue;
-      if (v is String && v.isEmpty && p.empty != 'significant') continue;
+      if (v is String && v.isEmpty && !p.emptySignificant) continue;
       return v;
     }
     return null;
@@ -3267,7 +3250,7 @@ final class _Run {
     for (final src in sources) {
       final v = _readSource(src, p);
       if (v == null) continue;
-      if (v is String && v.isEmpty && p.empty != 'significant') continue;
+      if (v is String && v.isEmpty && !p.emptySignificant) continue;
       if (!hit) {
         hit = true;
         continue;
@@ -3284,7 +3267,7 @@ final class _Run {
       // Написания: имя записи плюс `aliases`. Регистронезависимо, канон в
       // приоритете (§0.6 FROZEN). Отмечаем ПРОЧИТАННЫМ любое написание,
       // которое в ссылке есть, — иначе алиас уехал бы в `unknown_key`.
-      final names = name == p.name ? _spellingsOf(p) : [name];
+      final names = name == p.name ? p.spellings : [name];
       String? found;
       for (final n in names) {
         final v = space.query.get(n);
@@ -3454,10 +3437,10 @@ final class _Run {
 
     // `default_when` — конвенционный дефолт по условию.
     if (p.defaultWhen.isNotEmpty && _whenHolds(p.when)) {
-      final absent = p.defaultWhen['absent'] == true;
+      final absent = p.defaultWhenAbsent;
       if ((absent && _read(path) == null) ||
           (!absent && _read(path) == null)) {
-        final v = p.defaultWhen['value'];
+        final v = p.defaultWhenValue;
         if (v != null) _write(path, v, p);
       }
     }
@@ -3470,7 +3453,7 @@ final class _Run {
       // диалект называет одним значением, и объявлять его дважды (в
       // `value_map` для пустой строки и ещё раз в `defaults`) значило бы
       // завести два места, которые разъедутся.
-      final v = p.defaultWhen['value'] ??
+      final v = p.defaultWhenValue ??
           section.defaults[path] ??
           p.valueMap[''];
       if (v != null) _write(path, v, p);
@@ -3545,7 +3528,7 @@ final class _Run {
     for (final src in sources) {
       final v = _readSourceBare(src);
       if (v == null) continue;
-      if (v is String && v.isEmpty && p.empty != 'significant') continue;
+      if (v is String && v.isEmpty && !p.emptySignificant) continue;
       return v;
     }
     return null;
