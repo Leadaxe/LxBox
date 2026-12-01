@@ -176,7 +176,7 @@ void _collapseDuplicates(
     if (node.isGroup) continue;
     final String sig;
     try {
-      sig = nodeDedupSignature(node);
+      sig = nodeDedupKey(node);
     } catch (_) {
       // Подпись считается эмиссией, а эмиссия узла теоретически может бросить.
       // Узел без подписи просто не дедупится — потерять его здесь нельзя.
@@ -195,7 +195,10 @@ void _collapseDuplicates(
   // обоих (тот же довод, по которому `sourceNodeIdentities` держит
   // `Map.identity`).
   if (dupes.isEmpty) return;
-  nodes.removeWhere((n) => dupes.any((d) => identical(d, n)));
+  // §772 (волна 3) — множество по identity вместо прохода по дублям на
+  // каждый узел (узлы × дубли).
+  final drop = Set<NodeSpec>.identity()..addAll(dupes);
+  nodes.removeWhere(drop.contains);
   collapsed.forEach((survivor, names) {
     markDuplicatesCollapsed(survivor, names, at: parseEnd[survivor]);
   });
