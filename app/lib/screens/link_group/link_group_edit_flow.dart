@@ -59,6 +59,12 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
   final directions = await SettingsStorage.getDirections();
   final chains = await SettingsStorage.getChains();
   final groups = await SettingsStorage.getLinkGroups();
+  // Реестр ссылок переписывает члены в хранении (переименование, перенос,
+  // удаление узла), а буфер вызывающего об этом не знает: экран открывается
+  // свежей записью, иначе Save вернул бы старые члены.
+  final fresh = groups.where((g) => g.tag == group.tag).firstOrNull;
+  if (fresh == null) return null;
+  group = fresh;
   final taken = await linkGroupTakenTags(subController, selfTag: group.tag);
   if (!context.mounted) return null;
   final lists = [for (final e in subController.entries) e.list];

@@ -246,16 +246,36 @@ bool detourGroupLoops(
   if (holder.isEmpty || !linkGroups.any((g) => g.tag == groupTag)) {
     return false;
   }
+  return detourGroupLoopCheck(
+    holder: holder,
+    lists: lists,
+    directions: directions,
+    linkGroups: linkGroups,
+    chains: chains,
+  )(groupTag);
+}
+
+/// Проверка кольца для набора групп одним пулом и графом (пикер зовёт её
+/// на каждую группу секции).
+bool Function(String groupTag) detourGroupLoopCheck({
+  required List<NodeLink> holder,
+  required List<ServerList> lists,
+  List<Direction> directions = const [],
+  List<LinkGroup> linkGroups = const [],
+  List<SourceChain> chains = const [],
+}) {
+  if (holder.isEmpty || linkGroups.isEmpty) return (_) => false;
   final pool = computeNodeLinkPool(lists,
       directions: directions,
       linkGroupTags: [
         for (final g in linkGroups)
           if (g.enabled) g.tag,
       ]);
+  // Detour носителя в граф не берётся: проверяется именно он.
   final graph =
       linkGroupGraph(groups: linkGroups, chains: chains, pool: pool);
-  return linkGroupLoopsForHolder(
-      groupTag, [for (final h in holder) pool.finalOf(h) ?? h.tag], graph);
+  final tags = [for (final h in holder) pool.finalOf(h) ?? h.tag];
+  return (g) => linkGroupLoopsForHolder(g, tags, graph);
 }
 
 /// §239 — единый пикер цели detour. Дисциплина владения:
@@ -294,19 +314,16 @@ Future<DetourTarget?> showDetourTargetPicker(
   List<NodeLink> holder = const [],
 }) {
   // Фича 033 — группы из ссылок: включённые; кольцо — приглушено.
-  final lists = [for (final e in controller.entries) e.list];
+  final loops = detourGroupLoopCheck(
+    holder: holder,
+    lists: [for (final e in controller.entries) e.list],
+    directions: directions,
+    linkGroups: linkGroups,
+    chains: chains,
+  );
   final groupRows = [
     for (final g in linkGroups)
-      if (g.enabled)
-        (
-          group: g,
-          loops: detourGroupLoops(g.tag,
-              holder: holder,
-              lists: lists,
-              directions: directions,
-              linkGroups: linkGroups,
-              chains: chains),
-        ),
+      if (g.enabled) (group: g, loops: loops(g.tag)),
   ];
 
   // Свободные одиночки (display-form, §080).

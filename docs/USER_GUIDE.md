@@ -407,9 +407,19 @@ server" in it — a pool of many servers. In the list this entry is one node,
 and its row shows the mode and contents: `🚦 [15/7]` — a pool of 15 with 7
 in use (load-balance mode), `🎯 [3]` — the single fastest of three.
 
-The second way is your own folder. The **Add auto node…** item in the folder
-menu creates an auto node from the folder's servers. You set its membership
-in one of three ways:
+The second way is your own auto group: **Add auto group…** in the ⋮ menu of
+the Servers screen, right under **Add hop chain…**. A group is a row next to
+your servers; its members are links to nodes anywhere, whole folders,
+subscriptions or Directions, top to bottom. A new group starts in priority
+failover: the first live member is used, `direct-out` as the last row is the
+reserve. Tapping the row opens the group: name, mode, members (drag to
+reorder, ✕ to remove, **Add member** opens a tree of targets). A member that
+is gone or leads back into the group is marked ⚠.
+
+Auto nodes made inside a folder by earlier versions keep working and are
+edited in their card; new ones are not created there any more. Their
+membership is one of three kinds (an "All" node was removed once on update —
+an auto group replaces it):
 
 | Method | What goes into the auto node |
 |---|---|

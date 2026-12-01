@@ -2,12 +2,16 @@
 /// пикер члена группы («Leads back to this group»), пикер detour (группа, в
 /// составе которой носитель уже есть) и ⚠ кольца, возникшего позже.
 ///
-/// Рёбра — из двух мест сразу:
-/// - последний собранный конфиг: `outbounds[]` селекторов и `urltest`,
-///   `detour` узлов — так видны Направления, включившие группу, и detour;
-/// - хранение: члены групп (контейнер — его узлы по пулу) и позиции цепочек.
-///   Сборка снимает член, замыкающий кольцо, и в конфиге этого ребра уже
-///   нет; хранение помнит его, поэтому кольцо видно и после сборки.
+/// Рёбра — из хранения, как у лаунчера (`groupLoopTargets`, SPEC 201): члены
+/// групп (контейнер — его узлы по пулу), позиции цепочек и detour узлов
+/// ([lists]). Сборка снимает член, замыкающий кольцо, и в конфиге этого
+/// ребра уже нет; хранение помнит его, поэтому кольцо видно и после сборки.
+///
+/// Состав Направлений в граф не входит намеренно: Направление с фильтром
+/// «все узлы» берёт каждую собранную группу, и любое Направление читалось
+/// бы «ведёт обратно». Кольцо через Направление рвёт сборка на стороне
+/// Направления (`group_cycle_through_direction`), член остаётся. [config]
+/// — только для экранов, которым нужен состав собранного конфига явно.
 ///
 /// Обход — тот же [chainPassesThrough], что у сборки колец групп
 /// (`link_group_build.dart`): разойтись в ответе «ведёт обратно» экран и
@@ -17,9 +21,12 @@ library;
 import '../../models/config_node.dart';
 import '../../models/link_group.dart';
 import '../../models/node_link.dart';
+import '../../models/server_list.dart';
 import '../../models/source_chain.dart';
 import '../builder/chain_nodes.dart' show chainPassesThrough;
 import '../builder/node_link_resolve.dart';
+import '../node_link_address.dart' show folderMemberAddress;
+import '../tag_resolver.dart';
 
 /// Финальные теги, на которые указывает член [m]: узел — его тег по пулу
 /// (не нашёлся — тег ссылки), Направление — его тег, контейнер — его узлы
@@ -39,6 +46,7 @@ Map<String, List<String>> linkGroupGraph({
   ParsedConfig? config,
   List<LinkGroup> groups = const [],
   List<SourceChain> chains = const [],
+  List<ServerList> lists = const [],
   NodeLinkTargets? pool,
 }) {
   final out = <String, List<String>>{};
@@ -63,6 +71,30 @@ Map<String, List<String>> linkGroupGraph({
     for (final m in g.members) {
       for (final t in linkGroupMemberTargets(m, pool)) {
         edge(g.tag, t);
+      }
+    }
+  }
+  String finalOf(NodeLink l) => pool?.finalOf(l) ?? l.tag;
+  for (final l in lists) {
+    final policy = l.detourPolicy.overrideDetour;
+    final nodes = l is UserServer
+        ? [
+            for (final n in l.nodes)
+              if (n.tag.isNotEmpty) TagResolver.displayTag(l.tagPrefix, n.tag),
+          ]
+        : pool?.containerNodes(l.id) ?? const <String>[];
+    if (policy.isNotEmpty) {
+      final to = finalOf(policy);
+      for (final n in nodes) {
+        edge(n, to);
+      }
+    }
+    if (l is FolderServers) {
+      for (var i = 0; i < l.members.length; i++) {
+        final d = l.members[i].detour;
+        final at = folderMemberAddress(l, i);
+        if (d.isEmpty || at == null) continue;
+        edge(finalOf(at), finalOf(d));
       }
     }
   }

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/storage_migration/folder_all_auto_nodes.dart';
 
@@ -107,6 +108,14 @@ void main() {
       file().writeAsStringSync(jsonEncode(_doc()));
       await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
       expect(folderTags(), ['de-1', 'Rule', 'Pick']);
+      // Тот же процесс без сброса кэша: читатель записей узла уже не видит.
+      final folder = (await SettingsStorage.getServerLists())
+          .whereType<FolderServers>()
+          .single;
+      final tags = [for (final m in folder.members) m.node?.tag];
+      expect(tags, containsAll(['Rule', 'Pick']));
+      expect(tags, isNot(contains('All')));
+      expect(tags, isNot(contains('Legacy')));
 
       // Узел «все узлы» вернулся (например, восстановлен из бэкапа) —
       // маркер стоит, второй старт его не удаляет.

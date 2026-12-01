@@ -452,8 +452,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   Future<void> _toggleLinkGroup(LinkGroup group) async {
+    // Свежая запись: реестр ссылок мог переписать члены после загрузки
+    // буфера экрана.
+    final fresh = (await SettingsStorage.getLinkGroups())
+            .where((g) => g.tag == group.tag)
+            .firstOrNull ??
+        group;
     await SettingsStorage.updateLinkGroup(
-        group.copyWith(enabled: !group.enabled));
+        fresh.copyWith(enabled: !group.enabled));
     await _loadSourceOrder();
     if (!mounted) return;
     await _regenerateAndSave();

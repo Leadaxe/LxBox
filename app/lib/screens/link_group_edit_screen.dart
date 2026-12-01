@@ -275,7 +275,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
   }
 
   Map<String, List<String>> _graph() => linkGroupGraph(
-        config: widget.config,
+        lists: [for (final e in widget.entries) e.list],
         groups: [
           for (final g in widget.groups)
             if (g.tag == widget.initial.tag) _snapshot() else g,

@@ -50,12 +50,10 @@ const _directions = [
 ];
 
 LinkGroupPickTree _tree(LinkGroup self, List<LinkGroup> groups,
-    {List<SourceChain> chains = const []}) {
-  final entries = [
-    SubscriptionEntry(list: _server),
-    SubscriptionEntry(list: _folder),
-  ];
-  final pool = computeNodeLinkPool([_server, _folder],
+    {List<SourceChain> chains = const [], UserServer? server}) {
+  final lists = <ServerList>[server ?? _server, _folder];
+  final entries = [for (final l in lists) SubscriptionEntry(list: l)];
+  final pool = computeNodeLinkPool(lists,
       directions: _directions, linkGroupTags: [for (final g in groups) g.tag]);
   return buildLinkGroupPickTree(
     group: self,
@@ -64,7 +62,8 @@ LinkGroupPickTree _tree(LinkGroup self, List<LinkGroup> groups,
     chains: chains,
     groups: groups,
     pool: pool,
-    graph: linkGroupGraph(groups: groups, chains: chains, pool: pool),
+    graph: linkGroupGraph(
+        groups: groups, chains: chains, lists: lists, pool: pool),
   );
 }
 
@@ -136,5 +135,25 @@ void main() {
     await tester.tap(find.text('direct-out'));
     await tester.pumpAndSettle();
     expect(picked, const GroupMember.node(NodeLink(tag: 'direct-out')));
+  });
+
+  // Как у лаунчера: состав Направлений «ведёт обратно» не даёт (кольцо через
+  // Направление рвёт сборка у Направления), а detour узла на эту группу —
+  // даёт.
+  test('Направление выбирается; узел с detour на группу — нет', () {
+    const self = LinkGroup(tag: 'g1');
+    final viaGroup = UserServer(
+      id: 'srv',
+      name: '',
+      enabled: true,
+      tagPrefix: '',
+      detourPolicy: DetourPolicy.defaults
+          .copyWith(overrideDetour: const NodeLink(tag: 'g1')),
+      nodes: [_node('home')],
+    );
+    final tree = _tree(self, [self], server: viaGroup);
+    expect(tree.branches.first.rows.every((r) => r.selectable), isTrue);
+    final home = tree.branches.last.rows.firstWhere((r) => r.title == 'home');
+    expect(home.leadsBack, isTrue);
   });
 }
