@@ -170,7 +170,10 @@ void main() {
 
       final notice = await takeFolderAutoNodesNotice();
       expect(notice, isNotNull);
-      expect(notice!.tags, ['All', 'Legacy']);
+      expect(notice!.nodes, [
+        (tag: 'All', folder: 'Work'),
+        (tag: 'Legacy', folder: 'Work'),
+      ]);
       expect(notice.rules, 3); // два правила + route_final
       expect(notice.dnsServers, 1);
       expect(await takeFolderAutoNodesNotice(), isNull,

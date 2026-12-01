@@ -458,19 +458,30 @@ Future<void> maybeShowUpdateCheckPrompt(BuildContext context) async {
 Future<void> maybeShowFolderAutoNodesNotice(BuildContext context) async {
   final notice = await takeFolderAutoNodesNotice();
   if (notice == null || !context.mounted) return;
+  // Тег с именем папки: две папки с узлом «All» не сливаются в «All, All».
+  final names = [
+    for (final n in notice.nodes)
+      n.folder.isEmpty ? n.tag : '${n.tag} (${n.folder})',
+  ].join(', ');
   final lines = <String>[
     getLocalText.s(
         "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.",
-        notice.tags.join(', ')),
-    if (notice.rules > 0 || notice.dnsServers > 0)
-      getLocalText.s(
-          "Moved to vpn-1: %1\$s rule or default route reference(s), %2\$s DNS server(s).",
-          '${notice.rules}',
-          '${notice.dnsServers}'),
-    if (notice.detours > 0)
-      getLocalText.s(
-          "Detours that pointed at them: %s. The build drops these detours.",
-          '${notice.detours}'),
+        names),
+    if (notice.rules == 1)
+      getLocalText.s("Moved to vpn-1: 1 rule or default route reference")
+    else if (notice.rules > 1)
+      getLocalText.plural(
+          "Moved to vpn-1: %d rule or default route references", notice.rules),
+    if (notice.dnsServers == 1)
+      getLocalText.s("Moved to vpn-1: 1 DNS server")
+    else if (notice.dnsServers > 1)
+      getLocalText.plural("Moved to vpn-1: %d DNS servers", notice.dnsServers),
+    if (notice.detours == 1)
+      getLocalText.s("1 detour pointed at them. The build drops it.")
+    else if (notice.detours > 1)
+      getLocalText.plural(
+          "%d detours pointed at them. The build drops these detours.",
+          notice.detours),
   ];
   await showDialog<void>(
     context: context,
@@ -489,7 +500,7 @@ Future<void> maybeShowFolderAutoNodesNotice(BuildContext context) async {
 
 /// Итог миграции «все узлы» для уведомления.
 typedef FolderAutoNodesNotice = ({
-  List<String> tags,
+  List<({String tag, String folder})> nodes,
   int rules,
   int dnsServers,
   int detours,
@@ -509,20 +520,23 @@ Future<FolderAutoNodesNotice?> takeFolderAutoNodesNotice() async {
     return null;
   }
   if (decoded is! List || decoded.isEmpty) return null;
-  final tags = <String>[];
+  final nodes = <({String tag, String folder})>[];
   var rules = 0, dns = 0, detours = 0;
   int n(Object? v) => v is int ? v : 0;
   for (final e in decoded) {
     if (e is! Map) continue;
     if (e['tag'] is String && (e['tag'] as String).isNotEmpty) {
-      tags.add(e['tag'] as String);
+      nodes.add((
+        tag: e['tag'] as String,
+        folder: e['folder'] is String ? e['folder'] as String : '',
+      ));
     }
     rules += n(e['rules']);
     dns += n(e['dns_servers']);
     detours += n(e['detours']);
   }
-  if (tags.isEmpty) return null;
-  return (tags: tags, rules: rules, dnsServers: dns, detours: detours);
+  if (nodes.isEmpty) return null;
+  return (nodes: nodes, rules: rules, dnsServers: dns, detours: detours);
 }
 
 // §357 — показ nudge-сообщения переехал в полноэкранный
