@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
+import '../models/link_group.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart';
 import '../models/server_list.dart';
+import '../models/source_chain.dart';
 import '../models/source_replace.dart';
+import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
+import '../services/link_groups/link_group_graph.dart';
 import '../services/node_link_address.dart';
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
 import 'app_bottom_sheet.dart';
+import 'urltest_mode_picker.dart' show urltestModeLabel;
 
 /// §239 — выбранная цель detour-пикера.
 class DetourTarget {
@@ -223,6 +228,36 @@ List<ReplaceGroupTarget> visibleReplaceGroups(
   return out;
 }
 
+/// Фича 033 (задача 782 W3) — группа из ссылок [groupTag] как detour носителя
+/// [holder] (сам узел; у политики источника — все его узлы) замыкает
+/// кольцо: от группы путь (члены, раскрытые контейнеры, вложенные группы,
+/// цепочки) приходит в носителя. Пикер такую группу не предлагает, а
+/// сохранённый detour на неё показывается с ⚠ (кольцо возникло позже —
+/// группа изменилась). Сборка в этом случае снимает член группы
+/// (`group_member_dropped`).
+bool detourGroupLoops(
+  String groupTag, {
+  required List<NodeLink> holder,
+  required List<ServerList> lists,
+  List<Direction> directions = const [],
+  List<LinkGroup> linkGroups = const [],
+  List<SourceChain> chains = const [],
+}) {
+  if (holder.isEmpty || !linkGroups.any((g) => g.tag == groupTag)) {
+    return false;
+  }
+  final pool = computeNodeLinkPool(lists,
+      directions: directions,
+      linkGroupTags: [
+        for (final g in linkGroups)
+          if (g.enabled) g.tag,
+      ]);
+  final graph =
+      linkGroupGraph(groups: linkGroups, chains: chains, pool: pool);
+  return linkGroupLoopsForHolder(
+      groupTag, [for (final h in holder) pool.finalOf(h) ?? h.tag], graph);
+}
+
 /// §239 — единый пикер цели detour. Дисциплина владения:
 ///  - «свободные» одиночные серверы (enabled UserServer) — всегда;
 ///  - члены [currentFolder] — только если она задана (member/override
@@ -234,6 +269,13 @@ List<ReplaceGroupTarget> visibleReplaceGroups(
 ///  - задача 756 — группы свёртки чужих источников секцией Replace groups
 ///    (см. [visibleReplaceGroups]); [selfSourceId] — источник, которому
 ///    назначают detour, в контексте папки — она сама.
+///
+/// Фича 033 — корневые группы из ссылок ([linkGroups], включённые) секцией
+/// Auto groups (решение владельца 01.12.2026, паритет с лаунчером); узел
+/// автовыбора в папке по-прежнему не цель (006 · P12). Группа, в составе
+/// которой носитель [holder] уже есть (напрямую, через раскрытие контейнера,
+/// вложенную группу или цепочку из [chains]), видна приглушённой с
+/// «leads back here» и не выбирается ([detourGroupLoops]).
 ///
 /// [selfBareTag] — исключить сам настраиваемый узел (по голому тегу для
 /// членов текущей папки и по display-form для свободных, см. вызовы).
@@ -247,7 +289,26 @@ Future<DetourTarget?> showDetourTargetPicker(
   String selfBareTag = '',
   String selfDisplayTag = '',
   String selfSourceId = '',
+  List<LinkGroup> linkGroups = const [],
+  List<SourceChain> chains = const [],
+  List<NodeLink> holder = const [],
 }) {
+  // Фича 033 — группы из ссылок: включённые; кольцо — приглушено.
+  final lists = [for (final e in controller.entries) e.list];
+  final groupRows = [
+    for (final g in linkGroups)
+      if (g.enabled)
+        (
+          group: g,
+          loops: detourGroupLoops(g.tag,
+              holder: holder,
+              lists: lists,
+              directions: directions,
+              linkGroups: linkGroups,
+              chains: chains),
+        ),
+  ];
+
   // Свободные одиночки (display-form, §080).
   final free = <(String display, NodeSpec node)>[];
   for (final e in controller.entries) {
@@ -405,6 +466,42 @@ Future<DetourTarget?> showDetourTargetPicker(
                         ctx,
                         DetourTarget(
                             link: NodeLink(tag: g.tag), display: g.tag)),
+                  ),
+              ],
+              if (groupRows.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Text(getLocalText.s("Auto groups"),
+                      style: theme.textTheme.titleSmall
+                          ?.copyWith(color: theme.colorScheme.primary)),
+                ),
+                for (final (:group, :loops) in groupRows)
+                  ListTile(
+                    key: ValueKey('detour-group-${group.tag}'),
+                    enabled: !loops,
+                    title: Text(group.tag,
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(
+                      loops
+                          ? getLocalText.s("leads back here")
+                          : getLocalText.plural(
+                              "Auto group · %2\$s %3\$s · %1\$d members",
+                              group.members.length,
+                              urltestModeEmoji(group.params.mode),
+                              urltestModeLabel(group.params.mode)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: loops ? theme.colorScheme.error : muted),
+                    ),
+                    onTap: loops
+                        ? null
+                        : () => Navigator.pop(
+                            ctx,
+                            DetourTarget(
+                                link: NodeLink(tag: group.tag),
+                                display: group.tag)),
                   ),
               ],
               if (free.isNotEmpty) ...[

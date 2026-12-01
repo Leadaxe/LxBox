@@ -206,6 +206,7 @@ typedef LxImportResult = ({
   int appliedDirections,
   int appliedChains,
   int appliedSettings,
+  int appliedGroups,
 });
 
 /// Служебные теги шаблона (BACKUP.md §3): outbound'ы и endpoint'ы `config`
@@ -620,6 +621,7 @@ class LxBackupImportService {
       appliedDirections: plan.appliedDirections,
       appliedChains: plan.appliedChains,
       appliedSettings: settings,
+      appliedGroups: plan.appliedGroups,
     );
   }
 

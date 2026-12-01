@@ -35,6 +35,9 @@ List<String> lxImportPreviewLines(LxBackupFile parsed) {
     // пользователь вправе увидеть ДО применения.
     if (parsed.chains.isNotEmpty)
       getLocalText.s("Chains: %d", parsed.chains.length),
+    // Фича 033 (задача 782 W3) — группы из ссылок: создаваемые сущности.
+    if (parsed.groups.isNotEmpty)
+      getLocalText.s("Auto groups: %d", parsed.groups.length),
     getLocalText.s("Rules: %d", parsed.rules.length),
     getLocalText.s("Subscriptions: %d", parsed.subscriptions.length),
     // §401 — одиночные узлы и члены папок: до этого их разбирали и не
@@ -89,6 +92,7 @@ String lxImportSnackText(
   required int appliedDirections,
   required int appliedSettings,
   required int appliedChains,
+  int appliedGroups = 0,
 }) {
   final rules = file.rules.length;
   final counts = appliedSettings;
@@ -117,6 +121,7 @@ String lxImportSnackText(
       appliedDirections == 0 &&
       counts == 0 &&
       appliedChains == 0 &&
+      appliedGroups == 0 &&
       replaced == 0) {
     return getLocalText.s(
       "Nothing to import: the file has no rules, directions or settings.",
@@ -160,7 +165,10 @@ String lxImportSnackText(
   // ровно то, что произошло. Клауза-суффикс, а не шестая ветка лестницы:
   // добавить цепочки измерением удвоило бы число строк каталога,
   // из которых половина не встречается никогда.
-  return appliedChains > 0
-      ? '$message; ${getLocalText.s("chains: %d", appliedChains)}'
-      : message;
+  // Фича 033 — группы из ссылок той же клаузой-суффиксом, что цепочки.
+  return [
+    message,
+    if (appliedChains > 0) getLocalText.s("chains: %d", appliedChains),
+    if (appliedGroups > 0) getLocalText.s("auto groups: %d", appliedGroups),
+  ].join('; ');
 }

@@ -6,12 +6,21 @@ import '../../models/source_chain.dart';
 import '../../services/builder/node_link_pool.dart';
 import '../../services/settings_storage.dart';
 import '../chain_edit_screen.dart';
+import '../../services/builder/link_group_build.dart' show linkGroupsReferencing;
+import '../../services/link_groups/link_group_refs.dart';
 
 /// Итог правки цепочки, уже записанный в storage.
 class ChainEditOutcome {
-  const ChainEditOutcome({required this.deleted, this.positionsRemoved = 0});
+  const ChainEditOutcome({
+    required this.deleted,
+    this.positionsRemoved = 0,
+    this.linkGroups = const [],
+  });
 
   final bool deleted;
+
+  /// Фича 033 — группы из ссылок, потерявшие член-цепочку при удалении.
+  final List<String> linkGroups;
 
   /// §393 D2 — сколько позиций этой цепочки снято у остальных при удалении.
   final int positionsRemoved;
@@ -57,8 +66,13 @@ Future<ChainEditOutcome?> editChainAndPersist(
   if (result.wasDeleted) {
     // §393 D2 — каскад через цепочки-позиции: удаление этой цепочки снимает
     // её ПОЗИЦИЮ у остальных, но их самих не трогает.
+    final linkGroups = linkGroupsReferencing(
+        await SettingsStorage.getLinkGroups(), linkGroupHitsRoot(chain.tag));
     final healed = await SettingsStorage.deleteChain(chain.tag);
-    return ChainEditOutcome(deleted: true, positionsRemoved: healed.positions);
+    return ChainEditOutcome(
+        deleted: true,
+        positionsRemoved: healed.positions,
+        linkGroups: linkGroups);
   }
   if (result.saved == null) return null;
   // §609 — тег редактируется: переименование переписывает ссылки на старый

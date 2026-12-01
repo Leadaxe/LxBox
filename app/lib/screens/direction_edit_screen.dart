@@ -9,6 +9,7 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
+import '../services/link_groups/link_group_refs.dart';
 
 /// §125 — полноэкранный редактор Направления роутинга. Идиома проекта
 /// ([custom_rule_edit_screen.dart], [dns_server_edit_screen.dart]):
@@ -357,13 +358,18 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
   }
 
   Future<void> _delete() async {
+    // Фича 033 — члены групп на Направление снимаются, а не уходят на vpn-1.
+    final message = await withLinkGroupLoss(
+        getLocalText.s(
+            "Remove \"%1\$s\" (%2\$s)? References to it fall back to vpn-1.",
+            widget.initial.label,
+            widget.initial.tag),
+        linkGroupHitsDirection(widget.initial.tag));
+    if (!mounted) return;
     final confirmed = await showDeleteConfirmDialog(
       context,
       title: getLocalText.s("Delete direction?"),
-      message: getLocalText.s(
-          "Remove \"%1\$s\" (%2\$s)? References to it fall back to vpn-1.",
-          widget.initial.label,
-          widget.initial.tag),
+      message: message,
     ); // §219
     if (confirmed == true && mounted) {
       Navigator.pop(context, DirectionEditResult.deleted());

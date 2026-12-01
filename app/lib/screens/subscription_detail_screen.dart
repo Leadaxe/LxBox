@@ -1,6 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../services/node_link_address.dart';
+
+import '../models/source_chain.dart';
+
+import '../models/link_group.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/subscription_controller.dart';
@@ -43,6 +49,7 @@ import 'subscription_detail_screen/widgets/subscription_source_tab.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/telegram_link.dart'; // §657
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../services/link_groups/link_group_refs.dart';
 
 class SubscriptionDetailScreen extends StatefulWidget {
   const SubscriptionDetailScreen({
@@ -89,6 +96,11 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   // §248 — Направления: секция Directions в detour-пикере + подпись «⚙ <label>»
   // Направления override-цели в Settings-вкладке.
   List<Direction> _directions = const [];
+
+  /// Фича 033 — группы из ссылок и цепочки: секция Auto groups пикера
+  /// detour и проверка кольца.
+  List<LinkGroup> _linkGroups = const [];
+  List<SourceChain> _chains = const [];
 
   /// §393 A6 — префикс, под который написаны фильтры Направлений: значение
   /// поля на момент последнего КОММИТА (заход на экран / уход фокуса).
@@ -730,11 +742,16 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   }
 
   Future<void> _delete() async {
+    // Фича 033 — группы из ссылок, теряющие член.
+    final message = await withLinkGroupLoss(
+        getLocalText.s("Remove \"%s\"?", widget.entry.displayName),
+        linkGroupHitsSource(widget.entry.list));
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(deleteEntryTitle(widget.entry.list)), // §603
-        content: Text(getLocalText.s("Remove \"%s\"?", widget.entry.displayName)),
+        content: Text(message),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(getLocalText.s("Cancel"))),
           TextButton(
@@ -1260,8 +1277,14 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   /// §248 — загрузка Направлений (initState + refresh перед пикером).
   Future<void> _loadDirections() async {
     final directions = await SettingsStorage.getDirections();
+    final linkGroups = await SettingsStorage.getLinkGroups();
+    final chains = await SettingsStorage.getChains();
     if (!mounted) return;
-    setState(() => _directions = directions);
+    setState(() {
+      _directions = directions;
+      _linkGroups = linkGroups;
+      _chains = chains;
+    });
   }
 
   /// §338 — галка «автоперезапуск при смене настроек» (App Settings). Включена
@@ -1282,6 +1305,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       context,
       controller: widget.controller,
       directions: _directions,
+      linkGroups: _linkGroups,
+      chains: _chains,
+      holder: sourceNodeAddresses(widget.entry.list),
       selfSourceId: widget.entry.list.id,
     );
     if (chosen == null || !mounted) return;

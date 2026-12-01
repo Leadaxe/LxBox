@@ -985,9 +985,6 @@
   "Add at least one condition": {
     "value": "Добавьте хотя бы одно условие"
   },
-  "Add auto node…": {
-    "value": "Добавить авто-узел…"
-  },
   "Add by URL…": {
     "value": "Добавить по URL…"
   },
@@ -2221,9 +2218,6 @@
   "Delete all OOM reports?": {
     "value": "Удалить все отчёты OOM?"
   },
-  "Delete auto node?": {
-    "value": "Удалить авто-узел?"
-  },
   "Delete direction": {
     "value": "Удалить Направление"
   },
@@ -2487,9 +2481,6 @@
   },
   "Not in INI: %s": {
     "value": "Нет в INI: %s"
-  },
-  "Edit auto node": {
-    "value": "Настройка авто-узла"
   },
   "Edit direction · %s": {
     "value": "Изменить Направление · %s"
@@ -3553,9 +3544,6 @@
   },
   "new: %1$d, already here: %2$d": {
     "value": "новое: %1$d, уже есть: %2$d"
-  },
-  "New auto node": {
-    "value": "Новый авто-узел"
   },
   "New direction": {
     "value": "Новое Направление"
@@ -5293,9 +5281,6 @@
   },
   "The node's original text. Save writes it as is.": {
     "value": "Исходный текст узла. Save записывает его как есть."
-  },
-  "The servers it selects from stay in the folder.": {
-    "value": "Серверы, из которых он выбирает, останутся в папке."
   },
   "The source will be replaced by this JSON and the node will go to the core as is. The app stops checking such a node: only the core validates it on save, and a mistake can leave it unable to connect. There is no way back to a link. Edit the source instead when you can.": {
     "value": "Источник заменится этим JSON, и узел будет уходить в ядро как есть. Приложение перестанет проверять такой узел: его проверяет только ядро при сохранении, и ошибка может оставить узел без соединения. Обратно в ссылку узел не превратится. Если можете, правьте источник."
@@ -7657,5 +7642,118 @@
   },
   "UDP request is sent through the group's current selection": {
     "value": "UDP-запрос идёт через текущий выбор группы"
+  },
+  "%s · auto": {
+    "value": "%s · авто"
+  },
+  "%s ⚠ leads back here": {
+    "value": "%s ⚠ ведёт обратно сюда"
+  },
+  "A disabled group is not built; links to it are treated as an unavailable target": {
+    "value": "Выключенная группа не собирается; ссылки на неё считаются недоступной целью"
+  },
+  "A group picks one of its members: nodes from anywhere, whole folders, subscriptions or directions. Members are links, not copies.": {
+    "value": "Группа выбирает одного из своих членов: узлы из любого места, целые папки, подписки или направления. Члены — ссылки, а не копии."
+  },
+  "Add auto group…": {
+    "value": "Добавить авто-группу…"
+  },
+  "Add member": {
+    "value": "Добавить члена"
+  },
+  "All nodes of this folder": {
+    "value": "Все узлы этой папки"
+  },
+  "All nodes of this subscription": {
+    "value": "Все узлы этой подписки"
+  },
+  "Auto group": {
+    "value": "Авто-группа"
+  },
+  "Auto group \"%s\" deleted": {
+    "value": "Авто-группа «%s» удалена"
+  },
+  "Auto group · %s": {
+    "value": "Авто-группа · %s"
+  },
+  "Auto groups": {
+    "value": "Авто-группы"
+  },
+  "Auto groups lose this member: %s": {
+    "value": "Авто-группы теряют этого члена: %s"
+  },
+  "Auto node": {
+    "value": "Узел автовыбора"
+  },
+  "Built-in": {
+    "value": "Встроенный"
+  },
+  "Delete auto group": {
+    "value": "Удалить авто-группу"
+  },
+  "Delete auto group?": {
+    "value": "Удалить авто-группу?"
+  },
+  "Directions lose it: %s": {
+    "value": "Направления теряют её: %s"
+  },
+  "Folder · %s": {
+    "value": "Папка · %s"
+  },
+  "Hop chain": {
+    "value": "Цепочка хопов"
+  },
+  "Hop chains lose the position: %s": {
+    "value": "Цепочки хопов теряют позицию: %s"
+  },
+  "Leads back to this group": {
+    "value": "Ведёт обратно в эту группу"
+  },
+  "Left out of the last build": {
+    "value": "Не вошёл в последнюю сборку"
+  },
+  "New auto group": {
+    "value": "Новая авто-группа"
+  },
+  "No members yet — add at least one. An empty group is not put into the config.": {
+    "value": "Членов пока нет — добавьте хотя бы одного. Пустая группа в конфиг не идёт."
+  },
+  "Not found": {
+    "value": "Не найден"
+  },
+  "Not in the last build: none of its members is live.": {
+    "value": "Нет в последней сборке: ни один член не жив."
+  },
+  "Remove member": {
+    "value": "Убрать члена"
+  },
+  "Subscription · %s": {
+    "value": "Подписка · %s"
+  },
+  "This name is already taken by a server, chain, group or direction": {
+    "value": "Это имя уже занято сервером, цепочкой, группой или направлением"
+  },
+  "Top to bottom. In priority failover the first live member is used.": {
+    "value": "Сверху вниз. В режиме priority failover используется первый живой член."
+  },
+  "leads back here": {
+    "value": "ведёт обратно сюда"
+  },
+  "member removed from %s auto group(s)": {
+    "value": "член снят у авто-групп: %s"
+  },
+  "Auto group · %2$s %3$s · %1$d members": {
+    "value": {
+      "one": "Авто-группа · %2$s %3$s · %1$d член",
+      "few": "Авто-группа · %2$s %3$s · %1$d члена",
+      "many": "Авто-группа · %2$s %3$s · %1$d членов",
+      "other": "Авто-группа · %2$s %3$s · %1$d члена"
+    }
+  },
+  "Auto groups: %d": {
+    "value": "Авто-группы: %d"
+  },
+  "auto groups: %d": {
+    "value": "авто-группы: %d"
   }
 }

@@ -796,9 +796,6 @@
   "Add at least one condition": {
     "value": "请至少添加一个条件"
   },
-  "Add auto node…": {
-    "value": "添加自动节点…"
-  },
   "Add by URL…": {
     "value": "按链接添加…"
   },
@@ -1996,9 +1993,6 @@
   "Delete all OOM reports?": {
     "value": "删除所有 OOM 报告？"
   },
-  "Delete auto node?": {
-    "value": "删除自动节点？"
-  },
   "Delete direction": {
     "value": "删除方向"
   },
@@ -2253,9 +2247,6 @@
   },
   "Not in INI: %s": {
     "value": "INI 中没有：%s"
-  },
-  "Edit auto node": {
-    "value": "编辑自动节点"
   },
   "Edit direction · %s": {
     "value": "编辑方向 · %s"
@@ -3304,9 +3295,6 @@
   },
   "new: %1$d, already here: %2$d": {
     "value": "新增：%1$d，已有：%2$d"
-  },
-  "New auto node": {
-    "value": "新建自动节点"
   },
   "New direction": {
     "value": "新建方向"
@@ -5017,9 +5005,6 @@
   },
   "The node's original text. Save writes it as is.": {
     "value": "节点的原始文本。保存时原样写入。"
-  },
-  "The servers it selects from stay in the folder.": {
-    "value": "它挑选的服务器仍留在文件夹里。"
   },
   "The source will be replaced by this JSON and the node will go to the core as is. The app stops checking such a node: only the core validates it on save, and a mistake can leave it unable to connect. There is no way back to a link. Edit the source instead when you can.": {
     "value": "来源将被替换为此 JSON，节点将原样发送给内核。应用不再检查这样的节点：只有内核会在保存时校验它，出错可能导致节点无法连接。无法再变回链接。如有可能，请改为编辑来源。"
@@ -7366,5 +7351,115 @@
   },
   "UDP request is sent through the group's current selection": {
     "value": "UDP 请求经由该组当前选中的节点发送"
+  },
+  "%s · auto": {
+    "value": "%s · 自动"
+  },
+  "%s ⚠ leads back here": {
+    "value": "%s ⚠ 会绕回这里"
+  },
+  "A disabled group is not built; links to it are treated as an unavailable target": {
+    "value": "停用的组不会生成；指向它的链接视为不可用的目标"
+  },
+  "A group picks one of its members: nodes from anywhere, whole folders, subscriptions or directions. Members are links, not copies.": {
+    "value": "组会从成员中选出一个：任意位置的节点、整个文件夹、订阅或方向。成员是链接，不是副本。"
+  },
+  "Add auto group…": {
+    "value": "添加自动组…"
+  },
+  "Add member": {
+    "value": "添加成员"
+  },
+  "All nodes of this folder": {
+    "value": "此文件夹的所有节点"
+  },
+  "All nodes of this subscription": {
+    "value": "此订阅的所有节点"
+  },
+  "Auto group": {
+    "value": "自动组"
+  },
+  "Auto group \"%s\" deleted": {
+    "value": "已删除自动组“%s”"
+  },
+  "Auto group · %s": {
+    "value": "自动组 · %s"
+  },
+  "Auto groups": {
+    "value": "自动组"
+  },
+  "Auto groups lose this member: %s": {
+    "value": "以下自动组将失去此成员：%s"
+  },
+  "Auto node": {
+    "value": "自动选择节点"
+  },
+  "Built-in": {
+    "value": "内置"
+  },
+  "Delete auto group": {
+    "value": "删除自动组"
+  },
+  "Delete auto group?": {
+    "value": "删除自动组？"
+  },
+  "Directions lose it: %s": {
+    "value": "以下方向将失去它：%s"
+  },
+  "Folder · %s": {
+    "value": "文件夹 · %s"
+  },
+  "Hop chain": {
+    "value": "跳转链"
+  },
+  "Hop chains lose the position: %s": {
+    "value": "以下跳转链将失去该位置：%s"
+  },
+  "Leads back to this group": {
+    "value": "会绕回此组"
+  },
+  "Left out of the last build": {
+    "value": "未进入上次生成"
+  },
+  "New auto group": {
+    "value": "新建自动组"
+  },
+  "No members yet — add at least one. An empty group is not put into the config.": {
+    "value": "还没有成员——请至少添加一个。空组不会写入配置。"
+  },
+  "Not found": {
+    "value": "未找到"
+  },
+  "Not in the last build: none of its members is live.": {
+    "value": "不在上次生成中：没有可用的成员。"
+  },
+  "Remove member": {
+    "value": "移除成员"
+  },
+  "Subscription · %s": {
+    "value": "订阅 · %s"
+  },
+  "This name is already taken by a server, chain, group or direction": {
+    "value": "此名称已被服务器、链、组或方向占用"
+  },
+  "Top to bottom. In priority failover the first live member is used.": {
+    "value": "自上而下。在优先故障转移模式下使用第一个可用成员。"
+  },
+  "leads back here": {
+    "value": "会绕回这里"
+  },
+  "member removed from %s auto group(s)": {
+    "value": "已从 %s 个自动组移除成员"
+  },
+  "Auto group · %2$s %3$s · %1$d members": {
+    "value": {
+      "other": "自动组 · %2$s %3$s · %1$d 个成员"
+    }
+  },
+  "Auto groups: %d": {
+    "value": "自动组：%d"
+  },
+  "auto groups: %d": {
+    "value": "自动组：%d"
   }
 }

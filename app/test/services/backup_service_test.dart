@@ -1110,6 +1110,8 @@ void main() {
       // маркера получает перезапись ссылок на теги наборов и маркер.
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(
           await TemplateLoader.load());
+      // 782 — тот же шаг `applyImport`: маркер узлов «все узлы» ставится.
+      await SettingsStorage.markFolderAllAutoNodesMigrated();
       final whole = await SettingsStorage.exportRaw();
 
       expect(jsonEncode(perCategory), jsonEncode(whole));

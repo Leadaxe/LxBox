@@ -572,6 +572,7 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
           appliedDirections: result.appliedDirections,
           appliedSettings: result.appliedSettings,
           appliedChains: result.appliedChains,
+          appliedGroups: result.appliedGroups,
         )),
         duration: const Duration(seconds: 4),
       ));

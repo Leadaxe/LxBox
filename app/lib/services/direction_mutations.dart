@@ -2,6 +2,7 @@ import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import 'l10n/locale_controller.dart';
 import 'settings_storage.dart';
+import 'link_groups/link_group_texts.dart';
 
 /// §275 — единственная точка мутации Направлений для кода приложения.
 ///
@@ -131,6 +132,9 @@ class DirectionMutations {
         if (healed.dnsServers > 0)
           getLocalText.s(
               '%s DNS server(s) switched to vpn-1', '${healed.dnsServers}'),
+        // Фича 033 (P5) — шестой род: член группы из ссылок снят (не уходит
+        // на vpn-1).
+        if (healed.groups.isNotEmpty) linkGroupsTouchedPart(healed.groups),
       ];
 
   /// Ресинк идемпотентен (`clearDetourDirectionRefs` → `healed == null`, когда

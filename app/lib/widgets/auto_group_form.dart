@@ -65,9 +65,11 @@ enum _Kind {
 }
 
 /// §686 — форма узла автовыбора: Name, Servers in the pool (All / Rule / Pick)
-/// с превью состава, Mode, Selected server, Sticky session, Advanced. Одна на
-/// два экрана: создание (`AutoGroupEditScreen`) и Settings карточки узла
-/// (`NodeSettingsScreen`, где форма правит текст Source).
+/// с превью состава, Mode, Selected server, Sticky session, Advanced. Живёт в
+/// Settings карточки узла (`NodeSettingsScreen`, где форма правит текст
+/// Source). Задача 782 W3 — экрана создания больше нет (решение владельца
+/// 01.12.2026: новую группу собирают группой из ссылок); существующие узлы
+/// автовыбора правятся здесь.
 ///
 /// [value] — группа, которую форма показывает. Новое значение, отличное от
 /// того, что форма собрала бы сама ([AutoGroupFormState.snapshot]),

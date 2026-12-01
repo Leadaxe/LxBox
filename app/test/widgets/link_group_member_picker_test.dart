@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/link_group.dart';
+import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/source_chain.dart';
+import 'package:lxbox/services/builder/node_link_pool.dart';
+import 'package:lxbox/services/link_groups/link_group_graph.dart';
+import 'package:lxbox/widgets/link_group_member_picker.dart';
+
+// Задача 782 W3 — дерево выбора члена группы (member-picker): ветки
+// Directions / папка / Nodes, `direct-out` строкой на уровне веток, уже
+// выбранное с галкой, ведущее обратно — приглушено и не выбирается.
+
+SocksSpec _node(String tag) => SocksSpec(
+      id: 'id-$tag',
+      tag: tag,
+      label: tag,
+      server: 'h.example',
+      port: 1080,
+      rawSource: '',
+    );
+
+final _server = UserServer(
+  id: 'srv',
+  name: '',
+  enabled: true,
+  tagPrefix: '',
+  detourPolicy: DetourPolicy.defaults,
+  nodes: [_node('home')],
+);
+
+final _folder = FolderServers(
+  id: 'F1',
+  name: 'Work',
+  enabled: true,
+  tagPrefix: '',
+  detourPolicy: DetourPolicy.defaults,
+  members: [
+    FolderMember(raw: '', node: _node('de-1')),
+    FolderMember(raw: '', node: _node('de-2')),
+  ],
+);
+
+const _directions = [
+  Direction(tag: 'vpn-1', label: 'VPN', auto: DirectionAuto()),
+];
+
+LinkGroupPickTree _tree(LinkGroup self, List<LinkGroup> groups,
+    {List<SourceChain> chains = const []}) {
+  final entries = [
+    SubscriptionEntry(list: _server),
+    SubscriptionEntry(list: _folder),
+  ];
+  final pool = computeNodeLinkPool([_server, _folder],
+      directions: _directions, linkGroupTags: [for (final g in groups) g.tag]);
+  return buildLinkGroupPickTree(
+    group: self,
+    entries: entries,
+    directions: _directions,
+    chains: chains,
+    groups: groups,
+    pool: pool,
+    graph: linkGroupGraph(groups: groups, chains: chains, pool: pool),
+  );
+}
+
+void main() {
+  test('ветки: Directions, папка, Nodes; direct-out отдельно', () {
+    const self = LinkGroup(tag: 'g1');
+    final tree = _tree(self, [self]);
+    expect(tree.branches.map((b) => b.key), ['directions', 'F1', 'nodes']);
+    final dirs = tree.branches.first.rows.map((r) => r.member).toList();
+    expect(dirs, [GroupMember.direction('vpn-1'), GroupMember.direction('vpn-1-auto')]);
+    final folder = tree.branches[1].rows.map((r) => r.member).toList();
+    expect(folder, [
+      GroupMember.folder('F1'),
+      const GroupMember.node(NodeLink(folderId: 'F1', tag: 'de-1')),
+      const GroupMember.node(NodeLink(folderId: 'F1', tag: 'de-2')),
+    ]);
+    expect(tree.branches.last.rows.map((r) => r.member),
+        [const GroupMember.node(NodeLink(tag: 'home'))]);
+    // direct-out — член `type: node`, не лист ветки.
+    expect(tree.directOut.member,
+        const GroupMember.node(NodeLink(tag: 'direct-out')));
+    for (final b in tree.branches) {
+      expect(b.rows.map((r) => r.member), isNot(contains(tree.directOut.member)));
+    }
+  });
+
+  test('уже выбранное — галка; ведущее обратно — не выбирается', () {
+    // g2 содержит g1: член g2 в g1 замкнул бы кольцо.
+    const g1 = LinkGroup(tag: 'g1', members: [
+      GroupMember.node(NodeLink(tag: 'home')),
+    ]);
+    const g2 = LinkGroup(tag: 'g2', members: [
+      GroupMember.node(NodeLink(tag: 'g1')),
+    ]);
+    final tree = _tree(g1, [g1, g2]);
+    final nodes = tree.branches.last.rows;
+    final home = nodes.firstWhere((r) => r.title == 'home');
+    expect(home.chosen, isTrue);
+    expect(home.selectable, isFalse);
+    final back = nodes.firstWhere((r) => r.title == 'g2');
+    expect(back.leadsBack, isTrue);
+    expect(back.selectable, isFalse);
+  });
+
+  testWidgets('direct-out — строка на уровне веток; тап кладёт ссылку',
+      (tester) async {
+    const self = LinkGroup(tag: 'g1');
+    GroupMember? picked;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () async {
+              picked = await showLinkGroupMemberPicker(context,
+                  tree: _tree(self, [self]));
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    // Ветка Directions раскрыта, ветка папки — нет.
+    expect(find.text('VPN'), findsOneWidget);
+    expect(find.text('de-1'), findsNothing);
+    // direct-out виден без раскрытия веток.
+    expect(find.text('direct-out'), findsOneWidget);
+    await tester.tap(find.text('direct-out'));
+    await tester.pumpAndSettle();
+    expect(picked, const GroupMember.node(NodeLink(tag: 'direct-out')));
+  });
+}

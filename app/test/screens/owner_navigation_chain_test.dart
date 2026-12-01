@@ -111,6 +111,7 @@ void main() {
       homeController: home,
       directions: const [],
       chains: const [SourceChain(tag: 'via-de')],
+      linkGroups: const [],
       onOwnerNotFound: () => notFound = true,
     );
 

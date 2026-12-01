@@ -25,13 +25,18 @@ import 'subscriptions_screen/entry_context_menu.dart';
 import 'subscriptions_screen/folder_picker.dart';
 import 'subscriptions_screen/paste_dialogs.dart';
 import 'subscriptions_screen/public_test_servers.dart';
+import '../models/link_group.dart';
 import '../models/source_chain.dart';
+import '../services/link_groups/link_group_texts.dart';
 import '../models/source_entry.dart';
 import 'chain_edit/chain_edit_flow.dart';
 import 'chain_edit/new_chain_dialog.dart';
+import 'link_group/link_group_edit_flow.dart';
+import 'link_group/new_link_group_dialog.dart';
 import 'subscriptions_screen/widgets/add_icon_button.dart';
 import 'subscriptions_screen/widgets/parse_input_error_banner.dart';
 import 'subscriptions_screen/widgets/chains_section.dart';
+import 'subscriptions_screen/widgets/link_group_tile.dart';
 import 'subscriptions_screen/widgets/subscription_entry_tile.dart';
 import 'subscriptions_screen/widgets/subscriptions_empty_state.dart';
 import '../services/l10n/locale_controller.dart';
@@ -82,7 +87,6 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// цепочки хочет соседей, чтобы показать законные позиции) и гейту тега.
   List<SourceChain> get _chains =>
       [for (final e in _sources) if (e is ChainEntry) e.chain];
-
   /// §375 — есть ли камера. null = ещё не ответил канал; до ответа пункт
   /// «Scan QR code» показываем (проверка мгновенная, на телефоне камера есть
   /// практически всегда). На Android TV — false, пункт прячется.
@@ -387,9 +391,71 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     // Укороченный маршрут обязан быть замечен: цепочка ниже двух позиций
     // теперь не эмитится, 3+ хопов эмитится короче — пользователь узнаёт об
     // этом здесь, тем же механизмом, что rules/detours-heal (§202/§248).
-    _notifyChainPositionsRemoved(outcome.positionsRemoved);
+    _notifyChainPositionsRemoved(outcome.positionsRemoved,
+        linkGroups: outcome.linkGroups);
     // Цепочка — узел конфига: правка маршрута обязана доехать до сборки, иначе
     // пользователь увидит старый маршрут под новым именем.
+    await _regenerateAndSave();
+  }
+
+  /// Фича 033 (задача 782 W3) — создание группы из ссылок: имя спрашиваем
+  /// до создания, как у цепочки, затем сразу открываем экран группы.
+  Future<void> _addLinkGroup() async {
+    final taken = await linkGroupTakenTags(widget.subController);
+    if (!mounted) return;
+    final tag = await showNewLinkGroupDialog(context, usedTags: taken);
+    if (tag == null || !mounted) return;
+    final LinkGroup created;
+    try {
+      created = await SettingsStorage.addLinkGroup(LinkGroup(tag: tag));
+    } on StateError catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    await _loadSourceOrder();
+    if (!mounted) return;
+    await _editLinkGroup(created);
+  }
+
+  Future<void> _editLinkGroup(LinkGroup group) async {
+    final outcome = await editLinkGroupAndPersist(
+      context,
+      group,
+      subController: widget.subController,
+      homeController: widget.homeController,
+    );
+    if (outcome == null || !mounted) return;
+    await _loadSourceOrder();
+    if (!mounted) return;
+    if (outcome.healed case final h?) _notifyLinkGroupDeleted(group.tag, h);
+    await _regenerateAndSave();
+  }
+
+  /// Удаление группы: что в хранении перестало на неё ссылаться.
+  void _notifyLinkGroupDeleted(String tag, LinkGroupDeleteResult h) {
+    final parts = [
+      if (h.groups.isNotEmpty) linkGroupsTouchedPart(h.groups),
+      if (h.positions > 0)
+        getLocalText.s('%s chain position(s) removed', '${h.positions}'),
+      if (h.detours > 0)
+        getLocalText.s('%s detour reference(s) reset to None', '${h.detours}'),
+      if (h.rules > 0)
+        getLocalText.s('%s rule reference(s) switched to vpn-1', '${h.rules}'),
+    ];
+    if (parts.isEmpty || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(
+          '${getLocalText.s('Auto group "%s" deleted', tag)} — ${parts.join(', ')}.'),
+    ));
+  }
+
+  Future<void> _toggleLinkGroup(LinkGroup group) async {
+    await SettingsStorage.updateLinkGroup(
+        group.copyWith(enabled: !group.enabled));
+    await _loadSourceOrder();
+    if (!mounted) return;
     await _regenerateAndSave();
   }
 
@@ -436,6 +502,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       if (change.positions > 0)
         getLocalText.s('%s chain position(s) removed', '${change.positions}') +
             names(change.touchedChains),
+      // Фича 033 — группы из ссылок, потерявшие член.
+      if (change.touchedLinkGroups.isNotEmpty)
+        linkGroupsTouchedPart(change.touchedLinkGroups),
     ];
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text('$lead — ${parts.join(', ')}.'),
@@ -443,10 +512,17 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   }
 
   /// §393 D2 — удаление цепочки сняло её позиции у остальных цепочек.
-  void _notifyChainPositionsRemoved(int removed) {
-    if (removed <= 0 || !mounted) return;
+  void _notifyChainPositionsRemoved(int removed,
+      {List<String> linkGroups = const []}) {
+    if ((removed <= 0 && linkGroups.isEmpty) || !mounted) return;
+    final parts = [
+      if (removed > 0)
+        getLocalText.s('%s chain position(s) removed', '$removed'),
+      // Фича 033 — группы из ссылок, потерявшие член-цепочку.
+      if (linkGroups.isNotEmpty) linkGroupsTouchedPart(linkGroups),
+    ];
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(getLocalText.s('%s chain position(s) removed', '$removed')),
+      content: Text(parts.join(', ')),
     ));
   }
 
@@ -930,6 +1006,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     if (v == 'file') unawaited(_importFromFile());
                     if (v == 'folder') unawaited(_createFolder());
                     if (v == 'chain') unawaited(_addChain());
+                    if (v == 'link_group') unawaited(_addLinkGroup());
                     if (v == 'auto_update') unawaited(_toggleAutoUpdate());
                     if (v == 'sub_settings') _openSubscriptionSettings();
                   },
@@ -943,6 +1020,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     PopupMenuItem(
                         value: 'chain',
                         child: Text(getLocalText.s("Add hop chain…"))),
+                    // Фича 033 — группа из ссылок, сразу под цепочкой.
+                    PopupMenuItem(
+                        value: 'link_group',
+                        child: Text(getLocalText.s("Add auto group…"))),
                     PopupMenuItem(value: 'folder', child: Text(getLocalText.s("New folder…"))),
                     const PopupMenuDivider(),
                     PopupMenuItem(value: 'warp', child: Text(getLocalText.s("Get WARP"))),
@@ -1104,11 +1185,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           // Индекс записи в контроллере — счёт его мутаций, не общего списка.
           final at = byId[list.id];
           if (at != null) rows.add(_SourceRow.entry(ctrl.entries[at], at));
-        case GroupEntry():
-          // Фича 033 — строка группы из ссылок появится с экраном группы
-          // (задача 782 W3); до неё запись стоит в своём слоте, как
-          // непрозрачная.
-          break;
+        case GroupEntry(:final group):
+          // Фича 033 — строка группы из ссылок, как строка цепочки.
+          rows.add(_SourceRow.group(group));
         case OpaqueEntry():
           // §141 P1.8c — запись, которую кодек не читает: показывать нечего,
           // и перестановка её не адресует (она остаётся в своём слоте).
@@ -1153,6 +1232,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       },
       itemBuilder: (context, i) {
         final row = rows[i];
+        final group = row.group;
+        if (group != null) {
+          return KeyedSubtree(
+            key: ValueKey('group:${group.tag}'),
+            child: LinkGroupEntryTile(
+              dragIndex: i,
+              group: group,
+              onTap: () => unawaited(_editLinkGroup(group)),
+              onToggle: () => unawaited(_toggleLinkGroup(group)),
+            ),
+          );
+        }
         final chain = row.chain;
         if (chain != null) {
           return KeyedSubtree(
@@ -1262,21 +1353,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final moved = [...rows];
     moved.insert(newIndex, moved.removeAt(oldIndex));
 
-    final oldChainTags = [
-      for (final r in rows)
-        if (r.chain != null) r.chain!.tag,
-    ];
-    final newChainTags = [
-      for (final r in moved)
-        if (r.chain != null) r.chain!.tag,
-    ];
+    // Взаимный порядок цепочек и групп решает сборку: цепочка ссылается
+    // только вверх, кольцо групп рвётся у верхней (033 P7).
+    String? orderKey(_SourceRow r) => r.chain != null
+        ? sourceKeyForChainOf(r.chain!.tag)
+        : r.group != null
+            ? sourceKeyForGroupOf(r.group!.tag)
+            : null;
+    final oldChainTags = [for (final r in rows) ?orderKey(r)];
+    final newChainTags = [for (final r in moved) ?orderKey(r)];
 
     await ctrl.applySourceOrder([
-      for (final r in moved)
-        if (r.chain != null)
-          sourceKeyForChainOf(r.chain!.tag)
-        else
-          sourceKeyForIdOf(r.entry!.id),
+      for (final r in moved) orderKey(r) ?? sourceKeyForIdOf(r.entry!.id),
     ]);
     await _loadSourceOrder();
     if (!mounted) return;
@@ -1301,9 +1389,16 @@ enum _HighlightMode { none, focus, newEntry }
 /// класс с двумя nullable-полями, а не sealed-иерархия: тип живёт внутри
 /// одного экрана и наружу не выходит.
 class _SourceRow {
-  const _SourceRow.entry(this.entry, this.entryIndex) : chain = null;
+  const _SourceRow.entry(this.entry, this.entryIndex)
+      : chain = null,
+        group = null;
   const _SourceRow.chain(this.chain)
       : entry = null,
+        group = null,
+        entryIndex = -1;
+  const _SourceRow.group(this.group)
+      : entry = null,
+        chain = null,
         entryIndex = -1;
 
   final SubscriptionEntry? entry;
@@ -1312,4 +1407,7 @@ class _SourceRow {
   /// общего списка. Мутации подписок адресуются им.
   final int entryIndex;
   final SourceChain? chain;
+
+  /// Фича 033 — группа из ссылок.
+  final LinkGroup? group;
 }

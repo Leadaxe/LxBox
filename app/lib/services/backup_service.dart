@@ -45,6 +45,9 @@ const _topLevelRoutingKeys = {
   // §757 — guard перезаписи ссылок на теги наборов правил едет с правилами:
   // архив без него (до §757) после восстановления мигрирует заново.
   kRuleSetTagsMigratedKey,
+  // 782 — guard разового удаления узлов «все узлы» папок едет с ним же;
+  // архив без него восстановление всё равно помечает (узлы архива живут).
+  kFolderAllAutoNodesRemovedKey,
   'enabled_groups', // §125 — DEPRECATED (legacy, читается только миграцией)
   'tun_apps',
   'vpn_mode',

@@ -15,6 +15,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/file_import.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
+import '../../services/link_groups/link_group_refs.dart';
 
 /// Long-press bottom-sheet для записи подписки/сервера. Поведение 1:1 с
 /// прежним `_showContextMenu` — копировать URL, share, update,
@@ -144,11 +145,16 @@ void showEntryContextMenu(
             title: Text(getLocalText.s("Delete"), style: TextStyle(color: Theme.of(context).colorScheme.error)),
             onTap: () async {
               Navigator.pop(ctx);
+              // Фича 033 — группы из ссылок, теряющие член.
+              final message = await withLinkGroupLoss(
+                  getLocalText.s("Remove \"%s\"?", entry.displayName),
+                  linkGroupHitsSource(entry.list));
+              if (!context.mounted) return;
               final confirmed = await showDialog<bool>(
                 context: context,
                 builder: (dCtx) => AlertDialog(
                   title: Text(deleteEntryTitle(entry.list)), // §603
-                  content: Text(getLocalText.s("Remove \"%s\"?", entry.displayName)),
+                  content: Text(message),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text(getLocalText.s("Cancel"))),
                     TextButton(

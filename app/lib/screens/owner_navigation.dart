@@ -4,11 +4,13 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import '../models/server_list.dart';
+import '../models/link_group.dart';
 import '../models/source_chain.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/runtime_chain.dart';
 import '../services/settings_storage.dart';
 import 'chain_edit/chain_edit_flow.dart';
+import 'link_group/link_group_edit_flow.dart';
 import 'folder_detail_screen.dart';
 import 'home/source_lookup.dart';
 import 'node_settings_screen.dart';
@@ -31,7 +33,7 @@ import 'subscription_detail_screen.dart';
 /// «нода с именем vpn-N при выключенном Направлении» см. spec 258).
 ///
 /// [directions] — предзагруженный список (View-экран уже держит его для
-/// цепочки); null → грузим из storage. [chains] — так же.
+/// цепочки); null → грузим из storage. [chains] и [linkGroups] — так же.
 Future<void> openTagOwner(
   BuildContext context,
   String tag, {
@@ -39,6 +41,7 @@ Future<void> openTagOwner(
   required HomeController homeController,
   List<Direction>? directions,
   List<SourceChain>? chains,
+  List<LinkGroup>? linkGroups,
   required VoidCallback onOwnerNotFound,
 }) async {
   final chs = directions ?? await SettingsStorage.getDirections();
@@ -67,6 +70,19 @@ Future<void> openTagOwner(
   if (chain != null) {
     await _editChainFromOwnerLink(context, chain,
         subController: subController, homeController: homeController);
+    return;
+  }
+
+  // Фича 033 — группа из ссылок: корневая запись, outbound с её тегом.
+  final group = (linkGroups ?? await SettingsStorage.getLinkGroups())
+      .where((g) => g.tag == tag)
+      .firstOrNull;
+  if (!context.mounted) return;
+  if (group != null) {
+    final outcome = await editLinkGroupAndPersist(context, group,
+        subController: subController, homeController: homeController);
+    if (outcome == null || !context.mounted) return;
+    await regenerateSourcesConfig(subController, homeController);
     return;
   }
 

@@ -40,6 +40,7 @@ import '../services/chains/chain_trouble_state.dart' show chainBodiesOfParsed;
 import '../services/chains/chain_hop_candidate.dart';
 import '../services/chains/chain_hop_targets.dart';
 import '../widgets/app_bottom_sheet.dart';
+import '../services/link_groups/link_group_refs.dart';
 
 /// Результат редактора: saved (с обновлённой цепочкой) или deleted.
 class ChainEditResult {
@@ -247,12 +248,17 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
   }
 
   Future<void> _delete() async {
+    // Фича 033 — группы из ссылок, теряющие член-цепочку.
+    final message = await withLinkGroupLoss(
+        getLocalText.s(
+            "Remove \"%s\"? Chains using this node will be rebuilt without it.",
+            widget.initial.tag),
+        linkGroupHitsRoot(widget.initial.tag));
+    if (!mounted) return;
     final confirmed = await showDeleteConfirmDialog(
       context,
       title: getLocalText.s("Delete hop chain?"),
-      message: getLocalText.s(
-          "Remove \"%s\"? Chains using this node will be rebuilt without it.",
-          widget.initial.tag),
+      message: message,
     );
     if (confirmed == true && mounted) {
       Navigator.pop(context, ChainEditResult.deleted());
