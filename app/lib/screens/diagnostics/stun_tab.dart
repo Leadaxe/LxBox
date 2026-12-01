@@ -7,6 +7,7 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/stun_checker.dart';
 import '../../services/diagnostics/stun_test.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/stun_check_view.dart';
 
@@ -102,11 +103,10 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> _pickThrough(List<String> nodes) async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
+      builder: (ctx) => ConstrainedBox(
           constraints: BoxConstraints(
               maxHeight: MediaQuery.of(ctx).size.height * 0.7),
           child: ListView.builder(
@@ -127,7 +127,6 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
             },
           ),
         ),
-      ),
     );
     if (picked == null || !mounted) return;
     setState(() {
