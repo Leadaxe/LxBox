@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Статус** | In progress |
+| **Статус** | Done |
 | **Дата** | 2026-12-01 |
 | **Повод** | Владелец освобождает имя `support` в коде под будущую ИИ-поддержку внутри приложения. Ленту timed-сообщений назвать `nudges` (имя выбрал владелец). |
 | **Связанные** | 356 (лента), 357 (Debug API и кнопки `lxbox://`), 422 (единственный источник `app/assets/support.json`), 020-APP_SHELL (функция ленты) |
@@ -105,3 +105,14 @@
 - [x] `docs/STORAGE.md`, `docs/FDROID.md`, `docs/BUILD.md`, `docs/ARCHITECTURE.md`
 - [x] `docs/api/debug-api-reference.md`, 027-DEBUG_API
 - [x] 020-APP_SHELL, задачи 356, 357, 422
+
+## Результат
+
+Эмулятор 01.12.2026, обновление v2.26.0 → 2.26.0-dev.153 (071317f2d):
+- `read` (`001-welcome-guide`, `002-telegram`), `snooze_after_seconds` и `cache_json` перенеслись без изменений, `active_seconds` продолжил расти;
+- `baseline` сдвинулся на новую версию после подъёма туннеля, как и положено при смене версии;
+- `/support/state` → 404, `/nudges/preview` показывает экран сообщения;
+- в documents нет `support_state.json`, есть `nudges_state.json`;
+- две минуты с туннелем на главном экране — прочитанные сообщения не показались;
+- после force-stop и запуска `/nudges/state` совпадает байт в байт.
+
