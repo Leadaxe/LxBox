@@ -7577,13 +7577,13 @@
   "Each header line is Name: value.": {
     "value": "Каждая строка заголовка — «Имя: значение»."
   },
-  "NAT type was not determined in %d s.": {
-    "value": "Тип NAT не определён за %d с."
+  "NAT type was not determined.": {
+    "value": "Тип NAT не определён."
   },
   "no reply to the filtering test — treated as address and port dependent": {
     "value": "нет ответа на проверку фильтрации — считаем «зависит от адреса и порта»"
   },
-  "No answer from the STUN server in %d s.": {
-    "value": "STUN-сервер не ответил за %d с."
+  "No answer from the STUN server.": {
+    "value": "STUN-сервер не ответил."
   }
 }

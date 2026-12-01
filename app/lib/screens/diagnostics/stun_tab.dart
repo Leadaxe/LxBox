@@ -105,6 +105,9 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
           rootCause: r.rootCause, stagesTruncated: r.stagesTruncated);
       if (r.ok) {
         _result = r;
+      } else if (r.noAnswer) {
+        // §774 — сервер молчит: это не отказ ядра, своя строка без обёртки.
+        _error = StunResultView.errorText(r);
       } else if (!r.cancelled) {
         final through =
             tag.isEmpty ? getLocalText.s("Core: routing rules") : tag;

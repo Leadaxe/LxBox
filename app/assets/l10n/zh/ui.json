@@ -7286,13 +7286,13 @@
   "Each header line is Name: value.": {
     "value": "每行请求头应为「名称: 值」。"
   },
-  "NAT type was not determined in %d s.": {
-    "value": "%d 秒内未能确定 NAT 类型。"
+  "NAT type was not determined.": {
+    "value": "未能确定 NAT 类型。"
   },
   "no reply to the filtering test — treated as address and port dependent": {
     "value": "过滤检测无响应——按「与地址和端口相关」处理"
   },
-  "No answer from the STUN server in %d s.": {
-    "value": "STUN 服务器在 %d 秒内无响应。"
+  "No answer from the STUN server.": {
+    "value": "STUN 服务器无响应。"
   }
 }

@@ -68,7 +68,6 @@ class StunResult {
     this.stagesTruncated = false,
     this.partial = false,
     this.timedOut = false,
-    this.timeoutSeconds = 0,
   });
 
   factory StunResult.fromMap(Map<String, dynamic> m) => StunResult(
@@ -84,7 +83,6 @@ class StunResult {
         stagesTruncated: m['stages_truncated'] == true,
         partial: m['partial'] == true,
         timedOut: m['timeout'] == true,
-        timeoutSeconds: ((m['timeout_ms'] as num?)?.toInt() ?? 0) ~/ 1000,
       );
 
   final String externalAddr;
@@ -113,8 +111,15 @@ class StunResult {
   /// Бюджет вышел, а ядро не прислало ничего ([error] = `timeout`).
   final bool timedOut;
 
-  /// Бюджет проверки в секундах (для текста); 0 — неизвестен.
-  final int timeoutSeconds;
+  /// §774 — сервер не ответил на первый запрос: бюджет клиента вышел без
+  /// единого ответа или ядро вернуло ошибку binding по таймауту чтения (lx.43
+  /// с потолком RTO отдаёт её само, за ~5 с).
+  bool get noAnswer {
+    if (timedOut) return true;
+    final e = error.toLowerCase();
+    return e.contains('binding request') &&
+        (e.contains('timeout') || e.contains('read stun response'));
+  }
 
   bool get ok => error.isEmpty;
 }

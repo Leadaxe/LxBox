@@ -62,7 +62,7 @@ internal object StunTestBridge {
             run.session.set(session)
             val ms = if (timeoutMs > 0) timeoutMs.toLong() else 30_000L
             if (!run.done.await(ms, TimeUnit.MILLISECONDS)) {
-                run.finish(partialOnTimeout(run.last.get(), ms))
+                run.finish(partialOr(run.last.get(), mapOf("error" to "timeout", "timeout" to true)))
             }
             return run.result.get() ?: mapOf("error" to "cancelled")
         } finally {
@@ -71,14 +71,13 @@ internal object StunTestBridge {
         }
     }
 
-    /// §774 — бюджет вышел: то, что ядро уже прислало (адрес, задержка, mapping
-    /// после фазы mapping), — частичный итог с `partial`; ничего — `timeout`.
+    /// §774 — проверка оборвалась (бюджет клиента вышел или ядро вернуло ошибку):
+    /// то, что ядро уже прислало (адрес, задержка, mapping после фазы mapping), —
+    /// частичный итог с `partial`; адреса нет — [failure] как есть.
     /// Фильтрация в частичном итоге всегда 0: её результат приходит только итогом.
-    private fun partialOnTimeout(p: STUNTestProgress?, ms: Long): Map<String, Any> {
+    private fun partialOr(p: STUNTestProgress?, failure: Map<String, Any>): Map<String, Any> {
         val addr = p?.getExternalAddr() ?: ""
-        if (p == null || addr.isEmpty()) {
-            return mapOf("error" to "timeout", "timeout" to true, "timeout_ms" to ms)
-        }
+        if (p == null || addr.isEmpty()) return failure
         return mapOf(
             "external_addr" to addr,
             "latency_ms" to p.getLatencyMs(),
@@ -86,7 +85,6 @@ internal object StunTestBridge {
             "nat_filtering" to 0,
             "nat_type_supported" to true,
             "partial" to true,
-            "timeout_ms" to ms,
         )
     }
 
@@ -171,7 +169,7 @@ internal object StunTestBridge {
         override fun onError(message: String?) {
             runCatching {
                 Log.d(TAG, "stun test error: $message")
-                run.finish(mapOf("error" to (message ?: "stun test failed")))
+                run.finish(partialOr(run.last.get(), mapOf("error" to (message ?: "stun test failed"))))
             }
         }
     }

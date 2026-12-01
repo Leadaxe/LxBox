@@ -126,6 +126,18 @@ void main() {
     expect(natVerdict(natMappingKind(0), natFilteringKind(0)), NatVerdict.unknown);
   });
 
+  test('§774 — «нет ответа»: таймаут клиента и таймаут binding ядра', () {
+    expect(StunResult.fromMap({'error': 'timeout', 'timeout': true}).noAnswer, isTrue);
+    expect(
+        StunResult.fromMap({
+          'error': 'binding request: read STUN response: read udp 1.2.3.4:5: i/o timeout'
+        }).noAnswer,
+        isTrue);
+    expect(StunResult.fromMap({'error': 'resolve STUN server: no such host'}).noAnswer,
+        isFalse);
+    expect(StunResult.fromMap({'error': 'stun test recv: EOF'}).noAnswer, isFalse);
+  });
+
   test('ошибка и отмена', () {
     expect(StunResult.fromMap({'error': 'timeout'}).ok, isFalse);
     final c = StunResult.fromMap({'error': 'cancelled', 'cancelled': true});

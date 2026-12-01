@@ -57,10 +57,10 @@ class StunResultView extends StatelessWidget {
   /// Итог (успешный); `null` — итога ещё нет.
   final StunResult? result;
 
-  /// §774 — текст отказа проверки: бюджет вышел без единого ответа — своя
-  /// строка вместо голого `timeout`; иначе — текст ядра.
-  static String errorText(StunResult r) => r.timedOut
-      ? getLocalText.s("No answer from the STUN server in %d s.", r.timeoutSeconds)
+  /// §774 — текст отказа проверки: сервер не ответил (бюджет клиента или
+  /// таймаут ядра) — своя строка вместо сырого текста; иначе — текст ядра.
+  static String errorText(StunResult r) => r.noAnswer
+      ? getLocalText.s("No answer from the STUN server.")
       : r.error;
 
   static String natKindText(NatKind k) => switch (k) {
@@ -101,7 +101,7 @@ class StunResultView extends StatelessWidget {
     } else if (r.partial && r.mapping == NatKind.unknown) {
       // §774 — бюджет вышел до итога mapping: адрес и задержка есть, типа нет.
       rows.add(Text(
-        getLocalText.s("NAT type was not determined in %d s.", r.timeoutSeconds),
+        getLocalText.s("NAT type was not determined."),
         key: const ValueKey('stun-partial'),
         style: caption,
       ));

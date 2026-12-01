@@ -130,7 +130,6 @@ void main() {
       'nat_filtering': 0,
       'nat_type_supported': true,
       'partial': true,
-      'timeout_ms': 30000,
     };
     await pumpTab(tester);
     await tester.tap(find.byKey(const ValueKey('stun-run')));
@@ -144,29 +143,40 @@ void main() {
     expect(find.byKey(const ValueKey('stun-error')), findsNothing);
   });
 
-  testWidgets('§774 — бюджет вышел до mapping: тип не определён за 30 с',
+  testWidgets('§774 — бюджет вышел до mapping: тип не определён',
       (tester) async {
     reply = {
       'external_addr': '203.0.113.7:1',
       'latency_ms': 812,
       'nat_type_supported': true,
       'partial': true,
-      'timeout_ms': 30000,
     };
     await pumpTab(tester);
     await tester.tap(find.byKey(const ValueKey('stun-run')));
     await tester.pumpAndSettle();
-    expect(find.text('NAT type was not determined in 30 s.'), findsOneWidget);
+    expect(find.text('NAT type was not determined.'), findsOneWidget);
     expect(find.text('NAT mapping'), findsNothing);
   });
 
   testWidgets('§774 — ни одного ответа: своя строка вместо timeout',
       (tester) async {
-    reply = {'error': 'timeout', 'timeout': true, 'timeout_ms': 30000};
+    reply = {'error': 'timeout', 'timeout': true};
     await pumpTab(tester);
     await tester.tap(find.byKey(const ValueKey('stun-run')));
     await tester.pumpAndSettle();
-    expect(find.text('No answer from the STUN server in 30 s.'), findsOneWidget);
+    expect(find.text('No answer from the STUN server.'), findsOneWidget);
+  });
+
+  testWidgets('§774 — ядро lx.43 само отдаёт таймаут binding: своя строка, не сырой текст',
+      (tester) async {
+    reply = {
+      'error': 'binding request: read STUN response: read udp 172.16.0.2:55001: i/o timeout',
+    };
+    await pumpTab(tester);
+    await tester.tap(find.byKey(const ValueKey('stun-run')));
+    await tester.pumpAndSettle();
+    expect(find.text('No answer from the STUN server.'), findsOneWidget);
+    expect(find.textContaining('i/o timeout'), findsNothing);
   });
 
   testWidgets('ошибка ядра — текстом, кнопка снова активна', (tester) async {

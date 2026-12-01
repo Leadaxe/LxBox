@@ -270,5 +270,10 @@ mapping. Отсеяны: `stun.stunprotocol.org` (имя не резолвитс
   пришёл; строка `Filtering` — `no reply to the filtering test — treated as address and port
   dependent` (так молчание считает и само ядро); вывод — по mapping (endpoint-independent →
   Restricted, address(-and-port)-dependent → Symmetric).
-- mapping не пришёл — `NAT type was not determined in %d s.`
-- Не пришло ничего — `No answer from the STUN server in %d s.` вместо `timeout`.
+- mapping не пришёл — `NAT type was not determined.`
+- Не пришло ничего — `No answer from the STUN server.` вместо `timeout`.
+- Ядро lx.43 (потолок RTO) у молчащего сервера само отдаёт ошибку binding за ~5 с
+  (`binding request: read STUN response: … i/o timeout`) — она распознаётся как «нет ответа»
+  и показывается той же строкой (на вкладке STUN — без обёртки «The core could not run…»).
+  Ошибка ядра после адреса — частичный итог, как по таймауту. Время в строках не пишется:
+  его задаёт то ядро, то клиент.
