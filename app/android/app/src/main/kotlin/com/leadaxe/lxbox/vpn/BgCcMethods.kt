@@ -215,6 +215,13 @@ internal object BgCcMethods {
             else cc.stunTest(a.str("server"), a.str("tag"), a.int("timeoutMs", 0))
         }
         "ccStopStunTest" -> { StunTestBridge.stop(); true }
+        // §778 — тест качества сети ядром: блокирует до итога, ход — в `lxbox/cc/network_quality`.
+        "ccNetworkQualityTest" -> {
+            val cc = ensure()
+            if (cc == null) mapOf("error" to "not connected")
+            else cc.networkQualityTest(a.str("configUrl"), a.str("tag"), a.int("maxRuntimeSeconds", 20))
+        }
+        "ccStopNetworkQualityTest" -> { NetworkQualityBridge.stop(); true }
         "ccUrlTestGroup" -> ensure()?.urlTestGroup(a.str("tag")) ?: false
         // §209 — null = клиент недоступен (различаем от [] = правил нет).
         "ccGetRules" -> ensure()?.getRules()

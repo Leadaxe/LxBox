@@ -57,6 +57,8 @@ class PlatformChannels {
   static const ccConnectionTest = 'lxbox/cc/connection_test';
   /// §774 — фазы STUN-проверки (`StartSTUNTest`), батчами.
   static const ccStunTest = 'lxbox/cc/stun_test';
+  /// §778 — ход теста качества сети (`StartNetworkQualityTest`).
+  static const ccNetworkQuality = 'lxbox/cc/network_quality';
   /// §654 C — состояние endpoint'ов openconnect (`SubscribeOpenConnectStatus`).
   static const ccOpenConnect = 'lxbox/cc/openconnect';
   /// §707 — входящие Taildrop узла (`SubscribeTaildropInbox`).

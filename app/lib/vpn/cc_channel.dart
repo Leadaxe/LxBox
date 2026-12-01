@@ -8,6 +8,7 @@ import '../services/app_log.dart';
 import 'platform_channels.dart';
 import '../services/selector_info.dart'; // §251 — fold «селектор (выбор)»
 import '../services/diagnostics/connection_test.dart';
+import '../services/diagnostics/network_quality.dart';
 import '../services/diagnostics/stun_test.dart';
 import 'cc_openconnect.dart';
 
@@ -64,6 +65,9 @@ class CcChannel {
   static const EventChannel _connectionTestChannel = EventChannel(
     PlatformChannels.ccConnectionTest,
   ); // §687
+  static const EventChannel _networkQualityChannel = EventChannel(
+    PlatformChannels.ccNetworkQuality,
+  ); // §778
   static const EventChannel _stunTestChannel = EventChannel(
     PlatformChannels.ccStunTest,
   ); // §774
@@ -202,6 +206,41 @@ class CcChannel {
               if (m is Map) _asMap(m),
           ])
       .asBroadcastStream();
+
+  late final Stream<NetworkQualityReport> _networkQualityStream =
+      _networkQualityChannel.receiveBroadcastStream().expand(
+            (e) => [
+              for (final m in e is List ? e : [e])
+                if (m is Map) NetworkQualityReport.fromMap(_asMap(m)),
+            ],
+          );
+
+  /// §778 — ход идущего теста качества сети ([networkQualityTest]).
+  Stream<NetworkQualityReport> get networkQualityProgress => _networkQualityStream;
+
+  /// §778 — тест качества сети через исходящий [tag] боевого ядра. Ждёт итог;
+  /// ход — в [networkQualityProgress]. Провал — [NetworkQualityReport.error].
+  Future<NetworkQualityReport> networkQualityTest({
+    required String configUrl,
+    required String tag,
+    int maxRuntimeSeconds = kNetworkQualityMaxRuntimeSeconds,
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccNetworkQualityTest,
+        {'configUrl': configUrl, 'tag': tag, 'maxRuntimeSeconds': maxRuntimeSeconds},
+      );
+      return NetworkQualityReport.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+    } on PlatformException catch (e) {
+      return NetworkQualityReport(error: e.message ?? e.code);
+    } on MissingPluginException {
+      return const NetworkQualityReport(error: 'not connected');
+    }
+  }
+
+  /// §778 — отмена идущего теста качества сети.
+  Future<void> stopNetworkQualityTest() =>
+      _invoke(_CcMethods.ccStopNetworkQualityTest);
 
   /// §774 — фазы идущей STUN-проверки ([stunTest] / [probeStunTest]).
   late final Stream<StunProgress> stunProgress = _stunEvents

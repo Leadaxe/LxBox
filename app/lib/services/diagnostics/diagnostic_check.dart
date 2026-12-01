@@ -38,12 +38,20 @@ class DiagnosticTarget {
 /// `ip2location.io` без API-ключа жёстко лимитирован; его 429 — обычный
 /// результат со статусом, а не признак нерабочего узла.
 class DiagnosticTargets {
-  const DiagnosticTargets({required this.urlChecks, required this.stunServers});
+  const DiagnosticTargets({
+    required this.urlChecks,
+    required this.stunServers,
+    this.networkQualityConfigs = const [],
+  });
 
   static const assetPath = 'assets/diagnostics_targets.json';
 
   final List<DiagnosticTarget> urlChecks;
   final List<DiagnosticTarget> stunServers;
+
+  /// §778 — конфиги теста качества сети (`network_quality_configs`, `label`,
+  /// `url`); первая запись — по умолчанию.
+  final List<DiagnosticTarget> networkQualityConfigs;
 
   static DiagnosticTargets? _cached;
   static Future<DiagnosticTargets>? _loading;
@@ -66,7 +74,8 @@ class DiagnosticTargets {
   /// бандлится с приложением, битым он может быть только по вине сборки.
   static DiagnosticTargets parse(String raw) {
     final m = jsonDecode(raw) as Map<String, dynamic>;
-    List<DiagnosticTarget> list(String key, String valueKey) {
+    List<DiagnosticTarget> list(String key, String valueKey,
+        {bool required = true}) {
       final items = (m[key] as List? ?? const [])
           .cast<Map<String, dynamic>>()
           .map((e) => DiagnosticTarget(
@@ -75,7 +84,8 @@ class DiagnosticTargets {
                 headers: _sortedHeaders(e['headers']),
               ))
           .toList();
-      if (items.isEmpty || items.any((e) => e.label.isEmpty || e.value.isEmpty)) {
+      if ((required && items.isEmpty) ||
+          items.any((e) => e.label.isEmpty || e.value.isEmpty)) {
         throw FormatException('$assetPath: bad "$key"');
       }
       return List.unmodifiable(items);
@@ -84,6 +94,10 @@ class DiagnosticTargets {
     return DiagnosticTargets(
       urlChecks: list('url_checks', 'url'),
       stunServers: list('stun_servers', 'address'),
+      // §778 — ключ новее остальных: без него — пустой список, конфиг
+      // по умолчанию — kDefaultNetworkQualityConfig.
+      networkQualityConfigs:
+          list('network_quality_configs', 'url', required: false),
     );
   }
 }

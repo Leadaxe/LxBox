@@ -52,6 +52,10 @@ object StreamSinks {
     @Volatile
     var ccStunTestSink: EventChannel.EventSink? = null
 
+    /// §778 — ход теста качества сети (`StartNetworkQualityTest`): фаза и цифры.
+    @Volatile
+    var ccNetworkQualitySink: EventChannel.EventSink? = null
+
     /// §654 C — состояние endpoint'ов openconnect (`SubscribeOpenConnectStatus`):
     /// снапшот `{endpoints: [...], callback: {...}?}` на каждое обновление.
     /// Пишет сервисный клиент ядра.
@@ -76,6 +80,7 @@ object StreamSinks {
         "lxbox/cc/tailscale_ping" to Slot(true) { ccTailscalePingSink = it },
         "lxbox/cc/connection_test" to Slot(false) { ccConnectionTestSink = it },
         "lxbox/cc/stun_test" to Slot(false) { ccStunTestSink = it },
+        "lxbox/cc/network_quality" to Slot(true) { ccNetworkQualitySink = it },
         "lxbox/cc/openconnect" to Slot(true) { ccOpenConnectSink = it },
         "lxbox/cc/taildrop_inbox" to Slot(true) { ccTaildropInboxSink = it },
     )

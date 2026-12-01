@@ -7585,5 +7585,41 @@
   },
   "No answer from the STUN server.": {
     "value": "STUN-сервер не ответил."
+  },
+  "Network Quality": {
+    "value": "Качество сети"
+  },
+  "The test downloads and uploads for up to 20 s — noticeable on mobile data.": {
+    "value": "Тест до 20 с качает вниз и вверх — на мобильной сети это заметно."
+  },
+  "Measuring idle latency…": {
+    "value": "Замер задержки в покое…"
+  },
+  "Measuring download…": {
+    "value": "Замер загрузки…"
+  },
+  "Measuring upload…": {
+    "value": "Замер отдачи…"
+  },
+  "Download RPM": {
+    "value": "RPM загрузки"
+  },
+  "Upload RPM": {
+    "value": "RPM отдачи"
+  },
+  "Idle latency": {
+    "value": "Задержка в покое"
+  },
+  "low accuracy": {
+    "value": "низкая точность"
+  },
+  "Through %s": {
+    "value": "Через %s"
+  },
+  "%s Mbps": {
+    "value": "%s Мбит/с"
+  },
+  "%s Gbps": {
+    "value": "%s Гбит/с"
   }
 }

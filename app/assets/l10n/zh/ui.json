@@ -7294,5 +7294,41 @@
   },
   "No answer from the STUN server.": {
     "value": "STUN 服务器无响应。"
+  },
+  "Network Quality": {
+    "value": "网络质量"
+  },
+  "The test downloads and uploads for up to 20 s — noticeable on mobile data.": {
+    "value": "测试会在最多 20 秒内进行下载和上传——在移动网络下流量消耗明显。"
+  },
+  "Measuring idle latency…": {
+    "value": "正在测量空闲延迟…"
+  },
+  "Measuring download…": {
+    "value": "正在测量下载…"
+  },
+  "Measuring upload…": {
+    "value": "正在测量上传…"
+  },
+  "Download RPM": {
+    "value": "下载 RPM"
+  },
+  "Upload RPM": {
+    "value": "上传 RPM"
+  },
+  "Idle latency": {
+    "value": "空闲延迟"
+  },
+  "low accuracy": {
+    "value": "精度低"
+  },
+  "Through %s": {
+    "value": "经由 %s"
+  },
+  "%s Mbps": {
+    "value": "%s Mbps"
+  },
+  "%s Gbps": {
+    "value": "%s Gbps"
   }
 }

@@ -45,6 +45,8 @@ class _CcMethods {
   static const ccStartTailscaleStatus = 'ccStartTailscaleStatus';
   static const ccStopConnectionTest = 'ccStopConnectionTest';
   static const ccStopStunTest = 'ccStopStunTest'; // §774
+  static const ccNetworkQualityTest = 'ccNetworkQualityTest'; // §778
+  static const ccStopNetworkQualityTest = 'ccStopNetworkQualityTest'; // §778
   static const ccStunTest = 'ccStunTest'; // §774
   static const ccStopOpenConnectCallback = 'ccStopOpenConnectCallback';
   static const ccStopTaildropInbox = 'ccStopTaildropInbox';

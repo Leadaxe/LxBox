@@ -307,6 +307,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopTaildropInbox() // §707
         stopConnectionTest() // §687
         StunTestBridge.stop() // §774
+        NetworkQualityBridge.stop() // §778
         screenAccumulator.set(null)
         profilerAccumulator.set(null)
     }
@@ -797,6 +798,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         val client = ensurePingClient()
             ?: return mapOf("error" to "command client not connected")
         return StunTestBridge.run(client, server, tag, timeoutMs)
+    }
+
+    /// §778 — тест качества сети через исходящий [tag] на клиенте замеров;
+    /// блокирует до итога или бюджета ([NetworkQualityBridge]).
+    fun networkQualityTest(configUrl: String, tag: String, maxRuntimeSeconds: Int): Map<String, Any> {
+        val client = ensurePingClient()
+            ?: return mapOf("error" to "command client not connected")
+        return NetworkQualityBridge.run(client, configUrl, tag, maxRuntimeSeconds)
     }
 
     /// §308 — групповой URLTest: ядро force-тестит ВСЕХ членов группы её
