@@ -346,9 +346,10 @@ List<String> _parseInclude(Object? raw) {
 }
 
 /// Задача 783 — цели замены при удалении Направления или группы [deletedTag]:
-/// всё, на что может указывать правило (`direct-out`, включённые Направления
-/// и всегда vpn-1, `block` — тот же набор, что у пикера цели правила),
-/// кроме самого удаляемого тега и его `<tag>-auto`. На выбранную цель разом
+/// `direct-out`, включённые Направления и всегда vpn-1, кроме самого
+/// удаляемого тега и его `<tag>-auto`. `block` не предлагается: на ту же цель
+/// уходят DNS-серверы, а DNS-сервер на `block` перестаёт резолвить (редакторы
+/// DNS `block` не предлагают). На выбранную цель разом
 /// переходят правила, `route_final` и DNS-серверы. Пункта «без цели» нет.
 List<String> deleteReplacementTags(
     List<Direction> directions, String deletedTag) {
@@ -362,7 +363,6 @@ List<String> deleteReplacementTags(
     for (final d in directions)
       if ((d.enabled || d.isRequired) && d.tag != deletedTag && d.tag != auto)
         d.tag,
-    kBlockOutboundTag,
   ];
 }
 

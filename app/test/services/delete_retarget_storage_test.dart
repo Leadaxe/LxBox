@@ -161,7 +161,7 @@ void main() {
         Direction(tag: 'vpn-2', label: 'Aux'),
         Direction(tag: 'off', label: 'Off', enabled: false),
       ], 'vpn-2');
-      expect(tags, ['direct-out', 'vpn-1', 'block']);
+      expect(tags, ['direct-out', 'vpn-1']);
     });
   });
 

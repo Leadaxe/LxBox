@@ -38,12 +38,12 @@
 
 Owner decisions: the confirmation is always shown; one target for all
 switching references, `vpn-1` preselected, no "none" option; the choice offers
-everything a rule can point to except the deleted Direction and its `-auto`.
+`direct-out`, enabled Directions and `vpn-1`, except the deleted Direction and its `-auto` (`block` is not offered).
 
 - **Allowed targets** — `deleteReplacementTags` (`app/lib/models/direction.dart`):
-  `direct-out`, enabled Directions and always `vpn-1`, `block` (the rule target
-  picker's set, `RoutingHelpers.outboundOptions`) minus the deleted tag and its
-  `-auto`. Storage, both dialogs and the Debug API use it; anything else is an
+  `direct-out`, enabled Directions and always `vpn-1` minus the deleted tag and
+  its `-auto`. `block` is not offered: DNS servers switch to the same target,
+  and a DNS server on `block` stops resolving. Storage, both dialogs and the Debug API use it; anything else is an
   `ArgumentError` before any write.
 - **Storage.** `_deleteDirection(tag, {to = 'vpn-1'})` and
   `_removeLinkGroup(tag, {to = 'vpn-1'})` move rules, `route_final` and DNS
@@ -86,9 +86,8 @@ everything a rule can point to except the deleted Direction and its `-auto`.
 
 ## Risks and edge cases
 
-- `block` is a valid choice (rules and Default route allow it). A DNS server
-  switched to `block` stops resolving; that is what the user chose. The DNS
-  editors do not offer `block` themselves.
+- `block` is not offered, although a rule may point at it: a DNS server
+  switched to `block` would stop resolving, and the DNS editors never offer it.
 - `direct-out` as a DNS detour is normalized away by the builder (direct needs
   no detour) — the server simply goes direct.
 - Disabling a Direction still moves references to `vpn-1` without a choice —

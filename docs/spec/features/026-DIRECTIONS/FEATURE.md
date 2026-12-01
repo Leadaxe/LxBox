@@ -44,7 +44,7 @@ no detour layers, no auto twins.
   Reject. Disabling a Direction moves rules, preset overrides, Default traffic and DNS servers
   that named it (or its `-auto`) to `vpn-1` in storage; re-enabling does not resurrect them.
   Deleting one always asks first: the confirmation lists what switches and what loses the link,
-  and offers one replacement target — any rule target except the Direction and its `-auto`,
+  and offers one replacement target — `direct-out`, `vpn-1` or another enabled Direction (not `block`, not the Direction itself or its `-auto`),
   `vpn-1` preselected, no "none" option; all switching references go to it at once. With
   nothing to switch there is no choice, and with nothing at all the confirmation says
   "Nothing refers to it."; no notification follows the deletion.
