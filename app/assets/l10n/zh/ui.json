@@ -7512,5 +7512,17 @@
   },
   "Direction options: %s": {
     "value": "方向选项：%s"
+  },
+  "Folder auto nodes removed": {
+    "value": "文件夹自动节点已删除"
+  },
+  "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.": {
+    "value": "已删除包含文件夹全部节点的自动节点：%s。由自动组替代。"
+  },
+  "Moved to vpn-1: %1$s rule or default route reference(s), %2$s DNS server(s).": {
+    "value": "已改为 vpn-1：规则或默认路由引用 %1$s 个，DNS 服务器 %2$s 个。"
+  },
+  "Detours that pointed at them: %s. The build drops these detours.": {
+    "value": "指向它们的 detour：%s 个。构建时会移除这些 detour。"
   }
 }

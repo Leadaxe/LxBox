@@ -538,16 +538,68 @@ Future<void> _migrateRuleSetTagRefsIfNeeded(WizardTemplate template) async {
 Future<void> _migrateFolderAllAutoNodesIfNeeded() async {
   final data = await _load();
   if (data[kFolderAllAutoNodesRemovedKey] == true) return;
+  // Итоговые теги узлов до удаления — тем же пулом, что сборка (префикс и
+  // уникализация); выключенная папка в пул не входит, её формы — запасные.
+  final directions = await _getDirections();
+  NodeLinkTargets pool() => computeNodeLinkPool(
+        _serverListsOf(data),
+        directions: directions,
+        linkGroupTags: [
+          for (final g in _linkGroupsOf(data))
+            if (g.enabled) g.tag,
+        ],
+      );
+  final poolBefore = pool();
   final removed = dropFolderAllNodesAutoNodes(data);
   data[kFolderAllAutoNodesRemovedKey] = true;
   SettingsStorage._cache = data;
-  if (removed.isNotEmpty) SettingsStorage.markConfigDirty();
-  await _save();
-  for (final r in removed) {
-    AppLog.I.info('SettingsStorage: folder auto node "${r.tag}" '
-        '(all nodes) removed from folder "${r.folder}" — replaced by link '
-        'groups (782)');
+  final notice = <Map<String, dynamic>>[];
+  final logs = <String>[];
+  if (removed.isNotEmpty) {
+    SettingsStorage.markConfigDirty();
+    // Форма тега, которая и после удаления называет живую цель (узел,
+    // Направление, группа, цепочка, свёртка), не переводится: правило на неё
+    // ссылается законно.
+    final poolAfter = pool();
+    final chainTags = {for (final c in _chainsOf(data)) c.tag};
+    bool live(String t) =>
+        !poolAfter.linkOfFinal(t).isRoot ||
+        poolAfter.resolve(NodeLink(tag: t)).ok ||
+        chainTags.contains(t);
+    for (final r in removed) {
+      final forms = {
+        ...folderAutoNodeTagForms(r),
+        ?poolBefore.finalOf(NodeLink(folderId: r.folderId, tag: r.tag)),
+      }..removeWhere(live);
+      // Ядро удаления Направления (задача 783): правила, переменные типа
+      // `outbound` пресетов, route_final, DNS-серверы → vpn-1. NodeLink-ссылки
+      // (detour, позиции цепочек, члены групп) разбирает сборка.
+      final moved = forms.isEmpty
+          ? (rules: 0, dnsServers: 0)
+          : await _retargetOutboundRefs({for (final f in forms) f: 'vpn-1'});
+      final detours = countFolderAutoDetourRefs(data, r, forms);
+      logs.add('SettingsStorage: folder auto node "${r.tag}" (all nodes) '
+          'removed from folder "${r.folder}" — replaced by link groups (782); '
+          '${moved.rules} rule/route_final and ${moved.dnsServers} DNS server '
+          'reference(s) moved to vpn-1 from ${forms.map((f) => '"$f"').join(', ')}'
+          '${forms.isEmpty ? 'none' : ''}, $detours detour reference(s) left '
+          'to the build');
+      notice.add({
+        'tag': r.tag,
+        'folder': r.folder,
+        'rules': moved.rules,
+        'dns_servers': moved.dnsServers,
+        'detours': detours,
+      });
+    }
+    // Разовое уведомление на главной (`maybeShowFolderAutoNodesNotice`):
+    // флаг устройства, в той же записи, что удаление.
+    await SettingsStorage.setVar(
+        SettingsStorage.folderAutoNodesNoticeVar, jsonEncode(notice),
+        flush: false);
   }
+  await _save();
+  logs.forEach(AppLog.I.info);
 }
 
 Future<void> _markFolderAllAutoNodesMigrated() async {

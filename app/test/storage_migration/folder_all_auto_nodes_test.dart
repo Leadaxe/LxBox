@@ -3,7 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/custom_rule.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/screens/home/home_dialogs.dart'
+    show takeFolderAutoNodesNotice;
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/storage_migration/folder_all_auto_nodes.dart';
 
@@ -130,12 +134,70 @@ void main() {
       expect(folderTags(), ['de-1', 'Rule', 'Pick', 'All']);
     });
 
+    // Правило, route_final и DNS с целью на удалённый узел роняли сборку
+    // (DanglingOutboundRef) — миграция переводит их на vpn-1, по сырому тегу
+    // и по финальной форме с префиксом папки. Правило на Rule не трогается.
+    test('цели на удалённый узел → vpn-1, уведомление один раз', () async {
+      final doc = _doc();
+      ((doc['sources'] as List).first as Map)['tag_policy'] = {'prefix': 'W '};
+      file().writeAsStringSync(jsonEncode(doc));
+      await SettingsStorage.saveCustomRules([
+        CustomRuleTree.flat(name: 'to-all', domains: const ['a.com'], outbound: 'All'),
+        CustomRuleTree.flat(
+            name: 'to-all-final', domains: const ['b.com'], outbound: 'W All'),
+        CustomRuleTree.flat(
+            name: 'to-rule', domains: const ['c.com'], outbound: 'W Rule'),
+      ]);
+      await SettingsStorage.saveRouteFinal('All');
+      await SettingsStorage.saveDnsServers([
+        DnsServerInline(enabled: true, tag: 'doh', body: const {
+          'type': 'https',
+          'server': '1.1.1.1',
+          'detour': 'W All',
+        }),
+      ]);
+      SettingsStorage.resetCacheForTesting();
+
+      await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
+      SettingsStorage.resetCacheForTesting(); // всё — с диска, одной записью
+
+      expect(folderTags(), ['de-1', 'Rule', 'Pick']);
+      expect([for (final r in await SettingsStorage.getCustomRules()) r.outbound],
+          ['vpn-1', 'vpn-1', 'W Rule']);
+      expect(await SettingsStorage.getRouteFinal(), 'vpn-1');
+      final dns = (await SettingsStorage.getDnsServers()).single;
+      expect((dns as DnsServerInline).body['detour'], 'vpn-1');
+
+      final notice = await takeFolderAutoNodesNotice();
+      expect(notice, isNotNull);
+      expect(notice!.tags, ['All', 'Legacy']);
+      expect(notice.rules, 3); // два правила + route_final
+      expect(notice.dnsServers, 1);
+      expect(await takeFolderAutoNodesNotice(), isNull,
+          reason: 'уведомление показывается один раз');
+
+      SettingsStorage.resetCacheForTesting();
+      await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
+      expect(await takeFolderAutoNodesNotice(), isNull,
+          reason: 'повторный старт уведомления не ставит');
+    });
+
+    test('удалять нечего — уведомления нет', () async {
+      final doc = _doc();
+      final nodes = ((doc['sources'] as List).first as Map)['nodes'] as List;
+      nodes.removeWhere((n) => isFolderAllNodesAutoRecord(n));
+      file().writeAsStringSync(jsonEncode(doc));
+      await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
+      expect(await takeFolderAutoNodesNotice(), isNull);
+    });
+
     test('маркер после восстановления: старт узел не удаляет', () async {
       file().writeAsStringSync(jsonEncode(_doc()));
       await SettingsStorage.markFolderAllAutoNodesMigrated();
       SettingsStorage.resetCacheForTesting();
       await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
       expect(folderTags(), ['de-1', 'All', 'Rule', 'Pick', 'Legacy']);
+      expect(await takeFolderAutoNodesNotice(), isNull);
     });
   });
 }

@@ -7815,5 +7815,17 @@
   },
   "Direction options: %s": {
     "value": "Опции Направлений: %s"
+  },
+  "Folder auto nodes removed": {
+    "value": "Узлы автовыбора папок удалены"
+  },
+  "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.": {
+    "value": "Удалены узлы автовыбора папок, бравшие все узлы папки: %s. Их заменяют авто-группы."
+  },
+  "Moved to vpn-1: %1$s rule or default route reference(s), %2$s DNS server(s).": {
+    "value": "Переведено на vpn-1: ссылок правил и маршрута по умолчанию — %1$s, DNS-серверов — %2$s."
+  },
+  "Detours that pointed at them: %s. The build drops these detours.": {
+    "value": "detour-ссылок на них: %s. Сборка снимает эти detour."
   }
 }

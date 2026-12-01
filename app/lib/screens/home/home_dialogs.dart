@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -446,6 +447,82 @@ Future<void> maybeShowUpdateCheckPrompt(BuildContext context) async {
   // Закрыли системной «назад» — берём дефолт канала, не навязываем проверку
   // тем, у кого есть клиент магазина.
   await SettingsStorage.setAutoCheckUpdates(enable ?? !fromStore);
+}
+
+/// Задача 782 — разовое уведомление о миграции «все узлы»: какие узлы
+/// автовыбора папок удалены, сколько ссылок правил / route_final и
+/// DNS-серверов переведено на vpn-1, сколько detour-ссылок осталось сборке.
+/// Payload ставит миграция ([SettingsStorage.folderAutoNodesNoticeVar]);
+/// показ снимает его до диалога, поэтому окно не повторяется. Нет payload
+/// или он пуст — ничего не показывается.
+Future<void> maybeShowFolderAutoNodesNotice(BuildContext context) async {
+  final notice = await takeFolderAutoNodesNotice();
+  if (notice == null || !context.mounted) return;
+  final lines = <String>[
+    getLocalText.s(
+        "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.",
+        notice.tags.join(', ')),
+    if (notice.rules > 0 || notice.dnsServers > 0)
+      getLocalText.s(
+          "Moved to vpn-1: %1\$s rule or default route reference(s), %2\$s DNS server(s).",
+          '${notice.rules}',
+          '${notice.dnsServers}'),
+    if (notice.detours > 0)
+      getLocalText.s(
+          "Detours that pointed at them: %s. The build drops these detours.",
+          '${notice.detours}'),
+  ];
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(getLocalText.s("Folder auto nodes removed")),
+      content: Text(lines.join('\n\n')),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(getLocalText.s("OK")),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Итог миграции «все узлы» для уведомления.
+typedef FolderAutoNodesNotice = ({
+  List<String> tags,
+  int rules,
+  int dnsServers,
+  int detours,
+});
+
+/// Забрать payload уведомления миграции «все узлы» и снять его: второй вызов
+/// вернёт null. Пустой или битый payload — null (и тоже снимается).
+Future<FolderAutoNodesNotice?> takeFolderAutoNodesNotice() async {
+  const key = SettingsStorage.folderAutoNodesNoticeVar;
+  final raw = await SettingsStorage.getVar(key, '');
+  if (raw.isEmpty) return null;
+  await SettingsStorage.removeVar(key);
+  Object? decoded;
+  try {
+    decoded = jsonDecode(raw);
+  } on FormatException {
+    return null;
+  }
+  if (decoded is! List || decoded.isEmpty) return null;
+  final tags = <String>[];
+  var rules = 0, dns = 0, detours = 0;
+  int n(Object? v) => v is int ? v : 0;
+  for (final e in decoded) {
+    if (e is! Map) continue;
+    if (e['tag'] is String && (e['tag'] as String).isNotEmpty) {
+      tags.add(e['tag'] as String);
+    }
+    rules += n(e['rules']);
+    dns += n(e['dns_servers']);
+    detours += n(e['detours']);
+  }
+  if (tags.isEmpty) return null;
+  return (tags: tags, rules: rules, dnsServers: dns, detours: detours);
 }
 
 // §357 — показ nudge-сообщения переехал в полноэкранный

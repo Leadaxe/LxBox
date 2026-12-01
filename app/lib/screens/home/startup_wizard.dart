@@ -22,6 +22,11 @@ class StartupWizard {
   final BoxVpnClient vpn;
 
   Future<void> run() async {
+    // 0. Задача 782 — разовое уведомление о миграции «все узлы» (что удалено
+    //    и что переведено на vpn-1). Payload нет — шаг молчит.
+    if (!context.mounted) return;
+    await maybeShowFolderAutoNodesNotice(context);
+
     // 1. Notification permission (Android 13+ runtime perm) — сам гейтит
     //    по persist-флагу и наличию разрешения.
     if (!context.mounted) return;

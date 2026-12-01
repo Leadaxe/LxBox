@@ -396,6 +396,41 @@ link_group_left_out_test.dart` (3), `test/widgets/outbound_picker_unknown_value_
 `chain_hop_targets_test` (+1). Затронутые файлы бэкапа, экрана группы, пикера detour, цепочек —
 зелёные; `flutter analyze` по своим файлам — 0.
 
+- **Миграция «все узлы» оставляла правила на удалённый тег — сборка падала навсегда.** Правило
+  «To All» с целью `All` после удаления узла давало `Config invalid: Rule "rules[15]" references
+  missing outbound "All"` (`DanglingOutboundRef`), новые настройки не применялись. detour на
+  удалённый узел сборка снимала штатно (`detour_unavailable`). Решение (по образцу 783, «если не
+  выбрано, то vpn-1»): `_migrateFolderAllAutoNodesIfNeeded` (`settings_storage/sources_rules.dart`)
+  в той же записи переводит на vpn-1 одиночные цели по имени ядром удаления Направления
+  `_retargetOutboundRefs` — правила (и переменные `outbound` пресетов), `route_final`, DNS-серверы
+  (`body.detour`, переменные `outbound` шаблонных). Карта простая, `{форма: vpn-1}`, без `-auto`,
+  как у удаления группы. Формы тега: сырой (`All`), финальный с префиксом папки (`W All`,
+  `TagResolver.displayTag`) и итоговый тег пула сборки до удаления (уникализация `-N`); форма,
+  которая и после удаления называет живую цель (узел, Направление, группа, цепочка, свёртка),
+  не переводится. NodeLink-ссылки (detour, позиции цепочек, члены групп) не трогаются. Журнал:
+  строка на узел — сколько ссылок правил/`route_final` и DNS переведено на vpn-1 и с каких форм,
+  сколько detour-ссылок осталось сборке (`countFolderAutoDetourRefs`).
+- **Разовое уведомление (решение AI PM).** Если миграция что-то удалила, она в той же записи
+  ставит `vars.folder_auto_nodes_notice_v1` (JSON: тег, папка, счётчики); шаг 0 `StartupWizard`
+  (`maybeShowFolderAutoNodesNotice`, `home_dialogs.dart`) снимает ключ и показывает AlertDialog:
+  удалённые теги, сколько ссылок переведено на vpn-1, сколько detour на них указывало. Ключ —
+  флаг устройства (`startupPromptVarKeys`): импорт его не применяет, замена сохраняет. Лента
+  nudges не подошла: её контент статичный (`assets/nudges.json`), без данных миграции. Строки EN
+  (ru/zh в каталогах): заголовок «Folder auto nodes removed»; «Folder auto nodes that took every
+  node of the folder were removed: %s. Auto groups replace them.»; «Moved to vpn-1: %1$s rule or
+  default route reference(s), %2$s DNS server(s).» (если есть); «Detours that pointed at them:
+  %s. The build drops these detours.» (если есть); кнопка OK. Текст ждёт утверждения AI PM.
+- **Не покрыто:** установки, где миграция уже прошла (маркер стоит, узлы удалены, в том числе
+  эмулятор, где нашли дефект), правку не получат — удалённые теги нигде не записаны. Висящее
+  правило там чинится руками (цель правила → vpn-1); решение — за координатором.
+
+Тесты: `folder_all_auto_nodes_test` (+2): правило на `All` и на `W All`, `route_final` на `All`,
+DNS с detour `W All` → vpn-1, правило на `W Rule` не тронуто, уведомление один раз и не ставится
+повторным стартом; удалять нечего — уведомления нет; после маркера восстановления — нет.
+Сборка конфига в тесте не гоняется (нужен шаблон и полный билд) — отсутствие висящей цели
+проверено по хранению. `backup_service_test`, `delete_retarget_storage_test` — зелёные;
+`flutter analyze` по своим файлам — 0; `ui_check`/`hardcoded_check --strict` — 0/0.
+
 ## Не решено / follow-up
 
 - `006/FUNCTIONS/balancing(.ru).md` отстал от задачи 773 (режимы lx.40) — правится вместе с

@@ -244,8 +244,17 @@ urltest in the config ─► core ─► current selection and delays ─► gro
   - a one-time state migration removes folder `kind: auto` nodes in the "all
     nodes" mode — `members_rule` with empty `include` and `exclude`, no
     `members[]` — of both genera, automatic (`urltest`) and manual
-    (`selector`), as the launcher and contract 1.1.193 do; the app log gets a line with the tag; links to a removed
-    node behave as links to a gone node (the usual fail-closed handling);
+    (`selector`), as the launcher and contract 1.1.193 do; the app log gets a line with the tag; in the same
+    operation every single target by name that pointed at a removed node —
+    under its bare tag or its final tag with the folder prefix — moves to
+    vpn-1, as when a Direction is deleted: rule targets (preset `outbound`
+    variables included), the final route and DNS servers (detour and
+    `outbound` variables of template servers); the app log names how many
+    moved and from which tag. Node links to a removed node — detour, chain
+    positions, group members — stay and are resolved by the build as links to
+    a gone node (the usual fail-closed handling). If anything was removed, the
+    user sees one notice on Home: the removed tags, how many references moved
+    to vpn-1 and how many detours pointed at them;
   - every other `kind: auto` in a folder is read and lives as before: with an
     explicit `members[]` (the old Pick, provider groups from a launcher
     backup) and with a non-empty `members_rule` (Rule, an imported Xray

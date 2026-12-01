@@ -31,6 +31,8 @@ import 'node_link_address.dart' show containerFinalForm;
 import 'record_vars.dart';
 import 'selectable_to_custom.dart';
 import 'settings_storage_keys.dart';
+import 'builder/node_link_pool.dart' show computeNodeLinkPool;
+import 'builder/node_link_resolve.dart' show NodeLinkTargets;
 import 'builder/rule_order.dart' show normalizeRuleOrder;
 import 'storage_migration/migrate_storage.dart';
 import 'storage_migration/folder_all_auto_nodes.dart';
@@ -1415,11 +1417,18 @@ class SettingsStorage {
   static const String addTilePromptVar = 'wizard_addtile_v1';
   static const String updateCheckPromptVar = 'wizard_update_check_v1';
   static const String notificationPromptVar = 'notif_perm_prompted_v1';
+
+  /// Задача 782 — разовое уведомление о миграции «все узлы»: JSON-список
+  /// удалённых узлов папок со счётчиками переведённых на vpn-1 ссылок. Ставит
+  /// миграция, снимает показ (`maybeShowFolderAutoNodesNotice`). Нет ключа —
+  /// показывать нечего.
+  static const String folderAutoNodesNoticeVar = 'folder_auto_nodes_notice_v1';
   static const Set<String> startupPromptVarKeys = {
     batteryPromptVar,
     addTilePromptVar,
     updateCheckPromptVar,
     notificationPromptVar,
+    folderAutoNodesNoticeVar,
   };
 
   /// Backup: применить snapshot. `merge=false` (default) — replace (overwrite
