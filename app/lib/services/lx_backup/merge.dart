@@ -669,10 +669,21 @@ NodeLink Function(NodeLink link, {int? at, bool legacy}) _backupLinkMapper({
   required Map<(int, String), String> landings,
   required Set<String> rootNames,
 }) {
-  final atByFileId = <String, int>{
+  // Задача 782 — места в [merged] годятся только до упорядочивания хвоста
+  // новых источников: после него на прежнем месте стоит другой источник
+  // (папка файла встаёт перед подпиской, заведённой раньше неё), а перевод
+  // зовут и после (позиции цепочек, члены групп). Поэтому всё, что мапперу
+  // нужно потом, снимается сейчас по `id` контейнера здесь, а контейнер
+  // находится по `id` в момент вызова.
+  final hereByFileId = <String, String>{
     for (final f in folders)
       if (f.id.isNotEmpty && folderAtKey[f.key] != null)
-        f.id: folderAtKey[f.key]!,
+        f.id: merged[folderAtKey[f.key]!].id,
+  };
+  final landed = <(String, String), String>{
+    for (final e in landings.entries)
+      if (e.key.$1 >= 0 && e.key.$1 < merged.length)
+        (merged[e.key.$1].id, e.key.$2): e.value,
   };
   final folderByKey = {for (final f in folders) f.key: f};
   // Корень результата — тот же список известных целей, что у правил и
@@ -682,16 +693,16 @@ NodeLink Function(NodeLink link, {int? at, bool legacy}) _backupLinkMapper({
   // Члены папок файла: финальная форма и сырой тег → адреса здесь.
   final fileFinal = <String, Set<NodeLink>>{};
   final fileRaw = <String, Set<NodeLink>>{};
-  final fileRawAt = <int, Set<String>>{};
+  final fileRawIn = <String, Set<String>>{};
   void addFile(int at, String prefix, String name) {
     if (name.isEmpty || at < 0 || at >= merged.length) return;
-    final here =
-        NodeLink(folderId: merged[at].id, tag: landings[(at, name)] ?? name);
+    final id = merged[at].id;
+    final here = NodeLink(folderId: id, tag: landed[(id, name)] ?? name);
     for (final form in _fileFinalForms(prefix, name)) {
       (fileFinal[form] ??= {}).add(here);
     }
     (fileRaw[name] ??= {}).add(here);
-    (fileRawAt[at] ??= {}).add(name);
+    (fileRawIn[id] ??= {}).add(name);
   }
 
   for (final srv in incoming) {
@@ -721,11 +732,13 @@ NodeLink Function(NodeLink link, {int? at, bool legacy}) _backupLinkMapper({
   return (NodeLink link, {int? at, bool legacy = false}) {
     if (link.isEmpty) return link;
     if (!link.isRoot) {
-      final fileAt = atByFileId[link.folderId];
-      if (fileAt != null) {
-        final folder = merged[fileAt];
-        final landed = landings[(fileAt, link.tag)];
-        if (landed != null) return NodeLink(folderId: folder.id, tag: landed);
+      final hereId = hereByFileId[link.folderId];
+      final folder = hereId == null
+          ? null
+          : merged.where((l) => l.id == hereId).firstOrNull;
+      if (folder != null) {
+        final tag = landed[(folder.id, link.tag)];
+        if (tag != null) return NodeLink(folderId: folder.id, tag: tag);
         final raw = containerRawTags(folder);
         final groupForms = <String, List<String>>{};
         raw.forEach((node, tag) {
@@ -751,9 +764,9 @@ NodeLink Function(NodeLink link, {int? at, bool legacy}) _backupLinkMapper({
     if (at != null && at >= 0 && at < merged.length) {
       final carrier = merged[at];
       if (carrier is FolderServers) {
-        if (fileRawAt[at]?.contains(t) ?? false) {
+        if (fileRawIn[carrier.id]?.contains(t) ?? false) {
           return NodeLink(
-              folderId: carrier.id, tag: landings[(at, t)] ?? t);
+              folderId: carrier.id, tag: landed[(carrier.id, t)] ?? t);
         }
         final lifted =
             liftSiblingLink(link, carrier.id, containerRawTagSet(carrier));

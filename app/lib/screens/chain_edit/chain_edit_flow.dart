@@ -48,6 +48,7 @@ Future<ChainEditOutcome?> editChainAndPersist(
   if (!context.mounted) return null;
   final directions = await SettingsStorage.getDirections();
   final chains = await SettingsStorage.getChains();
+  final linkGroups = await SettingsStorage.getLinkGroups();
   if (!context.mounted) return null;
   final lists = [for (final e in subController.entries) e.list];
   final result = await openChainEditor(
@@ -59,8 +60,15 @@ Future<ChainEditOutcome?> editChainAndPersist(
     directions: directions,
     chains: chains,
     // §439 — пул ссылок: финальный тег позиции ↔ ссылка на узел.
-    pool: computeNodeLinkPool(lists, directions: directions),
+    pool: computeNodeLinkPool(lists,
+        directions: directions,
+        linkGroupTags: [
+          for (final g in linkGroups)
+            if (g.enabled) g.tag,
+        ]),
     lists: lists,
+    // Фича 033 — группы из ссылок: позиция цепочки (секция Auto groups).
+    linkGroups: linkGroups,
   );
   if (result == null) return null;
   if (result.wasDeleted) {

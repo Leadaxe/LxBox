@@ -497,7 +497,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         containerName: m.type.isContainer
             ? (widget.pool?.containerName(m.link.folderId) ?? '')
             : '');
-    final hit = dropped.contains(name) || targets.any(dropped.contains);
+    final hit = linkGroupMemberLeftOut(m, name, targets, dropped);
     final back = linkLeadsBack(targets, widget.initial.tag, graph);
     if (back) return getLocalText.s("Leads back to this group");
     if (hit) return getLocalText.s("Left out of the last build");

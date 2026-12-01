@@ -41,6 +41,24 @@ List<String> linkGroupMemberTargets(GroupMember m, NodeLinkTargets? pool) {
   return [pool?.finalOf(m.link) ?? m.link.tag];
 }
 
+/// Член [m] выпал на последней сборке: среди выпавших [dropped] (параметр
+/// `member` кода `group_member_dropped`) есть его имя [name]
+/// ([linkGroupMemberName]) или его цели [targets].
+///
+/// Член-контейнер выпал, только если в группу не попал ни один его узел:
+/// сборка называет его по имени, когда он не дал ни одного узла, а узлы,
+/// снятые порознь (кольцо), — по тегам. Один выпавший тег узла контейнера не
+/// значит, что выпал контейнер: тот же тег мог выпасть как отдельный член
+/// (висячая ссылка), а через контейнер — попасть.
+bool linkGroupMemberLeftOut(GroupMember m, String name, List<String> targets,
+    Set<String> dropped) {
+  if (dropped.contains(name)) return true;
+  if (m.type.isContainer) {
+    return targets.isNotEmpty && targets.every(dropped.contains);
+  }
+  return targets.any(dropped.contains);
+}
+
 /// Граф рёбер «тег → теги, через которые он идёт».
 Map<String, List<String>> linkGroupGraph({
   ParsedConfig? config,

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:lxbox/models/auto_select.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/import_rule.dart';
+import 'package:lxbox/models/link_group.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
@@ -209,4 +211,49 @@ void main() {
         isEmpty);
     expect(_group(rules, 'pick').genus, 'selector');
   });
+
+  // Задача 782, проверка на эмуляторе: подписка файла заводится слиянием
+  // подписок раньше папки, а хвост новых источников потом упорядочивается по
+  // месту в файле — папка Work встаёт перед Provider. Перевод ссылок после
+  // этого не должен смотреть на место в списке до упорядочивания.
+  for (final over in [false, true]) {
+    test('v10_root_group${over ? ' поверх своего же импорта' : ' в чистое хранилище'}: '
+        'член-узел группы и позиция цепочки — в папке Work, не в подписке', () {
+      final json = jsonDecode(_read('v10_root_group.backup.json')!)
+          as Map<String, dynamic>;
+      (json['sources'] as List).add({
+        'kind': 'chain',
+        'tag': 'via-de',
+        'enabled': true,
+        'body': {'type': 'chain', 'idle_timeout': '0s'},
+        'hops': [
+          {'tag': 'relay-root'},
+          {'folder_id': '01FLDRGFILE00000000000000A', 'tag': 'de-1'},
+        ],
+      });
+      final raw = jsonEncode(json);
+      final before = over ? _import(raw).lists : const <ServerList>[];
+      final plan =
+          planLxBackupImport(raw, LxImportReceiver(lists: before));
+
+      final work = _folder(plan.lists, 'Work');
+      final provider = plan.lists.whereType<SubscriptionServers>().single;
+      final failover = plan.groups.singleWhere((g) => g.tag == 'Failover');
+      expect(
+        [for (final m in failover.members.take(3)) (m.type, m.link)],
+        [
+          (GroupMemberType.node, NodeLink(folderId: work.id, tag: 'de-2')),
+          (GroupMemberType.folder, NodeLink(folderId: work.id, tag: '')),
+          (
+            GroupMemberType.subscription,
+            NodeLink(folderId: provider.id, tag: '')
+          ),
+        ],
+      );
+      expect(plan.chains.singleWhere((c) => c.tag == 'via-de').hops, [
+        const NodeLink(tag: 'relay-root'),
+        NodeLink(folderId: work.id, tag: 'de-1'),
+      ]);
+    });
+  }
 }

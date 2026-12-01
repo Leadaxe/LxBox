@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/config_node.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/link_group.dart';
+import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/services/chains/chain_hop_candidate.dart';
 import 'package:lxbox/services/chains/chain_hop_targets.dart';
+import 'package:lxbox/widgets/detour_target_picker.dart' show detourGroupLoopCheck;
 
 // §393 C7 — что можно поставить позицией цепочки. Позиция это ссылка на тег
 // СОБРАННОГО конфига: предлагать имена, которых в конфиге не будет, значило бы
@@ -192,5 +195,45 @@ void main() {
           ])),
           isTrue);
     });
+  });
+
+  // Задача 782, проверка на эмуляторе: позиция на группу из ссылок законна
+  // (сборка её принимает, удаление группы её снимает) — пикер её предлагает,
+  // как пикер хопа лаунчера; группа, в составе которой сама цепочка,
+  // видна, но замыкала бы кольцо.
+  test('группы из ссылок предлагаются позицией; кольцо — помечено', () {
+    final groups = [
+      LinkGroup(tag: 'Failover', members: [GroupMember.direction('vpn-1')]),
+      const LinkGroup(
+          tag: 'Back', members: [GroupMember.node(NodeLink(tag: 'self'))]),
+      LinkGroup(
+          tag: 'Off', enabled: false, members: [GroupMember.direction('vpn-1')]),
+    ];
+    const chains = [SourceChain(tag: 'self')];
+    final cands = collectChainHopTargets(
+      // В собранном конфиге группа — urltest без предложения.
+      config: _config([
+        {'tag': 'Failover', 'type': 'urltest', 'outbounds': ['vpn-1']},
+      ]),
+      directions: const [],
+      chains: chains,
+      selfTag: 'self',
+      linkGroups: groups,
+      groupLoops: detourGroupLoopCheck(
+        holder: [const NodeLink(tag: 'self')],
+        lists: const [],
+        linkGroups: groups,
+        chains: chains,
+      ),
+    );
+    final byTag = chainHopLookup(cands);
+    final failover = byTag['Failover']!;
+    expect(failover.offered, isTrue);
+    expect(failover.kind, ChainHopKind.group);
+    expect(failover.linkGroup?.tag, 'Failover');
+    expect(failover.loops, isFalse);
+    expect(failover.address, const NodeLink(tag: 'Failover'));
+    expect(byTag['Back']!.loops, isTrue);
+    expect(byTag.containsKey('Off'), isFalse);
   });
 }
