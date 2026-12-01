@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../subscription_detail_format.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/settings_storage.dart';
+import 'node_budget_cut_row.dart';
 import 'node_warnings_sheet.dart';
 import 'source_build_codes_row.dart';
 import '../../../services/telegram_link.dart'; // §657
@@ -20,6 +22,7 @@ class SubscriptionMeta extends StatelessWidget {
     required this.onOpenUrl,
     this.offCount = 0,
     this.controller,
+    this.onOpenNodeBudget,
   });
 
   final SubscriptionEntry entry;
@@ -33,6 +36,10 @@ class SubscriptionMeta extends StatelessWidget {
   /// §739 итер. 2 — источник кодов сборки для строки ⚠ источника; `null` —
   /// строки нет (тесты шапки без контроллера).
   final SubscriptionController? controller;
+
+  /// Бюджет узлов — тап по строке обрезки: настройки приложения, вкладка
+  /// General (поле Node budget). `null` — строка без перехода.
+  final VoidCallback? onOpenNodeBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +108,17 @@ class SubscriptionMeta extends StatelessWidget {
               ),
             ],
           ),
+          // Бюджет узлов — выдача урезана общим лимитом: пояснение и переход
+          // к бюджету; текст тот же, что у значка в списке подписок.
+          if (entry.budgetCut case final cut?) ...[
+            const SizedBox(height: 4),
+            NodeBudgetCutRow(
+              text: nodeBudgetCutText(cut,
+                  budget: SettingsStorage.nodeBudget.value,
+                  usedByManual: controller?.nodeBudgetUsedByManual ?? false),
+              onTap: onOpenNodeBudget,
+            ),
+          ],
           // §561 — записи тела, не ставшие узлами (`dropped[]` последнего
           // разбора): причины — в той же шторке уведомлений, что у узла.
           if (entry.dropped.isNotEmpty) ...[

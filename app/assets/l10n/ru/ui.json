@@ -1260,8 +1260,16 @@
       "other": "%2$d из %1$d узла"
     }
   },
-  "Node budget in App settings": {
-    "value": "Бюджет узлов — в настройках приложения"
+  "Showing %2$d of %1$d nodes: the node budget (%3$d) is shared by all subscriptions": {
+    "value": {
+      "one": "Показано %2$d из %1$d узла: бюджет узлов (%3$d) общий для всех подписок",
+      "few": "Показано %2$d из %1$d узлов: бюджет узлов (%3$d) общий для всех подписок",
+      "many": "Показано %2$d из %1$d узлов: бюджет узлов (%3$d) общий для всех подписок",
+      "other": "Показано %2$d из %1$d узла: бюджет узлов (%3$d) общий для всех подписок"
+    }
+  },
+  "No nodes shown: manual servers use the whole node budget (%d)": {
+    "value": "Узлы не показаны: весь бюджет узлов (%d) заняли ручные серверы"
   },
   "Budget used by manual servers": {
     "value": "Бюджет занят ручными серверами"
@@ -7568,5 +7576,14 @@
   },
   "Each header line is Name: value.": {
     "value": "Каждая строка заголовка — «Имя: значение»."
+  },
+  "NAT type was not determined.": {
+    "value": "Тип NAT не определён."
+  },
+  "no reply to the filtering test — treated as address and port dependent": {
+    "value": "нет ответа на проверку фильтрации — считаем «зависит от адреса и порта»"
+  },
+  "No answer from the STUN server.": {
+    "value": "STUN-сервер не ответил."
   }
 }

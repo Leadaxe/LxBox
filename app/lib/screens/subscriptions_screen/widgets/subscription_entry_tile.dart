@@ -134,21 +134,28 @@ class SubscriptionEntryTile extends StatelessWidget {
       onLongPress: () => onLongPress(context),
       onTap: () => onTap(context),
     );
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ReorderGrabStrip(index: dragIndex),
-          Expanded(
-            child: Column(
-              children: [
-                tile,
-                const Divider(height: 1),
-              ],
-            ),
+    // Высота строки — по содержимому, полоса перетаскивания тянется на неё
+    // через Stack. Не IntrinsicHeight: ListTile занижает внутреннюю высоту,
+    // когда вторая строка переносится (крупный шрифт), и текст вылезал за
+    // строку.
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: ReorderGrabStrip.outerWidth),
+          child: Column(
+            children: [
+              tile,
+              const Divider(height: 1),
+            ],
           ),
-        ],
-      ),
+        ),
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          child: ReorderGrabStrip(index: dragIndex),
+        ),
+      ],
     );
   }
 }

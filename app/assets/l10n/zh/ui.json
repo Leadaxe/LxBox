@@ -1068,8 +1068,13 @@
       "other": "%2$d / %1$d 个节点"
     }
   },
-  "Node budget in App settings": {
-    "value": "节点预算位于应用设置"
+  "Showing %2$d of %1$d nodes: the node budget (%3$d) is shared by all subscriptions": {
+    "value": {
+      "other": "显示 %2$d / %1$d 个节点：节点预算（%3$d）由所有订阅共享"
+    }
+  },
+  "No nodes shown: manual servers use the whole node budget (%d)": {
+    "value": "未显示节点：手动服务器已占满全部节点预算（%d）"
   },
   "Budget used by manual servers": {
     "value": "预算已被手动服务器占满"
@@ -7280,5 +7285,14 @@
   },
   "Each header line is Name: value.": {
     "value": "每行请求头应为「名称: 值」。"
+  },
+  "NAT type was not determined.": {
+    "value": "未能确定 NAT 类型。"
+  },
+  "no reply to the filtering test — treated as address and port dependent": {
+    "value": "过滤检测无响应——按「与地址和端口相关」处理"
+  },
+  "No answer from the STUN server.": {
+    "value": "STUN 服务器无响应。"
   }
 }

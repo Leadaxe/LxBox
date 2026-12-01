@@ -57,6 +57,12 @@ class StunResultView extends StatelessWidget {
   /// Итог (успешный); `null` — итога ещё нет.
   final StunResult? result;
 
+  /// §774 — текст отказа проверки: сервер не ответил (бюджет клиента или
+  /// таймаут ядра) — своя строка вместо сырого текста; иначе — текст ядра.
+  static String errorText(StunResult r) => r.noAnswer
+      ? getLocalText.s("No answer from the STUN server.")
+      : r.error;
+
   static String natKindText(NatKind k) => switch (k) {
         NatKind.endpointIndependent => getLocalText.s("endpoint-independent"),
         NatKind.addressDependent => getLocalText.s("address-dependent"),
@@ -92,6 +98,13 @@ class StunResultView extends StatelessWidget {
           style: caption,
         ));
       }
+    } else if (r.partial && r.mapping == NatKind.unknown) {
+      // §774 — бюджет вышел до итога mapping: адрес и задержка есть, типа нет.
+      rows.add(Text(
+        getLocalText.s("NAT type was not determined."),
+        key: const ValueKey('stun-partial'),
+        style: caption,
+      ));
     } else if (!r.natTypeSupported) {
       rows.add(Text(
         getLocalText.s(
@@ -100,8 +113,15 @@ class StunResultView extends StatelessWidget {
       ));
     } else {
       rows.add(_row(context, getLocalText.s("NAT mapping"), natKindText(r.mapping)));
-      rows.add(
-          _row(context, getLocalText.s("NAT filtering"), natKindText(r.filtering)));
+      rows.add(_row(
+          context,
+          getLocalText.s("NAT filtering"),
+          // §774 — фильтрация не дождалась ответа: молчание на её запросы ядро
+          // и само считает address and port dependent; вывод ниже — по mapping.
+          r.partial
+              ? getLocalText.s(
+                  "no reply to the filtering test — treated as address and port dependent")
+              : natKindText(r.filtering)));
       final (text, sev) = switch (natVerdict(r.mapping, r.filtering)) {
         NatVerdict.open => (
             getLocalText.s("Open NAT: peer-to-peer calls and games work."),

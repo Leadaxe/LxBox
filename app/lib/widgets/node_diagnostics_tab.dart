@@ -286,7 +286,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         if (outcome.result.ok) {
           _stunOutcome = outcome;
         } else if (!outcome.result.cancelled) {
-          _stunError = outcome.result.error;
+          _stunError = StunResultView.errorText(outcome.result);
         }
       });
     } on DiagnosticUnavailable catch (e) {

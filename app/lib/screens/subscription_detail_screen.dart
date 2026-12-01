@@ -34,6 +34,7 @@ import 'subscriptions_screen/entry_context_menu.dart'
 import 'subscription_detail_screen/detour_mode.dart';
 import 'subscription_detail_screen/subscription_detail_format.dart';
 import 'subscription_detail_screen/tag_prefix_cascade.dart';
+import 'app_settings_screen.dart';
 import 'subscription_detail_screen/widgets/subscription_meta.dart';
 import 'subscription_detail_screen/widgets/subscription_filters_tab.dart';
 import 'subscription_detail_screen/widgets/subscription_node_list.dart';
@@ -868,6 +869,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
                 onOpenUrl: _openUrl,
                 offCount: _disabledNodes.length, // §283
                 controller: widget.controller, // §739 итер. 2
+                onOpenNodeBudget: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const AppSettingsScreen())),
               ),
               _buildProbeBar(theme), // §339 — Test servers
               // §730 — учтён ли detour источника в тесте; видна всегда,

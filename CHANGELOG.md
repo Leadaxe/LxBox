@@ -31,20 +31,34 @@
   разбиением первого TLS-сообщения на записи. Мастер Get WARP получил вкладки
   `Auto` (по умолчанию) и `Manual`; на обеих — строка «By using WARP you agree
   to the Cloudflare terms.» со ссылкой.)
+- **A subscription cut by the node budget says so ([details](docs/spec/tasks/777-node-budget-cut-explained.md)).**
+  When the app-wide node budget leaves part of a subscription out, the
+  subscription list shows "N of M nodes" with ⚠ (a tap explains why), and
+  the subscription screen shows a red line that opens App settings → General.
+  If manual servers take the whole budget, it says "No nodes shown".
+  (RU: Подписка, урезанная бюджетом узлов, говорит об этом. Когда общий
+  бюджет узлов оставляет часть подписки за бортом, в списке подписок видно
+  «N of M nodes» с ⚠ (тап объясняет причину), а на экране подписки — красная
+  строка, открывающая App settings → General. Если весь бюджет заняли ручные
+  серверы, подписка пишет «No nodes shown».)
 - **STUN test: external address, latency and NAT type ([details](docs/spec/tasks/774-diagnostics-targets-stun.md)).**
   Node diagnostics has a STUN block, and Diagnostics has a STUN [UDP] tab.
   The tab checks either through a chosen node or, with `Core: routing rules`,
   by the routing rules, and then shows the route stages (route, group, dial)
   like URL Check. The ready-made STUN servers and URL checks come from one
   file shared with the desktop launcher; two of the servers can tell the NAT
-  type. URL Check has a collapsible `Headers (N)` field: a ready-made entry
+  type. A test that does not finish in 30 s keeps what it got (address,
+  latency, mapping) and says what is missing instead of a bare "timeout".
+  URL Check has a collapsible `Headers (N)` field: a ready-made entry
   fills in its own headers, and the field is sent with any address.
   (RU: STUN-проверка: внешний адрес, задержка и тип NAT. В диагностике узла
   появился блок STUN, в разделе Diagnostics — вкладка STUN [UDP]. Вкладка
   проверяет через выбранный узел или, с `Core: routing rules`, по правилам
   маршрутизации и тогда показывает этапы маршрута (route, group, dial), как
   URL Check. Готовые STUN-серверы и проверки URL берутся из одного файла с
-  десктопным лаунчером; два сервера умеют определять тип NAT. У URL Check
+  десктопным лаунчером; два сервера умеют определять тип NAT. Проверка, не
+  уложившаяся в 30 с, оставляет полученное (адрес, задержку, mapping) и
+  называет, чего не хватило, вместо голого «timeout». У URL Check
   появилось сворачиваемое поле `Headers (N)`: готовая запись подставляет свои
   заголовки, поле уходит с любым адресом.)
 - **URL Check shows what the server answered ([details](docs/spec/features/013-DIAGNOSTICS/FUNCTIONS/url-check.md)).**
@@ -158,17 +172,21 @@
   Направления, группы и бэкапы переводятся при первом запуске, старые бэкапы
   при импорте сохраняют Hold. Бэкап этой версии открывается только версиями,
   знающими priority failover.)
-- **Core sing-box-lx `v1.14.6-lx.42` on upstream sing-box 1.14.6 ([details](docs/KERNEL.md)).**
+- **Core sing-box-lx `v1.14.6-lx.43` on upstream sing-box 1.14.6 ([details](docs/KERNEL.md)).**
   DNS over TCP and TLS no longer hangs on a connection the server dropped
   silently, and naive no longer stalls after a network change. The
   OpenConnect DTLS handshake gets the pion/dtls security fix
-  (GHSA-7c2r-jhm9-43vf). The core also brings the auto-select modes above
-  and the STUN test by the routing rules.
-  (RU: Ядро sing-box-lx `v1.14.6-lx.42` на базе sing-box 1.14.6. DNS через TCP
+  (GHSA-7c2r-jhm9-43vf). The NAT type detection through a node whose
+  connection is not up yet takes about 10 s instead of running past 30 s.
+  The core also brings the auto-select modes above and the STUN test by the
+  routing rules.
+  (RU: Ядро sing-box-lx `v1.14.6-lx.43` на базе sing-box 1.14.6. DNS через TCP
   и TLS больше не зависает на соединении, которое сервер молча закрыл, naive
   не зависает после смены сети. В рукопожатии DTLS у OpenConnect —
-  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Ядро же даёт
-  режимы автовыбора выше и STUN-проверку по правилам маршрутизации.)
+  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Определение типа
+  NAT через узел, соединение которого ещё не поднято, занимает около 10 с, а
+  не больше 30. Ядро же даёт режимы автовыбора выше и STUN-проверку по
+  правилам маршрутизации.)
 
 - **`vpn://` links take a name after `#`, like `awg://` ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**
   `vpn://<base64>#name` used to give no node at all. A node added from a
