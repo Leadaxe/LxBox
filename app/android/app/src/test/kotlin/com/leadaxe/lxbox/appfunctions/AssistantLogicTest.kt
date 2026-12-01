@@ -246,6 +246,37 @@ class AssistantLogicTest {
         assertNull(AssistantLogic.normalizeUrl("exa mple.com"))
     }
 
+    /// Сбой DoT-сервера без detour (проверяющий, 01.12): app_dns → dns google_dot →
+    /// tcp_connect 8.8.8.8:853 → tls reset. Это DNS, а не выход.
+    @Test
+    fun failureInsideDnsStageIsDns() {
+        val tree = listOf(
+            TraceStage(1, 0, "app_dns", "A example.com", 2, "", emptyList()),
+            TraceStage(2, 1, "dns", "google_dot", 2, "", listOf("type" to "tls")),
+            TraceStage(3, 2, "tcp_connect", "8.8.8.8:853", 1, "", emptyList()),
+            TraceStage(4, 3, "tls", "8.8.8.8:853", 2, "connection reset by peer", emptyList()),
+        ).associateBy { it.id }
+        val f = AssistantLogic.failedStage(tree, 4)
+        assertEquals("dns", f.stageClass)
+        assertEquals("google_dot", f.dnsServer)
+        val advice = AssistantLogic.advice("failed", f.stageClass, emptyList(), 0, false, false, f.dnsServer)
+        assertEquals("The DNS server \"google_dot\" does not respond. Check the DNS servers in L×Box.", advice)
+        assertFalse(advice.contains("exit"))
+    }
+
+    @Test
+    fun tlsOfTheExitStaysTunnel() {
+        val tree = listOf(
+            TraceStage(1, 0, "route", "example.com", 1, "", emptyList()),
+            TraceStage(2, 0, "dial", "vpn-1", 2, "", emptyList()),
+            TraceStage(3, 2, "tls", "exit.example:443", 2, "reset", emptyList()),
+        ).associateBy { it.id }
+        val f = AssistantLogic.failedStage(tree, 3)
+        assertEquals("tunnel", f.stageClass)
+        assertEquals("", f.dnsServer)
+        assertEquals("connect", AssistantLogic.failedStage(tree, 99).stageClass)
+    }
+
     private fun stage(id: Int, kind: String, subject: String, vararg attrs: Pair<String, String>) =
         TraceStage(id, 0, kind, subject, 1, "", attrs.toList())
 
