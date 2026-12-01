@@ -320,7 +320,9 @@ String? _containerLink(DocumentSource source, Object json) {
 DecodedBody _uriLines(String text, List<String> commentPrefixes) {
   final lines = <String>[];
   var skipped = 0;
-  for (final raw in text.split(RegExp(r'\r?\n'))) {
+  // §772 (волна 3) — разрез по `\n` без регулярки: `\r` перед ним снимает тот
+  // же `trim`, что и раньше (регулярка `\r?\n` отдавала строку без него).
+  for (final raw in text.split('\n')) {
     final l = raw.trim();
     if (l.isEmpty) continue;
     if (commentPrefixes.any(l.startsWith)) {

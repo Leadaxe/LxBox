@@ -932,7 +932,13 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
   if (d == null || d['default'] == true) return true;
   // Предикаты по ТЕКСТУ адресуют пэйлоад: «тело целиком base64» — это про то,
   // что после схемы, и со схемой такое выражение не совпало бы никогда.
-  final payload = _splitScheme(text)?.payload ?? text;
+  //
+  // §772 (волна 3) — пэйлоад адресуется СМЕЩЕНИЕМ в тексте, а не копией:
+  // документ подписки — мегабайты, и копия, `toLowerCase` и `replaceAll`
+  // целого документа на каждый предикат были главной статьёй разбора вне
+  // реестра. Строка пэйлоада строится только для `regex`.
+  final sep = text.indexOf('://');
+  final at = sep > 0 ? sep + 3 : 0;
   final schemeIn = (d['scheme_in'] as List?)?.cast<String>();
   if (schemeIn != null) {
     final colon = text.indexOf(':');
@@ -940,7 +946,9 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     if (!schemeIn.any((s) => s.toLowerCase() == scheme)) return false;
   }
   final re = d['regex'] as String?;
-  if (re != null && !RegExp(re).hasMatch(payload)) return false;
+  if (re != null && !RegExp(re).hasMatch(at == 0 ? text : text.substring(at))) {
+    return false;
+  }
   final txt = (d['text'] as Map?)?.cast<String, dynamic>();
   if (txt != null) {
     final prefix = txt['prefix_fold'] as String?;
@@ -949,8 +957,7 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     // документ, и `vpn://` это его начало, а не начало пэйлоада.
     if (prefix != null) {
       final p = prefix.toLowerCase();
-      if (!payload.toLowerCase().startsWith(p) &&
-          !text.toLowerCase().startsWith(p)) {
+      if (!_startsWithFolded(text, at, p) && !_startsWithFolded(text, 0, p)) {
         return false;
       }
     }
@@ -960,23 +967,23 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     // одной обёртки base64 документ отвергается, хотя список из двух ссылок
     // проходит (во второй строке `://` остаётся уже в пэйлоаде).
     final contains = txt['contains'] as String?;
-    if (contains != null &&
-        !payload.contains(contains) &&
-        !text.contains(contains)) {
+    // Пэйлоад — хвост текста: найденное в нём найдено и в тексте.
+    if (contains != null && !text.contains(contains)) {
       return false;
     }
     // `prefix_trim` — первый НЕПРОБЕЛЬНЫЙ символ: `{`/`[` у JSON стоят после
     // произвольного отступа, и требовать их первым байтом значило бы
     // отвергать выровненный документ.
     final prefixTrim = txt['prefix_trim'] as String?;
-    if (prefixTrim != null && !payload.trimLeft().startsWith(prefixTrim)) {
+    if (prefixTrim != null &&
+        !text.startsWith(prefixTrim, _skipTrimSpace(text, at))) {
       return false;
     }
     // `min_len` — длина ПОСЛЕ снятия пробелов. Короткая строка из букв и
     // цифр проходит алфавит base64 случайно, и порог отсекает её без
     // отдельной ветки в коде.
     final minLen = (txt['min_len'] as num?)?.toInt();
-    if (minLen != null && payload.replaceAll(RegExp(r'\s+'), '').length < minLen) {
+    if (minLen != null && !_hasNonSpaceUnits(text, at, minLen)) {
       return false;
     }
   }
@@ -1022,6 +1029,58 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
 /// Имя первой секции INI (`[Interface]` → `Interface`); `null` — секций нет.
 /// Комментарные и пустые строки до неё пропускаются. Документ читается
 /// только до первой значащей строки ([lazyLines]).
+/// §772 (волна 3) — `text.substring(from).toLowerCase().startsWith(p)` без
+/// копии хвоста: свёртка регистра посимвольная, поэтому достаточно окна чуть
+/// длиннее [p] (лишняя единица — чтобы не разрезать суррогатную пару).
+bool _startsWithFolded(String text, int from, String p) {
+  if (p.isEmpty) return true;
+  var end = from + p.length + 1;
+  if (end > text.length) end = text.length;
+  if (end < text.length) {
+    final last = text.codeUnitAt(end - 1);
+    if (last >= 0xD800 && last <= 0xDBFF) end++;
+  }
+  if (end <= from) return false;
+  return text.substring(from, end).toLowerCase().startsWith(p);
+}
+
+/// Первый индекс от [from], где `trimLeft` хвоста остановился бы. Пробельность
+/// судит сам `trim` (его набор шире `\s` регулярки), по одной единице.
+int _skipTrimSpace(String text, int from) {
+  var i = from;
+  while (i < text.length && text[i].trim().isEmpty) {
+    i++;
+  }
+  return i;
+}
+
+/// Единицы UTF-16, которые регулярка `\s` считает пробелом (ECMAScript:
+/// WhiteSpace + LineTerminator).
+bool _isRegExpSpace(int c) =>
+    (c >= 0x09 && c <= 0x0D) ||
+    c == 0x20 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000 ||
+    c == 0xFEFF;
+
+/// `text.substring(from).replaceAll(RegExp(r'\s+'), '').length >= n` — без
+/// копии: счёт останавливается на [n]-й непробельной единице.
+bool _hasNonSpaceUnits(String text, int from, int n) {
+  if (n <= 0) return true;
+  var count = 0;
+  for (var i = from; i < text.length; i++) {
+    if (_isRegExpSpace(text.codeUnitAt(i))) continue;
+    if (++count >= n) return true;
+  }
+  return false;
+}
+
 String? _firstIniSection(String text) {
   for (final raw in lazyLines(text)) {
     final l = raw.trim();
