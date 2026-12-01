@@ -142,4 +142,25 @@ void main() {
     expect(r.items.length, StunRecentServers.max);
     expect(r.items.where((e) => e == 'h5:1').length, 1);
   });
+
+  test('итог проверки по правилам: routed, root_cause, ошибка без полей STUN', () {
+    final ok = StunResult.fromMap({
+      'external_addr': '203.0.113.5:4000',
+      'routed': true,
+      'root_cause': 0,
+    });
+    expect(ok.ok, isTrue);
+    expect(ok.routed, isTrue);
+    expect(ok.rootCause, 0);
+    final fail = StunResult.fromMap({
+      'error': 'dial: connection refused',
+      'routed': true,
+      'root_cause': 7,
+      'stages_truncated': true,
+    });
+    expect(fail.ok, isFalse);
+    expect(fail.rootCause, 7);
+    expect(fail.stagesTruncated, isTrue);
+    expect(fail.externalAddr, isEmpty);
+  });
 }

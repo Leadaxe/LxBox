@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
+import '../../services/diagnostics/connection_test.dart';
 import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/stun_checker.dart';
 import '../../services/diagnostics/stun_test.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/connection_test_stages.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/stun_check_view.dart';
 
@@ -39,6 +41,10 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
   String _error = '';
   StreamSubscription<StunProgress>? _sub;
 
+  /// Этапы проверки по правилам маршрутизации; null — не было проверки.
+  ConnectionTestTrace? _trace;
+  StreamSubscription<TestStage>? _stagesSub;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -60,6 +66,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
     widget.homeController.removeListener(_onHome);
     if (_running) unawaited(_cc.stop());
     unawaited(_sub?.cancel());
+    unawaited(_stagesSub?.cancel());
     super.dispose();
   }
 
@@ -80,15 +87,22 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
       _progress = null;
       _result = null;
       _error = '';
+      _trace = ConnectionTestTrace();
     });
     _sub ??= _cc.progress.listen((p) {
       if (mounted && _running) setState(() => _progress = p);
+    });
+    _stagesSub ??= _cc.stages.listen((st) {
+      if (mounted && _running) setState(() => _trace?.applyStage(st));
     });
     final r = await _cc.run(server: server, tag: tag);
     if (!mounted) return;
     setState(() {
       _running = false;
       _progress = null;
+      // Итог для дерева этапов: корневая причина выделяется, как в URL Check.
+      _trace?.result = TestResult(
+          rootCause: r.rootCause, stagesTruncated: r.stagesTruncated);
       if (r.ok) {
         _result = r;
       } else if (!r.cancelled) {
@@ -132,6 +146,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
     setState(() {
       _through = picked;
       _result = null;
+      _trace = null;
       _error = '';
     });
   }
@@ -153,6 +168,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
             _server = v;
             if (!_running) {
               _result = null;
+              _trace = null;
               _error = '';
             }
           }),
@@ -219,6 +235,15 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
                 ? (_progress ?? const StunProgress(phase: StunPhase.binding))
                 : null,
             result: _running ? null : _result,
+          ),
+        ],
+        // Этапы маршрута — только у проверки по правилам (пустой тег).
+        if (_trace case final t? when !t.isEmpty && t.rows().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ConnectionTestStages(
+            key: const ValueKey('stun-stages'),
+            trace: t,
+            running: _running,
           ),
         ],
       ],

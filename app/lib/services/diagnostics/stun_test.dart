@@ -58,6 +58,9 @@ class StunResult {
     this.natTypeSupported = false,
     this.error = '',
     this.cancelled = false,
+    this.routed = false,
+    this.rootCause = 0,
+    this.stagesTruncated = false,
   });
 
   factory StunResult.fromMap(Map<String, dynamic> m) => StunResult(
@@ -68,6 +71,9 @@ class StunResult {
         natTypeSupported: m['nat_type_supported'] == true,
         error: (m['error'] as String?) ?? '',
         cancelled: m['cancelled'] == true,
+        routed: m['routed'] == true,
+        rootCause: (m['root_cause'] as num?)?.toInt() ?? 0,
+        stagesTruncated: m['stages_truncated'] == true,
       );
 
   final String externalAddr;
@@ -79,6 +85,15 @@ class StunResult {
 
   /// Проверку отменили (уход с экрана, новый запуск) — не ошибка для показа.
   final bool cancelled;
+
+  /// Проверка шла по правилам маршрутизации (пустой тег, ядро lx.42+).
+  final bool routed;
+
+  /// id этапа, на котором оборвался путь; 0 — путь пройден (ядро lx.42+).
+  final int rootCause;
+
+  /// Этапов больше предела ядра: список неполный.
+  final bool stagesTruncated;
 
   bool get ok => error.isEmpty;
 }
