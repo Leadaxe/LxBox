@@ -41,6 +41,19 @@ void main() {
     expect(m.chain, 'proxy-out-auto → WARP');
   });
 
+  TestStage dial(int id, String subject, String via) => TestStage(
+        id: id, parent: 0, kind: 'dial', subject: subject, startMs: 0,
+        durationMs: 0, result: StageResult.ok, error: '',
+        attrs: [(key: 'type', value: 'vless'), (key: 'via_group', value: via)],
+      );
+
+  test('ручная группа: узел — subject стадии dial с via_group', () {
+    expect(groupMemberFromStages([dial(3, 'CH #6', 'vpn-2')], 'vpn-2')!.chain, 'CH #6');
+    expect(groupMemberFromStages([dial(3, 'CH #6', 'vpn-3,vpn-2')], 'vpn-3')!.chain,
+        'vpn-2 → CH #6');
+    expect(groupMemberFromStages([dial(3, 'CH #6', 'other')], 'vpn-2'), isNull);
+  });
+
   test('ручная группа без стадии group — attr inside', () {
     const dial = TestStage(
       id: 5, parent: 0, kind: 'tcp_connect', subject: '1.2.3.4:443', startMs: 0,

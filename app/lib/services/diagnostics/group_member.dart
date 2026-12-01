@@ -30,13 +30,23 @@ const kGroupChainSeparator = ' → ';
 /// Участник по стадиям:
 /// 1. `selected` последней (наибольший id) стадии `group`; если её subject — не
 ///    проверяемая группа, перед узлом — эта группа;
-/// 2. стадии `group` нет (ручная группа прямо на узлы: ядро пишет только
-///    `dial` type=selector) — attr `inside` последней стадии, где он есть и
-///    не равен тегу группы.
+/// 2. стадии `group` нет (ручная группа: ядро разворачивает selector само) —
+///    стадия `dial`, у которой в `via_group` есть эта группа: узел — её
+///    subject, перед ним — группы из `via_group` после этой
+///    (`route/conntest_lx.go`, `beginDialLx`);
+/// 3. attr `inside` последней стадии, где он есть и не равен тегу группы
+///    (соединение внутри WireGuard-узла).
 GroupMember? groupMemberFromStages(Iterable<TestStage> stages, String groupTag) {
   TestStage? last;
   TestStage? inside;
+  TestStage? dial;
   for (final s in stages) {
+    if (s.kind == 'dial' &&
+        s.subject != groupTag &&
+        s.attr('via_group').split(',').contains(groupTag) &&
+        (dial == null || s.id > dial.id)) {
+      dial = s;
+    }
     final ins = s.attr('inside');
     if (ins.isNotEmpty && ins != groupTag && (inside == null || s.id > inside.id)) {
       inside = s;
@@ -45,6 +55,12 @@ GroupMember? groupMemberFromStages(Iterable<TestStage> stages, String groupTag) 
     if (last == null || s.id > last.id) last = s;
   }
   if (last == null) {
+    if (dial != null) {
+      final via = dial.attr('via_group').split(',');
+      final after = via.sublist(via.indexOf(groupTag) + 1);
+      return GroupMember(
+          chain: [...after, dial.subject].join(kGroupChainSeparator));
+    }
     return inside == null ? null : GroupMember(chain: inside.attr('inside'));
   }
   final selected = last.attr('selected');
