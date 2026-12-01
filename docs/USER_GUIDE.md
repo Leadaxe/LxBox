@@ -682,8 +682,12 @@ There are three kinds of exit:
 | block | Nowhere: the connection is dropped |
 
 A fresh install lists two directions: `vpn-1` is on, `vpn-2` is off. You can
-neither turn off nor delete `vpn-1`; when you delete another direction,
-references to it move to `vpn-1`, so a working exit always exists. The **Add direction** button adds
+neither turn off nor delete `vpn-1`. Deleting another direction always asks
+first: the confirmation lists what refers to it, and rules, Default traffic
+and DNS servers that pointed at it switch to one target you pick there
+(`vpn-1` unless you change it), so a working exit always exists. Detours,
+chain positions, auto group members and other directions' options lose the
+link. The **Add direction** button adds
 directions: for example, different servers for different jobs.
 
 A direction does not store servers; it selects them from the common pool: all

@@ -25,8 +25,9 @@ neighbours ([004-ROUTING](../004-ROUTING/FEATURE.md), [006-DETOUR_AND_BALANCE](.
 
 Principles the feature protects:
 
-- **A reference to a Direction is never left dangling.** Deleting or disabling one moves every
-  reference to `vpn-1` or resets it, in storage and in memory at once, with one notification.
+- **A reference to a Direction is never left dangling.** Disabling one moves every reference to
+  `vpn-1` or resets it; deleting one moves them to a single target the user picks in the
+  confirmation (`vpn-1` unless changed) or resets them — in storage and in memory at once.
 - **`vpn-1` always exists and is on.** It is the primary Direction, the fallback of every heal
   and the default of Default traffic; a list without it is repaired on load.
 - **Identity is the tag, not the name.** The tag is immutable; the title is a client field and
@@ -40,12 +41,19 @@ no detour layers, no auto twins.
 ## Promises
 
 - **P1. Rule targets — only live ones:** `direct`, enabled Directions (`vpn-1` always), `block`,
-  Reject. Deleting or disabling a Direction moves rules, preset overrides, Default traffic and
-  DNS servers that named it to `vpn-1` in storage; re-enabling does not resurrect them.
+  Reject. Disabling a Direction moves rules, preset overrides, Default traffic and DNS servers
+  that named it (or its `-auto`) to `vpn-1` in storage; re-enabling does not resurrect them.
+  Deleting one always asks first: the confirmation lists what switches and what loses the link,
+  and offers one replacement target — any rule target except the Direction and its `-auto`,
+  `vpn-1` preselected, no "none" option; all switching references go to it at once. With
+  nothing to switch there is no choice, and with nothing at all the confirmation says
+  "Nothing refers to it."; no notification follows the deletion.
   **Witness:** units "a disabled Direction is hidden, vpn-1 is always present", "disabling a
   Direction (§202): route_final + rule outbound → vpn-1", "re-enabling does NOT resurrect the old
-  reference", "deleting vpn-3 — vars.outbound of a DNS server → vpn-1, like a rule".
-  **Mutation:** a dangling target — fatal at start.
+  reference", "deleting vpn-3 — vars.outbound of a DNS server → vpn-1, like a rule", "the
+  chosen target: rules, route_final and DNS onto it; the rest removed", "a target outside the
+  rule picker — ArgumentError, nothing written"; widget "something to switch — a choice, vpn-1
+  by default". **Mutation:** a dangling target — fatal at start; a target per reference.
 - **P2. A Direction tag is immutable and does not conflict:** the first free `vpn-N` without a
   ceiling, or a custom one; forbidden are empty, service tags, a duplicate, a collision with
   `<tag>-auto`. **Witness:** units "the first free one, not max + 1", "config service tags and
@@ -189,7 +197,7 @@ with the healed counters; the Debug API `healed` body.
 
 | Viewer | What it sees in a Direction | Owner |
 |---|---|---|
-| Rule, preset, Default traffic | a target by tag; heals to `vpn-1` when the Direction goes | [004-ROUTING](../004-ROUTING/FEATURE.md) · here P1 |
+| Rule, preset, Default traffic | a target by tag; heals to `vpn-1` on disable, to the target chosen in the confirmation on delete | [004-ROUTING](../004-ROUTING/FEATURE.md) · here P1 |
 | DNS server | a channel by tag (`outbound` variable or `detour`); heals to `vpn-1`, fail-closed at build | [005-DNS](../005-DNS/FEATURE.md) · here P1 |
 | Config build | a `selector` + `-auto` twin in list order, `route.final` | [003-CONFIG_BUILD](../003-CONFIG_BUILD/FEATURE.md) · here P8–P14 |
 | Nodes, home screen | the members of the selector group, the active node, the dropdown | [007-NODE_LIST](../007-NODE_LIST/FEATURE.md) · here P15–P17 |

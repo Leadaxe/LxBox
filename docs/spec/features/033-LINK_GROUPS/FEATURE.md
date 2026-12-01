@@ -94,17 +94,23 @@ planned check named.
   retargeted to `vpn-1` the way a detour is. Deleting a group behaves as
   deleting a hop chain: node links to it go out (member links of other
   groups and chain positions are removed, a node or source detour falls back
-  to None), while single targets by name — a rule's target, `route_final`, a
-  DNS server's detour — are not rewritten, as in the launcher, and stay
-  pointing at a tag that no longer exists. The confirmation names everything
-  affected: the Directions, chains and groups that lose it, the nodes and
-  sources whose detour falls back to None, and the rules (by name, `#N` for
-  an unnamed one), `route_final` and the DNS servers left with a missing
-  target. **Witness:** `no witness`; unit
-  "a node rename rewrites the group member"; manual check — delete a
-  Direction that is a member, the confirmation names the group.
-  **Mutation:** a link left on the old name or moved to `vpn-1`; a group
-  deleted without naming a rule or `route_final` that points at it.
+  to None). Single targets by name — a rule's target, `route_final`, a DNS
+  server (a template server's outbound variable, a user server's detour),
+  for instance from an imported backup — never stay pointing at the deleted
+  tag: when any exist, the confirmation offers one replacement target, as
+  for a deleted Direction (any rule target, `vpn-1` preselected, no "none"
+  option), and they all switch to it at once. Without such references the
+  confirmation stays as for a chain, without a choice. The confirmation
+  names everything affected: the rules (by name, `#N` for an unnamed one),
+  `route_final` and the DNS servers that switch, the nodes and sources
+  whose detour falls back to None, and the Directions, chains and groups
+  that lose it. **Witness:** `no witness`; units "a node rename rewrites
+  the group member", "group: no choice — vpn-1, no dangling targets", "group:
+  the chosen target"; widget "rules, route_final or DNS on the group — a
+  target choice"; manual check — delete a Direction that is a member, the
+  confirmation names the group. **Mutation:** a link left on the old name or
+  moved to `vpn-1`; a group deleted with a rule or `route_final` left
+  pointing at it.
 - **P6. A subscription update does not erase a link.** A node gone from the
   subscription is dropped from the group at build time with a warning, the
   link stays; a node with the same tag comes back — the member comes back. A
