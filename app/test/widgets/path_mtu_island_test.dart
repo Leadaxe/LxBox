@@ -118,15 +118,18 @@ void main() {
   group('Endpoint в острове Check', () {
     const methods = MethodChannel(PlatformChannels.methods);
     late List<String> links;
+    late List<Object?> headers;
 
     setUp(() {
       links = [];
+      headers = [];
       messenger.setMockMethodCallHandler(methods, (call) async {
         switch (call.method) {
           case 'getVpnStatus':
             return 'Started';
           case 'ccGetUrlViaOutbound':
             links.add((call.arguments as Map)['link'] as String);
+            headers.add((call.arguments as Map)['headers']);
             return {'status': 200, 'content': 'ok', 'error': ''};
         }
         return null;
@@ -167,6 +170,26 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('diag-run')));
       await tester.pumpAndSettle();
       expect(links, [DiagnosticTargets.cached!.urlChecks[3].value]);
+    });
+
+    testWidgets('§774 — у готовой записи уходят её заголовки', (tester) async {
+      await pumpTab(tester);
+      final yandex = DiagnosticTargets.cached!.urlChecks
+          .firstWhere((c) => c.headers.isNotEmpty);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('diag-endpoint')),
+          matching: find.byIcon(Icons.arrow_drop_down)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(yandex.label).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('diag-run')));
+      await tester.pumpAndSettle();
+      expect(links, [yandex.value]);
+      expect(headers, [
+        [
+          ['Origin', 'https://yandex.ru'],
+        ],
+      ]);
     });
 
     testWidgets('свой URL уходит в прогон', (tester) async {

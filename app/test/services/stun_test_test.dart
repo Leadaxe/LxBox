@@ -10,10 +10,10 @@ void main() {
   group('diagnostics_targets.json', () {
     final raw = File(DiagnosticTargets.assetPath).readAsStringSync();
 
-    test('формат лаунчера: url_checks {label,url}, stun_servers {label,address}', () {
+    test('формат лаунчера: url_checks {label,url,headers?}, stun_servers {label,address}', () {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       for (final e in m['url_checks'] as List) {
-        expect((e as Map).keys.toSet(), {'label', 'url'});
+        expect((e as Map).keys.toSet().difference({'headers'}), {'label', 'url'});
       }
       for (final e in m['stun_servers'] as List) {
         expect((e as Map).keys.toSet(), {'label', 'address'});
@@ -36,6 +36,30 @@ void main() {
 
     test('блок Check до чтения файла открывается на первом url_checks', () {
       expect(DiagnosticTargets.parse(raw).urlChecks.first.value, kDefaultUrlCheck);
+    });
+
+    test('headers записи url_checks: по имени, только у готового адреса', () {
+      final t = DiagnosticTargets.parse('''{
+        "url_checks": [
+          {"label": "A", "url": "https://a/", "headers": {"Origin": "https://o", "Accept": "x"}},
+          {"label": "B", "url": "https://b/"}
+        ],
+        "stun_servers": [{"label": "S", "address": "s:1"}]
+      }''');
+      expect(t.urlChecks[0].headers, [
+        ['Accept', 'x'],
+        ['Origin', 'https://o'],
+      ]);
+      expect(t.urlChecks[1].headers, isEmpty);
+    });
+
+    test('Яндекс шлёт Origin', () {
+      final y = DiagnosticTargets.parse(raw)
+          .urlChecks
+          .firstWhere((c) => c.value.contains('yandex.net'));
+      expect(y.headers, [
+        ['Origin', 'https://yandex.ru'],
+      ]);
     });
 
     test('пустой список — ошибка, а не молчаливый пустой список', () {

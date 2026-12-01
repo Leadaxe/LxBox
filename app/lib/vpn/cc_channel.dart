@@ -653,9 +653,11 @@ class CcChannel {
     bool fresh = false,
     String userAgent = '',
     int maxBytes = 0,
+    List<List<String>> headers = const [],
   }) async {
     try {
       final ok = await _methods.invokeMethod<bool>(_CcMethods.ccStartConnectionTest, {
+        'headers': headers,
         'link': link,
         'package_name': packageName,
         'depth': depth.wire,
@@ -869,6 +871,7 @@ class CcChannel {
     int timeoutMs = 0,
     int maxBytes = 0,
     String userAgent = '',
+    List<List<String>> headers = const [],
   }) async {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
       _CcMethods.probeGetUrl,
@@ -879,6 +882,7 @@ class CcChannel {
         'timeoutMs': timeoutMs,
         'maxBytes': maxBytes,
         'userAgent': userAgent,
+        'headers': headers,
       },
     );
     return CcGetUrlResult.fromMap(_asMap(r ?? const {}));
@@ -905,6 +909,7 @@ class CcChannel {
     int timeoutMs = 0,
     int maxBytes = 0,
     String userAgent = '',
+    List<List<String>> headers = const [],
   }) async {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
       _CcMethods.ccGetUrlViaOutbound,
@@ -914,6 +919,7 @@ class CcChannel {
         'timeoutMs': timeoutMs,
         'maxBytes': maxBytes,
         'userAgent': userAgent,
+        'headers': headers,
       },
     );
     return CcGetUrlResult.fromMap(_asMap(r ?? const {}));

@@ -9,6 +9,7 @@ import '../probe/probe_config.dart';
 import '../probe/probe_detour.dart';
 import '../probe/probe_lifecycle.dart';
 import '../subscription/user_agent.dart';
+import 'diagnostic_check.dart';
 import 'stun_test.dart';
 
 /// §392 — итог одного диагностического прогона по узлу.
@@ -167,6 +168,7 @@ class NodeDiagnosticsRunner {
       timeoutMs: kTimeoutMs,
       maxBytes: kMaxBytes,
       userAgent: resolveAppUserAgent(),
+      headers: diagnosticHeadersFor(url),
     );
     return DiagnosticOutcome(source: DiagnosticSource.live, result: r);
   }
@@ -179,6 +181,7 @@ class NodeDiagnosticsRunner {
       timeoutMs: kTimeoutMs,
       maxBytes: kMaxBytes,
       userAgent: resolveAppUserAgent(),
+      headers: diagnosticHeadersFor(url),
     );
     return DiagnosticOutcome(source: DiagnosticSource.probe, result: r);
   }

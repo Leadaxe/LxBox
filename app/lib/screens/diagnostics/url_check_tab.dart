@@ -141,6 +141,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       fresh: _fresh,
       userAgent: resolveAppUserAgent(),
       maxBytes: HttpReply.maxBytes,
+      // §774 — заголовки готовой записи (Origin у Яндекса); свой адрес — без них.
+      headers: diagnosticHeadersFor(link),
     );
     if (!ok && mounted && identical(_trace, trace)) {
       setState(() {

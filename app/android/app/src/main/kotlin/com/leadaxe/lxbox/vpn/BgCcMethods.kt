@@ -142,7 +142,8 @@ internal object BgCcMethods {
             val fresh = a.bool("fresh", false)
             val ua = a.str("user_agent")
             val maxBytes = a.int("max_bytes", 0)
-            if (cc != null) bg { cc.startConnectionTest(link, pkg, depth, fresh, ua, maxBytes) }
+            val headers = headerPairsArg(a.get<Any>("headers"))
+            if (cc != null) bg { cc.startConnectionTest(link, pkg, depth, fresh, ua, maxBytes, headers) }
             cc != null
         }
         "ccStopConnectionTest" -> {
@@ -204,7 +205,7 @@ internal object BgCcMethods {
             if (cc == null) mapOf("error" to "not connected")
             else cc.getUrlViaOutbound(
                 a.str("tag"), a.str("link"), a.int("timeoutMs", 0), a.int("maxBytes", 0),
-                a.str("userAgent"),
+                a.str("userAgent"), headerPairsArg(a.get<Any>("headers")),
             )
         }
         // §774 — STUN-проверка ядром: блокирует до итога, фазы — в `lxbox/cc/stun_test`.
@@ -256,7 +257,7 @@ internal object BgCcMethods {
         )
         "probeGetUrl" -> ProbeSession.getUrl(
             a.long("runId", 0L), a.str("tag"), a.str("link"), a.int("timeoutMs", 0),
-            a.int("maxBytes", 0), a.str("userAgent"),
+            a.int("maxBytes", 0), a.str("userAgent"), headerPairsArg(a.get<Any>("headers")),
         )
         "probeStunTest" -> ProbeSession.stunTest(
             a.long("runId", 0L), a.str("server"), a.str("tag"), a.int("timeoutMs", 0),

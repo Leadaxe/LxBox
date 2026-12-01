@@ -184,12 +184,13 @@ object ProbeSession : CommandServerHandler {
         timeoutMs: Int,
         maxBytes: Int,
         userAgent: String,
+        headers: List<List<String>> = emptyList(),
     ): Map<String, Any> {
         val (s, why) = sessionFor(runId)
         if (s == null) return mapOf("error" to why)
         return runCatching {
             val r = s.client.getURLViaOutbound(
-                tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent),
+                tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent, headers),
             )
             getUrlResultMap(r)
         }.getOrElse {

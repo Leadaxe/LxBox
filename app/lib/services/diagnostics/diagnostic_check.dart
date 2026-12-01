@@ -9,13 +9,22 @@ import 'package:flutter/services.dart' show rootBundle;
 /// клиенту, а мы сознательно не парсим вовсе): пользователь читает сырой ответ.
 /// Поэтому в модели нет ни парсера, ни схемы полей — только адрес и подпись.
 class DiagnosticTarget {
-  const DiagnosticTarget({required this.label, required this.value});
+  const DiagnosticTarget({
+    required this.label,
+    required this.value,
+    this.headers = const [],
+  });
 
   /// Подпись в выпадающем списке — имя сервиса; через `getLocalText.s`, но
   /// перевода не получает.
   final String label;
 
   final String value;
+
+  /// Заголовки запроса записи URL check (необязательное поле `headers`
+  /// ассета) парами `[name, value]`, по имени. Сервис без них отвечает
+  /// заглушкой (Яндекс без `Origin` — `127.0.0.1`).
+  final List<List<String>> headers;
 }
 
 /// §774 — готовые цели диагностики из `assets/diagnostics_targets.json`.
@@ -63,6 +72,7 @@ class DiagnosticTargets {
           .map((e) => DiagnosticTarget(
                 label: (e['label'] as String? ?? '').trim(),
                 value: (e[valueKey] as String? ?? '').trim(),
+                headers: _sortedHeaders(e['headers']),
               ))
           .toList();
       if (items.isEmpty || items.any((e) => e.label.isEmpty || e.value.isEmpty)) {
@@ -76,6 +86,24 @@ class DiagnosticTargets {
       stunServers: list('stun_servers', 'address'),
     );
   }
+}
+
+List<List<String>> _sortedHeaders(Object? raw) {
+  if (raw is! Map) return const [];
+  final names = raw.keys.whereType<String>().toList()..sort();
+  return List.unmodifiable([
+    for (final k in names)
+      if (raw[k] is String) List<String>.unmodifiable([k, raw[k] as String]),
+  ]);
+}
+
+/// §774 — заголовки готовой записи URL check с адресом [url]; для своего
+/// адреса — пусто (как у лаунчера, `DiagnosticsHeadersFor`).
+List<List<String>> diagnosticHeadersFor(String url) {
+  for (final c in DiagnosticTargets.cached?.urlChecks ?? const <DiagnosticTarget>[]) {
+    if (c.value == url) return c.headers;
+  }
+  return const [];
 }
 
 /// Адрес, с которым блок Check открывается, пока файл ещё не прочитан, —
