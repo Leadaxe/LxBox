@@ -21,6 +21,18 @@
 - **The app log keeps the last 1,000 lines instead of 300, and records how long each subscription refresh and the app start took.**
   (RU: Журнал приложения хранит последние 1000 строк вместо 300 и записывает,
   сколько заняли каждое обновление подписки и запуск приложения.)
+- **The home screen header scrolls away with the node list when the list would show fewer than 4 rows ([details](docs/spec/tasks/780-home-header-scrolls-when-short.md)).**
+  This happens in landscape on a phone, with a large font or in split screen.
+  The title, Start/Stop, Direction, traffic and the Nodes line then scroll
+  together with the nodes in one list, with tighter spacing; on a wide screen
+  Start/Stop and Direction share one line. All controls stay the same.
+  Otherwise the header stays pinned as before.
+  (RU: Шапка главной уезжает вместе со списком узлов, если под ней поместилось
+  бы меньше 4 строк: в альбомной на телефоне, при крупном шрифте или в
+  split-screen. Заголовок, Start/Stop, Direction, трафик и строка Nodes
+  прокручиваются вместе с узлами, отступы меньше; на широком экране Start/Stop
+  и Direction стоят в одной строке. Все элементы на месте. В остальных случаях
+  шапка закреплена, как раньше.)
 
 ## [2.26.1] — 2026-12-01
 
