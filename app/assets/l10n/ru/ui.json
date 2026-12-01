@@ -1260,8 +1260,16 @@
       "other": "%2$d из %1$d узла"
     }
   },
-  "Node budget in App settings": {
-    "value": "Бюджет узлов — в настройках приложения"
+  "Showing %2$d of %1$d nodes: the node budget (%3$d) is shared by all subscriptions": {
+    "value": {
+      "one": "Показано %2$d из %1$d узла: бюджет узлов (%3$d) общий для всех подписок",
+      "few": "Показано %2$d из %1$d узлов: бюджет узлов (%3$d) общий для всех подписок",
+      "many": "Показано %2$d из %1$d узлов: бюджет узлов (%3$d) общий для всех подписок",
+      "other": "Показано %2$d из %1$d узла: бюджет узлов (%3$d) общий для всех подписок"
+    }
+  },
+  "No nodes shown: manual servers use the whole node budget (%d)": {
+    "value": "Узлы не показаны: весь бюджет узлов (%d) заняли ручные серверы"
   },
   "Budget used by manual servers": {
     "value": "Бюджет занят ручными серверами"

@@ -1068,8 +1068,13 @@
       "other": "%2$d / %1$d 个节点"
     }
   },
-  "Node budget in App settings": {
-    "value": "节点预算位于应用设置"
+  "Showing %2$d of %1$d nodes: the node budget (%3$d) is shared by all subscriptions": {
+    "value": {
+      "other": "显示 %2$d / %1$d 个节点：节点预算（%3$d）由所有订阅共享"
+    }
+  },
+  "No nodes shown: manual servers use the whole node budget (%d)": {
+    "value": "未显示节点：手动服务器已占满全部节点预算（%d）"
   },
   "Budget used by manual servers": {
     "value": "预算已被手动服务器占满"

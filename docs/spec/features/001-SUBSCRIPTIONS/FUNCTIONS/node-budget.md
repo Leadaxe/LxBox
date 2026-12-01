@@ -55,8 +55,10 @@ An empty field or Reset returns the default. A value below 1 becomes 1.
    subscription whose result changes is re-parsed from its body cache.
 6. **No migration.** A subscription above its share is cut on its next update or re-cut, not
    when the app is updated.
-7. **The card shows the cut:** «N of M nodes» instead of «N nodes» when `N < M`, plus a ⚠ icon
-   whose tooltip points to the setting. With `N == M` the card is as before.
+7. **The card shows the cut:** «N of M nodes» instead of «N nodes» when `N < M`, plus a ⚠ icon;
+   a short tap on the icon explains the cut: the budget is shared by all subscriptions, or manual
+   servers took all of it. The subscription screen shows the same explanation as a summary row
+   that opens App settings → General. With `N == M` the card is as before.
 
 ## Storage
 

@@ -6,6 +6,8 @@ import '../../../models/server_list.dart';
 import '../../../models/ui_msg.dart';
 import '../../../services/subscription/input_helpers.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/settings_storage.dart';
+import '../../subscription_detail_screen/widgets/node_budget_cut_row.dart';
 import '../../subscription_detail_screen/widgets/node_warning_row.dart';
 import '../entry_warnings.dart';
 
@@ -143,16 +145,25 @@ Widget? buildSubscriptionEntrySubtitle(
       ));
     }
 
-    // Бюджет узлов — значок обрезки; доля 0 из-за ручных серверов
-    // объясняется словами.
+    // Бюджет узлов — значок обрезки; пояснение (то же, что строка на экране
+    // подписки) — по короткому тапу, поле тапа шире значка. Доля 0 из-за
+    // ручных серверов объясняется словами и рядом со значком.
     if (cut != null) {
+      final usedByManual = subController.nodeBudgetUsedByManual;
       parts.add(Tooltip(
         key: const ValueKey('entry-node-budget-cut'),
-        message: getLocalText.s("Node budget in App settings"),
-        child: Icon(Icons.warning_amber_rounded,
-            size: 12, color: entry.enabled ? scheme.error : muted),
+        message: nodeBudgetCutText(cut,
+            budget: SettingsStorage.nodeBudget.value,
+            usedByManual: usedByManual),
+        triggerMode: TooltipTriggerMode.tap,
+        showDuration: const Duration(seconds: 5),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Icon(Icons.warning_amber_rounded,
+              size: 12, color: entry.enabled ? scheme.error : muted),
+        ),
       ));
-      if (cut.kept == 0 && subController.nodeBudgetUsedByManual) {
+      if (cut.kept == 0 && usedByManual) {
         parts.add(Text(getLocalText.s("Budget used by manual servers"),
             style: textStyle));
       }
