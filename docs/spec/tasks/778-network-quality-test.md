@@ -38,7 +38,9 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
 
 ### 1. Вкладка Network Quality
 
-Раздел Diagnostics: **URL Check | STUN [UDP] | Network Quality | Speed Test**. Устройство —
+Раздел Diagnostics: **URL Check | STUN [UDP] | Network Quality | Speed Test**. Четыре вкладки не
+влезают по ширине даже на 411 dp (эмулятор), поэтому полоса вкладок прокручивается
+(`isScrollable`, как у Routing и настроек), подписи не режутся. Устройство —
 как у вкладки STUN: путь, запуск, ход с цифрами, итог. Только при включённом VPN (боевое
 ядро); выключение VPN или уход с вкладки обрывает тест.
 

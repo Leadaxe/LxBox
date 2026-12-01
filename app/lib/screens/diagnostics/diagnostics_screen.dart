@@ -31,7 +31,11 @@ class DiagnosticsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(getLocalText.s("Diagnostics")),
+          // §778 — четыре вкладки не влезают даже на 411 dp: прокрутка,
+          // как у других экранов со многими вкладками.
           bottom: TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(
                 icon: const Icon(Icons.travel_explore),
