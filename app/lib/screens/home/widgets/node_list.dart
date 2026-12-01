@@ -860,7 +860,33 @@ class HomeNodeList extends StatelessWidget {
           (name: e.displayName, replace: e.list.replace),
       ]),
     );
-    if (result == null || result.saved == null || !context.mounted) return;
+    if (result == null || !context.mounted) return;
+    if (result.wasDeleted) {
+      // Задача 783 — удаление с Home идёт тем же путём, что из Routing:
+      // подтверждение с выбором цели уже показал редактор; правила,
+      // route_final и DNS → выбранная цель, detour/цепочки/группы снимаются.
+      await DirectionMutations.delete(direction.tag, subController,
+          to: result.deleteTarget);
+      await controller.refreshDirectionLabels();
+      if (!context.mounted) return;
+      final config = await subController.generateConfig();
+      var applied = false;
+      if (config != null && context.mounted) {
+        await controller.saveParsedConfig(config);
+        applied = await controller.applyIfAutoReload();
+      }
+      if (!context.mounted) return;
+      if (!applied &&
+          controller.state.tunnelUp &&
+          controller.state.configChangedNeedRestart) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(getLocalText.s("Restart VPN to apply changes"))),
+        );
+      }
+      return;
+    }
+    if (result.saved == null) return;
 
     // Применяем сохранённое Направление + rebuild конфига (паттерн node_filter_screen).
     // §275 — DirectionMutations зеркалит detour-heal в _entries: generateConfig

@@ -84,6 +84,12 @@ switching references, `vpn-1` preselected, no "none" option; the choice offers
   (route.final) will point to a missing target", "DNS servers will point to a
   missing target: %s".
 
+- **Delete from Home.** The Direction editor opened from the Home node list
+  ignored a delete result, so deleting there did nothing. It now goes the same
+  way as from Routing: the same confirmation and target choice, then
+  `DirectionMutations.delete`, a config rebuild and the auto-reload gate
+  (`app/lib/screens/home/widgets/node_list.dart`).
+
 ## Risks and edge cases
 
 - `block` is not offered, although a rule may point at it: a DNS server
@@ -124,4 +130,6 @@ switching references, `vpn-1` preselected, no "none" option; the choice offers
 
 ## Unresolved / follow-up
 
-- None.
+- Disabling a Direction still moves its references to `vpn-1` in storage with
+  no choice; re-enabling does not bring them back. That is the owner decision
+  of 28.06.2026 (task 202, variant B) and is kept as is.
