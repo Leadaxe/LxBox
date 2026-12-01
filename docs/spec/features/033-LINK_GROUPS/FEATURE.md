@@ -221,21 +221,20 @@ urltest in the config ─► core ─► current selection and delays ─► gro
 - A group is created only at the root (the owner's decision of 2026-12-01).
   Creating an auto node in a folder by hand ("Add auto node…", All / Rule /
   Pick) is removed: "remove it, we are making a proper replacement for it"
-  (the owner, 2026-12-01). Already created nodes of that kind: "ignore on
-  reading and do not save back, they will go away by themselves" (the owner,
-  2026-12-01). There is no migration:
-  - a `kind: auto` record among the nodes of a user folder is skipped when the
-    state is read — not shown, not put into the config, not written on the
-    next save of the folder; the app log gets a line with the tag;
-  - links to such a node (detour, chain position, group member) behave as
-    links to a gone node — the usual fail-closed handling and build
-    warnings; it simply stops being a Direction candidate;
-  - on backup import such a folder member is skipped with
-    `backup_source_kind_unsupported`;
-  - provider `kind: auto` groups in subscriptions are not affected: they are
-    derived from the subscription body, not stored as a folder node;
-  - the `members_rule` field (membership by regex) is no longer read or
-    written.
+  (the owner, 2026-12-01). Already created auto nodes in folders (the owner,
+  2026-12-01: "not any, only these hand-made ones", "no" — to dropping
+  groups from a launcher backup, "drop only all-nodes, and once! only in the
+  migration"):
+  - a one-time state migration removes folder `kind: auto` nodes in the "all
+    nodes" mode — `members_rule` with empty `include` and `exclude`, no
+    `members[]`; the app log gets a line with the tag; links to a removed
+    node behave as links to a gone node (the usual fail-closed handling);
+  - every other `kind: auto` in a folder is read and lives as before: with an
+    explicit `members[]` (the old Pick, provider groups from a launcher
+    backup) and with a non-empty `members_rule` (Rule, an imported Xray
+    balancer) — **Rule is open** with the owner, it is read for now;
+  - backup import does not reject `kind: auto` in a folder;
+  - provider groups of subscriptions are not affected.
 - The manual genus (`selector`) is not made for a link group.
 - There is no search over thousands of nodes in the member picker.
 
