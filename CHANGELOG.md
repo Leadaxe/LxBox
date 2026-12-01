@@ -8,6 +8,20 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Large subscriptions are parsed faster ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  A subscription of 2,000 links or more is parsed in parts on several cores.
+  On 6,000 links parsing takes 0.9–1.6 s instead of 1.5–1.9 s; the node list
+  is the same. Rule conditions are prepared once instead of on every node.
+  (RU: Большие подписки разбираются быстрее. Подписка от 2000 ссылок
+  разбирается по частям на нескольких ядрах: на 6000 ссылок — 0,9–1,6 с
+  вместо 1,5–1,9 с, список узлов тот же. Условия правил готовятся один раз,
+  а не на каждом узле.)
+- **The app log keeps the last 1,000 lines instead of 300, and records how long each subscription refresh and the app start took.**
+  (RU: Журнал приложения хранит последние 1000 строк вместо 300 и записывает,
+  сколько заняли каждое обновление подписки и запуск приложения.)
+
 ## [2.26.1] — 2026-12-01
 
 ### Added
