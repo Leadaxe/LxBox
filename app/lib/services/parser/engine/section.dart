@@ -672,6 +672,10 @@ final class MapperParam {
   late final List<String> spellings =
       List.unmodifiable([name, ...aliases]);
 
+  /// [spellings] в нижнем регистре.
+  late final List<String> foldedSpellings =
+      List.unmodifiable([for (final n in spellings) n.toLowerCase()]);
+
   /// `$value` в `when` — селектор записи (MAPPER_ENGINE §10.4).
   late final bool hasValueSelector = when.containsKey(r'$value');
 

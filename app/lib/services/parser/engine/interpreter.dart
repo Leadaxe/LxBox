@@ -1701,25 +1701,135 @@ final class _SectionPlan {
 /// сколько живёт секция, и не держал её от сборки после перезагрузки реестра.
 final Expando<_SectionPlan> _planCache = Expando<_SectionPlan>('mapper plan');
 
-/// §772 (волна 3) — имена источника `query.<имя>` записи [p] в нижнем
-/// регистре: все написания, если источник назван именем записи, иначе одно.
-final Expando<Map<String, List<String>>> _foldedNamesCache =
-    Expando<Map<String, List<String>>>('mapper folded names');
+/// §772 (волна 4) — адрес источника, разобранный ОДИН раз: вид и имя.
+///
+/// Чтение источника (`_readSource`, `_readSourceBare`, проверка отсутствия,
+/// условия `when`) судило строку адреса `startsWith` и резало `substring` на
+/// каждом узле. Здесь — те же вопросы, заданные один раз. Каждый читатель
+/// по-прежнему сам решает, в каком порядке и какие из ответов спрашивать:
+/// наборы лексических имён у них разные (`authority` и `userinfo.user` читает
+/// только `_readSource`, `hint` — только `_readSourceBare`).
+final class _Src {
+  _Src(this.raw)
+      : lex = _kLex[raw] ?? _Lex.none,
+        query = raw.startsWith('query.') ? raw.substring('query.'.length) : null,
+        context =
+            raw.startsWith('context.') ? raw.substring('context.'.length) : null,
+        ref = raw.startsWith('ref.') ? raw.substring('ref.'.length) : null,
+        json = raw.startsWith('json.') ? raw.substring('json.'.length) : null,
+        ini = raw.startsWith('ini.')
+            ? raw.substring('ini.'.length).toLowerCase()
+            : null,
+        layer = raw.indexOf('.') > 0
+            ? raw.substring(0, raw.indexOf('.'))
+            : null,
+        layerKey = raw.indexOf('.') > 0
+            ? raw.substring(raw.indexOf('.') + 1)
+            : null;
 
-List<String> _foldedSourceNames(MapperParam p, String src) =>
-    (_foldedNamesCache[p] ??= <String, List<String>>{})[src] ??= () {
-      final name = src.substring('query.'.length);
-      final names = name == p.name ? p.spellings : [name];
-      return [for (final n in names) n.toLowerCase()];
-    }();
+  final String raw;
 
-/// §772 (волна 3) — имя после `query.` у источника, `null` — не `query.*`.
-/// Строки источников принадлежат реестру, их немного: разбор один раз.
-final Map<String, String?> _queryNames = {};
+  /// Точное лексическое имя (`host`, `port`, …), иначе [_Lex.none].
+  final _Lex lex;
 
-String? _queryNameOf(String src) => _queryNames.putIfAbsent(
-    src,
-    () => src.startsWith('query.') ? src.substring('query.'.length) : null);
+  /// Имя после `query.`.
+  final String? query;
+
+  /// Путь после `context.`.
+  final String? context;
+
+  /// Хвост после `ref.` (`<as>.<путь>`).
+  final String? ref;
+
+  /// Путь после `json.` (до подстановки якоря формы).
+  final String? json;
+
+  /// Ключ после `ini.` в нижнем регистре.
+  final String? ini;
+
+  /// Наложенный слой `<слой>.<ключ>`.
+  final String? layer;
+  final String? layerKey;
+
+  /// Имя `query.<имя>` одним списком — написание, если источник назван не
+  /// именем записи.
+  late final List<String> queryNames = List.unmodifiable([query!]);
+
+  /// То же в нижнем регистре.
+  late final List<String> queryFolded =
+      List.unmodifiable([query!.toLowerCase()]);
+
+  /// `ref.<as>.<путь>`: имя слоя и путь в нём (`null` — слой целиком).
+  late final String refName = () {
+    final dot = ref!.indexOf('.');
+    return dot < 0 ? ref! : ref!.substring(0, dot);
+  }();
+  late final String? refPath = () {
+    final dot = ref!.indexOf('.');
+    return dot < 0 ? null : ref!.substring(dot + 1);
+  }();
+
+  /// Адрес ИСТОЧНИКА в ключе `when` (иначе ключ — путь тела).
+  bool get isSourceAddress =>
+      query != null ||
+      json != null ||
+      ini != null ||
+      context != null ||
+      ref != null ||
+      _kLexicalSources.contains(raw);
+
+  static const _kLexicalSources = {
+    'scheme',
+    'host',
+    'port',
+    'port_raw',
+    'path',
+    'fragment',
+    'userinfo',
+    'authority',
+  };
+
+  static const _kLex = {
+    'scheme': _Lex.scheme,
+    'host': _Lex.host,
+    'port': _Lex.port,
+    'port_raw': _Lex.portRaw,
+    'path': _Lex.path,
+    'fragment': _Lex.fragment,
+    'userinfo': _Lex.userinfo,
+    'userinfo.user': _Lex.userinfoUser,
+    'userinfo.pass': _Lex.userinfoPass,
+    'authority': _Lex.authority,
+    'hint': _Lex.hint,
+  };
+}
+
+enum _Lex {
+  none,
+  scheme,
+  host,
+  port,
+  portRaw,
+  path,
+  fragment,
+  userinfo,
+  userinfoUser,
+  userinfoPass,
+  authority,
+  hint,
+}
+
+/// Адреса источников по строке: строк немного, все из реестра.
+final Map<String, _Src> _srcByRaw = {};
+
+_Src _srcOf(String raw) => _srcByRaw[raw] ??= _Src(raw);
+
+/// Список источников записи разобранным — на объекте списка: списки
+/// `source` / `source.<форма>` принадлежат секции и не меняются.
+final Expando<List<_Src>> _srcListCache = Expando('mapper sources');
+
+List<_Src> _srcsOf(List<String> l) =>
+    l.isEmpty ? const [] : (_srcListCache[l] ??= [for (final s in l) _srcOf(s)]);
 
 /// §772 (волна 3) — свёрнутые множества `in` / `not_in` условий `when`: список
 /// условия принадлежит секции и после загрузки не меняется.
@@ -1734,6 +1844,181 @@ final Expando<Set<String>> _foldedCache = Expando<Set<String>>('when folded');
 final Map<String, List<String>> _segCache = {};
 
 List<String> _segments(String path) => _segCache[path] ??= path.split('.');
+
+/// §772 (волна 4) — карта `when`, скомпилированная один раз: условия в
+/// порядке ключей карты. `conds == null` — карта не компилируется (значение
+/// не той формы), её судит прежний путь по карте.
+final class _WhenPlan {
+  _WhenPlan(this.conds);
+
+  factory _WhenPlan.of(Map<dynamic, dynamic> when) {
+    try {
+      final out = <_Cond>[];
+      for (final e in when.entries) {
+        final key = e.key as String;
+        // Проза с `$`-префиксом — не предикат; `$type` и `$form` — да.
+        if (key.startsWith(r'$') && key != r'$type' && key != r'$form') {
+          continue;
+        }
+        if (key == 'any_set') {
+          final v = e.value;
+          if (v != null && v is! List) return _WhenPlan(null);
+          final names = <_Src>[
+            for (final n in (v as List?) ?? const []) _srcOf(n as String),
+          ];
+          out.add(_Cond(_CondOn.anySet, _Check.never, anySet: names));
+          continue;
+        }
+        final check = _Check.of(e.value);
+        if (key == r'$type') {
+          out.add(_Cond(_CondOn.type, check));
+        } else if (key == r'$form') {
+          out.add(_Cond(_CondOn.form, check));
+        } else if (_srcOf(key).isSourceAddress) {
+          out.add(_Cond(_CondOn.source, check, src: _srcOf(key)));
+        } else {
+          out.add(_Cond(_CondOn.body, check, segs: _segments(key)));
+        }
+      }
+      return _WhenPlan(out);
+    } catch (_) {
+      return _WhenPlan(null);
+    }
+  }
+
+  final List<_Cond>? conds;
+}
+
+final Expando<_WhenPlan> _whenPlans = Expando('when plan');
+
+enum _CondOn { anySet, type, form, source, body }
+
+/// Одно условие `when`: откуда значение и чем его судить.
+final class _Cond {
+  const _Cond(this.on, this.check, {this.src, this.segs, this.anySet});
+
+  final _CondOn on;
+  final _Check check;
+  final _Src? src;
+  final List<String>? segs;
+  final List<_Src>? anySet;
+}
+
+enum _Op {
+  inSet,
+  notInSet,
+  not,
+  typeOf,
+  present,
+  absent,
+  matches,
+  notMatches,
+  range,
+  never,
+  same,
+  folded,
+}
+
+/// Проверка значения условия — та же цепочка, что у `_Run._matches`, с
+/// разобранным образцом: свёрнутое множество, регулярка, границы, свёрнутая
+/// строка. Образец, который не разбирается, бросает при компиляции — и
+/// карта уходит на прежний путь ([_WhenPlan]).
+final class _Check {
+  const _Check._(this.op,
+      {this.set, this.inner, this.text, this.re, this.lt, this.gt, this.value});
+
+  factory _Check.of(Object? expected) {
+    if (expected is Map) {
+      final m = expected.cast<String, dynamic>();
+      if (m.containsKey('in')) {
+        return _Check._(_Op.inSet, set: _foldSet(m['in'] as List));
+      }
+      if (m.containsKey('not_in')) {
+        return _Check._(_Op.notInSet, set: _foldSet(m['not_in'] as List));
+      }
+      if (m.containsKey('not')) {
+        return _Check._(_Op.not, inner: _Check.of(m['not']));
+      }
+      if (m.containsKey('type_of')) {
+        return _Check._(_Op.typeOf, text: '${m['type_of']}');
+      }
+      if (m.containsKey('present')) {
+        return _Check._(_Op.present, value: m['present'] == true);
+      }
+      if (m.containsKey('absent')) {
+        return _Check._(_Op.absent, value: m['absent'] == true);
+      }
+      if (m.containsKey('matches')) {
+        return _Check._(_Op.matches,
+            re: _Run._regex(m['matches'] as String));
+      }
+      if (m.containsKey('not_matches')) {
+        return _Check._(_Op.notMatches,
+            re: _Run._regex(m['not_matches'] as String));
+      }
+      if (m.containsKey('lt') || m.containsKey('gt')) {
+        return _Check._(_Op.range,
+            lt: (m['lt'] as num?)?.toDouble(),
+            gt: (m['gt'] as num?)?.toDouble());
+      }
+      return never;
+    }
+    if (expected is bool || expected == null) {
+      return _Check._(_Op.same, value: expected);
+    }
+    return _Check._(_Op.folded, text: _Run._fold(expected));
+  }
+
+  static const never = _Check._(_Op.never);
+
+  static Set<String> _foldSet(List src) =>
+      _foldedCache[src] ??= src.map(_Run._fold).toSet();
+
+  final _Op op;
+  final Set<String>? set;
+  final _Check? inner;
+  final String? text;
+  final RegExp? re;
+  final double? lt;
+  final double? gt;
+  final Object? value;
+
+  bool holds(dynamic actual) {
+    switch (op) {
+      case _Op.inSet:
+        return set!.contains(_Run._fold(actual ?? ''));
+      // `not_in` по НЕСУЩЕСТВУЮЩЕМУ адресу истинен (PRIMITIVES §0.9).
+      case _Op.notInSet:
+        return actual == null || !set!.contains(_Run._fold(actual));
+      case _Op.not:
+        return !inner!.holds(actual);
+      case _Op.typeOf:
+        return actual != null && _isJsonType(actual, text!);
+      case _Op.present:
+        return (actual != null) == value;
+      case _Op.absent:
+        return (actual == null) == value;
+      case _Op.matches:
+        return actual is String && re!.hasMatch(actual);
+      case _Op.notMatches:
+        return actual is! String || !re!.hasMatch(actual);
+      case _Op.range:
+        final n = actual is num
+            ? actual.toDouble()
+            : double.tryParse('${actual ?? ''}'.trim());
+        if (n == null) return false;
+        if (lt != null && !(n < lt!)) return false;
+        if (gt != null && !(n > gt!)) return false;
+        return true;
+      case _Op.never:
+        return false;
+      case _Op.same:
+        return actual == value;
+      case _Op.folded:
+        return _Run._fold(actual ?? '') == text;
+    }
+  }
+}
 
 /// Исполнение одной записи: состояние живёт ровно на время разбора.
 final class _Run {
@@ -2024,7 +2309,7 @@ final class _Run {
     if (section.kindWhen.isEmpty) return const {};
     final out = <String>{};
     for (final e in section.kindWhen.entries) {
-      final cond = (e.value as Map?)?.cast<String, dynamic>();
+      final cond = e.value as Map?;
       if (cond != null && _whenHolds(cond)) out.add(e.key);
     }
     return out;
@@ -2396,26 +2681,27 @@ final class _Run {
     final sources = p.sourceByForm.isNotEmpty
         ? (p.sourceByForm[space.formId] ?? const <String>[])
         : p.source;
-    for (final src in sources) {
-      if (src.startsWith('query.')) {
+    for (final src in _srcsOf(sources)) {
+      final q = src.query;
+      if (q != null) {
         // Имена — заранее в нижнем регистре: одна проверка по множеству
         // имён пар ссылки вместо `QueryPairs.get` на каждое написание.
-        for (final n in _foldedSourceNames(p, src)) {
+        for (final n in q == p.name ? p.foldedSpellings : src.queryFolded) {
           if (space.query.hasFolded(n)) return false;
         }
         continue;
       }
-      final Object? v = switch (src) {
-        'host' => space.host,
-        'port' => space.port,
-        'port_raw' => space.portRaw,
-        'path' => space.path,
-        'fragment' => space.fragment,
-        'userinfo' => space.userinfo,
-        'userinfo.user' => space.userinfoUser,
-        'userinfo.pass' => space.userinfoPass,
-        'authority' => space.authority,
-        _ => src,
+      final Object? v = switch (src.lex) {
+        _Lex.host => space.host,
+        _Lex.port => space.port,
+        _Lex.portRaw => space.portRaw,
+        _Lex.path => space.path,
+        _Lex.fragment => space.fragment,
+        _Lex.userinfo => space.userinfo,
+        _Lex.userinfoUser => space.userinfoUser,
+        _Lex.userinfoPass => space.userinfoPass,
+        _Lex.authority => space.authority,
+        _ => src.raw,
       };
       if (v != null && !(v is String && v.isEmpty)) return false;
     }
@@ -3230,8 +3516,8 @@ final class _Run {
     final sources = p.sourceByForm.isNotEmpty
         ? (p.sourceByForm[space.formId] ?? const <String>[])
         : p.source;
-    for (final src in sources) {
-      final v = _readSource(src, p);
+    for (final src in _srcsOf(sources)) {
+      final v = _readSrc(src, p);
       if (v == null) continue;
       if (v is String && v.isEmpty && !p.emptySignificant) continue;
       return v;
@@ -3247,8 +3533,8 @@ final class _Run {
         ? (p.sourceByForm[space.formId] ?? const <String>[])
         : p.source;
     var hit = false;
-    for (final src in sources) {
-      final v = _readSource(src, p);
+    for (final src in _srcsOf(sources)) {
+      final v = _readSrc(src, p);
       if (v == null) continue;
       if (v is String && v.isEmpty && !p.emptySignificant) continue;
       if (!hit) {
@@ -3261,13 +3547,15 @@ final class _Run {
     return null;
   }
 
-  dynamic _readSource(String src, MapperParam p) {
-    final name = _queryNameOf(src);
+  dynamic _readSource(String src, MapperParam p) => _readSrc(_srcOf(src), p);
+
+  dynamic _readSrc(_Src s, MapperParam p) {
+    final name = s.query;
     if (name != null) {
       // Написания: имя записи плюс `aliases`. Регистронезависимо, канон в
       // приоритете (§0.6 FROZEN). Отмечаем ПРОЧИТАННЫМ любое написание,
       // которое в ссылке есть, — иначе алиас уехал бы в `unknown_key`.
-      final names = name == p.name ? p.spellings : [name];
+      final names = name == p.name ? p.spellings : s.queryNames;
       String? found;
       for (final n in names) {
         final v = space.query.get(n);
@@ -3278,49 +3566,52 @@ final class _Run {
       if (found == null) return null;
       return _decodeQueryValue(found, p);
     }
-    switch (src) {
-      case 'scheme':
+    switch (s.lex) {
+      case _Lex.scheme:
         return space.scheme;
-      case 'authority':
+      case _Lex.authority:
         return space.authority;
       // userinfo percent-декодируется ПО ПРАВИЛАМ ЗАПИСИ, как и query: у поля
       // base64-формата `+` обязан остаться собой. Иначе `%2F`-энкоденный ключ
       // с плюсом внутри терял плюс, а ключ — 32 байта, и узел пропадал.
-      case 'userinfo':
+      case _Lex.userinfo:
         return _decodeQueryValue(space.userinfo, p);
-      case 'userinfo.user':
+      case _Lex.userinfoUser:
         final u = space.userinfoUser;
         return u == null ? null : _decodeQueryValue(u, p);
-      case 'userinfo.pass':
+      case _Lex.userinfoPass:
         final pw = space.userinfoPass;
         return pw == null ? null : _decodeQueryValue(pw, p);
-      case 'host':
+      case _Lex.host:
         return space.host;
-      case 'port':
+      case _Lex.port:
         return space.port;
-      case 'port_raw':
+      case _Lex.portRaw:
         return space.portRaw;
-      case 'path':
+      case _Lex.path:
         return space.path;
-      case 'fragment':
+      case _Lex.fragment:
         return space.fragment;
+      case _Lex.hint:
+      case _Lex.none:
+        break;
     }
-    final layered = _readContextOrRef(src);
+    final layered = _readContextOrRef(s);
     if (layered.hit) return layered.value;
-    if (src.startsWith('json.')) {
-      final path = _resolveBase(src.substring('json.'.length));
+    final json = s.json;
+    if (json != null) {
+      final path = _resolveBase(json);
       _consumeJson(path);
       return jsonPathValue(space.json, path);
     }
-    if (src.startsWith('ini.')) {
-      return space.ini?[src.substring('ini.'.length).toLowerCase()];
-    }
+    final ini = s.ini;
+    if (ini != null) return space.ini?[ini];
     // Наложенный слой: `<имя слоя>.<ключ>`. Значение слоя уже разобрано и
     // декодировано, второй percent-декод ему не нужен.
-    final dot = src.indexOf('.');
-    if (dot > 0) {
-      final layer = _overlays[src.substring(0, dot)];
-      if (layer != null) return layer.get(src.substring(dot + 1));
+    final layerName = s.layer;
+    if (layerName != null) {
+      final layer = _overlays[layerName];
+      if (layer != null) return layer.get(s.layerKey!);
     }
     return null;
   }
@@ -3477,8 +3768,44 @@ final class _Run {
 
   /// `when` — по УЖЕ ПОСТРОЕННОМУ телу, по типу тела (`$type`), по форме
   /// (`$form`) и **по ИСТОЧНИКУ** (`query.X` — это G1, FROZEN).
-  bool _whenHolds(Map<String, dynamic> when) {
+  bool _whenHolds(Map<dynamic, dynamic> when) {
     if (when.isEmpty) return true;
+    // §772 (волна 4) — по плану карты. С трассой — прежний путь по карте:
+    // он же эталон плана в тестах. Карта, которая не компилируется
+    // (значение не той формы), тоже идёт прежним путём — ошибка остаётся там,
+    // где была, и только если до условия дошла очередь.
+    if (_trace == null) {
+      final conds = (_whenPlans[when] ??= _WhenPlan.of(when)).conds;
+      if (conds != null) {
+        for (final c in conds) {
+          if (!_condHolds(c)) return false;
+        }
+        return true;
+      }
+    }
+    return _whenHoldsByMap(when.cast<String, dynamic>());
+  }
+
+  bool _condHolds(_Cond c) {
+    switch (c.on) {
+      case _CondOn.anySet:
+        for (final n in c.anySet!) {
+          if (_readBare(n) != null) return true;
+        }
+        return false;
+      case _CondOn.type:
+        return c.check.holds(section.singboxType);
+      case _CondOn.form:
+        return c.check.holds(space.formId);
+      case _CondOn.source:
+        return c.check.holds(_readBare(c.src!));
+      case _CondOn.body:
+        return c.check.holds(_readSegs(c.segs!));
+    }
+  }
+
+  /// Прежний путь `when` — по карте, ключ за ключом.
+  bool _whenHoldsByMap(Map<String, dynamic> when) {
     for (final e in when.entries) {
       final key = e.key;
       // `any_set` — ДИЗЪЮНКЦИЯ по источникам: держится, если ХОТЯ БЫ ОДИН из
@@ -3501,12 +3828,7 @@ final class _Run {
         actual = section.singboxType;
       } else if (key == r'$form') {
         actual = space.formId;
-      } else if (key.startsWith('query.') ||
-          key.startsWith('json.') ||
-          key.startsWith('ini.') ||
-          key.startsWith('context.') ||
-          key.startsWith('ref.') ||
-          _kLexicalSources.contains(key)) {
+      } else if (_srcOf(key).isSourceAddress) {
         actual = _readSourceBare(key);
       } else {
         actual = _read(key);
@@ -3525,8 +3847,8 @@ final class _Run {
     final sources = p.sourceByForm.isNotEmpty
         ? (p.sourceByForm[space.formId] ?? const <String>[])
         : p.source;
-    for (final src in sources) {
-      final v = _readSourceBare(src);
+    for (final src in _srcsOf(sources)) {
+      final v = _readBare(src);
       if (v == null) continue;
       if (v is String && v.isEmpty && !p.emptySignificant) continue;
       return v;
@@ -3537,44 +3859,49 @@ final class _Run {
   /// Чтение источника для условия: без записи в `_consumed` и без декода по
   /// правилам конкретной записи — условие не «читает» параметр, оно о нём
   /// спрашивает.
-  dynamic _readSourceBare(String src) {
-    if (src.startsWith('query.')) {
-      final raw = space.query.get(src.substring('query.'.length));
+  dynamic _readSourceBare(String src) => _readBare(_srcOf(src));
+
+  dynamic _readBare(_Src s) {
+    final q = s.query;
+    if (q != null) {
+      final raw = space.query.get(q);
       return raw == null ? null : percentDecodeOnce(raw);
     }
-    switch (src) {
-      case 'scheme':
+    switch (s.lex) {
+      case _Lex.scheme:
         return space.scheme;
-      case 'host':
+      case _Lex.host:
         return space.host;
-      case 'port':
+      case _Lex.port:
         return space.port;
-      case 'port_raw':
+      case _Lex.portRaw:
         return space.portRaw;
-      case 'path':
+      case _Lex.path:
         return space.path;
-      case 'fragment':
+      case _Lex.fragment:
         return space.fragment;
-      case 'userinfo':
+      case _Lex.userinfo:
         return space.userinfo;
       // Имя, предложенное вызывающим: источника в документе у него нет, но
       // МЕСТО его в цепочке объявляет секция, как у всякого источника.
-      case 'hint':
+      case _Lex.hint:
         return nameHint;
+      case _Lex.userinfoUser:
+      case _Lex.userinfoPass:
+      case _Lex.authority:
+      case _Lex.none:
+        break;
     }
-    final layered = _readContextOrRef(src);
+    final layered = _readContextOrRef(s);
     if (layered.hit) return layered.value;
-    if (src.startsWith('json.')) {
-      return jsonPathValue(
-          space.json, _resolveBase(src.substring('json.'.length)));
-    }
-    if (src.startsWith('ini.')) {
-      return space.ini?[src.substring('ini.'.length).toLowerCase()];
-    }
-    final dot = src.indexOf('.');
-    if (dot > 0) {
-      final layer = _overlays[src.substring(0, dot)];
-      if (layer != null) return layer.get(src.substring(dot + 1));
+    final json = s.json;
+    if (json != null) return jsonPathValue(space.json, _resolveBase(json));
+    final ini = s.ini;
+    if (ini != null) return space.ini?[ini];
+    final layerName = s.layer;
+    if (layerName != null) {
+      final layer = _overlays[layerName];
+      if (layer != null) return layer.get(s.layerKey!);
     }
     return null;
   }
@@ -3582,25 +3909,22 @@ final class _Run {
   /// Источники вне документа (контракт 1.1.63): `context.<путь>` — значение
   /// от вызывающего, `ref.<as>.<путь>` — сосед, положенный `deref`. `hit` —
   /// адрес принадлежит одному из них (значение при этом может быть `null`).
-  ({bool hit, Object? value}) _readContextOrRef(String src) {
-    if (src.startsWith('context.')) {
+  ({bool hit, Object? value}) _readContextOrRef(_Src s) {
+    final ctxPath = s.context;
+    if (ctxPath != null) {
       final ctx = context;
       return (
         hit: true,
-        value: ctx == null
-            ? null
-            : jsonPathValue(ctx, src.substring('context.'.length)),
+        value: ctx == null ? null : jsonPathValue(ctx, ctxPath),
       );
     }
-    if (src.startsWith('ref.')) {
-      final rest = src.substring('ref.'.length);
-      final dot = rest.indexOf('.');
-      final name = dot < 0 ? rest : rest.substring(0, dot);
-      final layer = _refs[name];
+    if (s.ref != null) {
+      final layer = _refs[s.refName];
       if (layer == null) return (hit: true, value: null);
+      final path = s.refPath;
       return (
         hit: true,
-        value: dot < 0 ? layer : jsonPathValue(layer, rest.substring(dot + 1)),
+        value: path == null ? layer : jsonPathValue(layer, path),
       );
     }
     return (hit: false, value: null);
@@ -3664,17 +3988,6 @@ final class _Run {
     if (out.isEmpty) return null;
     return out.join(join is String ? join : sep);
   }
-
-  static const _kLexicalSources = {
-    'scheme',
-    'host',
-    'port',
-    'port_raw',
-    'path',
-    'fragment',
-    'userinfo',
-    'authority',
-  };
 
   bool _matches(dynamic actual, dynamic expected) {
     if (expected is Map) {
@@ -4120,9 +4433,11 @@ final class _Run {
     cur[segs.last] = value;
   }
 
-  dynamic _read(String path) {
+  dynamic _read(String path) => _readSegs(_segments(path));
+
+  dynamic _readSegs(List<String> segs) {
     dynamic cur = body;
-    for (final seg in _segments(path)) {
+    for (final seg in segs) {
       if (cur is! Map) return null;
       // `имя[]` — первый элемент массива (см. [_put]).
       if (seg.endsWith('[]')) {
