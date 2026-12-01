@@ -163,6 +163,8 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
       );
       // §757 — ссылки на прежние теги наборов правил (архив без маркера).
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(template);
+      // 782 — импорт узлы «все узлы» не мигрирует: маркер, а не миграция.
+      await SettingsStorage.markFolderAllAutoNodesMigrated();
     }
     if (vpn is Map<String, dynamic>) {
       // §189 — единая сериализация (делегат NativePrefs, как BackupService).

@@ -528,3 +528,32 @@ Future<void> _migrateRuleSetTagRefsIfNeeded(WizardTemplate template) async {
   AppLog.I.info('SettingsStorage: rule set tag references migration (§757): '
       '$changed reference(s) rewritten');
 }
+
+// ---------------------------------------------------------------------------
+// Фича 033 (задача 782 W3) — разовое удаление узлов автовыбора папок в
+// режиме «все узлы» (`storage_migration/folder_all_auto_nodes.dart`). Маркер
+// `folder_all_auto_nodes_removed`: миграция идёт один раз на установку.
+// ---------------------------------------------------------------------------
+
+Future<void> _migrateFolderAllAutoNodesIfNeeded() async {
+  final data = await _load();
+  if (data[kFolderAllAutoNodesRemovedKey] == true) return;
+  final removed = dropFolderAllNodesAutoNodes(data);
+  data[kFolderAllAutoNodesRemovedKey] = true;
+  SettingsStorage._cache = data;
+  if (removed.isNotEmpty) SettingsStorage.markConfigDirty();
+  await _save();
+  for (final r in removed) {
+    AppLog.I.info('SettingsStorage: folder auto node "${r.tag}" '
+        '(all nodes) removed from folder "${r.folder}" — replaced by link '
+        'groups (782)');
+  }
+}
+
+Future<void> _markFolderAllAutoNodesMigrated() async {
+  final data = await _load();
+  if (data[kFolderAllAutoNodesRemovedKey] == true) return;
+  data[kFolderAllAutoNodesRemovedKey] = true;
+  SettingsStorage._cache = data;
+  await _save();
+}

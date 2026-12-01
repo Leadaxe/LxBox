@@ -32,6 +32,7 @@ import 'selectable_to_custom.dart';
 import 'settings_storage_keys.dart';
 import 'builder/rule_order.dart' show normalizeRuleOrder;
 import 'storage_migration/migrate_storage.dart';
+import 'storage_migration/folder_all_auto_nodes.dart';
 import 'storage_migration/rule_set_tag_refs.dart';
 import 'subscription/http_cache.dart';
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
@@ -287,6 +288,7 @@ class SettingsStorage {
     'directions_migrated', // §125/§393 — guard one-shot миграции
     kUrltestModeMigratedKey, // §612 — guard миграции least_test → failover
     kRuleSetTagsMigratedKey, // §757 — guard перезаписи ссылок на теги наборов
+    kFolderAllAutoNodesRemovedKey, // 782 — guard удаления «все узлы» в папках
     // §393 A2 — легаси-пары `channels`/`channels_migrated` в allowlist НЕТ
     // намеренно: её переименовывает миграция формы (§439, `migrateStorageDoc`)
     // и в файле на диске, и в снимке `replaceRaw` до allowlist'а.
@@ -763,6 +765,21 @@ class SettingsStorage {
   /// Зовётся из main() и после восстановления бэкапа / смены слота.
   static Future<void> migrateRuleSetTagRefsIfNeeded(WizardTemplate template) =>
       _migrateRuleSetTagRefsIfNeeded(template);
+
+  /// Фича 033 (задача 782 W3) — разово, до первой сборки: узлы автовыбора
+  /// папок в режиме «все узлы» удаляются ([dropFolderAllNodesAutoNodes]),
+  /// каждый — строкой журнала с тегом; ставится маркер
+  /// `folder_all_auto_nodes_removed`. Зовётся только из main(): восстановление
+  /// бэкапа и импорт такие узлы не мигрируют
+  /// ([markFolderAllAutoNodesMigrated]).
+  static Future<void> migrateFolderAllAutoNodesIfNeeded() =>
+      _migrateFolderAllAutoNodesIfNeeded();
+
+  /// Поставить маркер миграции «все узлы» без самой миграции: после
+  /// восстановления бэкапа его узлы остаются как в архиве (решение владельца
+  /// 01.12.2026 — «только при миграции»).
+  static Future<void> markFolderAllAutoNodesMigrated() =>
+      _markFolderAllAutoNodesMigrated();
 
   // ---------------------------------------------------------------------------
   // Route final outbound

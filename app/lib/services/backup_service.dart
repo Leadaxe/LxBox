@@ -562,6 +562,14 @@ class BackupService {
         errors.add('Rule set tag references migration: $e');
       }
 
+      // 782 — узлы автовыбора «все узлы» из архива не мигрируют: маркер
+      // ставится, чтобы следующий старт их не удалил.
+      try {
+        await SettingsStorage.markFolderAllAutoNodesMigrated();
+      } catch (e) {
+        errors.add('Folder auto nodes marker: $e');
+      }
+
       if (merge) {
         // §633 — для Merge счётчик категории — сколько добавлено.
         final m = mergeCounts ?? const <BackupCategory, MergeCount>{};

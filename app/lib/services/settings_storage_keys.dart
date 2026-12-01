@@ -22,6 +22,10 @@ const String kUrltestModeMigratedKey = 'urltest_mode_migrated';
 /// теги наборов собственных правил (контракт 1.1.182, TASKS_LXBOX §185).
 const String kRuleSetTagsMigratedKey = 'rule_set_tags_migrated';
 
+/// Фича 033 (задача 782 W3) — маркер разового удаления узлов автовыбора
+/// папок в режиме «все узлы» (решение владельца 01.12.2026).
+const String kFolderAllAutoNodesRemovedKey = 'folder_all_auto_nodes_removed';
+
 /// Источники: подписка, сервер, папка, цепочка — в порядке списка (§509).
 const String kSourcesKey = 'sources';
 

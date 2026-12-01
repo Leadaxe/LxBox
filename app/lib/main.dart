@@ -167,6 +167,9 @@ void main() async {
     // §757 — one-shot: рукописные ссылки rule_set на прежние теги наборов
     // правил → теги контракта 1.1.182. ПОСЛЕ seed пресетов и ДО первого билда.
     await SettingsStorage.migrateRuleSetTagRefsIfNeeded(directionsTemplate);
+    // 782 — one-shot: узлы автовыбора папок «все узлы» удаляются (решение
+    // владельца 01.12.2026). ДО первого билда.
+    await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
     // §229 — вызов one-shot ремапа preset_id (§228) убран: миграция удалена,
     // отработала у всех, кто обновлялся начиная с v2.10.0.
     // §043 — pump sing-box logs из Kotlin EventChannel "lxbox/coreLog" в
