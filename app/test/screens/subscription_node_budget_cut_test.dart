@@ -105,6 +105,55 @@ void main() {
       await tester.pump(const Duration(seconds: 6));
     });
   });
+
+    // Крупный шрифт: вторая строка переносится, строка подписки растёт по
+    // содержимому — текст не вылезает за неё и не наезжает на соседнюю.
+    testWidgets('шрифт 1.5: строка растёт по перенесённой второй строке',
+        (tester) async {
+      final entry = SubscriptionEntry(
+        list: SubscriptionServers(
+          id: 's1',
+          name: 'Sub730',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          url: 'https://example.com/sub',
+          lastNodeCount: 448,
+          totalNodeCount: 594,
+          consecutiveFails: 116,
+          lastUpdated: DateTime.now().subtract(const Duration(hours: 4)),
+        ),
+        nodeCount: 448,
+      );
+      Widget tile() => SubscriptionEntryTile(
+            entry: entry,
+            subController: controllerWith([entry]),
+            dragIndex: 0,
+            onToggle: () {},
+            onLaunchUrl: (_) {},
+            onLongPress: (_) {},
+            onTap: (_) {},
+          );
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+              size: Size(360, 800), textScaler: TextScaler.linear(1.5)),
+          child: Scaffold(
+            body: SizedBox(
+              width: 360,
+              child: ListView(children: [tile(), tile()]),
+            ),
+          ),
+        ),
+      ));
+      expect(tester.takeException(), isNull);
+      final tiles = find.byType(SubscriptionEntryTile);
+      final wrap = find.descendant(of: tiles.first, matching: find.byType(Wrap));
+      expect(tester.getSize(wrap).height, greaterThan(40),
+          reason: 'вторая строка должна переноситься');
+      expect(tester.getBottomLeft(wrap).dy,
+          lessThanOrEqualTo(tester.getTopLeft(tiles.at(1)).dy));
+    });
 }
 
 /// Ручные серверы заняли весь бюджет.

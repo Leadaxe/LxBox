@@ -13,13 +13,17 @@ class ReorderGrabStrip extends StatelessWidget {
   /// Индекс элемента в `ReorderableListView` (для drag-старта).
   final int index;
 
+  /// Ширина полосы с полями — для раскладки через `Stack` (полоса
+  /// `Positioned` слева, строка с отступом на эту ширину).
+  static const double outerWidth = 30;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return ReorderableDragStartListener(
       index: index,
       child: Container(
-        width: 18,
+        width: outerWidth - 12,
         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: cs.surfaceContainerHighest,

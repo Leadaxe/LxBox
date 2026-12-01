@@ -51,6 +51,12 @@ that summary is separate and unchanged.
 
 - The settings screen opens on the General tab, not scrolled to the field.
 - A disabled subscription keeps the muted icon colour in the list, as before.
+- Regression found on dev.182 (font scale 1.5, ru): the wider ⚠ tap area made the
+  second line of a subscription row wrap, and the row did not grow — text spilled
+  onto the next row. The cause is older: the row was wrapped in `IntrinsicHeight`,
+  and `ListTile` underestimates its intrinsic height when the subtitle wraps. The
+  row is now a `Stack` (grab strip `Positioned` on the left), its height follows
+  the content; a widget test at scale 1.5 covers it.
 
 ## Verification
 
