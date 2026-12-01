@@ -1,11 +1,17 @@
 /// Строка времени холодного старта в журнале приложения (задача 772, раздел
 /// «Замер этапов»): одна на процесс, от первой строки `main()` до первого
-/// кадра с прочитанным конфигом и восстановленными узлами подписок. Только запись времени: на ход старта
-/// не влияет — отметки ставятся побочно, ничего не ждут.
+/// кадра с прочитанным конфигом и восстановленными узлами подписок. Только
+/// запись времени: на ход старта не влияет — отметки ставятся побочно,
+/// ничего не ждут.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../vpn/platform_channels.dart';
 import 'app_log.dart';
 
 final class StartupTiming {
@@ -53,9 +59,20 @@ final class StartupTiming {
   void _maybeWrite() {
     if (_written || !_bootstrapDone || !_ready) return;
     _written = true;
-    final before = _beforeMainMs();
+    unawaited(_write());
+  }
+
+  Future<void> _write() async {
+    final before = await _beforeMainMs();
+    // По времени, при равном — в порядке отметок.
+    final order = _marks.keys.toList();
     final marks = _marks.entries.toList()
-      ..sort((a, b) => a.value.compareTo(b.value));
+      ..sort((a, b) {
+        final byTime = a.value.compareTo(b.value);
+        return byTime != 0
+            ? byTime
+            : order.indexOf(a.key).compareTo(order.indexOf(b.key));
+      });
     final parts = [
       for (final m in marks)
         '${m.key} ${m.value}${_notes[m.key] == null ? '' : ' (${_notes[m.key]})'}',
@@ -69,20 +86,28 @@ final class StartupTiming {
         'from main, ms: ${parts.join(', ')}; $tail');
   }
 
-  /// Возраст процесса к началу `main()` по `/proc` (Android, Linux):
-  /// `null` — недоступно. Читается при записи строки, не на старте.
-  int? _beforeMainMs() {
-    if (!(Platform.isAndroid || Platform.isLinux)) return null;
+  /// Тест-шов: возраст процесса вместо нативного вызова.
+  @visibleForTesting
+  Future<int?> Function()? processAgeForTesting;
+
+  static const MethodChannel _utils = MethodChannel(PlatformChannels.utils);
+
+  /// Возраст процесса к началу `main()`: натив отдаёт возраст процесса на
+  /// момент вызова (`SystemClock.uptimeMillis() −
+  /// Process.getStartUptimeMillis()`), из него вычитается время от `main()`
+  /// до середины вызова. Спрашивается при записи строки, не на старте.
+  /// `null` — не Android или вызов не удался.
+  Future<int?> _beforeMainMs() async {
+    final probe = processAgeForTesting;
+    if (probe == null && !Platform.isAndroid) return null;
     try {
-      final stat = File('/proc/self/stat').readAsStringSync();
-      final fields = stat.substring(stat.lastIndexOf(')') + 2).split(' ');
-      // Поле 22 (starttime, тики от загрузки); после `)` поля идут с 3-го.
-      final startTicks = int.parse(fields[22 - 3]);
-      final uptimeS = double.parse(
-          File('/proc/uptime').readAsStringSync().split(' ').first);
-      // Тик ядра на Android и Linux — 1/100 с (USER_HZ).
-      final ageMs = (uptimeS * 1000).round() - startTicks * 10;
-      final before = ageMs - _clock.elapsedMilliseconds;
+      final sentMs = _clock.elapsedMilliseconds;
+      final age = probe != null
+          ? await probe()
+          : await _utils.invokeMethod<int>('processAgeMs');
+      if (age == null) return null;
+      final atMs = (sentMs + _clock.elapsedMilliseconds) ~/ 2;
+      final before = age - atMs;
       return before < 0 ? null : before;
     } catch (_) {
       return null;
@@ -99,5 +124,6 @@ final class StartupTiming {
     _bootstrapDone = false;
     _ready = false;
     _written = false;
+    processAgeForTesting = null;
   }
 }

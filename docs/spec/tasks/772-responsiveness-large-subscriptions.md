@@ -1200,7 +1200,7 @@ home 430, subscriptions 445, config 470, rehydrated 2600 (3 subscriptions,
 
 | отметка | где |
 |---|---|
-| `process start→main` | возраст процесса к началу `main()` по `/proc/self/stat` и `/proc/uptime` (Android, Linux; точность 10 мс; читается при записи строки): запуск движка Flutter и VM до `main()`. Нет `/proc` — не пишется, итог считается от `main()` |
+| `process start→main` | запуск процесса, движка Flutter и VM до `main()`: натив по `utils`-каналу отдаёт возраст процесса `SystemClock.uptimeMillis() − Process.getStartUptimeMillis()` (API 24+ = minSdk), из него вычитается время от `main()` до середины вызова. Не Android или вызов не удался — не пишется, итог считается от `main()` |
 | `runApp` | `main()` до `runApp`: реестр контракта, журнал прошлой сессии, загрузка пространства, настройки, миграции, тема, язык |
 | `home` | `initState` главной |
 | `subscriptions` | `SubscriptionController.init`: подписки прочитаны из хранилища, регидрация запущена |
@@ -1217,6 +1217,11 @@ home 430, subscriptions 445, config 470, rehydrated 2600 (3 subscriptions,
 подписки, выбор узла), так что «до списка» — это конец регидрации плюс
 кадр. Строка пишется, когда есть и `ready`, и `bootstrap`; `list` попадает
 в неё, если случился раньше.
+
+Возраст процесса спрашивается у натива при записи строки, а не в начале
+`main()`: так отсчёт от первой строки `main()` не сдвигается и `runApp` не
+ждёт канала. `/proc` не читается: `/proc/uptime` приложению закрыт SELinux
+(на эмуляторе — `avc: denied { getattr }`).
 
 ### Журнал на 1000 строк
 

@@ -210,6 +210,14 @@ class MainActivity : FlutterActivity() {
                         // §622 — режим телевизора: пункт приёма настроек только здесь.
                         result.success(isTelevision)
                     }
+                    "processAgeMs" -> {
+                        // Задача 772 — возраст процесса для строки времени
+                        // старта (/proc/uptime закрыт SELinux; API 24+).
+                        result.success(
+                            android.os.SystemClock.uptimeMillis() -
+                                android.os.Process.getStartUptimeMillis()
+                        )
+                    }
                     "systemAccentColor" -> {
                         // §735 — Material You: акцент палитры обоев (ARGB).
                         result.success(systemAccentColor())
