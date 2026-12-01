@@ -7269,8 +7269,8 @@
   "Through": {
     "value": "经由"
   },
-  "Core: default outbound": {
-    "value": "内核：默认出站"
+  "Core: routing rules": {
+    "value": "内核：按路由规则"
   },
   "The core could not run the STUN test through %s: %s": {
     "value": "内核无法经由 %s 执行 STUN 检测：%s"

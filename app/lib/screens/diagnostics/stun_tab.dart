@@ -12,7 +12,7 @@ import '../../widgets/safe_bottom.dart';
 import '../../widgets/stun_check_view.dart';
 
 /// §774 — вкладка STUN [UDP] раздела Diagnostics, как у лаунчера: STUN-проверка
-/// ядром через исходящий по умолчанию или через узел выбранной группы.
+/// ядром по правилам маршрутизации (ядро lx.42+) или через узел выбранной группы.
 /// Только при включённом VPN (боевое ядро); выключение VPN обрывает проверку.
 class StunTab extends StatefulWidget {
   const StunTab({super.key, required this.homeController, this.checker});
@@ -31,7 +31,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
 
   String _server = kDefaultStunServer;
 
-  /// Тег исходящего; '' — исходящий по умолчанию.
+  /// Тег исходящего; '' — по правилам маршрутизации ядра.
   String _through = '';
   bool _running = false;
   StunProgress? _progress;
@@ -93,7 +93,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
         _result = r;
       } else if (!r.cancelled) {
         final through =
-            tag.isEmpty ? getLocalText.s("Core: default outbound") : tag;
+            tag.isEmpty ? getLocalText.s("Core: routing rules") : tag;
         _error = getLocalText.s(
             "The core could not run the STUN test through %s: %s",
             through,
@@ -118,7 +118,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
                 dense: true,
                 selected: tag == _through,
                 title: Text(
-                  i == 0 ? getLocalText.s("Core: default outbound") : tag,
+                  i == 0 ? getLocalText.s("Core: routing rules") : tag,
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                 ),
@@ -173,7 +173,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
             ),
             child: Text(
               through.isEmpty
-                  ? getLocalText.s("Core: default outbound")
+                  ? getLocalText.s("Core: routing rules")
                   : through,
               overflow: TextOverflow.ellipsis,
               maxLines: 1,

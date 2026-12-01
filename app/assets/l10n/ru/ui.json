@@ -7557,8 +7557,8 @@
   "Through": {
     "value": "Через"
   },
-  "Core: default outbound": {
-    "value": "Ядро: исходящий по умолчанию"
+  "Core: routing rules": {
+    "value": "Ядро: по правилам маршрутизации"
   },
   "The core could not run the STUN test through %s: %s": {
     "value": "Ядро не смогло выполнить STUN-проверку через %s: %s"
