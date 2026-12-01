@@ -1,0 +1,102 @@
+# 779 — диагностика узла у групп (авто и ручных)
+
+| | |
+|---|---|
+| **Статус** | Draft |
+| **Дата** | 2026-12-01 |
+| **Повод** | Владелец 01.12.2026 (через ai PM): «в лаунчере и наверное в мобиле в авто группе (да и в ручной) не работает диагностика». Решения по виду — ai PM. |
+| **Связанные** | 392 (диагностика узла), 774 (остров STUN), 687 / 769 (тест соединения и ответ), 773 (режимы авто-группы), ядро SPEC 139 / 168 |
+
+## Как сейчас
+
+Вкладка Diagnostics есть у группы на экране «Подробности» (просмотр outbound'а) и у
+узла-группы подписки.
+
+- **VPN включён.** Check (`getURLViaOutbound`) и STUN (`startSTUNTest`) с тегом группы уже
+  идут: ядро ведёт запрос через текущий выбор группы. Но через **какой** участник — не видно:
+  ответ `GetURLResult` этого не несёт (AAR lx.43: `status`, `content`, `headers`,
+  `redirects`, `remoteAddr`, `elapsedMs` — и всё).
+- **VPN выключен.** Временное ядро из одной группы не собрать (нужны участники) → текст
+  «This is an auto-select node — it has no connection of its own. Open a member to diagnose
+  it.» — ложный и для ручной группы, и по сути.
+
+## Что даёт ядро (lx.43)
+
+- Тест соединения (`startConnectionTest`) принимает `outboundTag` и пишет стадию `group` на
+  каждый выбор: `selected` (узел, через который пошёл запрос; у вложенной группы — её лист),
+  `mode`; при повторе failover (SPEC 168) — ещё стадия с `fallback_for` = узел, чей dial
+  упал. Ответ сайта (статус, заголовки, тело) тест тоже отдаёт (§769).
+- STUN с явным тегом идёт апстримным путём без стадий — участника не узнать; есть только
+  выбор группы (`GetGroups` → `selected`).
+
+## Решение
+
+### 1. Check у группы — тестом соединения через тег группы
+
+Для группы (urltest / selector) остров Check запускает тест соединения ядра
+(`outboundTag` = тег группы, глубина HTTP, без fresh) вместо `getURLViaOutbound`. Ответ
+показывается тем же блоком Response (`HttpReply.fromConnectionTest`), под ним — через какой
+узел прошёл запрос, из последней стадии `group`:
+
+```
+┌ Check ────────────────────────────────────────────┐
+│ Endpoint  [ Cloudflare trace                 ▾ ] │
+│ Headers (0) ▸                                      │
+│ [ ▶ Run ]                                          │
+│ Response — Through this group in the running core  │
+│   200 · text/plain · 412 ms                        │
+│   fl=… ip=203.0.113.7 … warp=off                   │
+│ Went through Germany #3                            │
+└───────────────────────────────────────────────────┘
+```
+
+- Узел — `selected` последней стадии `group` (вложенные группы ядро само доводит до листа).
+- Был повтор failover — строка `Went through %s after %s failed` (`selected`, `fallback_for`).
+- Стадии `group` нет (ядро не записало) — выбор группы на старте (`GetGroups`) с подписью
+  `Group selection at start: %s`.
+- Обычный узел — без изменений (`getURLViaOutbound`).
+
+### 2. STUN у группы — через тег группы, выбор на старте
+
+STUN идёт с тегом группы, как у узла; под итогом — `Group selection at start: %s` (стадий у
+STUN с явным тегом нет). Если на старте группа выбрала одно, а ядро успело переключиться —
+подпись честно говорит «на старте».
+
+### 3. VPN выключен или группы нет в конфиге ядра
+
+Вместо прежнего текста у обоих островов:
+`Start the VPN to check this group — it goes through the node the group has selected.`
+Run остаётся активным, текст — после нажатия, как у обычного узла.
+
+### 4. Где
+
+Общий виджет вкладки — значит, все три экрана узла. Остальное (заголовки, история, путь MTU,
+уведомления) — без изменений.
+
+## Мост
+
+`startConnectionTest` получает необязательный `outboundTag` (Kotlin → `setOutboundTag`).
+Остров Check у группы слушает поток событий теста (как вкладка URL Check), берёт итог и
+стадии `group`. Тест соединения в ядре один за раз: идёт тест вкладки URL Check — у острова
+ответ ядра `busy`, текст тот же, что там (`Too many checks running, try again`).
+
+## Тексты (новые)
+
+- `Went through %s`
+- `Went through %s after %s failed`
+- `Group selection at start: %s`
+- `Start the VPN to check this group — it goes through the node the group has selected.`
+- `Through this group in the running core` (подпись Response у группы вместо «Through this
+  node in the running core — not through your current route»)
+
+Прежний текст про auto-select node уходит.
+
+## Проверка
+
+- Тесты: разбор стадий `group` → узел / повтор / нет стадии; виджет острова у группы на
+  фейковом мосту.
+- CI зелёный.
+- Эмулятор (qa-emulator): авто-группа в режимах `fastest`, `failover`, `balancer` (и `hold`,
+  если есть на стенде) и ручная группа — Check и STUN при включённом VPN: ответ и строка
+  узла; failover с мёртвым первым узлом — строка с `after … failed`; VPN выключен — новый
+  текст.
