@@ -101,6 +101,23 @@
 
 ### Fixed
 
+- **Large subscriptions: rebuilding with the VPN on no longer waits 5 seconds, and the window stops freezing ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  With the VPN on, a config rebuild on a big subscription waited for a 5-second
+  timeout and ended with an "unknown" verdict on whether a restart is needed.
+  On 1,000 nodes it now takes 0.4–1 s and the verdict comes back. The window
+  no longer stutters during mass ping: the worst pause dropped from 472 ms to
+  229 ms. On 6,000 nodes the home screen no longer freezes for about 3.5 s
+  after each rebuild; a rebuild takes 0.6–0.8 s with the VPN on or off.
+  Saving the config and parsing big subscriptions are faster too.
+  (RU: Большие подписки: пересборка при включённом VPN больше не ждёт 5 секунд,
+  окно не замирает. Раньше пересборка конфига на большой подписке при
+  включённом VPN упиралась в таймаут 5 секунд и заканчивалась вердиктом
+  «неизвестно» о том, нужен ли перезапуск. На 1000 узлах она теперь занимает
+  0,4–1 с, вердикт приходит. Во время массового пинга окно не
+  подтормаживает: самая долгая пауза — 229 мс вместо 472. На 6000 узлах
+  главный экран больше не замирает примерно на 3,5 с после каждой
+  пересборки; пересборка занимает 0,6–0,8 с с VPN и без. Сохранение конфига
+  и разбор больших подписок тоже стали быстрее.)
 - **The "Config changed — restart VPN to apply" banner survives the app being closed ([details](docs/spec/features/003-CONFIG_BUILD/FUNCTIONS/apply-to-running-tunnel.md)).**
   If the system closed only the app's interface while the VPN kept running on
   the old config, the banner was gone when the app was opened again. The app
