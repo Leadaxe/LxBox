@@ -163,21 +163,30 @@ Future<DirectionHealResult> _updateDirection(Direction direction) async {
 
 /// Удалить Направление. vpn-1 неудаляем (throws). Любая ссылка на удалённый tag
 /// (route_final / custom-rule outbound / §441 переменные типа `outbound`
-/// template-серверов DNS и пресетов → vpn-1; §248 detour-ссылки → '';
-/// §393 A3 include-ссылки → вычеркнуты) немедленно лечится для
-/// UI-консистентности; билдер дополнительно схлопывает dangling при сборке
-/// (§172-паттерн).
-Future<DirectionHealResult> _deleteDirection(String tag) async {
+/// template-серверов DNS и пресетов → цель замены [to], задача 783; §248
+/// detour-ссылки → ''; §393 A3 include-ссылки → вычеркнуты) немедленно
+/// лечится для UI-консистентности; билдер дополнительно схлопывает dangling
+/// при сборке (§172-паттерн).
+///
+/// [to] — одна цель для правил, `route_final` и DNS-серверов (по умолчанию
+/// vpn-1); ссылки на `<tag>-auto` переходят туда же. Допустимы только
+/// [deleteReplacementTags], иначе [ArgumentError] до любой записи.
+Future<DirectionHealResult> _deleteDirection(String tag,
+    {String to = 'vpn-1'}) async {
   if (tag == 'vpn-1') throw StateError('vpn-1 is not deletable');
-  var directions = (await _getDirections()).toList()
-    ..removeWhere((c) => c.tag == tag);
+  final before = await _getDirections();
+  if (!deleteReplacementTags(before, tag).contains(to)) {
+    throw ArgumentError.value(to, 'to', 'not a replacement target');
+  }
+  var directions = before.toList()..removeWhere((c) => c.tag == tag);
   // §393 A3 — include-ссылки живут В САМОМ списке Направлений, а не в чужом
   // storage-ключе: чистим их ДО записи, одной перезаписью, а не отдельным
   // read-modify-write поверх только что сохранённого списка.
   final (:healed, :count) = clearIncludeDirectionRefs(directions, tag);
   directions = healed;
   await _setDirections(directions, flush: false); // единый flush ниже
-  final (:rules, :dnsServers) = await _healDirectionRefs(tag);
+  final (:rules, :dnsServers) =
+      await _retargetOutboundRefs(directionRefRetarget(tag, to));
   final detours = await _healDetourDirectionRefs(tag);
   await _healPingOptionsGroupRefs(tag);
   // Фича 033 (P5) — члены групп на Направление и его `-auto` снимаются, а
@@ -232,8 +241,9 @@ Future<void> _healPingOptionsGroupRefs(String deletedTag) async {
 }
 
 /// Перевод rules-ссылок на Направление → 'vpn-1'. Вызывается, когда Направление
-/// перестаёт быть валидной route-мишенью: удалён (§125 F4.5) или выключен
-/// (§202). Detour-flag-set больше НЕ триггер (§274: флаг — разрешение,
+/// перестаёт быть валидной route-мишенью: выключен (§202). Удаление (§125
+/// F4.5) с задачи 783 переводит их на выбранную цель тем же ядром
+/// [_retargetOutboundRefs]. Detour-flag-set больше НЕ триггер (§274: флаг — разрешение,
 /// Направление остаётся целью правил). Возвращает число вылеченных ссылок.
 /// Всё flush:false — атомарный `_save()` на вызывающем.
 ///
@@ -256,8 +266,9 @@ Future<({int rules, int dnsServers})> _healDirectionRefs(
 /// Перенацелить ссылки-по-имени на outbound по [retarget] (старый тег →
 /// новый): `route_final`, правила (поле `outbound` у inline/srs, переменные
 /// типа `outbound` у пресета, §441) и DNS-серверы
-/// ([_healDnsServerDirectionRefs]). Общее ядро удаления Направления
-/// ([_healDirectionRefs], всё → vpn-1) и §609 переименования цепочки.
+/// ([_healDnsServerDirectionRefs]). Общее ядро выключения Направления
+/// ([_healDirectionRefs], всё → vpn-1), удаления Направления и группы из
+/// ссылок (всё → выбранная цель, задача 783) и §609 переименования цепочки.
 /// `rules` считает и `route_final`. flush:false — атомарный `_save()` на
 /// вызывающем.
 Future<({int rules, int dnsServers})> _retargetOutboundRefs(
@@ -326,6 +337,98 @@ Future<int> _healDnsServerDirectionRefs(
   }
   count += rootCount;
   return count;
+}
+
+/// Задача 783 — одиночные цели по имени, которые удаление переводит на
+/// выбранную цель: правила (имя, без имени — «#N» по месту), `route_final`,
+/// DNS-серверы (описание, иначе тег). Те же предикаты, что у
+/// [_retargetOutboundRefs], — подтверждение называет ровно то, что переедет.
+/// Ничего не пишет.
+typedef OutboundRefImpact = ({
+  List<String> rules,
+  bool routeFinal,
+  List<String> dnsServers,
+});
+
+Future<OutboundRefImpact> _outboundRefImpact(
+    Map<String, String> retarget) async {
+  final decls = await loadRecordVarDecls();
+  final rules = await SettingsStorage.getCustomRules();
+  final ruleNames = <String>[];
+  for (var i = 0; i < rules.length; i++) {
+    final r = rules[i];
+    final hit = r is CustomRulePreset
+        ? !identical(retargetPresetOutboundVars(r, decls, retarget), r)
+        : retarget[r.outbound] != null;
+    if (hit) ruleNames.add(r.name.isNotEmpty ? r.name : '#${i + 1}');
+  }
+  return (
+    rules: ruleNames,
+    routeFinal: retarget[await SettingsStorage.getRouteFinal()] != null,
+    dnsServers: <String>[
+      for (final s in await SettingsStorage.getDnsServers())
+        if (!identical(retargetDnsServerDirectionRefs(s, decls, retarget), s))
+          (s.description ?? '').isNotEmpty ? s.description! : s.tag,
+    ],
+  );
+}
+
+/// Носители detour на корневой тег из [tags]: источник (политика) или узел
+/// папки (личный detour) — предикат [clearDetourDirectionRefs]. Безымянные
+/// не называются.
+Future<List<String>> _detourCarrierNames(Set<String> tags) async {
+  bool matches(NodeLink v) => v.isRoot && tags.contains(v.tag);
+  final out = <String>[];
+  for (final l in await _getServerLists()) {
+    if (matches(l.detourPolicy.overrideDetour)) out.add(nodeLinkSourceName(l));
+    if (l is FolderServers) {
+      for (final m in l.members) {
+        if (matches(m.detour)) out.add(m.node?.tag ?? '');
+      }
+    }
+  }
+  return [
+    for (final n in out)
+      if (n.isNotEmpty) n,
+  ];
+}
+
+/// Задача 783 — что удаление Направления [tag] задевает, для подтверждения.
+/// Первые три поля переходят на выбранную цель ([OutboundRefImpact]),
+/// остальные теряют ссылку: носители detour, цепочки с позицией на нём,
+/// группы из ссылок с членом-Направлением, Направления с ним в опциях
+/// (`include`). Ссылки на `<tag>-auto` считаются ссылками на него. Ничего не
+/// пишет.
+typedef DirectionDeleteImpact = ({
+  List<String> rules,
+  bool routeFinal,
+  List<String> dnsServers,
+  List<String> detours,
+  List<String> chains,
+  List<String> groups,
+  List<String> includes,
+});
+
+Future<DirectionDeleteImpact> _directionDeleteImpact(String tag) async {
+  final retarget = directionRefRetarget(tag, 'vpn-1');
+  final moved = await _outboundRefImpact(retarget);
+  final auto = '$tag-auto';
+  return (
+    rules: moved.rules,
+    routeFinal: moved.routeFinal,
+    dnsServers: moved.dnsServers,
+    detours: await _detourCarrierNames(retarget.keys.toSet()),
+    chains: clearChainHopRefs(await _getChains(), tag).touched,
+    groups: [
+      for (final g in await _getLinkGroups())
+        if (!identical(dropGroupDirectionMembers(g, tag), g)) g.tag,
+    ],
+    includes: [
+      for (final d in await _getDirections())
+        if (d.tag != tag && d.include.any((t) => t == tag || t == auto))
+          d.displayLabel,
+    ],
+  );
 }
 
 /// §248 — сброс detour-ссылок на Направление → нет ссылки (None): overrideDetour

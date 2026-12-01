@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/debug/context.dart';
@@ -313,6 +314,47 @@ void main() {
         throwsA(isA<NotFound>()),
       );
     });
+
+    // Задача 783 — ?target=: правила, route_final и DNS (и ссылки на
+    // `-auto`) переходят на одну цель; без параметра — vpn-1.
+    test('?target= переводит rules, route_final и DNS на выбранную цель',
+        () async {
+      await directionsHandler(req('POST', '/directions'), ctx()); // vpn-2
+      await directionsHandler(req('POST', '/directions'), ctx()); // vpn-3
+      await SettingsStorage.saveRouteFinal('vpn-2-auto');
+      await SettingsStorage.saveDnsServers([
+        const DnsServerInline(
+            enabled: true,
+            tag: 'doh',
+            body: {'type': 'https', 'server': '1.1.1.1', 'detour': 'vpn-2'}),
+      ]);
+      final r = await directionsHandler(
+        req('DELETE', '/directions/vpn-2', query: {'target': 'vpn-3'}),
+        ctx(),
+      );
+      final healed = asMap(r)['healed'] as Map;
+      expect(healed['target'], 'vpn-3');
+      expect(healed['rules'], 1);
+      expect(healed['dns_servers'], 1);
+      expect(await SettingsStorage.getRouteFinal(), 'vpn-3');
+      final dns = (await SettingsStorage.getDnsServers()).single
+          as DnsServerInline;
+      expect(dns.body['detour'], 'vpn-3');
+    });
+
+    test('?target= не из целей правила → 400, ничего не удалено', () async {
+      await directionsHandler(req('POST', '/directions'), ctx()); // vpn-2
+      for (final bad in ['vpn-2', 'vpn-2-auto', 'nope']) {
+        await expectLater(
+          directionsHandler(
+              req('DELETE', '/directions/vpn-2', query: {'target': bad}),
+              ctx()),
+          throwsA(isA<BadRequest>()),
+        );
+      }
+      expect((await SettingsStorage.getDirections()).map((c) => c.tag),
+          ['vpn-1', 'vpn-2']);
+    });
   });
 
   group('§248/§274 — detour-роль Направления', () {
@@ -440,6 +482,7 @@ void main() {
         ctx(),
       );
       expect(asMap(r)['healed'], {
+        'target': 'vpn-1',
         'rules': 1,
         'detours': 1,
         'includes': 0,
@@ -470,6 +513,7 @@ void main() {
         ctx(),
       );
       expect(asMap(r)['healed'], {
+        'target': 'vpn-1',
         'rules': 0,
         'detours': 0,
         'includes': 1,
@@ -789,6 +833,7 @@ void main() {
         ctx(),
       );
       expect(asMap(r)['healed'], {
+        'target': 'vpn-1',
         'rules': 0,
         'detours': 1,
         'includes': 0,

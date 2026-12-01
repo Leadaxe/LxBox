@@ -64,15 +64,18 @@ class DirectionMutations {
     return healed;
   }
 
-  /// Удалить Направление + зеркальный ресинк.
+  /// Удалить Направление + зеркальный ресинк. [to] — цель замены для правил,
+  /// `route_final` и DNS-серверов (задача 783), по умолчанию vpn-1.
   ///
-  /// throws [StateError] на vpn-1 (неудаляем).
+  /// throws [StateError] на vpn-1 (неудаляем), [ArgumentError] на цели не из
+  /// [deleteReplacementTags].
   static Future<DirectionHealResult> delete(
     String tag,
-    SubscriptionController? sub,
-  ) async {
+    SubscriptionController? sub, {
+    String to = 'vpn-1',
+  }) async {
     // ignore: invalid_use_of_visible_for_testing_member
-    final healed = await SettingsStorage.deleteDirection(tag);
+    final healed = await SettingsStorage.deleteDirection(tag, to: to);
     _resync(healed, tag, sub);
     // §393 D2 — Направление тоже бывает ПОЗИЦИЕЙ цепочки: удалили его →
     // позиция уходит, цепочка живёт дальше. Счётчик едет вместе с

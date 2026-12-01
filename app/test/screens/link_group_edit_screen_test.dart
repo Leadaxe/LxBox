@@ -11,6 +11,7 @@ import 'package:lxbox/screens/link_group_edit_screen.dart';
 import 'package:lxbox/services/builder/node_link_pool.dart';
 import 'package:lxbox/services/settings_storage.dart'
     show LinkGroupDeleteImpact;
+import 'package:lxbox/widgets/outbound_picker.dart';
 
 // Задача 782 W3 — экран группы из ссылок (group-screen): строки-ссылки с
 // местом и ⚠, «Add member» кладёт ссылку в конец, сохранение возвращает
@@ -167,9 +168,11 @@ void main() {
     expect(r?.wasDeleted, isTrue);
   });
 
+  // Задача 783 — правила, route_final и DNS на группу: выбор одной цели
+  // замены (по умолчанию vpn-1) вместо висячей цели.
   testWidgets(
-      'удаление: подтверждение называет detour и висячие цели правил, '
-      'route_final и DNS', (tester) async {
+      'удаление: подтверждение называет detour, правила и DNS и даёт '
+      'выбор цели', (tester) async {
     final r = await _pump(tester, const LinkGroup(tag: 'g1'),
         impact: (
           rules: const ['Streaming', '#3'],
@@ -191,10 +194,31 @@ void main() {
         expect(find.descendant(of: dialog, matching: find.textContaining(name)),
             findsOneWidget);
       }
-      expect(
-          find.descendant(
-              of: dialog, matching: find.textContaining('route.final')),
-          findsOneWidget);
+      final picker = find.byKey(const ValueKey('delete-retarget-picker'));
+      expect(picker, findsOneWidget);
+      expect(tester.widget<OutboundPicker>(picker).value, 'vpn-1');
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+    });
+    expect(r?.wasDeleted, isTrue);
+    expect(r?.deleteTarget, 'vpn-1');
+  });
+
+  testWidgets('удаление без правил, route_final и DNS — без выбора цели',
+      (tester) async {
+    final r = await _pump(tester, const LinkGroup(tag: 'g1'),
+        impact: (
+          rules: const <String>[],
+          routeFinal: false,
+          dnsServers: const <String>[],
+          detours: const ['Work'],
+        ), act: () async {
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete auto group'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('delete-retarget-picker')),
+          findsNothing);
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
     });

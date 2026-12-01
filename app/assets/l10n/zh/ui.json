@@ -4158,9 +4158,6 @@
   "Remove": {
     "value": "移除"
   },
-  "Remove \"%1$s\" (%2$s)? References to it fall back to vpn-1.": {
-    "value": "移除「%1$s」（%2$s）？对它的引用将回退到 vpn-1。"
-  },
   "Remove \"%s\" from this folder?": {
     "value": "从该文件夹移除「%s」？"
   },
@@ -5487,9 +5484,6 @@
   },
   "contains": {
     "value": "包含"
-  },
-  "deleted": {
-    "value": "已删除"
   },
   "detour removed from %s source(s)": {
     "value": "已从 %s 个来源移除 detour"
@@ -7486,13 +7480,37 @@
   "Detour resets to None: %s": {
     "value": "detour 将重置为 None：%s"
   },
-  "Rules will point to a missing target: %s": {
-    "value": "以下规则将指向不存在的目标：%s"
+  "Direction %s will be deleted.": {
+    "value": "将删除方向 %s。"
   },
-  "Default traffic (route.final) will point to a missing target": {
-    "value": "默认流量（route.final）将指向不存在的目标"
+  "Nothing refers to it.": {
+    "value": "没有任何内容引用它。"
   },
-  "DNS servers will point to a missing target: %s": {
-    "value": "以下 DNS 服务器将指向不存在的目标：%s"
+  "Switch to": {
+    "value": "切换到"
+  },
+  "These will switch to the chosen target:": {
+    "value": "以下内容将切换到所选目标："
+  },
+  "Rules: %s": {
+    "value": "规则：%s"
+  },
+  "Default route": {
+    "value": "默认路由"
+  },
+  "DNS servers: %s": {
+    "value": "DNS 服务器：%s"
+  },
+  "These lose the link:": {
+    "value": "以下内容将失去链接："
+  },
+  "Detour and chains: %s": {
+    "value": "detour 与跳转链：%s"
+  },
+  "Groups: %s": {
+    "value": "自动组：%s"
+  },
+  "Direction options: %s": {
+    "value": "方向选项：%s"
   }
 }

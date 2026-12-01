@@ -594,13 +594,21 @@ class SettingsStorage {
   static Future<DirectionHealResult> updateDirection(Direction direction) =>
       _updateDirection(direction);
 
-  /// Удалить Направление. Throws для 'vpn-1'. Переводит rules-ссылки на 'vpn-1',
-  /// §248 detour-ссылки — на '' (None); возвращает счётчики.
+  /// Удалить Направление. Throws для 'vpn-1'. Переводит правила, `route_final`
+  /// и DNS-серверы на цель замены [to] (по умолчанию 'vpn-1', задача 783;
+  /// недопустимая цель — [ArgumentError]), §248 detour-ссылки — на '' (None);
+  /// возвращает счётчики.
   ///
   /// §275 — код приложения зовёт `DirectionMutations.delete` (см. выше).
   @visibleForTesting
-  static Future<DirectionHealResult> deleteDirection(String tag) =>
-      _deleteDirection(tag);
+  static Future<DirectionHealResult> deleteDirection(String tag,
+          {String to = 'vpn-1'}) =>
+      _deleteDirection(tag, to: to);
+
+  /// Задача 783 — что удаление Направления [tag] задевает: что перейдёт на
+  /// цель замены и что потеряет ссылку. Для подтверждения; ничего не пишет.
+  static Future<DirectionDeleteImpact> directionDeleteImpact(String tag) =>
+      _directionDeleteImpact(tag);
 
   /// One-shot миграция состава Направлений: легаси `channels`/`channels_migrated`
   /// → `directions`/`directions_migrated` с удалением легаси-пары (§393 A2);
@@ -712,14 +720,17 @@ class SettingsStorage {
   static Future<LinkGroup> renameLinkGroup(String oldTag, LinkGroup group) =>
       _renameLinkGroup(oldTag, group);
 
-  /// Удалить группу и вылечить ссылки-NodeLink на неё: члены других групп и
-  /// позиции цепочек снимаются, detour — в None. Правила, `route_final` и DNS
-  /// не переписываются, как у удаления цепочки.
-  static Future<LinkGroupDeleteResult> removeLinkGroup(String tag) =>
-      _removeLinkGroup(tag);
+  /// Удалить группу и вылечить ссылки на неё: члены других групп и позиции
+  /// цепочек снимаются, detour — в None; правила, `route_final` и DNS
+  /// переходят на цель замены [to] (по умолчанию vpn-1, задача 783;
+  /// недопустимая цель — [ArgumentError]).
+  static Future<LinkGroupDeleteResult> removeLinkGroup(String tag,
+          {String to = 'vpn-1'}) =>
+      _removeLinkGroup(tag, to: to);
 
-  /// Что удаление группы [tag] задевает (висячие цели правил, `route_final`,
-  /// DNS; сбрасываемые detour) — для подтверждения; ничего не пишет.
+  /// Что удаление группы [tag] задевает (правила, `route_final`, DNS, которые
+  /// перейдут на цель замены; сбрасываемые detour) — для подтверждения;
+  /// ничего не пишет.
   static Future<LinkGroupDeleteImpact> linkGroupDeleteImpact(String tag) =>
       _linkGroupDeleteImpact(tag);
 

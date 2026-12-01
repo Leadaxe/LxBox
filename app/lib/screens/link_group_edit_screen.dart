@@ -33,7 +33,10 @@ import '../services/settings_storage.dart' show LinkGroupDeleteImpact;
 import '../services/link_groups/link_group_texts.dart';
 import '../services/tag_resolver.dart';
 import '../services/link_groups/link_group_graph.dart';
+import '../widgets/delete_retarget_dialog.dart';
 import '../widgets/emoji_picker_button.dart';
+import '../widgets/outbound_picker.dart' show OutboundOption;
+import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 import '../widgets/link_group_member_picker.dart';
 import '../widgets/reorder_grab_strip.dart';
 import '../widgets/ui_helpers.dart';
@@ -42,15 +45,20 @@ import '../widgets/urltest_mode_picker.dart';
 
 /// Результат экрана: сохранённая группа или удаление.
 class LinkGroupEditResult {
-  const LinkGroupEditResult._({this.saved, this.wasDeleted = false});
+  const LinkGroupEditResult._(
+      {this.saved, this.wasDeleted = false, this.deleteTarget = 'vpn-1'});
 
   final LinkGroup? saved;
   final bool wasDeleted;
 
+  /// Задача 783 — цель замены для правил, `route_final` и DNS, выбранная в
+  /// подтверждении удаления (vpn-1, если выбора не было).
+  final String deleteTarget;
+
   factory LinkGroupEditResult.saved(LinkGroup g) =>
       LinkGroupEditResult._(saved: g);
-  factory LinkGroupEditResult.deleted() =>
-      const LinkGroupEditResult._(wasDeleted: true);
+  factory LinkGroupEditResult.deleted([String target = 'vpn-1']) =>
+      LinkGroupEditResult._(wasDeleted: true, deleteTarget: target);
 }
 
 /// Где группа стоит: подтверждение удаления называет эти места.
@@ -98,9 +106,9 @@ class LinkGroupEditScreen extends StatefulWidget {
   /// Корневые теги, занятые другими (серверы, цепочки, группы, Направления).
   final List<String> takenTags;
 
-  /// Что удаление задевает: правила, `route_final` и DNS остаются с висячей
-  /// целью, detour сбрасывается в None — подтверждение называет это. null —
-  /// нечего называть.
+  /// Что удаление задевает: правила, `route_final` и DNS переходят на
+  /// выбранную цель (задача 783), detour сбрасывается в None — подтверждение
+  /// называет это. null — нечего называть.
   final Future<LinkGroupDeleteImpact> Function()? deleteImpact;
 
   @override
@@ -264,38 +272,66 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     final usage = _usage();
     final impact = await widget.deleteImpact?.call();
     if (!mounted) return;
+    final title = getLocalText.s("Delete auto group?");
+    final lead = getLocalText.s("Remove \"%s\"?", widget.initial.tag);
+    final hasSwitch = impact != null &&
+        (impact.rules.isNotEmpty ||
+            impact.routeFinal ||
+            impact.dnsServers.isNotEmpty);
+    // Задача 783 — на группу указывают правила, route_final или DNS: тот же
+    // выбор одной цели, что у удаления Направления; висячая цель правила
+    // остановила бы старт VPN.
+    if (hasSwitch) {
+      final target = await showDeleteRetargetDialog(
+        context,
+        title: title,
+        lead: lead,
+        refs: DeleteRefs(
+          rules: impact.rules,
+          routeFinal: impact.routeFinal,
+          dnsServers: impact.dnsServers,
+          detoursAndChains: [...impact.detours, ...usage.chains],
+          groups: usage.groups,
+          directionOptions: usage.directions,
+        ),
+        options: _deleteTargets(),
+      );
+      if (target != null && mounted) {
+        Navigator.pop(context, LinkGroupEditResult.deleted(target));
+      }
+      return;
+    }
     String names(List<String> l) => l.map((n) => '"$n"').join(', ');
     final message = [
-      getLocalText.s("Remove \"%s\"?", widget.initial.tag),
+      lead,
       if (usage.directions.isNotEmpty)
         getLocalText.s("Directions lose it: %s", names(usage.directions)),
       if (usage.chains.isNotEmpty)
         getLocalText.s("Hop chains lose the position: %s", names(usage.chains)),
       if (usage.groups.isNotEmpty) linkGroupsLossNote(usage.groups),
-      // 033 P5: detour сбрасывается в None; правила, route_final и DNS не
-      // переписываются (как у цепочки и в лаунчере) — их цель повиснет.
-      if (impact != null) ...[
-        if (impact.detours.isNotEmpty)
-          getLocalText.s("Detour resets to None: %s", names(impact.detours)),
-        if (impact.rules.isNotEmpty)
-          getLocalText.s("Rules will point to a missing target: %s",
-              names(impact.rules)),
-        if (impact.routeFinal)
-          getLocalText.s(
-              "Default traffic (route.final) will point to a missing target"),
-        if (impact.dnsServers.isNotEmpty)
-          getLocalText.s("DNS servers will point to a missing target: %s",
-              names(impact.dnsServers)),
-      ],
+      // 033 P5: detour сбрасывается в None.
+      if (impact != null && impact.detours.isNotEmpty)
+        getLocalText.s("Detour resets to None: %s", names(impact.detours)),
     ].join('\n\n');
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: getLocalText.s("Delete auto group?"),
+      title: title,
       message: message,
     );
     if (confirmed == true && mounted) {
       Navigator.pop(context, LinkGroupEditResult.deleted());
     }
+  }
+
+  /// Цели замены: пикер цели правила без самой группы
+  /// ([deleteReplacementTags]).
+  List<OutboundOption> _deleteTargets() {
+    final allowed =
+        deleteReplacementTags(widget.directions, widget.initial.tag).toSet();
+    return [
+      for (final o in RoutingHelpers.outboundOptions(widget.directions))
+        if (allowed.contains(o.tag)) OutboundOption(value: o.tag, label: o.label),
+    ];
   }
 
   Map<String, List<String>> _graph() => linkGroupGraph(

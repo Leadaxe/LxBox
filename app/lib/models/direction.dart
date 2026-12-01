@@ -345,6 +345,27 @@ List<String> _parseInclude(Object? raw) {
   return List.unmodifiable(out);
 }
 
+/// Задача 783 — цели замены при удалении Направления или группы [deletedTag]:
+/// всё, на что может указывать правило (`direct-out`, включённые Направления
+/// и всегда vpn-1, `block` — тот же набор, что у пикера цели правила),
+/// кроме самого удаляемого тега и его `<tag>-auto`. На выбранную цель разом
+/// переходят правила, `route_final` и DNS-серверы. Пункта «без цели» нет.
+List<String> deleteReplacementTags(
+    List<Direction> directions, String deletedTag) {
+  final auto = '$deletedTag-auto';
+  // vpn-1 — инвариант продукта (список без него чинится при загрузке), цель
+  // по умолчанию доступна всегда, даже если список ещё не засеян.
+  final hasMain = directions.any((d) => d.isRequired);
+  return [
+    kDirectOutboundTag,
+    if (!hasMain && deletedTag != 'vpn-1') 'vpn-1',
+    for (final d in directions)
+      if ((d.enabled || d.isRequired) && d.tag != deletedTag && d.tag != auto)
+        d.tag,
+    kBlockOutboundTag,
+  ];
+}
+
 /// §393 A3 — вычеркнуть [deletedTag] из `include` каждого Направления списка.
 /// Чистая функция: возвращает новый список и число вычеркнутых ссылок.
 ///

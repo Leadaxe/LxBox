@@ -211,9 +211,9 @@ void main() {
   });
 
   // Задача 782 W3 — удаление группы лечит хранение, как удаление цепочки:
-  // позиции цепочек сняты, detour сброшен; route_final не переписывается
-  // (как у цепочки и в лаунчере), подтверждение его называет.
-  test('remove лечит позиции и detour, route_final остаётся висеть', () async {
+  // позиции цепочек сняты, detour сброшен. Задача 783 — route_final, правила
+  // и DNS переходят на цель замены (без выбора — vpn-1), а не висят.
+  test('remove лечит позиции и detour, route_final → vpn-1', () async {
     await SettingsStorage.saveSourceEntries([
       ContainerEntry(UserServer(
         id: 's1',
@@ -247,7 +247,8 @@ void main() {
     expect(r.detours, 2);
     expect(r.positions, 1);
     expect(r.chains, ['c1']);
-    expect(await SettingsStorage.getRouteFinal(), 'g1');
+    expect(r.rules, 1);
+    expect(await SettingsStorage.getRouteFinal(), 'vpn-1');
     final entries = await SettingsStorage.getSourceEntries();
     expect(entries.whereType<GroupEntry>(), isEmpty);
     for (final e in entries.whereType<ContainerEntry>()) {

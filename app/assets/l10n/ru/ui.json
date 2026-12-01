@@ -4419,9 +4419,6 @@
   "Remove": {
     "value": "Убрать"
   },
-  "Remove \"%1$s\" (%2$s)? References to it fall back to vpn-1.": {
-    "value": "Удалить «%1$s» (%2$s)? Ссылки на него переключатся на vpn-1."
-  },
   "Remove \"%s\" from this folder?": {
     "value": "Удалить «%s» из этой папки?"
   },
@@ -5763,9 +5760,6 @@
   },
   "contains": {
     "value": "содержит"
-  },
-  "deleted": {
-    "value": "удалён"
   },
   "detour removed from %s source(s)": {
     "value": "detour снят у источников: %s"
@@ -7789,13 +7783,37 @@
   "Detour resets to None: %s": {
     "value": "Detour сбросится в None: %s"
   },
-  "Rules will point to a missing target: %s": {
-    "value": "Правила останутся с несуществующей целью: %s"
+  "Direction %s will be deleted.": {
+    "value": "Направление %s будет удалено."
   },
-  "Default traffic (route.final) will point to a missing target": {
-    "value": "Трафик по умолчанию (route.final) останется с несуществующей целью"
+  "Nothing refers to it.": {
+    "value": "На него ничего не ссылается."
   },
-  "DNS servers will point to a missing target: %s": {
-    "value": "DNS-серверы останутся с несуществующей целью: %s"
+  "Switch to": {
+    "value": "Перевести на"
+  },
+  "These will switch to the chosen target:": {
+    "value": "Перейдут на выбранную цель:"
+  },
+  "Rules: %s": {
+    "value": "Правила: %s"
+  },
+  "Default route": {
+    "value": "Маршрут по умолчанию"
+  },
+  "DNS servers: %s": {
+    "value": "DNS-серверы: %s"
+  },
+  "These lose the link:": {
+    "value": "Потеряют ссылку:"
+  },
+  "Detour and chains: %s": {
+    "value": "Detour и цепочки: %s"
+  },
+  "Groups: %s": {
+    "value": "Авто-группы: %s"
+  },
+  "Direction options: %s": {
+    "value": "Опции Направлений: %s"
   }
 }

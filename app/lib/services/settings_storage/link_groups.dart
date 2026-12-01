@@ -139,6 +139,11 @@ typedef LinkGroupDeleteResult = ({
   /// Снятые позиции цепочек и подписи задетых цепочек.
   int positions,
   List<String> chains,
+
+  /// Задача 783 — переведённые на цель замены: правила (с `route_final`) и
+  /// DNS-серверы.
+  int rules,
+  int dnsServers,
 });
 
 /// Удалить группу и вылечить ссылки на её тег одной записью (задача 782 W3):
@@ -148,10 +153,16 @@ typedef LinkGroupDeleteResult = ({
 /// - detour источников и членов папок сбрасываются в None — то же ядро, что
 ///   у удалённого Направления ([clearDetourDirectionRefs]); контроллер
 ///   зеркалит их `syncDetourDirectionRefsCleared`;
-/// - одиночные цели по имени (правила, `route_final`, DNS-серверы) не
-///   переписываются — как у удаления цепочки и как в лаунчере; подтверждение
-///   называет их ([_linkGroupDeleteImpact]).
-Future<LinkGroupDeleteResult> _removeLinkGroup(String tag) async {
+/// - задача 783: одиночные цели по имени (правила, `route_final`,
+///   DNS-серверы) переходят на одну цель [to] (по умолчанию vpn-1), как при
+///   удалении Направления: висячая цель правила — фатальный
+///   `DanglingOutboundRef`, VPN не стартует. Допустимы только
+///   [deleteReplacementTags], иначе [ArgumentError] до любой записи.
+Future<LinkGroupDeleteResult> _removeLinkGroup(String tag,
+    {String to = 'vpn-1'}) async {
+  if (!deleteReplacementTags(await _getDirections(), tag).contains(to)) {
+    throw ArgumentError.value(to, 'to', 'not a replacement target');
+  }
   final entries = await _getSourceEntries();
   final touched = <String>[];
   final chains = clearChainHopRefs([
@@ -175,18 +186,22 @@ Future<LinkGroupDeleteResult> _removeLinkGroup(String tag) async {
         OpaqueEntry() => e,
       },
   ].whereType<SourceEntry>().toList(), flush: false);
+  // У группы нет `-auto`-двойника: переводится только сам тег.
+  final moved = await _retargetOutboundRefs({tag: to});
   await _save();
   return (
     groups: touched,
     detours: detours,
     positions: chains.positions,
     chains: chains.touched,
+    rules: moved.rules,
+    dnsServers: moved.dnsServers,
   );
 }
 
 /// Что удаление группы [tag] задевает — для подтверждения удаления.
-/// Правила, `route_final` и DNS-серверы остаются с висячей целью (не
-/// переписываются), detour сбрасывается в None ([_removeLinkGroup]).
+/// Правила, `route_final` и DNS-серверы переходят на выбранную цель
+/// (задача 783), detour сбрасывается в None ([_removeLinkGroup]).
 typedef LinkGroupDeleteImpact = ({
   /// Правила по имени; без имени — «#N» по месту в списке.
   List<String> rules,
@@ -202,45 +217,13 @@ typedef LinkGroupDeleteImpact = ({
 });
 
 Future<LinkGroupDeleteImpact> _linkGroupDeleteImpact(String tag) async {
-  final retarget = directionRefRetarget(tag, 'vpn-1');
-  final decls = await loadRecordVarDecls();
-  final rules = await SettingsStorage.getCustomRules();
-  final ruleNames = <String>[];
-  for (var i = 0; i < rules.length; i++) {
-    final r = rules[i];
-    final hit = r is CustomRulePreset
-        ? !identical(retargetPresetOutboundVars(r, decls, retarget), r)
-        : retarget[r.outbound] != null;
-    if (hit) ruleNames.add(r.name.isNotEmpty ? r.name : '#${i + 1}');
-  }
-  final routeFinal =
-      retarget[await SettingsStorage.getRouteFinal()] != null;
-  final dns = <String>[
-    for (final s in await SettingsStorage.getDnsServers())
-      if (!identical(retargetDnsServerDirectionRefs(s, decls, retarget), s))
-        (s.description ?? '').isNotEmpty ? s.description! : s.tag,
-  ];
-  // Предикат [clearDetourDirectionRefs]: корневой тег или `-auto`.
-  bool matches(NodeLink v) => v.isRoot && retarget.containsKey(v.tag);
-  final detours = <String>[];
-  for (final l in await _getServerLists()) {
-    if (matches(l.detourPolicy.overrideDetour)) {
-      detours.add(nodeLinkSourceName(l));
-    }
-    if (l is FolderServers) {
-      for (final m in l.members) {
-        if (matches(m.detour)) detours.add(m.node?.tag ?? '');
-      }
-    }
-  }
+  final moved = await _outboundRefImpact({tag: 'vpn-1'});
   return (
-    rules: ruleNames,
-    routeFinal: routeFinal,
-    dnsServers: dns,
-    detours: [
-      for (final d in detours)
-        if (d.isNotEmpty) d,
-    ],
+    rules: moved.rules,
+    routeFinal: moved.routeFinal,
+    dnsServers: moved.dnsServers,
+    // Предикат [clearDetourDirectionRefs]: корневой тег или `-auto`.
+    detours: await _detourCarrierNames({tag, '$tag-auto'}),
   );
 }
 

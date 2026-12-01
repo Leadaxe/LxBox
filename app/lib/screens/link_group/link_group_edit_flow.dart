@@ -93,7 +93,8 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
   );
   if (result == null) return null;
   if (result.wasDeleted) {
-    final healed = await SettingsStorage.removeLinkGroup(group.tag);
+    final healed =
+        await SettingsStorage.removeLinkGroup(group.tag, to: result.deleteTarget);
     // Зеркало контроллера: иначе следующий `_persist` вернул бы detour.
     if (healed.detours > 0) {
       subController.syncDetourDirectionRefsCleared(group.tag);
