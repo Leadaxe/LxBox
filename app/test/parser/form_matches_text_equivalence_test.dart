@@ -85,9 +85,13 @@ void _collect(Object? o, List<Map<String, dynamic>> out) {
       final d = o[k];
       if (d is Map && !_hasIni(d)) out.add(d.cast<String, dynamic>());
     }
-    o.values.forEach((v) => _collect(v, out));
+    for (final v in o.values) {
+      _collect(v, out);
+    }
   } else if (o is List) {
-    o.forEach((v) => _collect(v, out));
+    for (final v in o) {
+      _collect(v, out);
+    }
   }
 }
 
@@ -139,7 +143,7 @@ void main() {
       'abc://  [1]',
       for (final s in spaces) ...[
         '${s}vpn://x',
-        'vless://${s}{"a":1}',
+        'vless://$s{"a":1}',
         'QUJD${s}REVG${s}R0hJ${s}SktM',
         '${s * 20}abcd',
       ],
