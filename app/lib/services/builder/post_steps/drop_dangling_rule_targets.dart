@@ -111,8 +111,3 @@ List<DroppedRuleTarget> dropDanglingRuleTargets(
   }
   return dropped;
 }
-
-/// §784 — EN-строка отчёта сборки (лог) для снятого правила.
-String droppedRuleTargetLine(DroppedRuleTarget d) =>
-    'Rule "${d.rule}" left out of the config: its target "${d.target}" '
-    'does not exist.';

@@ -119,6 +119,10 @@ void main() {
     ]);
     expect(r.droppedRuleTargets,
         [const DroppedRuleTarget(rule: 'To All', target: 'All')]);
+    // Контракт 1.1.194 — код реестра на снятое правило.
+    final code = r.buildCodes.singleWhere((w) => w.code == kRuleTargetMissingCode);
+    expect(code.params, {'rule': 'To All', 'target': 'All'});
+    expect(code.renderEn(), isNot(contains('{')));
     final rules = routeRules(r);
     expect(rules.where((x) => x['outbound'] == 'All'), isEmpty);
     expect(

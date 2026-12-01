@@ -41,8 +41,8 @@ removes such a rule (or retargets it to a live `route.final`).
   steps removed later dangled, and neither the sanitiser nor the validator
   looks at the DNS server → outbound edge, so the core would refuse to start.
   The launcher runs `sanitizeDNSSection` over the final tags.
-- Contract registry (`app/contract/registry/warnings.json`): no code describes
-  a routing rule left out for a missing target. `template_fragment_dropped`
+- Contract registry (`app/contract/registry/warnings.json`, 1.1.193): no code
+  described a routing rule left out for a missing target. `template_fragment_dropped`
   is about variable substitution and has no target parameter;
   `detour_unavailable` and `group_member_dropped` address a node, source or
   group, not a rule. No code was added to `app/contract` (synced from the
@@ -75,8 +75,12 @@ removes such a rule (or retargets it to a live `route.final`).
    - several: `%d rules were left out: their targets do not exist.`
    - `route.final`: `Default route "%s" does not exist — traffic goes to vpn-1.`
 
-   The EN line `Rule "<name>" left out of the config: its target "<tag>"
-   does not exist.` goes to `emitWarnings` (log). No registry code.
+   Each dropped rule gets the registry code `rule_target_missing`
+   `{rule, target}` (contract 1.1.194, launcher `31784d00`): it goes to
+   `BuildResult.buildCodes` and, as the registry line, to `emitWarnings`
+   (log). The rule is not a node, so there is no addressee tag. The Home
+   SnackBar has a "Show" action that opens the warnings sheet with the
+   registry texts (cause and fix).
 4. **`route.final`.** Both existing fallbacks now also set
    `routeFinalMissing`; a third generic check after the sanitiser moves any
    `route.final` that is not a written tag to `vpn-1` (if `vpn-1` is written;
@@ -118,7 +122,9 @@ removes such a rule (or retargets it to a live `route.final`).
 - `app/test/builder/dangling_rule_targets_test.dart`:
   - a raw-JSON rule on the missing Direction `All` → the build passes, the
     rule is gone from `route.rules`, its neighbour stays,
-    `droppedRuleTargets == [To All → All]`, no `DanglingOutboundRef`;
+    `droppedRuleTargets == [To All → All]`, `buildCodes` holds
+    `rule_target_missing {rule: To All, target: All}`, no
+    `DanglingOutboundRef`;
   - the `bittorrent` preset with `outbound = vpn-9` → dropped, named by the
     rule;
   - `route_final = Gone` → `route.final == vpn-1`, `routeFinalMissing == Gone`;
@@ -134,6 +140,8 @@ removes such a rule (or retargets it to a live `route.final`).
   - `healLateDanglingDnsDetours`: a server with a dangling `detour` and a
     group emptied by it are dropped, the DNS rule becomes `reject`,
     `dns.final` is replaced with the stub; nothing dangling → byte-identical.
+- Contract gates: `check_contract_lock` matches, `test/contract/` green,
+  `ui_check` and `hardcoded_check` clean.
 - Related suites run locally: build mixins, validator, detour/Direction gates, DNS
   fail-closed, custom rules, link groups, replace groups, migrations that
   heal Direction references, preset expansion, rule hits — green.
@@ -146,6 +154,6 @@ removes such a rule (or retargets it to a live `route.final`).
 
 ## Unresolved / follow-up
 
-- A registry code for "routing rule left out: target missing" (params: rule,
-  target) would let the launcher and the app share the text; to be agreed
-  with the launcher. Until then the app uses its own UI strings.
+- None. The registry code was added by the launcher in contract 1.1.194;
+  its `dart` key names this task, not a code path — the registry gates do
+  not check that key.

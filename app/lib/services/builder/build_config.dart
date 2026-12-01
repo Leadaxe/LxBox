@@ -1228,7 +1228,6 @@ Future<BuildResult?> _buildConfig({
       },
       laterTags: mixinTags,
     ));
-    emitWarnings.addAll(droppedRuleTargets.map(droppedRuleTargetLine));
   }
 
   // §612 (контракт 1.1.113) — `node_detour_through_group`: одна запись на
@@ -1274,6 +1273,14 @@ Future<BuildResult?> _buildConfig({
     ...detourCodes,
   ];
   for (final (w, _) in addressed) {
+    buildCodes.add(w);
+    emitWarnings.add(_buildCodeLine(w));
+  }
+  // Контракт 1.1.194 — `rule_target_missing`: запись на каждое снятое
+  // правило. Адресата-тега нет (правило не узел): код идёт в [buildCodes] и
+  // строкой реестра в `emitWarnings`, на Home — шторка из снека.
+  for (final d in droppedRuleTargets) {
+    final w = ruleTargetMissingWarning(d);
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
   }
@@ -1385,6 +1392,16 @@ const kNodeDetourThroughGroupCode = 'node_detour_through_group';
 /// собранном конфиге недоступна (правило 1 граф-санитайзера), detour снят,
 /// узлы остались в конфиге и ходят напрямую.
 const kDetourUnavailableCode = 'detour_unavailable';
+
+/// Контракт 1.1.194 — правило снято сборкой: его цели нет в конфиге.
+const kRuleTargetMissingCode = 'rule_target_missing';
+
+/// Запись `rule_target_missing` для снятого правила [d].
+RegistryWarning ruleTargetMissingWarning(DroppedRuleTarget d) =>
+    RegistryWarning(
+      code: kRuleTargetMissingCode,
+      params: {'rule': d.rule, 'target': d.target},
+    );
 
 /// §612 — строка отчёта сборки для кода [w]: заголовок реестра, узлы (у
 /// `node_detour_through_group` — его `tags`) и код в скобках, по которому

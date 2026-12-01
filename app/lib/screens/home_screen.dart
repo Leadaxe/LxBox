@@ -61,6 +61,9 @@ import '../services/update_checker.dart';
 import '../vpn/box_vpn_client.dart';
 import '../services/l10n/locale_controller.dart';
 import 'home/widgets/template_warnings_snack.dart';
+import 'subscription_detail_screen/widgets/node_warnings_sheet.dart'
+    show showNodeWarningsSheet;
+import '../services/builder/build_config.dart' show ruleTargetMissingWarning;
 import '../widgets/double_back_to_exit.dart';
 import '../services/probe/probe_lifecycle.dart';
 import '../services/workspaces/workspace_controller.dart';
@@ -426,10 +429,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               missingFinal),
       ];
       // Без hideCurrentSnackBar — встаём в очередь, как снек §274.
+      // Снятые правила — записи `rule_target_missing` реестра: «Show»
+      // открывает их шторку (тексты реестра, причина и что сделать).
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(lines.join('\n')),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 6),
+        action: dropped.isEmpty
+            ? null
+            : SnackBarAction(
+                label: getLocalText.s("Show"),
+                onPressed: () {
+                  if (!mounted) return;
+                  showNodeWarningsSheet(context,
+                      [for (final d in dropped) ruleTargetMissingWarning(d)],
+                      sourceLabel: getLocalText.s("Rules"));
+                },
+              ),
       ));
     });
   }
