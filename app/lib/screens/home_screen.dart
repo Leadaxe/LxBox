@@ -64,6 +64,7 @@ import '../widgets/double_back_to_exit.dart';
 import '../services/probe/probe_lifecycle.dart';
 import '../services/workspaces/workspace_controller.dart';
 import 'home/widgets/workspace_menu.dart';
+import 'home/home_header_mode.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -88,6 +89,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Ленивая карта: ключ на тег создаётся один раз и переживает rebuild'ы
   /// (иначе ensureVisible получил бы свежий несмонтированный context).
   final Map<String, GlobalKey> _nodeRowKeys = {};
+
+  /// Задача 780 — шапка уезжает вместе со списком, когда в обычной раскладке
+  /// под список остаётся меньше 4 строк ([HomeHeaderMode]). Замер — после
+  /// кадра в [_measureHeaderMode].
+  bool _compactHeader = false;
+  final HomeHeaderMode _headerMode = HomeHeaderMode();
+  final GlobalKey _headerKey = GlobalKey(debugLabel: 'home-header');
+  final GlobalKey _errorsRowKey = GlobalKey(debugLabel: 'home-errors-row');
+
+  /// Высота окна над `Scaffold`: не зависит ни от режима, ни от клавиатуры.
+  double _screenHeight = 0;
+
+  /// Высота строки списка (в двух колонках — строки сетки) с отрисованной
+  /// строки; 57 = 56 строки + разделитель, пока строк не было.
+  double _rowHeight = 57;
+  bool _rowHeightMeasured = false;
+  bool _measureScheduled = false;
+  bool _showsNodeList = false;
 
   GlobalKey _nodeRowKey(String tag) =>
       _nodeRowKeys.putIfAbsent(tag, () => GlobalKey());
@@ -903,8 +922,58 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (mounted) setState(() {});
   }
 
+  /// Задача 780 — после кадра: сколько строк узлов поместилось бы под
+  /// обычной (закреплённой) шапкой. Меньше 4 → шапка
+  /// уезжает вместе со списком. Ориентация не учитывается — только высоты.
+  void _scheduleHeaderMeasure() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (mounted) _measureHeaderMode();
+    });
+  }
+
+  void _measureHeaderMode() {
+    // Без списка узлов шапке не с чем уезжать; при открытом фильтре режим не
+    // меняем, чтобы поле regex не переезжало под пальцем.
+    if (!_showsNodeList || _filter.panelExpanded) return;
+    final header = _headerKey.currentContext?.findRenderObject();
+    if (header is! RenderBox || !header.hasSize) return;
+    if (!_rowHeightMeasured) {
+      for (final key in _nodeRowKeys.values) {
+        final row = key.currentContext?.findRenderObject();
+        if (row is RenderBox && row.hasSize && row.size.height > 0) {
+          _rowHeight = row.size.height;
+          _rowHeightMeasured = true;
+          break;
+        }
+      }
+    }
+    final errors = _errorsRowKey.currentContext?.findRenderObject();
+    final errorsHeight =
+        errors is RenderBox && errors.hasSize ? errors.size.height : 0.0;
+    final toolbar = AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
+    final compact = _headerMode.update(
+      screenHeight: _screenHeight,
+      overhead: MediaQuery.paddingOf(context).top + toolbar + errorsHeight,
+      measuredHeader: header.size.height,
+      rowHeight: _rowHeight,
+    );
+    if (compact != _compactHeader) setState(() => _compactHeader = compact);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Задача 780 — высота окна над Scaffold: клавиатура (viewInsets) и
+    // режим шапки её не меняют.
+    return LayoutBuilder(builder: (context, constraints) {
+      _screenHeight = constraints.maxHeight;
+      return _buildHome(context);
+    });
+  }
+
+  Widget _buildHome(BuildContext context) {
     return AnimatedBuilder(
       animation: Listenable.merge([_controller, _subController]),
       builder: (context, _) {
@@ -930,35 +999,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           anyServerNodes: _subController.entries
               .any((e) => e.nodeCount > 0 || e.list.nodes.isNotEmpty),
         );
-        // Задача 583 — выход по двойному «назад».
-        return DoubleBackToExit(
-          builder: (_, onDrawerChanged) => Scaffold(
-              appBar: AppBar(
-                // l10n-exempt: brand name, идентичен во всех локалях
-                title: const Text('L×Box'),
-                // §417 — имя текущего workspace + попап Load / Save as.
-                actions: [
-                  WorkspaceMenuButton(stopVpn: _stopForWorkspaceSwitch),
-                  const SizedBox(width: 4),
-                ],
-              ),
-              onDrawerChanged: onDrawerChanged,
-              drawer: HomeDrawer(
-                controller: _controller,
-                subController: _subController,
-                autoUpdater: _autoUpdater,
-              ),
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Empty state (§328 — нет серверов, не «нет конфига») → guide +
-                  // CTA берёт на себя весь экран; controls/header не рисуем,
-                  // чтобы disabled-кнопка не путала первого пользователя.
-                  if (state.configRaw.isNotEmpty && !showEmptyGuide) ...[
+        // Задача 780 — шапка (кнопки, Direction, трафик, «Nodes»). Empty
+        // state (§328 — нет серверов, не «нет конфига») → guide + CTA берёт
+        // на себя весь экран; controls/header не рисуем, чтобы
+        // disabled-кнопка не путала первого пользователя.
+        _showsNodeList = HomeNodeList.showsNodeList(state,
+            showEmptyGuide: showEmptyGuide);
+        final hasHeader = state.configRaw.isNotEmpty && !showEmptyGuide;
+        // Задача 780 — под список мало места: заголовок и шапка уезжают
+        // вместе со списком одной прокруткой, шапка ужата.
+        final compact = _compactHeader && _showsNodeList && hasHeader;
+        if (hasHeader) _scheduleHeaderMeasure();
+        final header = !hasHeader
+            ? null
+            : KeyedSubtree(
+                key: _headerKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     HomeControls(
                       controller: _controller,
                       subController: _subController,
                       presenter: _nodeList,
+                      dense: compact,
                       connectingAnimChild: StatusChip(
                         state: state,
                         isRevoked: state.tunnel == TunnelStatus.revoked,
@@ -998,7 +1062,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     // виден и при открытой панели.
                     if (state.tunnelUp &&
                         (!_filter.panelExpanded || state.showingNetworks)) ...[
-                      const SizedBox(height: 12),
+                      SizedBox(height: compact ? 4 : 12),
                       NodesHeader(
                         controller: _controller,
                         subController: _subController,
@@ -1009,31 +1073,76 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                       const SizedBox(height: 4),
                     ],
                   ],
-                  HomeNodeList(
-                    controller: _controller,
-                    subController: _subController,
-                    autoUpdater: _autoUpdater,
-                    filter: _filter,
-                    presenter: _nodeList,
-                    state: state,
-                    showEmptyGuide: showEmptyGuide,
-                    onRestoreFromBackup: () =>
-                        restoreFromBackup(context, _subController, _autoUpdater),
-                    onReceiveFromPhone: _isTelevision
-                        ? () => unawaited(receiveFromPhone(
-                            context, _subController, _autoUpdater))
-                        : null,
-                    onTapToConnect: () => unawaited(_startWithAutoRefresh()),
-                    rowKeyFor: _nodeRowKey, // §203
-                    onSelectServer: _scrollToNode, // §203
-                    onViewPool: _showPool, // §208
-                    onOpenConnectTap: _openOpenConnect, // §654
-                  ),
+                ),
+              );
+        final appBar = AppBar(
+          // Задача 780 — в компактном режиме заголовок стоит в прокрутке под
+          // полосой статус-бара (её даёт SafeArea тела).
+          primary: !compact,
+          // l10n-exempt: brand name, идентичен во всех локалях
+          title: const Text('L×Box'),
+          // §417 — имя текущего workspace + попап Load / Save as.
+          actions: [
+            WorkspaceMenuButton(stopVpn: _stopForWorkspaceSwitch),
+            const SizedBox(width: 4),
+          ],
+        );
+        final nodeList = HomeNodeList(
+          controller: _controller,
+          subController: _subController,
+          autoUpdater: _autoUpdater,
+          filter: _filter,
+          presenter: _nodeList,
+          state: state,
+          showEmptyGuide: showEmptyGuide,
+          onRestoreFromBackup: () =>
+              restoreFromBackup(context, _subController, _autoUpdater),
+          onReceiveFromPhone: _isTelevision
+              ? () => unawaited(receiveFromPhone(
+                  context, _subController, _autoUpdater))
+              : null,
+          onTapToConnect: () => unawaited(_startWithAutoRefresh()),
+          rowKeyFor: _nodeRowKey, // §203
+          onSelectServer: _scrollToNode, // §203
+          onViewPool: _showPool, // §208
+          onOpenConnectTap: _openOpenConnect, // §654
+          scrollHeader: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [appBar, ?header],
+                )
+              : null,
+        );
+        // Задача 583 — выход по двойному «назад».
+        return DoubleBackToExit(
+          builder: (_, onDrawerChanged) => Scaffold(
+            appBar: compact ? null : appBar,
+            onDrawerChanged: onDrawerChanged,
+            drawer: HomeDrawer(
+              controller: _controller,
+              subController: _subController,
+              autoUpdater: _autoUpdater,
+            ),
+            body: SafeArea(
+              top: compact,
+              bottom: false,
+              left: false,
+              right: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!compact) ?header,
+                  nodeList,
                   // §614 — фоновые ошибки: «Errors (N)» → журнал.
-                  const ErrorsCounterRow(),
+                  KeyedSubtree(
+                    key: _errorsRowKey,
+                    child: const ErrorsCounterRow(),
+                  ),
                 ],
               ),
             ),
+          ),
         );
       },
     );

@@ -19,6 +19,10 @@ import 'app_banner.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/networks_direction.dart';
 
+/// Задача 780 — с какой ширины ужатая шапка ставит статус-строку и Direction
+/// в одну линию.
+const double kDenseOneLineMinWidth = 560;
+
 /// Controls-блок главного экрана.
 ///
 /// Поведение байт-в-байт идентично. Все state-mutating flows (rebuild /
@@ -42,7 +46,13 @@ class HomeControls extends StatelessWidget {
     required this.onRebuildAndClearDirty,
     required this.onRebuildAndReconnect,
     required this.onRebuildAndStart,
+    this.dense = false,
   });
+
+  /// Задача 780 — ужатая раскладка: шапка уезжает вместе со списком, потому
+  /// что под список осталось меньше 4 строк. Меньше отступов и, если влезает
+  /// по ширине, статус-строка и Direction в одну линию.
+  final bool dense;
 
   final HomeController controller;
   final SubscriptionController subController;
@@ -85,225 +95,259 @@ class HomeControls extends StatelessWidget {
     // Задача 579 — пункт NETWORKS в перечне направлений.
     final hasNetworks = state.tunnelUp && state.networksNodes.isNotEmpty;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              // Фича 478 — подпись кнопки зависит от фазы страховки, и
-              // HomeState о ней не знает: подписка отдельная, как у плашки.
-              AnimatedBuilder(
-                animation: CoreRejectState.I,
-                builder: (context, _) {
-                  // Фича 478 — во время тихого цикла кнопка остаётся тем же
-                  // местом и становится отменой: иконка остановки, нажатие =
-                  // `cancel()` автомата (итог как у Stop в диалоге предела —
-                  // VPN не поднят, выключенные остаются выключенными). Своих
-                  // строк отмена не заводит: подпись та же, что у фазы.
-                  final checking = CoreRejectState.I.checking;
-                  final guardActive = CoreRejectState.I.guardActive;
-                  final pressable =
-                      checking || (!guardActive && toggleEnabled);
-                  return FilledButton.icon(
-                // §372 — D-pad: на Android TV фокус при открытии экрана должен
-                // стоять на главном действии, иначе первое нажатие пульта
-                // уходит в никуда и выглядит как «кнопки не работают».
-                autofocus: true,
-                onPressed: pressable
-                    ? () {
-                        HapticService.I.onConnectTap();
-                        if (checking) {
-                          CoreRejectState.I.cancelRun();
-                        } else if (state.tunnelUp) {
-                          confirmStop(context, controller, state);
-                        } else {
-                          onStartWithAutoRefresh();
-                        }
-                      }
-                    : null,
-                icon: Icon(
-                  state.tunnelUp || checking
-                      ? Icons.stop_rounded
-                      : Icons.play_arrow_rounded,
-                  size: 20,
-                ),
-                label: Text(state.tunnelUp
-                    ? getLocalText.s("Stop")
-                    // Фича 478 — во время тихого цикла кнопка говорит, чем
-                    // занята и сколько уже выключено; отмена доступна всегда.
-                    : checking
-                        ? getLocalText.plural(
-                            "Checking servers… (%d disabled)",
-                            CoreRejectState.I.disabled.length)
-                        : getLocalText.s("Start")),
-                  );
-                },
-              ),
-              const SizedBox(width: 8),
-              // Статус-чип отдаёт ширину первым: Start/Stop и reload имеют
-              // натуральный размер, а длинный статус сжимается с эллипсисом.
-              Flexible(child: connectingAnimChild),
-              const SizedBox(width: 8),
-              _buildReloadButton(context),
-            ],
+    final statusRow = Row(
+      children: [
+        // Фича 478 — подпись кнопки зависит от фазы страховки, и
+        // HomeState о ней не знает: подписка отдельная, как у плашки.
+        AnimatedBuilder(
+          animation: CoreRejectState.I,
+          builder: (context, _) {
+            // Фича 478 — во время тихого цикла кнопка остаётся тем же
+            // местом и становится отменой: иконка остановки, нажатие =
+            // `cancel()` автомата (итог как у Stop в диалоге предела —
+            // VPN не поднят, выключенные остаются выключенными). Своих
+            // строк отмена не заводит: подпись та же, что у фазы.
+            final checking = CoreRejectState.I.checking;
+            final guardActive = CoreRejectState.I.guardActive;
+            final pressable =
+                checking || (!guardActive && toggleEnabled);
+            return FilledButton.icon(
+          // §372 — D-pad: на Android TV фокус при открытии экрана должен
+          // стоять на главном действии, иначе первое нажатие пульта
+          // уходит в никуда и выглядит как «кнопки не работают».
+          autofocus: true,
+          onPressed: pressable
+              ? () {
+                  HapticService.I.onConnectTap();
+                  if (checking) {
+                    CoreRejectState.I.cancelRun();
+                  } else if (state.tunnelUp) {
+                    confirmStop(context, controller, state);
+                  } else {
+                    onStartWithAutoRefresh();
+                  }
+                }
+              : null,
+          icon: Icon(
+            state.tunnelUp || checking
+                ? Icons.stop_rounded
+                : Icons.play_arrow_rounded,
+            size: 20,
           ),
-          // §116 — единый banner-механизм: проекция состояния → BannerStack.
-          // Три исторических плашки (settings_changed / restart / last_error)
-          // + config_load_error деривятся в activeBanners.
-          // §316 — плашка «ядро падало» приходит не из HomeState, а из
-          // CrashBannerState (файловая система + storage-отметка), поэтому
-          // подписка отдельная.
-          AnimatedBuilder(
-            // Фича 478 — плашка «выключено N серверов» приходит из
-            // CoreRejectState, как краш-плашка из CrashBannerState: это
-            // итог прогона страховки, а не поле HomeState.
-            animation: Listenable.merge(
-                [CrashBannerState.I, CoreRejectState.I, ChainTroubleState.I]),
-            builder: (context, _) => BannerStack(
-              banners: activeBanners(
-                state,
-                configDirty: subController.configDirty,
-                busy: subController.busy,
-                crashPending: CrashBannerState.I.pending != null,
-                coreRejected: CoreRejectState.I.bannerVisible
-                    ? CoreRejectState.I.bannerNodes
-                    : const [],
-                chainTroubles: ChainTroubleState.I.visible,
-                actions: BannerActions(
-                  onRebuild: () => unawaited(onRebuildAndClearDirty()),
-                  // Не гасим restart на тап — если юзер отменит Stop-диалог,
-                  // banner остаётся; гаснет реальным tunnel up↔down.
-                  onConfirmStop: () =>
-                      confirmStop(context, controller, controller.state),
-                  onClearError: errorTimerOnDismiss,
-                  onShareCrash: () => unawaited(_shareCrash()),
-                  onDismissCrash: () =>
-                      unawaited(CrashBannerState.I.markShown()),
-                  onShowCoreRejected: () => unawaited(showCoreRejectList(
-                      context, CoreRejectState.I.bannerNodes,
-                      subController: subController)),
-                  onDismissCoreRejected: CoreRejectState.I.dismissBanner,
-                  // §761 — редактор цепочки; сохранение пересобирает конфиг,
-                  // и плашка перепроверяется по новой сборке.
-                  onOpenChain: (tag) => unawaited(openTagOwner(
-                    context,
-                    tag,
-                    subController: subController,
-                    homeController: controller,
-                    onOwnerNotFound: () {},
-                  )),
-                  onDismissChainTroubles: () =>
-                      unawaited(ChainTroubleState.I.dismiss()),
-                ),
+          label: Text(state.tunnelUp
+              ? getLocalText.s("Stop")
+              // Фича 478 — во время тихого цикла кнопка говорит, чем
+              // занята и сколько уже выключено; отмена доступна всегда.
+              : checking
+                  ? getLocalText.plural(
+                      "Checking servers… (%d disabled)",
+                      CoreRejectState.I.disabled.length)
+                  : getLocalText.s("Start")),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
+        // Статус-чип отдаёт ширину первым: Start/Stop и reload имеют
+        // натуральный размер, а длинный статус сжимается с эллипсисом.
+        Flexible(child: connectingAnimChild),
+        const SizedBox(width: 8),
+        _buildReloadButton(context),
+      ],
+    );
+    // §116 — единый banner-механизм: проекция состояния → BannerStack.
+    // Три исторических плашки (settings_changed / restart / last_error)
+    // + config_load_error деривятся в activeBanners.
+    // §316 — плашка «ядро падало» приходит не из HomeState, а из
+    // CrashBannerState (файловая система + storage-отметка), поэтому
+    // подписка отдельная.
+    final banners = AnimatedBuilder(
+      // Фича 478 — плашка «выключено N серверов» приходит из
+      // CoreRejectState, как краш-плашка из CrashBannerState: это
+      // итог прогона страховки, а не поле HomeState.
+      animation: Listenable.merge(
+          [CrashBannerState.I, CoreRejectState.I, ChainTroubleState.I]),
+      builder: (context, _) => BannerStack(
+        banners: activeBanners(
+          state,
+          configDirty: subController.configDirty,
+          busy: subController.busy,
+          crashPending: CrashBannerState.I.pending != null,
+          coreRejected: CoreRejectState.I.bannerVisible
+              ? CoreRejectState.I.bannerNodes
+              : const [],
+          chainTroubles: ChainTroubleState.I.visible,
+          actions: BannerActions(
+            onRebuild: () => unawaited(onRebuildAndClearDirty()),
+            // Не гасим restart на тап — если юзер отменит Stop-диалог,
+            // banner остаётся; гаснет реальным tunnel up↔down.
+            onConfirmStop: () =>
+                confirmStop(context, controller, controller.state),
+            onClearError: errorTimerOnDismiss,
+            onShareCrash: () => unawaited(_shareCrash()),
+            onDismissCrash: () =>
+                unawaited(CrashBannerState.I.markShown()),
+            onShowCoreRejected: () => unawaited(showCoreRejectList(
+                context, CoreRejectState.I.bannerNodes,
+                subController: subController)),
+            onDismissCoreRejected: CoreRejectState.I.dismissBanner,
+            // §761 — редактор цепочки; сохранение пересобирает конфиг,
+            // и плашка перепроверяется по новой сборке.
+            onOpenChain: (tag) => unawaited(openTagOwner(
+              context,
+              tag,
+              subController: subController,
+              homeController: controller,
+              onOwnerNotFound: () {},
+            )),
+            onDismissChainTroubles: () =>
+                unawaited(ChainTroubleState.I.dismiss()),
+          ),
+        ),
+      ),
+    );
+    final directionRow = Row(
+      children: [
+        Text(getLocalText.s("Direction"),
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                isDense: true,
+                // Задача 579 — NETWORKS: значение-заглушка, не тег,
+                // поэтому настоящее направление с тегом `NETWORKS` с
+                // ним не совпадает.
+                value: state.showingNetworks
+                    ? kNetworksDirectionValue
+                    : state.groups.contains(state.selectedGroup)
+                        ? state.selectedGroup
+                        : null,
+                // Поле высотой 40: перенос строки обрезал подсказку
+                // пополам (ru «Выберите Направление»). Одна строка с
+                // многоточием и у подсказки, и у длинного имени.
+                hint: Text(getLocalText.s("Select direction"),
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                items: state.groups
+                    .map((g) => DropdownMenuItem(
+                        value: g,
+                        child: Text(state.groupLabelOf(g),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis)))
+                    .followedBy([
+                  // Задача 579 — псевдо-направление последним.
+                  if (hasNetworks)
+                    const DropdownMenuItem(
+                        value: kNetworksDirectionValue,
+                        child: Text(kNetworksLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis)),
+                ]).toList(),
+                onChanged: (!state.tunnelUp ||
+                        state.busy ||
+                        (state.groups.isEmpty && !hasNetworks))
+                    ? null
+                    : (value) async {
+                        if (value == kNetworksDirectionValue) {
+                          controller.openNetworks();
+                          return;
+                        }
+                        controller.setSelectedGroup(value);
+                        await controller.applyGroup(value);
+                      },
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Text(getLocalText.s("Direction"),
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).colorScheme.outline),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
-                      isDense: true,
-                      // Задача 579 — NETWORKS: значение-заглушка, не тег,
-                      // поэтому настоящее направление с тегом `NETWORKS` с
-                      // ним не совпадает.
-                      value: state.showingNetworks
-                          ? kNetworksDirectionValue
-                          : state.groups.contains(state.selectedGroup)
-                              ? state.selectedGroup
-                              : null,
-                      // Поле высотой 40: перенос строки обрезал подсказку
-                      // пополам (ru «Выберите Направление»). Одна строка с
-                      // многоточием и у подсказки, и у длинного имени.
-                      hint: Text(getLocalText.s("Select direction"),
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                      items: state.groups
-                          .map((g) => DropdownMenuItem(
-                              value: g,
-                              child: Text(state.groupLabelOf(g),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis)))
-                          .followedBy([
-                        // Задача 579 — псевдо-направление последним.
-                        if (hasNetworks)
-                          const DropdownMenuItem(
-                              value: kNetworksDirectionValue,
-                              child: Text(kNetworksLabel,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis)),
-                      ]).toList(),
-                      onChanged: (!state.tunnelUp ||
-                              state.busy ||
-                              (state.groups.isEmpty && !hasNetworks))
-                          ? null
-                          : (value) async {
-                              if (value == kNetworksDirectionValue) {
-                                controller.openNetworks();
-                                return;
-                              }
-                              controller.setSelectedGroup(value);
-                              await controller.applyGroup(value);
-                            },
-                    ),
-                  ),
-                ),
+        ),
+        // §372 — InkWell, не GestureDetector: у последнего нет фокусного
+        // узла, и на Android TV кнопка была недостижима с пульта
+        // (D-pad её просто пропускал). InkWell фокусируется и
+        // подсвечивается, поведение тапа/long-press то же.
+        InkWell(
+          borderRadius: BorderRadius.circular(20),
+          // Задача 579 — в NETWORKS замера задержки нет.
+          onTap: (!state.tunnelUp ||
+                  state.busy ||
+                  state.nodes.isEmpty ||
+                  state.showingNetworks)
+              ? null
+              : () {
+                  if (controller.massPingRunning) {
+                    controller.cancelMassPing();
+                  } else {
+                    // §078 — пингуем в порядке отображения. Фильтр и
+                    // sort учитываются: ping всё что **видно**, в том
+                    // порядке как видно. Control-outbounds тоже в
+                    // списке (clash.delay для них вернёт error или
+                    // реальный latency для direct-out).
+                    unawaited(controller.runMassUrltest(
+                        order: presenter.computeDisplayList(state)));
+                  }
+                },
+          onLongPress: () => showPingSettings(context, controller),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              controller.massPingRunning ? Icons.stop_circle_outlined : Icons.speed,
+              color: (!state.tunnelUp ||
+                      state.busy ||
+                      state.nodes.isEmpty ||
+                      state.showingNetworks)
+                  ? Theme.of(context).disabledColor
+                  : null,
               ),
-              // §372 — InkWell, не GestureDetector: у последнего нет фокусного
-              // узла, и на Android TV кнопка была недостижима с пульта
-              // (D-pad её просто пропускал). InkWell фокусируется и
-              // подсвечивается, поведение тапа/long-press то же.
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                // Задача 579 — в NETWORKS замера задержки нет.
-                onTap: (!state.tunnelUp ||
-                        state.busy ||
-                        state.nodes.isEmpty ||
-                        state.showingNetworks)
-                    ? null
-                    : () {
-                        if (controller.massPingRunning) {
-                          controller.cancelMassPing();
-                        } else {
-                          // §078 — пингуем в порядке отображения. Фильтр и
-                          // sort учитываются: ping всё что **видно**, в том
-                          // порядке как видно. Control-outbounds тоже в
-                          // списке (clash.delay для них вернёт error или
-                          // реальный latency для direct-out).
-                          unawaited(controller.runMassUrltest(
-                              order: presenter.computeDisplayList(state)));
-                        }
-                      },
-                onLongPress: () => showPingSettings(context, controller),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Icon(
-                    controller.massPingRunning ? Icons.stop_circle_outlined : Icons.speed,
-                    color: (!state.tunnelUp ||
-                            state.busy ||
-                            state.nodes.isEmpty ||
-                            state.showingNetworks)
-                        ? Theme.of(context).disabledColor
-                        : null,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-        ],
+      ],
+    );
+
+    if (!dense) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            statusRow,
+            banners,
+            const SizedBox(height: 16),
+            directionRow,
+          ],
+        ),
+      );
+    }
+    // Задача 780 — ужатая раскладка: отступы 16 → 8; при ширине ≥ 560 dp
+    // Start/Stop, статус и обновить стоят в одной строке с Direction, плашки —
+    // под ней. Элементы и их смысл те же.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: LayoutBuilder(
+        builder: (context, c) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: c.maxWidth >= kDenseOneLineMinWidth
+              ? [
+                  Row(
+                    children: [
+                      Expanded(flex: 2, child: statusRow),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 3, child: directionRow),
+                    ],
+                  ),
+                  banners,
+                ]
+              : [
+                  statusRow,
+                  banners,
+                  const SizedBox(height: 8),
+                  directionRow,
+                ],
+        ),
       ),
     );
   }

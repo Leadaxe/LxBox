@@ -99,7 +99,19 @@ class HomeNodeList extends StatelessWidget {
     required this.onSelectServer,
     required this.onViewPool,
     this.onOpenConnectTap,
+    this.scrollHeader,
   });
+
+  /// Задача 780 — шапка главной (заголовок, кнопки, Direction, трафик,
+  /// «Nodes») внутри прокрутки: первым элементом списка, а не над ним.
+  /// Задаётся, только когда под список мало места и на экране список узлов
+  /// ([showsNodeList]); null — шапка закреплена над списком, как раньше.
+  final Widget? scrollHeader;
+
+  /// Задача 780 — на экране список узлов (обычный или NETWORKS), а не гайд
+  /// или пустое состояние. Только тогда шапке есть с чем уезжать.
+  static bool showsNodeList(HomeState state, {required bool showEmptyGuide}) =>
+      !showEmptyGuide && (state.showingNetworks || state.nodes.isNotEmpty);
 
   final HomeController controller;
   final SubscriptionController subController;
@@ -230,12 +242,8 @@ class HomeNodeList extends StatelessWidget {
     }
 
     final data = presenter.computeListData(state);
-
-    return Expanded(
-      child: Column(
-        children: [
-          if (filter.panelExpanded)
-            FilterPanel(
+    final filterPanel = filter.panelExpanded
+        ? FilterPanel(
               filter: filter,
               emojis: data.emojis,
               availableProtocols: data.availableProtocols,
@@ -248,7 +256,21 @@ class HomeNodeList extends StatelessWidget {
                   ? (pattern, invert) =>
                       _saveRegexToDirection(context, pattern, invert)
                   : null,
-            ),
+            )
+        : null;
+    // Задача 780 — в компактном режиме панель фильтра уезжает вместе с шапкой.
+    final header = scrollHeader == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [scrollHeader!, ?filterPanel],
+          );
+
+    return Expanded(
+      child: Column(
+        children: [
+          if (header == null) ?filterPanel,
           Expanded(
             child: RefreshIndicator(
               onRefresh: controller.pullToRefresh,
@@ -270,6 +292,7 @@ class HomeNodeList extends StatelessWidget {
                         context,
                         columns: columns,
                         scrollController: scrollController,
+                        header: header,
                         displayList: data.displayList,
                         cache: data.cache,
                         matchingSet: data.matchingSet,
@@ -278,6 +301,7 @@ class HomeNodeList extends StatelessWidget {
                     : _buildReorderableNodeList(
                         context,
                         scrollController: scrollController,
+                        header: header,
                         displayList: data.displayList,
                         cache: data.cache,
                         matchingSet: data.matchingSet,
@@ -307,8 +331,11 @@ class HomeNodeList extends StatelessWidget {
       child: ListView.builder(
         key: const ValueKey('networks-list'),
         padding: const EdgeInsets.only(bottom: 56).withSafeBottom(context),
-        itemCount: tags.length,
-        itemBuilder: (ctx, i) {
+        // Задача 780 — шапка главной элементом 0 той же прокрутки.
+        itemCount: tags.length + (scrollHeader == null ? 0 : 1),
+        itemBuilder: (ctx, index) {
+          if (scrollHeader != null && index == 0) return scrollHeader!;
+          final i = scrollHeader == null ? index : index - 1;
           final tag = tags[i];
           final node = model[tag];
           final protoType = model.protocolOf(tag);
@@ -376,6 +403,7 @@ class HomeNodeList extends StatelessWidget {
   Widget _buildReorderableNodeList(
     BuildContext context, {
     required ScrollController scrollController,
+    required Widget? header,
     required List<String> displayList,
     required ParsedConfig cache,
     required Set<String> matchingSet,
@@ -403,6 +431,9 @@ class HomeNodeList extends StatelessWidget {
 
     return ReorderableListView.builder(
       scrollController: scrollController,
+      // Задача 780 — шапка главной в той же прокрутке; не переставляется и
+      // индексы узлов не сдвигает.
+      header: header,
       // §134 — bottom-spacer ~в одну строку (высота NodeRow=56): последний
       // узел не липнет к нижнему краю / не уезжает под controls-блок, всегда
       // можно доскроллить с запасом.
@@ -511,6 +542,7 @@ class HomeNodeList extends StatelessWidget {
     BuildContext context, {
     required int columns,
     required ScrollController scrollController,
+    required Widget? header,
     required List<String> displayList,
     required ParsedConfig cache,
     required Set<String> matchingSet,
@@ -519,11 +551,15 @@ class HomeNodeList extends StatelessWidget {
     final dividerColor =
         Theme.of(context).colorScheme.outlineVariant.withAlpha(128);
     final rows = (displayList.length + columns - 1) ~/ columns;
+    // Задача 780 — шапка главной элементом 0 той же прокрутки.
+    final lead = header == null ? 0 : 1;
     return ListView.builder(
       controller: scrollController,
       padding: const EdgeInsets.only(bottom: 56).withSafeBottom(context),
-      itemCount: rows,
-      itemBuilder: (ctx, r) {
+      itemCount: rows + lead,
+      itemBuilder: (ctx, index) {
+        if (index < lead) return header!;
+        final r = index - lead;
         final cells = <Widget>[];
         for (var c = 0; c < columns; c++) {
           final i = r * columns + c;
