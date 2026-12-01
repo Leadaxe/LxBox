@@ -397,6 +397,14 @@
       "other": "%d протокола"
     }
   },
+  "%d rules were left out: their targets do not exist.": {
+    "value": {
+      "one": "%d правило не вошло в конфиг: его цели не существует.",
+      "few": "%d правила не вошли в конфиг: их целей не существует.",
+      "many": "%d правил не вошли в конфиг: их целей не существует.",
+      "other": "%d правила не вошли в конфиг: их целей не существует."
+    }
+  },
   "%d server lists": {
     "value": {
       "one": "%d список серверов",
@@ -622,6 +630,9 @@
   },
   "Cloudflare terms": {
     "value": "условиями Cloudflare"
+  },
+  "Default route \"%s\" does not exist — traffic goes to vpn-1.": {
+    "value": "Маршрута по умолчанию «%s» не существует — трафик идёт в vpn-1."
   },
   "DNS & RESOLVE": {
     "value": "DNS И РЕЗОЛВ"
@@ -920,6 +931,9 @@
   },
   "Resolve before routing": {
     "value": "Резолвить до маршрутизации"
+  },
+  "Rule \"%s\" was left out: its target \"%s\" does not exist.": {
+    "value": "Правило «%s» не вошло в конфиг: его цели «%s» не существует."
   },
   "Shared with %d other apps — they are routed together": {
     "value": {

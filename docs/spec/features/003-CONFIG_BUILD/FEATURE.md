@@ -48,16 +48,22 @@ Three principles the feature protects:
 - **P7.** moved to [024-TEMPLATE · P7](../024-TEMPLATE/FEATURE.md#promises)
 - **P8. The fixable is fixed by degradation before the check.** A dangling detour, a ghost
   group member, `route.final` to a vanished Direction (→ `vpn-1`),
-  `resolve` to a missing DNS server, an unknown uTLS fingerprint (→
+  a rule whose target is not in the config (the rule is left out of the
+  config, storage keeps it; Home names the rule and the missing target),
+  a DNS server whose `detour` is not in the config (the server is dropped,
+  its references are closed), `resolve` to a missing DNS server, an unknown uTLS fingerprint (→
   `chrome`), a broken REALITY — are removed/replaced with a warning.
   **Witness:** unit tests "several broken detours → all removed, the valid one survived",
   "resolve referencing a missing server → server removed", "a garbage
   fingerprint → chrome with a record", "an odd short_id cleared, the node and config
-  are alive". **Mutation:** keep the reference — a core fatal at start.
-- **P9. The unfixable is fatal; the config is not saved.** A dangling rule reference,
-  `route.final`, detour, `dns.final`/resolver; an empty urltest; a selector `default`
+  are alive", "a raw-JSON rule on a missing Direction → left out, the build
+  passes, the rule and the target are reported". **Mutation:** keep the
+  reference — a core fatal at start.
+- **P9. The unfixable is fatal; the config is not saved.** A dangling reference
+  left after the degradations of P8 (a mixin's rule, `route.final` with no
+  `vpn-1`), detour, `dns.final`/resolver; an empty urltest; a selector `default`
   outside its members; a detour/group ring. **Witness:** unit tests "a dangling
-  rule reference → fatal", "a ring via a selector node→group→node — one
+  rule reference in a raw config → fatal", "a ring via a selector node→group→node — one
   culprit"; "not saved" — manual: build a detour ring → Start →
   a sheet with the culprits, the VPN does not start. **Mutation:** return JSON on fatal.
 - **P10. An edit is visible to the next build immediately.** A mutation on a settings screen

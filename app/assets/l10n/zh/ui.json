@@ -268,6 +268,11 @@
       "other": "%d 个协议"
     }
   },
+  "%d rules were left out: their targets do not exist.": {
+    "value": {
+      "other": "%d 条规则未写入配置：其目标不存在。"
+    }
+  },
   "%d server lists": {
     "value": {
       "other": "%d 个服务器列表"
@@ -445,6 +450,9 @@
   },
   "Cloudflare terms": {
     "value": "Cloudflare 条款"
+  },
+  "Default route \"%s\" does not exist — traffic goes to vpn-1.": {
+    "value": "默认路由「%s」不存在——流量改走 vpn-1。"
   },
   "DNS & RESOLVE": {
     "value": "DNS 与解析"
@@ -737,6 +745,9 @@
   },
   "Resolve before routing": {
     "value": "路由前解析"
+  },
+  "Rule \"%s\" was left out: its target \"%s\" does not exist.": {
+    "value": "规则「%s」未写入配置：其目标「%s」不存在。"
   },
   "Shared with %d other apps — they are routed together": {
     "value": {

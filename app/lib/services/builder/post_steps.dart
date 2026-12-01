@@ -62,4 +62,5 @@ part 'post_steps/heal_legacy_dns_strategy.dart';
 part 'post_steps/heal_unknown_utls_fingerprints.dart';
 part 'post_steps/heal_invalid_reality.dart';
 part 'post_steps/sanitize_outbound_graph.dart';
+part 'post_steps/drop_dangling_rule_targets.dart';
 part 'post_steps/sanitize_urltest_timings.dart';

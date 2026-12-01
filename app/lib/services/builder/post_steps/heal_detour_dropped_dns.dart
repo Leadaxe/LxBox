@@ -175,3 +175,77 @@ Map<String, dynamic> dnsRuleAsReject(Map<String, dynamic> rule) {
     'action': 'reject',
   };
 }
+
+/// §784 — вторая линия fail-closed DNS (§441/§443) поверх ФИНАЛЬНОГО графа.
+///
+/// DNS-секция собирается до граф-санитайзера и цепочек
+/// ([applyCustomDns] → [resolveDnsServersBodies] с тегами outbound'ов на тот
+/// момент), а санитайзер ещё может снять группу или цепочку, на которую
+/// смотрит `detour` DNS-сервера. Ни санитайзер, ни валидатор ребро «DNS-сервер
+/// → outbound» не видят, и такой конфиг доезжал бы до ядра, которое на нём не
+/// стартует. Лаунчер прогоняет этот проход по финальному множеству тегов
+/// (`core/build/dns_detour_sanitize.go:sanitizeDNSSection`, вызов после
+/// граф-санитайзера) — здесь то же: сервер с висячим `detour` выпадает
+/// целиком, группы, опустевшие от этого, — тоже, ссылки на них закрывает
+/// [healDetourDroppedDnsRefs] (правила → `reject`, `dns.final` → заглушка,
+/// резолверы → замена).
+///
+/// Ничего не висит — конфиг не меняется ни в одном байте. Мутирует [config].
+/// Возвращает warnings сборки.
+List<String> healLateDanglingDnsDetours(
+  Map<String, dynamic> config, {
+  Map<String, String> defaults = const {},
+}) {
+  final dns = config['dns'];
+  if (dns is! Map<String, dynamic>) return const [];
+  final servers = dns['servers'];
+  if (servers is! List) return const [];
+  final live = <String>{
+    for (final key in const ['outbounds', 'endpoints'])
+      for (final o in (config[key] as List<dynamic>? ?? const []))
+        if (o is Map && o['tag'] is String) o['tag'] as String,
+  };
+  final warnings = <String>[];
+  final dropped = <String>{};
+  final kept = <Map<String, dynamic>>[];
+  final allTags = <String>{};
+  for (final s in servers) {
+    if (s is! Map<String, dynamic>) continue;
+    final tag = s['tag'];
+    if (tag is String) allTags.add(tag);
+    final detour = s['detour'];
+    if (s['type'] != 'group' &&
+        tag is String &&
+        detour is String &&
+        detour.isNotEmpty &&
+        !live.contains(detour)) {
+      dropped.add(tag);
+      warnings.add('DNS server "$tag" dropped: its detour "$detour" is not '
+          'in the config.');
+      continue;
+    }
+    kept.add(s);
+  }
+  if (dropped.isEmpty) return const [];
+  final droppedAll = {...dropped};
+  _filterDnsGroupMembers(
+    kept,
+    allRefTags: allTags,
+    detourDropped: dropped,
+    detourDroppedOut: droppedAll,
+    warningsOut: warnings,
+  );
+  _filterDnsGroupHosts(
+    kept,
+    allRefTags: allTags,
+    detourDropped: droppedAll,
+    warningsOut: warnings,
+  );
+  dns['servers'] = kept;
+  warnings.addAll(healDetourDroppedDnsRefs(
+    config,
+    detourDropped: droppedAll,
+    defaults: defaults,
+  ));
+  return warnings;
+}

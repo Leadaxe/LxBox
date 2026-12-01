@@ -1,0 +1,220 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/custom_rule.dart';
+import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/parser_config.dart';
+import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/validation.dart';
+import 'package:lxbox/services/builder/build_config.dart';
+import 'package:lxbox/services/builder/post_steps.dart';
+import 'package:lxbox/services/builder/validator.dart';
+import 'package:lxbox/services/parser/uri_parsers.dart';
+
+import '../parser/engine_test_setup.dart';
+
+// §784 — правило с целью, которой нет в конфиге, не роняет сборку: оно
+// снимается из конфига (хранилище не трогается), сборка отдаёт его имя и
+// пропавшую цель; `route_final` на несуществующее → vpn-1; DNS-сервер с
+// висячим detour выпадает (вторая линия §441, в том числе поверх финального
+// графа). Валидатор после сборки `DanglingOutboundRef` не находит.
+
+void main() {
+  setUpAll(loadEngineSections);
+
+  final shipped = jsonDecode(
+          File('assets/wizard_template.json').readAsStringSync())
+      as Map<String, dynamic>;
+  final bittorrent = SelectableRule.fromJson((shipped['selectable_rules']
+          as List)
+      .cast<Map<String, dynamic>>()
+      .singleWhere((r) => r['preset_id'] == 'bittorrent'));
+
+  WizardTemplate template() => WizardTemplate(
+        groupTemplates: GroupTemplates(),
+        vars: const [],
+        varSections: const [],
+        config: {
+          'outbounds': [
+            {'tag': 'direct-out', 'type': 'direct'},
+            {'tag': 'block', 'type': 'block'},
+          ],
+          'route': {'rules': []},
+        },
+        selectableRules: [bittorrent],
+        dnsOptions: const {},
+        pingOptions: const {},
+        speedTestOptions: const {},
+      );
+
+  UserServer server() => UserServer(
+        id: 'u',
+        name: 'u',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        origin: UserSource.paste,
+        nodes: [parseUri('vless://u@h.com:443?type=ws&security=tls#A')!],
+      );
+
+  Future<BuildResult> build(
+      {List<CustomRule> rules = const [], String routeFinal = ''}) async {
+    final r = await buildConfig(
+      lists: [server()],
+      template: template(),
+      settings: BuildSettings(
+        directions: const [Direction(tag: 'vpn-1', label: 'Main')],
+        customRules: rules,
+        routeFinal: routeFinal,
+      ),
+    );
+    expect(r.validation.isOk, true, reason: r.validation.issues.join('\n'));
+    expect(
+        validateConfig(r.config).issues.whereType<DanglingOutboundRef>(),
+        isEmpty);
+    return r;
+  }
+
+  List<Map<String, dynamic>> routeRules(BuildResult r) =>
+      ((r.config['route'] as Map)['rules'] as List? ?? const [])
+          .cast<Map<String, dynamic>>();
+
+  test('правило из сырого JSON на несуществующее Направление снято, '
+      'соседи на месте', () async {
+    final r = await build(rules: [
+      CustomRuleJson(
+          name: 'To All',
+          json: '{"domain_suffix": ["gone.example"], "outbound": "All"}'),
+      CustomRuleJson(
+          name: 'To Main',
+          json: '{"domain_suffix": ["kept.example"], "outbound": "vpn-1"}'),
+    ]);
+    expect(r.droppedRuleTargets,
+        [const DroppedRuleTarget(rule: 'To All', target: 'All')]);
+    final rules = routeRules(r);
+    expect(rules.where((x) => x['outbound'] == 'All'), isEmpty);
+    expect(
+        rules.where((x) =>
+            x['outbound'] == 'vpn-1' &&
+            (x['domain_suffix'] as List).contains('kept.example')),
+        hasLength(1));
+    expect(r.routeFinalMissing, isNull);
+  });
+
+  test('пресет с переменной outbound на несуществующее Направление снят',
+      () async {
+    final r = await build(rules: [
+      CustomRulePreset(
+          name: 'Torrents',
+          presetId: 'bittorrent',
+          varsValues: const {'outbound': 'vpn-9'}),
+    ]);
+    expect(r.droppedRuleTargets,
+        [const DroppedRuleTarget(rule: 'Torrents', target: 'vpn-9')]);
+    expect(routeRules(r).where((x) => x['outbound'] == 'vpn-9'), isEmpty);
+  });
+
+  test('route_final на несуществующее → vpn-1, отдано в результат', () async {
+    final r = await build(routeFinal: 'Gone');
+    expect((r.config['route'] as Map)['final'], 'vpn-1');
+    expect(r.routeFinalMissing, 'Gone');
+    expect(r.droppedRuleTargets, isEmpty);
+  });
+
+  test('всё на месте — ничего не снято', () async {
+    final r = await build(rules: [
+      CustomRuleJson(
+          name: 'To Main',
+          json: '{"domain_suffix": ["kept.example"], "outbound": "vpn-1"}'),
+    ]);
+    expect(r.droppedRuleTargets, isEmpty);
+    expect(r.routeFinalMissing, isNull);
+  });
+
+  group('dropDanglingRuleTargets', () {
+    test('запись без владельца — по позиции; живые цели и правила без '
+        'outbound не тронуты', () {
+      final config = <String, dynamic>{
+        'outbounds': [
+          {'tag': 'a', 'type': 'direct'},
+        ],
+        'endpoints': [
+          {'tag': 'wg', 'type': 'wireguard'},
+        ],
+        'route': <String, dynamic>{
+          'rules': <dynamic>[
+            {'action': 'sniff'},
+            {'domain': ['x'], 'outbound': 'missing'},
+            {'domain': ['y'], 'outbound': 'a'},
+            {'domain': ['z'], 'outbound': 'wg'},
+          ],
+        },
+      };
+      final dropped = dropDanglingRuleTargets(config);
+      expect(dropped,
+          [const DroppedRuleTarget(rule: 'Route rule #1', target: 'missing')]);
+      expect((config['route'] as Map)['rules'], hasLength(3));
+      expect(validateConfig(config).issues.whereType<DanglingOutboundRef>(),
+          isEmpty);
+    });
+  });
+
+  group('healLateDanglingDnsDetours', () {
+    test('сервер с висячим detour выпал, правило → reject, final → заглушка',
+        () {
+      final config = <String, dynamic>{
+        'outbounds': [
+          {'tag': 'vpn-1', 'type': 'selector', 'outbounds': ['direct-out']},
+          {'tag': 'direct-out', 'type': 'direct'},
+        ],
+        'dns': {
+          'servers': [
+            {'type': 'udp', 'tag': 'local', 'server': '1.1.1.1'},
+            {
+              'type': 'tls',
+              'tag': 'via_gone',
+              'server': '8.8.8.8',
+              'detour': 'gone-group',
+            },
+            {
+              'type': 'group',
+              'tag': 'only_gone',
+              'servers': ['via_gone'],
+            },
+          ],
+          'rules': [
+            {'domain': ['a.example'], 'server': 'via_gone'},
+          ],
+          'final': 'only_gone',
+        },
+      };
+      final warnings = healLateDanglingDnsDetours(config);
+      expect(warnings, isNotEmpty);
+      final dns = config['dns'] as Map<String, dynamic>;
+      expect([for (final s in dns['servers'] as List) s['tag']], ['local']);
+      final rules = (dns['rules'] as List).cast<Map<String, dynamic>>();
+      expect(rules.first['action'], 'reject');
+      expect(rules.first.containsKey('server'), isFalse);
+      expect(rules.last, {'action': 'reject'});
+      expect(dns.containsKey('final'), isFalse);
+    });
+
+    test('ничего не висит — конфиг не меняется', () {
+      final config = <String, dynamic>{
+        'outbounds': [
+          {'tag': 'vpn-1', 'type': 'direct'},
+        ],
+        'dns': {
+          'servers': [
+            {'type': 'tls', 'tag': 's', 'server': '8.8.8.8', 'detour': 'vpn-1'},
+          ],
+          'final': 's',
+        },
+      };
+      final before = jsonEncode(config);
+      expect(healLateDanglingDnsDetours(config), isEmpty);
+      expect(jsonEncode(config), before);
+    });
+  });
+}

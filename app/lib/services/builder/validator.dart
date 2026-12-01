@@ -10,7 +10,10 @@ const kMaxDetourCulprits = 3;
 ///
 /// Проверяет:
 /// - `route.rules[].outbound` / `route.final` ссылаются на существующий tag →
-///   иначе `DanglingOutboundRef` (fatal). §219.
+///   иначе `DanglingOutboundRef` (fatal). §219. §784 — последний рубеж:
+///   сборка до валидатора снимает такие правила и уводит `route.final` на
+///   vpn-1 (`dropDanglingRuleTargets`), сюда доезжают только ссылки
+///   миксинов и путей мимо `buildConfig`.
 /// - `outbounds[]/endpoints[].detour` ссылается на существующий tag → иначе
 ///   `DanglingDetourRef` (fatal). §084 H1.
 /// - `outbounds[type=urltest]` не пуст → иначе `EmptyUrltestGroup` (fatal).

@@ -45,6 +45,8 @@ import 'sniff_guard.dart';
 import 'taildrop_emit.dart';
 import 'validator.dart';
 
+export 'post_steps.dart' show DroppedRuleTarget;
+
 /// Результат сборки — готовый JSON + валидация + warnings + generated-vars
 /// которые контроллеру надо записать обратно в storage (Clash API port/secret
 /// — рандомизируются здесь на первом запуске).
@@ -60,6 +62,16 @@ class BuildResult {
   /// direct/block по include-галкам). UI показывает по ним транзиентный
   /// SnackBar; фактический исход — в тексте [emitWarnings]/AppLog.
   final List<String> directionsWithoutNodes;
+
+  /// §784 — правила, снятые сборкой из-за цели, которой нет в конфиге
+  /// ([dropDanglingRuleTargets]). Хранилище не трогается; UI показывает по
+  /// ним транзиентный SnackBar на Home, EN-строки — в [emitWarnings].
+  final List<DroppedRuleTarget> droppedRuleTargets;
+
+  /// §784 — `route_final` из настроек, которого нет в конфиге: сборка
+  /// переключила маршрут по умолчанию на vpn-1. `null` — переключения не
+  /// было. Показывается тем же SnackBar, что и [droppedRuleTargets].
+  final String? routeFinalMissing;
 
   /// Фича 478 / PARSING_PRINCIPLES §9.3 — обратное отображение «финальный тег собранного
   /// конфига → исходный узел». Строит его та же сборка, которая теги и
@@ -114,6 +126,8 @@ class BuildResult {
     required this.emitWarnings,
     required this.generatedVars,
     this.directionsWithoutNodes = const [],
+    this.droppedRuleTargets = const [],
+    this.routeFinalMissing,
     this.nodeByEmittedTag = const {},
     this.nodeBuildWarningsByEmittedTag = const {},
     this.templateWarnings = const [],
@@ -701,6 +715,8 @@ Future<BuildResult?> _buildConfig({
   ];
 
   final directionsWithoutNodes = <String>[]; // §274 — для SnackBar на Home
+  final droppedRuleTargets = <DroppedRuleTarget>[]; // §784 — SnackBar на Home
+  String? routeFinalMissing; // §784 — SnackBar на Home
   final presetOutbounds = _buildDirectionGroups(
     directions: directions,
     selectorTags: selectorTags,
@@ -927,6 +943,7 @@ Future<BuildResult?> _buildConfig({
     if (!validFinals.contains(finalTag)) {
       emitWarnings.add(
           'Route final "$finalTag" no longer exists — switched to vpn-1.');
+      routeFinalMissing = finalTag; // §784 — снек на Home
       finalTag = 'vpn-1';
     }
     route['final'] = finalTag;
@@ -1146,6 +1163,7 @@ Future<BuildResult?> _buildConfig({
       if (fin is String && goneLate.contains(fin)) {
         emitWarnings.add(
             'Route final "$fin" no longer exists — switched to vpn-1.');
+        routeFinalMissing ??= fin; // §784 — снек на Home
         route['final'] = 'vpn-1';
       }
       emitWarnings.addAll(retargetRulesOffDroppedReplaces(
@@ -1155,6 +1173,40 @@ Future<BuildResult?> _buildConfig({
       ));
     }
   }
+  // §784 — последняя страховка ссылок маршрутизации после санитайзера: всё,
+  // что не увели частные шаги выше (свёртки, группы из ссылок), но что
+  // валидатор счёл бы `DanglingOutboundRef` и остановил бы сборку целиком.
+  // `route.final` на тег, которого нет, → vpn-1 (если vpn-1 записан;
+  // иначе ссылку ловит валидатор). Правило с целью, которой нет, снимается
+  // ([dropDanglingRuleTargets]); хранилище не трогается. DNS-сервер с
+  // висячим `detour` выпадает ([healLateDanglingDnsDetours]). Миксины идут
+  // ниже и сюда не попадают — их результат судит валидатор.
+  {
+    final liveTags = <String>{
+      for (final key in const ['outbounds', 'endpoints'])
+        for (final o in (config[key] as List<dynamic>? ?? const []))
+          if (o is Map && o['tag'] is String) o['tag'] as String,
+    };
+    final fin = route['final'];
+    if (fin is String &&
+        fin.isNotEmpty &&
+        !liveTags.contains(fin) &&
+        liveTags.contains('vpn-1')) {
+      emitWarnings
+          .add('Route final "$fin" no longer exists — switched to vpn-1.');
+      routeFinalMissing ??= fin;
+      route['final'] = 'vpn-1';
+    }
+    // DNS-сервер с `detour` на тег, снятый санитайзером или цепочками уже
+    // после DNS-шага, — та же вторая линия fail-closed, что и в DNS-шаге.
+    emitWarnings.addAll(
+        healLateDanglingDnsDetours(config, defaults: resolverDefaults));
+    droppedRuleTargets.addAll(dropDanglingRuleTargets(config, ruleNameById: {
+      for (final cr in customRules) cr.id: cr.name.trim(),
+    }));
+    emitWarnings.addAll(droppedRuleTargets.map(droppedRuleTargetLine));
+  }
+
   // §612 (контракт 1.1.113) — `node_detour_through_group`: одна запись на
   // пару (источник, группа), адресат — источник узла; запись ложится и в
   // предупреждения каждого выброшенного из состава узла.
@@ -1235,6 +1287,8 @@ Future<BuildResult?> _buildConfig({
     sourceBuildCodes: sourceBuildCodes,
     generatedVars: generatedVars,
     directionsWithoutNodes: directionsWithoutNodes,
+    droppedRuleTargets: droppedRuleTargets,
+    routeFinalMissing: routeFinalMissing,
     nodeByEmittedTag: {
       for (final e in ctx.emittedTagAliases.entries) e.key: e.value,
       for (final e in ctx.emittedTagByNode.entries) e.value: e.key,

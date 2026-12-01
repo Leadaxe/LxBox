@@ -310,6 +310,17 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   int _directionsWithoutNodesStamp = 0;
   int get directionsWithoutNodesStamp => _directionsWithoutNodesStamp;
 
+  /// §784 — правила, снятые последней УСПЕШНОЙ сборкой из-за цели, которой
+  /// нет в конфиге, и `route_final`, переключённый на vpn-1. Stamp растёт на
+  /// каждую сборку, где есть хоть одно из двух, — Home показывает один
+  /// SnackBar на сборку.
+  List<DroppedRuleTarget> _droppedRuleTargets = const [];
+  List<DroppedRuleTarget> get droppedRuleTargets => _droppedRuleTargets;
+  String? _routeFinalMissing;
+  String? get routeFinalMissing => _routeFinalMissing;
+  int _ruleTargetsStamp = 0;
+  int get ruleTargetsStamp => _ruleTargetsStamp;
+
   /// §555 / задача 570 — предупреждения движка шаблона последней успешной
   /// сборки (`template_degraded`): Home показывает их коротким снеком
   /// «Template: N warnings» с переходом в шторку кодов. Сохранение они не
@@ -2447,6 +2458,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     _directionsWithoutNodes = result.directionsWithoutNodes;
     if (_directionsWithoutNodes.isNotEmpty) {
       _directionsWithoutNodesStamp++;
+      notifyListeners();
+    }
+    _droppedRuleTargets = result.droppedRuleTargets;
+    _routeFinalMissing = result.routeFinalMissing;
+    if (_droppedRuleTargets.isNotEmpty || _routeFinalMissing != null) {
+      _ruleTargetsStamp++;
       notifyListeners();
     }
     _templateWarnings = result.templateWarnings;

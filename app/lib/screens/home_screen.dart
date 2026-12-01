@@ -290,6 +290,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // SnackBar (паттерн §166: всплывашка снизу, не баннер).
     _prevNoNodesStamp = _subController.directionsWithoutNodesStamp;
     _subController.addListener(_onDirectionsWithoutNodes);
+    // §784 — правила, снятые сборкой из-за несуществующей цели, и
+    // route_final, переключённый на vpn-1: та же транзиентная всплывашка.
+    _prevRuleTargetsStamp = _subController.ruleTargetsStamp;
+    _subController.addListener(_onRuleTargets);
     // §555 — предупреждения шаблона после сборки: снек со счётчиком.
     _prevTemplateStamp = _subController.templateWarningsStamp;
     _subController.addListener(_onTemplateWarnings);
@@ -377,6 +381,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 5),
+      ));
+    });
+  }
+
+  /// §784 — сборка сняла правила, чья цель не существует (правило в
+  /// хранилище цело), и/или переключила маршрут по умолчанию на vpn-1:
+  /// всплывашка снизу, один показ на сборку (дедуп по stamp). Конфиг при
+  /// этом собран и применяется.
+  int _prevRuleTargetsStamp = 0;
+  void _onRuleTargets() {
+    final stamp = _subController.ruleTargetsStamp;
+    if (stamp == _prevRuleTargetsStamp) return;
+    _prevRuleTargetsStamp = stamp;
+    final dropped = _subController.droppedRuleTargets;
+    final missingFinal = _subController.routeFinalMissing;
+    if (dropped.isEmpty && missingFinal == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final lines = [
+        if (dropped.length == 1)
+          getLocalText.s(
+              "Rule \"%s\" was left out: its target \"%s\" does not exist.",
+              dropped.first.rule,
+              dropped.first.target)
+        else if (dropped.length > 1)
+          getLocalText.plural(
+              "%d rules were left out: their targets do not exist.",
+              dropped.length),
+        if (missingFinal != null)
+          getLocalText.s(
+              "Default route \"%s\" does not exist — traffic goes to vpn-1.",
+              missingFinal),
+      ];
+      // Без hideCurrentSnackBar — встаём в очередь, как снек §274.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(lines.join('\n')),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 6),
       ));
     });
   }
@@ -687,6 +729,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _filter.dispose();
     _controller.removeListener(_onControllerChange);
     _subController.removeListener(_onDirectionsWithoutNodes);
+    _subController.removeListener(_onRuleTargets);
     _subController.removeListener(_onTemplateWarnings);
     _controller.removeListener(_checkChainTroubles);
     _subController.removeListener(_checkChainTroubles);
