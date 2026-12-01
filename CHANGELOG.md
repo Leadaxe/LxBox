@@ -78,6 +78,14 @@
   остаются прочитанными. Маршруты Debug API — `/nudges/*`, define тестовой
   сборки — `LXBOX_NUDGES_URL`. Установленные версии читают ленту по старому
   адресу.)
+- **Core sing-box-lx `v1.14.6-lx.42`: STUN test by the routing rules, OpenConnect DTLS fix.**
+  The STUN test without a node now goes by the routing rules, and Diagnostics →
+  STUN shows its route stages (route, group, dial) like URL Check. The
+  OpenConnect DTLS handshake gets the pion/dtls security fix.
+  (RU: Ядро sing-box-lx `v1.14.6-lx.42`. STUN-проверка без узла идёт по
+  правилам маршрутизации, вкладка Diagnostics → STUN показывает этапы маршрута
+  (route, group, dial), как URL Check. В рукопожатии DTLS у OpenConnect —
+  исправление безопасности pion/dtls.)
 - **Core sing-box-lx `v1.14.6-lx.41`: upstream sing-box 1.14.6.**
   DNS over TCP and TLS no longer hangs on a connection the server dropped
   silently, and naive no longer stalls after a network change. Settings and
