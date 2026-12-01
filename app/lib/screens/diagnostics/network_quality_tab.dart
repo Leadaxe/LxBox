@@ -7,7 +7,9 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/network_quality.dart';
 import '../../services/diagnostics/network_quality_checker.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/diagnostics/diagnostics_history.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/diagnostics_history_view.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/template_var_list.dart';
 
@@ -47,6 +49,10 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
   String _error = '';
   StreamSubscription<NetworkQualityReport>? _sub;
 
+  /// §778 — показан результат из истории: время той проверки.
+  DateTime? _savedAt;
+  final _scroll = ScrollController();
+
   @override
   bool get wantKeepAlive => true;
 
@@ -68,6 +74,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
     widget.homeController.removeListener(_onHome);
     if (_running) unawaited(_nq.stop());
     unawaited(_sub?.cancel());
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -99,6 +106,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
     if (tag.isEmpty) return;
     setState(() {
       _running = true;
+      _savedAt = null;
       _ranThrough = tag;
       _progress = null;
       _result = null;
@@ -107,7 +115,17 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
     _sub ??= _nq.progress.listen((p) {
       if (mounted && _running) setState(() => _progress = p);
     });
-    final r = await _nq.run(configUrl: _config.trim(), tag: tag);
+    final config = _config.trim();
+    final r = await _nq.run(configUrl: config, tag: tag);
+    // §778 — в историю: итог, ошибка или остановка.
+    networkQualityHistory.add(NetworkQualityRecord(
+      configUrl: config,
+      through: tag,
+      at: DateTime.now(),
+      report: r.ok ? r : null,
+      error: r.ok || r.cancelled ? '' : r.error,
+      stopped: r.cancelled,
+    ));
     if (!mounted) return;
     setState(() {
       _running = false;
@@ -118,6 +136,41 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
         _error = r.error;
       }
     });
+  }
+
+  /// §778 — строка истории: её результат и параметры наверху, без нового прогона.
+  void _showSaved(NetworkQualityRecord r) {
+    setState(() {
+      _config = r.configUrl;
+      _through = r.through;
+      _ranThrough = r.through;
+      _result = r.report;
+      _error = r.error;
+      _savedAt = r.at;
+    });
+    if (_scroll.hasClients) {
+      _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+  }
+
+  static HistoryRowData _historyRow(NetworkQualityRecord r) {
+    final rep = r.report;
+    return HistoryRowData(
+      title: r.through,
+      summary: rep != null
+          ? getLocalText.s("↓ %s · ↑ %s", NetworkQualityView.bitrate(rep.downloadBps),
+              NetworkQualityView.bitrate(rep.uploadBps))
+          : r.stopped
+              ? getLocalText.s("Stopped")
+              : r.error,
+      at: r.at,
+      outcome: rep != null
+          ? (r.lowAccuracy ? CheckOutcome.warning : CheckOutcome.success)
+          : r.stopped
+              ? CheckOutcome.stopped
+              : CheckOutcome.error,
+    );
   }
 
   Future<void> _pickThrough(List<String> nodes, String current) async {
@@ -144,6 +197,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
       _through = picked;
       _result = null;
       _error = '';
+      _savedAt = null;
     });
   }
 
@@ -159,7 +213,9 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
     final caption = theme.textTheme.bodySmall
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final shown = _running ? _progress : _result;
+    final history = networkQualityHistory.items;
     return ListView(
+      controller: _scroll,
       padding: const EdgeInsets.all(16).withSafeBottom(context),
       children: [
         VarTextField(
@@ -176,6 +232,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
             if (!_running) {
               _result = null;
               _error = '';
+              _savedAt = null;
             }
           }),
         ),
@@ -245,6 +302,10 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
             style: caption,
           ),
         ],
+        if (_savedAt case final at? when !_running) ...[
+          const SizedBox(height: 12),
+          SavedResultNote(at: at),
+        ],
         if (shown != null) ...[
           const SizedBox(height: 12),
           NetworkQualityView(report: shown, isFinal: !_running),
@@ -254,6 +315,11 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
               child: Text(getLocalText.s("Through %s", _ranThrough), style: caption),
             ),
         ],
+        // §778 — история проверок (общий блок с URL Check).
+        DiagnosticsHistoryBlock(
+          rows: [for (final r in history) _historyRow(r)],
+          onTap: _running ? null : (i) => _showSaved(history[i]),
+        ),
       ],
     );
   }
@@ -281,10 +347,10 @@ class NetworkQualityView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (r.downloadBps > 0)
-          _row(context, getLocalText.s("Download"), bitrate(r.downloadBps),
+          _row(context, getLocalText.s("Download speed"), bitrate(r.downloadBps),
               r.downloadBpsAccuracy),
         if (r.uploadBps > 0)
-          _row(context, getLocalText.s("Upload"), bitrate(r.uploadBps),
+          _row(context, getLocalText.s("Upload speed"), bitrate(r.uploadBps),
               r.uploadBpsAccuracy),
         if (r.downloadRpm > 0)
           _row(context, getLocalText.s("Download RPM"), '${r.downloadRpm}',

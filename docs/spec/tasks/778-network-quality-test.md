@@ -52,8 +52,8 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
 │ noticeable on mobile data.                            │
 │ [ ▶ Run ]                                             │
 │                                                       │
-│ Download        84.2 Mbps                             │
-│ Upload          21.7 Mbps   low accuracy              │
+│ Download speed  84.2 Mbps                             │
+│ Upload speed    21.7 Mbps   low accuracy              │
 │ Download RPM    642                                   │
 │ Upload RPM      310         low accuracy              │
 │ Idle latency    48 ms                                 │
@@ -74,7 +74,7 @@ maxRuntimeSeconds, http3, handler)` → `NetworkQualityTestSession` (`close()` �
   его нет, тест там короткий). Под кнопкой фаза: `Measuring idle latency…` →
   `Measuring download…` → `Measuring upload…`; цифры обновляются по мере прихода.
 - **Итог** — строки, как у STUN (подпись слева, значение справа):
-  `Download` / `Upload` — Мбит/с с одним знаком (`84.2 Mbps`; ≥ 1000 — `1.2 Gbps`),
+  `Download speed` / `Upload speed` (как у лаунчера) — Мбит/с с одним знаком (`84.2 Mbps`; ≥ 1000 — `1.2 Gbps`),
   `Download RPM` / `Upload RPM` — целое, `Idle latency` — `48 ms`.
   У цифры с точностью low — серая пометка `low accuracy` (medium и high без пометки).
   Ниже — `Through <узел>`.

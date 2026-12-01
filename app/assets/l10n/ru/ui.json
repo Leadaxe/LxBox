@@ -7621,5 +7621,23 @@
   },
   "%s Gbps": {
     "value": "%s Гбит/с"
+  },
+  "Open NAT": {
+    "value": "Открытый NAT"
+  },
+  "Restricted NAT": {
+    "value": "Ограниченный NAT"
+  },
+  "Symmetric NAT": {
+    "value": "Симметричный NAT"
+  },
+  "↓ %s · ↑ %s": {
+    "value": "↓ %s · ↑ %s"
+  },
+  "Download speed": {
+    "value": "Скорость загрузки"
+  },
+  "Upload speed": {
+    "value": "Скорость отдачи"
   }
 }

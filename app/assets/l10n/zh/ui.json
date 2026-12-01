@@ -7330,5 +7330,23 @@
   },
   "%s Gbps": {
     "value": "%s Gbps"
+  },
+  "Open NAT": {
+    "value": "开放型 NAT"
+  },
+  "Restricted NAT": {
+    "value": "受限型 NAT"
+  },
+  "Symmetric NAT": {
+    "value": "对称型 NAT"
+  },
+  "↓ %s · ↑ %s": {
+    "value": "↓ %s · ↑ %s"
+  },
+  "Download speed": {
+    "value": "下载速度"
+  },
+  "Upload speed": {
+    "value": "上传速度"
   }
 }

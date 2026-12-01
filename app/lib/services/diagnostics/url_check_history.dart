@@ -1,7 +1,11 @@
 import 'connection_test.dart';
+import 'diagnostics_history.dart';
 
-/// Итог проверки URL Check — уровень строки итога.
-enum UrlCheckOutcome { success, warning, error, stopped }
+export 'diagnostics_history.dart' show CheckOutcome;
+
+/// Итог проверки URL Check — уровень строки итога (общий с STUN и Network
+/// Quality, §778).
+typedef UrlCheckOutcome = CheckOutcome;
 
 /// Одна закончившаяся проверка URL Check.
 class UrlCheckRecord {
@@ -35,33 +39,15 @@ class UrlCheckRecord {
   final ConnectionTestTrace? trace;
 }
 
-/// История проверок URL Check: последние [limit] проверок, новые первыми;
-/// каждая проверка — своя запись, и повтор адреса тоже. Живёт только в памяти процесса — ни диска, ни бэкапа;
-/// после перезапуска приложения пустая.
-class UrlCheckHistory {
-  UrlCheckHistory({this.limit = 20});
+/// История проверок URL Check (общее хранилище [DiagnosticsHistory], §778).
+class UrlCheckHistory extends DiagnosticsHistory<UrlCheckRecord> {
+  UrlCheckHistory({super.limit});
 
   /// Общая история вкладки: переживает уход с экрана Diagnostics.
   static final UrlCheckHistory instance = UrlCheckHistory();
 
-  final int limit;
-  final List<UrlCheckRecord> _items = [];
-
-  /// Записи, новые первыми.
-  List<UrlCheckRecord> get items => List.unmodifiable(_items);
-
-  bool get isEmpty => _items.isEmpty;
-
   /// Адреса для подстановки в поле: без повторов, по последней проверке.
   List<String> get links => [
-        for (final l in {for (final e in _items) e.link}) l,
+        for (final l in {for (final e in items) e.link}) l,
       ];
-
-  /// Добавляет запись первой. Сверх [limit] вытесняются самые старые.
-  void add(UrlCheckRecord r) {
-    _items.insert(0, r);
-    if (_items.length > limit) _items.removeRange(limit, _items.length);
-  }
-
-  void clear() => _items.clear();
 }

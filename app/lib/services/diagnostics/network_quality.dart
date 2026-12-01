@@ -5,6 +5,8 @@
 /// Скорость ядро отдаёт в бит/с; точность цифры — 0 low, 1 medium, 2 high.
 library;
 
+import 'diagnostics_history.dart';
+
 /// Фазы теста ядра (`common/networkquality.Phase`).
 enum NetworkQualityPhase { idle, download, upload, done }
 
@@ -89,3 +91,39 @@ const kNetworkQualityMaxRuntimeSeconds = 20;
 /// (первая запись `network_quality_configs`; сверяет тест ассета).
 const kDefaultNetworkQualityConfig =
     'https://mensura.cdn-apple.com/api/v1/gm/config';
+
+/// §778 — запись истории вкладки Network Quality: параметры прогона и итог.
+class NetworkQualityRecord {
+  const NetworkQualityRecord({
+    required this.configUrl,
+    required this.through,
+    required this.at,
+    this.report,
+    this.error = '',
+    this.stopped = false,
+  });
+
+  final String configUrl;
+  final String through;
+  final DateTime at;
+
+  /// Итог; `null` — ошибка ([error]) или остановка ([stopped]).
+  final NetworkQualityReport? report;
+  final String error;
+  final bool stopped;
+
+  /// Есть цифра с точностью low.
+  bool get lowAccuracy {
+    final r = report;
+    if (r == null) return false;
+    return [
+      if (r.downloadBps > 0) r.downloadBpsAccuracy,
+      if (r.uploadBps > 0) r.uploadBpsAccuracy,
+      if (r.downloadRpm > 0) r.downloadRpmAccuracy,
+      if (r.uploadRpm > 0) r.uploadRpmAccuracy,
+    ].contains(NqAccuracy.low);
+  }
+}
+
+/// §778 — история вкладки Network Quality (только память процесса).
+final networkQualityHistory = DiagnosticsHistory<NetworkQualityRecord>();

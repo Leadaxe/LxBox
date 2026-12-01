@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import '../services/diagnostics/diagnostic_check.dart';
 import '../services/diagnostics/stun_test.dart';
 import '../services/l10n/locale_controller.dart';
+import '../services/diagnostics/diagnostics_history.dart';
 import 'banner_palette.dart';
+import 'diagnostics_history_view.dart';
 import 'template_var_list.dart';
 
 /// §774 — поле Server STUN-проверки: комбобокс, как Endpoint у Check. В ▾ —
@@ -62,6 +64,40 @@ class StunResultView extends StatelessWidget {
   static String errorText(StunResult r) => r.noAnswer
       ? getLocalText.s("No answer from the STUN server.")
       : r.error;
+
+  /// §778 — строка истории вкладки STUN: сервер · путь; итог — адрес и
+  /// короткий тип NAT, ошибка — её текст.
+  static HistoryRowData historyRow(StunCheckRecord r) {
+    final through =
+        r.through.isEmpty ? getLocalText.s("Core: routing rules") : r.through;
+    final res = r.result;
+    if (res == null) {
+      return HistoryRowData(
+        title: '${r.server} · $through',
+        summary: r.error,
+        at: r.at,
+        outcome: CheckOutcome.error,
+      );
+    }
+    final known = res.natTypeSupported &&
+        !(res.partial && res.mapping == NatKind.unknown);
+    final verdict = known ? natVerdict(res.mapping, res.filtering) : NatVerdict.unknown;
+    final type = switch (verdict) {
+      NatVerdict.open => getLocalText.s("Open NAT"),
+      NatVerdict.restricted => getLocalText.s("Restricted NAT"),
+      NatVerdict.symmetric => getLocalText.s("Symmetric NAT"),
+      NatVerdict.unknown => '',
+    };
+    return HistoryRowData(
+      title: '${r.server} · $through',
+      summary: type.isEmpty ? res.externalAddr : '${res.externalAddr} · $type',
+      at: r.at,
+      outcome: !res.partial &&
+              (verdict == NatVerdict.open || verdict == NatVerdict.restricted)
+          ? CheckOutcome.success
+          : CheckOutcome.warning,
+    );
+  }
 
   static String natKindText(NatKind k) => switch (k) {
         NatKind.endpointIndependent => getLocalText.s("endpoint-independent"),
