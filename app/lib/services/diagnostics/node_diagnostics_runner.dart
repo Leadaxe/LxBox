@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../models/node_spec.dart';
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
@@ -7,6 +9,7 @@ import '../probe/probe_config.dart';
 import '../probe/probe_detour.dart';
 import '../probe/probe_lifecycle.dart';
 import '../subscription/user_agent.dart';
+import 'stun_test.dart';
 
 /// §392 — итог одного диагностического прогона по узлу.
 ///
@@ -64,7 +67,14 @@ class NodeDiagnosticsRunner {
 
   /// §286 — отмена кооперативная, как у ProbeRunner: гасит уже незначимый
   /// результат и не даёт поднимать probe-сессию после stop/ухода в фон.
-  void cancel() => _cancelled = true;
+  ///
+  /// §774 — идущую STUN-проверку обрывает сразу: она ждёт итог до 30 с.
+  void cancel() {
+    _cancelled = true;
+    if (_stunRunning) unawaited(_cc.stopStunTest());
+  }
+
+  bool _stunRunning = false;
 
   /// Гоняет [url] через узел.
   ///
@@ -87,15 +97,60 @@ class NodeDiagnosticsRunner {
     required String url,
     required String liveTag,
     ProbeDetourRoute? detour,
+  }) =>
+      _route(
+        node,
+        liveTag: liveTag,
+        detour: detour,
+        live: (tag) => _runLive(url: url, tag: tag),
+        probe: (runId, tag) => _probeGet(runId, tag, url),
+      );
+
+  /// §774 — STUN-проверка [server] через узел; ветка выбирается так же, как
+  /// у [run]. Провал обмена — [StunResult.error], не исключение.
+  Future<StunOutcome> runStun(
+    NodeSpec? node, {
+    required String server,
+    required String liveTag,
+    ProbeDetourRoute? detour,
+  }) async {
+    _stunRunning = true;
+    try {
+      return await _route(
+        node,
+        liveTag: liveTag,
+        detour: detour,
+        live: (tag) async => StunOutcome(
+          source: DiagnosticSource.live,
+          result: await _cc.stunTest(server: server, tag: tag),
+        ),
+        probe: (runId, tag) async => StunOutcome(
+          source: DiagnosticSource.probe,
+          result: await _cc.probeStunTest(tag, runId: runId, server: server),
+        ),
+      );
+    } finally {
+      _stunRunning = false;
+    }
+  }
+
+  /// Выбор ветки по состоянию VPN: боевое ядро по [liveTag] или временная
+  /// probe-сессия из одного [node].
+  Future<T> _route<T>(
+    NodeSpec? node, {
+    required String liveTag,
+    ProbeDetourRoute? detour,
+    required Future<T> Function(String tag) live,
+    required Future<T> Function(int runId, String tag) probe,
   }) async {
     _cancelled = false;
     final canceller = ProbeLifecycle.I.register(cancel);
     try {
       final vpnUp = (await _vpn.getVpnStatus()) != TunnelStatus.disconnected;
       if (_cancelled) throw const DiagnosticUnavailable('cancelled');
-      if (vpnUp) return await _runLive(url: url, tag: liveTag);
+      if (vpnUp) return await live(liveTag);
       if (node == null) throw const DiagnosticUnavailable('no_node');
-      return await _runProbe(node, url: url, detour: detour);
+      return await _runProbe(node, detour: detour, body: probe);
     } finally {
       ProbeLifecycle.I.deregister(canceller);
     }
@@ -116,15 +171,27 @@ class NodeDiagnosticsRunner {
     return DiagnosticOutcome(source: DiagnosticSource.live, result: r);
   }
 
+  Future<DiagnosticOutcome> _probeGet(int runId, String tag, String url) async {
+    final r = await _cc.probeGetUrl(
+      tag,
+      runId: runId,
+      link: url,
+      timeoutMs: kTimeoutMs,
+      maxBytes: kMaxBytes,
+      userAgent: resolveAppUserAgent(),
+    );
+    return DiagnosticOutcome(source: DiagnosticSource.probe, result: r);
+  }
+
   /// Probe-ветка: поднимаем временное ядро из ОДНОГО этого узла.
   ///
   /// Тег берём из `tagByIndex`, а не из `node.tag`: `allocate()` в
   /// [buildProbeConfig] мог его уникализировать (коллизия с `direct`/`local-dns`
   /// или с тегом собственного detour'а узла).
-  Future<DiagnosticOutcome> _runProbe(
+  Future<T> _runProbe<T>(
     NodeSpec node, {
-    required String url,
     ProbeDetourRoute? detour,
+    required Future<T> Function(int runId, String tag) body,
   }) async {
     // §546 — версия ядра для гарда реестра — та же, что у боевой сборки.
     final coreVersion = await CoreVersionCache.ensure(_vpn.getCoreVersion);
@@ -147,21 +214,21 @@ class NodeDiagnosticsRunner {
     final runId = started.runId;
     try {
       if (_cancelled) throw const DiagnosticUnavailable('cancelled');
-      final r = await _cc.probeGetUrl(
-        tag,
-        runId: runId,
-        link: url,
-        timeoutMs: kTimeoutMs,
-        maxBytes: kMaxBytes,
-        userAgent: resolveAppUserAgent(),
-      );
-      return DiagnosticOutcome(source: DiagnosticSource.probe, result: r);
+      return await body(runId, tag);
     } finally {
       // Сессия одноразовая: держать её после ответа незачем, а живой probe
       // блокирует старт VPN (BoxService гасит его принудительно).
       await _cc.probeStop(runId);
     }
   }
+}
+
+/// §774 — итог STUN-проверки через узел и через какое ядро она шла.
+class StunOutcome {
+  const StunOutcome({required this.source, required this.result});
+
+  final DiagnosticSource source;
+  final StunResult result;
 }
 
 /// §392 — прогон невозможен как таковой (в отличие от состоявшегося обмена с

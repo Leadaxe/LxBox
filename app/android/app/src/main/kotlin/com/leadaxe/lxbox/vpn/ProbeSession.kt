@@ -197,6 +197,13 @@ object ProbeSession : CommandServerHandler {
         }
     }
 
+    /// §774 — STUN-проверка через узел probe-сессии ([StunTestBridge]).
+    fun stunTest(runId: Long, server: String, tag: String, timeoutMs: Int): Map<String, Any> {
+        val (s, why) = sessionFor(runId)
+        if (s == null) return mapOf("error" to why)
+        return StunTestBridge.run(s.client, server, tag, timeoutMs)
+    }
+
     /// §669 — остановка своей сессии: чужой/устаревший [runId] — no-op
     /// (старый прогон не закрывает сессию нового).
     @Synchronized

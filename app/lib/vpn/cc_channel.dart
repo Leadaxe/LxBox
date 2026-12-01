@@ -8,6 +8,7 @@ import '../services/app_log.dart';
 import 'platform_channels.dart';
 import '../services/selector_info.dart'; // §251 — fold «селектор (выбор)»
 import '../services/diagnostics/connection_test.dart';
+import '../services/diagnostics/stun_test.dart';
 import 'cc_openconnect.dart';
 
 export 'cc_openconnect.dart';
@@ -63,6 +64,9 @@ class CcChannel {
   static const EventChannel _connectionTestChannel = EventChannel(
     PlatformChannels.ccConnectionTest,
   ); // §687
+  static const EventChannel _stunTestChannel = EventChannel(
+    PlatformChannels.ccStunTest,
+  ); // §774
   static const EventChannel _openConnectChannel = EventChannel(
     PlatformChannels.ccOpenConnect,
   ); // §654
@@ -190,6 +194,17 @@ class CcChannel {
 
   /// §687 — поток событий [startConnectionTest]. Слушать до старта.
   Stream<ConnectionTestEvent> get connectionTest => _connectionTestStream;
+
+  late final Stream<StunProgress> _stunProgressStream =
+      _stunTestChannel.receiveBroadcastStream().expand(
+            (e) => [
+              for (final m in e is List ? e : [e])
+                if (m is Map) StunProgress.fromMap(_asMap(m)),
+            ],
+          );
+
+  /// §774 — фазы идущей STUN-проверки ([stunTest] / [probeStunTest]).
+  Stream<StunProgress> get stunProgress => _stunProgressStream;
 
   /// §122 — shared-стрим с КЭШЕМ последнего снапшота.
   ///
@@ -659,6 +674,49 @@ class CcChannel {
   }
 
   Future<void> stopConnectionTest() => _invoke(_CcMethods.ccStopConnectionTest);
+
+  /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — исходящий
+  /// по умолчанию, без правил маршрутизации). Ждёт итог; фазы — в
+  /// [stunProgress]. Провал — [StunResult.error].
+  Future<StunResult> stunTest({
+    required String server,
+    String tag = '',
+    Duration timeout = kStunTestTimeout,
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccStunTest,
+        {'server': server, 'tag': tag, 'timeoutMs': timeout.inMilliseconds},
+      );
+      return StunResult.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+    } on PlatformException catch (e) {
+      return StunResult(error: e.message ?? e.code);
+    } on MissingPluginException {
+      return const StunResult(error: 'not connected');
+    }
+  }
+
+  /// §774 — то же через узел probe-сессии прогона [runId].
+  Future<StunResult> probeStunTest(
+    String tag, {
+    required int runId,
+    required String server,
+    Duration timeout = kStunTestTimeout,
+  }) async {
+    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+      _CcMethods.probeStunTest,
+      {
+        'runId': runId,
+        'server': server,
+        'tag': tag,
+        'timeoutMs': timeout.inMilliseconds,
+      },
+    );
+    return StunResult.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+  }
+
+  /// §774 — отмена идущей STUN-проверки (любой ветки).
+  Future<void> stopStunTest() => _invoke(_CcMethods.ccStopStunTest);
 
   Future<String?> _invokeError(String method, Map<String, Object> args) async {
     try {

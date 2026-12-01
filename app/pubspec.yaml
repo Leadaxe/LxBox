@@ -59,6 +59,7 @@ flutter:
     - assets/donate.json # §362/§423 — способы поддержки: единственный источник, бандлится и раздаётся с GitHub
     - assets/support.json # §356/§422 — лента сообщений автора: единственный источник, бандлится и раздаётся с GitHub
     - assets/warp_endpoints.json # §136 — WARP endpoint/SNI random pools
+    - assets/diagnostics_targets.json # §774 — готовые цели диагностики (URL check, STUN): копия файла лаунчера
     # §460 — реестр контракта (зеркало app/contract/registry, кладёт
     # tool/sync_contract.sh). Каталоги Flutter не рекурсивны — protocols/
     # объявлен отдельно. Читает ContractRegistry: схема тела узла и тексты

@@ -72,6 +72,10 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   void initState() {
     super.initState();
     widget.homeController.addListener(_onHome);
+    // §774 — готовые адреса из `diagnostics_targets.json`.
+    unawaited(DiagnosticTargets.load().then((_) {
+      if (mounted) setState(() {});
+    }, onError: (_) {}));
   }
 
   @override
@@ -244,11 +248,12 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       position: PopupMenuPosition.under,
       onSelected: _pickLink,
       itemBuilder: (ctx) => <PopupMenuEntry<String>>[
-        for (final c in kDiagnosticChecks)
+        for (final c in DiagnosticTargets.cached?.urlChecks ??
+            const <DiagnosticTarget>[])
           PopupMenuItem<String>(
-            value: c.url,
+            value: c.value,
             child: Text(
-              getLocalText.s(c.title),
+              getLocalText.s(c.label),
               style: const TextStyle(fontSize: 13),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,

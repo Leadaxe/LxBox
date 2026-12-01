@@ -135,6 +135,9 @@ void main() {
 
     tearDown(() => messenger.setMockMethodCallHandler(methods, null));
 
+    // §774 — список адресов из ассета; читаем до теста, вне fake async.
+    setUpAll(DiagnosticTargets.load);
+
     Future<void> pumpTab(WidgetTester tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: NodeDiagnosticsTab(liveTag: 'X')),
@@ -152,18 +155,18 @@ void main() {
 
     testWidgets('выбор из списка подставляет URL', (tester) async {
       await pumpTab(tester);
-      expect(find.text(kDiagnosticChecks.first.url), findsOneWidget);
+      expect(find.text(DiagnosticTargets.cached!.urlChecks.first.value), findsOneWidget);
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('diag-endpoint')),
           matching: find.byIcon(Icons.arrow_drop_down)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(kDiagnosticChecks[3].title).last);
+      await tester.tap(find.text(DiagnosticTargets.cached!.urlChecks[3].label).last);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field()).controller!.text,
-          kDiagnosticChecks[3].url);
+          DiagnosticTargets.cached!.urlChecks[3].value);
       await tester.tap(find.byKey(const ValueKey('diag-run')));
       await tester.pumpAndSettle();
-      expect(links, [kDiagnosticChecks[3].url]);
+      expect(links, [DiagnosticTargets.cached!.urlChecks[3].value]);
     });
 
     testWidgets('свой URL уходит в прогон', (tester) async {

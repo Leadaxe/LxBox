@@ -7499,5 +7499,68 @@
   },
   "Chain \"%s\" (position %d) sets this node's detour: traffic goes through \"%s\" on every route, not only in the chain.": {
     "value": "Цепочка «%s» (позиция %d) задаёт detour этого узла: трафик идёт через «%s» на любом маршруте, а не только в цепочке."
+  },
+  "STUN [UDP]": {
+    "value": "STUN [UDP]"
+  },
+  "UDP through this node: external address and NAT": {
+    "value": "UDP через этот узел: внешний адрес и NAT"
+  },
+  "Enter host:port": {
+    "value": "Введите host:port"
+  },
+  "External address": {
+    "value": "Внешний адрес"
+  },
+  "Latency": {
+    "value": "Задержка"
+  },
+  "Checking NAT mapping…": {
+    "value": "Проверка отображения NAT…"
+  },
+  "Checking NAT filtering…": {
+    "value": "Проверка фильтрации NAT…"
+  },
+  "Checking…": {
+    "value": "Проверка…"
+  },
+  "NAT type was not determined: the server or the path does not support it.": {
+    "value": "Тип NAT не определён: сервер или путь это не поддерживают."
+  },
+  "NAT mapping": {
+    "value": "Отображение NAT"
+  },
+  "NAT filtering": {
+    "value": "Фильтрация NAT"
+  },
+  "endpoint-independent": {
+    "value": "не зависит от адресата"
+  },
+  "address-dependent": {
+    "value": "зависит от адреса"
+  },
+  "address and port dependent": {
+    "value": "зависит от адреса и порта"
+  },
+  "Open NAT: peer-to-peer calls and games work.": {
+    "value": "Открытый NAT: прямые звонки и игры работают."
+  },
+  "Restricted NAT: calls and games usually work.": {
+    "value": "Ограниченный NAT: звонки и игры обычно работают."
+  },
+  "Symmetric NAT: peer-to-peer calls and games may fail or go through relays.": {
+    "value": "Симметричный NAT: прямые звонки и игры могут не работать или идти через ретрансляторы."
+  },
+  "NAT type is unknown.": {
+    "value": "Тип NAT неизвестен."
+  },
+  "Through": {
+    "value": "Через"
+  },
+  "Core: default outbound": {
+    "value": "Ядро: исходящий по умолчанию"
+  },
+  "The core could not run the STUN test through %s: %s": {
+    "value": "Ядро не смогло выполнить STUN-проверку через %s: %s"
   }
 }

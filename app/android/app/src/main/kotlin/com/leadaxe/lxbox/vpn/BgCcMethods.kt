@@ -207,6 +207,13 @@ internal object BgCcMethods {
                 a.str("userAgent"),
             )
         }
+        // §774 — STUN-проверка ядром: блокирует до итога, фазы — в `lxbox/cc/stun_test`.
+        "ccStunTest" -> {
+            val cc = ensure()
+            if (cc == null) mapOf("error" to "not connected")
+            else cc.stunTest(a.str("server"), a.str("tag"), a.int("timeoutMs", 0))
+        }
+        "ccStopStunTest" -> { StunTestBridge.stop(); true }
         "ccUrlTestGroup" -> ensure()?.urlTestGroup(a.str("tag")) ?: false
         // §209 — null = клиент недоступен (различаем от [] = правил нет).
         "ccGetRules" -> ensure()?.getRules()
@@ -250,6 +257,9 @@ internal object BgCcMethods {
         "probeGetUrl" -> ProbeSession.getUrl(
             a.long("runId", 0L), a.str("tag"), a.str("link"), a.int("timeoutMs", 0),
             a.int("maxBytes", 0), a.str("userAgent"),
+        )
+        "probeStunTest" -> ProbeSession.stunTest(
+            a.long("runId", 0L), a.str("server"), a.str("tag"), a.int("timeoutMs", 0),
         )
         "probeCancel" -> { runCatching { ProbeSession.cancel(a.long("runId", 0L)) }; null }
         "probeStop" -> { runCatching { ProbeSession.stop(a.long("runId", 0L)) }; null }

@@ -9,6 +9,7 @@ import '../screens/subscription_detail_screen/widgets/node_notifications_view.da
 import '../services/diagnostics/diagnostic_check.dart';
 import '../services/diagnostics/http_reply.dart';
 import '../services/diagnostics/node_diagnostics_runner.dart';
+import '../services/diagnostics/stun_test.dart';
 import '../services/error_format.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
@@ -19,6 +20,7 @@ import 'banner_palette.dart';
 import 'http_reply_view.dart';
 import 'probe_detour_note.dart';
 import 'safe_bottom.dart';
+import 'stun_check_view.dart';
 import 'template_var_list.dart';
 
 /// §392 — вкладка Diagnostics: адрес чекера (готовый из списка или свой URL,
@@ -95,8 +97,9 @@ class NodeDiagnosticsTab extends StatefulWidget {
 }
 
 class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
-  /// §725 — адрес чекера: готовый из [kDiagnosticChecks] или свой.
-  String _url = kDiagnosticChecks.first.url;
+  /// §725 — адрес чекера: готовый из списка ([DiagnosticTargets]) или свой.
+  String _url =
+      DiagnosticTargets.cached?.urlChecks.first.value ?? kDefaultUrlCheck;
   NodeDiagnosticsRunner? _runner;
   bool _running = false;
   DiagnosticOutcome? _outcome;
@@ -107,6 +110,14 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   String _error = '';
 
   final _notificationsSectionKey = GlobalKey();
+
+  // §774 — остров STUN: своя проверка, независимая от Check.
+  String _stunServer = kDefaultStunServer;
+  NodeDiagnosticsRunner? _stunRunner;
+  StunProgress? _stunProgress;
+  StunOutcome? _stunOutcome;
+  String _stunError = '';
+  StreamSubscription<StunProgress>? _stunSub;
 
   // §581 раздел 8 — у узла Tailscale без действующего exit node проверка
   // запросом к внешнему адресу скрыта.
@@ -159,6 +170,11 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   @override
   void initState() {
     super.initState();
+    if (DiagnosticTargets.cached == null) {
+      unawaited(DiagnosticTargets.load().then((_) {
+        if (mounted) setState(() {});
+      }, onError: (_) {}));
+    }
     if (widget.node is TailscaleSpec) _watchTailscale();
     if (widget.scrollToNotifications && widget.warnings.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -183,6 +199,8 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
     // §286 — уход с экрана во время прогона: результат уже не нужен, а
     // probe-сессия не должна пережить экран.
     _runner?.cancel();
+    _stunRunner?.cancel();
+    unawaited(_stunSub?.cancel());
     unawaited(_tsSub?.cancel());
     unawaited(_vpnSub?.cancel());
     if (_tsAcquired) unawaited(CcChannel.instance.releaseTailscaleStatus());
@@ -230,6 +248,140 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
     }
   }
 
+  /// §774 — STUN-проверка через ЭТОТ узел: ветка — как у [_run].
+  Future<void> _runStun() async {
+    if (_stunRunner != null) return;
+    final server = _stunServer.trim();
+    StunRecentServers.instance.remember(server);
+    final runner = NodeDiagnosticsRunner();
+    setState(() {
+      _stunRunner = runner;
+      _stunError = '';
+      _stunOutcome = null;
+      _stunProgress = null;
+    });
+    _stunSub ??= CcChannel.instance.stunProgress.listen((p) {
+      if (mounted && _stunRunner != null) setState(() => _stunProgress = p);
+    });
+    try {
+      final outcome = await runner.runStun(
+        widget.node,
+        server: server,
+        liveTag: widget.liveTag,
+        detour: widget.probeDetour,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (outcome.result.ok) {
+          _stunOutcome = outcome;
+        } else if (!outcome.result.cancelled) {
+          _stunError = outcome.result.error;
+        }
+      });
+    } on DiagnosticUnavailable catch (e) {
+      if (!mounted) return;
+      setState(() => _stunError = switch (e.reason) {
+            'group' => getLocalText.s(
+                "This is an auto-select node — it has no connection of its own. Open a member to diagnose it."),
+            'no_node' => getLocalText.s(
+                "Start the VPN to check this node from here, or open it from its subscription to check it with the VPN off."),
+            'cancelled' => '',
+            _ => e.reason,
+          });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _stunError = formatUserError(e).render());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _stunRunner = null;
+          _stunProgress = null;
+        });
+      }
+    }
+  }
+
+  Widget _stunIsland(ThemeData theme) {
+    final running = _stunRunner != null;
+    final outcome = _stunOutcome;
+    final serverOk = validStunServer(_stunServer);
+    return SettingsIsland(
+      key: const ValueKey('stun-island'),
+      title: getLocalText.s("STUN [UDP]"),
+      description:
+          getLocalText.s("UDP through this node: external address and NAT"),
+      children: [
+        StunServerField(
+          value: _stunServer,
+          onChanged: (v) => setState(() {
+            _stunServer = v;
+            if (!running) {
+              _stunOutcome = null;
+              _stunError = '';
+            }
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('stun-run'),
+                onPressed:
+                    running || !serverOk ? null : () => unawaited(_runStun()),
+                icon: running
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.play_arrow),
+                label: Text(running
+                    ? getLocalText.s("Running…")
+                    : getLocalText.s("Run")),
+              ),
+              if (_stunError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _stunError,
+                    key: const ValueKey('stun-error'),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ),
+              if (running || outcome != null) ...[
+                const SizedBox(height: 12),
+                StunResultView(
+                  progress: running ? (_stunProgress ?? const StunProgress(phase: StunPhase.binding)) : null,
+                  result: running ? null : outcome?.result,
+                ),
+              ],
+              if (!running && outcome != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  outcome.source == DiagnosticSource.live
+                      ? getLocalText.s(
+                          "Through this node in the running core — not through your current route")
+                      : getLocalText
+                          .s("Through this node in a temporary core session"),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                if (outcome.source == DiagnosticSource.probe &&
+                    widget.probeDetour != null)
+                  ProbeDetourNote(
+                    plan: ProbeDetourPlan.single(widget.probeDetour!),
+                    padding: const EdgeInsets.only(top: 4),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   /// §725 — свой адрес чекера: только `http://` / `https://` с хостом.
   static bool _validUrl(String raw) {
     final u = Uri.tryParse(raw.trim());
@@ -272,9 +424,15 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                 key: const ValueKey('diag-endpoint'),
                 value: _url,
                 label: getLocalText.s("Endpoint"),
-                suggestions: [for (final c in kDiagnosticChecks) c.url],
+                suggestions: [
+                  for (final c in DiagnosticTargets.cached?.urlChecks ??
+                      const <DiagnosticTarget>[])
+                    c.value,
+                ],
                 suggestionLabels: [
-                  for (final c in kDiagnosticChecks) getLocalText.s(c.title),
+                  for (final c in DiagnosticTargets.cached?.urlChecks ??
+                      const <DiagnosticTarget>[])
+                    getLocalText.s(c.label),
                 ],
                 errorText: urlOk
                     ? null
@@ -360,6 +518,8 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
               ),
             ],
           ),
+        // §774 — STUN под Check; у Tailscale без exit скрыт по тому же правилу.
+        if (!_externalCheckHidden) _stunIsland(theme),
         if (widget.footer != null) widget.footer!,
         if (warnings.isNotEmpty)
           KeyedSubtree(

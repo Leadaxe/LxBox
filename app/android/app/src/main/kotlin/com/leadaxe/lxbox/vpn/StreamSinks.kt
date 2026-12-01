@@ -48,6 +48,10 @@ object StreamSinks {
     @Volatile
     var ccConnectionTestSink: EventChannel.EventSink? = null
 
+    /// §774 — фазы STUN-проверки (`StartSTUNTest`): `{gen, phase, external_addr, latency_ms}`.
+    @Volatile
+    var ccStunTestSink: EventChannel.EventSink? = null
+
     /// §654 C — состояние endpoint'ов openconnect (`SubscribeOpenConnectStatus`):
     /// снапшот `{endpoints: [...], callback: {...}?}` на каждое обновление.
     /// Пишет сервисный клиент ядра.
@@ -71,6 +75,7 @@ object StreamSinks {
         "lxbox/cc/tailscale" to Slot(true) { ccTailscaleSink = it },
         "lxbox/cc/tailscale_ping" to Slot(true) { ccTailscalePingSink = it },
         "lxbox/cc/connection_test" to Slot(false) { ccConnectionTestSink = it },
+        "lxbox/cc/stun_test" to Slot(false) { ccStunTestSink = it },
         "lxbox/cc/openconnect" to Slot(true) { ccOpenConnectSink = it },
         "lxbox/cc/taildrop_inbox" to Slot(true) { ccTaildropInboxSink = it },
     )

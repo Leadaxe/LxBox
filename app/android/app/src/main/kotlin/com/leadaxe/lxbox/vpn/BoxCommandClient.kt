@@ -788,6 +788,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
     }
 
+    /// §774 — STUN-проверка через исходящий [tag] ("" — по умолчанию) на
+    /// клиенте замеров; блокирует до итога или таймаута ([StunTestBridge]).
+    fun stunTest(server: String, tag: String, timeoutMs: Int): Map<String, Any> {
+        val client = ensurePingClient()
+            ?: return mapOf("error" to "command client not connected")
+        return StunTestBridge.run(client, server, tag, timeoutMs)
+    }
+
     /// §308 — групповой URLTest: ядро force-тестит ВСЕХ членов группы её
     /// конфиг-URL'ом и делает переселект на живой узел (+interrupt).
     /// Fire-and-forget в ядре (`go CheckOutbounds`): RPC возвращается сразу,

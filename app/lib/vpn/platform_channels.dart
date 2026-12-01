@@ -55,6 +55,8 @@ class PlatformChannels {
   static const ccTailscalePing = 'lxbox/cc/tailscale_ping';
   /// §687 — события теста соединения (`StartConnectionTest`), батчами.
   static const ccConnectionTest = 'lxbox/cc/connection_test';
+  /// §774 — фазы STUN-проверки (`StartSTUNTest`), батчами.
+  static const ccStunTest = 'lxbox/cc/stun_test';
   /// §654 C — состояние endpoint'ов openconnect (`SubscribeOpenConnectStatus`).
   static const ccOpenConnect = 'lxbox/cc/openconnect';
   /// §707 — входящие Taildrop узла (`SubscribeTaildropInbox`).

@@ -395,7 +395,9 @@ void main() {
       await pumpInspect(tester, inspectNode(const [_warnTransport]));
       await openDiagnosticsTab(tester);
 
-      final run = find.text('Run');
+      // §774 — под Check теперь и остров STUN со своей кнопкой Run.
+      final run = find.descendant(
+          of: find.byKey(const ValueKey('diag-run')), matching: find.text('Run'));
       expect(isInViewport(tester, run, viewportHeight), isTrue);
     });
   });

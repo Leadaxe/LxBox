@@ -41,6 +41,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         private const val CC_TAILSCALE_CHANNEL = "lxbox/cc/tailscale" // §579
         private const val CC_TAILSCALE_PING_CHANNEL = "lxbox/cc/tailscale_ping" // §581
         private const val CC_CONNECTION_TEST_CHANNEL = "lxbox/cc/connection_test" // §687
+        private const val CC_STUN_TEST_CHANNEL = "lxbox/cc/stun_test" // §774
         private const val CC_OPENCONNECT_CHANNEL = "lxbox/cc/openconnect" // §654
         private const val CC_TAILDROP_INBOX_CHANNEL = "lxbox/cc/taildrop_inbox" // §707
 
@@ -50,7 +51,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             CORE_LOG_CHANNEL, CC_STATUS_CHANNEL, CC_OUTBOUNDS_CHANNEL, CC_GROUPS_CHANNEL,
             CC_CONNECTIONS_CHANNEL, CC_DNS_CHANNEL, CC_TAILSCALE_CHANNEL,
             CC_TAILSCALE_PING_CHANNEL, CC_CONNECTION_TEST_CHANNEL, CC_OPENCONNECT_CHANNEL,
-            CC_TAILDROP_INBOX_CHANNEL,
+            CC_TAILDROP_INBOX_CHANNEL, CC_STUN_TEST_CHANNEL,
         )
         private const val TAILDROP_PICK_CODE = 25 // §707
         private const val TAILDROP_SAVE_CODE = 26 // §707
@@ -463,7 +464,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccConnectScreen", "ccDisconnectProfiler", "ccDisconnectScreen", "ccPauseClients",
             "ccResumeClients", "ccResyncForReopen", "ccSetStatusFast", "ccStartConnectionTest",
             "ccStartTaildropInbox", "ccStartTailscalePing", "ccStartTailscaleStatus",
-            "ccStopConnectionTest", "ccStopTaildropInbox", "ccStopTailscalePing",
+            "ccStopConnectionTest", "ccStopStunTest", "ccStopTaildropInbox", "ccStopTailscalePing",
             "ccStopTailscaleStatus" -> toBg(call, result)
             // Долгие (остановка туннеля, блокирующий gRPC к ядру, замеры, проба,
             // проверка конфига, профиль, отправка) — запуск той же полосой,
@@ -474,7 +475,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccGetDnsGroups", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
-            "ccGetTailscaleStatus", "ccGetUrlViaOutbound",
+            "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccStunTest", "probeStunTest",
             "ccGetWireGuardStatus", "ccSelectOutbound", "ccSetEndpointEnabled",
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",
