@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Статус** | Draft |
+| **Статус** | In progress |
 | **Дата** | 2026-12-01 |
 | **Повод** | Владелец 01.12.2026 (через ai PM): «в лаунчере и наверное в мобиле в авто группе (да и в ручной) не работает диагностика». Решения по виду — ai PM. |
 | **Связанные** | 392 (диагностика узла), 774 (остров STUN), 687 / 769 (тест соединения и ответ), 773 (режимы авто-группы), ядро SPEC 139 / 168 |
@@ -46,19 +46,21 @@
 │ Response — Through this group in the running core  │
 │   200 · text/plain · 412 ms                        │
 │   fl=… ip=203.0.113.7 … warp=off                   │
-│ Went through Germany #3                            │
+│ Went through: Germany #3                           │
 └───────────────────────────────────────────────────┘
 ```
 
 - Узел — `selected` последней стадии `group` (вложенные группы ядро само доводит до листа).
-- Был повтор failover — строка `Went through %s after %s failed` (`selected`, `fallback_for`).
+- Стадии `group` нет (ручная группа прямо на узлы — у неё ядро пишет только `dial`
+  type=selector) — attr `inside` последней стадии, где он есть и не равен тегу группы.
+- Был повтор failover — строка `Went through: %s — after %s failed` (`selected`, `fallback_for`).
 - Стадии `group` нет (ядро не записало) — выбор группы на старте (`GetGroups`) с подписью
-  `Group selection at start: %s`.
+  `Selected at start: %s`.
 - Обычный узел — без изменений (`getURLViaOutbound`).
 
 ### 2. STUN у группы — через тег группы, выбор на старте
 
-STUN идёт с тегом группы, как у узла; под итогом — `Group selection at start: %s` (стадий у
+STUN идёт с тегом группы, как у узла; под итогом — `Selected at start: %s` (стадий у
 STUN с явным тегом нет). Если на старте группа выбрала одно, а ядро успело переключиться —
 подпись честно говорит «на старте».
 
@@ -75,16 +77,17 @@ Run остаётся активным, текст — после нажатия,
 
 ## Мост
 
-`startConnectionTest` получает необязательный `outboundTag` (Kotlin → `setOutboundTag`).
-Остров Check у группы слушает поток событий теста (как вкладка URL Check), берёт итог и
-стадии `group`. Тест соединения в ядре один за раз: идёт тест вкладки URL Check — у острова
-ответ ядра `busy`, текст тот же, что там (`Too many checks running, try again`).
+Отдельный блокирующий вызов `ccConnectionTestOnce(link, tag, …)` (Kotlin
+`BoxCommandClient.connectionTestOnce` → `startConnectionTest` с `setOutboundTag`, глубина
+HTTP): стадии и итог одним ответом. Поток вкладки URL Check не трогается — там
+`startConnectionTest` гасит прежний тест клиента (ограничение «один тест» — наше клиентское,
+у вкладки); ядро держит 4 теста сразу (SPEC 139 §5.10), `busy` — только сверх них.
 
 ## Тексты (новые)
 
-- `Went through %s`
-- `Went through %s after %s failed`
-- `Group selection at start: %s`
+- `Went through: %s`
+- `Went through: %s — after %s failed`
+- `Selected at start: %s`
 - `Start the VPN to check this group — it goes through the node the group has selected.`
 - `Through this group in the running core` (подпись Response у группы вместо «Through this
   node in the running core — not through your current route»)
@@ -100,3 +103,16 @@ Run остаётся активным, текст — после нажатия,
   если есть на стенде) и ручная группа — Check и STUN при включённом VPN: ответ и строка
   узла; failover с мёртвым первым узлом — строка с `after … failed`; VPN выключен — новый
   текст.
+
+## Согласование с лаунчером
+
+Правило участника и строки общие с лаунчером (SPEC 200 лаунчера): узел — `selected`
+последней стадии `group` (наибольший id); если её subject — не проверяемая группа, перед узлом
+эта группа через ` → `; нет стадии — выбор на старте из `GetGroups` с разворотом вложенных
+групп (до 8 шагов). Строки `Went through: %s`, `Selected at start: %s`; повтор failover —
+`Went through: %s — after %s failed` (предложено лаунчеру). Текст при выключенном VPN — только
+у L×Box (у лаунчера ядро всегда есть).
+
+Подписи островов, когда экран знает, что узел — группа (тип в конфиге, узел подписки):
+`Request is sent through the group's current selection` (Check), `UDP request is sent through
+the group's current selection` (STUN) — как у лаунчера.

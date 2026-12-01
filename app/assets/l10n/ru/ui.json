@@ -5339,9 +5339,6 @@
   "This is OS-level split-tunneling. It controls which apps see the VPN tunnel at all — packets from excluded apps go directly via cellular/wifi without entering sing-box.\n\n• Off — every app uses the VPN (default)\n• Allow-list — ONLY listed apps go through VPN; everything else bypasses\n• Deny-list — listed apps bypass VPN; everything else goes through\n\nNote: apps in the Allow-list still go through your normal routing rules. Apps that bypass the tunnel are not visible to sing-box at all — your custom rules with package_name will not match them.\n\nChanges apply when the tunnel is created next — restart or reload the core from the home screen banner (Android reads the list only while creating the tun interface).\n\nIn Proxy mode there is no tun interface, so this list has no effect.": {
     "value": "Это разделение туннеля на уровне ОС: оно определяет, какие приложения вообще видят VPN-туннель — пакеты исключённых приложений идут напрямую через мобильную сеть или Wi-Fi, минуя sing-box.\n\n• Выключено — все приложения используют VPN (по умолчанию)\n• Белый список — через VPN идут ТОЛЬКО перечисленные приложения, остальные в обход\n• Чёрный список — перечисленные приложения идут в обход VPN, остальные через туннель\n\nВажно: приложения из белого списка по-прежнему проходят через обычные правила маршрутизации. Приложения в обход туннеля для sing-box невидимы — правила с package_name их не поймают.\n\nИзменения вступают в силу при следующем создании туннеля — перезапустите или перезагрузите ядро из баннера на главном экране (Android читает список только при создании tun-интерфейса).\n\nВ режиме Proxy tun-интерфейса нет, и этот список не действует."
   },
-  "This is an auto-select node — it has no connection of its own. Open a member to diagnose it.": {
-    "value": "Это узел автовыбора — своего соединения у него нет. Откройте участника, чтобы проверить его."
-  },
   "This rule changes DNS settings — it adds a DNS server and/or a DNS rule. See DNS Settings.": {
     "value": "Правило меняет настройки DNS — добавляет DNS-сервер и/или DNS-правило. См. «Настройки DNS»."
   },
@@ -7639,5 +7636,26 @@
   },
   "Upload speed": {
     "value": "Скорость отдачи"
+  },
+  "Start the VPN to check this group — it goes through the node the group has selected.": {
+    "value": "Включите VPN, чтобы проверить группу: проверка идёт через узел, выбранный в группе."
+  },
+  "Through this group in the running core": {
+    "value": "Через эту группу в работающем ядре"
+  },
+  "Went through: %s": {
+    "value": "Прошло через: %s"
+  },
+  "Went through: %s — after %s failed": {
+    "value": "Прошло через: %s — после сбоя %s"
+  },
+  "Selected at start: %s": {
+    "value": "Выбран на старте: %s"
+  },
+  "Request is sent through the group's current selection": {
+    "value": "Запрос идёт через текущий выбор группы"
+  },
+  "UDP request is sent through the group's current selection": {
+    "value": "UDP-запрос идёт через текущий выбор группы"
   }
 }

@@ -668,6 +668,113 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         disconnectClient(connTestClient, "stopConnectionTest")
     }
 
+    private fun connTestStageMap(stage: ConnectionTestStage): Map<String, Any> = mapOf(
+        "event" to "stage",
+        "id" to stage.id(),
+        "parent" to stage.parent(),
+        "kind" to (stage.kind() ?: ""),
+        "subject" to (stage.subject() ?: ""),
+        "start_ms" to stage.startMs(),
+        "duration_ms" to stage.durationMs(),
+        "result" to stage.result(),
+        "error" to (stage.errorMessage() ?: ""),
+        "attrs" to connTestAttrs(stage.attrs()),
+    )
+
+    private fun connTestResultMap(result: ConnectionTestResult): Map<String, Any> {
+        val findings = ArrayList<Map<String, Any>>()
+        val it = result.findings()
+        while (it != null && it.hasNext()) {
+            val f = it.next() ?: continue
+            val stages = ArrayList<Int>()
+            val si = f.stages()
+            while (si != null && si.hasNext()) stages.add(si.next())
+            findings.add(mapOf(
+                "code" to (f.code() ?: ""),
+                "level" to f.level(),
+                "stages" to stages,
+                "attrs" to connTestAttrs(f.attrs()),
+            ))
+        }
+        // §769 — тело и заголовки того же ответа: блок Response вкладки
+        // URL Check показывает их вместо своего запроса приложения.
+        return mapOf(
+            "event" to "result",
+            "error" to (result.errorMessage() ?: ""),
+            "root_cause" to result.rootCause(),
+            "findings" to findings,
+            "http_status" to result.httpStatus(),
+            "content_type" to (result.contentType() ?: ""),
+            "body_bytes" to (result.body()?.size ?: 0),
+            "body" to (result.body() ?: ByteArray(0)),
+            "headers" to httpHeaderPairs(result.headers()),
+            "headers_truncated" to result.headersTruncated(),
+            "truncated" to result.truncated(),
+            "elapsed_ms" to result.elapsedMs(),
+            "stages_truncated" to result.stagesTruncated(),
+        )
+    }
+
+    /// §779 — тест соединения одним вызовом: ждёт итог (не дольше [timeoutMs]) и
+    /// отдаёт `{stages: [...], result: {...}}` или `{error}`. Свой поток, не
+    /// поток вкладки URL Check ([startConnectionTest] гасит прежний тест клиента;
+    /// ядро держит несколько тестов сразу — SPEC 139 §5.10). Для острова Check у
+    /// группы: стадия `group` называет узел, через который прошёл запрос.
+    fun connectionTestOnce(
+        link: String,
+        outboundTag: String,
+        userAgent: String,
+        maxBytes: Int,
+        headers: List<List<String>>,
+        timeoutMs: Int,
+    ): Map<String, Any> {
+        val client = ensurePingClient()
+            ?: return mapOf("error" to "command client not connected")
+        val done = java.util.concurrent.CountDownLatch(1)
+        val stages = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
+        val out = AtomicReference<Map<String, Any>?>(null)
+        val handler = object : ConnectionTestHandler {
+            override fun onStage(stage: ConnectionTestStage?) {
+                runCatching { if (stage != null) stages.add(connTestStageMap(stage)) }
+            }
+
+            override fun onResult(result: ConnectionTestResult?) {
+                runCatching {
+                    if (result != null) out.compareAndSet(null, connTestResultMap(result))
+                }
+                done.countDown()
+            }
+
+            override fun onError(message: String?) {
+                runCatching {
+                    out.compareAndSet(null, mapOf("event" to "error", "message" to (message ?: "failed")))
+                }
+                done.countDown()
+            }
+        }
+        val session = runCatching {
+            val request = Libbox.newConnectionTestRequest().apply {
+                setLink(link)
+                setOutboundTag(outboundTag)
+                setDepth(0) // http: полный обмен, ответ сайта (§769)
+                userAgentHeaders(userAgent, headers)?.let { setHeaders(it) }
+                if (maxBytes > 0) setMaxBytes(maxBytes)
+            }
+            client.startConnectionTest(request, handler)
+        }.getOrElse { return mapOf("error" to (it.message ?: "start connection test failed")) }
+        try {
+            val ms = if (timeoutMs > 0) timeoutMs.toLong() else 30_000L
+            if (!done.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                return mapOf("error" to "timeout")
+            }
+            val r = out.get() ?: return mapOf("error" to "no result")
+            if (r["event"] == "error") return mapOf("error" to (r["message"] ?: "failed"))
+            return mapOf("stages" to ArrayList(stages), "result" to r)
+        } finally {
+            runCatching { session.cancel() }
+        }
+    }
+
     private fun connTestAttrs(iter: ConnectionTestAttrIterator?): ArrayList<Map<String, String>> {
         val out = ArrayList<Map<String, String>>()
         while (iter != null && iter.hasNext()) {
@@ -682,55 +789,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         override fun onStage(stage: ConnectionTestStage?) {
             runCatching {
                 if (gen != connTestGen.get() || stage == null) return@runCatching
-                connTestEmitter.offer(mapOf(
-                    "event" to "stage",
-                    "id" to stage.id(),
-                    "parent" to stage.parent(),
-                    "kind" to (stage.kind() ?: ""),
-                    "subject" to (stage.subject() ?: ""),
-                    "start_ms" to stage.startMs(),
-                    "duration_ms" to stage.durationMs(),
-                    "result" to stage.result(),
-                    "error" to (stage.errorMessage() ?: ""),
-                    "attrs" to connTestAttrs(stage.attrs()),
-                ))
+                connTestEmitter.offer(connTestStageMap(stage))
             }
         }
 
         override fun onResult(result: ConnectionTestResult?) {
             runCatching {
                 if (gen != connTestGen.get() || result == null) return@runCatching
-                val findings = ArrayList<Map<String, Any>>()
-                val it = result.findings()
-                while (it != null && it.hasNext()) {
-                    val f = it.next() ?: continue
-                    val stages = ArrayList<Int>()
-                    val si = f.stages()
-                    while (si != null && si.hasNext()) stages.add(si.next())
-                    findings.add(mapOf(
-                        "code" to (f.code() ?: ""),
-                        "level" to f.level(),
-                        "stages" to stages,
-                        "attrs" to connTestAttrs(f.attrs()),
-                    ))
-                }
-                // §769 — тело и заголовки того же ответа: блок Response вкладки
-                // URL Check показывает их вместо своего запроса приложения.
-                connTestEmitter.offer(mapOf(
-                    "event" to "result",
-                    "error" to (result.errorMessage() ?: ""),
-                    "root_cause" to result.rootCause(),
-                    "findings" to findings,
-                    "http_status" to result.httpStatus(),
-                    "content_type" to (result.contentType() ?: ""),
-                    "body_bytes" to (result.body()?.size ?: 0),
-                    "body" to (result.body() ?: ByteArray(0)),
-                    "headers" to httpHeaderPairs(result.headers()),
-                    "headers_truncated" to result.headersTruncated(),
-                    "truncated" to result.truncated(),
-                    "elapsed_ms" to result.elapsedMs(),
-                    "stages_truncated" to result.stagesTruncated(),
-                ))
+                connTestEmitter.offer(connTestResultMap(result))
             }
         }
 

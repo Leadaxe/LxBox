@@ -724,6 +724,49 @@ class CcChannel {
 
   Future<void> stopConnectionTest() => _invoke(_CcMethods.ccStopConnectionTest);
 
+  /// §779 — тест соединения одним вызовом через исходящий [tag] (глубина
+  /// HTTP): стадии и итог разом, без потока вкладки URL Check. Отказ старта
+  /// или таймаут — trace с [ConnectionTestTrace.transportError].
+  Future<ConnectionTestTrace> connectionTestOnce({
+    required String link,
+    required String tag,
+    String userAgent = '',
+    int maxBytes = 0,
+    List<List<String>> headers = const [],
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final trace = ConnectionTestTrace();
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccConnectionTestOnce,
+        {
+          'link': link,
+          'tag': tag,
+          'user_agent': userAgent,
+          'max_bytes': maxBytes,
+          'headers': headers,
+          'timeoutMs': timeout.inMilliseconds,
+        },
+      );
+      final m = _asMap(r ?? const {'error': 'no reply'});
+      final err = m['error'];
+      if (err is String && err.isNotEmpty) {
+        trace.transportError = err;
+        return trace;
+      }
+      for (final s in (m['stages'] as List? ?? const [])) {
+        if (s is Map) trace.apply(ConnectionTestEvent.fromMap(_asMap(s)));
+      }
+      final res = m['result'];
+      if (res is Map) trace.apply(ConnectionTestEvent.fromMap(_asMap(res)));
+    } on PlatformException catch (e) {
+      trace.transportError = e.message ?? e.code;
+    } on MissingPluginException {
+      trace.transportError = 'not connected';
+    }
+    return trace;
+  }
+
   /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — по
   /// правилам маршрутизации, ядро lx.42+; этапы — в [stunStages]). Ждёт итог; фазы — в
   /// [stunProgress]. Провал — [StunResult.error].

@@ -252,6 +252,9 @@ class ConnectionTestTrace {
 
   TestStage? stage(int id) => _stages[id];
 
+  /// Стадии в порядке прихода (§779 — поиск стадии `group`).
+  Iterable<TestStage> get stages => _order.map((id) => _stages[id]!);
+
   void applyStage(TestStage s) {
     if (!_stages.containsKey(s.id)) _order.add(s.id);
     _stages[s.id] = s;

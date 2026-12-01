@@ -456,6 +456,8 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
               // §393F — у цепочки сверху свой блок: послойная проба.
               NodeDiagnosticsTab(
                 liveTag: widget.tag,
+                // §779 — группа: без VPN текст про группу, не про подписку.
+                isGroup: _isGroupNode,
                 warnings: warnings,
                 header: _chainHops == null
                     ? null

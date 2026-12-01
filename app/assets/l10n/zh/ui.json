@@ -5063,9 +5063,6 @@
   "This is OS-level split-tunneling. It controls which apps see the VPN tunnel at all — packets from excluded apps go directly via cellular/wifi without entering sing-box.\n\n• Off — every app uses the VPN (default)\n• Allow-list — ONLY listed apps go through VPN; everything else bypasses\n• Deny-list — listed apps bypass VPN; everything else goes through\n\nNote: apps in the Allow-list still go through your normal routing rules. Apps that bypass the tunnel are not visible to sing-box at all — your custom rules with package_name will not match them.\n\nChanges apply when the tunnel is created next — restart or reload the core from the home screen banner (Android reads the list only while creating the tun interface).\n\nIn Proxy mode there is no tun interface, so this list has no effect.": {
     "value": "这是系统级的分应用分流。它决定哪些应用能看到 VPN 隧道——被排除应用的流量会直接走移动网络或 Wi-Fi，不进入 sing-box。\n\n• 关闭 —— 所有应用都走 VPN（默认）\n• 白名单 —— 只有列表内的应用走 VPN，其它走直连\n• 黑名单 —— 列表内的应用绕过 VPN，其它走隧道\n\n注意：白名单里的应用仍会经过你正常的路由规则。绕过隧道的应用对 sing-box 完全不可见——带 package_name 的自定义规则匹配不到它们。\n\n修改会在下次创建隧道时生效——请从主屏幕横幅重启或重新加载内核（Android 只在创建 tun 接口时读取该列表）。\n\n代理模式下没有 tun 接口，此列表不起作用。"
   },
-  "This is an auto-select node — it has no connection of its own. Open a member to diagnose it.": {
-    "value": "这是一个自动选择节点——它没有自己的连接。请打开其中的成员节点来诊断。"
-  },
   "This rule changes DNS settings — it adds a DNS server and/or a DNS rule. See DNS Settings.": {
     "value": "此规则会修改 DNS 设置——它会添加 DNS 服务器和/或 DNS 规则。详见「DNS 设置」。"
   },
@@ -7348,5 +7345,26 @@
   },
   "Upload speed": {
     "value": "上传速度"
+  },
+  "Start the VPN to check this group — it goes through the node the group has selected.": {
+    "value": "请开启 VPN 以检测此组——检测会经由组内当前选中的节点进行。"
+  },
+  "Through this group in the running core": {
+    "value": "经由运行中内核里的此组"
+  },
+  "Went through: %s": {
+    "value": "经由：%s"
+  },
+  "Went through: %s — after %s failed": {
+    "value": "经由：%s——%s 失败后重试"
+  },
+  "Selected at start: %s": {
+    "value": "开始时选中：%s"
+  },
+  "Request is sent through the group's current selection": {
+    "value": "请求经由该组当前选中的节点发送"
+  },
+  "UDP request is sent through the group's current selection": {
+    "value": "UDP 请求经由该组当前选中的节点发送"
   }
 }

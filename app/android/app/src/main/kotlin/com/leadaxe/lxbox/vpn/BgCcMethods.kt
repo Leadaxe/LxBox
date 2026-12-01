@@ -215,6 +215,15 @@ internal object BgCcMethods {
             else cc.stunTest(a.str("server"), a.str("tag"), a.int("timeoutMs", 0))
         }
         "ccStopStunTest" -> { StunTestBridge.stop(); true }
+        // §779 — тест соединения одним вызовом (остров Check у группы).
+        "ccConnectionTestOnce" -> {
+            val cc = ensure()
+            if (cc == null) mapOf("error" to "not connected")
+            else cc.connectionTestOnce(
+                a.str("link"), a.str("tag"), a.str("user_agent"), a.int("max_bytes", 0),
+                headerPairsArg(a.get<Any>("headers")), a.int("timeoutMs", 0),
+            )
+        }
         // §778 — тест качества сети ядром: блокирует до итога, ход — в `lxbox/cc/network_quality`.
         "ccNetworkQualityTest" -> {
             val cc = ensure()
