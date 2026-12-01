@@ -218,9 +218,13 @@ urltest in the config ─► core ─► current selection and delays ─► gro
   member of is a cycle: the build removes it from the members with
   `group_member_dropped`. An empty or disabled group as a detour target is an
   unavailable target.
-- A group is created only at the root. The auto node in a folder (All / Rule
-  / Pick) stays as it is: members from its own folder only, no new member
-  kinds; it only writes `type: node` on an explicit list.
+- A group is created only at the root (the owner's decision of 2026-12-01).
+  Creating an auto node in a folder by hand ("Add auto node…", All / Rule /
+  Pick) is removed: "remove it, we are making a proper replacement for it"
+  (the owner, 2026-12-01). What happens to already created nodes of that kind
+  (migration into a group or otherwise) is **open** with the owner. Provider
+  `kind: auto` groups in subscriptions are not affected. While such a node
+  exists, it writes `type: node` on an explicit list.
 - The manual genus (`selector`) is not made for a link group.
 - There is no search over thousands of nodes in the member picker.
 
