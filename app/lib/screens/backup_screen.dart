@@ -402,6 +402,8 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
       // §393 C9 — цепочки хопов (SPEC 110, схема v1.2): корневая секция
       // `chains[]`, порядок списка нормативен и не сортируется.
       final chains = await SettingsStorage.getChains();
+      // Фича 033 — группы из ссылок едут корневыми `kind: auto`.
+      final linkGroups = await SettingsStorage.getLinkGroups();
       final sourceKeys = await SettingsStorage.getSourceKeys();
       // §393 B6 — route.final: до B6 его разбирали на импорте, но никогда не
       // экспортировали, и круг был односторонним.
@@ -447,6 +449,7 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
         directions: directions,
         directionPing: directionPing,
         chains: chains,
+        groups: linkGroups,
         sourceKeys: sourceKeys,
         routeFinal: routeFinal,
         dns: dns,

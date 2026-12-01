@@ -356,8 +356,9 @@ void main() {
       );
       final record = sourceToRecord(folder);
       expect(((record['nodes'] as List).single as Map)['group']['members'], [
-        {'folder_id': 'f1', 'tag': 'pa,ss%word'},
-        {'folder_id': 'f1', 'tag': 'Б'},
+        // Контракт 1.1.191 — член группы пишется с видом (`type: node`).
+        {'type': 'node', 'folder_id': 'f1', 'tag': 'pa,ss%word'},
+        {'type': 'node', 'folder_id': 'f1', 'tag': 'Б'},
       ]);
       final back = (sourceFromRecord(record).value! as FolderServers)
           .members

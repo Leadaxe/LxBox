@@ -31,6 +31,9 @@ enum BackupRecord {
   folderNode,
   chain,
 
+  /// Фича 033 — корневая группа из ссылок (`kind: auto`, контракт 1.1.191).
+  group,
+
   /// Правило маршрута.
   rule,
   dnsServer,
@@ -203,6 +206,12 @@ const List<BackupField> kBackupFields = [
   BackupField(BackupRecord.chain, 'label', _s, declared: true),
   BackupField(BackupRecord.chain, 'body', _c),
   BackupField(BackupRecord.chain, 'hops', _c),
+
+  // ── группа из ссылок (корневой `kind: auto`, контракт 1.1.191) ───────────
+  BackupField(BackupRecord.group, 'kind', _c),
+  BackupField(BackupRecord.group, 'tag', _c),
+  BackupField(BackupRecord.group, 'enabled', _c),
+  BackupField(BackupRecord.group, 'group', _c),
 
   // ── правило маршрута ─────────────────────────────────────────────────────
   BackupField(BackupRecord.rule, 'kind', _c),

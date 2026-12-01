@@ -24,7 +24,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │
 ├─ sources[]                     list          §439/§509 — sources in the user's list order
 │   └─ <record>                  object          discriminator: kind (contract 1.0 record + LxBox fields)
-│       ├─ kind                  "subscription"|"server"|"folder"|"chain"
+│       ├─ kind                  "subscription"|"server"|"folder"|"chain"|"auto"
 │       │                        — subscription (SubscriptionServers) —
 │       ├─ id, name, enabled, url
 │       ├─ tag_policy            object?       {prefix} — the separator is part of the prefix ("PR ")
@@ -48,12 +48,16 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ nodes[]               list          members in UI order:
 │       │   ├─ kind: server      {tag, enabled, origin, detour?}
 │       │   ├─ kind: unsupported {enabled, origin, reason, detour?} — text that does not parse
-│       │   └─ kind: auto        {tag, enabled, group{group_type, members[]?, strategy, members_rule?, pool_badge?}}
+│       │   └─ kind: auto        {tag, enabled, group{group_type, members[]?, strategy, members_rule?, pool_badge?}}; members carry type: node
 │       │                        — chain (SourceChain, §393 C) —
 │       ├─ tag, enabled
 │       ├─ label                 string?       LxBox display name
 │       ├─ body                  object        {type: chain, idle_timeout?, strip_evasion?, strip?, rewrite?}
-│       └─ hops[]                list          NodeLinks in packet order
+│       ├─ hops[]                list          NodeLinks in packet order
+│       │                        — auto at the root (LinkGroup, link groups) —
+│       ├─ tag, enabled
+│       └─ group                 object        {group_type: urltest, members[], strategy}; a member is
+│                                              {type: node|direction|folder|subscription, folder_id?, tag?}
 │
 ├─ rules[]                       list          §030/§439 — route rules, contract 1.0 records
 │   └─ <record>                  object          discriminator: kind

@@ -70,8 +70,9 @@ void main() {
       final group = record['group'] as Map;
       expect(group['group_type'], 'urltest');
       expect(group['members'], [
-        {'folder_id': 'f1', 'tag': 'de-1'},
-        {'folder_id': 'f1', 'tag': 'de-2'},
+        // Контракт 1.1.191 — член группы пишется с видом (`type: node`).
+        {'type': 'node', 'folder_id': 'f1', 'tag': 'de-1'},
+        {'type': 'node', 'folder_id': 'f1', 'tag': 'de-2'},
       ], reason: 'член без folder_id пишется парой своей папки');
       expect(group['pool_badge'], '', reason: 'поле стороны LxBox — в group');
       expect(record.containsKey('pool_badge'), isFalse);

@@ -37,6 +37,15 @@ Map<String, Object?> serializeSourceEntry(
           ...serializeSubEntry(liveEntry!, reveal: reveal),
         },
       ChainEntry(:final chain) => _serializeChainAsSource(entry, chain),
+      // Фича 033 — группа из ссылок: состав и порядок списка, члены — счётом.
+      GroupEntry(:final group) => {
+          'source_key': entry.sourceKey,
+          'id': group.tag,
+          'kind': 'LinkGroup',
+          'title': group.tag,
+          'enabled': group.enabled,
+          'nodes_count': group.members.length,
+        },
       OpaqueEntry() => {
           'source_key': entry.sourceKey,
           'kind': 'Unreadable',

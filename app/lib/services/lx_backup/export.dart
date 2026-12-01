@@ -37,8 +37,10 @@ Future<LxBackupExport> buildLxBackup({
   List<Direction> directions = const [],
   Map<String, LxDirectionPing> directionPing = const {},
   List<SourceChain> chains = const [],
-  /// Порядок `sources[]` файла: ключи `id:<uuid>` и `chain:<tag>`.
-  /// Нет — [lists], затем [chains].
+  /// Фича 033 — группы из ссылок (корневые `kind: auto`).
+  List<LinkGroup> groups = const [],
+  /// Порядок `sources[]` файла: ключи `id:<uuid>`, `chain:<tag>` и
+  /// `group:<tag>`. Нет — [lists], затем [chains], затем [groups].
   List<String>? sourceKeys,
   String? routeFinal,
   Map<String, dynamic>? dns,
@@ -59,6 +61,7 @@ Future<LxBackupExport> buildLxBackup({
   final sources = _exportSources(
     lists: lists,
     chains: chains,
+    groups: groups,
     sourceKeys: sourceKeys,
     warnings: warnings,
   );
@@ -151,6 +154,7 @@ Map<String, dynamic>? exportBackupRecord(
 List<Map<String, dynamic>> _exportSources({
   required List<ServerList> lists,
   required List<SourceChain> chains,
+  required List<LinkGroup> groups,
   required List<String>? sourceKeys,
   required List<LxBackupWarning> warnings,
 }) {
@@ -162,14 +166,22 @@ List<Map<String, dynamic>> _exportSources({
         c.tag,
         warnings,
       );
+  Map<String, dynamic>? ofGroup(LinkGroup g) => exportBackupRecord(
+        BackupRecord.group,
+        linkGroupToRecord(g),
+        g.tag,
+        warnings,
+      );
   if (sourceKeys == null) {
     return [
       for (final list in lists) ?ofList(list),
       for (final c in chains) ?ofChain(c),
+      for (final g in groups) ?ofGroup(g),
     ];
   }
   final listByKey = {for (final l in lists) 'id:${l.id}': l};
   final chainByKey = {for (final c in chains) 'chain:${c.tag}': c};
+  final groupByKey = {for (final g in groups) sourceKeyForGroupOf(g.tag): g};
   final seen = <String>{};
   final out = <Map<String, dynamic>>[];
   void takeList(String k, ServerList l) {
@@ -184,6 +196,12 @@ List<Map<String, dynamic>> _exportSources({
     seen.add(k);
   }
 
+  void takeGroup(String k, LinkGroup g) {
+    final rec = ofGroup(g);
+    if (rec != null) out.add(rec);
+    seen.add(k);
+  }
+
   for (final k in sourceKeys) {
     final l = listByKey[k];
     if (l != null) {
@@ -191,13 +209,21 @@ List<Map<String, dynamic>> _exportSources({
       continue;
     }
     final c = chainByKey[k];
-    if (c != null) takeChain(k, c);
+    if (c != null) {
+      takeChain(k, c);
+      continue;
+    }
+    final g = groupByKey[k];
+    if (g != null) takeGroup(k, g);
   }
   for (final e in listByKey.entries) {
     if (!seen.contains(e.key)) takeList(e.key, e.value);
   }
   for (final e in chainByKey.entries) {
     if (!seen.contains(e.key)) takeChain(e.key, e.value);
+  }
+  for (final e in groupByKey.entries) {
+    if (!seen.contains(e.key)) takeGroup(e.key, e.value);
   }
   return out;
 }

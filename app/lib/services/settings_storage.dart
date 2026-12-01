@@ -7,10 +7,12 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/background_mode.dart';
 import '../models/codec/chain_record.dart';
+import '../models/codec/link_group_record.dart';
 import '../models/codec/dns_record.dart';
 import '../models/codec/rule_record.dart';
 import '../models/codec/source_record.dart';
 import '../models/direction.dart';
+import '../models/link_group.dart';
 import '../models/dns_ref.dart';
 import '../models/source_chain.dart';
 import '../models/source_entry.dart';
@@ -42,6 +44,7 @@ part 'settings_storage/sources_rules.dart';
 part 'settings_storage/directions.dart';
 part 'settings_storage/mixins.dart';
 part 'settings_storage/chains.dart';
+part 'settings_storage/link_groups.dart';
 part 'settings_storage/network.dart';
 part 'settings_storage/backup_tun.dart';
 part 'settings_storage/vpn_mode.dart';
@@ -671,6 +674,44 @@ class SettingsStorage {
   /// Обновление подписки сюда НЕ входит — см. `_healChainHops`.
   static Future<ChainHealResult> healChainHops(String tag, {bool flush = true}) =>
       _healChainHops(tag, flush: flush);
+
+  // ---------------------------------------------------------------------------
+  // Фича 033 (задача 782) — группы из ссылок: корневые записи `kind: auto` в
+  // `sources[]` рядом с цепочками (контракт 1.1.191).
+  // ---------------------------------------------------------------------------
+
+  /// Группы в их взаимном порядке (порядок записей `sources[]`).
+  static Future<List<LinkGroup>> getLinkGroups() => _getLinkGroups();
+
+  /// Группы документа хранения [doc] (снимок, блок `storage` бэкапа).
+  static List<LinkGroup> linkGroupsOf(Map<String, dynamic> doc) =>
+      _linkGroupsOf(doc);
+
+  /// Записать группы в порядке [groups], не двигая места прочих источников.
+  static Future<void> setLinkGroups(List<LinkGroup> groups,
+          {bool flush = true}) =>
+      _setLinkGroups(groups, flush: flush);
+
+  /// Создать группу одной записью в конце списка источников. Пустой тег —
+  /// первый свободный `group-N`. Throws [StateError] на занятом теге.
+  static Future<LinkGroup> addLinkGroup(
+          [LinkGroup group = const LinkGroup(tag: '')]) =>
+      _addLinkGroup(group);
+
+  /// Обновить группу по тегу на её месте. Throws, если тега нет.
+  static Future<void> updateLinkGroup(LinkGroup group) =>
+      _updateLinkGroup(group);
+
+  /// Переименовать группу [oldTag] в `group.tag` на месте слота; ссылки на
+  /// старый тег переписываются в той же записи.
+  static Future<LinkGroup> renameLinkGroup(String oldTag, LinkGroup group) =>
+      _renameLinkGroup(oldTag, group);
+
+  /// Удалить группу; корневые члены-узлы других групп на неё снимаются.
+  static Future<void> removeLinkGroup(String tag) => _removeLinkGroup(tag);
+
+  /// Ключ записи группы в общем порядке `sources[]`.
+  static String sourceKeyForGroup(String tag) => sourceKeyForGroupOf(tag);
 
   // §159 — getRuleOutbounds/saveRuleOutbounds удалены (legacy-миграция снята).
 

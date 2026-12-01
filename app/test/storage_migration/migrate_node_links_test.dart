@@ -207,9 +207,10 @@ void main() {
       ]);
       final record = ((_sources(r).single['nodes'] as List).last as Map);
       expect(record['kind'], 'auto');
+      // Контракт 1.1.191 — член группы пишется с видом (`type: node`).
       expect((record['group'] as Map)['members'], [
-        {'folder_id': 'f', 'tag': 'Alpha'},
-        {'folder_id': 'f', 'tag': 'Jump'},
+        {'type': 'node', 'folder_id': 'f', 'tag': 'Alpha'},
+        {'type': 'node', 'folder_id': 'f', 'tag': 'Jump'},
       ]);
     });
 

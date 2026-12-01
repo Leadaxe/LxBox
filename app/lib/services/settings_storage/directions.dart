@@ -86,7 +86,11 @@ Future<void> _setDirections(List<Direction> directions, {bool flush = true}) asy
 /// конфликте [StateError] с машинным кодом причины в тексте.
 Future<Direction> _addDirection({String? label, String? tag}) async {
   final directions = (await _getDirections()).toList();
-  final used = directions.map((c) => c.tag).toList();
+  final used = [
+    ...directions.map((c) => c.tag),
+    // Фича 033 — тег группы из ссылок занят и для Направления.
+    for (final g in await _getLinkGroups()) g.tag,
+  ];
   final wanted = (tag ?? nextDirectionTag(used)).trim();
   final conflict = directionTagConflict(wanted, used);
   if (conflict != null) {

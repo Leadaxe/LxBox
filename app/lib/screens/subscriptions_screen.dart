@@ -1104,6 +1104,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           // Индекс записи в контроллере — счёт его мутаций, не общего списка.
           final at = byId[list.id];
           if (at != null) rows.add(_SourceRow.entry(ctrl.entries[at], at));
+        case GroupEntry():
+          // Фича 033 — строка группы из ссылок появится с экраном группы
+          // (задача 782 W3); до неё запись стоит в своём слоте, как
+          // непрозрачная.
+          break;
         case OpaqueEntry():
           // §141 P1.8c — запись, которую кодек не читает: показывать нечего,
           // и перестановка её не адресует (она остаётся в своём слоте).

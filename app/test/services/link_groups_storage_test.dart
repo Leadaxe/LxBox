@@ -1,0 +1,172 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/direction.dart' show UrltestMode;
+import 'package:lxbox/models/link_group.dart';
+import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/source_chain.dart';
+import 'package:lxbox/models/source_entry.dart';
+import 'package:lxbox/services/settings_storage.dart';
+
+// Фича 033 (задача 782 W1) — группа из ссылок в хранении: корневая запись
+// `kind: auto` в `sources[]` рядом с цепочками, место в списке сохраняется,
+// API add/update/rename/remove по образцу цепочек.
+
+void main() {
+  late Directory tmp;
+  const channel = MethodChannel('plugins.flutter.io/path_provider');
+
+  setUp(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    tmp = await Directory.systemTemp.createTemp('lxbox_groups_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'getApplicationDocumentsDirectory' ||
+          call.method == 'getApplicationDocumentsPath') {
+        return tmp.path;
+      }
+      return null;
+    });
+    SettingsStorage.resetCacheForTesting();
+  });
+
+  tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    try {
+      if (tmp.existsSync()) await tmp.delete(recursive: true);
+    } on FileSystemException {
+      /* ignore */
+    }
+  });
+
+  File file() => File('${tmp.path}/lxbox_settings.json');
+
+  Future<List<Map<String, dynamic>>> sourcesInFile() async {
+    SettingsStorage.resetCacheForTesting();
+    return ((jsonDecode(file().readAsStringSync()) as Map)['sources'] as List)
+        .cast<Map<String, dynamic>>();
+  }
+
+  const hops = [NodeLink(tag: 'a'), NodeLink(tag: 'b')];
+
+  test('группа читается и пишется на своём месте среди цепочек', () async {
+    await SettingsStorage.saveSourceEntries([
+      ChainEntry(const SourceChain(tag: 'c1', hops: hops)),
+      GroupEntry(LinkGroup(tag: 'g1', members: [
+        GroupMember.direction('vpn-1'),
+        GroupMember.folder('F1'),
+      ])),
+      ChainEntry(const SourceChain(tag: 'c2', hops: hops)),
+    ]);
+    final recs = await sourcesInFile();
+    expect([for (final r in recs) r['kind']], ['chain', 'auto', 'chain']);
+    expect((recs[1]['group'] as Map)['members'], [
+      {'type': 'direction', 'tag': 'vpn-1'},
+      {'type': 'folder', 'folder_id': 'F1'},
+    ]);
+    final entries = await SettingsStorage.getSourceEntries();
+    expect(entries.map((e) => e.sourceKey), ['chain:c1', 'group:g1', 'chain:c2']);
+    expect((await SettingsStorage.getLinkGroups()).single.members,
+        [GroupMember.direction('vpn-1'), GroupMember.folder('F1')]);
+  });
+
+  test('член без type в файле читается по Направлениям документа', () async {
+    file().writeAsStringSync(jsonEncode({
+      'directions': [
+        {'tag': 'vpn-main', 'label': 'Main'},
+      ],
+      'sources': [
+        {
+          'kind': 'auto',
+          'tag': 'Legacy',
+          'enabled': true,
+          'group': {
+            'group_type': 'urltest',
+            'members': [
+              {'tag': 'relay-root'},
+              {'tag': 'vpn-main'},
+              {'tag': 'direct-out'},
+            ],
+          },
+        },
+      ],
+    }));
+    SettingsStorage.resetCacheForTesting();
+    final g = (await SettingsStorage.getLinkGroups()).single;
+    expect(g.members.map((m) => m.type), [
+      GroupMemberType.node,
+      GroupMemberType.direction,
+      GroupMemberType.node,
+    ]);
+  });
+
+  test('корневой auto без group держится непрозрачной записью', () async {
+    final raw = {'kind': 'auto', 'tag': 'broken'};
+    file().writeAsStringSync(jsonEncode({
+      'sources': [raw],
+    }));
+    SettingsStorage.resetCacheForTesting();
+    final entries = await SettingsStorage.getSourceEntries();
+    expect(entries.single, isA<OpaqueEntry>());
+    await SettingsStorage.saveSourceEntries(entries);
+    expect(await sourcesInFile(), [raw]);
+  });
+
+  test('add: group-N в конец, режим failover, тег уникален', () async {
+    await SettingsStorage.saveSourceEntries([
+      ChainEntry(const SourceChain(tag: 'c1', hops: hops)),
+    ]);
+    final g = await SettingsStorage.addLinkGroup();
+    expect(g.tag, 'group-1');
+    expect(g.params.mode, UrltestMode.failover);
+    expect((await SettingsStorage.getSourceEntries()).map((e) => e.sourceKey),
+        ['chain:c1', 'group:group-1']);
+    await expectLater(
+        SettingsStorage.addLinkGroup(const LinkGroup(tag: 'c1')),
+        throwsStateError);
+    await expectLater(
+        SettingsStorage.addLinkGroup(const LinkGroup(tag: 'direct-out')),
+        throwsStateError);
+    await expectLater(SettingsStorage.addChain(tag: 'group-1'),
+        throwsStateError);
+  });
+
+  test('rename на месте слота, ссылки других групп и цепочек идут за ним',
+      () async {
+    await SettingsStorage.saveSourceEntries([
+      GroupEntry(const LinkGroup(tag: 'g1')),
+      ChainEntry(const SourceChain(
+          tag: 'c1', hops: [NodeLink(tag: 'g1'), NodeLink(tag: 'b')])),
+      GroupEntry(const LinkGroup(tag: 'g2', members: [
+        GroupMember.node(NodeLink(tag: 'g1')),
+      ])),
+    ]);
+    await SettingsStorage.renameLinkGroup(
+        'g1', const LinkGroup(tag: 'home', enabled: false));
+    final entries = await SettingsStorage.getSourceEntries();
+    expect(entries.map((e) => e.sourceKey),
+        ['group:home', 'chain:c1', 'group:g2']);
+    expect((entries[0] as GroupEntry).group.enabled, isFalse);
+    expect((entries[1] as ChainEntry).chain.hops.first,
+        const NodeLink(tag: 'home'));
+    expect((entries[2] as GroupEntry).group.members,
+        [const GroupMember.node(NodeLink(tag: 'home'))]);
+  });
+
+  test('remove снимает группу и корневые члены на неё', () async {
+    await SettingsStorage.saveSourceEntries([
+      GroupEntry(const LinkGroup(tag: 'g1')),
+      GroupEntry(LinkGroup(tag: 'g2', members: [
+        const GroupMember.node(NodeLink(tag: 'g1')),
+        GroupMember.direction('vpn-1'),
+      ])),
+    ]);
+    await SettingsStorage.removeLinkGroup('g1');
+    final groups = await SettingsStorage.getLinkGroups();
+    expect(groups.map((g) => g.tag), ['g2']);
+    expect(groups.single.members, [GroupMember.direction('vpn-1')]);
+  });
+}

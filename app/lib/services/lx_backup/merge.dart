@@ -1045,6 +1045,47 @@ List<SourceChain> resolveBackupChainHops(
   ];
 }
 
+/// Фича 033 (контракт 1.1.191) — группы из ссылок файла → группы здесь.
+///
+/// Вид члена без `type` решается по [directionTags] — Направлениям приёмника
+/// ПОСЛЕ слияния ([classifyUntypedMember]). Ссылки переводятся по виду:
+///   * `node` — тем же переводом, что позиции цепочек ([linkOf]: `folder_id`
+///     по карте контейнеров, тег — туда, куда лёг член);
+///   * `folder` / `subscription` — `folder_id` по карте [folderIds] (случай
+///     корпуса `v10_root_group.pre`: совпавшая папка держит локальный id);
+///   * `direction` — корневое имя, как есть.
+/// Контейнера нет ни в файле, ни здесь — ссылка ввозится как есть: висячий
+/// член разбирает сборка (`group_member_dropped`), а не импорт.
+List<LinkGroup> resolveBackupLinkGroups(
+  LxBackupFile file,
+  Map<String, String> folderIds,
+  Set<String> directionTags, {
+  BackupLinkMapper? linkOf,
+}) {
+  GroupMember map(GroupMemberRead read) {
+    final m = groupMemberOf(read, directionTags);
+    return switch (m.type) {
+      GroupMemberType.node => m.withLink(linkOf != null
+          ? linkOf(m.link, legacy: false)
+          : _remapLink(m.link, folderIds)),
+      GroupMemberType.folder || GroupMemberType.subscription =>
+        m.withLink(NodeLink(
+            folderId: folderIds[m.link.folderId] ?? m.link.folderId, tag: '')),
+      GroupMemberType.direction => m,
+    };
+  }
+
+  return [
+    for (final g in file.groups)
+      LinkGroup(
+        tag: g.tag,
+        enabled: g.enabled,
+        members: [for (final m in g.members) map(m)],
+        params: g.params,
+      ),
+  ];
+}
+
 /// §439 — `folder_id` ссылки файла → `id` контейнера здесь по карте [ids].
 NodeLink _remapLink(NodeLink link, Map<String, String> ids) {
   if (link.isRoot) return link;

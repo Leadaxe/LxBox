@@ -37,9 +37,32 @@ List<SourceEntry> _sourceEntriesOf(
 }) {
   final records = _recordsAt(doc[kSourcesKey]);
   final out = <SourceEntry>[];
+  Set<String>? directionTags;
   for (var i = 0; i < records.length; i++) {
     final r = records[i];
     final notes = <String>[];
+    // Фича 033 — корневая группа из ссылок. Член без `type` (форма до
+    // 1.1.191) читается по Направлениям этого же документа.
+    if (_isLinkGroupRecord(r)) {
+      final read = linkGroupFromRecord(r,
+          directionTags: directionTags ??= _directionTagsOf(doc),
+          notes: notes);
+      final group = read.value;
+      if (group == null) {
+        onCorrupt?.call(read.dropped!);
+        out.add(OpaqueEntry(r, i));
+        continue;
+      }
+      if (onNote != null) {
+        notes.forEach(onNote);
+        if (read.unknownKeys.isNotEmpty) {
+          onNote('auto group "${group.tag}": keys not kept by the model: '
+              '${read.unknownKeys.join(', ')}');
+        }
+      }
+      out.add(GroupEntry(group));
+      continue;
+    }
     if (_isChainRecord(r)) {
       final read = chainFromRecord(r, notes: notes);
       final chain = read.value;
@@ -96,6 +119,7 @@ Future<void> _writeEntries(List<SourceEntry> entries,
       switch (e) {
         ContainerEntry(:final list) => sourceToRecord(list),
         ChainEntry(:final chain) => chainToRecord(chain),
+        GroupEntry(:final group) => linkGroupToRecord(group),
         OpaqueEntry(:final record) => record,
       },
   ];
@@ -239,6 +263,17 @@ List<Map<String, dynamic>> _recordsAt(Object? raw) => raw is List
     : const [];
 
 bool _isChainRecord(Map<String, dynamic> r) => r['kind'] == kSourceKindChain;
+
+/// Фича 033 — `kind: auto` в КОРНЕ `sources[]` — группа из ссылок (в папке
+/// тот же `kind` — член-группа, его читает кодек папки).
+bool _isLinkGroupRecord(Map<String, dynamic> r) =>
+    r['kind'] == kSourceKindLinkGroup;
+
+/// Теги Направлений документа [doc] — для вида члена группы без `type`.
+Set<String> _directionTagsOf(Map<String, dynamic> doc) => {
+      for (final d in _recordsAt(doc['directions']))
+        if (d['tag'] case final String tag) tag,
+    };
 
 /// Строки чтения записей в AppLog — каждая один раз за процесс: источники
 /// перечитываются на каждом обращении, а расхождение живёт до следующей
