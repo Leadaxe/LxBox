@@ -669,6 +669,34 @@ final class _Ctx {
     }
   }
 
+  /// §772 (волна 3) — план объекта схемы: у каких полей [order] есть
+  /// правило, которое срабатывает на ОТСУТСТВУЮЩЕЕ поле — `required` (и
+  /// `required_unless`), `min_when.absent_is_zero`, `default_when.absent`.
+  /// Ключ `*` и ключ без описания в [fields] остаются в обходе как были.
+  /// Схема после загрузки не меняется; план — на пару `order` + `fields`.
+  static final Expando<(Map<String, FieldSchema>, List<bool>)> _absentPlans =
+      Expando('sanitizer absent plan');
+
+  static List<bool> _absentRulesOf(
+      List<String> order, Map<String, FieldSchema> fields) {
+    final hit = _absentPlans[order];
+    if (hit != null && identical(hit.$1, fields)) return hit.$2;
+    final flags = List<bool>.unmodifiable([
+      for (final k in order) _hasAbsentRule(fields[k]),
+    ]);
+    _absentPlans[order] = (fields, flags);
+    return flags;
+  }
+
+  static bool _hasAbsentRule(FieldSchema? f) {
+    if (f == null) return true;
+    if (f.required) return true;
+    final mw = f.minWhen;
+    if (mw != null && mw['absent_is_zero'] == true) return true;
+    final dw = f.defaultWhen;
+    return dw != null && dw['absent'] == true;
+  }
+
   Map<String, dynamic> _sanitizeObjectBody(
     Map<String, dynamic> src,
     List<String> order,
@@ -679,7 +707,15 @@ final class _Ctx {
     bool wildcard,
   ) {
     String? prevPath;
-    for (final key in order) {
+    final absentRule = _absentRulesOf(order, fields);
+    for (var i = 0; i < order.length; i++) {
+      final key = order[i];
+      // §772 (волна 3) — поля нет в теле и правила на отсутствие у него нет:
+      // обход ничего бы не сделал. Путь не строится, `_fieldEnd` не пишется —
+      // его читают только ключи из `kept` (связи, починки), а значение
+      // `_fieldEnd[prevPath]` запишет следующее посещённое поле тем же числом:
+      // пропущенное поле кодов не даёт.
+      if (!absentRule[i] && !src.containsKey(key)) continue;
       // §556 — конец кодов поля в `warnings`: код связи встаёт сюда, как у
       // лаунчера (поле судится целиком, прежде чем обход идёт дальше).
       if (prevPath != null) _fieldEnd[prevPath] = warnings.length;

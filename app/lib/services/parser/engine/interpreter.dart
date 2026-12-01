@@ -1436,6 +1436,64 @@ final class _SectionPlan {
   /// по ВСЕМ записям в том же нормативном порядке.
   late final List<MapperParam> all = [...selectors, ...dependents];
 
+  /// §772 (волна 3) — записи, которые при отсутствии ВСЕХ своих источников
+  /// ничего не делают: ни кода, ни записи в тело, ни отметки «прочитано».
+  /// Такую запись `_Run` пропускает целиком, если в момент её очереди все
+  /// источники текущей формы пусты ([_Run._sourcesAbsent]).
+  ///
+  /// Исключены записи, у которых отсутствие источника само что-то делает:
+  /// `deref` (снимает прежний `_refs[as]`), `flatten` (добавляет слои в
+  /// пространство), `on_empty` с кодом, `default_when` на отсутствие со
+  /// значением, `sets[""]`, `empty: significant`. Источники — только те, чьё
+  /// отсутствие проверяется без побочных действий: `query.*` и лексические
+  /// части ссылки. `json.*` не входит: чтение помечает прочитанным родителя
+  /// пути и при отсутствующем листе (§10.2).
+  late final Set<MapperParam> absentNoop = Set<MapperParam>.identity()
+    ..addAll(all.where(_absentNoop));
+
+  /// §772 (волна 3) — записи, у которых есть правила шага умолчаний
+  /// (`_Run._applyDefaults`); у остальных шаг ничего не пишет.
+  late final Set<MapperParam> withDefaults = Set<MapperParam>.identity()
+    ..addAll(all.where(_hasDefaults));
+
+  static const _kAbsentCheckable = {
+    'host',
+    'port',
+    'port_raw',
+    'path',
+    'fragment',
+    'userinfo',
+    'userinfo.user',
+    'userinfo.pass',
+    'authority',
+  };
+
+  static bool _absentCheckable(String src) =>
+      src.startsWith('query.') || _kAbsentCheckable.contains(src);
+
+  static bool _absentNoop(MapperParam p) {
+    if (p.deref != null || p.flatten.isNotEmpty) return false;
+    if (p.onEmpty['code'] != null) return false;
+    if (p.defaultWhen['absent'] == true && p.defaultWhen['value'] != null) {
+      return false;
+    }
+    if (p.sets.containsKey('') || p.empty == 'significant') return false;
+    if (!p.source.every(_absentCheckable)) return false;
+    for (final l in p.sourceByForm.values) {
+      if (!l.every(_absentCheckable)) return false;
+    }
+    return true;
+  }
+
+  static bool _hasDefaults(MapperParam p) {
+    if (p.mapsTo == null) return false;
+    final omit = p.raw['omit_default'];
+    return p.defaultFrom.isNotEmpty ||
+        p.defaultWhen.isNotEmpty ||
+        p.materializeDefault ||
+        (omit != null && omit is! List && omit is! Map);
+  }
+
   /// Все написания, ОБЪЯВЛЕННЫЕ таблицей: имя записи, её `aliases` и имена в
   /// `source` (`query.<имя>`).
   ///
@@ -1590,6 +1648,18 @@ final class _SectionPlan {
 /// Кэш планов по экземпляру секции. `Expando` — чтобы план жил ровно столько,
 /// сколько живёт секция, и не держал её от сборки после перезагрузки реестра.
 final Expando<_SectionPlan> _planCache = Expando<_SectionPlan>('mapper plan');
+
+/// §772 (волна 3) — написания записи готовым списком: `spellings` —
+/// генератор, а читается на каждом источнике `query.<имя>`.
+final Expando<List<String>> _spellingsCache =
+    Expando<List<String>>('mapper spellings');
+
+List<String> _spellingsOf(MapperParam p) =>
+    _spellingsCache[p] ??= p.spellings.toList(growable: false);
+
+/// §772 (волна 3) — свёрнутые множества `in` / `not_in` условий `when`: список
+/// условия принадлежит секции и после загрузки не меняется.
+final Expando<Set<String>> _foldedCache = Expando<Set<String>>('when folded');
 
 /// Точечный путь, разложенный на сегменты ОДИН РАЗ.
 ///
@@ -2255,10 +2325,54 @@ final class _Run {
 
   // ───────────────────────────── запись ─────────────────────────────
 
+  /// §772 (волна 3) — все источники записи [p] в текущей форме пусты:
+  /// `query.*` — ни одно написание не найдено, лексические — `null` или
+  /// пустая строка. Зовётся только для записей из [_SectionPlan.absentNoop].
+  bool _sourcesAbsent(MapperParam p) {
+    final sources = p.sourceByForm.isNotEmpty
+        ? (p.sourceByForm[space.formId] ?? const <String>[])
+        : p.source;
+    for (final src in sources) {
+      if (src.startsWith('query.')) {
+        final name = src.substring('query.'.length);
+        if (name == p.name) {
+          for (final n in _spellingsOf(p)) {
+            if (space.query.get(n) != null) return false;
+          }
+        } else if (space.query.get(name) != null) {
+          return false;
+        }
+        continue;
+      }
+      final Object? v = switch (src) {
+        'host' => space.host,
+        'port' => space.port,
+        'port_raw' => space.portRaw,
+        'path' => space.path,
+        'fragment' => space.fragment,
+        'userinfo' => space.userinfo,
+        'userinfo.user' => space.userinfoUser,
+        'userinfo.pass' => space.userinfoPass,
+        'authority' => space.authority,
+        _ => src,
+      };
+      if (v != null && !(v is String && v.isEmpty)) return false;
+    }
+    return true;
+  }
+
   void _applyParam(MapperParam p) {
     // `round_trip_only: "emit"` — значение пришло бы из ссылки, но тег чужого
     // конфига; поле пишет только сборка/эмит (dialer.detour).
     if (p.roundTripOnly == 'emit') return;
+    // §772 (волна 3) — запись без источников, которая при их отсутствии
+    // ничего не делает: пропуск без прохода по правилам. С трассой — прежний
+    // путь: строки трассы (`when` ложен и т. п.) нормативны.
+    if (_trace == null &&
+        _plan.absentNoop.contains(p) &&
+        _sourcesAbsent(p)) {
+      return;
+    }
 
     // Контракт 1.1.63 — `deref` кладёт слой `ref.<as>` ДО `when` записи.
     _applyDeref(p);
@@ -3094,7 +3208,7 @@ final class _Run {
       // Написания: имя записи плюс `aliases`. Регистронезависимо, канон в
       // приоритете (§0.6 FROZEN). Отмечаем ПРОЧИТАННЫМ любое написание,
       // которое в ссылке есть, — иначе алиас уехал бы в `unknown_key`.
-      final names = name == p.name ? p.spellings : [name];
+      final names = name == p.name ? _spellingsOf(p) : [name];
       String? found;
       for (final n in names) {
         final v = space.query.get(n);
@@ -3222,6 +3336,8 @@ final class _Run {
   // ─────────────────────────── дефолты ───────────────────────────
 
   void _applyDefaults(MapperParam p) {
+    // §772 (волна 3) — без правил умолчаний шаг ничего не пишет.
+    if (!_plan.withDefaults.contains(p)) return;
     final path = p.mapsTo;
     if (path == null) return;
     final present = _read(path) != null;
@@ -3505,7 +3621,8 @@ final class _Run {
     if (expected is Map) {
       final m = expected.cast<String, dynamic>();
       if (m.containsKey('in')) {
-        final list = (m['in'] as List).map(_fold).toSet();
+        final src = m['in'] as List;
+        final list = _foldedCache[src] ??= src.map(_fold).toSet();
         return list.contains(_fold(actual ?? ''));
       }
       // `not_in` — НЕ синоним `not: {in: […]}`: по НЕСУЩЕСТВУЮЩЕМУ адресу он
@@ -3514,7 +3631,8 @@ final class _Run {
       // отсутствия чужого параметра, молча не применялась бы.
       if (m.containsKey('not_in')) {
         if (actual == null) return true;
-        final list = (m['not_in'] as List).map(_fold).toSet();
+        final src = m['not_in'] as List;
+        final list = _foldedCache[src] ??= src.map(_fold).toSet();
         return !list.contains(_fold(actual));
       }
       if (m.containsKey('not')) return !_matches(actual, m['not']);
