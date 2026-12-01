@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/auto_select.dart';
 import 'package:lxbox/models/node_spec.dart';
-import 'package:lxbox/screens/auto_group_edit_screen.dart';
+import 'package:lxbox/widgets/auto_group_form.dart';
 
-// §442 — редактор узла автовыбора: та же подсказка, что у Направления.
+// §442 — форма узла автовыбора (задача 782 W3: экран создания убран,
+// форма живёт в карточке узла): та же подсказка, что у Направления.
 // interval больше idle_timeout сохранить можно, сборка поднимет idle_timeout
 // до interval. Пустое поле — умолчание AutoSelectParams (15m / 30m).
 // Проверяется показ, не текст (AGENTS.md).
@@ -18,11 +19,16 @@ Future<void> _pump(WidgetTester tester, AutoSelectParams params) async {
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    home: AutoGroupEditScreen(
-      initial: AutoSelectSpec(
-          id: 'g1', tag: 'auto', label: 'Auto', params: params),
-      candidates: const [],
-      canDelete: true,
+    home: Scaffold(
+      body: ListView(
+        children: [
+          AutoGroupForm(
+            value: AutoSelectSpec(
+                id: 'g1', tag: 'auto', label: 'Auto', params: params),
+            candidates: const [],
+          ),
+        ],
+      ),
     ),
   ));
   await tester.pumpAndSettle();
