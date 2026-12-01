@@ -25,6 +25,7 @@ import '../services/app_log.dart';
 import '../services/taildrop_tags_sync.dart' show pushTaildropTags;
 import 'subscription_controller/cache_rehydrate.dart';
 import 'subscription_controller/core_reject_ops.dart';
+import 'subscription_controller/refresh_timing.dart';
 import '../services/core_reject/core_reject_guard.dart';
 import '../services/automation/event_emitter.dart';
 import '../services/config_dirty_check.dart';
@@ -55,6 +56,7 @@ import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
 import '../services/settings_storage.dart';
+import '../services/startup_timing.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/subscription/http_cache.dart';
 import '../services/subscription/input_helpers.dart';
@@ -395,6 +397,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   }
 
   Future<void> _rehydrateFromCache() async {
+    // Задача 772 — строка времени старта: регидрация целиком, чтение тел и
+    // разбор (сумма по подпискам).
+    final readBefore = _hydrateReadUs, parseBefore = _hydrateParseUs;
+    var hydrated = 0;
     try {
       // §101 — обход по снапшоту ссылок (паттерн _fetchEntryByRef): между
       // await'ами юзер может перетащить (§098 moveEntry) или удалить entry,
@@ -407,6 +413,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         // попадают, а разбор большого тела подвешивал UI. Выключенная
         // догружается по требованию — [ensureHydrated].
         if (!list.enabled) continue;
+        hydrated++;
         await ensureHydrated(entry);
         // §515 — регидрация стартует `unawaited` из `_initBody`: контроллер
         // прежнего слота может дожить до неё уже после переключения.
@@ -416,8 +423,17 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       }
     } finally {
       if (!_rehydrated.isCompleted) _rehydrated.complete();
+      final nodes = _entries.fold<int>(0, (n, e) => n + e.list.nodes.length);
+      StartupTiming.I.mark('rehydrated',
+          note: '$hydrated subscriptions, $nodes nodes; '
+              'read ${(_hydrateReadUs - readBefore) ~/ 1000} ms, '
+              'parse ${(_hydrateParseUs - parseBefore) ~/ 1000} ms');
     }
   }
+
+  /// Задача 772 — суммарное время чтения тел кэша и разбора в регидрации.
+  int _hydrateReadUs = 0;
+  int _hydrateParseUs = 0;
 
   /// §652 — тест-шов: подмена воркера разбора кэша (счёт вызовов, отказ).
   @visibleForTesting
@@ -450,8 +466,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<void> _hydrateEntry(
       SubscriptionEntry entry, SubscriptionServers list) async {
     final shortUrl = maskSubscriptionUrl(list.url);
+    final clock = Stopwatch()..start();
     try {
       final body = await HttpCache.loadBody(list.url);
+      _hydrateReadUs += clock.elapsedMicroseconds;
       if (stale) return;
       if (body == null || body.isEmpty) {
         // §615 — раньше пропуск молчал: вкладка Nodes писала «No nodes
@@ -470,6 +488,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // Бюджет узлов — доля подписки и узлы со ссылками режутся в воркере.
       final budget = await _nodeBudgetInputFor(list);
       if (stale) return;
+      final parseStartUs = clock.elapsedMicroseconds;
       var parsed = await _parseCachedBody(CacheParseInput(
         body: body,
         rules: list.activeImportRules,
@@ -478,6 +497,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         quota: budget.quota,
         protected: budget.protected,
       ), shortUrl);
+      _hydrateParseUs += clock.elapsedMicroseconds - parseStartUs;
       if (stale) return;
       // Бюджет узлов — пусто после обрезки (доля 0) — не пустой разбор.
       if (parsed.totalNodeCount == 0) {
@@ -573,16 +593,27 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// §652 C — разбор тела подписки (ответ сети, снапшот файловой, тело
   /// нового файла) в отдельном isolate; отказ воркера → тот же разбор на
   /// main с warning. Записи журнала воркера воспроизводятся здесь.
+  ///
+  /// [timing] — строка времени обновления (задача 772): вызов воркера,
+  /// возврат и воспроизведение журнала по часам процесса.
   Future<FetchParseResult> _parseFetchedBody(
-      FetchParseInput input, String shortUrl) async {
+      FetchParseInput input, String shortUrl,
+      {RefreshTiming? timing}) async {
     final worker = fetchParseWorkerForTesting ?? parseFetchedInIsolate;
+    final calledAtUs = DateTime.now().microsecondsSinceEpoch;
     try {
       final result = await worker(input, ParseEnvSnapshot.capture());
+      final returnedAtUs = DateTime.now().microsecondsSinceEpoch;
       replayCapturedLogs(result.logs);
+      timing?.noteWorker(result.timing,
+          calledAtUs: calledAtUs,
+          returnedAtUs: returnedAtUs,
+          replayUs: DateTime.now().microsecondsSinceEpoch - returnedAtUs);
       return result;
     } catch (e) {
       AppLog.I.warning('Parse: worker failed for $shortUrl '
           '(${humanizeError(e).renderEn()}) — parsing on main');
+      timing?.noteMainFallback();
       return parseFetchedWithRules(input);
     }
   }
@@ -2480,6 +2511,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final shortUrl = maskSubscriptionUrl(list.url);
     final triggerName = trigger?.name ?? 'manual';
     AppLog.I.info('Fetching subscription [$triggerName]: $shortUrl');
+    // Задача 772 — время этапов: одна строка на обновление, только успех и
+    // пустой разбор (ошибка и ранние выходы — без строки).
+    RefreshTiming? timing = RefreshTiming(shortUrl);
     final attemptAt = DateTime.now();
     var compositionChanged = false;
     try {
@@ -2499,6 +2533,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       ));
       await _persist(keepDirtyFlag: true);
       notifyListeners();
+      timing.lap('persist');
 
       // §289 — per-subscription идентичность (null → глобальная).
       // §302 — import-rules здесь не участвуют: применяются ниже, к уже
@@ -2508,6 +2543,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       final fetched = pre ??
           await fetchRaw(UrlSource(list.url, identity: list.identity),
               client: httpClientForTesting);
+      timing.lap('fetch', note: local ? 'local body' : null);
       // §515 — сетевые секунды это окно, в котором пользователь успевает
       // переключить пространство. Выходим до разбора результата: писать в
       // чужую сцену нечего (барьер в `_persist` поймал бы и так, но тогда
@@ -2520,13 +2556,16 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       final ruleSource = entry.list as SubscriptionServers;
       // Бюджет узлов — доля подписки и узлы со ссылками режутся в воркере.
       final budget = await _nodeBudgetInputFor(ruleSource);
+      timing.lap('budget');
       final parsed = await _parseFetchedBody(
           FetchParseInput(
               fetch: fetched,
               rules: ruleSource.activeImportRules,
               quota: budget.quota,
               protected: budget.protected),
-          shortUrl);
+          shortUrl,
+          timing: timing);
+      timing.lap('parse', note: timing.parseDetail);
       // §515 / §101 — и после воркера: пространство могли переключить,
       // запись — удалить или перевести на другой источник (Edit source).
       if (stale) {
@@ -2595,6 +2634,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         AutomationEventEmitter.I
             .emitSubRefreshFailed(shortUrl, '0 nodes parsed');
         notifyListeners();
+        timing.lap('after');
+        AppLog.I.debug(timing.render(result: '0 nodes'));
         return false;
       }
 
@@ -2749,7 +2790,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // фейлы, sweep) — метаданные с keepDirtyFlag: true, поэтому никакого
       // «запомнить и восстановить» здесь больше нет (см. историю §331: у
       // restore-варианта была гонка с правками юзера во время fetch'а).
+      timing.lap('apply');
       await _persist(keepDirtyFlag: sameComposition || !affectsConfig);
+      timing.lap('save');
       compositionChanged = !sameComposition;
       if (sameComposition) {
         AppLog.I.debug('§331: composition unchanged for $shortUrl');
@@ -2772,6 +2815,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           case SubscriptionOnUpdateAction.none:
             break;
         }
+        timing.lap('reaction', note: next.onUpdateAction.name);
       }
       // Haptic только на user-инициированные fetch'и — auto/periodic тихие.
       if (trigger == UpdateTrigger.manual) HapticService.I.onFetchSuccess();
@@ -2784,6 +2828,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         result.nodes.length - current.lastNodeCount,
       );
     } catch (e) {
+      timing = null;
       AppLog.I.error('Fetch failed for $shortUrl: $e');
       entry.status = entry.nodeCount > 0
           ? SubStatusUpdateFailed(entry.nodeCount)
@@ -2809,6 +2854,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           .emitSubRefreshFailed(shortUrl, humanizeError(e).renderEn());
     }
     notifyListeners();
+    if (timing != null) {
+      timing.lap('notify');
+      AppLog.I.debug(timing.render());
+    }
     return compositionChanged;
   }
 

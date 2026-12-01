@@ -158,6 +158,44 @@ void main() {
         [null, null, 'new.example']);
   });
 
+  group('строка времени обновления (задача 772)', () {
+    Iterable<DebugEntry> timingLines() => AppLog.I
+        .entriesForSource(DebugSource.app)
+        .where((e) => e.message.startsWith('Refresh timing ['));
+
+    test('воркер: одна строка с этапами и разбивкой разбора', () async {
+      final c = await boot();
+      final before = timingLines().length;
+      c.fetchParseWorkerForTesting = parseFetchedInIsolate;
+      await c.refreshEntry(c.entries.single);
+
+      expect(timingLines().length, before + 1);
+      final line = timingLines().first;
+      expect(line.level, DebugLevel.debug);
+      expect(
+          line.message,
+          matches(RegExp(r'^Refresh timing \[http://x/\*\*\*\]: persist \d+ ms, '
+              r'fetch \d+ ms, budget \d+ ms, parse \d+ ms '
+              r'\(spawn→start -?\d+, env \d+, work \d+, return -?\d+, '
+              r'replay \d+, parts 1\), apply \d+ ms, save \d+ ms, '
+              r'notify \d+ ms, total \d+ ms$')));
+    });
+
+    test('подменённый воркер — пометка; отказ сети — без строки', () async {
+      final c = await boot();
+      c.fetchParseWorkerForTesting =
+          (input, env) async => parseFetchedWithRules(input);
+      await c.refreshEntry(c.entries.single);
+      expect(timingLines().first.message, contains('(no worker timing)'));
+
+      final count = timingLines().length;
+      c.httpClientForTesting =
+          MockClient((req) async => http.Response('', 500));
+      await c.refreshEntry(c.entries.single);
+      expect(timingLines().length, count);
+    });
+  });
+
   group('бюджет узлов: доля в FetchParseInput', () {
     test('квота режет, totalNodeCount — до обрезки', () {
       final r = parseFetchedWithRules(

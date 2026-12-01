@@ -55,6 +55,7 @@ import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
+import '../services/startup_timing.dart';
 import '../services/update_checker.dart';
 import '../vpn/box_vpn_client.dart';
 import '../services/l10n/locale_controller.dart';
@@ -179,9 +180,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   TunnelStatus _prevTunnel = TunnelStatus.disconnected;
   UiMsg? _prevError;
 
+  /// Задача 772 — первый кадр со списком узлов ядра (туннель поднят)
+  /// отмечен в строке старта.
+  bool _startupListMarked = false;
+
   @override
   void initState() {
     super.initState();
+    StartupTiming.I.mark('home');
     WidgetsBinding.instance.addObserver(this);
     // §622 — приём настроек с телефона в гайде пустого экрана только на TV.
     unawaited(UrlLauncher.isTelevision().then((tv) {
@@ -235,6 +241,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     unawaited(applyDebugApiSettings());
     _controllerInit = _controller.init();
     unawaited(_controllerInit);
+    // Задача 772 — сохранённый конфиг прочитан (главная знает узлы конфига).
+    unawaited(_controllerInit.then((_) => StartupTiming.I.mark('config'),
+        onError: (_) {}));
     unawaited(_initSubsAndAutoUpdate());
     // §366 — первая проверка TTL rule-set'ов через 30с после старта.
     _ruleSetAutoUpdater.start();
@@ -386,6 +395,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final state = _controller.state;
     final now = state.tunnel;
     final nowError = state.lastError;
+    // Задача 772 — список узлов ядра на главной (только при поднятом
+    // туннеле): первый кадр после его появления.
+    if (!_startupListMarked && state.nodes.isNotEmpty) {
+      _startupListMarked = true;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => StartupTiming.I.mark('list'));
+    }
 
     // Animation control — вне build. Раньше было в _buildStatusChip, что
     // нарушало «build чистый» (multiple rebuilds в секунду на hot path'е
@@ -512,6 +528,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   Future<void> _initSubsAndAutoUpdate() async {
     await _subController.init();
+    // Задача 772 — хранилище подписок прочитано, регидрация запущена.
+    StartupTiming.I.mark('subscriptions');
+    // Задача 772 — время пересборки на старте (только когда она была).
+    int? rebuildMs;
 
     // §101 — bootstrap обязан дождаться:
     //   1. rehydrationDone — ноды подписок восстановлены из HTTP-кеша
@@ -520,6 +540,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     //      (нужен для решения `configRaw.isEmpty`; раньше — delay 100ms).
     try {
       await Future.wait([_subController.rehydrationDone, _controllerInit]);
+      // Задача 772 — точка «готов»: первый кадр с конфигом и узлами подписок.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => StartupTiming.I.readyShown());
       if (mounted) {
         final hasEntries = _subController.entries.isNotEmpty;
         final emptyConfig = _controller.state.configRaw.isEmpty;
@@ -551,7 +574,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           // ЖИВОМ туннеле реален — и хук автоприменения должен сработать и
           // здесь, иначе розовая плашка переживает включённую галку.
           // Внутри тот же generateConfig + saveParsedConfig + §107-restore.
+          final rebuildClock = Stopwatch()..start();
           await _rebuildAndClearDirty(silent: true);
+          rebuildMs = rebuildClock.elapsedMilliseconds;
           if (mounted) setState(() {});
           // §417 — поднять VPN снова ПОСЛЕ пересборки: конфиг слота
           // записан через saveConfig и лежит в native-кэше. Пересборка не
@@ -593,6 +618,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // настройки (mtime bump) и не должны попадать в окно сборки конфига.
       // mounted-guard: после dispose (autoUpdater остановлен) не рестартуем.
       if (mounted) _autoUpdater.start();
+      StartupTiming.I.bootstrapDone(
+          note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }
   }
 

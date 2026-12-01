@@ -49,7 +49,8 @@ int uriSplitParts() => (Platform.numberOfProcessors - 1).clamp(1, 4);
 
 /// Результат разбора строк списка, готовый для `parseAll`.
 final class PreparsedUriLines {
-  PreparsedUriLines(this.lines, this.nodes, this.dropped, this.logs);
+  PreparsedUriLines(this.lines, this.nodes, this.dropped, this.logs,
+      {this.parts = 1});
 
   /// Тот самый список строк, для которого результат посчитан.
   final List<String> lines;
@@ -59,6 +60,9 @@ final class PreparsedUriLines {
   /// Журнал разбора кусков по порядку; воспроизводится там, где строки
   /// разбирал бы `parseAll`.
   final List<ParseLog> logs;
+
+  /// Сколько кусков разобрано (для строки времени обновления подписки).
+  final int parts;
 }
 
 /// Разобрать строки большого списка ссылок кусками на нескольких изолятах.
@@ -103,6 +107,7 @@ Future<PreparsedUriLines?> preparseUriLines(
       [for (final p in all) ...p.nodes],
       [for (final p in all) ...p.dropped],
       [for (final p in all) ...p.logs],
+      parts: all.length,
     );
   } catch (_) {
     return null;

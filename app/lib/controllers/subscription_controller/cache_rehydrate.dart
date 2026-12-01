@@ -65,6 +65,14 @@ final class CacheParseInput {
 /// Запись журнала, сделанная разбором в воркере: воспроизводится на main.
 typedef CapturedLog = ({DebugLevel level, String message, DebugSource source});
 
+/// Время разбора, снятое самим воркером, — для строки времени обновления
+/// подписки. `Stopwatch` у каждого изолята свой, поэтому момент старта —
+/// по часам процесса ([startedAtUs], мкс от эпохи), а длительности — по
+/// `Stopwatch` воркера: [envUs] — установка реестра и черновиков, [workUs] —
+/// всё от старта воркера до готового результата (с [envUs]); [parts] —
+/// сколько кусков разобрано (1 — без деления).
+typedef WorkerTiming = ({int startedAtUs, int envUs, int workUs, int parts});
+
 /// Результат разбора кэша одной подписки.
 final class CacheParseResult {
   const CacheParseResult({
@@ -153,7 +161,7 @@ CacheParseResult parseCachedBody(CacheParseInput input,
 /// отвечает за откат на main.
 Future<CacheParseResult> parseCachedBodyInIsolate(
     CacheParseInput input, ParseEnvSnapshot env) async {
-  final (value, logs) = await _runInWorker(
+  final (value, logs, _) = await _runInWorker(
       (decoded) => parseCachedBody(input, decoded: decoded),
       input.body,
       env,
@@ -169,24 +177,37 @@ Future<CacheParseResult> parseCachedBodyInIsolate(
 /// §772 (волна 4) — [body] декодируется здесь один раз; большой список
 /// ссылок разбирается кусками на нескольких ядрах до [parse]
 /// ([preparseUriLines]), и `parseAll` внутри [parse] берёт готовое.
-Future<(R, List<CapturedLog>)> _runInWorker<R>(
+Future<(R, List<CapturedLog>, WorkerTiming)> _runInWorker<R>(
         R Function(DecodedBody decoded) parse,
         String body,
         ParseEnvSnapshot env,
         String debugName) =>
     Isolate.run(() => _workerMain(parse, body, env), debugName: debugName);
 
-Future<(R, List<CapturedLog>)> _workerMain<R>(
+Future<(R, List<CapturedLog>, WorkerTiming)> _workerMain<R>(
     R Function(DecodedBody decoded) parse,
     String body,
     ParseEnvSnapshot env) async {
+  final startedAtUs = DateTime.now().microsecondsSinceEpoch;
+  final clock = Stopwatch()..start();
   final logs = <CapturedLog>[];
   AppLog.I.capture = (level, message, source) =>
       logs.add((level: level, message: message, source: source));
   await env.install();
+  final envUs = clock.elapsedMicroseconds;
   final decoded = decode(body);
   final pre = await preparseUriLines(decoded, env);
-  return (withPreparsedUriLines(pre, () => parse(decoded)), logs);
+  final value = withPreparsedUriLines(pre, () => parse(decoded));
+  return (
+    value,
+    logs,
+    (
+      startedAtUs: startedAtUs,
+      envUs: envUs,
+      workUs: clock.elapsedMicroseconds,
+      parts: pre?.parts ?? 1,
+    ),
+  );
 }
 
 /// §652 C — вход разбора ответа источника подписки (сеть, снапшот файловой,
@@ -221,6 +242,7 @@ final class FetchParseResult {
     required this.ruleMarks,
     this.totalNodeCount = 0,
     this.logs = const [],
+    this.timing,
   });
 
   /// Узлы в [ParseResult.nodes] — уже обрезанные по доле подписки.
@@ -234,6 +256,9 @@ final class FetchParseResult {
 
   /// Записи журнала разбора в воркере (на main разбор пишет сразу).
   final List<CapturedLog> logs;
+
+  /// Время, снятое воркером; `null` — разбор шёл не в воркере.
+  final WorkerTiming? timing;
 }
 
 /// §652 C — разбор ответа: `parseFetched` (inline-заголовки, мета, `decode`,
@@ -257,7 +282,7 @@ FetchParseResult parseFetchedWithRules(FetchParseInput input,
 /// [parseCachedBodyInIsolate]. Откат на main — у вызывающего.
 Future<FetchParseResult> parseFetchedInIsolate(
     FetchParseInput input, ParseEnvSnapshot env) async {
-  final (value, logs) = await _runInWorker(
+  final (value, logs, timing) = await _runInWorker(
       (decoded) => parseFetchedWithRules(input, decoded: decoded),
       input.fetch.body,
       env,
@@ -266,7 +291,8 @@ Future<FetchParseResult> parseFetchedInIsolate(
       result: value.result,
       ruleMarks: value.ruleMarks,
       totalNodeCount: value.totalNodeCount,
-      logs: logs);
+      logs: logs,
+      timing: timing);
 }
 
 /// Воспроизводит на main записи журнала, сделанные разбором в воркере.
