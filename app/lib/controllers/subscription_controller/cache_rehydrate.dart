@@ -27,6 +27,7 @@ import '../../services/parse_hints.dart';
 import '../../services/parser/body_decoder.dart';
 import '../../services/parser/parse_all.dart';
 import '../../services/parser/parse_env_snapshot.dart';
+import '../../services/parser/uri_lines_split.dart';
 import '../../services/subscription/import_rules.dart';
 import '../../services/subscription/node_budget.dart';
 import '../../services/subscription/sources.dart';
@@ -109,8 +110,9 @@ final class CacheParseResult {
 /// §652: `decode` → `parseAll` → import-правила → миграция legacy-ключей →
 /// вердикты ядра. GC отметок здесь нет: регидрация не сигнал «узел ушёл»
 /// (§283).
-CacheParseResult parseCachedBody(CacheParseInput input) {
-  final decoded = decode(input.body);
+CacheParseResult parseCachedBody(CacheParseInput input,
+    {DecodedBody? decoded}) {
+  decoded ??= decode(input.body);
   // §561 — `dropped[]` сводки источника восстанавливается тем же разбором
   // кэша, что и узлы: в кодек записи он не пишется.
   final dropped = <NodeWarning>[];
@@ -151,8 +153,11 @@ CacheParseResult parseCachedBody(CacheParseInput input) {
 /// отвечает за откат на main.
 Future<CacheParseResult> parseCachedBodyInIsolate(
     CacheParseInput input, ParseEnvSnapshot env) async {
-  final (value, logs) =
-      await _runInWorker(() => parseCachedBody(input), env, 'rehydrate');
+  final (value, logs) = await _runInWorker(
+      (decoded) => parseCachedBody(input, decoded: decoded),
+      input.body,
+      env,
+      'rehydrate');
   return value._withLogs(logs);
 }
 
@@ -160,17 +165,28 @@ Future<CacheParseResult> parseCachedBodyInIsolate(
 /// из снимка main, перехват журнала. [parse] обязан быть построен в
 /// top-level функции: замыкание из метода контроллера утянуло бы в воркер
 /// контекст с `this`.
+///
+/// §772 (волна 4) — [body] декодируется здесь один раз; большой список
+/// ссылок разбирается кусками на нескольких ядрах до [parse]
+/// ([preparseUriLines]), и `parseAll` внутри [parse] берёт готовое.
 Future<(R, List<CapturedLog>)> _runInWorker<R>(
-        R Function() parse, ParseEnvSnapshot env, String debugName) =>
-    Isolate.run(() => _workerMain(parse, env), debugName: debugName);
+        R Function(DecodedBody decoded) parse,
+        String body,
+        ParseEnvSnapshot env,
+        String debugName) =>
+    Isolate.run(() => _workerMain(parse, body, env), debugName: debugName);
 
 Future<(R, List<CapturedLog>)> _workerMain<R>(
-    R Function() parse, ParseEnvSnapshot env) async {
+    R Function(DecodedBody decoded) parse,
+    String body,
+    ParseEnvSnapshot env) async {
   final logs = <CapturedLog>[];
   AppLog.I.capture = (level, message, source) =>
       logs.add((level: level, message: message, source: source));
   await env.install();
-  return (parse(), logs);
+  final decoded = decode(body);
+  final pre = await preparseUriLines(decoded, env);
+  return (withPreparsedUriLines(pre, () => parse(decoded)), logs);
 }
 
 /// §652 C — вход разбора ответа источника подписки (сеть, снапшот файловой,
@@ -223,8 +239,9 @@ final class FetchParseResult {
 /// §652 C — разбор ответа: `parseFetched` (inline-заголовки, мета, `decode`,
 /// `parseAll(dropped:)`) и import-правила. Состояние контроллера (миграция,
 /// вердикты, GC, ключ состава) здесь не трогается — это main.
-FetchParseResult parseFetchedWithRules(FetchParseInput input) {
-  final result = parseFetched(input.fetch);
+FetchParseResult parseFetchedWithRules(FetchParseInput input,
+    {DecodedBody? decoded}) {
+  final result = parseFetched(input.fetch, decoded: decoded);
   final marks = applyRulesToNodes(result.nodes, input.rules);
   // Бюджет узлов — обрезка до доли подписки после import-правил.
   final cut = cutNodesToQuota(result.nodes, input.quota, input.protected);
@@ -240,8 +257,11 @@ FetchParseResult parseFetchedWithRules(FetchParseInput input) {
 /// [parseCachedBodyInIsolate]. Откат на main — у вызывающего.
 Future<FetchParseResult> parseFetchedInIsolate(
     FetchParseInput input, ParseEnvSnapshot env) async {
-  final (value, logs) =
-      await _runInWorker(() => parseFetchedWithRules(input), env, 'fetch-parse');
+  final (value, logs) = await _runInWorker(
+      (decoded) => parseFetchedWithRules(input, decoded: decoded),
+      input.fetch.body,
+      env,
+      'fetch-parse');
   return FetchParseResult(
       result: value.result,
       ruleMarks: value.ruleMarks,
