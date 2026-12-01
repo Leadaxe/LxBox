@@ -2185,6 +2185,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // кэш цели не попадают.
       final config = await SettingsStorage.runAsSceneOwner(() => !stale,
           () => SettingsStorage.withoutDirtyBump(_generate));
+      // 781 — сцену переписали, пока шла сборка (восстановление бэкапа):
+      // конфиг собран из прежнего снимка. Не отдавать его на запись и флаг
+      // не гасить — пересоберёт новый контроллер.
+      if (stale) throw const StaleSceneOwnerError();
       _lastGeneratedConfig = config;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.

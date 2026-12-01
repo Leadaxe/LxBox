@@ -11,6 +11,7 @@ import '../services/app_log.dart';
 import '../services/core_reject/core_reject_guard.dart';
 import '../services/core_reject/core_reject_runner.dart';
 import '../services/core_reject/core_reject_state.dart';
+import 'home/bootstrap_rebuild.dart';
 import 'home/core_reject_ui.dart';
 import '../services/error_humanize.dart';
 import '../services/nudges/active_time_tracker.dart';
@@ -587,12 +588,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         // поднимаем VPN, о котором человек уже просил.
         final startAfterRebuild = await _vpn.takeStartAfterRebuild();
         if (!mounted) return;
-        if (hasEntries && emptyConfig && tunnelUp) {
+        // 781 — решение вынесено в чистую функцию (таблица в тесте); новое
+        // правило: источников нет, а устаревший конфиг на диске есть.
+        final action = bootstrapConfigAction(
+          hasEntries: hasEntries,
+          emptyConfig: emptyConfig,
+          tunnelUp: tunnelUp,
+          dirty: dirty,
+        );
+        if (action == BootstrapConfigAction.configLoadError) {
           // §116 case B — конфиг не прочёлся, но туннель жив и несёт рабочий
           // конфиг. НЕ пересобираем (нечего примирять, пересборка+tunnelUp =
           // ложный «config changed»). Постоянная error-плашка + рестарт.
           _controller.markConfigLoadError();
-        } else if (hasEntries && (emptyConfig || dirty)) {
+        } else if (action == BootstrapConfigAction.rebuild) {
           // case A (нет конфига, туннель не поднят) или реальный dirty →
           // пересобрать. Дифф в saveParsedConfig снимет ложный «config changed»,
           // если конфиг совпал с работающим.
@@ -645,7 +654,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §101 — AutoUpdater после bootstrap'а: его appStart-fetch'и персистят
       // настройки (mtime bump) и не должны попадать в окно сборки конфига.
       // mounted-guard: после dispose (autoUpdater остановлен) не рестартуем.
-      if (mounted) _autoUpdater.start();
+      // 781 — после восстановления бэкапа первый проход принудительный.
+      // Запрос забирает только живой владелец сцены: бутстрап прежнего
+      // экрана, дошедший сюда после remount'а, его не съест.
+      if (mounted) {
+        _autoUpdater.start(
+            forceFirstPass: !_subController.stale &&
+                WorkspaceController.I.takePendingSubscriptionRefresh());
+      }
       StartupTiming.I.bootstrapDone(
           note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }
@@ -1126,11 +1142,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           presenter: _nodeList,
           state: state,
           showEmptyGuide: showEmptyGuide,
-          onRestoreFromBackup: () =>
-              restoreFromBackup(context, _subController, _autoUpdater),
+          onRestoreFromBackup: () => restoreFromBackup(context),
           onReceiveFromPhone: _isTelevision
-              ? () => unawaited(receiveFromPhone(
-                  context, _subController, _autoUpdater))
+              ? () => unawaited(receiveFromPhone(context))
               : null,
           onTapToConnect: () => unawaited(_startWithAutoRefresh()),
           rowKeyFor: _nodeRowKey, // §203

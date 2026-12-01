@@ -43,6 +43,10 @@ Future<List<String>> _replaceRaw(
   bool Function(String varKey)? keepVar,
   void Function(StorageMergeStats stats)? onMerged,
 }) async {
+  // 781 — замена и слияние меняют входы конфига. Флаг до записи: при
+  // снятом `_save()` выровнял бы mtime конфига, и после смерти процесса
+  // старый конфиг со старыми серверами считался бы свежим.
+  SettingsStorage.markConfigDirty();
   final (:filtered, :dropped) = await _filterSnapshot(snapshot);
 
   if (!merge) {

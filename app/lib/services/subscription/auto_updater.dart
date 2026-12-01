@@ -86,11 +86,18 @@ class AutoUpdater {
 
   /// Вызвать один раз при init приложения (из `SubscriptionController.init`
   /// или `main.dart`). Запускает trigger #1 и взводит periodic-таймер.
-  void start() {
+  ///
+  /// 781 — [forceFirstPass]: первый проход принудительный (как ручной ⟳),
+  /// а не `appStart`. Так стартует главная после восстановления бэкапа:
+  /// узлов в бэкапе нет, а `lastUpdated` из файла заставил бы `appStart`
+  /// пропустить подписку.
+  void start({bool forceFirstPass = false}) {
     _periodicTimer ??= Timer.periodic(periodicInterval, (_) {
       unawaited(maybeUpdateAll(UpdateTrigger.periodic));
     });
-    unawaited(maybeUpdateAll(UpdateTrigger.appStart));
+    unawaited(forceFirstPass
+        ? maybeUpdateAll(UpdateTrigger.manual, force: true)
+        : maybeUpdateAll(UpdateTrigger.appStart));
   }
 
   /// Зовёт `HomeController` на transition → `connected`.

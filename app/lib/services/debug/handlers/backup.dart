@@ -101,13 +101,23 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
   final rebuild = req.qBool('rebuild');
   final applied = <String, dynamic>{};
 
-  // §748 — запись идёт мимо контроллеров главного экрана: сцена
-  // пересоздаётся (как импорт с экрана Backup), иначе их снимок в памяти
-  // затёр бы импортированное первой же мутацией. И при сбое посреди записи.
+  // 781 — формы полей проверяются до записи: 400 не оставляет хранилище
+  // наполовину заменённым.
+  final storage = body['storage'];
+  if (storage != null && storage is! Map<String, dynamic>) {
+    throw const BadRequest('storage must be a JSON object');
+  }
+  final vpn = body['vpn_settings'];
+  if (vpn != null && vpn is! Map<String, dynamic>) {
+    throw const BadRequest('vpn_settings must be a JSON object');
+  }
+  final wrote = storage != null || vpn != null;
+
+  // §748/781 — запись идёт мимо контроллеров главного экрана: общий вход
+  // делает их `stale` до записи, поднимает `configDirty` и пересоздаёт сцену
+  // после (и при сбое посреди записи).
   final oldSub = ctx.sub;
-  var wrote = false;
-  try {
-    final storage = body['storage'];
+  Future<void> write() async {
     if (storage is Map<String, dynamic>) {
       // §439 §3.4 — форма 2.23.2 мигрирует здесь, до replaceRaw: отчёт уходит
       // в ответ. Шаблон — ради `ref` preset-серверов DNS.
@@ -133,7 +143,6 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
       }
       // §159 — replaceRaw применяет allowlist (default-deny). Отброшенные
       // неизвестные/чужеродные ключи возвращаются и отдаются в ответе.
-      wrote = true;
       final dropped = await SettingsStorage.replaceRaw(
         migration.doc,
         merge: merge,
@@ -154,29 +163,24 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
       );
       // §757 — ссылки на прежние теги наборов правил (архив без маркера).
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(template);
-    } else if (storage != null) {
-      throw const BadRequest('storage must be a JSON object');
     }
-
-    final vpn = body['vpn_settings'];
     if (vpn is Map<String, dynamic>) {
       // §189 — единая сериализация (делегат NativePrefs, как BackupService).
       // §633 — Merge: тумблеры, которые у получателя есть, остаются его.
       var vpnKept = 0;
-      wrote = true;
       applied['vpn_settings'] = await SettingsStorage.applyNativePrefsBackup(
         vpn,
         onlyMissing: merge,
         onKept: (_) => vpnKept++,
       );
       if (merge) applied['vpn_settings_kept'] = vpnKept;
-    } else if (vpn != null) {
-      throw const BadRequest('vpn_settings must be a JSON object');
     }
-  } finally {
-    if (wrote) await WorkspaceController.I.remountAfterExternalWrite();
   }
-  if (wrote) applied['remounted'] = true;
+
+  if (wrote) {
+    await WorkspaceController.I.runExternalWrite(write);
+    applied['remounted'] = true;
+  }
 
   if (rebuild) {
     // §748 — старый контроллер после remount устарел: собрал бы конфиг из

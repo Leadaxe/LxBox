@@ -1,17 +1,14 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../controllers/subscription_controller.dart';
 import '../../services/app_log.dart';
-import '../../services/automation/automation_sync.dart';
 import '../../services/backup_service.dart';
 import '../../services/error_format.dart';
-import '../../services/subscription/auto_updater.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/file_import.dart';
+import '../../services/workspaces/workspace_controller.dart';
 import '../backup_screen/restore_flow.dart';
 import '../backup_screen/restore_summary.dart';
 import '../transfer_receive_screen.dart';
@@ -23,11 +20,7 @@ import '../transfer_receive_screen.dart';
 /// empty state, явно хочет restore целиком — никаких категорий снимать не
 /// надо). Polished restore через `Settings → Backup` остаётся для merge-flow
 /// и selective import'а.
-Future<void> restoreFromBackup(
-  BuildContext context,
-  SubscriptionController subController,
-  AutoUpdater autoUpdater,
-) async {
+Future<void> restoreFromBackup(BuildContext context) async {
   try {
     // §372 — Android TV без DocumentsUI: подсказка вместо тихого выхода.
     final outcome = await pickFileSafely(
@@ -81,34 +74,24 @@ Future<void> restoreFromBackup(
     }
 
     final include = contents.availableCategories();
-    final apply = await service.applyImport(
-      contents,
-      merge: false,
-      include: include,
-    );
-    // §605 — бэкап мог привезти другой тумблер приёма команд и emit-гейты.
-    await syncAutomationFromStorage();
-    // §279/§607 — restore мог привезти другой app_language: применить через
-    // владеющий пайплайн, как экран Backup.
-    await LocaleController.I.reloadFromStorage();
+    // 781 — главный экран пересоздаётся, и [context] уходит: итог показывает
+    // корневой messenger, взятый до записи.
     if (!context.mounted) return;
-
-    // Re-read storage в in-memory state controller'ов: `applyImport` записал
-    // в storage, но `subController` всё ещё хранит entries времени init'а
-    // (когда server_lists был пуст). Без `init()` повтор юзер увидит «нет
-    // серверов» пока не перезапустит app.
-    await subController.init();
-    // Backup хранит только URL/name/meta подписок — nodes re-fetch'аются.
-    // Triggers fetch немедленно (manual + force обходит auto_update_subs
-    // toggle и min-retry cooldown).
-    unawaited(
-        autoUpdater.maybeUpdateAll(UpdateTrigger.manual, force: true));
+    final messenger = ScaffoldMessenger.of(context);
+    // 781 — общий вход внешней записи, как у экрана Backup: старые
+    // контроллеры главной `stale` до записи, `configDirty` поднят до неё,
+    // после — пересоздание сцены (язык §279, автоматизация §605, контроллеры
+    // главной). Новый `HomeScreen` пересоберёт конфиг (и с ручными
+    // серверами, и при пустом списке) и принудительно скачает подписки:
+    // бэкап хранит только URL/name/meta, узлы — нет.
+    final apply = await WorkspaceController.I.runExternalWrite(
+      () => service.applyImport(contents, merge: false, include: include),
+    );
 
     // §607 — тот же локализованный итог, что на экране Backup, с ошибками.
     final summary =
         restoreSummaryText(apply, fetchingSubscriptions: true);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text(summary),
         duration: const Duration(seconds: 6),
@@ -129,32 +112,19 @@ Future<void> restoreFromBackup(
 ///
 /// В отличие от [restoreFromBackup] предпросмотр показывается: содержимое
 /// пришло по сети, и без подтверждения на TV ничего не применяется (фича 031
-/// P4). После применения подписки перечитываются и скачиваются, как там.
-Future<void> receiveFromPhone(
-  BuildContext context,
-  SubscriptionController subController,
-  AutoUpdater autoUpdater,
-) async {
+/// P4). Применение — общим путём restore (781): сцена пересоздаётся, подписки
+/// скачивает новый `HomeScreen`.
+Future<void> receiveFromPhone(BuildContext context) async {
   final contents = await openTransferReceiveScreen(context);
   if (contents == null || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
   try {
-    await restoreFromContents(
-      context,
-      contents,
-      fetchingSubscriptions: true,
-      onApplied: () async {
-        await subController.init();
-        unawaited(
-            autoUpdater.maybeUpdateAll(UpdateTrigger.manual, force: true));
-      },
-    );
+    await restoreFromContents(context, contents);
   } catch (e) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(getLocalText.s(
-                "Restore failed: %s", formatUserError(e).render()))),
-      );
-    }
+    messenger.showSnackBar(
+      SnackBar(
+          content: Text(getLocalText.s(
+              "Restore failed: %s", formatUserError(e).render()))),
+    );
   }
 }

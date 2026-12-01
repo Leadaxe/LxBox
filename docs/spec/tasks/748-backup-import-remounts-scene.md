@@ -165,4 +165,5 @@ Servers после `POST /backup/import` не показывал импорти�
 - `restoreFromBackup` / `receiveFromPhone` на пустом главном экране: перечитывают
   только `SubscriptionController`; перевод на общий remount требует перенести
   принудительное обновление подписок в новый `HomeScreen` — отдельная задача.
+  Сделано в [781](781-backup-replace-rebuilds-config.md).
 - Контракт с лаунчером не затронут: формат бэкапа не менялся.
