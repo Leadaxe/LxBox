@@ -17,10 +17,14 @@ class StunServerField extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.boxedLabel = false,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// §778 — подпись в рамке, как у поля Through вкладки STUN.
+  final bool boxedLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +39,7 @@ class StunServerField extends StatelessWidget {
       value: value,
       label: getLocalText.s("Server"),
       hintText: kDefaultStunServer,
+      boxedLabel: boxedLabel,
       suggestions: [for (final p in presets) p.value, ...recent],
       suggestionLabels: [
         for (final p in presets) getLocalText.s(p.label),

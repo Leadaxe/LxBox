@@ -170,3 +170,8 @@ Dart: методы в `CcChannel`, сервис `NetworkQualityChecker` (экр�
 `network_quality_configs` — `Cloudflare`
 (`https://aim.cloudflare.com/responsiveness/api/v1/config`); Apple остаётся первой и по
 умолчанию. Файл совпадает с лаунчером байт в байт.
+
+Правка владельца 01.12.2026 (через ai PM): поля вкладки — одинаково, друг под другом. Config
+(и Server на вкладке STUN) — с подписью в рамке и на всю ширину, как Through
+(`VarTextField.boxedLabel`); ▾ остаётся. Остров STUN в диагностике узла — без изменений: там
+поле в паре с Endpoint того же вида.

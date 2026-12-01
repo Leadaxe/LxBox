@@ -203,6 +203,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
       padding: const EdgeInsets.all(16).withSafeBottom(context),
       children: [
         StunServerField(
+          boxedLabel: true,
           value: _server,
           onChanged: (v) => setState(() {
             _server = v;

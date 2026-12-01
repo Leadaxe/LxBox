@@ -222,6 +222,8 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
           key: const ValueKey('nq-config'),
           value: _config,
           label: getLocalText.s("Config"),
+          // Подпись в рамке и та же ширина, что у Through ниже.
+          boxedLabel: true,
           suggestions: [for (final c in configs) c.value],
           suggestionLabels: [for (final c in configs) getLocalText.s(c.label)],
           errorText: configOk
