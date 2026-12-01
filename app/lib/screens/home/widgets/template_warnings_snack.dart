@@ -22,6 +22,9 @@ void showTemplateWarningsSnack(
     content: Text(getLocalText.plural("Template: %d warnings", items.length)),
     behavior: SnackBarBehavior.floating,
     duration: const Duration(seconds: 6),
+    // У SnackBar с action Flutter по умолчанию снимает таймаут: всплывашка
+    // висела бы до ручного закрытия и держала очередь следующих сборок.
+    persist: false,
     action: SnackBarAction(
       label: getLocalText.s("Show"),
       onPressed: () {

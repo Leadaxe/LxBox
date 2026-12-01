@@ -323,6 +323,24 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   int _ruleTargetsStamp = 0;
   int get ruleTargetsStamp => _ruleTargetsStamp;
 
+  /// Итог одной сборки ЗАМЕНЯЕТ прежний, пустой тоже. Stamp растёт, если
+  /// есть что показать или было что показывать: Home по пустому итогу
+  /// закрывает прежнюю всплывашку. Новый воркспейс — новый контроллер
+  /// (`HomeScreen` с ключом поколения), итог начинается с пустого.
+  void _setRuleTargets(List<DroppedRuleTarget> rules, String? missingFinal,
+      List<DroppedDnsDetour> dns) {
+    final had = _droppedRuleTargets.isNotEmpty ||
+        _routeFinalMissing != null ||
+        _droppedDnsDetours.isNotEmpty;
+    _droppedRuleTargets = rules;
+    _routeFinalMissing = missingFinal;
+    _droppedDnsDetours = dns;
+    if (had || rules.isNotEmpty || missingFinal != null || dns.isNotEmpty) {
+      _ruleTargetsStamp++;
+      notifyListeners();
+    }
+  }
+
   /// §555 / задача 570 — предупреждения движка шаблона последней успешной
   /// сборки (`template_degraded`): Home показывает их коротким снеком
   /// «Template: N warnings» с переходом в шторку кодов. Сохранение они не
@@ -2448,6 +2466,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // безвредно), но ДО возврата json: `generateConfig`-catch выставит
     // `_lastError` и вернёт null, все callsite сделают skip-save.
     if (result.validation.hasFatal) {
+      // Отказ сборки — тоже итог: прежний результат всплывашки не держится.
+      _setRuleTargets(const [], null, const []);
       final fatal = result.validation.fatal;
       for (final issue in fatal) {
         AppLog.I.error('Validation: ${issue.renderEn()}');
@@ -2462,15 +2482,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       _directionsWithoutNodesStamp++;
       notifyListeners();
     }
-    _droppedRuleTargets = result.droppedRuleTargets;
-    _routeFinalMissing = result.routeFinalMissing;
-    _droppedDnsDetours = result.droppedDnsDetours;
-    if (_droppedRuleTargets.isNotEmpty ||
-        _routeFinalMissing != null ||
-        _droppedDnsDetours.isNotEmpty) {
-      _ruleTargetsStamp++;
-      notifyListeners();
-    }
+    _setRuleTargets(result.droppedRuleTargets, result.routeFinalMissing,
+        result.droppedDnsDetours);
     _templateWarnings = result.templateWarnings;
     if (_templateWarnings.isNotEmpty) {
       _templateWarningsStamp++;

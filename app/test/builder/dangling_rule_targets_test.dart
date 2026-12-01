@@ -170,6 +170,22 @@ void main() {
         hasLength(1));
   });
 
+  test('последовательность сборок: вторая отдаёт только свой итог', () async {
+    final first = await build(rules: [
+      CustomRuleJson(
+          name: 'To All',
+          json: '{"domain_suffix": ["gone.example"], "outbound": "All"}'),
+    ], routeFinal: 'Nope4');
+    expect(first.droppedRuleTargets, hasLength(1));
+    expect(first.routeFinalMissing, 'Nope4');
+
+    final second = await build(routeFinal: 'Nope5');
+    expect(second.droppedRuleTargets, isEmpty);
+    expect(second.routeFinalMissing, 'Nope5');
+    expect(second.buildCodes.where((w) => w.code == kRuleTargetMissingCode),
+        isEmpty);
+  });
+
   test('всё на месте — ничего не снято', () async {
     final r = await build(rules: [
       CustomRuleJson(

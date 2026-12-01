@@ -61,9 +61,7 @@ import '../services/update_checker.dart';
 import '../vpn/box_vpn_client.dart';
 import '../services/l10n/locale_controller.dart';
 import 'home/widgets/template_warnings_snack.dart';
-import 'subscription_detail_screen/widgets/node_warnings_sheet.dart'
-    show showNodeWarningsSheet;
-import '../services/builder/build_config.dart' show ruleTargetMissingWarning;
+import 'home/widgets/rule_targets_snack.dart';
 import '../widgets/double_back_to_exit.dart';
 import '../services/probe/probe_lifecycle.dart';
 import '../services/workspaces/workspace_controller.dart';
@@ -394,6 +392,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// всплывашка снизу, один показ на сборку (дедуп по stamp). Конфиг при
   /// этом собран и применяется.
   int _prevRuleTargetsStamp = 0;
+  final _ruleTargetsSnack = RuleTargetsSnack();
   void _onRuleTargets() {
     final stamp = _subController.ruleTargetsStamp;
     if (stamp == _prevRuleTargetsStamp) return;
@@ -401,52 +400,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final dropped = _subController.droppedRuleTargets;
     final missingFinal = _subController.routeFinalMissing;
     final dnsDropped = _subController.droppedDnsDetours;
-    if (dropped.isEmpty && missingFinal == null && dnsDropped.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final lines = [
-        if (dropped.length == 1)
-          getLocalText.s(
-              "Rule \"%s\" was left out: its target \"%s\" does not exist.",
-              dropped.first.rule,
-              dropped.first.target)
-        else if (dropped.length > 1)
-          getLocalText.plural(
-              "%d rules were left out: their targets do not exist.",
-              dropped.length),
-        if (dnsDropped.length == 1)
-          getLocalText.s(
-              "DNS server \"%s\" was left out: its detour \"%s\" does not exist.",
-              dnsDropped.first.server,
-              dnsDropped.first.detour)
-        else if (dnsDropped.length > 1)
-          getLocalText.plural(
-              "%d DNS servers were left out: their detours do not exist.",
-              dnsDropped.length),
-        if (missingFinal != null)
-          getLocalText.s(
-              "Default route \"%s\" does not exist — traffic goes to vpn-1.",
-              missingFinal),
-      ];
-      // Без hideCurrentSnackBar — встаём в очередь, как снек §274.
-      // Снятые правила — записи `rule_target_missing` реестра: «Show»
-      // открывает их шторку (тексты реестра, причина и что сделать).
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(lines.join('\n')),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 6),
-        action: dropped.isEmpty
-            ? null
-            : SnackBarAction(
-                label: getLocalText.s("Show"),
-                onPressed: () {
-                  if (!mounted) return;
-                  showNodeWarningsSheet(context,
-                      [for (final d in dropped) ruleTargetMissingWarning(d)],
-                      sourceLabel: getLocalText.s("Rules"));
-                },
-              ),
-      ));
+      _ruleTargetsSnack.show(context,
+          rules: dropped, dns: dnsDropped, missingFinal: missingFinal);
     });
   }
 
@@ -757,6 +714,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _controller.removeListener(_onControllerChange);
     _subController.removeListener(_onDirectionsWithoutNodes);
     _subController.removeListener(_onRuleTargets);
+    // Итог сборки этой сцены не переживает её (смена воркспейса).
+    _ruleTargetsSnack.dismiss();
     _subController.removeListener(_onTemplateWarnings);
     _controller.removeListener(_checkChainTroubles);
     _subController.removeListener(_checkChainTroubles);

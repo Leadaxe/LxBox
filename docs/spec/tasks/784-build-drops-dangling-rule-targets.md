@@ -105,6 +105,21 @@ removes such a rule (or retargets it to a live `route.final`).
    the build's sanitisers by design) and for configs that bypass
    `buildConfig`.
 
+8. **Stale notice (emulator, dev.78).** After the "Show" button was added,
+   the Home notice kept showing the first build's result ("3 rules… /
+   Default route "Nope4"…") on every later rebuild, also in another
+   workspace. Cause: a Flutter `SnackBar` with an `action` defaults to
+   `persist: true` — no timeout — so the first notice stayed on screen and
+   every fresh one queued behind it in the app-wide `ScaffoldMessenger`.
+   Fix: the notice moved to `home/widgets/rule_targets_snack.dart`
+   (`RuleTargetsSnack`) with `persist: false`; a new build result closes
+   the previous notice if it is on screen, an empty result closes it and
+   shows nothing, and Home closes it when the scene goes (workspace switch
+   recreates `HomeScreen`). The controller replaces the result on every
+   build, an empty one and a rejected (fatal) build included. The template
+   warnings snack had the same `persist` default and got `persist: false`
+   too.
+
 ## Risks and edge cases
 
 - A rule that the user meant to catch traffic now silently does not, apart
@@ -140,6 +155,11 @@ removes such a rule (or retargets it to a live `route.final`).
   - `healLateDanglingDnsDetours`: a server with a dangling `detour` and a
     group emptied by it are dropped, the DNS rule becomes `reject`,
     `dns.final` is replaced with the stub; nothing dangling → byte-identical.
+- `app/test/screens/home/rule_targets_snack_test.dart`: a notice with
+  "Show" (3 rules, `Nope4`) followed by one with only `Nope5` — only
+  `Nope5` is on screen and it times out; an empty result and `dismiss`
+  close the previous notice. The build sequence (dangling rules + `Nope4`,
+  then no rules + `Nope5`) returns only the second build's result.
 - Contract gates: `check_contract_lock` matches, `test/contract/` green,
   `ui_check` and `hardcoded_check` clean.
 - Related suites run locally: build mixins, validator, detour/Direction gates, DNS
