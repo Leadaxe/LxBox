@@ -8,7 +8,7 @@ import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/storage_migration/folder_all_auto_nodes.dart';
 
 // Задача 782 W3 — разовое удаление узлов автовыбора папок в режиме «все
-// узлы» (решение владельца 01.12.2026). Rule с регуляркой, явный members[],
+// узлы» (решение владельца 01.12.2026). Rule с регуляркой, ручной род (selector), явный members[],
 // подписки — не трогаются; повторный старт не мигрирует.
 
 Map<String, dynamic> _auto(String tag, Map<String, dynamic> group) =>
@@ -30,6 +30,11 @@ Map<String, dynamic> _doc() => {
             _auto('Rule', {
               'group_type': 'urltest',
               'members_rule': {'include': '^DE', 'exclude': ''},
+            }),
+            // Ручной род «все узлы» — выбор пользователя, не трогается.
+            _auto('Manual', {
+              'group_type': 'selector',
+              'members_rule': {'include': '', 'exclude': ''},
             }),
             _auto('Pick', {
               'group_type': 'urltest',
@@ -70,7 +75,7 @@ void main() {
     expect(removed.map((r) => r.tag), ['All', 'Legacy']);
     expect(removed.first.folder, 'Work');
     final sources = (doc['sources'] as List).cast<Map<String, dynamic>>();
-    expect(_tags(sources[0]), ['de-1', 'Rule', 'Pick']);
+    expect(_tags(sources[0]), ['de-1', 'Rule', 'Manual', 'Pick']);
     expect(_tags(sources[1]), ['ProviderAll']);
   });
 
@@ -107,13 +112,13 @@ void main() {
     test('один раз: повторный старт узел «все узлы» не трогает', () async {
       file().writeAsStringSync(jsonEncode(_doc()));
       await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
-      expect(folderTags(), ['de-1', 'Rule', 'Pick']);
+      expect(folderTags(), ['de-1', 'Rule', 'Manual', 'Pick']);
       // Тот же процесс без сброса кэша: читатель записей узла уже не видит.
       final folder = (await SettingsStorage.getServerLists())
           .whereType<FolderServers>()
           .single;
       final tags = [for (final m in folder.members) m.node?.tag];
-      expect(tags, containsAll(['Rule', 'Pick']));
+      expect(tags, containsAll(['Rule', 'Manual', 'Pick']));
       expect(tags, isNot(contains('All')));
       expect(tags, isNot(contains('Legacy')));
 
@@ -127,7 +132,7 @@ void main() {
       file().writeAsStringSync(jsonEncode(doc));
       SettingsStorage.resetCacheForTesting();
       await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
-      expect(folderTags(), ['de-1', 'Rule', 'Pick', 'All']);
+      expect(folderTags(), ['de-1', 'Rule', 'Manual', 'Pick', 'All']);
     });
 
     test('маркер после восстановления: старт узел не удаляет', () async {
@@ -135,7 +140,7 @@ void main() {
       await SettingsStorage.markFolderAllAutoNodesMigrated();
       SettingsStorage.resetCacheForTesting();
       await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
-      expect(folderTags(), ['de-1', 'All', 'Rule', 'Pick', 'Legacy']);
+      expect(folderTags(), ['de-1', 'All', 'Rule', 'Manual', 'Pick', 'Legacy']);
     });
   });
 }
