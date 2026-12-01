@@ -65,7 +65,8 @@
   (`group-N`, в конец), `updateLinkGroup`, `renameLinkGroup` (на месте слота; ссылки других
   групп, хопы, detour, правила — как у `renameChain`), `removeLinkGroup` (снимает корневые
   члены-узлы других групп). Тег группы — гейт `directionTagConflict` против цепочек, групп,
-  Направлений и корневых серверов. Теги групп добавлены в гейты цепочки и Направления.
+  Направлений и корневых серверов (имя записи и итоговые теги разобранных узлов; узлы, ещё не
+  разобранные из текста, гейт не видит — их разводит аллокатор сборки, как у цепочек). Теги групп добавлены в гейты цепочки и Направления.
   `renameChain` переписывает корневые члены-узлы групп.
 - **LX Backup.** `decode_10.dart`: корневой `auto` с `group` читается, слияние по тегу в общем
   с цепочками пространстве (`backup_chain_exists`); без `group` — по-прежнему
@@ -111,11 +112,15 @@ W2 вместе с эмитом. Строка результата импорт�
   `type` снимается у detour и хопов; `type: node` у папки.
 - Новые: `test/services/link_groups_storage_test.dart` (6) — место среди цепочек, чтение без
   `type`, непрозрачный `auto` без `group`, add/rename/remove.
-- `lx_backup_roundtrip_test` (13): группа добавлена в состояние круга, проверены схема, круг и
-  `backup_chain_exists` на повторе. В тестовом валидаторе схемы (`json_schema_lite.dart`)
+- `lx_backup_roundtrip_test` (14): группа добавлена в состояние круга, проверены схема, круг и
+  `backup_chain_exists` на повторе; правило на группу приезжает выключенным и на повторном
+  импорте (группа уже в хранении — тег группы приёмника тоже не цель). В тестовом валидаторе схемы (`json_schema_lite.dart`)
   добавлено `else`, его использует `$defs/groupMember`.
-- Ещё 35 затронутых файлов зелёные (`registry_sync`, `docs_mirror`, `warning_text_render`,
+- Ещё 50 затронутых файлов зелёные (в т. ч. golden-тесты хранения и бэкапа, обработчики Debug
+  API цепочек и Направлений, `registry_invariant`, `direction_corpus`) (`registry_sync`, `docs_mirror`, `warning_text_render`,
   `lx_backup_*`, `source_entries`, миграции и т. д.).
+- У detour и хопов `type` снимает кодек, но обход ключей бэкапа по-прежнему называет его
+  `backup_unknown_field` (писатель лаунчера его туда не пишет).
 - Три ожидания побайтной записи обновлены осознанно — `type: node` у членов группы в папке:
   `test/builder/auto_group_folder_test.dart`, `test/models/auto_group_record_test.dart`,
   `test/storage_migration/migrate_node_links_test.dart`.

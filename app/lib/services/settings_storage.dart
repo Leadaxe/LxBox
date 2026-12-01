@@ -26,6 +26,7 @@ import 'app_log.dart';
 import 'backup_merge.dart';
 import 'config_dirty_check.dart';
 import 'l10n/app_language_reconcile.dart';
+import 'node_link_address.dart' show containerFinalForm;
 import 'record_vars.dart';
 import 'selectable_to_custom.dart';
 import 'settings_storage_keys.dart';

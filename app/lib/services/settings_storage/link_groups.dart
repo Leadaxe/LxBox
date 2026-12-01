@@ -39,11 +39,18 @@ Future<List<String>> _rootTagsForGroup(List<SourceEntry> entries,
   final directions = await _getDirections();
   return [
     for (final e in entries)
-      switch (e) {
-        ChainEntry(:final chain) => chain.tag,
-        GroupEntry(:final group) when group.tag != exceptGroup => group.tag,
-        ContainerEntry(list: UserServer(:final name)) => name,
-        _ => '',
+      ...switch (e) {
+        ChainEntry(:final chain) => [chain.tag],
+        GroupEntry(:final group) when group.tag != exceptGroup => [group.tag],
+        // Корневой сервер: итоговые теги его разобранных узлов и имя записи.
+        // Узлы, ещё не разобранные из текста, гейт не видит — коллизию с
+        // ними разводит аллокатор тегов сборки, как у цепочек.
+        ContainerEntry(list: final UserServer l) => [
+            l.name,
+            for (final n in l.nodes)
+              if (n.tag.isNotEmpty) containerFinalForm(l, n.tag),
+          ],
+        _ => const <String>[],
       },
     ...directions.map((d) => d.tag),
   ]..removeWhere((t) => t.isEmpty);

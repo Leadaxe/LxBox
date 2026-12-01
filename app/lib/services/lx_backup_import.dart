@@ -238,11 +238,12 @@ Set<String> templateSystemTags(WizardTemplate template) {
 ///
 /// Бросает [FormatException] на файле, который не LX Backup.
 LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
+  final receiverGroupTags = {for (final g in receiver.groups) g.tag};
   final chainTagsBefore = {
     for (final c in receiver.chains) c.tag,
     // Фича 033 — группы из ссылок сливаются по тегу тем же правилом, что
     // цепочки: тег, занятый любой из них, даёт `backup_chain_exists`.
-    for (final g in receiver.groups) g.tag,
+    ...receiverGroupTags,
   };
   final decoded = decodeLxBackup(
     raw,
@@ -309,7 +310,12 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     usedChainTags.add(g.tag);
     acceptedGroupTags.add(g.tag);
   }
-  final chainTags = {...chainTagsBefore, ...acceptedChainTags};
+  // Известные цели — только настоящие цепочки: группу сборка пока не эмитит
+  // (задача 782 W2), и правило на неё обязано приехать выключенным.
+  final chainTags = {
+    ...chainTagsBefore.difference(receiverGroupTags),
+    ...acceptedChainTags,
+  };
 
   // §438 — источники ДО цепочек и правил: позиции цепочек переводятся по
   // карте папок слияния, правила узлов встают на общую ось с корневыми.
@@ -325,7 +331,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
       directions: directions,
       // Фича 033 — тег группы — корневое имя: ссылка на него не поднимается
       // до пары. Целью правил группа станет со сборкой (задача 782 W2).
-      chainTags: {...chainTags, ...acceptedGroupTags},
+      chainTags: {...chainTags, ...receiverGroupTags, ...acceptedGroupTags},
       systemTags: receiver.systemTags,
       // Фича 565 фаза B — свёртки приёмника и файла: корневые имена (§74 п.5).
       replaceTags: [
