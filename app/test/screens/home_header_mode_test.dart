@@ -133,4 +133,25 @@ void main() {
             rowHeight: row),
         isFalse);
   });
+
+  test('reset after rotation measures from the normal layout again', () {
+    final m = HomeHeaderMode();
+    // Альбомная: обычная 230 → компактно, ужатая 120 (разница 110 по ширине
+    // альбомной).
+    m.update(
+        screenHeight: 411, overhead: overhead, measuredHeader: 230, rowHeight: row);
+    m.update(
+        screenHeight: 411, overhead: overhead, measuredHeader: 120, rowHeight: row);
+    expect(m.compact, isTrue);
+    // Поворот в портрет: экран сбрасывает режим и мерит обычную шапку.
+    m.reset();
+    expect(m.compact, isFalse);
+    expect(
+        m.update(
+            screenHeight: 800,
+            overhead: overhead,
+            measuredHeader: 250,
+            rowHeight: row),
+        isFalse);
+  });
 }

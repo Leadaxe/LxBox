@@ -315,6 +315,44 @@ class HomeNodeList extends StatelessWidget {
     );
   }
 
+  /// Ленивый список строк; с [header] (задача 780) — `CustomScrollView`, где
+  /// шапка главной отдельным сливером перед строками, как `header` у
+  /// `ReorderableListView`: смонтирована всегда, строки строятся по
+  /// видимости. Без шапки — прежний `ListView.builder`.
+  Widget _scrollWithHeader(
+    BuildContext context, {
+    Key? key,
+    ScrollController? controller,
+    required Widget? header,
+    required int itemCount,
+    required NullableIndexedWidgetBuilder itemBuilder,
+  }) {
+    final padding = const EdgeInsets.only(bottom: 56).withSafeBottom(context);
+    if (header == null) {
+      return ListView.builder(
+        key: key,
+        controller: controller,
+        padding: padding,
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      );
+    }
+    return CustomScrollView(
+      key: key,
+      controller: controller,
+      slivers: [
+        SliverToBoxAdapter(child: header),
+        SliverPadding(
+          padding: padding,
+          sliver: SliverList.builder(
+            itemCount: itemCount,
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Задача 579 — узлы NETWORKS в порядке конфига. Нажатие открывает экран
   /// узла (как «View details»), выбора узла и замера задержки нет; на месте
   /// задержки — состояние узла из потока ядра.
@@ -328,14 +366,12 @@ class HomeNodeList extends StatelessWidget {
         homeController: controller,
         openNetwork: true);
     return Expanded(
-      child: ListView.builder(
+      child: _scrollWithHeader(
+        context,
         key: const ValueKey('networks-list'),
-        padding: const EdgeInsets.only(bottom: 56).withSafeBottom(context),
-        // Задача 780 — шапка главной элементом 0 той же прокрутки.
-        itemCount: tags.length + (scrollHeader == null ? 0 : 1),
-        itemBuilder: (ctx, index) {
-          if (scrollHeader != null && index == 0) return scrollHeader!;
-          final i = scrollHeader == null ? index : index - 1;
+        header: scrollHeader,
+        itemCount: tags.length,
+        itemBuilder: (ctx, i) {
           final tag = tags[i];
           final node = model[tag];
           final protoType = model.protocolOf(tag);
@@ -551,15 +587,12 @@ class HomeNodeList extends StatelessWidget {
     final dividerColor =
         Theme.of(context).colorScheme.outlineVariant.withAlpha(128);
     final rows = (displayList.length + columns - 1) ~/ columns;
-    // Задача 780 — шапка главной элементом 0 той же прокрутки.
-    final lead = header == null ? 0 : 1;
-    return ListView.builder(
+    return _scrollWithHeader(
+      context,
       controller: scrollController,
-      padding: const EdgeInsets.only(bottom: 56).withSafeBottom(context),
-      itemCount: rows + lead,
-      itemBuilder: (ctx, index) {
-        if (index < lead) return header!;
-        final r = index - lead;
+      header: header,
+      itemCount: rows,
+      itemBuilder: (ctx, r) {
         final cells = <Widget>[];
         for (var c = 0; c < columns; c++) {
           final i = r * columns + c;

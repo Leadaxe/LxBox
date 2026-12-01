@@ -97,6 +97,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   final HomeHeaderMode _headerMode = HomeHeaderMode();
   final GlobalKey _headerKey = GlobalKey(debugLabel: 'home-header');
   final GlobalKey _errorsRowKey = GlobalKey(debugLabel: 'home-errors-row');
+  final GlobalKey _bannersKey = GlobalKey(debugLabel: 'home-banners');
+  final GlobalKey _progressKey = GlobalKey(debugLabel: 'home-progress');
+
+  /// Размер окна и масштаб шрифта прошлого кадра: при их смене режим
+  /// перемеряется с обычной раскладки (разница «обычная − ужатая» зависит
+  /// от ширины).
+  Size? _lastWindowSize;
+  double? _lastTextScale;
+  bool _forceHeaderMeasure = false;
 
   /// Высота окна над `Scaffold`: не зависит ни от режима, ни от клавиатуры.
   double _screenHeight = 0;
@@ -937,7 +946,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   void _measureHeaderMode() {
     // Без списка узлов шапке не с чем уезжать; при открытом фильтре режим не
     // меняем, чтобы поле regex не переезжало под пальцем.
-    if (!_showsNodeList || _filter.panelExpanded) return;
+    if (!_showsNodeList) return;
+    if (_filter.panelExpanded && !_forceHeaderMeasure) return;
     final header = _headerKey.currentContext?.findRenderObject();
     if (header is! RenderBox || !header.hasSize) return;
     if (!_rowHeightMeasured) {
@@ -950,14 +960,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         }
       }
     }
-    final errors = _errorsRowKey.currentContext?.findRenderObject();
-    final errorsHeight =
-        errors is RenderBox && errors.hasSize ? errors.size.height : 0.0;
+    double heightOf(GlobalKey key) {
+      final box = key.currentContext?.findRenderObject();
+      return box is RenderBox && box.hasSize ? box.size.height : 0.0;
+    }
+
+    final errorsHeight = heightOf(_errorsRowKey);
+    // Плашки и баннер прогресса приходят и уходят — в расчёт не идут, иначе
+    // каждая плашка у порога переключала бы раскладку.
+    final transient = heightOf(_bannersKey) + heightOf(_progressKey);
+    _forceHeaderMeasure = false;
     final toolbar = AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
     final compact = _headerMode.update(
       screenHeight: _screenHeight,
       overhead: MediaQuery.paddingOf(context).top + toolbar + errorsHeight,
-      measuredHeader: header.size.height,
+      measuredHeader: header.size.height - transient,
       rowHeight: _rowHeight,
     );
     if (compact != _compactHeader) setState(() => _compactHeader = compact);
@@ -969,6 +986,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // режим шапки её не меняют.
     return LayoutBuilder(builder: (context, constraints) {
       _screenHeight = constraints.maxHeight;
+      final size = constraints.biggest;
+      final textScale = MediaQuery.textScalerOf(context).scale(14);
+      if ((_lastWindowSize != null && _lastWindowSize != size) ||
+          (_lastTextScale != null && _lastTextScale != textScale)) {
+        // Поворот, split-screen, смена шрифта: один кадр в обычной раскладке
+        // и замер заново, в том числе при открытом фильтре.
+        _compactHeader = false;
+        _headerMode.reset();
+        _forceHeaderMeasure = true;
+      }
+      _lastWindowSize = size;
+      _lastTextScale = textScale;
       return _buildHome(context);
     });
   }
@@ -1023,6 +1052,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                       subController: _subController,
                       presenter: _nodeList,
                       dense: compact,
+                      bannersKey: _bannersKey,
                       connectingAnimChild: StatusChip(
                         state: state,
                         isRevoked: state.tunnel == TunnelStatus.revoked,
@@ -1054,6 +1084,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     if (_subController.busy &&
                         _subController.progressMessage != null)
                       ProgressBanner(
+                          key: _progressKey,
                           message:
                               _subController.progressMessage!.render()),
                     // §095 — NODES-строка только когда подключено И фильтр закрыт.
@@ -1110,7 +1141,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
-                  children: [appBar, ?header],
+                  // Боковые безопасные отступы заголовка (вырез в альбомной),
+                  // как у закреплённого AppBar.
+                  children: [
+                    SafeArea(top: false, bottom: false, child: appBar),
+                    ?header,
+                  ],
                 )
               : null,
         );

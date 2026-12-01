@@ -20,6 +20,13 @@ class HomeHeaderMode {
 
   bool get compact => _compact;
 
+  /// Окно или шрифт сменились: следующий замер — с обычной раскладки.
+  void reset() {
+    _compact = false;
+    _lastNormalHeader = null;
+    _delta = null;
+  }
+
   /// Учитывает замер очередного кадра и возвращает режим для следующего.
   ///
   /// [measuredHeader] — высота шапки в текущем режиме ([compact]);

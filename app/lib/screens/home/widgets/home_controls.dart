@@ -47,7 +47,12 @@ class HomeControls extends StatelessWidget {
     required this.onRebuildAndReconnect,
     required this.onRebuildAndStart,
     this.dense = false,
+    this.bannersKey,
   });
+
+  /// Задача 780 — ключ на стопку плашек: главный экран вычитает её высоту
+  /// из замера шапки, чтобы появление плашки не переключало раскладку.
+  final Key? bannersKey;
 
   /// Задача 780 — ужатая раскладка: шапка уезжает вместе со списком, потому
   /// что под список осталось меньше 4 строк. Меньше отступов и, если влезает
@@ -96,6 +101,9 @@ class HomeControls extends StatelessWidget {
     final hasNetworks = state.tunnelUp && state.networksNodes.isNotEmpty;
 
     final statusRow = Row(
+      // Задача 780 — в ужатой раскладке строка по натуральной ширине: рядом
+      // с ней Direction забирает остаток.
+      mainAxisSize: dense ? MainAxisSize.min : MainAxisSize.max,
       children: [
         // Фича 478 — подпись кнопки зависит от фазы страховки, и
         // HomeState о ней не знает: подписка отдельная, как у плашки.
@@ -161,6 +169,7 @@ class HomeControls extends StatelessWidget {
     // CrashBannerState (файловая система + storage-отметка), поэтому
     // подписка отдельная.
     final banners = AnimatedBuilder(
+      key: bannersKey,
       // Фича 478 — плашка «выключено N серверов» приходит из
       // CoreRejectState, как краш-плашка из CrashBannerState: это
       // итог прогона страховки, а не поле HomeState.
@@ -323,8 +332,8 @@ class HomeControls extends StatelessWidget {
       );
     }
     // Задача 780 — ужатая раскладка: отступы 16 → 8; при ширине ≥ 560 dp
-    // Start/Stop, статус и обновить стоят в одной строке с Direction, плашки —
-    // под ней. Элементы и их смысл те же.
+    // Start/Stop, статус и обновить (не шире половины) стоят в одной строке
+    // с Direction, плашки — под ней. Элементы и их смысл те же.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: LayoutBuilder(
@@ -334,9 +343,15 @@ class HomeControls extends StatelessWidget {
               ? [
                   Row(
                     children: [
-                      Expanded(flex: 2, child: statusRow),
+                      // Статус-строка по своей ширине, но не шире половины:
+                      // длинный статус сжимается с многоточием, как всегда.
+                      ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxWidth: c.maxWidth / 2),
+                        child: statusRow,
+                      ),
                       const SizedBox(width: 16),
-                      Expanded(flex: 3, child: directionRow),
+                      Expanded(child: directionRow),
                     ],
                   ),
                   banners,
