@@ -193,6 +193,74 @@ W2 вместе с эмитом. Строка результата импорт�
   «группы переписаны реестром» (как `takeChainsRelinked`) нет — экран групп перечитывает
   хранение сам.
 
+### W3 — интерфейс
+
+- **Создание** — экран серверов, ⋮ → «Add auto group…» сразу под «Add hop chain…»; диалог имени
+  (`link_group/new_link_group_dialog.dart`) как у цепочки: `group-N`, гейт `directionTagConflict`
+  против серверов, цепочек, групп и Направлений; после создания — экран группы.
+- **Строка** в корне списка (`subscriptions_screen/widgets/link_group_tile.dart`) — дословно строка
+  цепочки: тумблер, имя, «Auto group · <значок> <режим> · N members», выключенная приглушена.
+  Перестановка пишет ключи `group:<tag>`; смена взаимного порядка цепочек и групп пересобирает
+  конфиг (кольцо групп рвётся у верхней).
+- **Экран** «Auto group · <tag>» (`link_group_edit_screen.dart`, поток —
+  `link_group/link_group_edit_flow.dart` по образцу `chain_edit_flow.dart`): Name, Enabled, общая
+  сетка `ModeGrid` и параметры автовыбора как у двойника Направления (Tolerance только в fastest,
+  поля пула только в balancer; снимок клэмпит как хранение), Members с подписью порядка,
+  строка-ссылка (значок вида, имя, место: Folder · / Subscription · / Direction / Hop chain /
+  Auto group / Built-in / Server), перетаскивание, ✕, «Add member». ⚠ строки: «Not found» —
+  ссылка не разрешается сейчас; «Leads back to this group» — цель ведёт обратно (граф); «Left out
+  of the last build» — член назван в `group_member_dropped` последней сборки (сопоставление —
+  `linkGroupMemberName` и финальные теги цели, у кольца сборка называет финальный тег).
+  `group_empty` — плашкой над режимом. ⋮ → «Delete auto group»: подтверждение называет
+  Направления (по составу собранного конфига), цепочки и группы. Уход с правками —
+  Save/Keep/Discard. Переименование — `renameLinkGroup` + `syncDetourRefsRetargeted`. Перед
+  открытием снимок сборки обновляется (`refreshChainEditorSnapshot`). Тег группы в
+  `openTagOwner` открывает этот экран.
+- **Граф «ведёт обратно»** — `services/link_groups/link_group_graph.dart`: рёбра собранного
+  конфига (`outbounds[]`, `detour`) плюс хранения (члены групп с раскрытием контейнера по пулу,
+  позиции цепочек); обход — `chainPassesThrough`, как у сборки.
+- **Выбор члена** (`widgets/link_group_member_picker.dart`) — ветки Directions (и «<подпись> ·
+  auto»), по ветке на папку и подписку («All nodes of this …», узлы по сырым тегам
+  `containerRawTags`, в т. ч. узлы автовыбора папки), Nodes (одиночные серверы, цепочки, другие
+  группы); `direct-out` — строкой на уровне веток, пишется `type: node`. Выбранное — галка,
+  ведущее обратно — приглушено, не выбирается; `block` не предлагается; выключенное (нет в пуле) —
+  приглушено, выбирается.
+- **Пикер detour** — секция Auto groups: включённые корневые группы; группа, в составе которой
+  носитель уже есть (сам узел; у политики папки/подписки — все её узлы), приглушена с «leads back
+  here» и не выбирается (`detourGroupLoops`). Сохранённый detour узла на такую группу (кольцо
+  возникло позже) — «<цель> ⚠ leads back here» в карточке узла. Узел автовыбора папки по-прежнему
+  не цель.
+- **Значки режима** — `urltestModeEmoji` (`models/direction.dart`): 🎯 🚦 📌 🔻 у
+  `autoGroupLabel` главной (строка группы на главной — та же метка авто-группы, данные из конфига),
+  строки группы и пикера detour.
+- **Удаление** — подтверждения узла (одиночного и члена папки), подписки, папки, цепочки,
+  Направления называют группы, теряющие член (`services/link_groups/link_group_refs.dart`,
+  `linkGroupsReferencing`); уведомления после — тоже (`_notifyLinksCleared`,
+  `healMessageParts`, снек удаления цепочки и группы).
+- **Удаление группы лечит хранение** (`_removeLinkGroup`, итог `LinkGroupDeleteResult`): члены
+  других групп и позиции цепочек снимаются, detour — в None тем же ядром, что у Направления
+  (`clearDetourDirectionRefs`; контроллер — `syncDetourDirectionRefsCleared`), правила,
+  `route_final` и DNS — на `vpn-1` (`_healDirectionRefs`). Ограничение W2 закрыто.
+- **Узел автовыбора в папке** — пункт «Add auto node…» и экран создания (`AutoGroupEditScreen`)
+  убраны; правка существующих — в карточке узла (`AutoGroupForm`). Тесты экрана перенесены на форму.
+  Разовая миграция (`storage_migration/folder_all_auto_nodes.dart`, маркер
+  `folder_all_auto_nodes_removed`, вызов в `main()` до первой сборки): члены `kind: auto` записей
+  папок без `members[]` с пустыми `include`/`exclude` (в `group` или на уровне узла) удаляются,
+  строка журнала на каждый. Восстановление бэкапа и импорт Debug API ставят маркер без миграции.
+- **Цели правил** — пикер правил и `route.final` строит список из Направлений
+  (`RoutingScreenHelpers.outboundOptions`), групп не предлагает; кода не меняли.
+- **Импорт LX Backup** — превью «Auto groups: N», снек «; auto groups: N»
+  (`LxImportResult.appliedGroups`).
+
+Отклонения:
+- Удаление пользовательской папки «все узлы» не различает род: ручной (`selector`) узел «все
+  узлы» тоже удаляется — спека называет только `kind: auto` и пустое правило.
+- Удаление группы переводит правила и `route_final` на её тег на `vpn-1`, как удаление
+  Направления (цепочка правила не лечит: у неё целью правила быть нельзя).
+- Строки detour политики папки и подписки ⚠ кольца не показывают — только пикер и карточка узла.
+- Граф экрана не видит detour-рёбер хранения, только собранного конфига: до первой сборки
+  кольцо «член с detour на эту группу» строка члена не называет (сборка его всё равно снимает).
+
 ## Проверка
 
 ### W1
@@ -247,6 +315,28 @@ W2 вместе с эмитом. Строка результата импорт�
 - Контроллер (`_relink`): `folder_test`, `chain_hop_heal_test`, `detour_direction_resync_test`
   и ещё 12 файлов `test/subscription`, `test/controllers` — зелёные.
 - `flutter analyze lib` — 0 замечаний. Полный прогон — CI. На эмуляторе не проверено (W4).
+
+### W3
+
+Локально, по одному файлу:
+- Новые: `test/screens/link_group_edit_screen_test.dart` (4) — место и ⚠ строк (Not found,
+  выпавший на сборке), Add member в конец, смена режима и Tolerance, Save, занятое имя, удаление
+  называет группу; `test/widgets/link_group_member_picker_test.dart` (3) — ветки, `direct-out`
+  строкой на уровне веток, галка и «ведёт обратно»;
+  `test/widgets/detour_target_picker_link_groups_test.dart` (4) — группа видна, своя (напрямую
+  и через папку) не выбирается, выключенная скрыта; `test/storage_migration/
+  folder_all_auto_nodes_test.dart` (3) — удаляются только «все узлы», второй старт и маркер после
+  восстановления не мигрируют.
+- `link_groups_storage_test` (9, +1): удаление группы лечит позиции, detour и `route_final`.
+- `auto_group_ui_split_test` (+1): значки 🚦 и 🔻. Тесты 🔀/🔢 не было.
+- Перенесены на `AutoGroupForm`: `test/widgets/auto_group_form_manual_test.dart`,
+  `auto_group_form_idle_raise_hint_test.dart`.
+- `lx_import_summary_test` (+1), `backup_service_test` (шаг маркера в «все категории»),
+  `owner_navigation_chain_test` (группы переданы списком: файл хранения в `testWidgets` не читается).
+- Ещё 38 затронутых файлов (экраны серверов, папки, подписки, карточки узла, цепочки, Направления,
+  бэкап, миграции, хранение) — зелёные.
+- `flutter analyze` — 0; `ui_check --strict`, `hardcoded_check --strict` — 0/0. Полный прогон — CI.
+  На эмуляторе не проверено (W4).
 
 ## Не решено / follow-up
 

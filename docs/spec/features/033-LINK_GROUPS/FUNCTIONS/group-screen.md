@@ -9,7 +9,7 @@ the source list and opens its own screen: name, mode, members as link rows.
 |------|----------|
 | Feature | [033-LINK_GROUPS](../FEATURE.md) |
 | Promises | P1 P3 P8 |
-| State | ✍ draft, 2026-12-01; not implemented |
+| State | ✍ draft, 2026-12-01; implemented in 782 W3, not checked on a device |
 
 ## What it does
 
@@ -57,4 +57,4 @@ servers screen; a row on the home screen.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| — | — | — | the implementation task is opened after the spec is approved |
+| 1 | [782](../../../tasks/782-link-groups.md) | In progress | W3: menu item and name dialog, row in the Servers list, “Auto group · <tag>” screen (mode grid and auto-select parameters, member rows with place and ⚠, drag, ✕, delete from ⋮ naming Directions, chains and groups); not checked on the emulator (W4) |

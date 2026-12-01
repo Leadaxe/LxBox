@@ -9,7 +9,7 @@ or subscription, a node inside them, a standalone node or `direct-out`.
 |------|----------|
 | Feature | [033-LINK_GROUPS](../FEATURE.md) |
 | Promises | P2 P7 |
-| State | ✍ draft, 2026-12-01; not implemented |
+| State | ✍ draft, 2026-12-01; implemented in 782 W3, not checked on a device |
 
 ## What it does
 
@@ -51,4 +51,4 @@ convenient").
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| — | — | — | the implementation task is opened after the spec is approved |
+| 1 | [782](../../../tasks/782-link-groups.md) | In progress | W3: popup tree — Directions, a branch per folder and subscription, Nodes, `direct-out` row at branch level; chosen marked, leading back dimmed with “Leads back to this group”; not checked on the emulator (W4) |
