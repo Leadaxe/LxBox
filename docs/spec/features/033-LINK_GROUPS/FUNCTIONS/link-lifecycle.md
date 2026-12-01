@@ -39,4 +39,4 @@ leaves it alone.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| — | — | — | the implementation task is opened after the spec is approved |
+| 1 | [782](../../../tasks/782-link-groups.md) | In progress | W2: the link registry rewrites and removes members, deleting a Direction removes the member and names the groups; UI — W3 |

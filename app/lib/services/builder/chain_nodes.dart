@@ -296,11 +296,18 @@ bool chainPassesThrough(
 /// Вторым значением — теги выброшенных цепочек: это предупреждение
 /// пользователю (`chain_cycle_through_direction`), а не внутренняя деталь. Он
 /// собрал маршрут и вправе знать, почему тот не появился в группе.
+///
+/// Фича 033 (SPEC 201 лаунчера) — тот же вычет для групп из ссылок: при
+/// группах [hopsByTag] — общий граф (позиции цепочек, члены групп, detour
+/// узлов, состав Направлений), и тогда [candidates] — теги, которые вообще
+/// вправе выпасть (цепочки и группы): узел с detour — ключ графа, но не
+/// кандидат. Без [candidates] кандидаты — ключи [hopsByTag] (только цепочки).
 ({List<String> kept, List<String> dropped}) dropChainsThroughDirection(
   List<String> nodes,
   String directionTag,
-  Map<String, List<String>> hopsByTag,
-) {
+  Map<String, List<String>> hopsByTag, {
+  Set<String>? candidates,
+}) {
   if (directionTag.isEmpty || hopsByTag.isEmpty) {
     return (kept: nodes, dropped: const []);
   }
@@ -309,7 +316,9 @@ bool chainPassesThrough(
   // конфиги без цепочек собираются байт-в-байт как раньше.
   final cyclic = <String>{};
   for (final tag in nodes) {
-    if (!hopsByTag.containsKey(tag) || cyclic.contains(tag)) continue;
+    final candidate =
+        candidates?.contains(tag) ?? hopsByTag.containsKey(tag);
+    if (!candidate || cyclic.contains(tag)) continue;
     if (chainPassesThrough(tag, directionTag, hopsByTag)) cyclic.add(tag);
   }
   if (cyclic.isEmpty) return (kept: nodes, dropped: const []);

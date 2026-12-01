@@ -83,6 +83,7 @@ class DirectionMutations {
       includes: healed.includes,
       chainPositions: chains.positions,
       dnsServers: healed.dnsServers,
+      groups: healed.groups,
     );
   }
 

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lxbox/models/direction.dart' show UrltestMode;
+import 'package:lxbox/models/direction.dart' show Direction, UrltestMode;
 import 'package:lxbox/models/link_group.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/source_chain.dart';
@@ -168,5 +168,44 @@ void main() {
     final groups = await SettingsStorage.getLinkGroups();
     expect(groups.map((g) => g.tag), ['g2']);
     expect(groups.single.members, [GroupMember.direction('vpn-1')]);
+  });
+
+  // Задача 782 W2 — жизнь ссылок в хранении (033 P5).
+  test('удаление Направления снимает член и его -auto и называет группу',
+      () async {
+    await SettingsStorage.setDirections(const [
+      Direction(tag: 'vpn-1', label: 'V'),
+      Direction(tag: 'vpn-2', label: 'W'),
+    ]);
+    await SettingsStorage.saveSourceEntries([
+      GroupEntry(LinkGroup(tag: 'g1', members: [
+        GroupMember.direction('vpn-2'),
+        GroupMember.direction('vpn-2-auto'),
+        GroupMember.direction('vpn-1'),
+      ])),
+      GroupEntry(LinkGroup(tag: 'g2', members: [
+        GroupMember.direction('vpn-1'),
+      ])),
+    ]);
+    final healed = await SettingsStorage.deleteDirection('vpn-2');
+    expect(healed.groups, ['g1']);
+    final groups = await SettingsStorage.getLinkGroups();
+    // Не перенацелено на vpn-1: член снят.
+    expect(groups.first.members, [GroupMember.direction('vpn-1')]);
+    expect(groups.last.members, [GroupMember.direction('vpn-1')]);
+  });
+
+  test('удаление цепочки снимает член-цепочку', () async {
+    await SettingsStorage.saveSourceEntries([
+      ChainEntry(const SourceChain(tag: 'c1', hops: hops)),
+      GroupEntry(const LinkGroup(tag: 'g1', members: [
+        GroupMember.node(NodeLink(tag: 'c1')),
+        GroupMember.node(NodeLink(tag: 'a')),
+      ])),
+    ]);
+    await SettingsStorage.deleteChain('c1');
+    final groups = await SettingsStorage.getLinkGroups();
+    expect(groups.single.members,
+        const [GroupMember.node(NodeLink(tag: 'a'))]);
   });
 }

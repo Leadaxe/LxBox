@@ -330,7 +330,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     rootNames: lxImportRootNames(
       directions: directions,
       // Фича 033 — тег группы — корневое имя: ссылка на него не поднимается
-      // до пары. Целью правил группа станет со сборкой (задача 782 W2).
+      // до пары.
       chainTags: {...chainTags, ...receiverGroupTags, ...acceptedGroupTags},
       systemTags: receiver.systemTags,
       // Фича 565 фаза B — свёртки приёмника и файла: корневые имена (§74 п.5).
@@ -344,7 +344,9 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
   // D-117 — ОДИН список известных целей, после слияния.
   final known = lxImportKnownTargets(
     directions: directions,
-    chainTags: chainTags,
+    // Фича 033 (задача 782 W2) — группа из ссылок собирается в конфиг, её
+    // тег — законная цель правила и `route.final`.
+    chainTags: {...chainTags, ...receiverGroupTags, ...acceptedGroupTags},
     lists: srvMerge.lists,
     systemTags: receiver.systemTags,
     receiverTargets: receiver.receiverTargets,

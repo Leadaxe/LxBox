@@ -129,14 +129,54 @@ Future<LinkGroup> _renameLinkGroup(String oldTag, LinkGroup group) async {
 }
 
 /// Удалить группу. Корневые члены-узлы других групп, указывавшие на неё,
-/// снимаются (033 P5); прочие ссылки на группу — задача 782 W2.
-Future<void> _removeLinkGroup(String tag) async {
+/// снимаются (033 P5). Возвращает теги задетых групп. Позиции цепочек,
+/// detour и правила на тег группы не трогаются: висячую позицию снимает
+/// сборка (граф-санитайзер), правило уводит сборка, как у опустевшей группы.
+Future<List<String>> _removeLinkGroup(String tag) async {
   final entries = await _getSourceEntries();
+  final touched = <String>[];
   await _saveSourceEntries([
     for (final e in entries)
       if (e is! GroupEntry)
         e
       else if (e.group.tag != tag)
-        GroupEntry(dropGroupRootNodeMembers(e.group, tag)),
+        GroupEntry(_noteTouched(
+            e.group, dropGroupRootNodeMembers(e.group, tag), touched)),
   ]);
+  return touched;
+}
+
+LinkGroup _noteTouched(LinkGroup was, LinkGroup now, List<String> touched) {
+  if (!identical(was, now)) touched.add(was.tag);
+  return now;
+}
+
+/// Фича 033 (P5) — снять корневых членов-узлов с тегом [tag] у всех групп
+/// (удалена цепочка). Теги задетых групп. flush:false — `_save()` на
+/// вызывающем либо следующая запись.
+Future<List<String>> _dropLinkGroupRootNodeRefs(String tag,
+    {bool flush = true}) async {
+  final groups = await _getLinkGroups();
+  final touched = <String>[];
+  final next = [
+    for (final g in groups)
+      _noteTouched(g, dropGroupRootNodeMembers(g, tag), touched),
+  ];
+  if (touched.isNotEmpty) await _setLinkGroups(next, flush: flush);
+  return touched;
+}
+
+/// Фича 033 (P5) — удалено Направление [tag]: члены вида `direction` на него
+/// и на его `-auto` снимаются (а не перенацеливаются на `vpn-1`, как
+/// detour). Теги задетых групп.
+Future<List<String>> _dropLinkGroupDirectionRefs(String tag,
+    {bool flush = true}) async {
+  final groups = await _getLinkGroups();
+  final touched = <String>[];
+  final next = [
+    for (final g in groups)
+      _noteTouched(g, dropGroupDirectionMembers(g, tag), touched),
+  ];
+  if (touched.isNotEmpty) await _setLinkGroups(next, flush: flush);
+  return touched;
 }

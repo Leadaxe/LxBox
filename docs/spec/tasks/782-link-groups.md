@@ -100,6 +100,75 @@
 импорта (`lxImportKnownTargets`): правило на группу из бэкапа приезжает выключенным. Включить в
 W2 вместе с эмитом. Строка результата импорта число групп не показывает — W3.
 
+### W2 — сборка и жизнь ссылок
+
+- **Сборка** — `builder/link_group_build.dart` (`buildLinkGroups`), вызов в `buildConfig` после
+  цепочек и до пула Направлений; вход — `BuildSettings.linkGroups` (`readStoredBuildSettings`).
+  Теги всех групп резервируются аллокатором, как теги Направлений; теги включённых групп —
+  корневые имена словаря ссылок ДО второго прохода detour и до цепочек.
+- **Резолв по виду.** `node` — `NodeLinkTargets.resolve` плюс живость (запись после отбраковок,
+  цепочка, свёртка, служебный тег шаблона); имя Направления или его `-auto` видом `node` не
+  разрешается. `direction` — активные Направления и `-auto` тех, у кого есть автовыбор;
+  `direct-out` этим видом не разрешается. `folder`/`subscription` — контейнер своего вида
+  (`NodeLinkTargets.containerKind`). Не разрешилось — `group_member_dropped {tag, member}`.
+- **Раскрытие контейнера** — `NodeLinkTargets.containerNodes`: узлы, отмеченные
+  `ServerList.build` в порядке контейнера (сам узел, без звеньев родной цепочки и без узлов
+  автовыбора); выключенные не эмитятся и не отмечаются, выпавшие на сборке отсеиваются.
+  Свёрнутая подписка раскрывается так же. Дедуп — первое вхождение.
+- **Кольца.** Граф: позиции цепочек, `detour` записей, члены групп. Группы обходятся в порядке
+  списка источников, член, ведущий обратно, снимается — кольцо группа ↔ группа рвётся у
+  верхней. Через Направление — `dropChainsThroughDirection` получил `candidates` (цепочки и
+  группы); при написанных группах граф дополняется составом Направлений (опции, двойник,
+  отобранное фильтром; двойник групп не берёт). Без групп граф прежний, конфиги без групп
+  собираются как раньше. Группа исключается с кодом `group_cycle_through_direction {group,
+  direction}`, адресат — Направление.
+- **Пустые группы** — до фикспойнта, `group_empty {tag}`; член-группа снятой группы выпадает с
+  `group_member_dropped`.
+- **Эмит** — `buildAutoGroup` + `resolveAutoVars` (`@urltest_*`), одна форма с двойником и
+  свёрткой. Отдельного понижения формы для ядра старше lx.40 в коде нет и у двойников: группа
+  идёт тем же путём. Место в `outbounds` — после свёрток, перед Направлениями. Группа —
+  кандидат пула Направлений после цепочек; в `<tag>-auto` не идёт (тип `urltest`).
+- **detour на группу** (решение владельца 01.12.2026, паритет с лаунчером): корневая группа —
+  цель detour узла, члена папки и политики источника. Узел с detour на группу, в составе
+  которой он сам (напрямую, через контейнер, вложенную группу или цепочку), снимается из
+  состава с `group_member_dropped` — как в лаунчере (рёбра detour в графе колец). Выключенная
+  группа — не цель, опустевшая — висячий detour снимает граф-санитайзер: оба исхода —
+  `detour_unavailable`.
+- **Цели правил.** Тег группы — в `lxImportKnownTargets` (план импорта и `parseLxBackup`):
+  правило на группу из бэкапа приезжает включённым. `route.final` на живую группу законен;
+  правило на выключенную/опустевшую группу уводится тем же `retargetRulesOffDroppedReplaces`
+  (текст «group … was not built»), и ещё раз после граф-санитайзера — если тот снял группу.
+- **Коды** групп идут в `BuildResult.buildCodes` и строкой `… [code]` в `emitWarnings`;
+  адресат кода (`ownerTag`) — группа или Направление, запись ложится и в
+  `nodeBuildWarningsByEmittedTag` по этому тегу.
+- **Жизнь ссылок** — `node_link_registry.dart`: `relinkNodeLinks(…, groups:,
+  removedContainers:)` переписывает и гасит члены вида `node` той же операцией, что detour;
+  вид `direction` не трогает. Удаление папки или подписки снимает только член «весь
+  контейнер», член-узел удалённого контейнера висит и выпадает на сборке. Роспуск папки с
+  сохранением серверов (`removedContainers`, считает `_relink` по `before`/`after`) снимает
+  член «вся папка», члены-узлы переписываются на корневые адреса. `NodeLinkChange`:
+  `groups`, `touchedLinkGroups`, `linkGroupMembers`, `linkGroupsChanged`; `isEmpty` их
+  учитывает. Контроллер (`_relink`) пишет группы `setLinkGroups`.
+- **Удаление Направления** — `_dropLinkGroupDirectionRefs`: члены `direction` на тег и его
+  `-auto` снимаются, не уходят на `vpn-1`; `DirectionHealResult.groups` — теги задетых групп
+  (Debug API `DELETE /directions/{tag}` отдаёт их ключом `link_groups`). Удаление цепочки
+  снимает корневые члены-узлы на неё; `removeLinkGroup` возвращает теги задетых групп.
+- **Debug API** `/subs`: у группы `mode` и `members` в форме хранения.
+
+Отклонения от спеки: нет. Поправка владельца после утверждения — detour на группу (см. выше,
+спека обновлена `2262e74e7`).
+
+**Для W3.**
+- ⚠ члена: `BuildResult.buildCodes` с `code == group_member_dropped` и `params.tag == <группа>`;
+  `params.member` строит `linkGroupMemberName(member, containerName:)` — экран зовёт ту же
+  функцию. ⚠ группы — `group_empty` с `ownerTag == <группа>`; у Направления —
+  `group_cycle_through_direction` с `ownerTag == <Направление>`.
+- Подтверждение удаления — до удаления: `linkGroupsReferencing(groups, (m) => …)`
+  (`link_group_build.dart`). После: `NodeLinkNotice.change.touchedLinkGroups`,
+  `DirectionHealResult.groups`, результат `removeLinkGroup`. Снекбар экрана серверов
+  (`_notifyLinksCleared`) группы пока не называет — строка и перевод в W3.
+- Пикер detour: `computeNodeLinkPool(…, linkGroupTags:)` — корневые цели-группы.
+
 ## Проверка
 
 ### W1
@@ -125,6 +194,31 @@ W2 вместе с эмитом. Строка результата импорт�
   `test/builder/auto_group_folder_test.dart`, `test/models/auto_group_record_test.dart`,
   `test/storage_migration/migrate_node_links_test.dart`.
 - `flutter analyze` по затронутым файлам — 0 замечаний. Полный прогон — CI.
+
+### W2
+
+Локально, по одному файлу:
+- Новый `test/builder/link_group_build_test.dart` (31): порядок = порядок outbounds, папка и
+  подписка (и свёрнутая) раскрыты на месте; строгость вида (direction на тег узла, node на
+  тег Направления, folder с id подписки, `direct-out` node/direction, член-Направление и
+  `-auto`); узел пропал — член выпал, ссылка цела; выключенный узел не в раскрытии; группа
+  со ссылкой на Направление исключена из его состава + код; группа в пуле, не в двойнике;
+  `-auto` кольца не даёт; кольцо g1 ↔ g2 рвётся у верхней; член-цепочка; фикспойнт пустых +
+  `route.final` уведён; выключенная группа и правило на неё; живая группа — `route.final`;
+  режимы failover/hold/balancer/fastest; detour на группу, узел с detour в свою группу
+  выпадает из состава, выключенная и опустевшая группа — `detour_unavailable`; реестр:
+  переименование, удаление узла, удаление и роспуск папки, снятие члена-Направления.
+- `test/services/link_groups_storage_test.dart` (8, +2): удаление Направления снимает член и
+  `-auto`, называет группу; удаление цепочки снимает член.
+- `lx_backup_roundtrip_test` (14): ожидание осознанно перевёрнуто — правило на группу
+  приезжает включённым.
+- Ещё 45 затронутых файлов зелёные (Sonnet-прогон по одному): сборка (`build_config`,
+  `chain_emit`, `direction_groups`, `sanitize_outbound_graph`, `source_replace_build`,
+  `auto_group_folder`, detour-тесты), корпуса `direction_corpus` и `backup_corpus`, все
+  `lx_backup_*`, `node_link_registry`, хранение цепочек и Направлений, Debug API Направлений,
+  цепочек и `/subs`, `registry_sync`, `registry_invariant`, `docs_mirror`,
+  `warning_text_render`.
+- `flutter analyze lib` — 0 замечаний. Полный прогон — CI. На эмуляторе не проверено (W4).
 
 ## Не решено / follow-up
 

@@ -709,7 +709,9 @@ class SettingsStorage {
       _renameLinkGroup(oldTag, group);
 
   /// Удалить группу; корневые члены-узлы других групп на неё снимаются.
-  static Future<void> removeLinkGroup(String tag) => _removeLinkGroup(tag);
+  /// Возвращает теги групп, потерявших члена-ссылку на удалённую.
+  static Future<List<String>> removeLinkGroup(String tag) =>
+      _removeLinkGroup(tag);
 
   /// Ключ записи группы в общем порядке `sources[]`.
   static String sourceKeyForGroup(String tag) => sourceKeyForGroupOf(tag);

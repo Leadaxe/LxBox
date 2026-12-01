@@ -1,4 +1,6 @@
 import '../../../controllers/subscription_controller.dart';
+import '../../../models/codec/link_group_record.dart'
+    show groupMemberToRecord;
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/codec/source_record.dart';
 import '../../../models/import_rule.dart';
@@ -45,6 +47,10 @@ Map<String, Object?> serializeSourceEntry(
           'title': group.tag,
           'enabled': group.enabled,
           'nodes_count': group.members.length,
+          // Задача 782 W2 — режим и состав ссылками в форме хранения
+          // (`{type, folder_id?, tag?}`), в порядке списка.
+          'mode': group.params.mode.wire,
+          'members': [for (final m in group.members) groupMemberToRecord(m)],
         },
       OpaqueEntry() => {
           'source_key': entry.sourceKey,

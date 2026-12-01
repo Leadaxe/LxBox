@@ -452,10 +452,10 @@ void main() {
       expect(target.groups, source.groups);
     });
 
-    // До эмита групп сборкой (задача 782 W2) тег группы — не цель правила:
-    // правило на группу приезжает выключенным и на первом, и на повторном
-    // импорте (группа уже в хранении).
-    test('правило на группу приезжает выключенным, и на повторе тоже', () async {
+    // Задача 782 W2 — сборка эмитит группу, её тег — цель правила: правило
+    // на группу приезжает включённым и на первом, и на повторном импорте
+    // (группа уже в хранении).
+    test('правило на группу приезжает включённым, и на повторе тоже', () async {
       final source = _source()
         ..rules = [
           CustomRuleTree.flat(
@@ -469,10 +469,10 @@ void main() {
       final out = await _export(source);
       final target = _State();
       _import(target, out.json);
-      expect(target.rules.single.enabled, isFalse);
+      expect(target.rules.single.enabled, isTrue);
       _import(target, out.json);
       expect(target.groups.single.tag, 'Failover');
-      expect(target.rules.single.enabled, isFalse);
+      expect(target.rules.single.enabled, isTrue);
     });
 
     test('импорт собственного экспорта в совпадающее состояние ничего не добавляет', () async {

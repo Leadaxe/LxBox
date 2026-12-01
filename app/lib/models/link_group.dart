@@ -160,7 +160,8 @@ String nextLinkGroupTag(Iterable<String> usedTags) {
 
 /// Корневые члены вида `node` с тегом из [retarget] → новый тег (переименование
 /// цепочки или группы). Направления, контейнеры и пары не трогаются: полный
-/// реестр ссылок группы — задача 782 W2. Без изменений — тот же объект.
+/// реестр ссылок группы — `node_link_registry.dart`. Без изменений — тот же
+/// объект.
 LinkGroup retargetGroupRootNodeMembers(
     LinkGroup g, Map<String, String> retarget) {
   String? toOf(GroupMember m) =>
@@ -179,6 +180,20 @@ LinkGroup retargetGroupRootNodeMembers(
 LinkGroup dropGroupRootNodeMembers(LinkGroup g, String tag) {
   bool hit(GroupMember m) =>
       m.type == GroupMemberType.node && m.link.isRoot && m.link.tag == tag;
+  if (!g.members.any(hit)) return g;
+  return g.copyWith(members: [
+    for (final m in g.members)
+      if (!hit(m)) m,
+  ]);
+}
+
+/// Фича 033 (P5) — снять членов вида `direction` с тегом Направления
+/// [directionTag] или его двойника `<tag>-auto` (удалённое Направление).
+/// Без изменений — тот же объект.
+LinkGroup dropGroupDirectionMembers(LinkGroup g, String directionTag) {
+  bool hit(GroupMember m) =>
+      m.type == GroupMemberType.direction &&
+      (m.link.tag == directionTag || m.link.tag == '$directionTag-auto');
   if (!g.members.any(hit)) return g;
   return g.copyWith(members: [
     for (final m in g.members)

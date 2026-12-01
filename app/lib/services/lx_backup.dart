@@ -136,7 +136,11 @@ LxBackupFile parseLxBackup(
     file,
     lxImportKnownTargets(
       directions: file.directions,
-      chainTags: {for (final c in file.chains) c.tag},
+      chainTags: {
+        for (final c in file.chains) c.tag,
+        // Фича 033 (задача 782 W2) — группа из ссылок — цель правил.
+        for (final g in file.groups) g.tag,
+      },
       receiverTargets: {...knownOutbounds, ...knownChains},
     ),
   );

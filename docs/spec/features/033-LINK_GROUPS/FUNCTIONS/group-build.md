@@ -58,4 +58,4 @@ writes the mode by the same rule as the Direction twin.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| — | — | — | the implementation task is opened after the spec is approved |
+| 1 | [782](../../../tasks/782-link-groups.md) | In progress | W2: build — resolve by kind, in-place expansion, cycles, empty groups to a fixpoint, mode via `buildAutoGroup`; detour onto a group |

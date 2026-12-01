@@ -107,7 +107,14 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   // что у PATCH, поэтому и shape ответа единый. Достижимый путь: body с
   // `enabled:false` даёт disabling-переход, а он лечит ОБА рода ссылок.
   DirectionHealResult healed =
-      (rules: 0, detours: 0, includes: 0, chainPositions: 0, dnsServers: 0);
+      (
+    rules: 0,
+    detours: 0,
+    includes: 0,
+    chainPositions: 0,
+    dnsServers: 0,
+    groups: const <String>[],
+  );
   final patched = _applyPatch(ch, body, tagConsumed: true);
   if (patched != null) {
     ch = patched;
@@ -182,6 +189,8 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
     'ok': true,
     'action': 'directions-delete',
     'tag': tag,
+    // Фича 033 — группы из ссылок, потерявшие член-Направление.
+    if (healed.groups.isNotEmpty) 'link_groups': healed.groups,
     'healed': {
       'rules': healed.rules,
       'detours': healed.detours,

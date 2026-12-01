@@ -244,7 +244,10 @@ Future<void> _reorderChains(List<SourceChain> chains) => _setChains(chains);
 Future<ChainHealResult> _deleteChain(String tag) async {
   final chains = (await _getChains()).toList()..removeWhere((c) => c.tag == tag);
   final healed = clearChainHopRefs(chains, tag);
-  await _setChains(healed.chains);
+  await _setChains(healed.chains, flush: false);
+  // Фича 033 (P5) — член-узел группы на удалённую цепочку снимается.
+  await _dropLinkGroupRootNodeRefs(tag, flush: false);
+  await _save();
   return healed;
 }
 

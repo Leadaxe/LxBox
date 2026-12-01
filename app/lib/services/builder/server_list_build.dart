@@ -175,6 +175,9 @@ extension ServerListBuild on ServerList {
       // §439 — адрес узла, затем звеньев его родной цепочки (сырой тег узла
       // сильнее тёзки-звена).
       noteAddress(server, mainBase, main.tag);
+      // Фича 033 — узел в порядке контейнера: раскрытие члена группы «вся
+      // папка / вся подписка» (групп и звеньев цепочек здесь нет).
+      if (this is! UserServer) targets?.noteContainerNode(id, main.tag);
       // §636 — уровни TLS узла и его родной цепочки по итоговым тегам.
       final tlsLayers = TlsLayers(
         node: this is UserServer

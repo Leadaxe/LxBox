@@ -31,6 +31,9 @@ typedef DirectionHealResult = ({
   int includes,
   int chainPositions,
   int dnsServers,
+  // Фича 033 (P5) — теги групп из ссылок, потерявших член-Направление
+  // (только удаление; у прочих переходов пусто).
+  List<String> groups,
 });
 
 /// §143 §9 — ключ снятого глобального тумблера (LEGACY, только чтение для
@@ -154,6 +157,7 @@ Future<DirectionHealResult> _updateDirection(Direction direction) async {
     includes: 0,
     chainPositions: 0,
     dnsServers: dnsServers,
+    groups: const <String>[],
   );
 }
 
@@ -176,6 +180,9 @@ Future<DirectionHealResult> _deleteDirection(String tag) async {
   final (:rules, :dnsServers) = await _healDirectionRefs(tag);
   final detours = await _healDetourDirectionRefs(tag);
   await _healPingOptionsGroupRefs(tag);
+  // Фича 033 (P5) — члены групп на Направление и его `-auto` снимаются, а
+  // не уходят на vpn-1, как detour.
+  final groups = await _dropLinkGroupDirectionRefs(tag, flush: false);
   await _save();
   return (
     rules: rules,
@@ -183,6 +190,7 @@ Future<DirectionHealResult> _deleteDirection(String tag) async {
     includes: count,
     chainPositions: 0,
     dnsServers: dnsServers,
+    groups: groups,
   );
 }
 

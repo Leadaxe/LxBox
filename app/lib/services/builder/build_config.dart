@@ -9,6 +9,7 @@ import '../../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
 import '../../models/node_warning.dart';
 import '../../models/parser_config.dart';
 import '../../models/server_list.dart';
+import '../../models/link_group.dart';
 import '../../models/source_chain.dart';
 import '../../models/tls_policy.dart';
 import '../contract/group_genus.dart';
@@ -28,6 +29,7 @@ import '../template_loader.dart';
 import 'chain_nodes.dart';
 import 'core_chain_capability.dart';
 import 'if_engine.dart';
+import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
@@ -137,6 +139,10 @@ class BuildSettings {
   /// объявленную ВЫШЕ, — этим исключены циклы между цепочками.
   final List<SourceChain> chains;
 
+  /// Фича 033 (задача 782) — группы из ссылок в порядке списка источников:
+  /// порядок нормативен — кольцо группа ↔ группа рвётся у верхней.
+  final List<LinkGroup> linkGroups;
+
   /// §393 C5 — версия установленного ядра (`Libbox.version()`), например
   /// `"1.14.0-lx.27-rc.6"`. Гейт возможностей живёт в СБОРКЕ, а не в UI:
   /// ядро без `with_lx_chain` отвергает конфиг ЦЕЛИКОМ на неизвестном типе
@@ -185,6 +191,7 @@ class BuildSettings {
     this.routeFinal = '',
     this.directions = const [],
     this.chains = const [],
+    this.linkGroups = const [],
     this.coreVersion = '',
     this.coreBuildTags = kCoreBuildTags,
     this.tunApps,
@@ -428,7 +435,10 @@ Future<BuildResult?> _buildConfig({
       for (final c in directions) ...[c.tag, c.autoTag],
     ]);
   for (final list in lists) {
-    if (list is! UserServer) linkTargets.noteContainer(list.id, list.name);
+    if (list is! UserServer) {
+      linkTargets.noteContainer(list.id, list.name,
+          kind: containerKindOf(list));
+    }
   }
   // Фича 565 фаза B (§74 п.5) — имена свёрток заняты: узел-тёзка получает
   // суффикс штатным путём, как у тегов Направлений.
@@ -441,6 +451,8 @@ Future<BuildResult?> _buildConfig({
     directionNames: {for (final c in directions) ...[c.tag, c.autoTag]},
     systemNames: {
       ...kReservedDirectionTags,
+      // Фича 033 — теги групп из ссылок: корневые имена.
+      for (final g in settings.linkGroups) g.tag,
       for (final raw in (config['outbounds'] as List<dynamic>? ?? const []))
         if (raw is Map && raw['tag'] is String) raw['tag'] as String,
     },
@@ -451,6 +463,9 @@ Future<BuildResult?> _buildConfig({
     reservedTags: [
       for (final c in directions) ...[c.tag, c.autoTag],
       ...replaceNames,
+      // Фича 033 — теги групп (и выключенных: ссылка на выключенную группу
+      // не должна уехать в узел-тёзку), как у Направлений §351.
+      for (final g in settings.linkGroups) g.tag,
     ],
     coreVersion: settings.coreVersion,
     linkTargets: linkTargets,
@@ -470,6 +485,20 @@ Future<BuildResult?> _buildConfig({
   // §439 / §739 — второй проход: detour-ссылки → финальные теги. Ссылка не
   // разрешилась — detour снят, носитель остаётся (код `detour_unavailable`);
   // ссылка на себя и кольцо — носители выпадают.
+  // Фича 033 — теги включённых групп из ссылок — корневые имена: detour
+  // (решение владельца 01.12.2026, паритет с лаунчером: корневая группа —
+  // цель detour, 006 · P12 для неё снят), позиция цепочки и член другой
+  // группы вправе их назвать. Выключенная группа целью не становится —
+  // ссылка на неё недоступна (`detour_unavailable`). Группа, которая потом
+  // опустеет, оставит висячий detour или позицию — их снимет граф-санитайзер
+  // (detour — с тем же `detour_unavailable`, цепочку — целиком). Кольцо
+  // «узел с detour на группу, в составе которой он сам» рвёт сборка групп:
+  // узел выпадает из состава (`group_member_dropped`).
+  final enabledGroupTags = [
+    for (final g in settings.linkGroups)
+      if (g.enabled) g.tag,
+  ];
+  linkTargets.addRootNames(enabledGroupTags);
   final detourReport = resolveDeferredDetours(ctx.deferredDetours, linkTargets);
   ctx.dropEntries(detourReport);
 
@@ -570,6 +599,7 @@ Future<BuildResult?> _buildConfig({
   // конфиг не попадает — такую позицию поймает граф-санитайзер (§393 A4,
   // правило 3) и дропнет цепочку целиком уже по факту.
   final knownChainTargets = <String>{
+    ...enabledGroupTags,
     for (final e in ctx.outbounds) e.tag,
     for (final e in ctx.endpoints) e.tag,
     for (final raw in (config['outbounds'] as List<dynamic>? ?? const []))
@@ -593,6 +623,40 @@ Future<BuildResult?> _buildConfig({
     emitWarnings.add(n.line);
   }
 
+  // Фича 033 (задача 782 W2) — группы из ссылок: теги цепочек уже в словаре
+  // целей, состав разрешается строго по виду, кольца и пустые группы рвутся
+  // здесь (`link_group_build.dart`). Без групп — пустой проход.
+  final chainHops = chainHopsByTag(chainResolution.nodes);
+  final detourEdges = <String, List<String>>{
+    for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
+      if (e.map['detour'] case final String d when d.isNotEmpty) e.tag: [d],
+  };
+  final templateTags = <String>{
+    for (final raw in (config['outbounds'] as List<dynamic>? ?? const []))
+      if (raw is Map && raw['tag'] is String) raw['tag'] as String,
+  };
+  final linkBuild = buildLinkGroups(
+    settings.linkGroups,
+    targets: linkTargets,
+    live: {
+      for (final e in ctx.outbounds) e.tag,
+      for (final e in ctx.endpoints) e.tag,
+      ...chainResolution.tags,
+      ...replaceBuild.emitted,
+      ...templateTags,
+    },
+    directionTargets: {
+      for (final c in directions)
+        if (c.enabled || c.isRequired) ...[
+          c.tag,
+          if (c.auto != null) c.autoTag,
+        ],
+    },
+    directionNames: {for (final c in directions) ...[c.tag, c.autoTag]},
+    edges: {...detourEdges, ...chainHops},
+    resolveVar: resolve,
+  );
+
   // §393 C3 — цепочка идёт в пул отбора Направлений последней, ПОСЛЕ узлов
   // подписок: порядок пула = порядок конфига, а цепочки эмитятся после всех
   // источников (корпус `chain_is_a_node_in_directions` нормирует именно
@@ -603,6 +667,9 @@ Future<BuildResult?> _buildConfig({
     ...ctx.selectorEntries.map((e) => e.tag),
     ...replaceBuild.candidates,
     ...chainResolution.tags,
+    // Фича 033 — группа из ссылок — кандидат пула наравне с сервером, после
+    // цепочек; в `<tag>-auto` её не пускает `groupTags` (тип `urltest`).
+    ...linkBuild.groups.map((g) => g['tag'] as String),
   ];
   // §674 — превью фильтра: дальше идут группы Направлений и пост-шаги с
   // записью в хранилище, превью они не нужны.
@@ -629,6 +696,8 @@ Future<BuildResult?> _buildConfig({
     for (final e in ctx.endpoints) e.map,
     // Группы свёрток: двойник Направления их в состав не берёт.
     ...replaceBuild.groups,
+    // Фича 033 — группы из ссылок: тоже.
+    ...linkBuild.groups,
   ];
 
   final directionsWithoutNodes = <String>[]; // §274 — для SnackBar на Home
@@ -641,9 +710,13 @@ Future<BuildResult?> _buildConfig({
     directionsWithoutNodes: directionsWithoutNodes,
     // §393 C4/T9 — карта позиций для «Направление не берёт цепочку, идущую
     // через него самого» (транзитивно).
-    chainHops: chainHopsByTag(chainResolution.nodes),
+    chainHops: chainHops,
     // Фича 565 фаза B — имена свёрток — законные опции `include`.
     includeTargets: replaceBuild.emitted,
+    // Фича 033 — группа, ведущая в Направление, в его состав не идёт.
+    linkGroupTags: linkBuild.emitted,
+    passEdges: {...detourEdges, ...chainHops, ...linkBuild.members},
+    groupCycleCodes: linkBuild.codes,
   );
 
   final baseOutbounds = config['outbounds'] as List<dynamic>? ?? const [];
@@ -655,6 +728,8 @@ Future<BuildResult?> _buildConfig({
     ...chainResolution.nodes,
     // Фича 565 фаза B (§74 п.3) — группы свёрток после узлов, до Направлений.
     ...replaceBuild.groups,
+    // Фича 033 — группы из ссылок в порядке списка источников.
+    ...linkBuild.groups,
     ...presetOutbounds,
   ];
 
@@ -846,6 +921,7 @@ Future<BuildResult?> _buildConfig({
       for (final o in presetOutbounds)
         if (o['tag'] is String) o['tag'] as String,
       ...replaceBuild.emitted, // фича 565 фаза B — корневые имена свёрток
+      ...linkBuild.emitted, // фича 033 — группы из ссылок
     };
     var finalTag = settings.routeFinal;
     if (!validFinals.contains(finalTag)) {
@@ -859,16 +935,18 @@ Future<BuildResult?> _buildConfig({
   // Фича 565 фаза B (§74 п.4) — правило на свёртку, чья группа не написана
   // (ноль узлов): цель подменяется на `route.final`, если он жив, иначе
   // правило снимается. Включённое правило с целью в никуда роняет конфиг.
-  if (replaceBuild.dropped.isNotEmpty) {
+  // Фича 033 — то же для групп из ссылок: выключенной или опустевшей.
+  if (replaceBuild.dropped.isNotEmpty || linkBuild.dropped.isNotEmpty) {
     emitWarnings.addAll(retargetRulesOffDroppedReplaces(
       route,
-      replaceBuild.dropped,
+      {...replaceBuild.dropped, ...linkBuild.dropped},
       liveFinals: {
         kDirectOutboundTag,
         kBlockOutboundTag,
         for (final o in presetOutbounds)
           if (o['tag'] is String) o['tag'] as String,
         ...replaceBuild.emitted,
+        ...linkBuild.emitted,
       },
     ));
   }
@@ -1049,6 +1127,34 @@ Future<BuildResult?> _buildConfig({
     onDetourUnavailable: (node, target) =>
         detourUnavailable.add((node, target)),
   ));
+  // Фича 033 — группа из ссылок, снятая санитайзером уже после сборки
+  // (её единственный член — двойник `-auto`, который не написан, и т. п.):
+  // правила и `route.final` на неё уводятся так же, иначе висячая цель
+  // роняет конфиг целиком.
+  if (linkBuild.emitted.isNotEmpty) {
+    final liveAfter = <String>{
+      for (final key in const ['outbounds', 'endpoints'])
+        for (final o in (config[key] as List<dynamic>? ?? const []))
+          if (o is Map && o['tag'] is String) o['tag'] as String,
+    };
+    final goneLate = {
+      for (final t in linkBuild.emitted)
+        if (!liveAfter.contains(t)) t,
+    };
+    if (goneLate.isNotEmpty) {
+      final fin = route['final'];
+      if (fin is String && goneLate.contains(fin)) {
+        emitWarnings.add(
+            'Route final "$fin" no longer exists — switched to vpn-1.');
+        route['final'] = 'vpn-1';
+      }
+      emitWarnings.addAll(retargetRulesOffDroppedReplaces(
+        route,
+        goneLate,
+        liveFinals: liveAfter,
+      ));
+    }
+  }
   // §612 (контракт 1.1.113) — `node_detour_through_group`: одна запись на
   // пару (источник, группа), адресат — источник узла; запись ложится и в
   // предупреждения каждого выброшенного из состава узла.
@@ -1085,6 +1191,9 @@ Future<BuildResult?> _buildConfig({
   // предупреждения адресата по финальному тегу (карточка узла).
   final addressed = <(RegistryWarning, List<String>)>[
     for (final w in ctx.codes) (w, [w.ownerTag]),
+    // Фича 033 — `group_member_dropped`, `group_empty`,
+    // `group_cycle_through_direction`: адресат — группа или Направление.
+    for (final w in linkBuild.codes) (w, [w.ownerTag]),
     for (final w in graphCodes) (w, [w.ownerTag]),
     ...detourCodes,
   ];
@@ -1454,6 +1563,14 @@ List<Map<String, dynamic>> _buildDirectionGroups({
   // Фича 565 фаза B (§74 п.5) — эмитированные имена свёрток: опции `include`
   // наравне с Направлениями выше по списку.
   Set<String> includeTargets = const {},
+  // Фича 033 — написанные группы из ссылок. Пусто — блок колец через
+  // Направление прежний (только цепочки по их позициям).
+  Set<String> linkGroupTags = const {},
+  // Фича 033 — рёбра графа без Направлений: позиции цепочек, члены групп,
+  // detour узлов. Состав Направлений добавляется здесь.
+  Map<String, List<String>> passEdges = const {},
+  // Фича 033 — сюда ложится `group_cycle_through_direction`.
+  List<RegistryWarning>? groupCycleCodes,
 }) {
   // §125 — единственный слой фильтрации нод теперь per-direction regex
   // (node_filter). Глобальный excluded_nodes (§048) удалён.
@@ -1481,14 +1598,59 @@ List<Map<String, dynamic>> _buildDirectionGroups({
   // искать несуществующую опечатку вместо настоящей причины — а она названа
   // отдельной строкой про цикл, которая уже выдана выше.
   final filteredCounts = <int>[];
-  for (final c in active) {
-    final filtered = nodesFor(c);
+  final filteredSets = [for (final c in active) nodesFor(c)];
+  // Фича 033 (SPEC 201 лаунчера) — с группами кольцо через Направление
+  // замыкается не только цепочкой: общий граф — позиции цепочек, члены
+  // групп, detour узлов и состав Направлений (опции, двойник, отобранное
+  // фильтром). Кандидаты на вычет — цепочки и группы. Без групп — прежний
+  // граф цепочек, конфиги собираются байт-в-байт как раньше.
+  var cycleEdges = chainHops;
+  Set<String>? cycleCandidates;
+  if (linkGroupTags.isNotEmpty) {
+    cycleEdges = {
+      for (final e in passEdges.entries) e.key: [...e.value],
+    };
+    for (var i = 0; i < active.length; i++) {
+      final c = active[i];
+      final filtered = filteredSets[i];
+      (cycleEdges[c.tag] ??= []).addAll([
+        ...c.include,
+        if (c.auto != null) c.autoTag,
+        if (c.includeDirect) kDirectOutboundTag,
+        ...filtered,
+      ]);
+      // Двойник групп не берёт: ссылка на `-auto` кольца не даёт.
+      if (c.auto != null) {
+        (cycleEdges[c.autoTag] ??= []).addAll([
+          for (final t in filtered)
+            if (!linkGroupTags.contains(t)) t,
+        ]);
+      }
+    }
+    cycleCandidates = {...chainHops.keys, ...linkGroupTags};
+  }
+  for (var i = 0; i < active.length; i++) {
+    final c = active[i];
+    final filtered = filteredSets[i];
     filteredCounts.add(filtered.length);
-    final (:kept, :dropped) =
-        dropChainsThroughDirection(filtered, c.tag, chainHops);
+    final (:kept, :dropped) = dropChainsThroughDirection(
+        filtered, c.tag, cycleEdges,
+        candidates: cycleCandidates);
     memberSets.add(kept);
-    if (dropped.isNotEmpty) {
-      emitWarnings.add(chainCycleThroughDirectionLine(c.displayLabel, dropped));
+    final chains = [
+      for (final t in dropped)
+        if (!linkGroupTags.contains(t)) t,
+    ];
+    if (chains.isNotEmpty) {
+      emitWarnings.add(chainCycleThroughDirectionLine(c.displayLabel, chains));
+    }
+    for (final g in dropped) {
+      if (!linkGroupTags.contains(g)) continue;
+      groupCycleCodes?.add(RegistryWarning(
+        code: kGroupCycleThroughDirectionCode,
+        params: {'group': g, 'direction': c.tag},
+        ownerTag: c.tag,
+      ));
     }
   }
   // §322 — узел автовыбора в urltest-двойник Направления не идёт: urltest внутри
