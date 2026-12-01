@@ -198,3 +198,6 @@ OTHER-ADDRESS (RFC 5780), и ядро сразу отдаёт `natTypeSupported 
 mapping. Отсеяны: `stun.stunprotocol.org` (имя не резолвится), `stun.siptrunk.com`
 (второй адрес молчит), `stun.sipgate.net` (второй адрес с тем же IP),
 `stun.freeswitch.org` (второй адрес из частной сети).
+
+Решение владельца 01.12.2026 (через сессию лаунчера): `Mozilla` (`stun.services.mozilla.com:3478`)
+убран из списка — имя больше не резолвится (NXDOMAIN). Файл совпадает с лаунчером (`90662edf`).
