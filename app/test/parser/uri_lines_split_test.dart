@@ -99,6 +99,10 @@ void main() {
       'ss://YWVzLTI1Ni1nY206cHc@d.example:8388#D',
       'vmess://!!!',
       'hysteria2://pw@e.example:443?obfs=salamander#E',
+      // Негодные значения, о которых модель узла пишет в журнал.
+      'vmess://${base64.encode(utf8.encode('{"v":"2","ps":"V1","add":"f.example","port":"443","id":"$uuid","scy":"weird-1"}'))}',
+      'vless://$uuid@g.example:443?packetEncoding=bogus#G',
+      'vmess://${base64.encode(utf8.encode('{"v":"2","ps":"V2","add":"h.example","port":"443","id":"$uuid","scy":"weird-2"}'))}',
     ];
     for (final parts in [2, 3, 4]) {
       await _same(UriLines(lines, 0), parts: parts);
