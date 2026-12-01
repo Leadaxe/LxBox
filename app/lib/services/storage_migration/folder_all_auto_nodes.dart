@@ -9,9 +9,7 @@
 /// `members_rule` — с пустыми `include` и `exclude` (в `group` или на уровне
 /// узла — dev-форма до контракта 1.0.1).
 ///
-/// Не трогаются: ручной род (`group_type: selector`) — у группы из ссылок
-/// ручного рода нет, выбор пользователя и detour на узел сохраняются
-/// (решение AI PM 02.12.2026: «работающее не ломаем»); явный `members[]` (старый Pick, провайдерские группы из
+/// Не трогаются: явный `members[]` (старый Pick, провайдерские группы из
 /// бэкапа лаунчера), непустое правило (Rule, импортированный балансер Xray),
 /// записи подписок и одиночных серверов. Ссылки на удалённый узел не
 /// лечатся: они ведут себя как ссылки на пропавший узел (штатный
@@ -52,7 +50,6 @@ bool isFolderAllNodesAutoRecord(Object? n) {
   if (n is! Map || n['kind'] != 'auto') return false;
   final group = n['group'];
   if (group is! Map) return false;
-  if (group['group_type'] == 'selector') return false;
   final members = group['members'];
   if (members is List && members.isNotEmpty) return false;
   if (members != null && members is! List) return false;
