@@ -252,7 +252,8 @@ urltest in the config ─► core ─► current selection and delays ─► gro
     `outbound` variables of template servers); the app log names how many
     moved and from which tag. Node links to a removed node — detour, chain
     positions, group members — stay and are resolved by the build as links to
-    a gone node (the usual fail-closed handling). If anything was removed, the
+    a gone node: an unavailable detour is dropped and its server connects
+    directly (`detour_unavailable`, owner decision recorded in the contract). If anything was removed, the
     user sees one notice on Home: the removed tags, how many references moved
     to vpn-1 and how many detours pointed at them;
   - every other `kind: auto` in a folder is read and lives as before: with an
