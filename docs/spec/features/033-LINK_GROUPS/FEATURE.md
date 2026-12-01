@@ -211,12 +211,13 @@ urltest in the config ─► core ─► current selection and delays ─► gro
   with the auto node in a folder (006 · balancing); a link group has neither.
 - There are no hidden "best of the folder" subgroups: such a step is a
   Direction with a filter and a twin, and its `<tag>-auto` is put as a member.
-- A group is never a detour target
-  ([006 · P12](../006-DETOUR_AND_BALANCE/FEATURE.md#promises)). In the
-  launcher a group is a detour target by the old behavior of provider groups,
-  with no separate owner's decision; here P12 is kept in the first version
-  (approved 2026-12-01); anything else is a separate change on the owner's
-  word.
+- A link group is a legal detour target, as in the launcher (the owner's
+  decision of 2026-12-01: "go for parity of desktop and mobile"); the ban of
+  [006 · P12](../006-DETOUR_AND_BALANCE/FEATURE.md#promises) stays only for
+  the auto node in a folder. A node with a detour into a group it is itself a
+  member of is a cycle: the build removes it from the members with
+  `group_member_dropped`. An empty or disabled group as a detour target is an
+  unavailable target.
 - A group is created only at the root. The auto node in a folder (All / Rule
   / Pick) stays as it is: members from its own folder only, no new member
   kinds; it only writes `type: node` on an explicit list.
@@ -232,6 +233,9 @@ this feature changes in it:
   another group into the pool" — kept for the auto node in a folder, not in
   force for a link group (P2, P7).
 - the rule "only nodes of its own container go into the pool" — the same.
+- [006 · P12](../006-DETOUR_AND_BALANCE/FEATURE.md#promises) "a group is
+  never a detour target" — kept for the auto node in a folder, not in force
+  for a link group; the detour picker shows link groups.
 - the auto node in a folder starts writing `type: node` on the members of an
   explicit list and reading `type` (contract 1.1.191); its set of member kinds
   stays as it is.
