@@ -34,6 +34,8 @@ Future<DebugResponse> _configLocked(DebugRequest req, DebugContext ctx) async {
 
 Future<DebugResponse> _root(DebugRequest req, DebugContext ctx) async {
   final home = ctx.requireHome();
+  // §775 — в фоне поток групп погашен: выбор групп тянем у ядра сейчас.
+  await home.refreshGroupsIfBackground();
   final json = serializeHomeState(home.state);
   // §076: добавляем config_dirty из SubscriptionController (in-memory флаг,
   // не в HomeState). Computed read-only для диагностики lazy rebuild flow.

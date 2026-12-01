@@ -2048,6 +2048,17 @@ class HomeController extends ChangeNotifier
     }
   }
 
+  /// §775 — окно в фоне: поток групп ядра погашен (§164), [state] держит
+  /// выбор групп на момент сворачивания.
+  bool _inBackground = false;
+
+  /// §775 — свежий снапшот групп для читателя вне экрана (Debug API `/state`).
+  /// На переднем плане поток групп живой — ничего не делает; в фоне тянет
+  /// группы одним unary `getGroups` ([pullToRefresh]), поток не поднимает.
+  Future<void> refreshGroupsIfBackground() async {
+    if (_inBackground && _state.tunnelUp) await pullToRefresh();
+  }
+
   /// Called when the app returns from background. Verifies tunnel health:
   ///   1. One-shot pull `getVpnStatus` → если native divergent от Dart state
   ///      (напр., service умер силой Doze/OOM пока app был suspended, и
@@ -2059,6 +2070,7 @@ class HomeController extends ChangeNotifier
   /// Event-driven (не polling) — дёргается только на lifecycle resume,
   /// в steady-state ничего не крутится.
   void onAppResumed() {
+    _inBackground = false;
     unawaited(_resyncOnResume());
     unawaited(refreshOpenConnect()); // §654 C
   }
@@ -2074,6 +2086,7 @@ class HomeController extends ChangeNotifier
   /// перезапускает таймер через первый успешный тик? Нет — `_checkHeartbeat`
   /// таймер не создаёт. Поэтому на resume рестартуем явно (см. `_resyncOnResume`).
   void onAppPaused() {
+    _inBackground = true;
     _stopHeartbeat();
     // §286 — folder-probe sweep / auto-ping-таймер переживали фон, т.к.
     // onAppPaused гасил только status+screen-клиенты, и «молотили после
