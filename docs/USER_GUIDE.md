@@ -404,7 +404,7 @@ selection between them. It appears in two ways.
 
 The first way is a subscription. Providers put an entry like "Auto | Best
 server" in it — a pool of many servers. In the list this entry is one node,
-and its row shows the mode and contents: `🔀 [15/7]` — a pool of 15 with 7
+and its row shows the mode and contents: `🚦 [15/7]` — a pool of 15 with 7
 in use (load-balance mode), `🎯 [3]` — the single fastest of three.
 
 The second way is your own folder. The **Add auto node…** item in the folder
@@ -2358,7 +2358,7 @@ direction, and the numbers become its own.
 
 **The subscription's "Auto | Best server" entry shows as a single row.**
 This is an auto node: one entry with a pool of servers inside and automatic
-selection. The row shows the mode and contents, for example `🔀 [15/7]`. You
+selection. The row shows the mode and contents, for example `🚦 [15/7]`. You
 do not need to expand it into separate servers: the core keeps to the live
 ones by itself.
 
@@ -3072,7 +3072,7 @@ right after, `(?=.*Premium)` — somewhere later in the name.
 - If the filter finds no servers, the app shows the warning "Direction "…"
   matched no nodes": a direction without servers cannot carry traffic.
 - The filter does not hide auto nodes and service rows. Auto-selection nodes
-  (`🔀`/`🎯`), Block and similar service
+  (`🚦`/`🎯`), Block and similar service
   rows stay in the list under any pattern: they are switching points. If
   `Europe | Auto` and Block remain in the list after the filter "🇫🇮 only", the
   pattern does not apply to them.

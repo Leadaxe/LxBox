@@ -117,6 +117,25 @@ void main() {
     test('пустой пул не роняет метку', () {
       expect(autoGroupLabel({'tag': 'g', 'type': 'urltest'}), '🎯 [0]');
     });
+
+    // Фича 033 — значки режима у всех авто-групп (решение владельца
+    // 01.12.2026): 🚦 balancer и 🔻 failover вместо прежних 🔀 и 🔢.
+    test('значок режима по телу группы', () {
+      const out = ['a', 'b'];
+      expect(
+          autoGroupLabel({
+            'tag': 'g',
+            'type': 'urltest',
+            'outbounds': out,
+            'mode': 'balancer',
+            'balancer': {'pool': 1},
+          }),
+          '🚦 [2/1]');
+      expect(
+          autoGroupLabel(
+              {'tag': 'g', 'type': 'urltest', 'outbounds': out, 'mode': 'failover'}),
+          '🔻 [2]');
+    });
   });
 
   group('значки пула (§322 poolBadge)', () {

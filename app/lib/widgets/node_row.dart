@@ -223,7 +223,7 @@ class NodeRow extends StatelessWidget {
     final hasActive = item.active;
     final hasArrow = item.urltestNow != null && item.urltestNow!.isNotEmpty;
     // §322 — у группы автовыбора вместо протокола метка режима, и живёт она
-    // слева от стрелки: «🔀 [15/7] → 🇩🇪 Германия».
+    // слева от стрелки: «🚦 [15/7] → 🇩🇪 Германия».
     final auto = item.autoGroupLabel;
     final hasAuto = auto != null && auto.isNotEmpty;
     final hasProto = !hasAuto &&
