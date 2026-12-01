@@ -32,17 +32,22 @@ class StunProgress {
     required this.phase,
     this.externalAddr = '',
     this.latencyMs = 0,
+    this.mapping = NatKind.unknown,
   });
 
   factory StunProgress.fromMap(Map<String, dynamic> m) => StunProgress(
         phase: _phase((m['phase'] as num?)?.toInt() ?? 0),
         externalAddr: (m['external_addr'] as String?) ?? '',
         latencyMs: (m['latency_ms'] as num?)?.toInt() ?? 0,
+        mapping: natMappingKind((m['nat_mapping'] as num?)?.toInt() ?? 0),
       );
 
   final StunPhase phase;
   final String externalAddr;
   final int latencyMs;
+
+  /// §774 — mapping, уже определённый ядром (приходит после фазы mapping).
+  final NatKind mapping;
 
   static StunPhase _phase(int v) =>
       v >= 0 && v < StunPhase.values.length ? StunPhase.values[v] : StunPhase.binding;
@@ -61,6 +66,9 @@ class StunResult {
     this.routed = false,
     this.rootCause = 0,
     this.stagesTruncated = false,
+    this.partial = false,
+    this.timedOut = false,
+    this.timeoutSeconds = 0,
   });
 
   factory StunResult.fromMap(Map<String, dynamic> m) => StunResult(
@@ -74,6 +82,9 @@ class StunResult {
         routed: m['routed'] == true,
         rootCause: (m['root_cause'] as num?)?.toInt() ?? 0,
         stagesTruncated: m['stages_truncated'] == true,
+        partial: m['partial'] == true,
+        timedOut: m['timeout'] == true,
+        timeoutSeconds: ((m['timeout_ms'] as num?)?.toInt() ?? 0) ~/ 1000,
       );
 
   final String externalAddr;
@@ -94,6 +105,16 @@ class StunResult {
 
   /// Этапов больше предела ядра: список неполный.
   final bool stagesTruncated;
+
+  /// §774 — бюджет вышел, итог из уже полученного: фильтрация не успела
+  /// ([filtering] неизвестна), mapping — если ядро успело его прислать.
+  final bool partial;
+
+  /// Бюджет вышел, а ядро не прислало ничего ([error] = `timeout`).
+  final bool timedOut;
+
+  /// Бюджет проверки в секундах (для текста); 0 — неизвестен.
+  final int timeoutSeconds;
 
   bool get ok => error.isEmpty;
 }

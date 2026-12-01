@@ -41,6 +41,9 @@ internal object StunTestBridge {
         val result = AtomicReference<Map<String, Any>?>(null)
         val session = AtomicReference<STUNTestSession?>(null)
 
+        /// §774 — последнее событие фазы: по таймауту клиента — частичный итог.
+        val last = AtomicReference<STUNTestProgress?>(null)
+
         fun finish(r: Map<String, Any>) {
             if (result.compareAndSet(null, r)) done.countDown()
         }
@@ -59,13 +62,32 @@ internal object StunTestBridge {
             run.session.set(session)
             val ms = if (timeoutMs > 0) timeoutMs.toLong() else 30_000L
             if (!run.done.await(ms, TimeUnit.MILLISECONDS)) {
-                run.finish(mapOf("error" to "timeout", "timeout" to true))
+                run.finish(partialOnTimeout(run.last.get(), ms))
             }
             return run.result.get() ?: mapOf("error" to "cancelled")
         } finally {
             run.session.getAndSet(null)?.runCatching { close() }
             current.compareAndSet(run, null)
         }
+    }
+
+    /// §774 — бюджет вышел: то, что ядро уже прислало (адрес, задержка, mapping
+    /// после фазы mapping), — частичный итог с `partial`; ничего — `timeout`.
+    /// Фильтрация в частичном итоге всегда 0: её результат приходит только итогом.
+    private fun partialOnTimeout(p: STUNTestProgress?, ms: Long): Map<String, Any> {
+        val addr = p?.getExternalAddr() ?: ""
+        if (p == null || addr.isEmpty()) {
+            return mapOf("error" to "timeout", "timeout" to true, "timeout_ms" to ms)
+        }
+        return mapOf(
+            "external_addr" to addr,
+            "latency_ms" to p.getLatencyMs(),
+            "nat_mapping" to p.getNATMapping(),
+            "nat_filtering" to 0,
+            "nat_type_supported" to true,
+            "partial" to true,
+            "timeout_ms" to ms,
+        )
     }
 
     /// Отмена идущей проверки: вызов [run] вернётся с `{error: cancelled}`.
@@ -89,11 +111,13 @@ internal object StunTestBridge {
         override fun onProgress(p: STUNTestProgress?) {
             runCatching {
                 if (p == null || current.get() !== run) return@runCatching
+                run.last.set(p)
                 emitter.offer(mapOf(
                     "gen" to run.gen,
                     "phase" to p.getPhase(),
                     "external_addr" to (p.getExternalAddr() ?: ""),
                     "latency_ms" to p.getLatencyMs(),
+                    "nat_mapping" to p.getNATMapping(),
                 ))
             }
         }

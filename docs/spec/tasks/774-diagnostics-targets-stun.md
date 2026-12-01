@@ -256,3 +256,19 @@ mapping. Отсеяны: `stun.stunprotocol.org` (имя не резолвитс
 Проверка на эмуляторе: вкладка STUN, `Core: routing rules` — этапы `route` → (`group`) →
 `dial` совпадают с правилами (правило на STUN-сервер уводит `route` на другой исходящий);
 через явный узел этапов нет; URL Check показывает этапы как раньше.
+
+## Доработка: проверка не уложилась в 30 с
+
+Дефект (эмулятор, VPN выключен, серверы с определением NAT): через ~30 с голое `timeout`, всё
+полученное пропадает. Причина — в ядре: RTO = 3 × задержка первого запроса без верхней
+границы (во временной сессии первый запрос несёт рукопожатие прокси), молчащий шаг
+фильтрации ждёт 7 × RTO, а их два. Потолок RTO — в ядре `v1.14.6-lx.43`. Клиент на любом
+ядре не теряет полученное:
+
+- События фаз несут и mapping (`nat_mapping`), мост держит последнее событие.
+- Бюджет 30 с вышел после адреса — частичный итог (`partial`): адрес, задержка, mapping, если
+  пришёл; строка `Filtering` — `no reply to the filtering test — treated as address and port
+  dependent` (так молчание считает и само ядро); вывод — по mapping (endpoint-independent →
+  Restricted, address(-and-port)-dependent → Symmetric).
+- mapping не пришёл — `NAT type was not determined in %d s.`
+- Не пришло ничего — `No answer from the STUN server in %d s.` вместо `timeout`.

@@ -111,7 +111,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
         _error = getLocalText.s(
             "The core could not run the STUN test through %s: %s",
             through,
-            r.error);
+            StunResultView.errorText(r));
       }
     });
   }

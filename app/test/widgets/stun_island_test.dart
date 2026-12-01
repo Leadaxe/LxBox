@@ -121,6 +121,54 @@ void main() {
     expect(find.text('NAT mapping'), findsNothing);
   });
 
+  testWidgets('§774 — бюджет вышел после mapping: адрес, mapping, фильтрация не определена, вывод по mapping',
+      (tester) async {
+    reply = {
+      'external_addr': '203.0.113.7:1',
+      'latency_ms': 812,
+      'nat_mapping': 2,
+      'nat_filtering': 0,
+      'nat_type_supported': true,
+      'partial': true,
+      'timeout_ms': 30000,
+    };
+    await pumpTab(tester);
+    await tester.tap(find.byKey(const ValueKey('stun-run')));
+    await tester.pumpAndSettle();
+    expect(find.text('203.0.113.7:1'), findsOneWidget);
+    expect(find.text('endpoint-independent'), findsOneWidget);
+    expect(find.text(
+        'no reply to the filtering test — treated as address and port dependent'), findsOneWidget);
+    expect(find.text('Restricted NAT: calls and games usually work.'),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('stun-error')), findsNothing);
+  });
+
+  testWidgets('§774 — бюджет вышел до mapping: тип не определён за 30 с',
+      (tester) async {
+    reply = {
+      'external_addr': '203.0.113.7:1',
+      'latency_ms': 812,
+      'nat_type_supported': true,
+      'partial': true,
+      'timeout_ms': 30000,
+    };
+    await pumpTab(tester);
+    await tester.tap(find.byKey(const ValueKey('stun-run')));
+    await tester.pumpAndSettle();
+    expect(find.text('NAT type was not determined in 30 s.'), findsOneWidget);
+    expect(find.text('NAT mapping'), findsNothing);
+  });
+
+  testWidgets('§774 — ни одного ответа: своя строка вместо timeout',
+      (tester) async {
+    reply = {'error': 'timeout', 'timeout': true, 'timeout_ms': 30000};
+    await pumpTab(tester);
+    await tester.tap(find.byKey(const ValueKey('stun-run')));
+    await tester.pumpAndSettle();
+    expect(find.text('No answer from the STUN server in 30 s.'), findsOneWidget);
+  });
+
   testWidgets('ошибка ядра — текстом, кнопка снова активна', (tester) async {
     reply = {'error': 'stun: read: i/o timeout'};
     await pumpTab(tester);
