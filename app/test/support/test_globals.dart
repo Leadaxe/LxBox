@@ -50,9 +50,9 @@ import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/subscription/sources.dart'
     show fetchBackoffsForTesting;
 import 'package:lxbox/services/subscription/subscription_identity.dart';
-import 'package:lxbox/services/support/active_time_tracker.dart';
-import 'package:lxbox/services/support/support_message.dart';
-import 'package:lxbox/services/support/support_state.dart';
+import 'package:lxbox/services/nudges/active_time_tracker.dart';
+import 'package:lxbox/services/nudges/nudge_service.dart';
+import 'package:lxbox/services/nudges/nudge_state.dart';
 import 'package:lxbox/services/tailscale_state/state_store.dart';
 import 'package:lxbox/services/traffic_profiler.dart';
 import 'package:lxbox/services/url_launcher.dart';
@@ -159,8 +159,8 @@ void resetTestGlobals({bool binding = true}) {
   resetCoreRejectRunnerForTesting();
   CrashBannerState.I.resetForTest();
   ActiveTimeTracker.I.resetForTesting();
-  SupportState.I.resetCacheForTesting();
-  SupportMessageService.I
+  NudgeState.I.resetCacheForTesting();
+  NudgeService.I
     ..httpClientForTesting = null
     ..appVersionForTesting = null;
   DonateMethods.I

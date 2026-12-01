@@ -21,7 +21,7 @@ class DebugScreen extends StatefulWidget {
 
   /// §357 — стартовая вкладка (0 Log · 1 Crashes · 2 OOM · 3 Profiling),
   /// паттерн `AppSettingsScreen.initialTab`. Используется lxbox-навигацией
-  /// support-ленты (`route:debug/<tab>`, `route:profiler`).
+  /// nudges-ленты (`route:debug/<tab>`, `route:profiler`).
   final int initialTab;
 
   /// §614 — открыть журнал с фильтром уровня «только error» (переход со

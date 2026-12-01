@@ -17,7 +17,7 @@ in the same call.
 Lets a script or an agent change what a user would change by hand: settings
 (`/settings/*`), custom rules (`/rules`), sources and their import rules
 (`/subs`, `/folders`), Directions and chains (`/directions`, `/chains`), Wi-Fi
-history, the support feed state, backup import, and the config itself (`PUT
+history, the nudges feed state, backup import, and the config itself (`PUT
 /config`). Writes answer with a uniform envelope and a fixed set of error
 codes, so a caller can branch on the code without parsing the message.
 

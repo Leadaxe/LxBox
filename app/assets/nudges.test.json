@@ -1,5 +1,5 @@
 {
-  "$schema_comment": "§356/§357 — ТЕСТОВЫЙ стенд support-ленты (пороги 0 → показ сразу; №2 — кнопки lxbox://). Прод-канал — docs/support.json на main. Сборка с этим каналом: ./scripts/build-local-apk.sh --dart-define=LXBOX_SUPPORT_URL=https://raw.githubusercontent.com/Leadaxe/LxBox/develop/docs/support.test.json",
+  "$schema_comment": "§356/§357 — ТЕСТОВЫЙ стенд nudges-ленты (пороги 0 → показ сразу; №2 — кнопки lxbox://). Прод-канал — docs/support.json на main. Сборка с этим каналом: ./scripts/build-local-apk.sh --dart-define=LXBOX_NUDGES_URL=https://raw.githubusercontent.com/Leadaxe/LxBox/develop/docs/nudges.test.json",
   "snooze_active_hours": 0,
   "messages": [
     {

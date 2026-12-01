@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/l10n/locale_controller.dart';
-import '../../services/support/support_message.dart';
-import '../../services/support/support_nav.dart';
+import '../../services/nudges/nudge_service.dart';
+import '../../services/nudges/nudge_nav.dart';
 import '../../services/url_launcher.dart' as ul;
 
-/// §356/§357 — полноэкранный показ сообщения support-ленты (fullscreen-маршрут
+/// §356/§357 — полноэкранный показ сообщения nudges-ленты (fullscreen-маршрут
 /// вместо прежнего AlertDialog: «поверх и мало места» — решение юзера).
 ///
 /// Локаль резолвится ЗДЕСЬ, в момент показа (`effectiveTag` → `i18n`, фолбэк
@@ -23,8 +23,8 @@ import '../../services/url_launcher.dart' as ul;
 /// - «Later» — снуз всей ленты на `snooze_active_hours` наработки;
 /// - «Got it» — прочитано; первые `read_delay_seconds` кнопка неактивна и
 ///   тикает обратный отсчёт (защита от смахивания не глядя).
-class SupportMessageScreen extends StatefulWidget {
-  const SupportMessageScreen({
+class NudgeScreen extends StatefulWidget {
+  const NudgeScreen({
     super.key,
     required this.feed,
     required this.message,
@@ -32,22 +32,22 @@ class SupportMessageScreen extends StatefulWidget {
     this.dryRun = false,
   });
 
-  final SupportFeed feed;
-  final SupportMessage message;
+  final NudgeFeed feed;
+  final Nudge message;
 
   /// Резолв lxbox-действия в экран (контроллеры живут у home_screen).
   /// null → кнопка скрывается (forward-compat).
-  final Widget? Function(SupportLinkAction action) buildScreen;
+  final Widget? Function(NudgeLinkAction action) buildScreen;
 
-  /// §357 Debug API `/support/preview?dry=true` — кнопки работают визуально
+  /// §357 Debug API `/nudges/preview?dry=true` — кнопки работают визуально
   /// и навигационно, но `markRead`/`snooze` НЕ пишутся в state.
   final bool dryRun;
 
   @override
-  State<SupportMessageScreen> createState() => _SupportMessageScreenState();
+  State<NudgeScreen> createState() => _NudgeScreenState();
 }
 
-class _SupportMessageScreenState extends State<SupportMessageScreen> {
+class _NudgeScreenState extends State<NudgeScreen> {
   Timer? _readTimer;
   late int _readLeft = widget.message.readDelaySeconds;
 
@@ -71,21 +71,21 @@ class _SupportMessageScreenState extends State<SupportMessageScreen> {
   Future<void> _gotIt() async {
     Navigator.of(context).pop();
     if (!widget.dryRun) {
-      await SupportMessageService.I.markRead(widget.message);
+      await NudgeService.I.markRead(widget.message);
     }
   }
 
   Future<void> _later() async {
     Navigator.of(context).pop();
     if (!widget.dryRun) {
-      await SupportMessageService.I.snooze(widget.feed);
+      await NudgeService.I.snooze(widget.feed);
     }
   }
 
   /// lxbox-кнопка: пометить (по флагу) и ЗАМЕНИТЬ этот экран целевым.
-  void _openInternal(SupportLinkSpec spec, Widget target) {
+  void _openInternal(NudgeLinkSpec spec, Widget target) {
     if (spec.markRead && !widget.dryRun) {
-      unawaited(SupportMessageService.I.markRead(widget.message));
+      unawaited(NudgeService.I.markRead(widget.message));
     }
     Navigator.of(context)
         .pushReplacement(MaterialPageRoute<void>(builder: (_) => target));
@@ -102,7 +102,7 @@ class _SupportMessageScreenState extends State<SupportMessageScreen> {
     // Кнопки: внешние — как есть; lxbox — только резолвящиеся (§357).
     final buttons = <Widget>[];
     for (final spec in c.links) {
-      final action = SupportLinkAction.parse(spec.url);
+      final action = NudgeLinkAction.parse(spec.url);
       if (action == null) {
         buttons.add(FilledButton.tonal(
           onPressed: () => ul.UrlLauncher.open(spec.url),
@@ -110,9 +110,9 @@ class _SupportMessageScreenState extends State<SupportMessageScreen> {
         ));
         continue;
       }
-      if (!isResolvableSupportAction(action)) continue;
+      if (!isResolvableNudgeAction(action)) continue;
       // `share:` — системный share-лист, экран НЕ закрываем (как https).
-      if (isInPlaceSupportAction(action)) {
+      if (isInPlaceNudgeAction(action)) {
         buttons.add(FilledButton.tonal(
           onPressed: () => unawaited(
               SharePlus.instance.share(ShareParams(text: action.payload))),

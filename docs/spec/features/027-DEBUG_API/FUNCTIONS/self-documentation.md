@@ -34,7 +34,7 @@ the host check still applies.
 
 **Outputs:** `text/markdown` — sections Health, State, Device, Config, Pool,
 Logs, Actions, WARP, Rules, Subscriptions, Nodes, Directions, Chains, Folders,
-Core-rejected nodes, Wi-Fi history, Files, Traffic Profiler, Support feed,
+Core-rejected nodes, Wi-Fi history, Files, Traffic Profiler, Nudges feed,
 Diagnostics, Settings, Backup, Errors, Quick Examples, Notes; or JSON
 `{server, docs, auth, transport, endpoints:[{method, path, auth?, params?,
 body?, description, response?}]}`, pretty-printed.

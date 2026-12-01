@@ -7,9 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lxbox/services/settings_storage.dart';
-import 'package:lxbox/services/support/active_time_tracker.dart';
-import 'package:lxbox/services/support/support_message.dart';
-import 'package:lxbox/services/support/support_state.dart';
+import 'package:lxbox/services/nudges/active_time_tracker.dart';
+import 'package:lxbox/services/nudges/nudge_service.dart';
+import 'package:lxbox/services/nudges/nudge_state.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -21,23 +21,23 @@ class _FakePathProvider extends PathProviderPlatform
   Future<String?> getApplicationDocumentsPath() async => tempRoot;
 }
 
-/// §356 — support-лента: pick-логика (очередь/since_version/baseline),
+/// §356 — nudges-лента: pick-логика (очередь/since_version/baseline),
 /// fromJson (i18n), fetch/кэш, markRead/snooze, ActiveTimeTracker (native
 /// uptime + legacy).
 void main() {
   late Directory tempDir;
 
-  const en = SupportContent(title: 't-en', message: 'm-en', links: []);
+  const en = NudgeContent(title: 't-en', message: 'm-en', links: []);
 
-  SupportMessage msg({
+  Nudge msg({
     String id = 'a',
     String since = '1.0.0',
     bool skip = false,
     int minHours = 3,
     int minSessionMin = 5,
-    Map<String, SupportContent>? i18n,
+    Map<String, NudgeContent>? i18n,
   }) =>
-      SupportMessage(
+      Nudge(
         id: id,
         sinceVersion: since,
         skip: skip,
@@ -46,14 +46,14 @@ void main() {
         i18n: i18n ?? const {'en': en},
       );
 
-  SupportFeed feed(List<SupportMessage> messages, {int snoozeHours = 10}) =>
-      SupportFeed(snoozeActiveHours: snoozeHours, messages: messages);
+  NudgeFeed feed(List<Nudge> messages, {int snoozeHours = 10}) =>
+      NudgeFeed(snoozeActiveHours: snoozeHours, messages: messages);
 
   // Текущая сессия заведомо выше порога — для кейсов про другие оси.
   const liveSession = 99999;
 
-  SupportMessage? pick(
-    SupportFeed f, {
+  Nudge? pick(
+    NudgeFeed f, {
     String appVersion = '2.20.0',
     Map<String, String> read = const {},
     int total = 1000 * 3600,
@@ -61,7 +61,7 @@ void main() {
     int session = liveSession,
     int snoozeAfter = 0,
   }) =>
-      SupportMessageService.pick(
+      NudgeService.pick(
         feed: f,
         appVersion: appVersion,
         read: read,
@@ -73,12 +73,12 @@ void main() {
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    tempDir = await Directory.systemTemp.createTemp('support_test_');
+    tempDir = await Directory.systemTemp.createTemp('nudge_test_');
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
-    SupportState.I.resetCacheForTesting();
+    NudgeState.I.resetCacheForTesting();
     ActiveTimeTracker.I.resetForTesting();
-    SupportMessageService.I.appVersionForTesting = '2.20.0';
-    SupportMessageService.I.httpClientForTesting = null;
+    NudgeService.I.appVersionForTesting = '2.20.0';
+    NudgeService.I.httpClientForTesting = null;
     // §422 — сеть за лентой открыта только с согласия на проверку обновлений;
     // сетевые кейсы ниже считают, что оно дано.
     SettingsStorage.resetCacheForTesting();
@@ -86,8 +86,8 @@ void main() {
   });
 
   tearDown(() async {
-    SupportMessageService.I.appVersionForTesting = null;
-    SupportMessageService.I.httpClientForTesting = null;
+    NudgeService.I.appVersionForTesting = null;
+    NudgeService.I.httpClientForTesting = null;
     ActiveTimeTracker.I.resetForTesting();
     try {
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
@@ -175,7 +175,7 @@ void main() {
         };
 
     test('feed парсится, дефолты порогов/снуза', () {
-      final f = SupportFeed.fromJson({
+      final f = NudgeFeed.fromJson({
         'messages': [msgJson('a')],
       })!;
       expect(f.snoozeActiveHours, 10);
@@ -188,7 +188,7 @@ void main() {
     });
 
     test('сообщение без en-блока отбрасывается целиком', () {
-      final f = SupportFeed.fromJson({
+      final f = NudgeFeed.fromJson({
         'messages': [
           {
             'id': 'ru-only',
@@ -203,7 +203,7 @@ void main() {
     });
 
     test('contentFor: локаль → блок, нет блока → фолбэк en', () {
-      final f = SupportFeed.fromJson({
+      final f = NudgeFeed.fromJson({
         'messages': [
           {
             'id': 'a',
@@ -230,7 +230,7 @@ void main() {
     });
 
     test('§357: mark_read и read_delay_seconds парсятся, дефолты живут', () {
-      final f = SupportFeed.fromJson({
+      final f = NudgeFeed.fromJson({
         'messages': [
           {
             'id': 'a',
@@ -262,7 +262,7 @@ void main() {
     });
 
     test('битые links скипаются; malformed → null, не падает', () {
-      final f = SupportFeed.fromJson({
+      final f = NudgeFeed.fromJson({
         'messages': [
           {
             'id': 'a',
@@ -282,9 +282,9 @@ void main() {
       })!;
       expect(f.messages.first.i18n['en']!.links, hasLength(1));
 
-      expect(SupportFeed.fromJson('garbage'), isNull);
-      expect(SupportFeed.fromJson({'no_messages': true}), isNull);
-      expect(SupportFeed.fromJson(null), isNull);
+      expect(NudgeFeed.fromJson('garbage'), isNull);
+      expect(NudgeFeed.fromJson({'no_messages': true}), isNull);
+      expect(NudgeFeed.fromJson(null), isNull);
     });
   });
 
@@ -302,7 +302,7 @@ void main() {
     });
 
     test('200 → парс + кэш; следующий офлайн-фейл читает кэш', () async {
-      final svc = SupportMessageService.I;
+      final svc = NudgeService.I;
       svc.httpClientForTesting =
           MockClient((req) async => http.Response(body, 200));
       final f1 = await svc.fetchOrCached();
@@ -316,8 +316,8 @@ void main() {
       expect(f2!.messages.single.id, 'net-1');
     });
 
-    test('ни сети, ни кэша → bundled assets/support.json (§422)', () async {
-      final svc = SupportMessageService.I;
+    test('ни сети, ни кэша → bundled assets/nudges.json (§422)', () async {
+      final svc = NudgeService.I;
       svc.httpClientForTesting =
           MockClient((req) async => http.Response('err', 500));
       final f = await svc.fetchOrCached();
@@ -328,7 +328,7 @@ void main() {
 
     test('§422: без согласия на обновления — ни одного запроса, читаем кэш',
         () async {
-      final svc = SupportMessageService.I;
+      final svc = NudgeService.I;
       // Сначала с согласием — кладём кэш.
       svc.httpClientForTesting =
           MockClient((req) async => http.Response(body, 200));
@@ -347,7 +347,7 @@ void main() {
 
     test('§422: без согласия и без кэша — bundled-копия, сеть не трогается',
         () async {
-      final svc = SupportMessageService.I;
+      final svc = NudgeService.I;
       await SettingsStorage.setAutoCheckUpdates(false);
       var calls = 0;
       svc.httpClientForTesting = MockClient((req) async {
@@ -358,21 +358,21 @@ void main() {
       expect(calls, 0);
       expect(f!.messages.first.id, '001-welcome-guide');
       // asset не пишется в кэш — при появлении согласия придёт свежая лента.
-      expect(await SupportState.I.getString('cache_json'), isEmpty);
+      expect(await NudgeState.I.getString('cache_json'), isEmpty);
     });
   });
 
   group('nextToShow: baseline-персист', () {
     test('смена версии приложения сдвигает baseline (анти-спам обновления)',
         () async {
-      final svc = SupportMessageService.I;
+      final svc = NudgeService.I;
       final f = feed([msg(id: 'a', minHours: 3)]);
       // Наработано 500ч на версии 2.20.0, baseline с первого вызова.
-      await SupportState.I.set('active_seconds', 500 * 3600);
+      await NudgeState.I.set('active_seconds', 500 * 3600);
       expect(await svc.nextToShow(f, currentSessionSeconds: liveSession),
           isNull, reason: 'первый вызов ставит baseline=500ч — не готово');
       // Доработал 3ч на той же версии → показ.
-      await SupportState.I.set('active_seconds', 503 * 3600);
+      await NudgeState.I.set('active_seconds', 503 * 3600);
       expect(
           (await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
           'a');
@@ -380,7 +380,7 @@ void main() {
       svc.appVersionForTesting = '2.21.0';
       expect(await svc.nextToShow(f, currentSessionSeconds: liveSession),
           isNull);
-      await SupportState.I.set('active_seconds', 506 * 3600);
+      await NudgeState.I.set('active_seconds', 506 * 3600);
       expect(
           (await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
           'a');
@@ -388,18 +388,18 @@ void main() {
 
     test('markRead: версия в read + сдвиг baseline → следующее ждёт своё',
         () async {
-      final svc = SupportMessageService.I;
+      final svc = NudgeService.I;
       final f = feed([msg(id: 'a', minHours: 0), msg(id: 'b', minHours: 3)]);
-      await SupportState.I.set('active_seconds', 100 * 3600);
+      await NudgeState.I.set('active_seconds', 100 * 3600);
       final first =
           await svc.nextToShow(f, currentSessionSeconds: liveSession);
       expect(first!.id, 'a');
       await svc.markRead(first);
-      expect(await SupportState.I.getStringMap('read'), {'a': '2.20.0'});
+      expect(await NudgeState.I.getStringMap('read'), {'a': '2.20.0'});
       // b ждёт 3ч от момента прочтения a.
       expect(await svc.nextToShow(f, currentSessionSeconds: liveSession),
           isNull);
-      await SupportState.I.set('active_seconds', 103 * 3600);
+      await NudgeState.I.set('active_seconds', 103 * 3600);
       expect(
           (await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
           'b');
@@ -407,16 +407,16 @@ void main() {
 
     test('snooze поднимает порог от текущего total; baseline не трогает',
         () async {
-      final svc = SupportMessageService.I;
+      final svc = NudgeService.I;
       final f = feed([msg(id: 'a', minHours: 0)], snoozeHours: 10);
-      await SupportState.I.set('active_seconds', 3 * 3600);
+      await NudgeState.I.set('active_seconds', 3 * 3600);
       expect((await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
           'a');
       await svc.snooze(f);
       expect(await svc.nextToShow(f, currentSessionSeconds: liveSession),
           isNull);
       // Доработал 10ч активного времени → снова показ (baseline не двигался).
-      await SupportState.I.set('active_seconds', 13 * 3600);
+      await NudgeState.I.set('active_seconds', 13 * 3600);
       expect((await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
           'a');
     });
@@ -455,11 +455,11 @@ void main() {
       expect(await t.totalSeconds(), 3600);
 
       await t.onTunnelChanged(false);
-      expect(await SupportState.I.getInt('session_credited'), 0);
+      expect(await NudgeState.I.getInt('session_credited'), 0);
       // Новая сессия зачисляется с нуля.
       uptimeMs = 5 * 60 * 1000;
       await t.onTunnelChanged(true);
-      expect(await SupportState.I.getInt('active_seconds'), 3600 + 5 * 60);
+      expect(await NudgeState.I.getInt('active_seconds'), 3600 + 5 * 60);
     });
 
     test('провайдер бросает → тихо пропускаем, доливка при следующем вызове',

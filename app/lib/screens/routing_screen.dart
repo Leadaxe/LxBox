@@ -79,7 +79,7 @@ class RoutingScreen extends StatefulWidget {
 
   /// Вкладка при открытии. §262 — Presets из листа DNS-health «Enable
   /// FakeIP» (юзер видит каталог, находит FakeIP); §655 — DNS из листа
-  /// DNS-health и support-ссылок `route:dns`, `route:routing/dns`.
+  /// DNS-health и nudge-ссылок `route:dns`, `route:routing/dns`.
   final RoutingTab initialTab;
 
   @override

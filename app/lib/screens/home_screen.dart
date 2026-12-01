@@ -13,15 +13,15 @@ import '../services/core_reject/core_reject_runner.dart';
 import '../services/core_reject/core_reject_state.dart';
 import 'home/core_reject_ui.dart';
 import '../services/error_humanize.dart';
-import '../services/support/active_time_tracker.dart';
-import '../services/support/support_message.dart';
-import '../services/support/support_nav.dart';
+import '../services/nudges/active_time_tracker.dart';
+import '../services/nudges/nudge_service.dart';
+import '../services/nudges/nudge_nav.dart';
 import '../services/version_info.dart';
 import 'about_screen.dart';
 import 'app_settings_screen.dart';
 import 'config_screen.dart';
 import 'debug_screen.dart';
-import 'home/support_message_screen.dart';
+import 'home/nudge_screen.dart';
 import 'routing_screen.dart';
 import 'settings_screen.dart';
 import 'diagnostics/diagnostics_screen.dart';
@@ -277,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §105 — cold-start: на этот момент статус туннеля обычно ещё не
       // пришёл от native (connectedSince=null) → no-op; реальный показ
       // ловит _onControllerChange, когда придёт connected и сессия дорастёт.
-      unawaited(_maybeShowSupport());
+      unawaited(_maybeShowNudge());
       // §654 C — холодный старт тапом по «Sign-in required».
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
@@ -444,7 +444,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // реальной смене (→ _onFilterChanged → setState).
     _filter.syncDirection(state.selectedGroup);
 
-    // §105 — накопление активного времени туннеля (порог support-диалога).
+    // §105 — накопление активного времени туннеля (порог nudge-диалога).
     // tick() дешёвый: пишет не чаще раза в минуту, сам решает когда.
     final wasUp = _prevTunnel == TunnelStatus.connected;
     final isUp = now == TunnelStatus.connected;
@@ -455,15 +455,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     }
     // §105 — пока туннель активен и экран открыт, проверяем порог показа
     // (gate внутри: foreground + сессия ≥5мин + суммарно ≥3ч). Терминальный.
-    if (isUp) unawaited(_maybeShowSupport());
+    if (isUp) unawaited(_maybeShowNudge());
 
-    // §357 — Debug API `/support/preview`: одноразовый запрос немедленного
+    // §357 — Debug API `/nudges/preview`: одноразовый запрос немедленного
     // показа сообщения вне гейтов ленты (пороги/очередь/туннель не важны).
-    final preview = _controller.takeSupportPreview();
+    final preview = _controller.takeNudgePreview();
     if (preview != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        unawaited(_pushSupportMessage(
+        unawaited(_pushNudge(
           preview.feed,
           preview.message,
           dryRun: preview.dryRun,
@@ -665,7 +665,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // «обновлено 14ч назад». Не блокирует resync; `_running`/min-retry сами
       // защищают от частых сворачиваний, тумблер/updateIntervalHours==0 чтит.
       unawaited(_autoUpdater.maybeUpdateAll(UpdateTrigger.resumed));
-      _maybeShowSupport();
+      _maybeShowNudge();
       _maybeShowResumeSnack(); // §216
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -697,65 +697,65 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
 
-  // §105/§356 — состояние показа support-ленты (за процесс).
+  // §105/§356 — состояние показа nudges-ленты (за процесс).
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
-  SupportFeed? _supportFeed;
-  bool _supportFetched = false;
-  bool _supportShown = false;
-  bool _supportInFlight = false;
+  NudgeFeed? _nudgeFeed;
+  bool _nudgeFetched = false;
+  bool _nudgeShown = false;
+  bool _nudgeInFlight = false;
 
   /// §105/§356 — показ очередного сообщения ленты «поддержи автора» при
   /// открытии HOME, когда пользователь реально пользуется: app на переднем
   /// плане, туннель активен, текущая сессия (`now − connectedSince`) ≥
   /// `min_session_minutes` И наработка от baseline ≥ `min_active_hours`
-  /// (выбор — `SupportMessageService.nextToShow`). Вызывается из app-resume
+  /// (выбор — `NudgeService.nextToShow`). Вызывается из app-resume
   /// и из `_onControllerChange` (тикает ~раз/сек при connected) — гейт ловит
   /// момент, когда сессия дорастает до порога, пока экран открыт.
-  /// Терминальный (`_supportShown`) — один показ за процесс; fetch — однократ.
+  /// Терминальный (`_nudgeShown`) — один показ за процесс; fetch — однократ.
   /// §422 — сеть за лентой только при `auto_check_updates`; иначе
-  /// [SupportMessageService.fetchOrCached] отдаёт кэш или bundled-копию
+  /// [NudgeService.fetchOrCached] отдаёт кэш или bundled-копию
   /// без единого запроса (гейт внутри сервиса, здесь ничего не ветвится).
-  Future<void> _maybeShowSupport() async {
-    if (_supportShown || _supportInFlight || !mounted) return;
+  Future<void> _maybeShowNudge() async {
+    if (_nudgeShown || _nudgeInFlight || !mounted) return;
     if (_lifecycle != AppLifecycleState.resumed) return;
     final since = _controller.state.connectedSince;
     if (since == null) return; // туннель не активен — гейт «пользуется сейчас»
-    _supportInFlight = true;
+    _nudgeInFlight = true;
     try {
       // §593 — одна загрузка за процесс. После §422 при неудаче сети
       // fetchOrCached отдаёт кэш или копию из сборки, так что повторять
       // нечего; флаг не даёт звать загрузку каждую секунду при пустом
       // ответе (битый ассет).
-      if (!_supportFetched) {
-        _supportFetched = true;
-        _supportFeed = await SupportMessageService.I.fetchOrCached();
+      if (!_nudgeFetched) {
+        _nudgeFetched = true;
+        _nudgeFeed = await NudgeService.I.fetchOrCached();
       }
-      final feed = _supportFeed;
+      final feed = _nudgeFeed;
       if (feed == null || !mounted) return;
       final session = DateTime.now().difference(since).inSeconds;
-      final m = await SupportMessageService.I
+      final m = await NudgeService.I
           .nextToShow(feed, currentSessionSeconds: session);
-      if (m == null || _supportShown || !mounted) return;
-      _supportShown = true;
-      await _pushSupportMessage(feed, m);
+      if (m == null || _nudgeShown || !mounted) return;
+      _nudgeShown = true;
+      await _pushNudge(feed, m);
     } finally {
-      _supportInFlight = false;
+      _nudgeInFlight = false;
     }
   }
 
   /// §357 — полноэкранный показ сообщения ленты (вместо AlertDialog).
-  Future<void> _pushSupportMessage(
-    SupportFeed feed,
-    SupportMessage m, {
+  Future<void> _pushNudge(
+    NudgeFeed feed,
+    Nudge m, {
     bool dryRun = false,
   }) {
     return Navigator.of(context).push(MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (_) => SupportMessageScreen(
+      builder: (_) => NudgeScreen(
         feed: feed,
         message: m,
         dryRun: dryRun,
-        buildScreen: _buildSupportScreen,
+        buildScreen: _buildNudgeScreen,
       ),
     ));
   }
@@ -764,10 +764,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// скрывается (незнакомый маршрут у старой версии / гейт не прошёл).
   /// Контроллеры живут здесь — по той же причине, по которой экраны строит
   /// HomeDrawer.
-  Widget? _buildSupportScreen(SupportLinkAction a) {
+  Widget? _buildNudgeScreen(NudgeLinkAction a) {
     if (a.action == 'add') {
       // Prefill поля ввода — добавление подтверждает сам юзер (§357: без
-      // авто-add, support.json приезжает с GitHub).
+      // авто-add, nudges.json приезжает с GitHub).
       return SubscriptionsScreen(
         subController: _subController,
         homeController: _controller,
@@ -797,7 +797,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         );
       case 'dns':
         // §655 — DNS стал вкладкой Routing; `route:dns` из уже
-        // опубликованных support-сообщений ведёт на неё.
+        // опубликованных nudge-сообщений ведёт на неё.
         return RoutingScreen(
           subController: _subController,
           homeController: _controller,

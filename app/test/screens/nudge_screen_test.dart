@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lxbox/screens/home/support_message_screen.dart';
-import 'package:lxbox/services/support/support_message.dart';
-import 'package:lxbox/services/support/support_nav.dart';
+import 'package:lxbox/screens/home/nudge_screen.dart';
+import 'package:lxbox/services/nudges/nudge_service.dart';
+import 'package:lxbox/services/nudges/nudge_nav.dart';
 
 /// §357 — полноэкранный показ сообщения ленты: таймер «Got it», видимость
 /// кнопок (https / незнакомое действие / route с гейтом), навигация route.
 /// Все тесты в dryRun — state/IO не трогаются.
 void main() {
-  SupportMessage msg({
+  Nudge msg({
     int delay = 0,
-    List<SupportLinkSpec> links = const [],
+    List<NudgeLinkSpec> links = const [],
   }) =>
-      SupportMessage(
+      Nudge(
         id: 'a',
         sinceVersion: '1.0.0',
         skip: false,
@@ -20,19 +20,19 @@ void main() {
         minSessionMinutes: 0,
         readDelaySeconds: delay,
         i18n: {
-          'en': SupportContent(title: 'T-title', message: 'M-body', links: links),
+          'en': NudgeContent(title: 'T-title', message: 'M-body', links: links),
         },
       );
 
-  const feed = SupportFeed(snoozeActiveHours: 10, messages: []);
+  const feed = NudgeFeed(snoozeActiveHours: 10, messages: []);
 
   Future<void> pumpScreen(
     WidgetTester tester,
-    SupportMessage m, {
-    Widget? Function(SupportLinkAction)? build,
+    Nudge m, {
+    Widget? Function(NudgeLinkAction)? build,
   }) =>
       tester.pumpWidget(MaterialApp(
-        home: SupportMessageScreen(
+        home: NudgeScreen(
           feed: feed,
           message: m,
           dryRun: true,
@@ -72,10 +72,10 @@ void main() {
   testWidgets('кнопки: https видна; будущее действие скрыто; route — по гейту',
       (tester) async {
     final m = msg(links: const [
-      SupportLinkSpec('ext-btn', 'https://example.com'),
-      SupportLinkSpec('future-btn', 'lxbox://teleport:mars'),
-      SupportLinkSpec('dns-btn', 'lxbox://route:dns'),
-      SupportLinkSpec('stats-btn', 'lxbox://route:stats'),
+      NudgeLinkSpec('ext-btn', 'https://example.com'),
+      NudgeLinkSpec('future-btn', 'lxbox://teleport:mars'),
+      NudgeLinkSpec('dns-btn', 'lxbox://route:dns'),
+      NudgeLinkSpec('stats-btn', 'lxbox://route:stats'),
     ]);
     await pumpScreen(
       tester,
@@ -93,7 +93,7 @@ void main() {
 
   testWidgets('тап route-кнопки заменяет экран сообщения целевым',
       (tester) async {
-    final m = msg(links: const [SupportLinkSpec('go', 'lxbox://route:dns')]);
+    final m = msg(links: const [NudgeLinkSpec('go', 'lxbox://route:dns')]);
     await pumpScreen(tester, m,
         build: (_) => const Scaffold(body: Text('TARGET')));
     await tester.tap(find.text('go'));

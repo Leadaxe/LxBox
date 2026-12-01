@@ -1,4 +1,4 @@
-import 'support_state.dart';
+import 'nudge_state.dart';
 
 /// §105/§356 — накопительный счётчик времени работы туннеля (секунды).
 ///
@@ -44,9 +44,9 @@ class ActiveTimeTracker {
   Future<int> totalSeconds() async {
     if (uptimeMsProvider != null) {
       await _credit();
-      return SupportState.I.getInt(_key);
+      return NudgeState.I.getInt(_key);
     }
-    final persisted = await SupportState.I.getInt(_key);
+    final persisted = await NudgeState.I.getInt(_key);
     final from = _lastFlush;
     if (from == null) return persisted;
     final live = DateTime.now().difference(from).inSeconds;
@@ -61,7 +61,7 @@ class ActiveTimeTracker {
         // Сессия закрыта: аптайм у native уже 0, хвост с последнего кредита
         // (≤ 1 мин, tick-каденс) теряется — как в v1. Сбрасываем счётчик
         // сессии, чтобы следующая начала зачисление с нуля.
-        await SupportState.I.set(_creditedKey, 0);
+        await NudgeState.I.set(_creditedKey, 0);
       }
       return;
     }
@@ -113,12 +113,12 @@ class ActiveTimeTracker {
     _lastCredit = DateTime.now();
     if (uptimeMs <= 0) return;
     final uptimeSec = uptimeMs ~/ 1000;
-    var credited = await SupportState.I.getInt(_creditedKey);
+    var credited = await NudgeState.I.getInt(_creditedKey);
     if (uptimeSec < credited) credited = 0; // туннель перезапускался
     final delta = uptimeSec - credited;
     if (delta <= 0) return;
-    final cur = await SupportState.I.getInt(_key);
-    await SupportState.I.setAll({_key: cur + delta, _creditedKey: uptimeSec});
+    final cur = await NudgeState.I.getInt(_key);
+    await NudgeState.I.setAll({_key: cur + delta, _creditedKey: uptimeSec});
   }
 
   Future<void> _flush() async {
@@ -127,8 +127,8 @@ class ActiveTimeTracker {
     final now = DateTime.now();
     final delta = now.difference(from).inSeconds;
     if (delta > 0) {
-      final cur = await SupportState.I.getInt(_key);
-      await SupportState.I.set(_key, cur + delta);
+      final cur = await NudgeState.I.getInt(_key);
+      await NudgeState.I.set(_key, cur + delta);
     }
     // §219 — двигаем базовую точку ТОЛЬКО вперёд. При откате системных часов
     // назад (delta ≤ 0) держим прежний `_lastFlush`: иначе база уехала бы в

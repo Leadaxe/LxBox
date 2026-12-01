@@ -65,6 +65,19 @@
 
 ### Changed
 
+- **The author's message feed is called `nudges` in the code ([details](docs/spec/tasks/776-rename-support-feed-to-nudges.md)).**
+  Nothing changes on screen. The feed state moves from `support_state.json`
+  to `nudges_state.json` on the first start of the new version, so read
+  messages stay read. Debug API routes are now `/nudges/state`,
+  `/nudges/reset` and `/nudges/preview`; the test build define is
+  `LXBOX_NUDGES_URL`. Installed versions keep reading the feed from the old
+  address.
+  (RU: Лента сообщений автора в коде называется `nudges`. На экране ничего не
+  меняется. Состояние ленты переезжает из `support_state.json` в
+  `nudges_state.json` при первом запуске новой версии, прочитанные сообщения
+  остаются прочитанными. Маршруты Debug API — `/nudges/*`, define тестовой
+  сборки — `LXBOX_NUDGES_URL`. Установленные версии читают ленту по старому
+  адресу.)
 - **Core sing-box-lx `v1.14.6-lx.41`: upstream sing-box 1.14.6.**
   DNS over TCP and TLS no longer hangs on a connection the server dropped
   silently, and naive no longer stalls after a network change. Settings and

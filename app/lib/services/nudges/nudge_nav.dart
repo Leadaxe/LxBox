@@ -1,4 +1,4 @@
-/// §357 — псевдопротокол `lxbox://` в кнопках support-ленты.
+/// §357 — псевдопротокол `lxbox://` в кнопках nudges-ленты.
 ///
 /// Грамматика: `lxbox://<action>:<payload>` — действие отделено от аргумента
 /// ДВОЕТОЧИЕМ: payload — сырая строка «всё после первого `:`», поэтому
@@ -9,13 +9,13 @@
 /// v1-действия:
 /// - `route:<screen>[/<tab>]` — открыть экран приложения (реестр ниже);
 /// - `add:<uri>` — открыть Servers с предзаполненным полем ввода (добавление
-///   подтверждает сам юзер — авто-add запрещён: support.json приезжает с
+///   подтверждает сам юзер — авто-add запрещён: nudges.json приезжает с
 ///   GitHub, компрометация канала не должна подсовывать юзерам чужой сервер);
 /// - `share:<текст>` — системный share-лист (кнопка «поделиться»); экран
 ///   сообщения НЕ закрывается (юзер возвращается после отправки).
 ///
 /// Forward-compat: неизвестное действие/экран → кнопка НЕ показывается
-/// (см. [isResolvableSupportAction]) — новые действия в JSON не ломают
+/// (см. [isResolvableNudgeAction]) — новые действия в JSON не ломают
 /// старые версии приложения.
 library;
 
@@ -23,8 +23,8 @@ import 'package:flutter/foundation.dart';
 
 /// Разобранная lxbox-ссылка: действие + сырой payload.
 @immutable
-class SupportLinkAction {
-  const SupportLinkAction(this.action, this.payload);
+class NudgeLinkAction {
+  const NudgeLinkAction(this.action, this.payload);
 
   final String action;
   final String payload;
@@ -32,21 +32,21 @@ class SupportLinkAction {
   static const _scheme = 'lxbox://';
 
   /// null — не lxbox-ссылка (обычный URL) или битая (нет `:`/пустые части).
-  static SupportLinkAction? parse(String url) {
+  static NudgeLinkAction? parse(String url) {
     if (!url.startsWith(_scheme)) return null;
     final rest = url.substring(_scheme.length);
     final i = rest.indexOf(':');
     if (i <= 0) return null; // нет действия или нет разделителя
     final payload = rest.substring(i + 1);
     if (payload.isEmpty) return null;
-    return SupportLinkAction(rest.substring(0, i), payload);
+    return NudgeLinkAction(rest.substring(0, i), payload);
   }
 }
 
 /// Экраны действия `route:` — первый `/`-сегмент payload'а. `profiler` —
 /// семантический алиас (сегодня = Debug/Profiling): слаг обозначает
 /// назначение, а не место в UI, и переживёт переезд фичи между экранами.
-const kSupportRouteScreens = <String>{
+const kNudgeRouteScreens = <String>{
   'servers',
   'routing',
   'dns',
@@ -62,12 +62,12 @@ const kSupportRouteScreens = <String>{
 };
 
 /// `route:<screen>[/<tab>[/…]]` → сегменты payload'а.
-List<String> routeSegments(SupportLinkAction a) => a.payload.split('/');
+List<String> routeSegments(NudgeLinkAction a) => a.payload.split('/');
 
 /// Может ли ЭТА версия приложения исполнить действие. false → кнопка
 /// скрывается молча (forward-compat с будущими действиями в JSON).
-bool isResolvableSupportAction(SupportLinkAction a) => switch (a.action) {
-      'route' => kSupportRouteScreens.contains(routeSegments(a).first),
+bool isResolvableNudgeAction(NudgeLinkAction a) => switch (a.action) {
+      'route' => kNudgeRouteScreens.contains(routeSegments(a).first),
       'add' => a.payload.trim().isNotEmpty,
       'share' => a.payload.trim().isNotEmpty,
       _ => false,
@@ -75,4 +75,4 @@ bool isResolvableSupportAction(SupportLinkAction a) => switch (a.action) {
 
 /// §357 — действия, которые НЕ уводят с экрана сообщения (как https-кнопки:
 /// юзер может поделиться и остаться, потом нажать «Прочитал»).
-bool isInPlaceSupportAction(SupportLinkAction a) => a.action == 'share';
+bool isInPlaceNudgeAction(NudgeLinkAction a) => a.action == 'share';

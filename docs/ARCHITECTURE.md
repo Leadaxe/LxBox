@@ -1018,10 +1018,10 @@ l10n/                        # the §279/§285 localization subsystem (see the L
 project_links.dart           # §362 — the single source of the project's links plus the @placeholders
 install_source.dart          # §390 — the install channel (github/play/fdroid): a dart-define, otherwise
                              #   by installingPackageName. It decides the updateUrl (where to send the user for an update)
-support/                     # the §105/§356/§357 support feed plus the active-time counter
-  support_message.dart       #   the feed's models (i18n/since_version/mark_read) plus selection/markRead/snooze
-  support_nav.dart           #   the §357 pseudo-protocol lxbox://action:payload (route:/add:)
-  support_state.dart         #   persisting the support state (SupportState.I): read/baseline/snooze
+nudges/                      # the §105/§356/§357 nudges feed plus the active-time counter
+  nudge_service.dart         #   the feed's models (i18n/since_version/mark_read) plus selection/markRead/snooze
+  nudge_nav.dart             #   the §357 pseudo-protocol lxbox://action:payload (route:/add:)
+  nudge_state.dart           #   persisting the feed state (NudgeState.I): read/baseline/snooze; moves support_state.json once
   active_time_tracker.dart   #   the usage counter: the §187 native uptime plus the legacy wall clock
 process_name.dart            # §154 — resolving a package to a process name (the profiler's attribution)
 profile_dump_writer.dart     # §207 — serializing a pprof dump (goroutine/CPU) to disk
@@ -1348,7 +1348,7 @@ L×Box's state lives in two places with different semantics:
    read only for the one-time move of the theme key (§707 iter. 9). A new key for
    Kotlin is a line in the key list of one of these files, not a new
    `getSharedPreferences`.
-5. Dart's state and caches (`sub_cache/`, logs, `support_state.json`) are
+5. Dart's state and caches (`sub_cache/`, logs, `nudges_state.json`) are
    files of their own and do not go into the JSON.
 
 ```

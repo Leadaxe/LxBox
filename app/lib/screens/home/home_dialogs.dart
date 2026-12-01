@@ -448,6 +448,6 @@ Future<void> maybeShowUpdateCheckPrompt(BuildContext context) async {
   await SettingsStorage.setAutoCheckUpdates(enable ?? !fromStore);
 }
 
-// §357 — показ support-сообщения переехал в полноэкранный
-// `screens/home/support_message_screen.dart` (SupportMessageScreen);
+// §357 — показ nudge-сообщения переехал в полноэкранный
+// `screens/home/nudge_screen.dart` (NudgeScreen);
 // прежний AlertDialog-вариант удалён.

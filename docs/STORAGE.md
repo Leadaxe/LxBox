@@ -164,7 +164,7 @@ getApplicationDocumentsDirectory()/         # Android: Context.getDir("flutter")
 │       ├── lxbox_settings.json.v0.bak      # §439 — the slot's 2.23.2-form original, copied on its first Load
 │       ├── rule_sets/
 │       └── sub_cache/
-├── support_state.json                      # [device] §356
+├── nudges_state.json                       # [device] §356; until §776 support_state.json, moved on first read
 ├── applog.txt                              # [device]
 └── corelog.txt                             # [device]
 

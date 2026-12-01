@@ -22,6 +22,8 @@
 6. **Debug API `/support/*`** — тестирование ленты без наработки часов (§6).
 7. Гайд: en-версия `docs/USER_GUIDE.md` готова — en-кнопки ведут на неё.
 
+> **§776 (01.12.2026):** лента переименована в коде: `services/support/` → `services/nudges/` (`NudgeService`, `NudgeState`, `NudgeLinkAction`), экран `NudgeScreen`, ассет `assets/nudges.json` (копия `app/assets/support.json` осталась раздачей для старых версий), состояние `nudges_state.json`, Debug API `/nudges/*`, `LXBOX_NUDGES_URL`. Имена ниже — на момент этой задачи; см. [776](776-rename-support-feed-to-nudges.md).
+
 ---
 
 ## 1. Идея

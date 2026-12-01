@@ -93,7 +93,7 @@ auth), а не факт, что за границей всё открыто.
 - [Files](#files)
 - [Backup — `/backup/*`](#backup--backup)
 - [Diagnostics — `/diag/*`](#diagnostics--diag)
-- [Support feed — `/support/*`](#support-feed--support)
+- [Nudges feed — `/nudges/*`](#nudges-feed--nudges)
 - [Taildrop — `/taildrop/*`](#taildrop--taildrop)
 - [Profiler — `/profiler/*`](#profiler--profiler)
 - [Assistant — `/assistant/*`](#assistant--assistant)
@@ -1798,37 +1798,37 @@ curl -s -H "$HDR" "$BASE/diag/applog?prev=true" | jq
 
 ---
 
-## Support feed — `/support/*`
+## Nudges feed — `/nudges/*`
 
-Лента поддержки: показ сообщений из `support.json` по очереди, с
+Лента nudges: показ сообщений из `nudges.json` по очереди, с
 гейтами по версии, времени активности и отложенному показу.
 
 | Endpoint | Метод | Что |
 |---|---|---|
-| `/support/state` | GET | сырой `support_state.json` (`read`/`baseline`/`snooze`/`active`) + `app_version` + `total_active_seconds` |
-| `/support/reset` | POST | стереть `read`/`baseline`/`snooze`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
-| `/support/preview` | POST | тело = **одно** сообщение в формате ленты → немедленный полноэкранный показ, **все гейты обходятся** |
+| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`baseline`/`snooze`/`active`) + `app_version` + `total_active_seconds` |
+| `/nudges/reset` | POST | стереть `read`/`baseline`/`snooze`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
+| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → немедленный полноэкранный показ, **все гейты обходятся** |
 
-Параметры `/support/preview`:
+Параметры `/nudges/preview`:
 
 | Параметр | По умолчанию | Что делает |
 |---|---|---|
 | `dry` | `true` | кнопки работают, но `markRead`/`snooze` **не** сохраняются; `?dry=false` — сохраняются |
 | `snooze_hours` | `10` | `snooze_active_hours` синтетической ленты |
 
-⚠ `/support/preview` требует живого UI-процесса — иначе `409`.
+⚠ `/nudges/preview` требует живого UI-процесса — иначе `409`.
 
 ```bash
 # Что лента думает о себе сейчас
-curl -s -H "$HDR" "$BASE/support/state" | jq
+curl -s -H "$HDR" "$BASE/nudges/state" | jq
 
 # Показать сообщение на экране, ничего не записывая в состояние
 curl -X POST -H "$HDR" -H "Content-Type: application/json" \
   -d '{"id":"test-1","title":"Hi","message":"Preview"}' \
-  "$BASE/support/preview"
+  "$BASE/nudges/preview"
 
 # Прогнать ленту с нуля
-curl -X POST -H "$HDR" "$BASE/support/reset"
+curl -X POST -H "$HDR" "$BASE/nudges/reset"
 ```
 
 ---

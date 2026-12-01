@@ -1,6 +1,6 @@
-[English](support-feed.md) · [Русский](support-feed.ru.md)
+[English](nudges.md) · [Русский](nudges.ru.md)
 
-# Support feed — the author's messages for active VPN users
+# Nudges feed — the author's messages for active VPN users
 
 LxBox shows the author's full-screen messages (support requests, news, tips) one
 at a time and only to people who actively use the VPN; the author changes them
@@ -81,8 +81,8 @@ input field with the link filled in; the system "Share"; an external browser.
   screen — the button is hidden (a feed newer than the app does not break it).
 - A message without an English block, broken links and a broken feed are
   dropped silently, without a failure.
-- For the developer: Debug API `GET /support/state`, `POST /support/reset`,
-  `POST /support/preview` (showing outside the gates, `dry` — without writing
+- For the developer: Debug API `GET /nudges/state`, `POST /nudges/reset`,
+  `POST /nudges/preview` (showing outside the gates, `dry` — without writing
   state).
 
 ## Boundaries
@@ -102,3 +102,4 @@ input field with the link filled in; the system "Share"; an external browser.
 | 3 | [357](../../../tasks/357-support-deeplinks.md) | implemented, device-verified | Full-screen display, `lxbox://`, "Got it" timer, Debug API |
 | 4 | [362](../../../tasks/362-project-links-share.md) | implemented | Link placeholders and the `share:` action |
 | 5 | [422](../../../tasks/422-support-feed-gated-by-update-consent.md) | implemented | Network only with consent; a single source; built-in copy |
+| 6 | [776](../../../tasks/776-rename-support-feed-to-nudges.md) | implemented | Code name `support` → `nudges`; the state file moves once; the old address keeps serving a copy |

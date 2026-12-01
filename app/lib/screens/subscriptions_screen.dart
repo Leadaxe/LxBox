@@ -57,7 +57,7 @@ class SubscriptionsScreen extends StatefulWidget {
   final String? focusEntryId;
 
   /// §357 — предзаполнить поле «URL подписки или proxy-ссылка» (lxbox-кнопка
-  /// `add:<uri>` support-ленты). Только prefill: добавление подтверждает сам
+  /// `add:<uri>` nudges-ленты). Только prefill: добавление подтверждает сам
   /// юзер кнопкой «+». null = пустое поле.
   final String? initialInput;
 
@@ -131,7 +131,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     unawaited(_loadCameraAvailability());
     unawaited(_loadSourceOrder());
     widget.subController.addListener(_onControllerForSourceOrder);
-    // §357 — prefill поля ввода из lxbox-кнопки `add:<uri>` support-ленты.
+    // §357 — prefill поля ввода из lxbox-кнопки `add:<uri>` nudges-ленты.
     final prefill = widget.initialInput;
     if (prefill != null && prefill.trim().isNotEmpty) {
       _inputController.text = prefill.trim();

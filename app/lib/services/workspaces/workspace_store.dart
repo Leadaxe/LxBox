@@ -51,7 +51,7 @@ class WorkspaceStore {
   ///
   /// НЕ в слоте (спека §417 п. 2.1): `singbox_config.json` (пересобирается
   /// после загрузки всегда), `cache.db` ядра (открыт под живым VPN, копия
-  /// может быть битой), `.bak`/`.v0.bak`/`.tmp` io-слоя, `support_state.json`,
+  /// может быть битой), `.bak`/`.v0.bak`/`.tmp` io-слоя, `nudges_state.json`,
   /// логи, crash/oom-репорты, тема. §445: каталоги состояния Tailscale
   /// (`tailscale/`, `tailscale_state.json`) тоже не копируются — у слота свой
   /// набор записей индекса, его ведут [saveAs]/[rename]/[delete].
