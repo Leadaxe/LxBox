@@ -273,6 +273,31 @@ void main() {
       expect(r.validation.hasFatal, isFalse);
     });
 
+    test('группу снял санитайзер (член — ненаписанный -auto): правило и '
+        'route.final уведены, конфиг валиден', () async {
+      final r = await _build(
+        directions: const [
+          Direction(tag: 'vpn-1', label: 'V'),
+          Direction(
+              tag: 'vpn-2',
+              label: 'W',
+              nodeFilter: '^nothing\$',
+              auto: DirectionAuto()),
+        ],
+        routeFinal: 'g',
+        rules: [
+          CustomRuleTree.flat(
+              name: 'r', domains: const ['x.com'], outbound: 'g'),
+        ],
+        groups: [
+          LinkGroup(tag: 'g', members: [GroupMember.direction('vpn-2-auto')]),
+        ],
+      );
+      expect(_byTag(r, 'g'), isNull);
+      expect(r.config['route']['final'], 'vpn-1');
+      expect(r.validation.hasFatal, isFalse);
+    });
+
     test('живая группа — законная цель правила и route.final', () async {
       final r = await _build(
         routeFinal: 'g',
@@ -354,6 +379,43 @@ void main() {
       expect(_byTag(r, 'R2')!['detour'], 'g');
       expect(_codes(r, kGroupMemberDroppedCode).single.params,
           {'tag': 'g', 'member': 'R2'});
+      expect(r.validation.hasFatal, isFalse);
+    });
+
+    test('кольцо через раскрытие папки: узел папки выпадает из состава',
+        () async {
+      final r = await _build(
+        detourFolderA: const NodeLink(tag: 'g'),
+        groups: [
+          LinkGroup(tag: 'g', members: [GroupMember.folder('f1')]),
+        ],
+      );
+      expect(_byTag(r, 'g')!['outbounds'], ['F: B']);
+      expect(_byTag(r, 'F: A')!['detour'], 'g');
+      expect(_codes(r, kGroupMemberDroppedCode).single.params['member'],
+          'F: A');
+      expect(r.validation.hasFatal, isFalse);
+    });
+
+    test('кольцо через вложенную группу рвётся у верхней, как в лаунчере',
+        () async {
+      // outer → inner → R2 → (detour) outer: член снимается у первой по
+      // списку группы, на которой замкнулось кольцо, — здесь outer.
+      final r = await _build(
+        detourR2: const NodeLink(tag: 'outer'),
+        groups: [
+          LinkGroup(tag: 'outer', members: const [
+            GroupMember.node(NodeLink(tag: 'inner')),
+            GroupMember.node(NodeLink(tag: 'R1')),
+          ]),
+          LinkGroup(tag: 'inner', members: const [
+            GroupMember.node(NodeLink(tag: 'R2')),
+          ]),
+        ],
+      );
+      expect(_byTag(r, 'outer')!['outbounds'], ['R1']);
+      expect(_byTag(r, 'inner')!['outbounds'], ['R2']);
+      expect(_byTag(r, 'R2')!['detour'], 'outer');
       expect(r.validation.hasFatal, isFalse);
     });
 
@@ -475,13 +537,14 @@ Future<BuildResult> _build({
   List<CustomRule> rules = const [],
   String? disableSubNode,
   NodeLink? detourR2,
+  NodeLink? detourFolderA,
   SourceReplace? replace,
 }) =>
     buildConfig(
       lists: [
         _root('R1', 1),
         _root('R2', 2, detour: detourR2),
-        _folder(),
+        _folder(detourA: detourFolderA),
         _sub(disabled: disableSubNode, replace: replace),
       ],
       template: _template(),
@@ -523,14 +586,17 @@ UserServer _root(String tag, int i, {NodeLink? detour}) => UserServer(
       nodes: [_node(tag, i)],
     );
 
-FolderServers _folder() => FolderServers(
+FolderServers _folder({NodeLink? detourA}) => FolderServers(
       id: 'f1',
       name: 'F',
       enabled: true,
       tagPrefix: 'F:',
       detourPolicy: DetourPolicy.defaults,
       members: [
-        FolderMember(raw: 'vless://ua@ha.example:443?type=ws&security=tls#A'),
+        FolderMember(
+          raw: 'vless://ua@ha.example:443?type=ws&security=tls#A',
+          detour: detourA ?? NodeLink.none,
+        ),
         FolderMember(raw: 'vless://ub@hb.example:443?type=ws&security=tls#B'),
       ],
     );
