@@ -232,7 +232,8 @@ urltest in the config ─► core ─► current selection and delays ─► gro
   - every other `kind: auto` in a folder is read and lives as before: with an
     explicit `members[]` (the old Pick, provider groups from a launcher
     backup) and with a non-empty `members_rule` (Rule, an imported Xray
-    balancer) — **Rule is open** with the owner, it is read for now;
+    balancer) — "keep them, they come from subscriptions" (the owner,
+    2026-12-01);
   - backup import does not reject `kind: auto` in a folder;
   - provider groups of subscriptions are not affected.
 - The manual genus (`selector`) is not made for a link group.
