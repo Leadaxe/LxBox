@@ -44,10 +44,15 @@ class DroppedRuleTarget {
 /// [ruleNameById]; записи без владельца — «Route rule #N» по позиции в
 /// списке до снятия.
 ///
+/// [laterTags] — теги, которые в конфиг допишут шаги ПОСЛЕ этого (миксины):
+/// правило на такой тег живое. Зовётся лениво, только когда нашлась
+/// висячая на этот момент цель.
+///
 /// Мутирует [config]. Возвращает снятые правила в порядке списка.
 List<DroppedRuleTarget> dropDanglingRuleTargets(
   Map<String, dynamic> config, {
   Map<String, String> ruleNameById = const {},
+  Set<String> Function()? laterTags,
 }) {
   final route = config['route'];
   if (route is! Map) return const [];
@@ -58,12 +63,15 @@ List<DroppedRuleTarget> dropDanglingRuleTargets(
       for (final o in (config[key] as List<dynamic>? ?? const []))
         if (o is Map && o['tag'] is String) o['tag'] as String,
   };
+  Set<String>? later;
   final dropped = <DroppedRuleTarget>[];
   final gone = <int>{};
   for (var i = 0; i < rules.length; i++) {
     final r = rules[i];
     final out = r is Map ? r['outbound'] : null;
     if (out is! String || out.isEmpty || live.contains(out)) continue;
+    later ??= laterTags?.call() ?? const {};
+    if (later.contains(out)) continue;
     gone.add(i);
     final owner = ruleOwner[r as Object];
     final name = owner == null ? null : ruleNameById[owner];

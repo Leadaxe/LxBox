@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/mixin.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/validation.dart';
@@ -59,7 +60,9 @@ void main() {
       );
 
   Future<BuildResult> build(
-      {List<CustomRule> rules = const [], String routeFinal = ''}) async {
+      {List<CustomRule> rules = const [],
+      String routeFinal = '',
+      List<Mixin> mixins = const []}) async {
     final r = await buildConfig(
       lists: [server()],
       template: template(),
@@ -67,6 +70,7 @@ void main() {
         directions: const [Direction(tag: 'vpn-1', label: 'Main')],
         customRules: rules,
         routeFinal: routeFinal,
+        mixins: mixins,
       ),
     );
     expect(r.validation.isOk, true, reason: r.validation.issues.join('\n'));
@@ -120,6 +124,23 @@ void main() {
     expect((r.config['route'] as Map)['final'], 'vpn-1');
     expect(r.routeFinalMissing, 'Gone');
     expect(r.droppedRuleTargets, isEmpty);
+  });
+
+  test('цель, которую допишет миксин, — живая: правило не снято', () async {
+    final r = await build(rules: [
+      CustomRuleJson(
+          name: 'To Mixin',
+          json: '{"domain_suffix": ["m.example"], "outbound": "mixed-out"}'),
+    ], mixins: [
+      Mixin(
+          name: 'Extra outbound',
+          target: 'outbounds',
+          op: 'append',
+          value: {'type': 'direct', 'tag': 'mixed-out'}),
+    ]);
+    expect(r.droppedRuleTargets, isEmpty);
+    expect(routeRules(r).where((x) => x['outbound'] == 'mixed-out'),
+        hasLength(1));
   });
 
   test('всё на месте — ничего не снято', () async {

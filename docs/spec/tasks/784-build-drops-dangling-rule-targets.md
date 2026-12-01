@@ -60,7 +60,10 @@ removes such a rule (or retargets it to a live `route.final`).
    as if it were absent (decision on the task; the launcher retargets to a
    live `route.final` and drops only without one). Storage is untouched — the
    rule comes back with its target. Preset rules with a dangling `outbound`
-   variable go through the same pass.
+   variable go through the same pass. A target that a mixin will add (mixins
+   run after this step, on a copy) counts as live: when a dangling target is
+   found and mixins are enabled, the step probes the mixin result for its
+   tags, so a rule on a mixin-added outbound is kept.
 2. **Rule name.** Taken from the owner mark of the record (`ruleOwner`,
    §771) → the rule's name in the Rules tab; a record without an owner is
    named `Route rule #N` by its position.
@@ -111,13 +114,14 @@ removes such a rule (or retargets it to a live `route.final`).
     rule;
   - `route_final = Gone` → `route.final == vpn-1`, `routeFinalMissing == Gone`;
   - nothing dangling → nothing dropped;
+  - a rule on an outbound that a mixin appends → kept, nothing reported;
   - `dropDanglingRuleTargets` on a raw config: a record without an owner is
     named by position, live targets (outbound and endpoint) and action-only
     rules stay;
   - `healLateDanglingDnsDetours`: a server with a dangling `detour` and a
     group emptied by it are dropped, the DNS rule becomes `reject`,
     `dns.final` is replaced with the stub; nothing dangling → byte-identical.
-- Related suites run locally: validator, detour/Direction gates, DNS
+- Related suites run locally: build mixins, validator, detour/Direction gates, DNS
   fail-closed, custom rules, link groups, replace groups, migrations that
   heal Direction references, preset expansion, rule hits — green.
 - Emulator scenario: Rules tab → add a raw-JSON rule

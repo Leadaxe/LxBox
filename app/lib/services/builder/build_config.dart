@@ -1201,9 +1201,24 @@ Future<BuildResult?> _buildConfig({
     // после DNS-шага, — та же вторая линия fail-closed, что и в DNS-шаге.
     emitWarnings.addAll(
         healLateDanglingDnsDetours(config, defaults: resolverDefaults));
-    droppedRuleTargets.addAll(dropDanglingRuleTargets(config, ruleNameById: {
-      for (final cr in customRules) cr.id: cr.name.trim(),
-    }));
+    // Цель, которую допишет миксин, — живая: пробный прогон миксинов по
+    // копии, только если висячая цель нашлась и миксины включены.
+    Set<String> mixinTags() => settings.mixins.any((m) => m.enabled)
+        ? {
+            for (final key in const ['outbounds', 'endpoints'])
+              for (final o in (applyMixins(config, settings.mixins)
+                      .config[key] as List<dynamic>? ??
+                  const []))
+                if (o is Map && o['tag'] is String) o['tag'] as String,
+          }
+        : const {};
+    droppedRuleTargets.addAll(dropDanglingRuleTargets(
+      config,
+      ruleNameById: {
+        for (final cr in customRules) cr.id: cr.name.trim(),
+      },
+      laterTags: mixinTags,
+    ));
     emitWarnings.addAll(droppedRuleTargets.map(droppedRuleTargetLine));
   }
 
