@@ -708,9 +708,9 @@ class SettingsStorage {
   static Future<LinkGroup> renameLinkGroup(String oldTag, LinkGroup group) =>
       _renameLinkGroup(oldTag, group);
 
-  /// Удалить группу; корневые члены-узлы других групп на неё снимаются.
-  /// Возвращает теги групп, потерявших члена-ссылку на удалённую.
-  static Future<List<String>> removeLinkGroup(String tag) =>
+  /// Удалить группу и вылечить ссылки на неё: члены других групп и позиции
+  /// цепочек снимаются, detour — в None, правила и `route_final` — на `vpn-1`.
+  static Future<LinkGroupDeleteResult> removeLinkGroup(String tag) =>
       _removeLinkGroup(tag);
 
   /// Ключ записи группы в общем порядке `sources[]`.

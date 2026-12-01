@@ -128,22 +128,70 @@ Future<LinkGroup> _renameLinkGroup(String oldTag, LinkGroup group) async {
   return renamed;
 }
 
-/// Удалить группу. Корневые члены-узлы других групп, указывавшие на неё,
-/// снимаются (033 P5). Возвращает теги задетых групп. Позиции цепочек,
-/// detour и правила на тег группы не трогаются: висячую позицию снимает
-/// сборка (граф-санитайзер), правило уводит сборка, как у опустевшей группы.
-Future<List<String>> _removeLinkGroup(String tag) async {
+/// Итог удаления группы: что в хранении перестало на неё ссылаться.
+typedef LinkGroupDeleteResult = ({
+  /// Теги других групп, потерявших член-узел на неё.
+  List<String> groups,
+
+  /// Сброшенные detour (политика источника, личный detour члена папки).
+  int detours,
+
+  /// Снятые позиции цепочек и подписи задетых цепочек.
+  int positions,
+  List<String> chains,
+
+  /// Правила и `route_final`, переведённые на `vpn-1`, и DNS-серверы.
+  int rules,
+  int dnsServers,
+});
+
+/// Удалить группу и вылечить ссылки на её тег одной записью (задача 782 W3):
+///
+/// - корневые члены-узлы других групп снимаются (033 P5);
+/// - позиции цепочек снимаются — как у удаления цепочки ([clearChainHopRefs]);
+/// - detour источников и членов папок сбрасываются в None — то же ядро, что
+///   у удалённого Направления ([clearDetourDirectionRefs]); контроллер
+///   зеркалит их `syncDetourDirectionRefsCleared`;
+/// - правила, `route_final` и DNS-серверы уходят на `vpn-1`, как у
+///   удалённого Направления: группа целью правила бывает только из бэкапа
+///   лаунчера, пикер её не предлагает.
+///
+/// До W3 удаление снимало только члены других групп, остальное висело и
+/// деградировало на каждой сборке.
+Future<LinkGroupDeleteResult> _removeLinkGroup(String tag) async {
   final entries = await _getSourceEntries();
   final touched = <String>[];
+  final chains = clearChainHopRefs([
+    for (final e in entries)
+      if (e is ChainEntry) e.chain,
+  ], tag);
+  final healedChains = {for (final c in chains.chains) c.tag: c};
+  var detours = 0;
   await _saveSourceEntries([
     for (final e in entries)
-      if (e is! GroupEntry)
-        e
-      else if (e.group.tag != tag)
-        GroupEntry(_noteTouched(
-            e.group, dropGroupRootNodeMembers(e.group, tag), touched)),
-  ]);
-  return touched;
+      switch (e) {
+        GroupEntry(:final group) when group.tag == tag => null,
+        GroupEntry(:final group) => GroupEntry(
+            _noteTouched(group, dropGroupRootNodeMembers(group, tag), touched)),
+        ChainEntry(:final chain) => ChainEntry(healedChains[chain.tag] ?? chain),
+        ContainerEntry(:final list) => () {
+            final r = clearDetourDirectionRefs(list, tag);
+            detours += r.count;
+            return r.healed == null ? e : ContainerEntry(r.healed!);
+          }(),
+        OpaqueEntry() => e,
+      },
+  ].whereType<SourceEntry>().toList(), flush: false);
+  final (:rules, :dnsServers) = await _healDirectionRefs(tag);
+  await _save();
+  return (
+    groups: touched,
+    detours: detours,
+    positions: chains.positions,
+    chains: chains.touched,
+    rules: rules,
+    dnsServers: dnsServers,
+  );
 }
 
 LinkGroup _noteTouched(LinkGroup was, LinkGroup now, List<String> touched) {

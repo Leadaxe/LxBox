@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/direction.dart' show Direction, UrltestMode;
 import 'package:lxbox/models/link_group.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/models/source_entry.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -207,5 +208,40 @@ void main() {
     final groups = await SettingsStorage.getLinkGroups();
     expect(groups.single.members,
         const [GroupMember.node(NodeLink(tag: 'a'))]);
+  });
+
+  // Задача 782 W3 — удаление группы лечит хранение, как удаление цепочки:
+  // позиции цепочек сняты, detour сброшен, route_final ушёл на vpn-1.
+  test('remove лечит позиции, detour и route_final на группу', () async {
+    await SettingsStorage.saveSourceEntries([
+      ContainerEntry(UserServer(
+        id: 's1',
+        name: '',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults
+            .copyWith(overrideDetour: const NodeLink(tag: 'g1')),
+        rawBody: 'vless://11111111-1111-1111-1111-111111111111'
+            '@198.51.100.1:443?type=ws&security=tls#S1',
+      )),
+      ChainEntry(const SourceChain(
+          tag: 'c1', hops: [NodeLink(tag: 'g1'), NodeLink(tag: 'a'), NodeLink(tag: 'b')])),
+      GroupEntry(const LinkGroup(tag: 'g1')),
+    ]);
+    await SettingsStorage.saveRouteFinal('g1');
+    final r = await SettingsStorage.removeLinkGroup('g1');
+    expect(r.detours, 1);
+    expect(r.positions, 1);
+    expect(r.chains, ['c1']);
+    expect(await SettingsStorage.getRouteFinal(), 'vpn-1');
+    final entries = await SettingsStorage.getSourceEntries();
+    expect(entries.whereType<GroupEntry>(), isEmpty);
+    expect(
+        (entries.whereType<ContainerEntry>().single.list)
+            .detourPolicy
+            .overrideDetour,
+        NodeLink.none);
+    expect(entries.whereType<ChainEntry>().single.chain.hops,
+        const [NodeLink(tag: 'a'), NodeLink(tag: 'b')]);
   });
 }
