@@ -293,6 +293,7 @@ void main() {
     ];
     final lines = <String>[];
     final jsons = <JsonConfig>[];
+    final inis = <String>[];
     final files = [
       ...Directory(
         'test/fixtures/public_subscriptions/bodies',
@@ -309,6 +310,15 @@ void main() {
       final d = decode(utf8.decode(bytes, allowMalformed: true));
       if (d is UriLines) lines.addAll(d.lines.take(60));
       if (d is JsonConfig) jsons.add(d);
+      if (d is IniConfig) inis.add(d.text);
+      if (d is AmneziaConfig) inis.addAll(d.iniTexts);
+    }
+    for (final f
+        in Directory('contract/corpus/uri')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.uri'))) {
+      lines.add(f.readAsStringSync().trim());
     }
     var compared = 0;
     for (final line in lines) {
@@ -346,6 +356,17 @@ void main() {
         }
       }
     }
+    for (final text in inis) {
+      for (final t in MapperSections.I.typesFor('conf')) {
+        final s = MapperSections.I.sectionFor('conf', t);
+        if (s == null) continue;
+        final plain = runSectionOnIni(s, text);
+        final traced = runSectionOnIni(s, text, trace: MapperTrace());
+        expect(_digest(plain), _digest(traced), reason: text);
+        if (plain != null) compared++;
+      }
+    }
+    expect(inis, isNotEmpty);
     expect(compared, greaterThan(1000));
   });
 }
