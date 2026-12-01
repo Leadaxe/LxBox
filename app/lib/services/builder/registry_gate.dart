@@ -65,6 +65,7 @@ RegistryGateReport applyRegistryGate(
   List<SingboxEntry> entries, {
   required String coreVersion,
   Set<String>? coreBuildTags = kCoreBuildTags,
+  RegistryGateCache? cache,
 }) {
   final warnings = <String>[];
   final dropped = <SingboxEntry>[];
@@ -106,10 +107,16 @@ RegistryGateReport applyRegistryGate(
   }
 
   final core = CoreInfo(version: coreVersion, tags: coreBuildTags);
+  final env = cache?._envKey(coreVersion, coreBuildTags);
   for (final entry in entries) {
     final type = entry.map['type'];
     if (type is! String || type.isEmpty) continue;
     final tag = entry.tag;
+
+    // §772 (волна 3) — тело, которое в этом окружении уже было чистым,
+    // гард пропускает целиком: результат был бы тем же телом без кодов.
+    final key = env == null ? null : cache!._keyOf(env, entry);
+    if (key != null && cache!._hit(key, env!, entry)) continue;
 
     // §56 — узловой гейт ядра: узел, который ядру не по силам, конфиг не
     // собирает вовсе (ядро отвергло бы его целиком), поэтому снимается до
@@ -149,6 +156,17 @@ RegistryGateReport applyRegistryGate(
       ),
       authored: entry.authored,
     );
+    if (key != null &&
+        res.warnings.isEmpty &&
+        res.hardPaths.isEmpty &&
+        res.body != null &&
+        sameJsonOrdered(res.body, entry.map)) {
+      // Чистое тело: выход побайтно равен входу, переписывать запись нечем.
+      // Выход санитайзера — свежие карты, больше никем не держатся: он и
+      // становится образцом в кэше (сверка попадания идёт по нему).
+      cache!._put(key, env!, entry.authored, res.body!);
+      continue;
+    }
     if (res.warnings.isEmpty && res.body == null) continue;
 
     for (final w in res.warnings) {
@@ -175,11 +193,139 @@ RegistryGateReport applyRegistryGate(
     );
   }
 
+  cache?._endGeneration();
   return RegistryGateReport(
     warnings,
     dropped,
     warningsByEmittedTag: warningsByEmittedTag,
   );
+}
+
+/// §772 (волна 3) — кэш чистого вердикта гарда в памяти процесса.
+///
+/// Ключ — хеш обходом тела (порядок ключей и тип числа учитываются) вместе
+/// с окружением (поколение реестра, версия ядра, теги сборки ядра,
+/// платформа) и `authored`. Значение — образец чистого тела: узловой гейт
+/// ядра не отказал, кодов и тихих правок с `core_rejects` нет, выход
+/// побайтно равен входу. Попадание засчитывается только при побайтном
+/// совпадении тела с образцом, поэтому коллизия хеша конфиг не меняет. Тело
+/// с любым кодом или правкой каждый раз идёт полным путём: в кэше нет ни
+/// текстов предупреждений, ни правленых тел.
+///
+/// Вытеснение — два поколения: по окончании вызова гарда остаются только
+/// ключи, встреченные в нём. Кэш держит только сборка конфига
+/// ([buildRegistryGateCache]); проба зовёт гард на каждый узел и идёт без
+/// кэша — смена поколения на её вызовах выбивала бы ключи сборки.
+final class RegistryGateCache {
+  Map<int, List<_CleanBody>> _current = {};
+  Map<int, List<_CleanBody>> _previous = {};
+
+  String _envKey(String coreVersion, Set<String>? coreBuildTags) {
+    final tags = coreBuildTags == null
+        ? 'null'
+        : (coreBuildTags.toList()..sort()).join(',');
+    return '${ContractRegistry.I.generation}|$coreVersion|$tags|android';
+  }
+
+  /// Хеш обходом тела с порядком ключей и типом числа, плюс окружение и
+  /// `authored`. Коллизия неверного конфига не даёт: попадание сверяется с
+  /// образцом [sameJsonOrdered].
+  int _keyOf(String env, SingboxEntry entry) =>
+      Object.hash(env, entry.authored, _jsonHash(entry.map));
+
+  bool _hit(int key, String env, SingboxEntry entry) {
+    final now = _find(_current[key], env, entry);
+    if (now != null) return true;
+    final old = _find(_previous[key], env, entry);
+    if (old == null) return false;
+    (_current[key] ??= []).add(old);
+    return true;
+  }
+
+  _CleanBody? _find(List<_CleanBody>? bucket, String env, SingboxEntry entry) {
+    if (bucket == null) return null;
+    for (final c in bucket) {
+      if (c.authored == entry.authored &&
+          c.env == env &&
+          sameJsonOrdered(c.body, entry.map)) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  void _put(int key, String env, bool authored, Map<String, dynamic> body) =>
+      (_current[key] ??= []).add(_CleanBody(env, authored, body));
+
+  void _endGeneration() {
+    _previous = _current;
+    _current = {};
+  }
+
+  /// Число образцов, переживших последний вызов гарда (для тестов).
+  int get length => _previous.values.fold(0, (a, l) => a + l.length);
+
+  void clear() {
+    _current = {};
+    _previous = {};
+  }
+}
+
+final class _CleanBody {
+  _CleanBody(this.env, this.authored, this.body);
+  final String env;
+  final bool authored;
+  final Map<String, dynamic> body;
+}
+
+int _jsonHash(Object? v) {
+  if (v is Map) {
+    var h = 0x4d;
+    for (final e in v.entries) {
+      h = Object.hash(h, e.key, _jsonHash(e.value));
+    }
+    return h;
+  }
+  if (v is List) {
+    var h = 0x4c;
+    for (final x in v) {
+      h = Object.hash(h, _jsonHash(x));
+    }
+    return h;
+  }
+  if (v is int) return Object.hash(1, v);
+  if (v is double) return Object.hash(2, v);
+  return Object.hash(3, v);
+}
+
+/// Кэш гарда боевой сборки конфига (`build_config.dart`).
+final RegistryGateCache buildRegistryGateCache = RegistryGateCache();
+
+/// §772 (волна 3) — равенство JSON-значений с порядком ключей и типом числа:
+/// то же, что совпадение `jsonEncode` обоих, без построения строк.
+bool sameJsonOrdered(Object? a, Object? b) {
+  if (a is Map) {
+    if (b is! Map || a.length != b.length) return false;
+    final ia = a.entries.iterator;
+    final ib = b.entries.iterator;
+    while (ia.moveNext()) {
+      if (!ib.moveNext()) return false;
+      if (ia.current.key != ib.current.key) return false;
+      if (!sameJsonOrdered(ia.current.value, ib.current.value)) return false;
+    }
+    return true;
+  }
+  if (a is List) {
+    if (b is! List || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!sameJsonOrdered(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (a is num) {
+    return b is num && (a is int) == (b is int) && a == b;
+  }
+  return a == b;
 }
 
 /// §577 — строка отчёта сборки для кода реестра: текст, машинный хвост с

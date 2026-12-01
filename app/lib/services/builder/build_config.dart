@@ -483,6 +483,8 @@ Future<BuildResult?> _buildConfig({
     [...ctx.outbounds, ...ctx.endpoints],
     coreVersion: settings.coreVersion,
     coreBuildTags: settings.coreBuildTags,
+    // §772 (волна 3) — кэш чистого вердикта: только у сборки, проба без него.
+    cache: buildRegistryGateCache,
   );
   ctx.dropRegistryEntries(registryReport.dropped);
 
