@@ -215,8 +215,8 @@ urltest in the config ─► core ─► current selection and delays ─► gro
   decision of 2026-12-01: "go for parity of desktop and mobile"); the ban of
   [006 · P12](../006-DETOUR_AND_BALANCE/FEATURE.md#promises) stays only for
   the auto node in a folder. A node with a detour into a group it is itself a
-  member of is a cycle: the build removes it from the members with
-  `group_member_dropped`. An empty or disabled group as a detour target is an
+  member of is a cycle: the build removes the member that closes it (the node
+  itself or a nested group, as in the launcher) with `group_member_dropped`. An empty or disabled group as a detour target is an
   unavailable target.
 - A group is created only at the root (the owner's decision of 2026-12-01).
   Creating an auto node in a folder by hand ("Add auto node…", All / Rule /
