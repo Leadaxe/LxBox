@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Статус** | В работе |
+| **Статус** | В работе — код в `develop` (`95da680ff`), ждёт проверки на эмуляторе |
 | **Дата** | 2026-12-01 |
 | **Повод** | Issue [#237](https://github.com/Leadaxe/LxBox/issues/237) (2.26.1 и develop `243d8acb5`); слово владельца — чинить |
 | **Связанные** | [748](748-backup-import-remounts-scene.md) (remount после импорта), [§515](515-workspace-switch-stale-controller-persist.md) (барьер устаревшего контроллера), §113/§076 (`configDirty` и mtime конфига), §338 (автоперезапуск VPN), §622 (приём с телефона) |
@@ -114,6 +114,16 @@
   и mtime конфига не выровнен; мутация старого контроллера посреди записи не
   затирает импорт; запрос принудительного обновления подписок; таблица
   `bootstrapRebuildDecision` (VPN вкл/выкл, пустой список, первый запуск).
+- Негативный прогон: без флага в `_replaceRaw`, без `switching` и флага до
+  записи в `runExternalWrite` (и с прежним порядком flush → флаг в remount)
+  падают четыре теста: mtime старого конфига «свежий», мутация старого
+  контроллера затирает импорт. Рядом зелёные: `backup_import_remount_test`,
+  `workspace_controller_test`, `workspace_stale_controller_persist_test`,
+  `workspace_config_dirty_test`, `debug/backup_import_legacy_test`,
+  `backup_screen_transfer_test`.
+- Бэкап без серверов с экрана Backup серверы получателя не трогает (§599:
+  категория Server lists не выбирается) — так задумано. Пустой список после
+  замены даёт полная замена документом (`POST /backup/import`).
 - Эмулятор (сессия-проверяющий): Replace бэкапа с другими серверами с экрана
   Backup и с пустой главной, VPN вкл и выкл, пустой бэкап.
 
