@@ -121,3 +121,12 @@ HTTP): стадии и итог одним ответом. Поток вклад
 Подписи островов, когда экран знает, что узел — группа (тип в конфиге, узел подписки):
 `Request is sent through the group's current selection` (Check), `UDP request is sent through
 the group's current selection` (STUN) — как у лаунчера.
+
+## Доработка после эмулятора (01.12.2026)
+
+- У STUN группы под итогом — та же подпись источника, что у Check: `Through this group in the
+  running core`.
+- У группы-балансировщика (`balancer`: узел на каждое соединение) строка
+  `Group selection at start` под STUN не показывается: на эмуляторе выбор на старте
+  (Switzerland) расходился с узлом, через который ушёл UDP (MASQUE). У Check узел из стадии
+  `group` верен и для балансировщика.

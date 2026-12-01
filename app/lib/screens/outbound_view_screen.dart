@@ -458,6 +458,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
                 liveTag: widget.tag,
                 // §779 — группа: без VPN текст про группу, не про подписку.
                 isGroup: _isGroupNode,
+                groupPerConnection: _isBalancer,
                 warnings: warnings,
                 header: _chainHops == null
                     ? null

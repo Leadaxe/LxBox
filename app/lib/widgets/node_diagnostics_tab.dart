@@ -64,7 +64,12 @@ class NodeDiagnosticsTab extends StatefulWidget {
     this.vpnUp,
     this.probeDetour,
     this.isGroup = false,
+    this.groupPerConnection = false,
   });
+
+  /// §779 — группа выбирает узел на каждое соединение (balancer): у STUN строка
+  /// выбора на старте не показывается.
+  final bool groupPerConnection;
 
   /// §779 — узел-группа (urltest / selector), когда экран знает это без ядра
   /// (тип в собранном конфиге): при выключенном VPN — текст про группу.
@@ -382,15 +387,19 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
               if (!running && outcome != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  outcome.source == DiagnosticSource.live
-                      ? getLocalText.s(
-                          "Through this node in the running core — not through your current route")
-                      : getLocalText
-                          .s("Through this node in a temporary core session"),
+                  outcome.member != null
+                      ? getLocalText.s("Through this group in the running core")
+                      : outcome.source == DiagnosticSource.live
+                          ? getLocalText.s(
+                              "Through this node in the running core — not through your current route")
+                          : getLocalText
+                              .s("Through this node in a temporary core session"),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
-                if (outcome.member case final m?)
+                // §779 — у балансировщика узел выбирается на каждое соединение:
+                // выбор на старте про UDP-запрос STUN ничего не говорит.
+                if (outcome.member case final m? when !widget.groupPerConnection)
                   _memberLine(m, theme, const ValueKey('stun-member')),
                 if (outcome.source == DiagnosticSource.probe &&
                     widget.probeDetour != null)

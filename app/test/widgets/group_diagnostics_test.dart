@@ -99,6 +99,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('stun-run')));
     await tester.pumpAndSettle();
     expect(find.text('Group selection at start: DE'), findsOneWidget);
+    expect(find.text('Through this group in the running core'), findsOneWidget);
   });
 
   testWidgets('VPN выключен — текст про группу', (tester) async {
