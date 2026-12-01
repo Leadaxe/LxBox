@@ -386,7 +386,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   /// §784 — сборка сняла правила, чья цель не существует (правило в
-  /// хранилище цело), и/или переключила маршрут по умолчанию на vpn-1:
+  /// хранилище цело), DNS-серверы с несуществующим detour и/или переключила
+  /// маршрут по умолчанию на vpn-1:
   /// всплывашка снизу, один показ на сборку (дедуп по stamp). Конфиг при
   /// этом собран и применяется.
   int _prevRuleTargetsStamp = 0;
@@ -396,7 +397,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _prevRuleTargetsStamp = stamp;
     final dropped = _subController.droppedRuleTargets;
     final missingFinal = _subController.routeFinalMissing;
-    if (dropped.isEmpty && missingFinal == null) return;
+    final dnsDropped = _subController.droppedDnsDetours;
+    if (dropped.isEmpty && missingFinal == null && dnsDropped.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final lines = [
@@ -409,6 +411,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           getLocalText.plural(
               "%d rules were left out: their targets do not exist.",
               dropped.length),
+        if (dnsDropped.length == 1)
+          getLocalText.s(
+              "DNS server \"%s\" was left out: its detour \"%s\" does not exist.",
+              dnsDropped.first.server,
+              dnsDropped.first.detour)
+        else if (dnsDropped.length > 1)
+          getLocalText.plural(
+              "%d DNS servers were left out: their detours do not exist.",
+              dnsDropped.length),
         if (missingFinal != null)
           getLocalText.s(
               "Default route \"%s\" does not exist — traffic goes to vpn-1.",

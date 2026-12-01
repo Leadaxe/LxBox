@@ -73,6 +73,11 @@
       "other": "%d 个链式"
     }
   },
+  "%d DNS servers were left out: their detours do not exist.": {
+    "value": {
+      "other": "%d 个 DNS 服务器未写入配置：其 detour 不存在。"
+    }
+  },
   "%d domain regex": {
     "value": {
       "other": "%d 个域名正则"
@@ -613,6 +618,9 @@
   },
   "AI assistants": {
     "value": "AI 助手"
+  },
+  "DNS server \"%s\" was left out: its detour \"%s\" does not exist.": {
+    "value": "DNS 服务器「%s」未写入配置：其 detour「%s」不存在。"
   },
   "Edit the Source tab": {
     "value": "请编辑 Source 标签页"

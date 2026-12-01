@@ -311,13 +311,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   int get directionsWithoutNodesStamp => _directionsWithoutNodesStamp;
 
   /// §784 — правила, снятые последней УСПЕШНОЙ сборкой из-за цели, которой
-  /// нет в конфиге, и `route_final`, переключённый на vpn-1. Stamp растёт на
-  /// каждую сборку, где есть хоть одно из двух, — Home показывает один
-  /// SnackBar на сборку.
+  /// нет в конфиге, `route_final`, переключённый на vpn-1, и DNS-серверы,
+  /// выпавшие из-за висячего `detour`. Stamp растёт на каждую сборку, где
+  /// есть хоть что-то из этого, — Home показывает один SnackBar на сборку.
   List<DroppedRuleTarget> _droppedRuleTargets = const [];
   List<DroppedRuleTarget> get droppedRuleTargets => _droppedRuleTargets;
   String? _routeFinalMissing;
   String? get routeFinalMissing => _routeFinalMissing;
+  List<DroppedDnsDetour> _droppedDnsDetours = const [];
+  List<DroppedDnsDetour> get droppedDnsDetours => _droppedDnsDetours;
   int _ruleTargetsStamp = 0;
   int get ruleTargetsStamp => _ruleTargetsStamp;
 
@@ -2462,7 +2464,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     }
     _droppedRuleTargets = result.droppedRuleTargets;
     _routeFinalMissing = result.routeFinalMissing;
-    if (_droppedRuleTargets.isNotEmpty || _routeFinalMissing != null) {
+    _droppedDnsDetours = result.droppedDnsDetours;
+    if (_droppedRuleTargets.isNotEmpty ||
+        _routeFinalMissing != null ||
+        _droppedDnsDetours.isNotEmpty) {
       _ruleTargetsStamp++;
       notifyListeners();
     }

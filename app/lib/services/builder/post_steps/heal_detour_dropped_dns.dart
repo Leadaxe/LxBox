@@ -195,6 +195,7 @@ Map<String, dynamic> dnsRuleAsReject(Map<String, dynamic> rule) {
 List<String> healLateDanglingDnsDetours(
   Map<String, dynamic> config, {
   Map<String, String> defaults = const {},
+  List<DroppedDnsDetour>? droppedOut, // §784 — (сервер, цель) для Home
 }) {
   final dns = config['dns'];
   if (dns is! Map<String, dynamic>) return const [];
@@ -220,6 +221,7 @@ List<String> healLateDanglingDnsDetours(
         detour.isNotEmpty &&
         !live.contains(detour)) {
       dropped.add(tag);
+      droppedOut?.add(DroppedDnsDetour(server: tag, detour: detour));
       warnings.add('DNS server "$tag" dropped: its detour "$detour" is not '
           'in the config.');
       continue;

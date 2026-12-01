@@ -23,6 +23,27 @@ class DroppedRuleTarget {
   String toString() => 'DroppedRuleTarget($rule → $target)';
 }
 
+/// §784 — DNS-сервер, выпавший из конфига: его `detour` ([detour]) не
+/// записан в конфиг (вторая линия fail-closed, §441). [server] — тег сервера.
+class DroppedDnsDetour {
+  const DroppedDnsDetour({required this.server, required this.detour});
+
+  final String server;
+  final String detour;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DroppedDnsDetour &&
+      other.server == server &&
+      other.detour == detour;
+
+  @override
+  int get hashCode => Object.hash(server, detour);
+
+  @override
+  String toString() => 'DroppedDnsDetour($server → $detour)';
+}
+
 /// §784 — страховка сборки: запись `route.rules` с `outbound` на тег, которого
 /// нет в `outbounds[]`/`endpoints[]` конфига, снимается. Ядро отвергает такую
 /// ссылку и не стартует с конфигом целиком, а валидатор (`validateConfig`,

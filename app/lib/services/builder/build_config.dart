@@ -45,7 +45,7 @@ import 'sniff_guard.dart';
 import 'taildrop_emit.dart';
 import 'validator.dart';
 
-export 'post_steps.dart' show DroppedRuleTarget;
+export 'post_steps.dart' show DroppedDnsDetour, DroppedRuleTarget;
 
 /// Результат сборки — готовый JSON + валидация + warnings + generated-vars
 /// которые контроллеру надо записать обратно в storage (Clash API port/secret
@@ -72,6 +72,11 @@ class BuildResult {
   /// переключила маршрут по умолчанию на vpn-1. `null` — переключения не
   /// было. Показывается тем же SnackBar, что и [droppedRuleTargets].
   final String? routeFinalMissing;
+
+  /// §784 — DNS-серверы, выпавшие из конфига из-за `detour` на тег, которого
+  /// в конфиге нет (на DNS-шаге и повторно после санитайзера). Показываются
+  /// тем же SnackBar, что и [droppedRuleTargets].
+  final List<DroppedDnsDetour> droppedDnsDetours;
 
   /// Фича 478 / PARSING_PRINCIPLES §9.3 — обратное отображение «финальный тег собранного
   /// конфига → исходный узел». Строит его та же сборка, которая теги и
@@ -128,6 +133,7 @@ class BuildResult {
     this.directionsWithoutNodes = const [],
     this.droppedRuleTargets = const [],
     this.routeFinalMissing,
+    this.droppedDnsDetours = const [],
     this.nodeByEmittedTag = const {},
     this.nodeBuildWarningsByEmittedTag = const {},
     this.templateWarnings = const [],
@@ -717,6 +723,7 @@ Future<BuildResult?> _buildConfig({
   final directionsWithoutNodes = <String>[]; // §274 — для SnackBar на Home
   final droppedRuleTargets = <DroppedRuleTarget>[]; // §784 — SnackBar на Home
   String? routeFinalMissing; // §784 — SnackBar на Home
+  final droppedDnsDetours = <DroppedDnsDetour>[]; // §784 — SnackBar на Home
   final presetOutbounds = _buildDirectionGroups(
     directions: directions,
     selectorTags: selectorTags,
@@ -1010,6 +1017,7 @@ Future<BuildResult?> _buildConfig({
     dnsSrsCachedPaths: dnsSrsCachedPaths,
     dnsMirrors: unifiedApply.dnsMirrors,
     warningsOut: emitWarnings, // §312 — дропы членов DNS-групп
+    droppedDnsDetoursOut: droppedDnsDetours, // §784 — SnackBar на Home
     resolverDefaults: resolverDefaults, // §441 — Н10
     globalVars: vars, // §555/§570 — тела шаблонных серверов видят весь шаблон
     // §695 правило 5 — выбранное в пикерах включается в списке.
@@ -1200,7 +1208,8 @@ Future<BuildResult?> _buildConfig({
     // DNS-сервер с `detour` на тег, снятый санитайзером или цепочками уже
     // после DNS-шага, — та же вторая линия fail-closed, что и в DNS-шаге.
     emitWarnings.addAll(
-        healLateDanglingDnsDetours(config, defaults: resolverDefaults));
+        healLateDanglingDnsDetours(config,
+            defaults: resolverDefaults, droppedOut: droppedDnsDetours));
     // Цель, которую допишет миксин, — живая: пробный прогон миксинов по
     // копии, только если висячая цель нашлась и миксины включены.
     Set<String> mixinTags() => settings.mixins.any((m) => m.enabled)
@@ -1304,6 +1313,7 @@ Future<BuildResult?> _buildConfig({
     directionsWithoutNodes: directionsWithoutNodes,
     droppedRuleTargets: droppedRuleTargets,
     routeFinalMissing: routeFinalMissing,
+    droppedDnsDetours: droppedDnsDetours,
     nodeByEmittedTag: {
       for (final e in ctx.emittedTagAliases.entries) e.key: e.value,
       for (final e in ctx.emittedTagByNode.entries) e.value: e.key,

@@ -88,6 +88,15 @@ removes such a rule (or retargets it to a live `route.final`).
    the references are healed by `healDetourDroppedDnsRefs` (rules → `reject`,
    `dns.final` → stub, resolvers → replacement). Nothing dangling — not a
    byte changes.
+7. **DNS servers on Home.** A server dropped for a dangling `detour` — at
+   the DNS step (`resolveDnsServersBodies`, out-parameter
+   `droppedDetoursOut`) or by the late pass (`droppedOut`) — goes to
+   `BuildResult.droppedDnsDetours` (`DroppedDnsDetour {server, detour}`) and
+   into the same Home SnackBar:
+   - one server: `DNS server "%s" was left out: its detour "%s" does not exist.`
+   - several: `%d DNS servers were left out: their detours do not exist.`
+
+   Before this the drop was only in the log.
 6. **Validator.** Unchanged: it stays the last line for mixins (applied after
    the build's sanitisers by design) and for configs that bypass
    `buildConfig`.
@@ -118,6 +127,10 @@ removes such a rule (or retargets it to a live `route.final`).
   - `dropDanglingRuleTargets` on a raw config: a record without an owner is
     named by position, live targets (outbound and endpoint) and action-only
     rules stay;
+  - a template DNS server with `detour: vpn-ghost` in a full build →
+    dropped, `droppedDnsDetours == [via_ghost → vpn-ghost]`;
+  - `resolveDnsServersBodies` reports the dropped server and its detour;
+  - `healLateDanglingDnsDetours` reports `(server, detour)`;
   - `healLateDanglingDnsDetours`: a server with a dangling `detour` and a
     group emptied by it are dropped, the DNS rule becomes `reject`,
     `dns.final` is replaced with the stub; nothing dangling → byte-identical.

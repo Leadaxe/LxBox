@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:lxbox/models/custom_rule.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/mixin.dart';
 import 'package:lxbox/models/parser_config.dart';
@@ -12,6 +14,7 @@ import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/post_steps.dart';
 import 'package:lxbox/services/builder/validator.dart';
 import 'package:lxbox/services/parser/uri_parsers.dart';
+import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
 
@@ -24,6 +27,24 @@ import '../parser/engine_test_setup.dart';
 void main() {
   setUpAll(loadEngineSections);
 
+  // DNS-шаг сборки пишет в хранение: временный каталог вместо документов.
+  late Directory tmp;
+  const channel = MethodChannel('plugins.flutter.io/path_provider');
+  setUp(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    tmp = await Directory.systemTemp.createTemp('lxbox_784_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => tmp.path);
+    SettingsStorage.resetCacheForTesting();
+  });
+  tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    try {
+      if (tmp.existsSync()) await tmp.delete(recursive: true);
+    } catch (_) {}
+  });
+
   final shipped = jsonDecode(
           File('assets/wizard_template.json').readAsStringSync())
       as Map<String, dynamic>;
@@ -32,7 +53,8 @@ void main() {
       .cast<Map<String, dynamic>>()
       .singleWhere((r) => r['preset_id'] == 'bittorrent'));
 
-  WizardTemplate template() => WizardTemplate(
+  WizardTemplate template({Map<String, dynamic> dnsOptions = const {}}) =>
+      WizardTemplate(
         groupTemplates: GroupTemplates(),
         vars: const [],
         varSections: const [],
@@ -44,7 +66,7 @@ void main() {
           'route': {'rules': []},
         },
         selectableRules: [bittorrent],
-        dnsOptions: const {},
+        dnsOptions: dnsOptions,
         pingOptions: const {},
         speedTestOptions: const {},
       );
@@ -62,10 +84,11 @@ void main() {
   Future<BuildResult> build(
       {List<CustomRule> rules = const [],
       String routeFinal = '',
-      List<Mixin> mixins = const []}) async {
+      List<Mixin> mixins = const [],
+      Map<String, dynamic> dnsOptions = const {}}) async {
     final r = await buildConfig(
       lists: [server()],
-      template: template(),
+      template: template(dnsOptions: dnsOptions),
       settings: BuildSettings(
         directions: const [Direction(tag: 'vpn-1', label: 'Main')],
         customRules: rules,
@@ -153,6 +176,55 @@ void main() {
     expect(r.routeFinalMissing, isNull);
   });
 
+  test('DNS-сервер шаблона с висячим detour выпал и отдан в результат',
+      () async {
+    final r = await build(dnsOptions: {
+      'servers': [
+        {
+          'enabled': true,
+          'server': {'tag': 'local', 'type': 'udp', 'server': '1.1.1.1'},
+        },
+        {
+          'enabled': true,
+          'server': {
+            'tag': 'via_ghost',
+            'type': 'tls',
+            'server': '8.8.8.8',
+            'detour': 'vpn-ghost',
+          },
+        },
+      ],
+    });
+    expect(r.droppedDnsDetours,
+        [const DroppedDnsDetour(server: 'via_ghost', detour: 'vpn-ghost')]);
+    final servers = ((r.config['dns'] as Map)['servers'] as List)
+        .map((s) => (s as Map)['tag']);
+    expect(servers, isNot(contains('via_ghost')));
+  });
+
+  test('resolveDnsServersBodies: выпавший по detour сервер — в droppedDetoursOut',
+      () {
+    final out = <DroppedDnsDetour>[];
+    final bodies = resolveDnsServersBodies(
+      resolved: [
+        DnsServerInline(
+            enabled: true,
+            tag: 'ghost',
+            body: {'type': 'udp', 'server': '8.8.8.8', 'detour': 'vpn-9'}),
+        DnsServerInline(
+            enabled: true,
+            tag: 'alive',
+            body: {'type': 'udp', 'server': '9.9.9.9', 'detour': 'vpn-1'}),
+      ],
+      templateByTag: const {},
+      presetServersByTag: const {},
+      knownOutboundTags: const {'vpn-1'},
+      droppedDetoursOut: out,
+    );
+    expect(bodies.map((b) => b['tag']), ['alive']);
+    expect(out, [const DroppedDnsDetour(server: 'ghost', detour: 'vpn-9')]);
+  });
+
   group('dropDanglingRuleTargets', () {
     test('запись без владельца — по позиции; живые цели и правила без '
         'outbound не тронуты', () {
@@ -210,8 +282,11 @@ void main() {
           'final': 'only_gone',
         },
       };
-      final warnings = healLateDanglingDnsDetours(config);
+      final out = <DroppedDnsDetour>[];
+      final warnings = healLateDanglingDnsDetours(config, droppedOut: out);
       expect(warnings, isNotEmpty);
+      expect(out,
+          [const DroppedDnsDetour(server: 'via_gone', detour: 'gone-group')]);
       final dns = config['dns'] as Map<String, dynamic>;
       expect([for (final s in dns['servers'] as List) s['tag']], ['local']);
       final rules = (dns['rules'] as List).cast<Map<String, dynamic>>();

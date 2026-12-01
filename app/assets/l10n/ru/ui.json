@@ -94,6 +94,14 @@
       "other": "%d в цепочке"
     }
   },
+  "%d DNS servers were left out: their detours do not exist.": {
+    "value": {
+      "one": "%d DNS-сервер не вошёл в конфиг: его detour не существует.",
+      "few": "%d DNS-сервера не вошли в конфиг: их detour не существует.",
+      "many": "%d DNS-серверов не вошли в конфиг: их detour не существует.",
+      "other": "%d DNS-сервера не вошли в конфиг: их detour не существует."
+    }
+  },
   "%d domain regex": {
     "value": {
       "one": "%d regex домена",
@@ -799,6 +807,9 @@
   },
   "AI assistants": {
     "value": "ИИ-ассистенты"
+  },
+  "DNS server \"%s\" was left out: its detour \"%s\" does not exist.": {
+    "value": "DNS-сервер «%s» не вошёл в конфиг: его detour «%s» не существует."
   },
   "Edit the Source tab": {
     "value": "Правьте вкладку Source"
