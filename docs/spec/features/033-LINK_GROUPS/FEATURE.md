@@ -91,10 +91,20 @@ planned check named.
   has nothing to be rewritten by. Deleting a node, chain, group, Direction,
   folder or subscription removes the link, and the confirmation names the
   groups that lose it. A member link to a deleted Direction is removed, not
-  retargeted to `vpn-1` the way a detour is. **Witness:** `no witness`; unit
+  retargeted to `vpn-1` the way a detour is. Deleting a group behaves as
+  deleting a hop chain: node links to it go out (member links of other
+  groups and chain positions are removed, a node or source detour falls back
+  to None), while single targets by name — a rule's target, `route_final`, a
+  DNS server's detour — are not rewritten, as in the launcher, and stay
+  pointing at a tag that no longer exists. The confirmation names everything
+  affected: the Directions, chains and groups that lose it, the nodes and
+  sources whose detour falls back to None, and the rules (by name, `#N` for
+  an unnamed one), `route_final` and the DNS servers left with a missing
+  target. **Witness:** `no witness`; unit
   "a node rename rewrites the group member"; manual check — delete a
   Direction that is a member, the confirmation names the group.
-  **Mutation:** a link left on the old name or moved to `vpn-1`.
+  **Mutation:** a link left on the old name or moved to `vpn-1`; a group
+  deleted without naming a rule or `route_final` that points at it.
 - **P6. A subscription update does not erase a link.** A node gone from the
   subscription is dropped from the group at build time with a warning, the
   link stays; a node with the same tag comes back — the member comes back. A
@@ -227,7 +237,8 @@ urltest in the config ─► core ─► current selection and delays ─► gro
   migration"):
   - a one-time state migration removes folder `kind: auto` nodes in the "all
     nodes" mode — `members_rule` with empty `include` and `exclude`, no
-    `members[]`; the app log gets a line with the tag; links to a removed
+    `members[]` — of both genera, automatic (`urltest`) and manual
+    (`selector`), as the launcher and contract 1.1.193 do; the app log gets a line with the tag; links to a removed
     node behave as links to a gone node (the usual fail-closed handling);
   - every other `kind: auto` in a folder is read and lives as before: with an
     explicit `members[]` (the old Pick, provider groups from a launcher
@@ -258,6 +269,13 @@ this feature changes in it:
   🚦 balancer, 📌 hold, 🔻 priority failover (were 🔀 and 🔢). The owner's
   decision in the launcher: 🔢 was "unreadable"; the apps look the same
   (approved 2026-12-01).
+
+## Known limitations
+
+- ⚠ A detour ring is shown in the detour picker and on the node card, but not
+  in the detour rows of a folder and a subscription.
+- The bulk "Delete unreachable" does not name the groups that lose a member.
+- A chain position shows a group by its tag only.
 
 ## Functions
 
