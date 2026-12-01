@@ -306,6 +306,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopTailscalePing() // §581
         stopTaildropInbox() // §707
         stopConnectionTest() // §687
+        StunTestBridge.stop() // §774
         screenAccumulator.set(null)
         profilerAccumulator.set(null)
     }

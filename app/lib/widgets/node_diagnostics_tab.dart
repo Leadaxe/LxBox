@@ -329,7 +329,9 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
               FilledButton.icon(
                 key: const ValueKey('stun-run'),
                 onPressed:
-                    running || !serverOk ? null : () => unawaited(_runStun()),
+                    running || !serverOk || _running
+                    ? null
+                    : () => unawaited(_runStun()),
                 icon: running
                     ? const SizedBox(
                         width: 16,
@@ -456,7 +458,11 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                   children: [
                     FilledButton.icon(
                       key: const ValueKey('diag-run'),
-                      onPressed: _running || !urlOk ? null : () => unawaited(_run()),
+                      // §774 — одна проверка за раз: при выключенном VPN обе идут через
+                      // одну probe-сессию, вторая закрыла бы первую.
+                      onPressed: _running || !urlOk || _stunRunner != null
+                          ? null
+                          : () => unawaited(_run()),
                       icon: _running
                           ? const SizedBox(
                               width: 16,

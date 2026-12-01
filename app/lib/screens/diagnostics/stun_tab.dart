@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../services/diagnostics/diagnostic_check.dart';
+import '../../services/diagnostics/stun_checker.dart';
 import '../../services/diagnostics/stun_test.dart';
 import '../../services/l10n/locale_controller.dart';
-import '../../vpn/cc_channel.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/stun_check_view.dart';
 
@@ -14,19 +14,19 @@ import '../../widgets/stun_check_view.dart';
 /// ядром через исходящий по умолчанию или через узел выбранной группы.
 /// Только при включённом VPN (боевое ядро); выключение VPN обрывает проверку.
 class StunTab extends StatefulWidget {
-  const StunTab({super.key, required this.homeController, this.cc});
+  const StunTab({super.key, required this.homeController, this.checker});
 
   final HomeController homeController;
 
-  /// Тесты: свой канал вместо [CcChannel.instance].
-  final CcChannel? cc;
+  /// Тесты: своя проверка вместо канала ядра.
+  final StunChecker? checker;
 
   @override
   State<StunTab> createState() => _StunTabState();
 }
 
 class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
-  late final CcChannel _cc = widget.cc ?? CcChannel.instance;
+  late final StunChecker _cc = widget.checker ?? StunChecker();
 
   String _server = kDefaultStunServer;
 
@@ -57,14 +57,14 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
   @override
   void dispose() {
     widget.homeController.removeListener(_onHome);
-    if (_running) unawaited(_cc.stopStunTest());
+    if (_running) unawaited(_cc.stop());
     unawaited(_sub?.cancel());
     super.dispose();
   }
 
   void _onHome() {
     if (!mounted) return;
-    if (!_tunnelUp && _running) unawaited(_cc.stopStunTest());
+    if (!_tunnelUp && _running) unawaited(_cc.stop());
     setState(() {});
   }
 
@@ -80,10 +80,10 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
       _result = null;
       _error = '';
     });
-    _sub ??= _cc.stunProgress.listen((p) {
+    _sub ??= _cc.progress.listen((p) {
       if (mounted && _running) setState(() => _progress = p);
     });
-    final r = await _cc.stunTest(server: server, tag: tag);
+    final r = await _cc.run(server: server, tag: tag);
     if (!mounted) return;
     setState(() {
       _running = false;
@@ -98,6 +98,42 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
             through,
             r.error);
       }
+    });
+  }
+
+  Future<void> _pickThrough(List<String> nodes) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.7),
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: nodes.length + 1,
+            itemBuilder: (ctx, i) {
+              final tag = i == 0 ? '' : nodes[i - 1];
+              return ListTile(
+                dense: true,
+                selected: tag == _through,
+                title: Text(
+                  i == 0 ? getLocalText.s("Core: default outbound") : tag,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+                onTap: () => Navigator.of(ctx).pop(tag),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _through = picked;
+      _result = null;
+      _error = '';
     });
   }
 
@@ -123,34 +159,27 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
           }),
         ),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          // Ключ по значению: initialValue читается только при создании поля.
-          key: ValueKey('stun-through:$through'),
-          initialValue: through,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: getLocalText.s("Through"),
-            border: const OutlineInputBorder(),
-            isDense: true,
-          ),
-          items: [
-            DropdownMenuItem(
-              value: '',
-              child: Text(getLocalText.s("Core: default outbound")),
+        // Узлов в группе бывают тысячи: закрытый DropdownButton раскладывает
+        // все пункты сразу, поэтому выбор — ленивым списком в листе.
+        InkWell(
+          key: const ValueKey('stun-through'),
+          onTap: _running ? null : () => unawaited(_pickThrough(nodes)),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Through"),
+              border: const OutlineInputBorder(),
+              isDense: true,
+              enabled: !_running,
+              suffixIcon: const Icon(Icons.arrow_drop_down),
             ),
-            for (final n in nodes)
-              DropdownMenuItem(
-                value: n,
-                child: Text(n, overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: _running
-              ? null
-              : (v) => setState(() {
-                    _through = v ?? '';
-                    _result = null;
-                    _error = '';
-                  }),
+            child: Text(
+              through.isEmpty
+                  ? getLocalText.s("Core: default outbound")
+                  : through,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         FilledButton.icon(

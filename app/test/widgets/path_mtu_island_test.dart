@@ -213,6 +213,12 @@ void main() {
     });
 
     Future<void> openDiagnostics(WidgetTester tester, String tag) async {
+      // §774 — над островом Path MTU стоит остров STUN: высокий экран, чтобы
+      // ленивый ListView построил остров без прокрутки.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final home = HomeController();
       addTearDown(home.dispose);
       final config = ParsedConfig.parse(jsonEncode({

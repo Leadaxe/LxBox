@@ -539,6 +539,14 @@ void main() {
       await pumpDiag(tester, _status(exit: _gw));
       expect(find.byKey(const ValueKey('tailscale-no-exit')), findsNothing);
       expect(find.text('Check'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stun-island')), findsOneWidget);
+    });
+
+    testWidgets('§774 — без выхода скрыт и остров STUN', (tester) async {
+      await pumpDiag(tester, _status());
+      expect(find.byKey(const ValueKey('tailscale-no-exit')), findsOneWidget);
+      expect(find.text('Check'), findsNothing);
+      expect(find.byKey(const ValueKey('stun-island')), findsNothing);
     });
   });
 
