@@ -14,7 +14,7 @@ launcher (singbox-launcher) and moves between the apps in a backup.
 | Feature | 033-LINK_GROUPS |
 | Type | Product feature |
 | Absorbed | — (new; owner's decisions 2026-12-01, launcher SPEC 201, contract 1.1.191) |
-| State | ✍ Draft, 2026-12-01; not implemented. Functions written; mobile-side differences await AI PM approval, questions to the owner are marked "open" |
+| State | ✍ Draft, 2026-12-01; not implemented. Functions written; mobile-side differences approved 2026-12-01 |
 
 ## Purpose
 
@@ -214,8 +214,9 @@ urltest in the config ─► core ─► current selection and delays ─► gro
 - A group is never a detour target
   ([006 · P12](../006-DETOUR_AND_BALANCE/FEATURE.md#promises)). In the
   launcher a group is a detour target by the old behavior of provider groups,
-  with no separate owner's decision; here P12 is kept — **open** with the
-  owner.
+  with no separate owner's decision; here P12 is kept in the first version
+  (approved 2026-12-01); anything else is a separate change on the owner's
+  word.
 - A group is created only at the root. The auto node in a folder (All / Rule
   / Pick) stays as it is: members from its own folder only, no new member
   kinds; it only writes `type: node` on an explicit list.
@@ -234,11 +235,10 @@ this feature changes in it:
 - the auto node in a folder starts writing `type: node` on the members of an
   explicit list and reading `type` (contract 1.1.191); its set of member kinds
   stays as it is.
-- mode marks of every auto group on the home screen: today 🎯 fastest,
-  🔀 balancer, 📌 hold, 🔢 failover; in the launcher the owner replaced 🔢 with
-  🔻 ("unreadable") and ⭐ with 🚦. Whether L×Box changes its marks is
-  **open** with the owner: it is an edit of the existing UI of every auto
-  group, not only of link groups.
+- mode marks of every auto group, wherever the mode is shown: 🎯 fastest,
+  🚦 balancer, 📌 hold, 🔻 priority failover (were 🔀 and 🔢). The owner's
+  decision in the launcher: 🔢 was "unreadable"; the apps look the same
+  (approved 2026-12-01).
 
 ## Functions
 
