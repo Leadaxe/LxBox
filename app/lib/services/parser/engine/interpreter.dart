@@ -1713,6 +1713,26 @@ final Expando<_SectionPlan> _planCache = Expando<_SectionPlan>('mapper plan');
 final Expando<List<String>> _spellingsCache =
     Expando<List<String>>('mapper spellings');
 
+/// §772 (волна 3) — имена источника `query.<имя>` записи [p] в нижнем
+/// регистре: все написания, если источник назван именем записи, иначе одно.
+final Expando<Map<String, List<String>>> _foldedNamesCache =
+    Expando<Map<String, List<String>>>('mapper folded names');
+
+List<String> _foldedSourceNames(MapperParam p, String src) =>
+    (_foldedNamesCache[p] ??= <String, List<String>>{})[src] ??= () {
+      final name = src.substring('query.'.length);
+      final names = name == p.name ? _spellingsOf(p) : [name];
+      return [for (final n in names) n.toLowerCase()];
+    }();
+
+/// §772 (волна 3) — имя после `query.` у источника, `null` — не `query.*`.
+/// Строки источников принадлежат реестру, их немного: разбор один раз.
+final Map<String, String?> _queryNames = {};
+
+String? _queryNameOf(String src) => _queryNames.putIfAbsent(
+    src,
+    () => src.startsWith('query.') ? src.substring('query.'.length) : null);
+
 List<String> _spellingsOf(MapperParam p) =>
     _spellingsCache[p] ??= p.spellings.toList(growable: false);
 
@@ -2393,13 +2413,10 @@ final class _Run {
         : p.source;
     for (final src in sources) {
       if (src.startsWith('query.')) {
-        final name = src.substring('query.'.length);
-        if (name == p.name) {
-          for (final n in _spellingsOf(p)) {
-            if (space.query.get(n) != null) return false;
-          }
-        } else if (space.query.get(name) != null) {
-          return false;
+        // Имена — заранее в нижнем регистре: одна проверка по множеству
+        // имён пар ссылки вместо `QueryPairs.get` на каждое написание.
+        for (final n in _foldedSourceNames(p, src)) {
+          if (space.query.hasFolded(n)) return false;
         }
         continue;
       }
@@ -3262,8 +3279,8 @@ final class _Run {
   }
 
   dynamic _readSource(String src, MapperParam p) {
-    if (src.startsWith('query.')) {
-      final name = src.substring('query.'.length);
+    final name = _queryNameOf(src);
+    if (name != null) {
       // Написания: имя записи плюс `aliases`. Регистронезависимо, канон в
       // приоритете (§0.6 FROZEN). Отмечаем ПРОЧИТАННЫМ любое написание,
       // которое в ссылке есть, — иначе алиас уехал бы в `unknown_key`.

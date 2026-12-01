@@ -43,17 +43,28 @@ final class QueryPairs {
   ///
   /// Дубли одного написания (`?fp=a&fp=b`) — берётся первый: сегодняшнее
   /// поведение обеих сторон, зафиксировано нормой явно.
-  String? get(String name) {
+  String? get(String name) =>
+      _byExact[name] ?? _byLower[name.toLowerCase()];
+
+  /// §772 (волна 3) — индекс «имя → первое значение» точного написания:
+  /// тот же ответ, что проход по парам до первого совпадения.
+  late final Map<String, String> _byExact = () {
+    final m = <String, String>{};
     for (final p in pairs) {
-      if (p.$1 == name) return p.$2;
+      m.putIfAbsent(p.$1, () => p.$2);
     }
-    return _byLower[name.toLowerCase()];
-  }
+    return m;
+  }();
 
   /// Имя в нижнем регистре → значение ПЕРВОЙ пары с таким именем. Строится
   /// один раз на экземпляр: маппер спрашивает десятки имён, в ссылке их
   /// единицы, и каждый промах иначе заново переводил бы в нижний регистр все
   /// имена пар (задача 772, на 5 тыс. узлов поиск 120 → 68 мс).
+  /// §772 (волна 3) — есть ли пара, чьё имя в нижнем регистре равно
+  /// [lowerName]. То же, что `get(name) != null` для любого написания
+  /// с `name.toLowerCase() == lowerName`: точное совпадение — частный случай.
+  bool hasFolded(String lowerName) => _byLower.containsKey(lowerName);
+
   late final Map<String, String> _byLower = () {
     final m = <String, String>{};
     for (final p in pairs) {
