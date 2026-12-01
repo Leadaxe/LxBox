@@ -7562,5 +7562,11 @@
   },
   "The core could not run the STUN test through %s: %s": {
     "value": "Ядро не смогло выполнить STUN-проверку через %s: %s"
+  },
+  "Headers (%d)": {
+    "value": "Заголовки (%d)"
+  },
+  "Each header line is Name: value.": {
+    "value": "Каждая строка заголовка — «Имя: значение»."
   }
 }

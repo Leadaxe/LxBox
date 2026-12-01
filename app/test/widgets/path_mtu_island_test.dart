@@ -192,6 +192,41 @@ void main() {
       ]);
     });
 
+    testWidgets('§774 — свой адрес не сбрасывает заголовки, кривая строка — Run неактивен',
+        (tester) async {
+      await pumpTab(tester);
+      final yandex = DiagnosticTargets.cached!.urlChecks
+          .firstWhere((c) => c.headers.isNotEmpty);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('diag-endpoint')),
+          matching: find.byIcon(Icons.arrow_drop_down)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(yandex.label).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Headers (1)'), findsOneWidget);
+      await tester.enterText(field(), 'https://example.com/ip');
+      await tester.pump();
+      expect(find.text('Headers (1)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('request-headers-toggle')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const ValueKey('request-headers')), 'Origin: https://x\nbad');
+      await tester.pump();
+      expect(find.text('Each header line is Name: value.'), findsOneWidget);
+      expect(runButton(tester).onPressed, isNull);
+      await tester.enterText(
+          find.byKey(const ValueKey('request-headers')), 'Origin: https://x');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('diag-run')));
+      await tester.pumpAndSettle();
+      expect(links, ['https://example.com/ip']);
+      expect(headers, [
+        [
+          ['Origin', 'https://x'],
+        ],
+      ]);
+    });
+
     testWidgets('свой URL уходит в прогон', (tester) async {
       await pumpTab(tester);
       await tester.enterText(field(), 'https://example.com/ip');

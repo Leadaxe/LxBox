@@ -15,6 +15,7 @@ import '../../widgets/ui_helpers.dart';
 import '../../vpn/cc_channel.dart';
 import '../../widgets/banner_palette.dart';
 import '../../widgets/http_reply_view.dart';
+import '../../widgets/request_headers_field.dart';
 import '../../widgets/safe_bottom.dart';
 import '../app_picker_screen.dart';
 
@@ -33,6 +34,10 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     with SnackHelper, AutomaticKeepAliveClientMixin {
   final _cc = CcChannel.instance;
   final _urlCtrl = TextEditingController();
+
+  /// §774 — заголовки запроса (поле Headers): готовая запись ставит свои,
+  /// свой адрес их не сбрасывает.
+  final _headersCtrl = TextEditingController();
   StreamSubscription<ConnectionTestEvent>? _sub;
 
   String _packageName = '';
@@ -83,6 +88,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     widget.homeController.removeListener(_onHome);
     _stop();
     _urlCtrl.dispose();
+    _headersCtrl.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -100,6 +106,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       setState(() => _urlError = getLocalText.s("Enter an http or https URL"));
       return;
     }
+    final headers = parseRequestHeaders(_headersCtrl.text);
+    if (headers == null) return;
     FocusScope.of(context).unfocus();
     _stop();
     final trace = ConnectionTestTrace();
@@ -141,8 +149,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       fresh: _fresh,
       userAgent: resolveAppUserAgent(),
       maxBytes: HttpReply.maxBytes,
-      // §774 — заголовки готовой записи (Origin у Яндекса); свой адрес — без них.
-      headers: diagnosticHeadersFor(link),
+      // §774 — заголовки из поля Headers.
+      headers: headers,
     );
     if (!ok && mounted && identical(_trace, trace)) {
       setState(() {
@@ -191,6 +199,14 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     setState(() {
       _urlCtrl.text = link;
       _urlCtrl.selection = TextSelection.collapsed(offset: link.length);
+      // §774 — готовая запись ставит свои заголовки; недавний адрес — нет.
+      for (final c in DiagnosticTargets.cached?.urlChecks ??
+          const <DiagnosticTarget>[]) {
+        if (c.value == link) {
+          _headersCtrl.text = formatRequestHeaders(c.headers);
+          break;
+        }
+      }
       _urlError = null;
       _resetResult();
     });
@@ -414,7 +430,13 @@ class _UrlCheckTabState extends State<UrlCheckTab>
             isDense: true,
           ),
         ),
-        const SizedBox(height: 12),
+        RequestHeadersField(
+          controller: _headersCtrl,
+          enabled: !_running,
+          padding: const EdgeInsets.only(top: 4),
+          onChanged: () => setState(() {}),
+        ),
+        const SizedBox(height: 8),
         Row(
           children: [
             Text(
@@ -494,7 +516,11 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         const SizedBox(height: 4),
         FilledButton.icon(
           onPressed:
-              _running ? () => setState(_stop) : (_tunnelUp ? _run : null),
+              _running
+                  ? () => setState(_stop)
+                  : (_tunnelUp && parseRequestHeaders(_headersCtrl.text) != null
+                      ? _run
+                      : null),
           icon: Icon(_running ? Icons.stop : Icons.play_arrow),
           label: Text(
             _running ? getLocalText.s("Stop") : getLocalText.s("Run"),

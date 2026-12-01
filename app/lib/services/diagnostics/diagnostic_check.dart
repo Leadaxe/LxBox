@@ -97,14 +97,26 @@ List<List<String>> _sortedHeaders(Object? raw) {
   ]);
 }
 
-/// §774 — заголовки готовой записи URL check с адресом [url]; для своего
-/// адреса — пусто (как у лаунчера, `DiagnosticsHeadersFor`).
-List<List<String>> diagnosticHeadersFor(String url) {
-  for (final c in DiagnosticTargets.cached?.urlChecks ?? const <DiagnosticTarget>[]) {
-    if (c.value == url) return c.headers;
+/// §774 — заголовки из поля Headers: строка «Имя: значение», пустые строки
+/// пропускаются; строка без двоеточия или без имени — `null` (ошибка ввода).
+/// Порядок — как в поле. Как `parseRequestHeaders` у лаунчера.
+List<List<String>>? parseRequestHeaders(String text) {
+  final out = <List<String>>[];
+  for (final raw in text.split('\n')) {
+    final line = raw.trim();
+    if (line.isEmpty) continue;
+    final i = line.indexOf(':');
+    if (i <= 0) return null;
+    final name = line.substring(0, i).trim();
+    if (name.isEmpty) return null;
+    out.add([name, line.substring(i + 1).trim()]);
   }
-  return const [];
+  return out;
 }
+
+/// §774 — заголовки в текст поля Headers, по строке «Имя: значение».
+String formatRequestHeaders(List<List<String>> headers) =>
+    [for (final h in headers) '${h[0]}: ${h[1]}'].join('\n');
 
 /// Адрес, с которым блок Check открывается, пока файл ещё не прочитан, —
 /// первый `url_checks` файла (сверяет тест ассета).

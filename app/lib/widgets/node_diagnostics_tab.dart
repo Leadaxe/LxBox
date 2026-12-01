@@ -19,6 +19,7 @@ import '../vpn/cc_channel.dart';
 import 'banner_palette.dart';
 import 'http_reply_view.dart';
 import 'probe_detour_note.dart';
+import 'request_headers_field.dart';
 import 'safe_bottom.dart';
 import 'stun_check_view.dart';
 import 'template_var_list.dart';
@@ -101,6 +102,12 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   String _url =
       DiagnosticTargets.cached?.urlChecks.first.value ?? kDefaultUrlCheck;
   NodeDiagnosticsRunner? _runner;
+
+  /// §774 — заголовки запроса (поле Headers): готовая запись ставит свои,
+  /// свой адрес их не сбрасывает.
+  final _headersCtrl = TextEditingController(
+      text: formatRequestHeaders(
+          DiagnosticTargets.cached?.urlChecks.first.headers ?? const []));
   bool _running = false;
   DiagnosticOutcome? _outcome;
 
@@ -199,6 +206,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
     // §286 — уход с экрана во время прогона: результат уже не нужен, а
     // probe-сессия не должна пережить экран.
     _runner?.cancel();
+    _headersCtrl.dispose();
     _stunRunner?.cancel();
     unawaited(_stunSub?.cancel());
     unawaited(_tsSub?.cancel());
@@ -214,6 +222,8 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   /// требованию ядра (kernel SPEC 058 §5).
   Future<void> _run() async {
     if (_running) return;
+    final headers = parseRequestHeaders(_headersCtrl.text);
+    if (headers == null) return;
     setState(() {
       _running = true;
       _error = '';
@@ -227,6 +237,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         url: _url.trim(),
         liveTag: widget.liveTag,
         detour: widget.probeDetour,
+        headers: headers,
       );
       if (!mounted) return;
       setState(() => _outcome = outcome);
@@ -444,12 +455,27 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                   // не читался как результат нового.
                   setState(() {
                     _url = v;
+                    // Готовая запись из ▾ ставит свои заголовки; свой адрес
+                    // поле не трогает.
+                    for (final c in DiagnosticTargets.cached?.urlChecks ??
+                        const <DiagnosticTarget>[]) {
+                      if (c.value == v) {
+                        _headersCtrl.text = formatRequestHeaders(c.headers);
+                        break;
+                      }
+                    }
                     if (!_running) {
                       _outcome = null;
                       _error = '';
                     }
                   });
                 },
+              ),
+              RequestHeadersField(
+                controller: _headersCtrl,
+                enabled: !_running,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                onChanged: () => setState(() {}),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -460,7 +486,10 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                       key: const ValueKey('diag-run'),
                       // §774 — одна проверка за раз: при выключенном VPN обе идут через
                       // одну probe-сессию, вторая закрыла бы первую.
-                      onPressed: _running || !urlOk || _stunRunner != null
+                      onPressed: _running ||
+                              !urlOk ||
+                              _stunRunner != null ||
+                              parseRequestHeaders(_headersCtrl.text) == null
                           ? null
                           : () => unawaited(_run()),
                       icon: _running

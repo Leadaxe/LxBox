@@ -9,7 +9,6 @@ import '../probe/probe_config.dart';
 import '../probe/probe_detour.dart';
 import '../probe/probe_lifecycle.dart';
 import '../subscription/user_agent.dart';
-import 'diagnostic_check.dart';
 import 'stun_test.dart';
 
 /// §392 — итог одного диагностического прогона по узлу.
@@ -98,13 +97,14 @@ class NodeDiagnosticsRunner {
     required String url,
     required String liveTag,
     ProbeDetourRoute? detour,
+    List<List<String>> headers = const [],
   }) =>
       _route(
         node,
         liveTag: liveTag,
         detour: detour,
-        live: (tag) => _runLive(url: url, tag: tag),
-        probe: (runId, tag) => _probeGet(runId, tag, url),
+        live: (tag) => _runLive(url: url, tag: tag, headers: headers),
+        probe: (runId, tag) => _probeGet(runId, tag, url, headers),
       );
 
   /// §774 — STUN-проверка [server] через узел; ветка выбирается так же, как
@@ -161,6 +161,7 @@ class NodeDiagnosticsRunner {
   Future<DiagnosticOutcome> _runLive({
     required String url,
     required String tag,
+    List<List<String>> headers = const [],
   }) async {
     final r = await _cc.getUrlViaOutbound(
       tag,
@@ -168,12 +169,13 @@ class NodeDiagnosticsRunner {
       timeoutMs: kTimeoutMs,
       maxBytes: kMaxBytes,
       userAgent: resolveAppUserAgent(),
-      headers: diagnosticHeadersFor(url),
+      headers: headers,
     );
     return DiagnosticOutcome(source: DiagnosticSource.live, result: r);
   }
 
-  Future<DiagnosticOutcome> _probeGet(int runId, String tag, String url) async {
+  Future<DiagnosticOutcome> _probeGet(
+      int runId, String tag, String url, List<List<String>> headers) async {
     final r = await _cc.probeGetUrl(
       tag,
       runId: runId,
@@ -181,7 +183,7 @@ class NodeDiagnosticsRunner {
       timeoutMs: kTimeoutMs,
       maxBytes: kMaxBytes,
       userAgent: resolveAppUserAgent(),
-      headers: diagnosticHeadersFor(url),
+      headers: headers,
     );
     return DiagnosticOutcome(source: DiagnosticSource.probe, result: r);
   }

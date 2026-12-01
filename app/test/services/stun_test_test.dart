@@ -62,6 +62,22 @@ void main() {
       ]);
     });
 
+    test('поле Headers: «Имя: значение», пустые строки пропускаются', () {
+      expect(parseRequestHeaders(''), isEmpty);
+      expect(parseRequestHeaders('Origin: https://yandex.ru\n\n  X-A :b:c  '), [
+        ['Origin', 'https://yandex.ru'],
+        ['X-A', 'b:c'],
+      ]);
+      expect(parseRequestHeaders('no colon'), isNull);
+      expect(parseRequestHeaders(': value'), isNull);
+      expect(
+          formatRequestHeaders([
+            ['A', '1'],
+            ['B', '2'],
+          ]),
+          'A: 1\nB: 2');
+    });
+
     test('пустой список — ошибка, а не молчаливый пустой список', () {
       expect(
         () => DiagnosticTargets.parse('{"url_checks": [], "stun_servers": []}'),

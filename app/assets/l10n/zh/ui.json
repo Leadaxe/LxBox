@@ -7274,5 +7274,11 @@
   },
   "The core could not run the STUN test through %s: %s": {
     "value": "内核无法经由 %s 执行 STUN 检测：%s"
+  },
+  "Headers (%d)": {
+    "value": "请求头 (%d)"
+  },
+  "Each header line is Name: value.": {
+    "value": "每行请求头应为「名称: 值」。"
   }
 }
