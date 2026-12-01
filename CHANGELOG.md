@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.26.1] — 2026-12-01
+
 ### Added
 
 - **WARP quick start: free working servers from one button on an empty screen ([details](docs/spec/features/015-WARP/FUNCTIONS/empty-screen-quick-start.md)).**
@@ -29,6 +31,22 @@
   разбиением первого TLS-сообщения на записи. Мастер Get WARP получил вкладки
   `Auto` (по умолчанию) и `Manual`; на обеих — строка «By using WARP you agree
   to the Cloudflare terms.» со ссылкой.)
+- **STUN test: external address, latency and NAT type ([details](docs/spec/tasks/774-diagnostics-targets-stun.md)).**
+  Node diagnostics has a STUN block, and Diagnostics has a STUN [UDP] tab.
+  The tab checks either through a chosen node or, with `Core: routing rules`,
+  by the routing rules, and then shows the route stages (route, group, dial)
+  like URL Check. The ready-made STUN servers and URL checks come from one
+  file shared with the desktop launcher; two of the servers can tell the NAT
+  type. URL Check has a collapsible `Headers (N)` field: a ready-made entry
+  fills in its own headers, and the field is sent with any address.
+  (RU: STUN-проверка: внешний адрес, задержка и тип NAT. В диагностике узла
+  появился блок STUN, в разделе Diagnostics — вкладка STUN [UDP]. Вкладка
+  проверяет через выбранный узел или, с `Core: routing rules`, по правилам
+  маршрутизации и тогда показывает этапы маршрута (route, group, dial), как
+  URL Check. Готовые STUN-серверы и проверки URL берутся из одного файла с
+  десктопным лаунчером; два сервера умеют определять тип NAT. У URL Check
+  появилось сворачиваемое поле `Headers (N)`: готовая запись подставляет свои
+  заголовки, поле уходит с любым адресом.)
 - **URL Check shows what the server answered ([details](docs/spec/features/013-DIAGNOSTICS/FUNCTIONS/url-check.md)).**
   At the Full depth the tab shows the status, response headers and body of
   the reply the core connection test itself got, under the stage tree; there
@@ -63,6 +81,47 @@
   показывает чужие числа. Тап по числам переключает их на проценты и
   обратно. Ядро `v1.14.4-lx.39`.)
 
+- **OpenConnect: the certificate fingerprint is taken from the server ([details](docs/spec/tasks/763-openconnect-fetch-cert-pin.md)).**
+  Under Pinned fingerprint, Fetch from server connects to the server, shows
+  the certificate (issued to, issued by, valid until, fingerprint) and on Use
+  writes the `pin-sha256:` fingerprint of its public key into the node.
+- **OpenConnect server: Network tab ([details](docs/spec/tasks/764-openconnect-status-tab.md)).**
+  While the VPN is on, the tab shows the connection to the gateway: state and
+  since when, gateway and flavor, transport (DTLS or TLS), the address and DNS
+  servers the gateway gave, MTU. A failed connection shows the core's error.
+  Tap a row to copy its value.
+  (RU: вкладка Network у сервера OpenConnect — при включённом VPN видно
+  подключение к шлюзу: состояние и время, шлюз и вид протокола, транспорт,
+  адрес и DNS-серверы от шлюза, MTU; при неудаче — текст ошибки ядра. Тап по
+  строке копирует значение.)
+- **URL Check keeps a history of checks ([details](docs/spec/tasks/765-url-check-history.md)).**
+  History at the bottom of the tab lists the last 20 checks with time and
+  result. Tap one to see its full saved result (steps and findings) without a
+  new request; Run checks it again. The ▾ at the end of the URL field puts a
+  recent address into the field. The history is kept in memory only and is
+  empty after the app restarts.
+  (RU: у URL Check есть история — блок History внизу вкладки показывает 20
+  последних проверок с временем и итогом; нажатие открывает сохранённый
+  результат целиком, без нового запроса, Run проверяет заново. ▾ в конце поля
+  URL подставляет недавний адрес. История только в памяти, после перезапуска
+  приложения пуста.)
+- **Delete in the text editor's selection menu ([details](docs/spec/tasks/766-editor-delete-selection.md)).**
+  The bin icon before Cut erases the selected text without putting it on the
+  clipboard, so long fields such as `i1` of an AmneziaWG node go away while
+  the clipboard keeps what you copied. Undo brings the text back.
+  (RU: в меню выделения редактора текста есть Delete — значок корзины перед
+  Cut стирает выделенное, не кладя его в буфер обмена; отмена правки
+  возвращает текст.)
+- **Text editor: Undo and Redo, Go to line, text size and more ([details](docs/spec/tasks/767-editor-toolbar-undo-goto-size-lock.md)).**
+  Undo and Redo buttons sit above an editable field. The ⋮ menu adds Go to
+  line, Replace with clipboard (one edit, Undo brings the old text back),
+  Line numbers on or off, Text size − / + (kept for all editors) and Lock
+  editing, which makes the field read-only until you turn it off.
+  (RU: редактор текста — кнопки Undo и Redo над полем; в меню ⋮ Go to line,
+  Replace with clipboard (одна правка, Undo возвращает прежний текст),
+  номера строк вкл/выкл, размер текста − / + (общий для всех редакторов) и
+  Lock editing — поле только для чтения, пока галочку не снимут.)
+
 ### Changed
 
 - **The author's message feed is called `nudges` in the code ([details](docs/spec/tasks/776-rename-support-feed-to-nudges.md)).**
@@ -78,40 +137,38 @@
   остаются прочитанными. Маршруты Debug API — `/nudges/*`, define тестовой
   сборки — `LXBOX_NUDGES_URL`. Установленные версии читают ленту по старому
   адресу.)
-- **Core sing-box-lx `v1.14.6-lx.42`: STUN test by the routing rules, OpenConnect DTLS fix.**
-  The STUN test without a node now goes by the routing rules, and Diagnostics →
-  STUN shows its route stages (route, group, dial) like URL Check. The
-  OpenConnect DTLS handshake gets the pion/dtls security fix.
-  (RU: Ядро sing-box-lx `v1.14.6-lx.42`. STUN-проверка без узла идёт по
-  правилам маршрутизации, вкладка Diagnostics → STUN показывает этапы маршрута
-  (route, group, dial), как URL Check. В рукопожатии DTLS у OpenConnect —
-  исправление безопасности pion/dtls.)
-- **Core sing-box-lx `v1.14.6-lx.41`: upstream sing-box 1.14.6.**
+- **Auto-select modes: fastest node, load balance pool, hold until failure and the new priority failover ([details](docs/spec/tasks/773-core-lx40-urltest-modes.md)).**
+  The mode picker of a Direction, a folded source and a folder auto group
+  offers four modes with a short note on how the chosen one works, and the
+  Direction's Auto row shows the mode badge (🎯 📌 🔀 🔢). Priority failover
+  uses the first working server in list order and returns to a higher one
+  once it recovers; the last server is the reserve. Hold until failure
+  behaves as before. Tolerance is shown only for fastest node, the only mode
+  that uses it. Saved Directions, groups and backups are converted on the
+  first start, and older backups keep Hold when imported. Backups made by
+  this version open only in versions that know priority failover.
+  (RU: Режимы автовыбора: fastest node, load balance pool, hold until failure
+  и новый priority failover. В выборе режима Направления, свёрнутого источника
+  и авто-группы папки четыре режима с короткой подсказкой, как работает
+  выбранный; строка Auto у Направления показывает значок режима (🎯 📌 🔀 🔢).
+  Priority failover берёт первый рабочий сервер по порядку списка и
+  возвращается на сервер выше, когда тот оживёт; последний сервер — резерв.
+  Hold until failure работает как раньше. Tolerance показывается только у
+  fastest node — единственного режима, который его использует. Сохранённые
+  Направления, группы и бэкапы переводятся при первом запуске, старые бэкапы
+  при импорте сохраняют Hold. Бэкап этой версии открывается только версиями,
+  знающими priority failover.)
+- **Core sing-box-lx `v1.14.6-lx.42` on upstream sing-box 1.14.6 ([details](docs/KERNEL.md)).**
   DNS over TCP and TLS no longer hangs on a connection the server dropped
-  silently, and naive no longer stalls after a network change. Settings and
-  auto-select modes work as before.
-  (RU: Ядро sing-box-lx `v1.14.6-lx.41` на базе sing-box 1.14.6. DNS через
-  TCP и TLS больше не зависает на соединении, которое сервер молча закрыл,
-  naive не зависает после смены сети. Настройки и режимы автовыбора работают
-  как раньше.)
-- **Core sing-box-lx `v1.14.4-lx.40`: auto-select modes under the core names, and a new priority failover mode ([details](docs/spec/tasks/773-core-lx40-urltest-modes.md)).**
-  The mode picker of a Direction, a folded source and a folder auto group now
-  offers four modes — fastest node, load balance pool, hold until failure and
-  the new priority failover — with a short note on how the chosen one works.
-  Priority failover uses the first working server in list order and returns to
-  a higher one once it recovers; the last server is the reserve. Hold until
-  failure behaves as before. Saved Directions, groups and backups are converted
-  on the first start, and older backups keep Hold when imported. Backups made
-  by this version open only in versions that know priority failover.
-  (RU: Ядро sing-box-lx `v1.14.4-lx.40`. В выборе режима Направления,
-  свёрнутого источника и авто-группы папки четыре режима — fastest node, load
-  balance pool, hold until failure и новый priority failover — с короткой
-  подсказкой, как работает выбранный. Priority failover берёт первый рабочий
-  сервер по порядку списка и возвращается на сервер выше, когда тот оживёт;
-  последний сервер — резерв. Hold until failure работает как раньше.
-  Сохранённые Направления, группы и бэкапы переводятся при первом запуске, старые
-  бэкапы при импорте сохраняют Hold. Бэкап этой версии открывается только
-  версиями, знающими priority failover.)
+  silently, and naive no longer stalls after a network change. The
+  OpenConnect DTLS handshake gets the pion/dtls security fix
+  (GHSA-7c2r-jhm9-43vf). The core also brings the auto-select modes above
+  and the STUN test by the routing rules.
+  (RU: Ядро sing-box-lx `v1.14.6-lx.42` на базе sing-box 1.14.6. DNS через TCP
+  и TLS больше не зависает на соединении, которое сервер молча закрыл, naive
+  не зависает после смены сети. В рукопожатии DTLS у OpenConnect —
+  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Ядро же даёт
+  режимы автовыбора выше и STUN-проверку по правилам маршрутизации.)
 
 - **`vpn://` links take a name after `#`, like `awg://` ([details](docs/spec/tasks/456-wg-ini-as-source-tag-in-record.md)).**
   `vpn://<base64>#name` used to give no node at all. A node added from a
@@ -122,6 +179,9 @@
 
 ### Fixed
 
+- **Debug API `/state` shows the current node of an auto group while the app is in the background ([details](docs/spec/tasks/775-state-groups-in-background.md)).**
+  (RU: Debug API `/state` показывает текущий узел авто-группы и при свёрнутом
+  приложении.)
 - **Large subscriptions: rebuilding with the VPN on no longer waits 5 seconds, and the window stops freezing ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
   With the VPN on, a config rebuild on a big subscription waited for a 5-second
   timeout and ended with an "unknown" verdict on whether a restart is needed.
@@ -259,49 +319,6 @@
   упакованную ссылку. Имя своего сервера и узла папки хранится рядом с
   источником и главнее имени внутри него — у ссылок, JSON и `.conf`.
   Переименование текст источника не меняет.)
-
-### Added
-
-- **OpenConnect: the certificate fingerprint is taken from the server ([details](docs/spec/tasks/763-openconnect-fetch-cert-pin.md)).**
-  Under Pinned fingerprint, Fetch from server connects to the server, shows
-  the certificate (issued to, issued by, valid until, fingerprint) and on Use
-  writes the `pin-sha256:` fingerprint of its public key into the node.
-- **OpenConnect server: Network tab ([details](docs/spec/tasks/764-openconnect-status-tab.md)).**
-  While the VPN is on, the tab shows the connection to the gateway: state and
-  since when, gateway and flavor, transport (DTLS or TLS), the address and DNS
-  servers the gateway gave, MTU. A failed connection shows the core's error.
-  Tap a row to copy its value.
-  (RU: вкладка Network у сервера OpenConnect — при включённом VPN видно
-  подключение к шлюзу: состояние и время, шлюз и вид протокола, транспорт,
-  адрес и DNS-серверы от шлюза, MTU; при неудаче — текст ошибки ядра. Тап по
-  строке копирует значение.)
-- **URL Check keeps a history of checks ([details](docs/spec/tasks/765-url-check-history.md)).**
-  History at the bottom of the tab lists the last 20 checks with time and
-  result. Tap one to see its full saved result (steps and findings) without a
-  new request; Run checks it again. The ▾ at the end of the URL field puts a
-  recent address into the field. The history is kept in memory only and is
-  empty after the app restarts.
-  (RU: у URL Check есть история — блок History внизу вкладки показывает 20
-  последних проверок с временем и итогом; нажатие открывает сохранённый
-  результат целиком, без нового запроса, Run проверяет заново. ▾ в конце поля
-  URL подставляет недавний адрес. История только в памяти, после перезапуска
-  приложения пуста.)
-- **Delete in the text editor's selection menu ([details](docs/spec/tasks/766-editor-delete-selection.md)).**
-  The bin icon before Cut erases the selected text without putting it on the
-  clipboard, so long fields such as `i1` of an AmneziaWG node go away while
-  the clipboard keeps what you copied. Undo brings the text back.
-  (RU: в меню выделения редактора текста есть Delete — значок корзины перед
-  Cut стирает выделенное, не кладя его в буфер обмена; отмена правки
-  возвращает текст.)
-- **Text editor: Undo and Redo, Go to line, text size and more ([details](docs/spec/tasks/767-editor-toolbar-undo-goto-size-lock.md)).**
-  Undo and Redo buttons sit above an editable field. The ⋮ menu adds Go to
-  line, Replace with clipboard (one edit, Undo brings the old text back),
-  Line numbers on or off, Text size − / + (kept for all editors) and Lock
-  editing, which makes the field read-only until you turn it off.
-  (RU: редактор текста — кнопки Undo и Redo над полем; в меню ⋮ Go to line,
-  Replace with clipboard (одна правка, Undo возвращает прежний текст),
-  номера строк вкл/выкл, размер текста − / + (общий для всех редакторов) и
-  Lock editing — поле только для чтения, пока галочку не снимут.)
 
 ## [2.26.0] — 2026-11-26
 
