@@ -41,26 +41,28 @@ void _walk(
     final key = e.key;
     final f = e.value;
     if (f.managed) continue;
-    final inBody = body.containsKey(key) && body[key] != null;
-    final inEmit = emitted.containsKey(key) && emitted[key] != null;
+    // `null` и отсутствие ключа равны. Поля нет ни на одной стороне —
+    // сравнивать нечего.
+    final b = body[key];
+    final m = emitted[key];
+    final inBody = b != null;
+    final inEmit = m != null;
+    if (!inBody && !inEmit) continue;
     final p = [...path, key];
     if (inBody && !inEmit) {
       // Пустое значение = отсутствующее (норма `empty: absent` реестра):
       // модель, опустившая пустую строку, ничего не потеряла.
-      if (!_isEmptyValue(body[key])) add.add((p, body[key]));
+      if (!_isEmptyValue(b)) add.add((p, b));
     } else if (!inBody && inEmit) {
       // Снимается только ДЕФОЛТ ядра, дописанный моделью (PARSING_PRINCIPLES §2.4:
       // конвейер дефолты не материализует): значение равно `default` поля
       // в реестре. Прочее, что модель пишет сверх тела, — её собственное
       // правило (потолок `mtu` у AWG), и дельта его не трогает.
       final def = f.defaultValue;
-      final v = emitted[key];
-      if (canDrop && def != null && v is! Map && v is! List && '$v' == '$def') {
+      if (canDrop && def != null && m is! Map && m is! List && '$m' == '$def') {
         drop.add(p);
       }
-    } else if (inBody && inEmit) {
-      final b = body[key];
-      final m = emitted[key];
+    } else {
       if (b is! Map || m is! Map) continue;
       final own = f.fields;
       final sub = own ?? _variantFields(f, b);
