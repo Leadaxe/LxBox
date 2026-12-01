@@ -25,7 +25,7 @@ No settings of its own. Fixed values:
 
 | What | `app` | `core` |
 |------|-------|--------|
-| Entries in memory | 300 | 500 |
+| Entries in memory | 1000 | 500 |
 | Persisted to disk | warning, error | warning, error |
 | File ceiling | 200 lines / 64 KB | 200 lines / 64 KB |
 
@@ -58,7 +58,7 @@ dump; `GET /logs`, `/logs/app`, `/logs/core`, `POST /logs/clear`, `GET
 - A broken line of the persisted file is skipped, the rest are read.
 - Clear clears both sources in memory and on disk; `POST
   /logs/clear?source=…` — only one.
-- Debug API: `limit` 1..1000 (default 200), `source=app|core`, `q` — a
+- Debug API: `limit` 1..1500 (default 200), `source=app|core`, `q` — a
   case-insensitive substring, `level` — a comma-separated list; an unknown
   source or level — 400. Filters combine with AND.
 - `GET /diag/applog?prev=true|false|all` — only the previous session, only the

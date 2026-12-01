@@ -1620,7 +1620,7 @@ The Cloudflare WARP integration (`services/warp/`, the wizard `screens/warp_wiza
 
 ### 6. AppLog (per-source ring buffers, §043)
 
-`AppLog` keeps in-memory ring buffers **per source** — `app=300`, `core=500`.
+`AppLog` keeps in-memory ring buffers **per source** — `app=1000`, `core=500`.
 
 ```
 HomeController/UI                    Sing-box (Go goroutines)

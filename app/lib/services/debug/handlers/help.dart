@@ -114,8 +114,8 @@ POST /impair/{tag}/schedule         Body: {"entries":[...], "start":""|"now"|"fi
 
 GET /logs?limit=N&source=app|core&q=substr&level=error,warning,info,debug
                                     AppLog entries (per-source quotas:
-                                      app=300, core=500 in-memory).
-                                      limit  — default 200, max 1000
+                                      app=1000, core=500 in-memory).
+                                      limit  — default 200, max 1500
                                       source — filter by source
                                       q      — substring search in message
                                       level  — multi-filter, comma-separated

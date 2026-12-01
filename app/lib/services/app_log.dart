@@ -13,7 +13,7 @@ import '../models/debug_entry.dart';
 ///
 /// **Per-source quotas (§043).** Раньше был общий `_entries` cap = 500.
 /// Теперь каждый `DebugSource` имеет свой собственный ring buffer:
-///   - `app` — 300 entries (наши собственные сообщения)
+///   - `app` — 1000 entries (наши собственные сообщения; задача 772)
 ///   - `core` — 500 entries (sing-box логи, verbose на busy traffic)
 ///
 /// Source A не вытесняет source B. Расширение на k источников — один
@@ -36,7 +36,7 @@ class AppLog extends ChangeNotifier {
 
   /// In-memory caps. Map → easy to add new sources.
   static const Map<DebugSource, int> _maxEntriesPerSource = {
-    DebugSource.app: 300,
+    DebugSource.app: 1000,
     DebugSource.core: 500,
   };
 
