@@ -1,284 +1,210 @@
-# L×Box v2.26.0
+# L×Box v2.26.1
 
-**A stable release on top of [v2.25.22](https://github.com/Leadaxe/LxBox/releases/tag/v2.25.22).** It includes everything from the v2.25.23 release candidates, which never became stable.
+**A stable release on top of [v2.26.0](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.0).**
 
-**Load balancing repairs itself**: when a connection fails, a `round_robin`
-pool retries through another slot and replaces a dead node at once instead of
-waiting for the next check, and View pool shows what the pool did. **Hop chains follow the new core**: a node past
-the first position goes through the chain by its own `detour`, without
-copies; a chain where a node or Direction would need two paths is not built,
-and the chain editor and a banner on the home screen say which copy to make.
-**The JSON tab of a node shows it as the core runs it**, with the core's
-changes. Core `v1.14.4-lx.37`, contract 1.1.184. Also in this release: rules
-built from conditions, the app split into two processes, AI assistant
-functions, Block HTTPS/SVCB records and TrustTunnel subscriptions.
+**Auto-select gets four modes**: fastest node, load balance pool, hold until
+failure and the new **priority failover** — the first working server in list
+order, back to a higher one once it recovers. **Large subscriptions build
+without the 5-second wait and the window no longer freezes.** **STUN test**
+in node diagnostics and in Diagnostics, by the routing rules with route
+stages. **WARP quick start** from one button on an empty screen. Core
+`v1.14.6-lx.42` on sing-box 1.14.6 with the OpenConnect DTLS security fix.
 
-**Стабильный релиз поверх [v2.25.22](https://github.com/Leadaxe/LxBox/releases/tag/v2.25.22).** В него вошло всё из релиз-кандидатов v2.25.23, которые стабильными не стали.
+**Стабильный релиз поверх [v2.26.0](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.0).**
 
-**Балансировка чинит себя сама**: при сбое соединения пул `round_robin`
-повторяет попытку через другой слот и сразу меняет мёртвый узел, не дожидаясь
-следующей проверки, а View pool показывает, что пул сделал. **Цепочки под новое ядро**: узел после первой позиции идёт через
-цепочку по собственному `detour`, без копий; цепочка, где узлу или
-Направлению нужны два пути, не собирается, а редактор цепочки и плашка на
-главном подсказывают, какую копию сделать. **Вкладка JSON узла показывает
-его таким, каким его держит ядро**, с изменениями ядра. Ядро
-`v1.14.4-lx.37`, контракт 1.1.184. Ещё в релизе: правила из условий,
-приложение в двух процессах, функции ИИ-ассистента, Block HTTPS/SVCB records
-и подписки TrustTunnel.
-
----
+**У автовыбора четыре режима**: fastest node, load balance pool, hold until
+failure и новый **priority failover** — первый рабочий сервер по порядку
+списка, с возвратом на сервер выше, когда тот оживёт. **Большие подписки
+собираются без 5-секундной паузы, окно больше не замирает.** **STUN-проверка**
+в диагностике узла и в разделе Diagnostics — по правилам маршрутизации, с
+этапами маршрута. **Быстрый старт WARP** одной кнопкой на пустом экране. Ядро
+`v1.14.6-lx.42` на sing-box 1.14.6 с исправлением безопасности DTLS у
+OpenConnect.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
 
 ## ⚠️ Changed
 
-- **Hop chains: one path per node.**
-  The core no longer makes copies of chain nodes: a node past the first
-  position gets a `detour` to the position before it and goes that way
-  everywhere. A node or Direction can therefore have one path only. A chain
-  is not built when it has a ring — a node at the entry that is also inside a
-  Direction further down the chain, or a detour that leads back into the
-  chain — or a conflict — a node or Direction past the first position that is
-  used again at another such position or in another chain. A shared entry of
-  two chains is not a conflict. A typical old chain `[node, Direction with all
-  nodes]` is such a ring. The build drops a chain like this, and the home
-  screen shows a «Hop chain "…" is not built» banner with the hint of which
-  copy to make and an **Open chain** button; **Dismiss** hides it until the
-  config changes. The chain editor does not save such a chain and names the
-  copy too; both chains of a conflict are named by tag. A node past the first
-  position with a fixed local port (WireGuard/AmneziaWG `listen_port`,
-  Tailscale `listen_port`/`relay_server_port`, OpenConnect `dtls_local_port`)
-  also drops the chain; the port is not removed. The chain keys
-  `idle_timeout`, `strip` and `strip_evasion` are no longer supported: a saved
-  chain or a backup is read without them, and the editor has no Advanced
-  block. The core's internal `chain-hop` outbounds are hidden from lists
-  ([details](docs/spec/tasks/761-core-rc2-chain-detour.md)).
-- **A route rule is built from conditions; the backup format changes.**
-  A custom rule is a stack of conditions joined by AND; values inside one
-  condition are «any of». **+ Condition** opens a menu of conditions; its
-  **Rule group** item adds a group with «all of / any of» and **Not**, whose
-  nested rules open in the same editor at any depth. Rule sets by URL are the
-  **Destination / Rule sets** field of a condition stack: the Inline / Remote
-  switch is gone, the mode is **Conditions / Raw JSON**. The rule screen has
-  the tabs **Params | DNS | View**; the DNS & Resolve block moved to the DNS
-  tab unchanged. The network type segment became the **Network type**
-  condition. A rule without conditions is not saved. OR, NOT and a rule set
-  next to the rule's own domains, which used to need hand-written JSON and lost
-  the DNS options, are now built in the form.
-  Rule-set tags in the config follow the norm shared with the launcher;
-  downloaded rule-set files are renamed, not downloaded again. A backup is now
-  written as format 3: L×Box before 2.26.0 refuses such a file as a whole
-  ([details](docs/spec/tasks/757-rule-conditions-tree.md)).
-- **DNS options of a rule work with port and protocol filters.**
-  Dedicated server, Fixed IP, Force IPv4 and Block HTTPS were greyed out once
-  a rule had a port, protocol or network filter. They now apply to the rule's
-  domains on any port and protocol; a custom rule's ports moved from its
-  rule-set to the routing rule, the match is the same. A Force IPv4 box or a
-  DNS option that was set on such a rule and silently did nothing now takes
-  effect ([details](docs/spec/tasks/755-block-https-svcb-records.md)).
+- **Auto-select modes: fastest node, load balance pool, hold until failure and the new priority failover.**
+  The mode picker of a Direction, a folded source and a folder auto group offers
+  four modes with a short note on how the chosen one works, and the Direction's
+  Auto row shows the mode badge (🎯 📌 🔀 🔢). Priority failover uses the first
+  working server in list order and returns to a higher one once it recovers; the
+  last server is the reserve. Hold until failure behaves as before. Tolerance is
+  shown only for fastest node, the only mode that uses it. Saved Directions,
+  groups and backups are converted on the first start, and older backups keep
+  Hold when imported. Backups made by this version open only in versions that
+  know priority failover.
+
+- **Core sing-box-lx `v1.14.6-lx.42` on upstream sing-box 1.14.6.**
+  DNS over TCP and TLS no longer hangs on a connection the server dropped
+  silently, and naive no longer stalls after a network change. The OpenConnect
+  DTLS handshake gets the pion/dtls security fix (GHSA-7c2r-jhm9-43vf). The core
+  also brings the auto-select modes above and the STUN test by the routing
+  rules.
 
 ## ✨ New
 
-- **Load balancing repairs itself, and View pool shows it.**
-  A `round_robin` pool reacts to a failed connection instead of waiting for
-  the next check: a retry through another slot, a dead node replaced from a
-  reserve of live nodes, a site that one node cannot open moved to another, a
-  node that fails more than the rest set aside until the next check. View pool
-  and the pool section of the group screen show it: `quarantine` on a node
-  taken out of rotation, the slot's connections and confirmed failures, and
-  above the slots — the number of sticky keys moved to another slot, the
-  number of addresses marked as the problem, and a freeze with the seconds
-  left. A healthy pool looks as before. The traffic profiler records the node
-  a connection actually went through
-  ([details](docs/spec/tasks/759-pool-self-heal-state.md)).
-- **The JSON tab of a node shows the node from the core.**
-  The tab shows the node as the running core holds it (Effective), with an
-  Effective / Original switch when the core changed it, and the list of
-  changes as `field: from → to` with the reason: a chain and its position, the
-  node type or a mode. With the tunnel down, or a tag the core does not know,
-  the tab says «No data from the core» and does not substitute the app's
-  config. The Copy buttons still copy the node from the app's config.
-- **Block HTTPS/SVCB records: domain rules see sites behind ECH ([#227](https://github.com/Leadaxe/LxBox/issues/227)).**
-  Without FakeIP, Chrome took the ECH key from the site's HTTPS DNS record and
-  hid the real name behind a shared one such as `cloudflare-ech.com`; a rule
-  like `rutracker.org → vpn-1` then never matched, and the traffic left by the
-  default route. The DNS tab of a rule has **Block HTTPS/SVCB records**: HTTPS
-  and SVCB queries for the rule's domains get an empty answer, the browser
-  sends the name in the clear, and the rule matches. The box ticks itself when
-  domains are filled in; it is unavailable without a domain condition; saved
-  rules are not changed. A preset of the same name (Routing → Rules → +) does
-  it for every site and is off by default. Apps with their own
-  DNS-over-HTTPS (a fixed Secure DNS provider in Chrome, DoH in Firefox) are
-  not affected.
-- **An AI assistant can diagnose and manage the network.**
-  On Android 16+ the functions for system assistants grow from three to ten:
-  an address check by stages, the external IP and country of a Direction's
-  exit, the list of a Direction's exits and switching between them, an app
-  search, and a gateway to a part of the Debug API — rules, Directions,
-  sources and connections. Reading and checks sit behind «AI assistant
-  control»; changing settings needs the separate «Let assistants change
-  settings» switch (App Settings → Automation → AI assistants), off by
-  default. Config, keys, subscription links, backups and logs stay closed.
-  The Debug API gets `/assistant/*` routes for an agent on a computer. Guide:
-  [AI assistants and your network](docs/AI_ASSISTANT.md).
-- **TrustTunnel subscriptions and Copy link.**
-  The address a TrustTunnel server gives out as a subscription
-  (`https://user:password@host/path`) is added as any subscription URL; the
-  server's answer becomes a `trusttunnel` node. The login and password from
-  the address go to the server as HTTP Basic — for any subscription URL with
-  credentials in it; a password with special characters arrives intact and no
-  longer appears in a download error. A `tt://` link that carries only a
-  subscription address is added as that subscription when pasted, scanned or
-  typed in. A `trusttunnel` node from an `endpoints[]` entry of a sing-box
-  config gives a `tt://` link on Copy link instead of the JSON text
-  ([details](docs/spec/tasks/717-trusttunnel-deeplink-uri.md)).
-- **Three new WireGuard / AmneziaWG settings.**
-  VPN Settings → Core → WireGuard gets **Datagrams per read** (8 by default,
-  about 1 MiB per tunnel; the core's own default of 128 costs about 16 MiB,
-  and 1–2 suit dozens of nodes), **MTU-sized send buffers** (a diagnostic
-  switch, on) and **Connected tunnel socket** (more upload for a tunnel with
-  one server, off: not tested on a phone that switches between Wi-Fi and
-  mobile data). They apply to tunnels without a detour.
+- **WARP quick start: free working servers from one button on an empty screen.**
+  The empty home screen and the empty Servers screen now show a WARP button next
+  to adding your own servers. One tap registers the device with Cloudflare WARP,
+  tests up to 10 candidates per transport and keeps one working AmneziaWG node
+  and one working MASQUE node in a new `WARP` folder with auto-select. If
+  registration fails, the window names the step and the address instead of
+  failing silently, and a failed plain registration is retried with the first
+  TLS message split into records. The Get WARP wizard now has `Auto` (default)
+  and `Manual` tabs; both show the line "By using WARP you agree to the
+  Cloudflare terms." with a link.
+
+- **STUN test: external address, latency and NAT type.**
+  Node diagnostics has a STUN block, and Diagnostics has a STUN [UDP] tab. The
+  tab checks either through a chosen node or, with `Core: routing rules`, by the
+  routing rules, and then shows the route stages (route, group, dial) like URL
+  Check. The ready-made STUN servers and URL checks come from one file shared
+  with the desktop launcher; two of the servers can tell the NAT type. URL Check
+  has a collapsible `Headers (N)` field: a ready-made entry fills in its own
+  headers, and the field is sent with any address.
+
+- **URL Check shows what the server answered.**
+  At the Full depth the tab shows the status, response headers and body of the
+  reply the core connection test itself got, under the stage tree; there is no
+  second request, so the reply takes the same route as the test, as the chosen
+  app, in any VPN mode. Redirects are shown, not followed. The URL field is a
+  combo box: ▾ lists ready checks and recent addresses. Node diagnostics now
+  shows all response headers and the redirect chain the request followed, and a
+  binary body is no longer drawn as text. Core `v1.14.4-lx.39`.
+
+- **Statistics count every rule since the VPN started.**
+  The "By routing rule" card on the Stats tab now takes the counters from the
+  core: each rule that matched since the VPN started, with its number of hits,
+  DNS queries and traffic, stays in the card after its connections close. The
+  "Never matched" filter lists the rules that never fired — dead rules or rules
+  shadowed by one above. If the rules changed and the VPN was not restarted, the
+  card asks to reconnect instead of showing wrong numbers. A tap on the numbers
+  switches them to percent and back. Core `v1.14.4-lx.39`.
+
+- **OpenConnect: the certificate fingerprint is taken from the server.**
+  Under Pinned fingerprint, Fetch from server connects to the server, shows the
+  certificate (issued to, issued by, valid until, fingerprint) and on Use writes
+  the `pin-sha256:` fingerprint of its public key into the node.
+
+- **OpenConnect server: Network tab.**
+  While the VPN is on, the tab shows the connection to the gateway: state and
+  since when, gateway and flavor, transport (DTLS or TLS), the address and DNS
+  servers the gateway gave, MTU. A failed connection shows the core's error. Tap
+  a row to copy its value.
+
+- **URL Check keeps a history of checks.**
+  History at the bottom of the tab lists the last 20 checks with time and
+  result. Tap one to see its full saved result (steps and findings) without a
+  new request; Run checks it again. The ▾ at the end of the URL field puts a
+  recent address into the field. The history is kept in memory only and is empty
+  after the app restarts.
+
+- **Delete in the text editor's selection menu.**
+  The bin icon before Cut erases the selected text without putting it on the
+  clipboard, so long fields such as `i1` of an AmneziaWG node go away while the
+  clipboard keeps what you copied. Undo brings the text back.
+
+- **Text editor: Undo and Redo, Go to line, text size and more.**
+  Undo and Redo buttons sit above an editable field. The ⋮ menu adds Go to line,
+  Replace with clipboard (one edit, Undo brings the old text back), Line numbers
+  on or off, Text size − / + (kept for all editors) and Lock editing, which
+  makes the field read-only until you turn it off.
 
 ## 🔄 Other changes
 
-- **Core `v1.14.4-lx.37`.**
-  Besides the pool repair above: WireGuard and AmneziaWG tunnels without a
-  detour are faster, and a queued packet holds about 2 KiB instead of 64 KiB.
-  DNS over a proxied stream no longer loses queries in bursts; an HTTP proxy
-  that never answers no longer piles up connections; a `tls.fragment` hang is
-  fixed; `least_test` and `failover` leave a node whose server refuses
-  connections; SOCKS and ShadowTLS handshakes are limited to 15 s; a manual
-  group test clears the latency of nodes that did not answer. The core moved
-  the tunnel sleep keys into `lx.wg.idle` and the MTU alignment setting into
-  `lx.detour.mtu_align`; the app writes the new names, and a mixin with an old
-  name is rewritten when it is read.
-- **Two processes: the tunnel and the window.**
-  The VPN service with the core runs in its own process, the window with the
-  interface in another. Closing the window (swiping the app away) ends its
-  process: with the VPN on, memory drops from about 240 MB to about 110 MB on
-  the emulator; with the VPN off and the window closed the app leaves nothing
-  in memory. With the VPN off and the window open the core is unloaded too.
-  While the VPN is on and the window is only minimised, subscription updates,
-  automation and the Debug API work as before. Opening the app after the
-  window was closed is a cold start, about 1.5 s on the emulator. The tile,
-  auto-start, automation and the assistant bring the tunnel process up by
-  themselves. Checked on Android 14 and 16 emulators, not on phones. One
-  unexplained case in about a hundred attempts: a start issued a few seconds
-  after a stop under heavy load did not bring the tunnel up; it was not
-  reproduced, and the start path now writes a trace into the log
-  ([details](docs/spec/tasks/747-two-processes-ui-bg.md)).
-- **TrustTunnel `tt://` links are read by the registry ([#194](https://github.com/Leadaxe/LxBox/issues/194)).**
-  The certificate name (`tls.server_name`) is always the host name of the
-  link: a custom SNI is reported and not applied, because the core has one
-  name for both and the certificate is issued for the host name. A
-  certificate chain arrives as one PEM block per certificate. The TLS profile
-  of the link turns on uTLS (Chrome, Safari, Firefox, Android), except with
-  HTTP/3. A link with a subscription address that is not `https://` is
-  rejected.
-- **WARP: the generator no longer writes `reserved`.**
-  The WARP node generator put the registration's `client_id` into the peer as
-  `reserved`; from Russian networks DPI recognises WARP by it and cuts an
-  AmneziaWG tunnel after about 20 packets. The node is now built without
-  `reserved`, the **Bind to this device (reserved)** option is removed from
-  the WARP wizard, and the Debug API `POST /warp` no longer takes
-  `includeReserved`. A node you already have keeps its `reserved` until it is
-  recreated; imported links with `reserved` are read as before.
-- **Comments in a server's JSON are kept ([#171](https://github.com/Leadaxe/LxBox/issues/171)).**
-  A server pasted or edited as JSON keeps its `//`, `/* */` and `#` comments:
-  the Source tab shows the text as typed after pasting, saving and restoring a
-  backup, and the «Comments were removed.» message is gone. The same server
-  with and without comments is still one server in a backup. Comments are
-  still lost where the app rewrites the text itself: a pasted whole config
-  (only its nodes are kept), the Format button, Edit JSON and the masquerade
-  section.
-- **A folder's server with an unavailable detour is marked in the list.**
-  Inside a folder, the server whose detour was removed at build shows the
-  ⚠ «Hop … unavailable: hop removed» line on its own row, not only on the
-  folder and the server's card. A tap shows what happened; the line goes away
-  after the next build once the target is back.
+- **The author's message feed is called `nudges` in the code.**
+  Nothing changes on screen. The feed state moves from `support_state.json` to
+  `nudges_state.json` on the first start of the new version, so read messages
+  stay read. Debug API routes are now `/nudges/state`, `/nudges/reset` and
+  `/nudges/preview`; the test build define is `LXBOX_NUDGES_URL`. Installed
+  versions keep reading the feed from the old address.
+
+- **`vpn://` links take a name after `#`, like `awg://`.**
+  `vpn://<base64>#name` used to give no node at all. A node added from a
+  `vpn://` link now also gets the default emoji, kept next to the link.
 
 ## 🩹 Fixed
 
-- **The VPN notification comes back after it is swiped away.**
-  On Android 14 and later the notification of a running VPN can be swiped
-  away or cleared with the rest of the shade (HyperOS does it on «clear
-  all»). The tunnel kept working, but the notification stayed gone until the
-  next connect or node change. It now returns at once while the VPN is on;
-  after Stop it does not come back.
-- **The server test of a subscription no longer stalls with TLS Fragment on.**
-  With fragmentation the core did not apply the test timeout to a server that
-  accepts the connection and then stays silent. Ten such servers took all
-  test slots, and the counter stopped. The app now stops waiting 3 s after
-  the test timeout and marks the server as failed.
-- **An imported backup shows up at once and is no longer lost.**
-  After Settings → Backup → Transfer to desktop → Import, the imported
-  servers did not appear until the app was restarted, and any change in the
-  server list before a restart wrote the old list back. The same happened
-  after a regular restore without «Restart now» and after `POST
-  /backup/import` in the Debug API. The app now reloads its state right after
-  the import and returns to the main screen. The running VPN is not stopped;
-  the config is rebuilt like after any settings change.
-- **The Detour server window offers replace groups.**
-  A subscription or folder replaced with a group could not be picked as a
-  detour for another server; the window now has a Replace groups section with
-  such groups in every mode.
-- **The path preview no longer shows a detour that was removed.**
-  Under **Detour server**, the «Phone → … → Internet» line kept drawing the
-  path through the chosen detour even when the last build had removed it.
-  The path is now struck through, and a ⚠ line under it says the server goes
-  directly; the same for the detour of a subscription or folder. The chosen
-  detour is kept, and the line returns to normal after the next build once
-  the target is back.
-- **The «Errors (N)» row no longer hides under the navigation bar.**
-  With three-button navigation the red row on the main screen was drawn under
-  the system buttons, and a tap hit the system button. The row now sits above
-  the bar.
-- **Assistant address and exit checks while the core is not up.**
-  They answer «The VPN core is not reachable yet» instead of a raw RPC error.
-- **Format and highlighting for a server JSON that starts with a comment.**
-  A JSON server whose first line is a comment had no syntax highlighting and
-  no Format item in the ⋮ menu. Leading comments are now skipped when the
-  editor detects the language; WireGuard `.conf` files with `#` comments are
-  still shown as INI.
-- **The TV remote leaves text fields.**
-  On Android TV the remote got stuck in any text field of a form: up and down
-  only moved the cursor. Now up and down leave a one-line field; in a
-  multi-line field they leave from its first or last line. Left and right
-  move the cursor and leave the field at the start or end of the text. While
-  the on-screen keyboard is open it keeps the arrows for itself.
-- **The TV remote no longer gets stuck in option lists ([#222](https://github.com/Leadaxe/LxBox/issues/222)).**
-  In lists of round options — theme and language in App Settings →
-  Appearance, background mode, detour mode, rule type and others — the arrow
-  keys picked the next option at once and looped inside the list. Arrows now
-  only move the focus and leave the list at its first and last option; OK,
-  Enter, Space or a tap picks an option. Switching a tab with the mouse or by
-  touch takes the focus off the hidden tab.
-- **Dependent settings no longer look enabled when they are not in effect ([#171](https://github.com/Leadaxe/LxBox/issues/171)).**
-  In VPN Settings → Core → WireGuard, with «Suspend idle tunnels» off, the
-  greyed «Lazy tunnel build» and «Built tunnels limit» rows kept showing «on»
-  and «12». A greyed row now shows a switch as off and a list as «Not in
-  effect»; the saved value returns when the row becomes active again.
+- **Debug API `/state` shows the current node of an auto group while the app is in the background.**
 
-## 🔧 Under the hood
+- **Large subscriptions: rebuilding with the VPN on no longer waits 5 seconds, and the window stops freezing.**
+  With the VPN on, a config rebuild on a big subscription waited for a 5-second
+  timeout and ended with an "unknown" verdict on whether a restart is needed. On
+  1,000 nodes it now takes 0.4–1 s and the verdict comes back. The window no
+  longer stutters during mass ping: the worst pause dropped from 472 ms to 229
+  ms. On 6,000 nodes the home screen no longer freezes for about 3.5 s after
+  each rebuild; a rebuild takes 0.6–0.8 s with the VPN on or off. Saving the
+  config and parsing big subscriptions are faster too.
 
-- **Debug API controls the core's `impair` test outbound.**
-  `GET /impair/{tag}`, `POST /impair/{tag}/set` and `POST
-  /impair/{tag}/schedule` read and change the line of an `impair` outbound in
-  the running core, for scripted balancing and failure tests. The app has no
-  UI for `impair`. An `impair` node keeps its tag as written and shows
-  `☠ impair` as its protocol. `POST /subs` returns the final config tags;
-  `PATCH /nodes/{tag}` sets or clears a node's detour
-  ([details](docs/spec/tasks/762-debug-api-impair.md)).
-- **The boundary between the VPN service and the UI is drawn in the code.**
-  One owner of the tunnel state, separate core command clients for the
-  service and for the UI; CI checks the architecture boundaries on every
-  push.
-- **Shared contract 1.1.184** (was 1.1.171): chains without the dropped keys,
-  rule conditions as a tree, TrustTunnel links and subscriptions, Block
-  HTTPS/SVCB records, comments in a JSON node source.
-- **Core `v1.14.4-lx.37`** (was `v1.14.4-lx.35`).
+- **The "Config changed — restart VPN to apply" banner survives the app being closed.**
+  If the system closed only the app's interface while the VPN kept running on
+  the old config, the banner was gone when the app was opened again. The app now
+  asks the core what config it runs each time it reconnects to it, so the banner
+  comes back when a restart is still needed.
+
+- **A chain that replaces a server's own detour is now visible.**
+  A server at position 2 or further of a hop chain goes through the previous
+  position on every route, and its own detour stops working. The chain editor
+  now warns about each such server, and the server's View details → Overview
+  shows the warning above Route; saving is not blocked. With the VPN on, Route
+  shows the path the core actually runs instead of the server's own detour, and
+  the hop at a chain position is labelled with the chain and the position. A
+  server there without a detour of its own shows a note on its Overview that the
+  chain sets one. The chain editor's grey note that a position's own detour does
+  not apply inside a chain is gone.
+
+- **No more false "Config changed — restart VPN to apply".**
+  With the VPN on, every config rebuild (a subscription update, saving settings
+  without changes) showed the banner, and with Auto-restart it restarted the
+  tunnel. The core now reports the saved config in the same form as the running
+  one, so the banner shows only after a real change. Core `v1.14.4-lx.38`.
+
+- **The VPN notification comes back after the system removes it.**
+  On HyperOS the notification could disappear from the shade while the VPN kept
+  running, and stayed gone until the app was opened. While the VPN is connected,
+  the notification is now shown again each time the screen turns on, and within
+  a minute if it is missing. The look of the notification does not change. A
+  debug dump now records when and why it was shown again.
+
+- **The debug dump tells a normal process exit from a kill.**
+  Closing the window or a VPN process exiting on its own showed up in the dump
+  as `SIGNALED 9`, the same as a kill by the system, without the process name.
+  Normal exits are now marked, each record names its process, and kills of the
+  VPN process are kept in a separate list so window closes no longer push them
+  out.
+
+- **The first start after updating the app no longer fails.**
+  After an update from 2.25.x the config saved by the old version was used as
+  is, and the new core rejected it: the first Start failed, and auto-start after
+  a reboot did not bring the VPN up at all. The app now rebuilds a config
+  written by another version before starting. A background start (auto-start,
+  tile) with such a config shows a notification instead; opening the app
+  rebuilds the config and starts the VPN.
+
+- **Switching workspaces no longer lets one workspace overwrite another.**
+  Changes made by the previous workspace during a switch could land in the new
+  one, and an app killed in the middle of a switch could copy the new workspace
+  over the old one on the next start. Workspaces already overwritten are not
+  restored.
+
+- **A `vmess://` link with `#` in the server name gives a node again.**
+  With a name such as `node #1` inside the base64 part, the server was missing
+  from the list.
+
+- **Tailscale switches on the node view screen keep their value.**
+  On "View details", Allow Taildrop and Advertise this device as exit node
+  showed what the running core had, so a switch turned on looked off again when
+  the screen was reopened. They now show the saved value, like the node screen,
+  with "Applies after VPN restart." until the VPN is restarted.
+
+- **A node added from a `vpn://` link can be saved and renamed.**
+  Save in the node editor answered "Could not parse server config", because the
+  name was appended to the packed link. The name of your own server or folder
+  node is now kept next to the source and wins over any name inside it, for
+  links, JSON and `.conf` alike. Renaming leaves the source text unchanged.
 
 </details>
 
@@ -287,245 +213,201 @@ functions, Block HTTPS/SVCB records and TrustTunnel subscriptions.
 
 ## ⚠️ Изменено
 
-- **Цепочки: у узла один путь.**
-  Ядро больше не копирует узлы цепочки: узел после первой позиции получает
-  `detour` на предыдущую позицию и везде ходит этим путём. Поэтому у узла или
-  Направления может быть только один путь. Цепочка не собирается, если в ней
-  кольцо — узел на входе стоит и внутри Направления дальше в цепочке, или
-  detour ведёт обратно в цепочку, — или конфликт — узел или Направление после
-  первой позиции встречается ещё на такой же позиции или в другой цепочке.
-  Общий вход двух цепочек конфликтом не считается. Старая цепочка вида
-  `[узел, Направление со всеми узлами]` — как раз такое кольцо. Сборка такую
-  цепочку снимает, а на главном появляется плашка «Hop chain "…" is not
-  built» с подсказкой, какую копию сделать, и кнопкой **Open chain**;
-  **Dismiss** скрывает её до следующего изменения конфига. Редактор цепочки
-  такую цепочку не сохраняет и тоже называет копию; обе цепочки конфликта
-  названы по тегу. Узел после первой позиции с фиксированным локальным портом
-  (`listen_port` WireGuard/AmneziaWG, `listen_port`/`relay_server_port`
-  Tailscale, `dtls_local_port` OpenConnect) тоже снимает цепочку; порт не
-  убирается. Ключи цепочки `idle_timeout`, `strip` и `strip_evasion` больше
-  не поддерживаются: сохранённая цепочка и бэкап читаются без них, блока
-  Advanced в редакторе нет. Служебные outbound `chain-hop` ядра в списках
-  скрыты ([подробнее](docs/spec/tasks/761-core-rc2-chain-detour.md)).
-- **Правило маршрута собирается из условий; меняется формат бэкапа.**
-  Своё правило — стопка условий через И; значения внутри одного условия —
-  «any of». **+ Condition** открывает меню условий; пункт **Rule group**
-  добавляет группу с «all of / any of» и **Not**, вложенные правила группы
-  открываются тем же редактором на любую глубину. Наборы по ссылке — поле **Destination / Rule
-  sets** у стопки условий: переключателя Inline / Remote больше нет, режим —
-  **Conditions / Raw JSON**. У экрана правила вкладки **Params | DNS |
-  View**; блок DNS & Resolve переехал на вкладку DNS без изменений. Сегмент
-  типа сети стал условием **Network type**. Правило без условий не
-  сохраняется. ИЛИ, НЕ и набор рядом со своими доменами правила, которые
-  раньше требовали ручного JSON и теряли DNS-опции, теперь собираются в форме. Теги наборов в конфиге — по общей с лаунчером норме;
-  скачанные файлы наборов переименовываются, а не качаются заново. Бэкап
-  теперь пишется в формате 3: L×Box до 2.26.0 такой файл отвергает целиком
-  ([подробнее](docs/spec/tasks/757-rule-conditions-tree.md)).
-- **DNS-опции правила работают с фильтрами по портам и протоколам.**
-  Dedicated server, Fixed IP, Force IPv4 и Block HTTPS были серыми, как
-  только у правила появлялся фильтр по порту, протоколу или сети. Теперь они
-  действуют на домены правила на любом порту и протоколе; порты своего
-  правила переехали из его набора в маршрутное правило, совпадение то же.
-  Отмеченная у такого правила Force IPv4 или другая DNS-опция, которая
-  раньше молча не действовала, теперь действует
-  ([подробнее](docs/spec/tasks/755-block-https-svcb-records.md)).
+- **Режимы автовыбора: fastest node, load balance pool, hold until failure и новый priority failover.**
+  В выборе режима Направления, свёрнутого источника и авто-группы папки четыре
+  режима с короткой подсказкой, как работает выбранный; строка Auto у
+  Направления показывает значок режима (🎯 📌 🔀 🔢). Priority failover берёт первый
+  рабочий сервер по порядку списка и возвращается на сервер выше, когда тот
+  оживёт; последний сервер — резерв. Hold until failure работает как раньше.
+  Tolerance показывается только у fastest node — единственного режима, который
+  его использует. Сохранённые Направления, группы и бэкапы переводятся при
+  первом запуске, старые бэкапы при импорте сохраняют Hold. Бэкап этой версии
+  открывается только версиями, знающими priority failover.
+
+
+- **Ядро sing-box-lx `v1.14.6-lx.42` на базе sing-box 1.14.6.**
+  DNS через TCP и TLS больше не зависает на соединении, которое сервер молча
+  закрыл, naive не зависает после смены сети. В рукопожатии DTLS у OpenConnect —
+  исправление безопасности pion/dtls (GHSA-7c2r-jhm9-43vf). Ядро же даёт режимы
+  автовыбора выше и STUN-проверку по правилам маршрутизации.
+
 
 ## ✨ Новое
 
-- **Балансировка чинит себя сама, View pool это показывает.**
-  Пул `round_robin` отвечает на сбой соединения, не дожидаясь следующей
-  проверки: повтор через другой слот, замена мёртвого узла из резерва живых,
-  сайт, который не открывается через один узел, уходит на другой, узел,
-  который сбоит чаще остальных, отложен до следующей проверки. View pool и
-  секция пула на экране группы это показывают: `quarantine` у узла,
-  выведенного из ротации, соединения и подтверждённые сбои слота, а над
-  слотами — число sticky-ключей, переехавших в другой слот, число адресов,
-  признанных проблемой, и заморозку с остатком секунд. Здоровый пул выглядит
-  как раньше. Профайлер трафика записывает узел, через который соединение
-  действительно пошло
-  ([подробнее](docs/spec/tasks/759-pool-self-heal-state.md)).
-- **Вкладка JSON узла показывает узел от ядра.**
-  Вкладка показывает узел таким, каким его держит работающее ядро
-  (Effective); если ядро его изменило — переключатель Effective / Original и
-  список изменений `поле: было → стало` с причиной: цепочка и позиция, тип
-  узла или режим. Туннель не поднят или тег ядру неизвестен — вкладка пишет
-  «No data from the core» и свой конфиг не подставляет. Кнопки Copy
-  по-прежнему копируют узел из конфига приложения.
-- **Block HTTPS/SVCB records: правила по домену видят сайты за ECH ([#227](https://github.com/Leadaxe/LxBox/issues/227)).**
-  Без FakeIP Chrome брал ключ ECH из HTTPS-записи DNS сайта и прятал
-  настоящее имя за общим, например `cloudflare-ech.com`; правило вида
-  `rutracker.org → vpn-1` не срабатывало, и трафик уходил по маршруту по
-  умолчанию. На вкладке DNS правила есть **Block HTTPS/SVCB records**:
-  HTTPS- и SVCB-запросы доменов правила получают пустой ответ, браузер шлёт
-  имя открыто, и правило срабатывает. Галочка ставится сама при заполнении
-  доменов, без условия по домену недоступна, сохранённые правила не
-  меняются. Одноимённый пресет (Routing → Rules → +) делает то же для всех
-  сайтов и по умолчанию выключен. Приложения со своим DNS-over-HTTPS
-  (фиксированный провайдер Secure DNS в Chrome, DoH в Firefox) это не
-  затрагивает.
-- **ИИ-ассистент может диагностировать сеть и управлять ей.**
-  На Android 16+ функций для системных ассистентов десять вместо трёх:
-  проверка адреса по стадиям, внешний IP и страна выхода Направления, список
-  выходов Направления и их смена, поиск приложения и шлюз к части Debug API —
-  правила, Направления, источники, подключения. Чтение и проверки — под
-  «AI assistant control»; изменение настроек — под отдельным тумблером «Let
-  assistants change settings» (App Settings → Automation → AI assistants),
-  по умолчанию выключенным. Конфиг, ключи, ссылки подписок, бэкапы и логи
-  закрыты. В Debug API — маршруты `/assistant/*` для агента на компьютере.
-  Гайд: [ИИ-ассистент и ваша сеть](docs/AI_ASSISTANT.ru.md).
-- **Подписки TrustTunnel и Copy link.**
-  Адрес, который сервер TrustTunnel выдаёт как подписку
-  (`https://user:password@host/path`), добавляется как любой URL подписки;
-  ответ сервера становится узлом `trusttunnel`. Логин и пароль из адреса
-  уходят серверу как HTTP Basic — у любого URL подписки с учётными данными;
-  пароль со спецсимволами доходит без искажений и больше не попадает в текст
-  ошибки загрузки. Ссылка `tt://`, несущая только адрес подписки, при
-  вставке, сканировании или вводе добавляет эту подписку. Узел `trusttunnel`
-  из записи `endpoints[]` конфига sing-box на Copy link отдаёт ссылку `tt://`
-  вместо текста JSON
-  ([подробнее](docs/spec/tasks/717-trusttunnel-deeplink-uri.md)).
-- **Три новые настройки WireGuard / AmneziaWG.**
-  В VPN Settings → Core → WireGuard: **Datagrams per read** (по умолчанию 8 —
-  около 1 МБ на туннель; умолчание самого ядра 128 стоит около 16 МБ, 1–2 —
-  для десятков узлов), **MTU-sized send buffers** (диагностический, включён)
-  и **Connected tunnel socket** (быстрее отдача у туннеля с одним сервером;
-  выключен — на телефоне со сменой Wi-Fi и мобильной сети не проверен).
-  Действуют на туннели без detour.
+- **Быстрый старт WARP: рабочие бесплатные серверы одной кнопкой на пустом экране.**
+  На пустом главном экране и пустом экране Servers рядом с добавлением своих
+  серверов появилась кнопка WARP. Одно нажатие регистрирует устройство в
+  Cloudflare WARP, проверяет до 10 кандидатов на транспорт и оставляет по одному
+  рабочему узлу AmneziaWG и MASQUE в новой папке `WARP` с автовыбором. Если
+  регистрация не прошла, окно называет шаг и адрес, а после неудачи обычной
+  регистрации попытка повторяется с разбиением первого TLS-сообщения на записи.
+  Мастер Get WARP получил вкладки `Auto` (по умолчанию) и `Manual`; на обеих —
+  строка «By using WARP you agree to the Cloudflare terms.» со ссылкой.
+
+
+- **STUN-проверка: внешний адрес, задержка и тип NAT.**
+  В диагностике узла появился блок STUN, в разделе Diagnostics — вкладка STUN [UDP]. Вкладка проверяет через выбранный
+  узел или, с `Core: routing rules`, по правилам маршрутизации и тогда
+  показывает этапы маршрута (route, group, dial), как URL Check. Готовые
+  STUN-серверы и проверки URL берутся из одного файла с десктопным лаунчером;
+  два сервера умеют определять тип NAT. У URL Check появилось сворачиваемое поле
+  `Headers (N)`: готовая запись подставляет свои заголовки, поле уходит с любым
+  адресом.
+
+
+- **URL Check показывает, что ответил сервер.**
+  На глубине Full вкладка показывает под деревом стадий статус, заголовки ответа
+  и тело того ответа, что получил сам тест соединения ядра; второго запроса нет,
+  поэтому ответ идёт тем же маршрутом, что и тест, от имени выбранного
+  приложения, в любом режиме VPN. Редиректы показываются, а не выполняются. Поле
+  адреса — комбобокс: ▾ даёт готовые проверки и недавние адреса. Диагностика
+  узла показывает все заголовки ответа и цепочку пройденных редиректов, бинарное
+  тело больше не рисуется текстом. Ядро `v1.14.4-lx.39`.
+
+
+- **Статистика считает каждое правило с запуска VPN.**
+  Карточка «By routing rule» на вкладке Stats берёт счётчики из ядра — каждое
+  сработавшее правило с числом срабатываний, DNS-запросов и трафиком остаётся в
+  карточке и после закрытия его соединений. Фильтр «Never matched» показывает
+  правила, которые не сработали ни разу, — мёртвые или перекрытые правилом выше.
+  Если правила поменялись, а VPN не перезапущен, карточка просит
+  переподключиться, а не показывает чужие числа. Тап по числам переключает их на
+  проценты и обратно. Ядро `v1.14.4-lx.39`.
+
+
+- **OpenConnect: отпечаток сертификата берётся с сервера.**
+  Под Pinned fingerprint кнопка Fetch from server подключается к серверу,
+  показывает сертификат (кому выдан, кем выдан, срок действия, отпечаток) и по
+  Use записывает в узел отпечаток `pin-sha256:` его открытого ключа.
+
+
+- **Сервер OpenConnect: вкладка Network.**
+  Вкладка Network у сервера OpenConnect — при включённом VPN видно подключение к
+  шлюзу: состояние и время, шлюз и вид протокола, транспорт, адрес и DNS-серверы
+  от шлюза, MTU; при неудаче — текст ошибки ядра. Тап по строке копирует
+  значение.
+
+
+- **URL Check хранит историю проверок.**
+  У URL Check есть история — блок History внизу вкладки показывает 20 последних
+  проверок с временем и итогом; нажатие открывает сохранённый результат целиком,
+  без нового запроса, Run проверяет заново. ▾ в конце поля URL подставляет
+  недавний адрес. История только в памяти, после перезапуска приложения пуста.
+
+
+- **Delete в меню выделения редактора текста.**
+  В меню выделения редактора текста есть Delete — значок корзины перед Cut
+  стирает выделенное, не кладя его в буфер обмена; отмена правки возвращает
+  текст.
+
+
+- **Редактор текста: Undo и Redo, Go to line, размер текста и другое.**
+  Редактор текста — кнопки Undo и Redo над полем; в меню ⋮ Go to line, Replace
+  with clipboard (одна правка, Undo возвращает прежний текст), номера строк
+  вкл/выкл, размер текста − / + (общий для всех редакторов) и Lock editing —
+  поле только для чтения, пока галочку не снимут.
+
 
 ## 🔄 Другие изменения
 
-- **Ядро `v1.14.4-lx.37`.**
-  Помимо самовосстановления пула: туннели WireGuard и AmneziaWG без detour
-  быстрее, пакет в очереди держит около 2 КБ вместо 64 КБ. DNS через
-  проксированный поток не теряет запросы пачками; молчащий HTTP-прокси не
-  копит соединения; зависание `tls.fragment` исправлено; `least_test` и
-  `failover` уходят с узла, сервер которого отказывает в соединении;
-  рукопожатия SOCKS и ShadowTLS ограничены 15 с; ручной тест группы
-  сбрасывает задержку не ответивших узлов. Ключи сна туннелей ядро перенесло
-  в `lx.wg.idle`, выравнивание MTU — в `lx.detour.mtu_align`; приложение
-  пишет новые имена, миксин со старым именем переписывается при чтении.
-- **Два процесса: туннель и окно.**
-  Сервис VPN с ядром работает в своём процессе, окно с интерфейсом — в
-  другом. Закрытие окна (смахнуть приложение) завершает его процесс: при
-  включённом VPN память падает примерно с 240 до 110 МБ на эмуляторе; при
-  выключенном VPN и закрытом окне приложение ничего не оставляет в памяти.
-  При выключенном VPN и открытом окне ядро тоже выгружено. Пока VPN включён,
-  а окно только свёрнуто, обновление подписок, автоматизация и Debug API
-  работают как раньше. Открытие приложения после закрытия окна — холодный
-  старт, около 1,5 с на эмуляторе. Плитка, автозапуск, автоматизация и
-  ассистент поднимают процесс туннеля сами. Проверено на эмуляторах Android
-  14 и 16, на телефонах нет. Один необъяснённый случай примерно на сто
-  попыток: старт через несколько секунд после остановки под большой нагрузкой
-  не поднял туннель; воспроизвести не удалось, путь старта теперь пишет след
-  в лог ([подробнее](docs/spec/tasks/747-two-processes-ui-bg.md)).
-- **Ссылки `tt://` TrustTunnel читаются по реестру ([#194](https://github.com/Leadaxe/LxBox/issues/194)).**
-  Имя сертификата (`tls.server_name`) — всегда имя хоста из ссылки: свой SNI
-  называется в предупреждении и не применяется, потому что у ядра имя одно на
-  оба смысла, а сертификат выписан на имя хоста. Цепочка сертификатов
-  приезжает блоком PEM на каждый сертификат. TLS-профиль ссылки включает uTLS
-  (Chrome, Safari, Firefox, Android), кроме HTTP/3. Ссылка с адресом
-  подписки не `https://` отвергается.
-- **WARP: генератор больше не пишет `reserved`.**
-  Генератор узла WARP клал `client_id` регистрации в peer как `reserved`; из
-  российских сетей DPI узнаёт по нему WARP и рвёт туннель AmneziaWG примерно
-  после 20 пакетов. Узел теперь строится без `reserved`, опция **Bind to
-  this device (reserved)** убрана из мастера WARP, Debug API `POST /warp`
-  больше не принимает `includeReserved`. Уже созданный узел сохраняет
-  `reserved` до пересоздания; импортируемые ссылки с `reserved` читаются как
-  раньше.
-- **Комментарии в JSON сервера сохраняются ([#171](https://github.com/Leadaxe/LxBox/issues/171)).**
-  Сервер, вставленный или отредактированный как JSON, сохраняет комментарии
-  `//`, `/* */` и `#`: вкладка Source показывает текст как набран — после
-  вставки, сохранения и восстановления из бэкапа; сообщение «Comments were
-  removed.» убрано. Один и тот же сервер с комментариями и без — по-прежнему
-  один сервер в бэкапе. Комментарии всё ещё теряются там, где приложение само
-  переписывает текст: вставленный целый конфиг (из него берутся только узлы),
-  кнопка Format, Edit JSON и секция маскировки.
-- **В папке сервер с недоступным detour отмечен в списке.**
-  В списке серверов папки строка ⚠ «Hop … unavailable: hop removed» стоит у
-  того сервера, у которого detour снят при сборке, а не только у папки и на
-  карточке сервера. По нажатию — что случилось; строка пропадает после
-  следующей сборки, когда цель снова доступна.
+- **Лента сообщений автора в коде называется `nudges`.**
+  На экране ничего не меняется. Состояние ленты переезжает из
+  `support_state.json` в `nudges_state.json` при первом запуске новой версии,
+  прочитанные сообщения остаются прочитанными. Маршруты Debug API — `/nudges/*`,
+  define тестовой сборки — `LXBOX_NUDGES_URL`. Установленные версии читают ленту
+  по старому адресу.
+
+
+- **Ссылки `vpn://` принимают имя после `#`, как `awg://`.**
+  Раньше такая ссылка не давала узла вовсе. Узел из `vpn://` получает эмодзи по
+  умолчанию, ссылка не меняется.
+
 
 ## 🩹 Исправлено
 
-- **Уведомление VPN возвращается, если его смахнуть.**
-  На Android 14 и новее уведомление работающего VPN можно смахнуть или
-  убрать очисткой шторки (HyperOS убирает его кнопкой «очистить всё»).
-  Туннель продолжал работать, а уведомление не появлялось до переподключения
-  или смены узла. Теперь оно сразу возвращается, пока VPN включён; после Stop
-  не появляется.
-- **Тест серверов подписки больше не встаёт при включённом TLS Fragment.**
-  С фрагментацией ядро не применяло таймаут замера к серверу, который принял
-  соединение и молчит. Десять таких серверов занимали все слоты теста, и
-  счётчик вставал. Теперь приложение перестаёт ждать через 3 с после таймаута
-  замера и отмечает сервер недоступным.
-- **Импортированный бэкап виден сразу и больше не теряется.**
-  После Settings → Backup → Transfer to desktop → Import импортированные
-  серверы не появлялись до перезапуска, а любая правка списка серверов до
-  перезапуска записывала старый список. То же случалось после обычного
-  восстановления без «Restart now» и после `POST /backup/import` в Debug API.
-  Теперь приложение сразу перечитывает состояние после импорта и
-  возвращается на главный экран. Работающий VPN не останавливается; конфиг
-  пересобирается, как после любой смены настроек.
-- **Окно Detour server предлагает группы свёртки.**
-  Подписку или папку, свёрнутую в группу, нельзя было выбрать как detour для
-  другого сервера; в окне появился раздел Replace groups с такими группами во
-  всех режимах.
-- **Превью пути больше не показывает снятый detour.**
-  Под **Detour server** строка «Phone → … → Internet» рисовала путь через
-  выбранный detour, даже когда последняя сборка его сняла. Теперь путь
-  перечёркнут, а строка с ⚠ под ним говорит, что сервер идёт напрямую; так же
-  — detour подписки и папки. Выбранный detour сохраняется, после следующей
-  сборки с доступной целью строка возвращается к обычному виду.
-- **Строка «Errors (N)» больше не уходит под панель навигации.**
-  При трёхкнопочной навигации красная строка на главном рисовалась под
-  системными кнопками, и нажатие попадало в системную кнопку. Теперь строка
-  над панелью.
-- **Проверки адреса и выхода у ассистента, пока ядро не поднято.**
-  Отвечают «The VPN core is not reachable yet», а не сырой ошибкой RPC.
-- **Format и подсветка у JSON сервера, начинающегося с комментария.**
-  У JSON-сервера с комментарием в первой строке не было подсветки и пункта
-  Format в меню ⋮. Теперь редактор пропускает ведущие комментарии, когда
-  определяет язык; WireGuard `.conf` с `#`-комментариями по-прежнему
-  показывается как INI.
-- **Пульт TV выходит из текстовых полей.**
-  На Android TV пульт застревал в любом текстовом поле формы: вверх и вниз
-  двигали только курсор. Теперь вверх и вниз выводят из однострочного поля;
-  из многострочного — с первой или последней строки. Влево и вправо двигают
-  курсор и выводят из поля в начале или в конце текста. Пока открыта
-  экранная клавиатура, стрелки принадлежат ей.
-- **Пульт TV не застревает в списках-переключателях ([#222](https://github.com/Leadaxe/LxBox/issues/222)).**
-  В списках-переключателях — тема и язык в App Settings → Appearance,
-  фоновый режим, режим detour, тип правила и другие — стрелки сразу выбирали
-  соседний пункт и крутились по кругу. Теперь стрелки только двигают фокус и
-  выводят из списка на первом и последнем пункте; выбор — OK, Enter, Space
-  или касание. При переключении вкладки мышью или касанием фокус уходит со
-  скрытой вкладки.
-- **Зависимые настройки больше не выглядят включёнными, когда не действуют ([#171](https://github.com/Leadaxe/LxBox/issues/171)).**
-  В VPN Settings → Core → WireGuard при выключенном «Suspend idle tunnels»
-  серые строки «Lazy tunnel build» и «Built tunnels limit» показывали
-  «включено» и «12». Теперь в серой строке переключатель рисуется
-  выключенным, список — «Не действует»; сохранённое значение возвращается,
-  когда строка снова активна.
+- **Debug API `/state` показывает текущий узел авто-группы при свёрнутом приложении.**
 
-## 🔧 Под капотом
+- **Большие подписки: пересборка при включённом VPN без 5-секундной паузы, окно не замирает.**
+  Раньше пересборка конфига на большой подписке при включённом VPN упиралась в
+  таймаут 5 секунд и заканчивалась вердиктом «неизвестно» о том, нужен ли
+  перезапуск. На 1000 узлах она теперь занимает 0,4–1 с, вердикт приходит. Во
+  время массового пинга окно не подтормаживает: самая долгая пауза — 229 мс
+  вместо 472. На 6000 узлах главный экран больше не замирает примерно на 3,5 с
+  после каждой пересборки; пересборка занимает 0,6–0,8 с с VPN и без. Сохранение
+  конфига и разбор больших подписок тоже стали быстрее.
 
-- **Debug API управляет тестовым outbound ядра `impair`.**
-  `GET /impair/{tag}`, `POST /impair/{tag}/set` и `POST
-  /impair/{tag}/schedule` читают и меняют линию outbound `impair` в
-  работающем ядре — для скриптовых тестов балансировки и сбоев. В интерфейсе
-  `impair` нет. Узел `impair` сохраняет тег как передан, протокол в строке
-  узла — `☠ impair`. `POST /subs` отдаёт итоговые теги конфига,
-  `PATCH /nodes/{tag}` ставит и снимает detour узла
-  ([подробнее](docs/spec/tasks/762-debug-api-impair.md)).
-- **Граница между сервисом VPN и интерфейсом проведена в коде.**
-  Один владелец состояния туннеля, отдельные командные клиенты ядра у
-  сервиса и у интерфейса; CI проверяет архитектурные границы на каждом push.
-- **Общий контракт 1.1.184** (был 1.1.171): цепочки без снятых ключей,
-  условия правила деревом, ссылки и подписки TrustTunnel, Block HTTPS/SVCB
-  records, комментарии в JSON-исходнике узла.
-- **Ядро `v1.14.4-lx.37`** (было `v1.14.4-lx.35`).
+
+- **Плашка «Config changed — restart VPN to apply» переживает закрытие приложения.**
+  Плашка «Config changed — restart VPN to apply» больше не пропадает, если
+  система закрыла только интерфейс приложения, а VPN работает на старом конфиге:
+  при каждом подключении к ядру приложение сверяет с ним сохранённый конфиг, и
+  плашка возвращается, пока перезапуск нужен.
+
+
+- **Цепочка, заменившая собственный detour сервера, теперь видна.**
+  Сервер на позиции 2 и дальше идёт через предыдущую позицию на любом маршруте,
+  и его собственный detour перестаёт действовать. Редактор цепочки предупреждает
+  о каждом таком сервере, а View details → Overview сервера показывает
+  предупреждение над Route; сохранение не запрещено. При включённом VPN Route
+  показывает путь, который выполняет ядро, а хоп на позиции цепочки подписан
+  цепочкой и позицией. Сервер там без собственного detour показывает на Overview
+  справку, что detour ему задаёт цепочка. Серая справка редактора о том, что
+  собственный detour позиции внутри цепочки не действует, убрана.
+
+
+- **Больше нет ложной плашки «Config changed — restart VPN to apply».**
+  При включённом VPN каждая пересборка конфига (обновление подписки, сохранение
+  настроек без правок) показывала плашку, а с Auto-restart перезапускала
+  туннель. Теперь ядро отдаёт сохранённый конфиг в той же форме, что работающий,
+  и плашка появляется только после настоящего изменения. Ядро `v1.14.4-lx.38`.
+
+- **Уведомление VPN возвращается, если система его убрала.**
+  На HyperOS оно пропадало из шторки при работающем VPN и не возвращалось, пока
+  не откроешь приложение. Теперь, пока VPN подключён, уведомление показывается
+  заново при каждом включении экрана и не позже чем через минуту, если его нет.
+  Вид уведомления не меняется. Дамп записывает, когда и почему уведомление
+  показано заново.
+
+- **Дамп отличает штатный выход процесса от убийства.**
+  Закрытие окна и штатный выход VPN-процесса выглядели в дампе как `SIGNALED 9`,
+  то есть как убийство системой, и без имени процесса. Теперь штатные выходы
+  помечены, у каждой записи есть имя процесса, а убийства VPN-процесса хранятся
+  отдельным списком, и закрытия окна их больше не вытесняют.
+
+- **Первый старт после обновления больше не падает.**
+  Раньше после обновления с 2.25.x использовался конфиг, собранный старой
+  версией, и новое ядро его отвергало: первый Start падал, а автозапуск после
+  перезагрузки не поднимал VPN вовсе. Теперь конфиг, собранный другой версией,
+  пересобирается до старта. Фоновый старт (автозапуск, плитка) с таким конфигом
+  показывает уведомление; открытие приложения пересобирает конфиг и поднимает
+  VPN.
+
+- **Смена рабочего пространства больше не даёт одному затереть другое.**
+  При смене рабочего пространства одно больше не затирает другое. Раньше запись
+  прежнего пространства во время смены могла попасть в новое, а приложение,
+  убитое посреди смены, на следующем старте копировало новое пространство поверх
+  прежнего. Уже затёртые пространства не восстанавливаются.
+
+
+- **Ссылка `vmess://` с `#` в имени сервера снова даёт узел.**
+  Ссылка `vmess://` с `#` в имени сервера внутри base64, например `node #1`, не
+  давала узла — сервер пропадал из списка.
+
+
+- **Переключатели Tailscale на экране узла сохраняют значение.**
+  На экране «View details» переключатели Allow Taildrop и Advertise показывали
+  значение работающего ядра и после повторного открытия выглядели сброшенными.
+  Теперь показывают записанное, как экран узла, с подписью «Applies after VPN
+  restart.» до перезапуска VPN.
+
+
+- **Узел из ссылки `vpn://` сохраняется и переименовывается.**
+  Узел из ссылки `vpn://` снова сохраняется и переименовывается; Save отвечал
+  «Could not parse server config», потому что имя дописывалось в упакованную
+  ссылку. Имя своего сервера и узла папки хранится рядом с источником и главнее
+  имени внутри него — у ссылок, JSON и `.conf`. Переименование текст источника
+  не меняет.
+
 
 </details>
 
@@ -534,7 +416,7 @@ functions, Block HTTPS/SVCB records and TrustTunnel subscriptions.
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.26.0-arm64-v8a.apk
+adb install -r LxBox-v2.26.1-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -544,4 +426,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.25.22](docs/releases/v2.25.22.md).
+Previous release / Предыдущий релиз: [v2.26.0](docs/releases/v2.26.0.md).

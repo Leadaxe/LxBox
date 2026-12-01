@@ -1,11 +1,11 @@
 [English](FEATURE.md) · [Русский](FEATURE.ru.md)
 
-# App shell — theme, language, navigation, first launch, update check and support feed
+# App shell — theme, language, navigation, first launch, update check and nudges feed
 
 The LxBox app shell covers everything around the VPN tunnel: theme, interface
 language, navigation, first-launch prompts, vibration and update notices. The
 Language row lives here; the localization mechanism itself is a feature of its
-own (029). Neither the update check nor the author's support feed contacts
+own (029). Neither the update check nor the author's nudges feed contacts
 GitHub until the user agrees on first launch.
 
 | Field | Value |
@@ -231,7 +231,7 @@ tunnel and subscription events → toggle → throttling → vibration
 | Haptic feedback | Vibrates on significant tunnel and subscription events. | P4 | [haptic-feedback.md](FUNCTIONS/haptic-feedback.md) |
 | First launch | Asks the permission and consent questions one at a time, once each. | P11, P12 | [first-run.md](FUNCTIONS/first-run.md) |
 | Update check | Checks for a new release with consent, at most daily, and links to the install source. | P12–P17 | [update-check.md](FUNCTIONS/update-check.md) |
-| Support feed | Shows the author's messages to active VPN users: source, gates, buttons. | P12, P18–P21 | [support-feed.md](FUNCTIONS/support-feed.md) |
+| Nudges feed | Shows the author's messages to active VPN users: source, gates, buttons. | P12, P18–P21 | [nudges.md](FUNCTIONS/nudges.md) |
 
 Localization moved to [029-LOCALIZATION](../029-LOCALIZATION/FEATURE.md).
 
@@ -242,7 +242,7 @@ Localization moved to [029-LOCALIZATION](../029-LOCALIZATION/FEATURE.md).
   English machine surfaces.
 - [010-VPN_SERVICE](../010-VPN_SERVICE/FEATURE.md) — tunnel settings, auto-start
   and modes live there; the VPN permission is requested on the first connection;
-  tunnel events drive vibration and the support feed gates.
+  tunnel events drive vibration and the nudges feed gates.
 - [014-AUTOMATION](../014-AUTOMATION/FEATURE.md) — the tile, shortcuts and
   Intent API; the "new version available" automation event; the tile step of
   first launch.

@@ -489,10 +489,10 @@ AutoSelectSpec? _xrayAutoSelect(
   final expected = _asInt(settings['expected']);
   final spreadAll = type == null || type == 'random' || type == 'roundRobin';
   final mode = switch (type) {
-    'leastPing' => UrltestMode.leastTest,
+    'leastPing' => UrltestMode.fastest,
     'leastLoad' when expected == null || expected <= 1 =>
-      UrltestMode.leastTest,
-    _ => UrltestMode.roundRobin,
+      UrltestMode.fastest,
+    _ => UrltestMode.balancer,
   };
 
   final d = const AutoSelectParams();
@@ -543,7 +543,7 @@ AutoSelectSpec? _xrayAutoSelect(
     sourceParamKeys: {
       'url',
       'interval',
-      if (mode == UrltestMode.roundRobin) ...{'mode', 'balancer'},
+      if (mode == UrltestMode.balancer) ...{'mode', 'balancer'},
     },
   );
 }

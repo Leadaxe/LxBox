@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/config_node.dart';
 import '../services/format_utils.dart';
+import '../services/rule_hits_poller.dart';
 import '../services/traffic_profiler.dart';
 import '../widgets/banner_palette.dart';
 import '../vpn/box_vpn_client.dart';
@@ -93,6 +94,19 @@ class _StatsScreenState extends State<StatsScreen> {
     // dispose вернёт NORMAL 0.5с (главному экрану 0.1с не нужна).
     unawaited(_cc.setStatusFast(true));
     unawaited(_refreshAllowBypass());
+    // §771 — счётчики правил ядра (срабатывания и трафик с запуска VPN).
+    final home = widget.homeController;
+    if (home != null) {
+      _ruleHits = RuleHitsPoller(home)
+        ..addListener(_onRuleHits)
+        ..setActive(true);
+    }
+  }
+
+  RuleHitsPoller? _ruleHits;
+
+  void _onRuleHits() {
+    if (mounted) setState(() {});
   }
 
   List<String> _detourChain(String tag) => _intro.detourChain(tag);
@@ -104,6 +118,7 @@ class _StatsScreenState extends State<StatsScreen> {
     unawaited(_cc.disconnectScreen());
     // §164 — Stats закрыт → возвращаем status-стрим на NORMAL 0.5с.
     unawaited(_cc.setStatusFast(false));
+    _ruleHits?.dispose();
     super.dispose();
   }
 
@@ -288,6 +303,8 @@ class _StatsScreenState extends State<StatsScreen> {
                 connectionsIn: _connsIn,
                 connectionsOut: _connsOut,
                 byRule: _byRule,
+                ruleHits: _ruleHits?.snapshot,
+                ruleHitsSince: _ruleHits?.since,
                 detourChain: _detourChain,
               ),
               ConnectionsView(

@@ -12,6 +12,7 @@ import '../parser/body_decoder.dart';
 import '../parser/engine/decoders.dart' show decodeUtf8Lenient;
 import '../app_log.dart';
 import '../parser/parse_all.dart';
+import '../parser/text_lines.dart';
 import 'http_cache.dart';
 import 'input_helpers.dart' show isFileSubscription;
 import 'subscription_identity.dart';
@@ -124,17 +125,16 @@ ParseResult parseFetched(FetchResult fetch) {
       nodes, decoded, meta, fetch.body, fetch.headers, dropped);
 }
 
-// §219 — паттерны на module-level: раньше `_commentPrefixRe` компилился на
-// КАЖДОЙ итерации цикла разбора комментариев, `_newlineRe` — на каждый вызов.
-final _newlineRe = RegExp(r'\r?\n');
+// §219 — паттерн на module-level: раньше `_commentPrefixRe` компилился на
+// КАЖДОЙ итерации цикла разбора комментариев.
 final _commentPrefixRe = RegExp(r'^(#+|//|;)\s*');
 
 /// Извлекает `# key: value` из первых строк-комментариев тела подписки.
 /// Поддерживает `#`, `//`, `;` как префиксы, стопается на первой не-comment
-/// не-пустой строке.
+/// не-пустой строке. Дальше неё документ не читается ([lazyLines]).
 Map<String, String> _inlineHeaders(String body) {
   final out = <String, String>{};
-  for (final raw in body.split(_newlineRe)) {
+  for (final raw in lazyLines(body)) {
     final line = raw.trim();
     if (line.isEmpty) continue;
     final isComment = line.startsWith('#') ||

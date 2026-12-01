@@ -38,6 +38,11 @@ class ScanPool {
     required this.masqueSniPool,
     this.masqueRecommendedSni = '',
     this.apiHosts = const [],
+    this.wgQuickEndpoint = '',
+    this.wgQuickDomain = '',
+    this.masqueQuickHost = '',
+    this.masqueQuickPort = 0,
+    this.masqueQuickSni = '',
   });
 
   // --- WireGuard / AWG ---
@@ -128,6 +133,17 @@ class ScanPool {
   /// зашитый список ([WarpApi.fallbackHosts]).
   final List<String> apiHosts;
 
+  /// WARP quick start — candidate 1 (the defaults) per transport, keys
+  /// `wireguard.quick_start {endpoint, domain}` and
+  /// `masque.quick_start {host, port, sni}`. A `loc.<cc>` section may override
+  /// them. Empty / 0 (old asset, JSON override without the key) → the quick
+  /// start takes its built-in defaults.
+  final String wgQuickEndpoint;
+  final String wgQuickDomain;
+  final String masqueQuickHost;
+  final int masqueQuickPort;
+  final String masqueQuickSni;
+
   /// §420 — все h3-хосты: общие + h3-only, без дублей, порядок сохранён.
   List<String> get masqueH3Hosts {
     final seen = <String>{};
@@ -211,6 +227,11 @@ class ScanPool {
     // читается как фолбэк: `v4_cidr` → h2-блок, `ports_h3`/`ports_h2` →
     // порты, `h3_v4_cidr` (/32-записи) → h3-хосты сверх `hosts_preset`.
     // Семантика старого override не меняется: его `hosts_preset` — как был.
+    final wgQuick =
+        (wg['quick_start'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final mqQuick =
+        (mq['quick_start'] as Map?)?.cast<String, dynamic>() ?? const {};
+    String str(Map m, String k) => (m[k] is String) ? (m[k] as String).trim() : '';
     final h3 = (mq['h3'] as Map?)?.cast<String, dynamic>() ?? const {};
     final h2 = (mq['h2'] as Map?)?.cast<String, dynamic>() ?? const {};
     final hostsPreset = strs(mq, 'hosts_preset');
@@ -251,6 +272,11 @@ class ScanPool {
           .map((h) => h.trim().replaceAll(RegExp(r'/+$'), ''))
           .where((h) => h.isNotEmpty)
           .toList(),
+      wgQuickEndpoint: str(wgQuick, 'endpoint'),
+      wgQuickDomain: str(wgQuick, 'domain'),
+      masqueQuickHost: str(mqQuick, 'host'),
+      masqueQuickPort: intOr0(mqQuick, 'port'),
+      masqueQuickSni: str(mqQuick, 'sni'),
     );
     return pool.hasData ? pool : null;
   }

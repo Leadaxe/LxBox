@@ -35,7 +35,7 @@ Future<DebugResponse> _dump() async {
       filename: path.split('/').last, contentType: 'application/json');
 }
 
-/// `ApplicationExitInfo` записи (последние 5). Канал B §038.
+/// `ApplicationExitInfo` записи (до 16, с процессом и меткой). Канал B §038.
 /// На API <30 — пустой массив.
 Future<DebugResponse> _exitInfo() async =>
     JsonResponse(await ExitInfoReader.read());

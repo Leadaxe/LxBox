@@ -15,6 +15,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   http.Client? get httpClientForTesting;
   List<ServerList> _lists();
   Future<void> _persist();
+  Future<void> _persistAccount(Future<void> Function() write);
+  void _warnAccountDropped(String kind);
   Future<NodeLinkChange?> _relink(
     List<ServerList> before, {
     Map<NodeSpec, NodeSpec> renamed = const {},
@@ -24,10 +26,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
   // ──────────────────────── §234 — Server folders ────────────────────────
 
-  /// §456 — имя члена папки, хранимое полем записи: у INI-источника тег в
-  /// тексте не лежит, у ссылки и JSON — лежит (пусто).
-  static String memberNameHintFor(NodeSpec n) =>
-      sourceDialectOf(n.rawSource) == SourceDialect.wgIni ? n.tag : '';
+  /// §456 — имя члена папки, хранимое полем записи: имя узла у любого вида
+  /// источника (у группы — пусто, её запись пишется отдельно).
+  static String memberNameHintFor(NodeSpec n) => n.isGroup ? '' : n.tag;
 
   /// §439 — члены-группы разобранного входа (sing-box-конфиг с
   /// `urltest`/`selector`) → члены `kind: auto` папки [folderId]. [added]
@@ -226,11 +227,103 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return _recreateScanFolder(seedUris);
   }
 
+  /// WARP quick start — folder of the kept nodes (view: auto-select).
+  static const kQuickStartFolderName = 'WARP';
+
+  /// WARP quick start — caches a fresh registration (P20) under the scene
+  /// guard. Throws [StaleSceneOwnerError] when the controller is stale.
+  Future<void> saveQuickStartWarpAccount(WarpAccount acc) =>
+      _persistAccount(() => SettingsStorage.setWarpAccount(acc));
+  Future<void> saveQuickStartMasqueAccount(MasqueAccount acc) =>
+      _persistAccount(() => SettingsStorage.setMasqueAccount(acc));
+
+  /// WARP quick start — adds the kept nodes in one write. Each node gets
+  /// [baseTag] or ` 2`, ` 3`… when the tag is taken anywhere in the server
+  /// list; [uriFor] renders the node with that tag. Target folder: the one with
+  /// [folderId] (an earlier add of the same run, `Try again`), else a NEW
+  /// folder [kQuickStartFolderName] with the auto-select view — ` 2`, ` 3`…
+  /// when the name is taken by a folder, a group name or a node tag. Existing
+  /// folders, the user's `WARP` included, are never touched.
+  Future<({String folderId, String folderName, List<String> tags})>
+      addWarpQuickStartNodes(
+    List<({String baseTag, String Function(String tag) uriFor})> nodes, {
+    String? folderId,
+  }) async {
+    // Disabled folder members count too: enabling one later must not clash.
+    final taken = <String>{};
+    for (final l in _lists()) {
+      if (l is FolderServers) {
+        for (final m in l.members) {
+          if (m.node != null) taken.add(m.node!.tag);
+        }
+      } else {
+        for (final n in l.nodes) {
+          taken.add(n.tag);
+        }
+      }
+    }
+    final members = <FolderMember>[];
+    final tags = <String>[];
+    for (final n in nodes) {
+      var tag = n.baseTag;
+      for (var i = 2; taken.contains(tag); i++) {
+        tag = '${n.baseTag} $i';
+      }
+      taken.add(tag);
+      final uri = n.uriFor(tag);
+      final m = FolderMember(raw: uri, nameHint: tag);
+      if (m.node == null) throw StateError('node for "$tag" did not parse');
+      members.add(m);
+      tags.add(tag);
+    }
+
+    int? idx;
+    for (var i = 0; i < _entries.length; i++) {
+      final l = _entries[i].list;
+      if (l is FolderServers && folderId != null && l.id == folderId) idx = i;
+    }
+    final FolderServers folder;
+    if (idx != null) {
+      final entry = _entries[idx];
+      final old = entry.list as FolderServers;
+      folder = old.copyWith(members: [...old.members, ...members]);
+      entry._replaceList(folder);
+      entry.nodeCount = folder.nodes.length;
+    } else {
+      final names = <String>{
+        ...taken,
+        ...sourceReplaceNames(_lists()),
+        for (final l in _lists())
+          if (l is FolderServers) l.name,
+      };
+      var name = kQuickStartFolderName;
+      for (var i = 2; names.contains(name); i++) {
+        name = '$kQuickStartFolderName $i';
+      }
+      folder = FolderServers(
+        id: newUuidV4(),
+        name: name,
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        members: members,
+        replace: SourceReplace(mode: ReplaceMode.auto, tag: name),
+      );
+      _entries.add(SubscriptionEntry(list: folder, nodeCount: members.length));
+    }
+    await _persist();
+    notifyListeners();
+    return (folderId: folder.id, folderName: folder.name, tags: tags);
+  }
+
   Future<WarpAccount?> _tryRegisterWarp(WarpClient warp, String now) async {
     try {
       final acc = await warp.register(nowIso8601: now);
-      await SettingsStorage.setWarpAccount(acc);
+      await _persistAccount(() => SettingsStorage.setWarpAccount(acc));
       return acc;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('WARP');
+      return null;
     } catch (e) {
       AppLog.I.warning('generateWarp: WARP register failed: $e');
       return null;
@@ -240,8 +333,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<MasqueAccount?> _tryRegisterMasque(WarpClient warp, String now) async {
     try {
       final acc = await warp.registerMasque(nowIso8601: now);
-      await SettingsStorage.setMasqueAccount(acc);
+      await _persistAccount(() => SettingsStorage.setMasqueAccount(acc));
       return acc;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('MASQUE');
+      return null;
     } catch (e) {
       AppLog.I.warning('generateWarp: MASQUE register failed: $e');
       lastScanNote = 'MASQUE (h3/h2) unavailable: registration failed — $e';
@@ -383,6 +479,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       // через `nameHint`, JSON — в теле. Фолбэк имени файла — только ссылке
       // без своего фрагмента. §439 — группе имя не раздаётся (`kind: auto`).
       var raw = n.rawSource;
+      var name = memberNameHintFor(n);
       if (!n.isGroup &&
           nameFallback != null &&
           nameFallback.isNotEmpty &&
@@ -394,8 +491,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
           candidate = '$nameFallback ${i++}';
         }
         raw = rawWithName(raw, candidate);
+        name = candidate;
       }
-      added.add(FolderMember(raw: raw, nameHint: memberNameHintFor(n)));
+      added.add(FolderMember(raw: raw, nameHint: name));
     }
     added.setAll(0, _bindAutoMembers(added, nodes, folder.id));
     entry._replaceList(folder.copyWith(members: [...folder.members, ...added]));
@@ -601,7 +699,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // вид записи.
     final trimmed = newRaw.trim();
     final kind = dialect ?? sourceDialectOf(trimmed);
-    final hint = nameHint ?? folder.members[memberIndex].nameHint;
+    final previousMember = folder.members[memberIndex];
+    // §456 — имя записи: явное переименование, иначе новое имя из текста,
+    // иначе прежнее.
+    final hint = nameHint ??
+        nameWrittenByEdit(previousMember.raw, trimmed) ??
+        previousMember.node?.tag ??
+        previousMember.nameHint;
     final probe = FolderMember(raw: trimmed, nameHint: hint, dialect: kind);
     if (probe.node == null) {
       return const ErrMsg(ErrKey.memberParseKeepCurrent);

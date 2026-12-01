@@ -651,17 +651,12 @@ class HomeNodeList extends StatelessWidget {
           notificationWarnings: notificationWarnings,
           // §322 — двойник Направления vs узел автовыбора: ядру оба `urltest`.
           isDirectionAuto: isDirectionAuto,
-          // §322 — метка режима узла автовыбора (`🎯 [3]` / `🔀 [15/7]`)
-          // в подзаголовке. Двойник Направления сюда не попадает — у него уже
-          // есть подменённое имя «✨ Auto».
-          // §715 — исключение: двойник в Load balance. Стрелки у него нет
-          // (§322), и без метки в подписи оставался голый протокол выбора
-          // ядра («SOCKS», issue #191). Метка та же, что у узла автовыбора.
+          // §322 — метка режима узла автовыбора (`🎯 [3]` / `🔀 [15/7]` /
+          // `📌 [3]` / `🔢 [3]`) в подзаголовке. §773 — у двойника Направления
+          // («✨ Auto») тоже, решение владельца 30.11.2026: имя строки режима
+          // не говорит. §715 — у Load balance метка вместо стрелки.
           autoGroupLabel:
-              isDirectionAuto && cache.rawOf(tag)?['balancer'] == null
-                  ? null
-                  : _autoLabelWithBadges(
-                      controller, subController, cache, tag),
+              _autoLabelWithBadges(controller, subController, cache, tag),
           protocolLabel: protoType == null
               ? (showDirLabel ? tag : null)
               : [

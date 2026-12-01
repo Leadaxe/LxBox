@@ -10,7 +10,9 @@ library;
 const String kStorageVersionKey = 'storage_version';
 
 /// Текущая форма: записи `sources[]`, `rules[]`, `dns{}` контракта 1.0.
-const int kStorageVersion = 1;
+/// 2 — §773: режим авто-группы `fastest` | `balancer` | `hold` | `failover`
+/// (в форме 1 — `least_test` | `round_robin` | `failover` = Hold).
+const int kStorageVersion = 2;
 
 /// §612 — маркер one-shot миграции режима автовыбора от `passive_check`
 /// (`least_test` → `failover`). Guard, как `directions_migrated`.

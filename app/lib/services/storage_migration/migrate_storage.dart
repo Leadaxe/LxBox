@@ -29,6 +29,7 @@ import '../settings_storage_keys.dart';
 import 'legacy_autogroup.dart';
 import 'legacy_form_v0.dart';
 import 'migrate_node_links.dart';
+import 'urltest_mode_names.dart';
 
 /// Ключи формы 2.23.2, которые миграция переводит в записи 1.0.
 const Set<String> kLegacyStorageKeys = {
@@ -70,6 +71,7 @@ final class StorageMigrationResult {
     this.foundVersion,
     this.info = const [],
     this.warnings = const [],
+    this.urltestModesRenamed = 0,
   });
 
   /// Документ формы 1.0. Без миграции — входной документ как есть (тот же
@@ -87,6 +89,11 @@ final class StorageMigrationResult {
 
   /// Что прочитано не дословно или потеряно, с именами записей.
   final List<String> warnings;
+
+  /// §773 — сколько авто-групп переведено на имена режимов `storage_version`
+  /// 2. Больше нуля — собранный конфиг написан прежними именами (`failover`
+  /// у ядра lx.40 — уже другой режим) и требует пересборки.
+  final int urltestModesRenamed;
 
   /// Отчёт одной строкой (журнал).
   String get summary => info.join('; ');
@@ -135,7 +142,7 @@ int? storageDocVersion(Map<String, dynamic> doc) {
 /// Нужна ли документу [migrateStorageDoc]: нет версии, есть ключи 2.23.2
 /// или члены папок `autogroup://` (§439 N2). Дёшево — без разбора записей.
 bool storageDocNeedsMigration(Map<String, dynamic> doc) =>
-    storageDocVersion(doc) == null ||
+    (storageDocVersion(doc) ?? 0) < kStorageVersion ||
     kLegacyStorageKeys.any(doc.containsKey) ||
     _hasLegacyAutogroups(doc[kSourcesKey]);
 
@@ -175,29 +182,42 @@ StorageMigrationResult migrateStorageDoc(
     for (final k in kLegacyStorageKeys)
       if (doc.containsKey(k)) k,
   ];
+  // §773 — документ формы до `storage_version` 2: режимы авто-групп
+  // прежними именами (`failover` = Hold).
+  final renameModes =
+      version == null || version < kUrltestModeNamesStorageVersion;
   if (version != null && legacyPresent.isEmpty) {
     final sources = doc[kSourcesKey];
-    if (sources is! List || !_hasLegacyAutogroups(sources)) {
+    final autogroups = sources is List && _hasLegacyAutogroups(sources);
+    if (!autogroups && !renameModes) {
       return StorageMigrationResult(
           doc: doc, migrated: false, foundVersion: version);
     }
     final info = <String>[];
     final warnings = <String>[];
     final out = deepCloneJson(doc) as Map<String, dynamic>;
-    out[kSourcesKey] = migrateAutogroupMembers(
-      [
-        for (final e in out[kSourcesKey] as List)
-          if (e is Map) e.cast<String, dynamic>(),
-      ],
-      info,
-      warnings,
-    );
+    if (autogroups) {
+      out[kSourcesKey] = migrateAutogroupMembers(
+        [
+          for (final e in out[kSourcesKey] as List)
+            if (e is Map) e.cast<String, dynamic>(),
+        ],
+        info,
+        warnings,
+      );
+    }
+    var modes = 0;
+    if (renameModes) {
+      modes = _renameModes(out, info);
+      out[kStorageVersionKey] = kUrltestModeNamesStorageVersion;
+    }
     return StorageMigrationResult(
       doc: out,
       migrated: true,
       foundVersion: version,
       info: info,
       warnings: warnings,
+      urltestModesRenamed: modes,
     );
   }
 
@@ -253,7 +273,7 @@ StorageMigrationResult migrateStorageDoc(
       (doc['directions'] is List ||
           (doc[_kLegacyDirections] is List && !doc.containsKey('directions')));
   final out = <String, dynamic>{
-    kStorageVersionKey: version ?? kStorageVersion,
+    kStorageVersionKey: renameModes ? kStorageVersion : version,
   };
   for (final e in doc.entries) {
     final key = e.key;
@@ -321,6 +341,7 @@ StorageMigrationResult migrateStorageDoc(
 
   if (renamed.isNotEmpty) info.add('renamed: ${renamed.join(', ')}');
   if (dropped.isNotEmpty) info.add('dropped keys: ${dropped.join(', ')}');
+  final modes = renameModes ? _renameModes(out, info) : 0;
 
   return StorageMigrationResult(
     doc: out,
@@ -328,7 +349,15 @@ StorageMigrationResult migrateStorageDoc(
     foundVersion: version,
     info: info,
     warnings: warnings,
+    urltestModesRenamed: modes,
   );
+}
+
+/// §773 — [renameLegacyUrltestModes] со строкой отчёта.
+int _renameModes(Map<String, dynamic> out, List<String> info) {
+  final n = renameLegacyUrltestModes(out);
+  if (n > 0) info.add('auto-select modes renamed: $n');
+  return n;
 }
 
 // ─── sources ────────────────────────────────────────────────────────────────

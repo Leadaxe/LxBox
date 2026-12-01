@@ -68,6 +68,13 @@ VPN to apply".
   allow mode, `auto_redirect`) is brought to the core's canonical form and
   compared with the snapshot of the running one: a match — the flag is cleared. No
   snapshot, an old core, a failure — "unknown", the flag stays.
+- **The verdict also follows the snapshot.** Each time the running-config
+  snapshot is captured — tunnel start, core reload, and the app coming back
+  to a running tunnel after the system killed only its UI process — the saved
+  config on disk is compared with it the same way: "stale" sets the flag,
+  "fresh" clears it, "unknown" leaves it. Before, the flag lived only in the
+  memory of the UI process, and after such a kill the banner disappeared while
+  the tunnel still ran the old config.
 - **Auto-restart** — after any successful rebuild, if the checkbox is on,
   the tunnel is up and the "restart needed" flag is set. It is done by an in-place core
   reload; the "restart" banner is suppressed for the duration of the apply. The reload
@@ -98,7 +105,7 @@ VPN to apply".
 | 3 | [113](../../../tasks/113-false-config-changed-banner.md) | Code complete, device-smoke pending | A false banner after the app is killed |
 | 4 | [116](../../../tasks/116-banner-mechanism-and-config-banner-fix.md) | Code-complete, device pending | A single banner mechanism; diff of the saved against the current |
 | 5 | [323](../../../tasks/323-subscription-on-update-action.md) | Implemented (DEVICE-PENDING) | Saving a matching config clears the flag |
-| 6 | [324](../../../tasks/324-saved-vs-running-canonical-diff.md) | Implemented (DEVICE-PENDING) | Comparison with the running core in canonical form |
+| 6 | [324](../../../tasks/324-saved-vs-running-canonical-diff.md) | Implemented (DEVICE-PENDING) | Comparison with the running core in canonical form; the verdict also on each running-config capture (the banner survives a killed UI process) |
 | 7 | [338](../../../tasks/338-auto-reload-on-settings-change.md) | DEVICE-VERIFIED | Auto-restart on settings change, banner suppressed during the apply |
 | 8 | [565F](../../../tasks/565F-selector-group-genus/spec.md) | Phases A, B | Manual live selection of a group member |
 | 9 | [570](../../../tasks/570-close-open-tails.md) | Done | The live selection is remembered, Start rebuilds |

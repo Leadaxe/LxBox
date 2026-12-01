@@ -20,6 +20,7 @@ import '../models/subscription_meta.dart';
 import '../models/tls_policy.dart';
 import '../models/tunnel_status.dart';
 import '../models/validation.dart';
+import '../services/rule_hits.dart';
 import '../services/app_log.dart';
 import '../services/taildrop_tags_sync.dart' show pushTaildropTags;
 import 'subscription_controller/cache_rehydrate.dart';
@@ -48,6 +49,7 @@ import '../services/parser/json_comments.dart';
 import '../services/parser/parse_all.dart';
 import '../services/parser/parse_env_snapshot.dart';
 import '../services/parser/source_classify.dart';
+import '../services/parser/source_name.dart';
 import '../services/parser/tailscale_split.dart';
 import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
@@ -112,7 +114,22 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// асинхронные проходы (fetch, регидрация) могли выйти рано, не дожидаясь
   /// собственного `_persist`.
   bool get stale =>
-      _disposed || WorkspaceController.I.generation != _bornGeneration;
+      _disposed ||
+      WorkspaceController.I.generation != _bornGeneration ||
+      WorkspaceController.I.switching;
+
+  /// §515 — аккаунт WARP/MASQUE пишется после сетевой регистрации; за время
+  /// запроса слот мог смениться. Запись идёт от имени владельца сцены: у
+  /// устаревшего контроллера она обрывается [StaleSceneOwnerError] до
+  /// изменения кэша, аккаунт в чужой слот не попадает.
+  @override
+  Future<void> _persistAccount(Future<void> Function() write) =>
+      SettingsStorage.runAsSceneOwner(() => !stale, write);
+
+  @override
+  void _warnAccountDropped(String kind) => AppLog.I.warning(
+      'workspaces: $kind account write dropped — controller from '
+      'generation $_bornGeneration');
 
   @override
   void dispose() {
@@ -679,7 +696,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // (пере)генерируем awg поверх существующего аккаунта; off → снимаем.
       account = _syncWarpObfuscation(account, obfuscate, resolvedParams);
 
-      await SettingsStorage.setWarpAccount(account);
+      await _persistAccount(() => SettingsStorage.setWarpAccount(account));
 
       // §137 — НЕ удаляем прежние WARP-узлы: каждый Get WARP добавляет новый,
       // юзер сам решает нужны ли дубли (разные endpoint/SNI/обфускация). Тег с
@@ -701,6 +718,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       }
       if (_lastError != null) return null;
       return account;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('WARP');
+      return null;
     } catch (e) {
       _lastError = humanizeError(e);
       AppLog.I.error('addWarp failed: ${_lastError?.renderEn()}');
@@ -753,7 +773,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         keepAlive: keepAlive,
       );
 
-      await SettingsStorage.setMasqueAccount(account);
+      await _persistAccount(() => SettingsStorage.setMasqueAccount(account));
 
       // §305 — override endpoint применяем ТОЛЬКО к узлу (после setMasqueAccount,
       // чтобы кеш держал server реги). Срабатывает если задан server ИЛИ port
@@ -782,6 +802,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       await _addMasqueNode(account, tag, vhttp: vhttp);
       if (_lastError != null) return null;
       return account;
+    } on StaleSceneOwnerError {
+      _warnAccountDropped('MASQUE');
+      return null;
     } catch (e) {
       _lastError = humanizeError(e);
       AppLog.I.error('addMasque failed: ${_lastError?.renderEn()}');
@@ -956,6 +979,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   UserServer _autoEmoji(UserServer us) {
     if (us.nodes.isEmpty || us.rawBody.isEmpty) return us;
     if (keepsTagAsWritten(us.nodes.first)) return us; // §762 — impair
+    // `vpn://`: эмодзи — имя первого узла (`tag` записи), ссылка не меняется:
+    // фрагмент переименовал бы и прочие контейнеры профиля.
+    if (us.rawBody.startsWith('vpn://')) {
+      final first = us.nodes.first;
+      if (!hasEmoji(first.tag)) {
+        first.applyRecordName('${defaultEmojiFor(first)} ${first.tag}');
+      }
+      return us;
+    }
     final newRaw = _isJsonDocument(us.rawBody, us.dialect)
         ? _documentWithDefaultEmoji(us.rawBody, us.dialect, us.nodes.first)
         : withDefaultEmoji(us.rawBody, us.nodes.first);
@@ -2117,7 +2149,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       final generation = SettingsStorage.configDirtyGeneration;
       // Записи самой сборки (сиды, DNS-листы, generatedVars) — в зоне «своих»
       // записей: поколение они не двигают.
-      final config = await SettingsStorage.withoutDirtyBump(_generate);
+      // §515 — сборка пишет от имени владельца сцены: после смены слота её
+      // первое же чтение хранилища обрывается, чужие DNS-листы и сиды в
+      // кэш цели не попадают.
+      final config = await SettingsStorage.runAsSceneOwner(() => !stale,
+          () => SettingsStorage.withoutDirtyBump(_generate));
       _lastGeneratedConfig = config;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.
@@ -2130,6 +2166,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
             '§360: settings changed during rebuild — configDirty kept');
       }
       return config;
+    } on StaleSceneOwnerError {
+      AppLog.I.warning('workspaces: config build dropped — controller from '
+          'generation $_bornGeneration');
+      return null;
     } catch (e) {
       _lastError = humanizeError(e);
       // §254 — сохранить структуру fatal-issues для UI (DetourCycle → sheet).
@@ -2358,6 +2398,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       _templateWarningsStamp++;
       notifyListeners();
     }
+    // §771 — карта «запись конфига → правило вкладки Rules» рядом с конфигом:
+    // по ней вкладка раскладывает счётчики срабатываний ядра.
+    await RuleOriginsStore.save(result.config, result.ruleOrigins);
     return result.configJson;
   }
 
@@ -2792,8 +2835,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   }
 
   /// Обновляет inline-узлы `UserServer` из нового списка URI/JSON строк.
-  /// §456 — [nameHint]: имя для INI-текста (тег из поля Tag редактора);
-  /// ссылка и JSON несут имя сами, им hint не нужен.
+  /// §456 — [nameHint]: переименование (поле Tag редактора); текст источника
+  /// не меняется. `null` — имя берётся из изменённого текста или остаётся.
   ///
   /// §603 — источник, из которого не разобрался ни один узел, не пишется:
   /// запись остаётся прежней, возвращается ошибка (как у члена папки,
@@ -2815,9 +2858,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final nodes = <NodeSpec>[];
     for (final c in sources) {
       final decoded = decode(c);
-      nodes.addAll(parseAll(decoded, nameHint: nameHint, own: true));
+      nodes.addAll(parseAll(decoded, own: true));
     }
     if (nodes.isEmpty) return const ErrMsg(ErrKey.memberParseKeepCurrent);
+    // §456 — имя записи: явное переименование, иначе новое имя из текста,
+    // иначе прежнее.
+    final name = nameHint ??
+        nameWrittenByEdit(list.rawBody, sources.join('\n')) ??
+        (list.nodes.isEmpty ? '' : list.nodes.first.tag);
+    nodes.first.applyRecordName(name);
     final before = _lists();
     // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело ручного сервера:
     // вердикт ядра привязан к ТЕЛУ и на изменённом теле недействителен.

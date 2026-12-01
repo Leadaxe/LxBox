@@ -181,7 +181,7 @@ CI: code + dictionaries + native strings → four checks in strict mode → buil
 
 ## Boundaries
 
-- The Language row's place on the settings screen and the support feed with
+- The Language row's place on the settings screen and the nudges feed with
   its own per-language texts — [020-APP_SHELL](../020-APP_SHELL/FEATURE.md);
   this feature owns the mechanism.
 - RTL languages are not supported; no in-app translation editing, no
@@ -205,7 +205,7 @@ CI: code + dictionaries + native strings → four checks in strict mode → buil
 ## Related features
 
 - [020-APP_SHELL](../020-APP_SHELL/FEATURE.md) — the Language row on the
-  Appearance tab; the support feed carries its own per-language texts.
+  Appearance tab; the nudges feed carries its own per-language texts.
 - [003-CONFIG_BUILD](../003-CONFIG_BUILD/FEATURE.md) — the config template
   whose display texts the overlay translates; the emitted config is English.
 - [004-ROUTING](../004-ROUTING/FEATURE.md) — preset rule names are re-derived

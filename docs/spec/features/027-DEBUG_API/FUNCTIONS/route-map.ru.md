@@ -52,7 +52,7 @@
 | `/settings` | адресные записи: route_final, node_sort, vpn_mode, ping_options, tun_apps, dns_options, vars, config_locked, core_logs_*, vpn/*; алиас rebuild-config | [004-ROUTING](../../004-ROUTING/FEATURE.ru.md), [007-NODE_LIST](../../007-NODE_LIST/FUNCTIONS/node-sorting.ru.md), [010-VPN_SERVICE](../../010-VPN_SERVICE/FUNCTIONS/operating-modes.ru.md), [009-NODE_HEALTH](../../009-NODE_HEALTH/FUNCTIONS/ping-settings.ru.md), [011-SPLIT_TUNNELING](../../011-SPLIT_TUNNELING/FUNCTIONS/mode-and-list.ru.md), [005-DNS](../../005-DNS/FEATURE.ru.md), [024-TEMPLATE](../../024-TEMPLATE/FUNCTIONS/template-language.ru.md), [029-LOCALIZATION](../../029-LOCALIZATION/FUNCTIONS/language-selection.ru.md) |
 | `/wifi_history` | сохранённые сети Wi-Fi для условий правил (предел 50) | [004-ROUTING](../../004-ROUTING/FUNCTIONS/wifi-conditions.ru.md) |
 | `/profiler` | запись живых событий: старт, стоп, состояние, снимок окна, SSE-поток, кольцо неатрибутированных | [013-DIAGNOSTICS](../../013-DIAGNOSTICS/FUNCTIONS/live-events.ru.md), [028-TRAFFIC_PROFILER](../../028-TRAFFIC_PROFILER/FUNCTIONS/debug-api-access.ru.md) |
-| `/support` | состояние ленты поддержки, сброс, предпросмотр одного сообщения | [020-APP_SHELL](../../020-APP_SHELL/FUNCTIONS/support-feed.ru.md) |
+| `/nudges` | состояние ленты поддержки, сброс, предпросмотр одного сообщения | [020-APP_SHELL](../../020-APP_SHELL/FUNCTIONS/nudges.ru.md) |
 
 ## Правила и инварианты
 
@@ -89,6 +89,6 @@
 | 6 | [238](../../../tasks/238-debug-api-channels-folders.md) | реализовано | `/directions`, `/folders` |
 | 7 | [316](../../../tasks/316-kernel-crash-reports-access.md) | Device-verified | `/files/crash`, `/files/oom` |
 | 8 | [346](../../../tasks/346-subs-full-crud-debug-api.md) | DEVICE-VERIFIED | `/subs`: мета, identity, правила импорта |
-| 9 | [357](../../../tasks/357-support-deeplinks.md) | DEVICE-VERIFIED | `/support` |
+| 9 | [357](../../../tasks/357-support-deeplinks.md) | DEVICE-VERIFIED | `/nudges` |
 | 10 | [478F](../../../tasks/478F-core-rejected-node-auto-disable/spec.md) | Released v2.25.0 | `/core_reject`, `/nodes/link` |
 | 11 | [524](../../../tasks/524-unified-source-entries.md) | Released v2.25.3 | `/subs` как единый список с цепочками и `source_key` |

@@ -670,7 +670,7 @@ cc_channel.dart              # §122 CcChannel.instance — the Dart client of t
                              #   a broadcast (ONE native sink per channel, the §122 sink-leak guard)
 cc_channel/method_names.dart # part (§740): _CcMethods — the 57 native method names CcChannel calls
 cc_channel/models_*.dart     # parts (§740): the DTOs — tailscale · status · traffic · probe
-cc_openconnect.dart          # §654 C the models of the lxbox/cc/openconnect stream (endpoints, pending challenge)
+cc_openconnect.dart          # §654 C the models of the lxbox/cc/openconnect stream (endpoints, pending challenge, tunnel)
 platform_channels.dart       # §141 PlatformChannels — every MethodChannel/EventChannel name plus the Sora
                              #   editor viewType and channel prefix (§740: moved here from services/)
 pprof_profile.dart           # §207 PprofProfile — one pprof profile: native pathAndQuery, file name, UI label
@@ -1018,10 +1018,10 @@ l10n/                        # the §279/§285 localization subsystem (see the L
 project_links.dart           # §362 — the single source of the project's links plus the @placeholders
 install_source.dart          # §390 — the install channel (github/play/fdroid): a dart-define, otherwise
                              #   by installingPackageName. It decides the updateUrl (where to send the user for an update)
-support/                     # the §105/§356/§357 support feed plus the active-time counter
-  support_message.dart       #   the feed's models (i18n/since_version/mark_read) plus selection/markRead/snooze
-  support_nav.dart           #   the §357 pseudo-protocol lxbox://action:payload (route:/add:)
-  support_state.dart         #   persisting the support state (SupportState.I): read/baseline/snooze
+nudges/                      # the §105/§356/§357 nudges feed plus the active-time counter
+  nudge_service.dart         #   the feed's models (i18n/since_version/mark_read) plus selection/markRead/snooze
+  nudge_nav.dart             #   the §357 pseudo-protocol lxbox://action:payload (route:/add:)
+  nudge_state.dart           #   persisting the feed state (NudgeState.I): read/baseline/snooze; moves support_state.json once
   active_time_tracker.dart   #   the usage counter: the §187 native uptime plus the legacy wall clock
 process_name.dart            # §154 — resolving a package to a process name (the profiler's attribution)
 profile_dump_writer.dart     # §207 — serializing a pprof dump (goroutine/CPU) to disk
@@ -1348,7 +1348,7 @@ L×Box's state lives in two places with different semantics:
    read only for the one-time move of the theme key (§707 iter. 9). A new key for
    Kotlin is a line in the key list of one of these files, not a new
    `getSharedPreferences`.
-5. Dart's state and caches (`sub_cache/`, logs, `support_state.json`) are
+5. Dart's state and caches (`sub_cache/`, logs, `nudges_state.json`) are
    files of their own and do not go into the JSON.
 
 ```
@@ -1398,10 +1398,10 @@ app/assets/contract/registry/protocols/  # the body schema per protocol (vless, 
 ```
 
 `assets/contract/` is a **mirror** of the vendored copy `app/contract/`, laid down by
-`tool/sync_contract.sh`. The copy itself is gitignored (its source of truth is the launcher
-repo), but the registry has to reach the APK — CI and the F-Droid buildserver have no launcher
-checkout, and a missing asset directory fails `flutter build` outright. So exactly the files the
-app reads live in git, and `tool/check_contract_lock.dart` refuses a mirror that drifted from the
+`tool/sync_contract.sh`. The copy is committed too (its source of truth is still the launcher
+repo; without the copy CI skipped the corpus), and the registry has to reach the APK — CI and the F-Droid buildserver have no launcher
+checkout, and a missing asset directory fails `flutter build` outright. So the files the app
+reads are mirrored into `assets/contract/`, and `tool/check_contract_lock.dart` refuses a mirror that drifted from the
 copy. Flutter asset directories are not recursive, hence `registry/` and `registry/protocols/`
 are declared separately in `pubspec.yaml`.
 
@@ -1452,6 +1452,10 @@ the README names the version that ships in the APK.
 <Context.filesDir>/         # native `files/` = Dart getApplicationSupportDirectory() —
 │                           # NOT the documents dir (Android: app_flutter/) (§316/§414)
 ├── singbox_config.json     # ConfigManager (Kotlin) — the final sing-box JSON
+├── singbox_config.version  # §768 — versionCode of the app that wrote the config; another
+│                           #   version → the window rebuilds it, a background start refuses
+├── start_after_rebuild     # §768 — a background start waits for that rebuild; the window
+│                           #   takes it and starts the VPN after rebuilding
 ├── cache.db                # libbox cache_file (basePath = filesDir)
 └── sub_cache/              # HttpCache — the raw body plus headers of the subscriptions;
     └── <url.hashCode>{,.headers}   # the only persisted source of subscription nodes (§027/§129)
@@ -2178,13 +2182,16 @@ cursor line stayed under the keyboard. The native view has a full
 |---|---|
 | Kotlin | [`SoraEditorPlatformView.kt`](../app/android/app/src/main/kotlin/com/leadaxe/lxbox/editor/SoraEditorPlatformView.kt): view type `lxbox/sora_editor`, a `MethodChannel` per view `com.leadaxe.lxbox/sora_editor_<id>` |
 | Assets | `app/android/app/src/main/assets/sora/`: TextMate grammars JSON, INI (VS Code, MIT) and URI (own), token themes `lx-light/lx-dark.json`; TextMate registries are process singletons |
+| Selection menu | sora's own panel `EditorTextActionWindow` (icons, not the system `ActionMode`), replaced by `LxTextActionWindow`: adds Delete before Cut, which erases the selection without the clipboard; the edit goes to undo |
 | R8 | [`proguard-sora.pro`](../app/android/app/proguard-sora.pro): keep for jcodings/joni/tm4e/sora — the TextMate engine loads classes by name |
 | Not Android | `flutter test` and desktop draw a `TextField` stub with the same layout (gate `Platform.isAndroid`, not `defaultTargetPlatform`) |
 
 Channel: Dart → native `setText`, `getText`, `setReadOnly`, `setDark` (+ the
-`ColorScheme` colors), `setLanguage`, `search*`; native → Dart `changed`
-{text?, lines, rowHeight, textOffsetX}, `cursor` {y, rowHeight, focused},
-`searchResult`, `disposed`. Creation params also carry `wordWrap`, `language`,
+`ColorScheme` colors), `setLanguage`, `search*`, `undo` / `redo`,
+`goToLine` {line}, `setLineNumbers` {enabled}, `setFontSize` {fontSize};
+native → Dart `changed` {text?, lines, rowHeight, textOffsetX}, `cursor` {y,
+rowHeight, focused}, `searchResult`, `undoState` {canUndo, canRedo} (only
+when it changes), `disposed`. Creation params also carry `wordWrap`, `language`,
 `locale` (the app language — the native selection menu takes its strings from
 the view context), `autofocus`, `stickyHeaders`. sora-editor draws sticky
 headers only without line wrapping, so the fields that have them (Config, the

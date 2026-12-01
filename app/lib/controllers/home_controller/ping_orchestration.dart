@@ -215,6 +215,13 @@ mixin _PingMixin on ChangeNotifier {
   /// но не грузит главный поток бёрстом notifyListeners.
   static const _massPingFlushMs = 120;
 
+  /// Задача 772 — интервал флаша растёт с числом узлов: каждый флаш — полная
+  /// перестройка главной, и на тысяче узлов 8 перестроек в секунду держали
+  /// главный поток окна занятым весь прогон (~4 мин). До ~240 узлов — прежние
+  /// 120 мс, на тысяче и больше — 500 мс.
+  static int _massPingFlushMsFor(int nodes) =>
+      (nodes ~/ 2).clamp(_massPingFlushMs, 500);
+
   /// Запланировать автопинг через 5 сек после connect, если включено в
   /// App Settings (`auto_ping_on_start`, default true). Пингуем только
   /// активную группу (`runMassUrltest` использует `_state.nodes` — ноды
@@ -352,7 +359,7 @@ mixin _PingMixin on ChangeNotifier {
     }
 
     final flushTimer =
-        Timer.periodic(const Duration(milliseconds: _massPingFlushMs), (_) {
+        Timer.periodic(Duration(milliseconds: _massPingFlushMsFor(nodes.length)), (_) {
       if (_massPingEpoch != epoch) return;
       flush();
     });
@@ -419,13 +426,17 @@ mixin _PingMixin on ChangeNotifier {
     final model = _state.activeModel;
     final tags = <String>[];
     for (final g in _state.urltestGroups) {
-      final mode = model[g.tag]?.raw['mode'];
-      if (mode != null && mode != 'least_test') {
-        final why = mode == 'round_robin'
-            ? 'core tests the pool'
-            : 'no reselect outside failure';
-        _addDebug(
-            DebugSource.app, 'Group URLTest skipped: ${g.tag} ($mode, $why)');
+      // §773 — режим по телу: имена ядра до и после lx.40 (Hold — `tolerance:
+      // false`, Load balance — `mode: balancer`, failback — `mode: failover`).
+      final kind = UrltestMode.ofBody(model[g.tag]?.raw);
+      if (kind != UrltestMode.fastest) {
+        final why = switch (kind) {
+          UrltestMode.balancer => 'core tests the pool',
+          UrltestMode.failover => 'core keeps the list order',
+          _ => 'no reselect outside failure',
+        };
+        _addDebug(DebugSource.app,
+            'Group URLTest skipped: ${g.tag} (${kind.wire}, $why)');
         continue;
       }
       tags.add(g.tag);

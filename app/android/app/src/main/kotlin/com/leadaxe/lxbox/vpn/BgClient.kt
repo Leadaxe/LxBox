@@ -224,10 +224,15 @@ object BgClient {
             val id = nextId.incrementAndGet()
             val entry = Pending(done)
             pending[id] = entry
-            val extras = argsBundle(ctx, args).apply { putLong(BgControlProvider.KEY_ID, id) }
+            var extras: Bundle? = null
             try {
+                // Упаковка — под `try`: исключение при записи посылки (диск,
+                // имя файла) иначе уходило в полосу, запись оставалась в
+                // [pending], и окно ждало ответа до своего таймаута.
+                val packed = argsBundle(ctx, args).apply { putLong(BgControlProvider.KEY_ID, id) }
+                extras = packed
                 val gen = channelGen
-                raw(ctx, BgControlProvider.METHOD_INVOKE_ASYNC, method, extras)
+                raw(ctx, BgControlProvider.METHOD_INVOKE_ASYNC, method, packed)
                 entry.dispatched = true
                 // Канал кончился, пока запуск возвращался: принявший вызов
                 // процесс умер, а конец канала эту запись ещё не видел
@@ -249,6 +254,13 @@ object BgClient {
                     }
                 } else {
                     main.post { done(Result.failure(e)) }
+                }
+            } catch (t: Throwable) {
+                // Вызов не отправлен: ответить сразу, а не молчать до таймаута.
+                if (pending.remove(id) == null) return@onLane
+                Log.w(TAG, "async $method not sent: $t")
+                main.post {
+                    done(Result.failure(BgError(BgControlProvider.ERROR_CALL_FAILED, t.message ?: t.javaClass.simpleName)))
                 }
             } finally {
                 // `:bg` читает аргументы до возврата запуска — посылка больше

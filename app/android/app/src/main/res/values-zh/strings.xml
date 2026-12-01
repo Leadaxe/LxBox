@@ -24,6 +24,7 @@
     <string name="stop_alert_unknown_error">未知错误</string>
     <string name="stop_alert_libbox_init_failed">Libbox 初始化失败：%1$s</string>
     <string name="stop_alert_empty_config">配置为空</string>
+    <string name="stop_alert_config_from_other_version">L×Box 已更新。请打开一次应用以完成更新，之后 VPN 将自动启动。</string>
     <string name="stop_alert_no_command_server">CommandServer 未初始化</string>
     <string name="stop_alert_start_failed">启动服务失败：%1$s</string>
     <!-- Sticky-restart storm guard -->

@@ -169,11 +169,26 @@ dynamic deepSortKeys(dynamic value) {
 ///
 /// Алгоритм обязан остаться воспроизводимым, пока в природе есть
 /// непереехавшие состояния (в Go — `LegacyNodeIdentityHash`).
-String legacyNodeIdentityHash(NodeSpec node) {
+String legacyNodeIdentityHash(NodeSpec node) =>
+    sha256.convert(utf8.encode(_legacyIdentityText(node))).toString();
+
+/// Текст, от которого берётся [legacyNodeIdentityHash]: эмит без `tag` и
+/// `detour`, ключи отсортированы вглубь.
+String _legacyIdentityText(NodeSpec node) {
   final map = Map<String, dynamic>.from(node.emit(TemplateVars.empty).map)
     ..remove('tag')
     ..remove('detour');
-  return sha256.convert(utf8.encode(jsonEncode(deepSortKeys(map)))).toString();
+  return jsonEncode(deepSortKeys(map));
+}
+
+/// §772 (волна 3) — ключ схлопывания дублей внутри одного разбора: тот же
+/// состав, что у [nodeDedupSignature], но текстом, без sha256. Равенство
+/// ключей совпадает с равенством подписей (хеш от того же текста), а
+/// хеширование каждого узла было заметной статьёй разбора.
+String nodeDedupKey(NodeSpec node) {
+  final chained = node.chained;
+  final self = _legacyIdentityText(node);
+  return chained == null ? self : '$self\u0000${nodeDedupKey(chained)}';
 }
 
 /// §404 / контракт D-086 (IDENTITY.md §1.2) — подпись записи подписки для

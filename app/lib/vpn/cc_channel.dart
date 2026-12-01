@@ -8,6 +8,7 @@ import '../services/app_log.dart';
 import 'platform_channels.dart';
 import '../services/selector_info.dart'; // §251 — fold «селектор (выбор)»
 import '../services/diagnostics/connection_test.dart';
+import '../services/diagnostics/stun_test.dart';
 import 'cc_openconnect.dart';
 
 export 'cc_openconnect.dart';
@@ -63,6 +64,9 @@ class CcChannel {
   static const EventChannel _connectionTestChannel = EventChannel(
     PlatformChannels.ccConnectionTest,
   ); // §687
+  static const EventChannel _stunTestChannel = EventChannel(
+    PlatformChannels.ccStunTest,
+  ); // §774
   static const EventChannel _openConnectChannel = EventChannel(
     PlatformChannels.ccOpenConnect,
   ); // §654
@@ -190,6 +194,25 @@ class CcChannel {
 
   /// §687 — поток событий [startConnectionTest]. Слушать до старта.
   Stream<ConnectionTestEvent> get connectionTest => _connectionTestStream;
+
+  late final Stream<Map<String, dynamic>> _stunEvents = _stunTestChannel
+      .receiveBroadcastStream()
+      .expand((e) => [
+            for (final m in e is List ? e : [e])
+              if (m is Map) _asMap(m),
+          ])
+      .asBroadcastStream();
+
+  /// §774 — фазы идущей STUN-проверки ([stunTest] / [probeStunTest]).
+  late final Stream<StunProgress> stunProgress = _stunEvents
+      .where((m) => m['event'] != 'stage')
+      .map(StunProgress.fromMap);
+
+  /// §774 — этапы STUN-проверки по правилам маршрутизации (ядро lx.42+, пустой
+  /// тег): как у теста соединения, тот же id сначала идёт, потом с итогом.
+  late final Stream<TestStage> stunStages = _stunEvents
+      .where((m) => m['event'] == 'stage')
+      .map(TestStage.fromMap);
 
   /// §122 — shared-стрим с КЭШЕМ последнего снапшота.
   ///
@@ -636,13 +659,21 @@ class CcChannel {
     String packageName = '',
     ConnectionTestDepth depth = ConnectionTestDepth.http,
     bool fresh = false,
+    String userAgent = '',
+    int maxBytes = 0,
+    List<List<String>> headers = const [],
   }) async {
     try {
       final ok = await _methods.invokeMethod<bool>(_CcMethods.ccStartConnectionTest, {
+        'headers': headers,
         'link': link,
         'package_name': packageName,
         'depth': depth.wire,
         'fresh': fresh,
+        // §769 — ответ теста показывается в блоке Response: тот же UA, что
+        // у диагностики узла, и тот же кламп тела. 0 — дефолт ядра.
+        'user_agent': userAgent,
+        'max_bytes': maxBytes,
       });
       return ok == true;
     } on PlatformException {
@@ -653,6 +684,49 @@ class CcChannel {
   }
 
   Future<void> stopConnectionTest() => _invoke(_CcMethods.ccStopConnectionTest);
+
+  /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — по
+  /// правилам маршрутизации, ядро lx.42+; этапы — в [stunStages]). Ждёт итог; фазы — в
+  /// [stunProgress]. Провал — [StunResult.error].
+  Future<StunResult> stunTest({
+    required String server,
+    String tag = '',
+    Duration timeout = kStunTestTimeout,
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccStunTest,
+        {'server': server, 'tag': tag, 'timeoutMs': timeout.inMilliseconds},
+      );
+      return StunResult.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+    } on PlatformException catch (e) {
+      return StunResult(error: e.message ?? e.code);
+    } on MissingPluginException {
+      return const StunResult(error: 'not connected');
+    }
+  }
+
+  /// §774 — то же через узел probe-сессии прогона [runId].
+  Future<StunResult> probeStunTest(
+    String tag, {
+    required int runId,
+    required String server,
+    Duration timeout = kStunTestTimeout,
+  }) async {
+    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+      _CcMethods.probeStunTest,
+      {
+        'runId': runId,
+        'server': server,
+        'tag': tag,
+        'timeoutMs': timeout.inMilliseconds,
+      },
+    );
+    return StunResult.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+  }
+
+  /// §774 — отмена идущей STUN-проверки (любой ветки).
+  Future<void> stopStunTest() => _invoke(_CcMethods.ccStopStunTest);
 
   Future<String?> _invokeError(String method, Map<String, Object> args) async {
     try {
@@ -805,6 +879,7 @@ class CcChannel {
     int timeoutMs = 0,
     int maxBytes = 0,
     String userAgent = '',
+    List<List<String>> headers = const [],
   }) async {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
       _CcMethods.probeGetUrl,
@@ -815,6 +890,7 @@ class CcChannel {
         'timeoutMs': timeoutMs,
         'maxBytes': maxBytes,
         'userAgent': userAgent,
+        'headers': headers,
       },
     );
     return CcGetUrlResult.fromMap(_asMap(r ?? const {}));
@@ -841,6 +917,7 @@ class CcChannel {
     int timeoutMs = 0,
     int maxBytes = 0,
     String userAgent = '',
+    List<List<String>> headers = const [],
   }) async {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
       _CcMethods.ccGetUrlViaOutbound,
@@ -850,6 +927,7 @@ class CcChannel {
         'timeoutMs': timeoutMs,
         'maxBytes': maxBytes,
         'userAgent': userAgent,
+        'headers': headers,
       },
     );
     return CcGetUrlResult.fromMap(_asMap(r ?? const {}));

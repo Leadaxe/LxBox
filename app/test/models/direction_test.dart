@@ -240,7 +240,7 @@ void main() {
         'idle_timeout': '30m',
         'interrupt_exist_connections': false,
       });
-      expect(a.mode, UrltestMode.leastTest);
+      expect(a.mode, UrltestMode.fastest);
       expect(a.pool, 3);
       expect(a.poolTolerance, 0);
       expect(a.stickyHash, kDefaultStickyHash);
@@ -248,13 +248,13 @@ void main() {
 
     test('round_robin полный round-trip через JSON', () {
       const a = DirectionAuto(
-        mode: UrltestMode.roundRobin,
+        mode: UrltestMode.balancer,
         pool: 5,
         poolTolerance: 80,
         stickyHash: [StickyHashKey.domain, StickyHashKey.destIp],
       );
       final r = DirectionAuto.fromJson(a.toJson());
-      expect(r.mode, UrltestMode.roundRobin);
+      expect(r.mode, UrltestMode.balancer);
       expect(r.pool, 5);
       expect(r.poolTolerance, 80);
       expect(r.stickyHash, [StickyHashKey.domain, StickyHashKey.destIp]);
@@ -262,13 +262,13 @@ void main() {
 
     test('toJson — mode в корне, balancer вложен', () {
       const a = DirectionAuto(
-        mode: UrltestMode.roundRobin,
+        mode: UrltestMode.balancer,
         pool: 4,
         poolTolerance: 10,
         stickyHash: [StickyHashKey.process],
       );
       final j = a.toJson();
-      expect(j['mode'], 'round_robin');
+      expect(j['mode'], 'balancer'); // §773 — хранение формы 2
       final bal = j['balancer'] as Map<String, dynamic>;
       expect(bal['pool'], 4);
       expect(bal['pool_tolerance'], 10);
@@ -278,7 +278,7 @@ void main() {
     test('явный sticky_hash [] → пустой список (липкость выкл)', () {
       // round-trip пустого набора: [] остаётся [], НЕ дефолтится.
       const a = DirectionAuto(
-          mode: UrltestMode.roundRobin, stickyHash: <StickyHashKey>[]);
+          mode: UrltestMode.balancer, stickyHash: <StickyHashKey>[]);
       final r = DirectionAuto.fromJson(a.toJson());
       expect(r.stickyHash, isEmpty);
       expect((a.toJson()['balancer'] as Map)['sticky_hash'], isEmpty);
@@ -316,7 +316,7 @@ void main() {
             tag: 'f-auto',
             outbounds: const ['a'],
             a: const DirectionAuto(
-                mode: UrltestMode.roundRobin, poolTolerance: 20000),
+                mode: UrltestMode.balancer, poolTolerance: 20000),
           )['balancer'] as Map)['pool_tolerance'],
           15000);
       expect(DirectionAuto.fromJson({
@@ -364,31 +364,36 @@ void main() {
   });
 
   // §612 (контракт 1.1.111) — режим failover: удержание узла до отказа.
-  group('§612 — UrltestMode.failover', () {
+  group('§612 — UrltestMode.hold', () {
     test('wire и чтение', () {
-      expect(UrltestMode.failover.wire, 'failover');
+      // §773 — хранение формы 2: `hold`; `failover` — упорядоченный режим,
+      // прежний смысл — только у чтения старой формы.
+      expect(UrltestMode.hold.wire, 'hold');
+      expect(UrltestMode.fromWire('hold'), UrltestMode.hold);
       expect(UrltestMode.fromWire('failover'), UrltestMode.failover);
-      // Запись без mode — умолчание схемы, least_test.
-      expect(UrltestMode.fromWire(null), UrltestMode.leastTest);
+      expect(UrltestMode.fromLegacyWire('failover'), UrltestMode.hold);
+      // Запись без mode — умолчание схемы, fastest.
+      expect(UrltestMode.fromWire(null), UrltestMode.fastest);
     });
 
     test('Direction auto: круг JSON хранения и записи бэкапа', () {
-      const a = DirectionAuto(mode: UrltestMode.failover, tolerance: 80);
-      expect(DirectionAuto.fromJson(a.toJson()).mode, UrltestMode.failover);
+      const a = DirectionAuto(mode: UrltestMode.hold, tolerance: 80);
+      expect(DirectionAuto.fromJson(a.toJson()).mode, UrltestMode.hold);
       final rec = directionAutoToRecord(a);
-      expect(rec['mode'], 'failover');
+      expect(rec['mode'], 'hold');
       expect(rec.containsKey('pool'), isFalse);
-      expect(directionAutoFromRecord(rec).mode, UrltestMode.failover);
+      expect(directionAutoFromRecord(rec).mode, UrltestMode.hold);
     });
 
-    test('эмит двойника: mode без tolerance и balancer', () {
+    // §773 — ядро lx.40: удержание = fastest + tolerance:false.
+    test('эмит двойника: fastest + tolerance:false, без balancer', () {
       final g = buildAutoGroup(
         tag: 'vpn-1-auto',
         outbounds: const ['a', 'b'],
-        a: const DirectionAuto(mode: UrltestMode.failover, tolerance: 50),
+        a: const DirectionAuto(mode: UrltestMode.hold, tolerance: 50),
       );
-      expect(g['mode'], 'failover');
-      expect(g.containsKey('tolerance'), isFalse);
+      expect(g['mode'], 'fastest');
+      expect(g['tolerance'], false);
       expect(g.containsKey('balancer'), isFalse);
     });
 

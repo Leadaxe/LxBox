@@ -27,6 +27,7 @@ import 'if_engine.dart' show Dropped, walk;
 import 'preset_expand.dart';
 import '../../models/rule_tree.dart';
 import '../contract/rule_conditions.dart';
+import 'rule_origins.dart';
 import 'rule_set_registry.dart';
 import 'rule_tree_emit.dart';
 import 'rule_tree_tags.dart';

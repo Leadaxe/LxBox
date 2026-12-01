@@ -4,6 +4,8 @@
 **Статус:** реализовано и DEVICE-VERIFIED 03.08.2026 (юниты 23/23, полный сьют 2754; эмулятор sdk_gphone64_arm64: очередь №1→№2, «Got it»/«Later», ru/en-локаль в момент показа, baseline/read в support_state.json, native-uptime доливка session_credited; найден и починен фейл единственной попытки fetch на первом тике connected → ретрай с бэкоффом 30с)
 **Связано:** §105 (support-message v1 — заменяется этой таской), §036 (паттерн raw-манифеста), §187 (`getTunnelUptimeMs` — нативный аптайм туннеля), §279/§285 (l10n, `effectiveTag`)
 
+> **§776 (01.12.2026):** лента переименована в коде: `services/support/` → `services/nudges/` (`NudgeService`, `NudgeState`, `NudgeLinkAction`), экран `NudgeScreen`, ассет `assets/nudges.json` (копия `app/assets/support.json` осталась раздачей для старых версий), состояние `nudges_state.json`, Debug API `/nudges/*`, `LXBOX_NUDGES_URL`. Имена ниже — на момент этой задачи; см. [776](776-rename-support-feed-to-nudges.md).
+
 ---
 
 ## 1. Проблемы v1 (§105)

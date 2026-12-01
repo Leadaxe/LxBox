@@ -55,7 +55,7 @@ the channel is determined at runtime from the installer. See
 
 | Flag | Values | Who sets it | Why |
 |---|---|---|---|
-| `LXBOX_SUPPORT_URL` | URL | manually, while debugging | §356 — point the support feed at a test source |
+| `LXBOX_NUDGES_URL` | URL | manually, while debugging | §356 — point the nudges feed at a test source |
 | `DONATE_URL` | URL | manually | source for `app/assets/donate.json` |
 
 Requires `git` and a JDK (for Gradle); the script downloads the core `app/android/app/libs/libbox.aar` itself.
@@ -89,7 +89,7 @@ From the repository root:
 | Symlinks `libs/`, signing files, `local.properties`, `.keys/` from the main tree (first entry in `git worktree list`, or `--main <path>`) | ✓ |
 | Restores `app/contract/` via `git archive <source_sha> contract` from the launcher repo (`~/projects/singbox-launcher`, or `LX_CONTRACT_REPO`) | ✓ when `source_sha=` is present in `app/contract.lock` |
 | Touches `app/assets/contract/`, `docs/contract/`, `app/contract.lock` | ✗ guarded — script exits and reverts if they change |
-| `--clean` removes symlinks and `app/contract/` | ✓ |
+| `--clean` removes symlinks; `app/contract/` is committed and stays | ✓ |
 
 Default `bash app/tool/sync_contract.sh` restores `app/contract/` from
 `source_sha` in the lock (same as bootstrap) and does **not** rewrite mirrors.

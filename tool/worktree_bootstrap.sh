@@ -2,12 +2,16 @@
 # Подготовка чистого git worktree к локальным тестам и сборке APK (§487).
 #
 # В worktree нет gitignored артефактов основного дерева: libbox.aar, ключи
-# подписи, копия контракта. Без них сборка подписывается debug-ключом
-# (INSTALL_FAILED_UPDATE_INCOMPATIBLE при install -r), а корпусные тесты
-# молча скипаются.
+# подписи. Без них сборка подписывается debug-ключом
+# (INSTALL_FAILED_UPDATE_INCOMPATIBLE при install -r).
 #
-# Скрипт идемпотентен. Симлинки и каталог app/contract/ в git не попадают.
-# Зеркала app/assets/contract/, docs/contract/ и app/contract.lock не трогает.
+# Копия контракта app/contract/ закоммичена (решение владельца 29.09.2026) и
+# в worktree уже есть. Скрипт сверяет её sha256 с app/contract.lock и
+# пересобирает из лаунчера (git archive source_sha), только если она
+# разошлась с lock.
+#
+# Скрипт идемпотентен. Симлинки в git не попадают. Зеркала
+# app/assets/contract/, docs/contract/ и app/contract.lock не трогает.
 #
 #   ./tool/worktree_bootstrap.sh [--main <путь основного дерева>]
 #   ./tool/worktree_bootstrap.sh --clean [--main <путь>]
@@ -33,7 +37,7 @@ worktree_bootstrap — gitignored артефакты для worktree
 Опции:
   --main <путь>   Основное дерево (источник симлинков). По умолчанию — первая
                   запись `git worktree list --porcelain`.
-  --clean         Снять симлинки и удалить восстановленный app/contract/.
+  --clean         Снять симлинки. app/contract/ не трогает: каталог в git.
   -h, --help      Эта справка.
 
 Переменные:
@@ -252,13 +256,6 @@ EOF
   echo "worktree_bootstrap: app/contract/ восстановлен ($actual_sha)"
 }
 
-clean_contract() {
-  if [ -d "$CONTRACT_DIR" ]; then
-    rm -rf "$CONTRACT_DIR"
-    echo "worktree_bootstrap: удалён $CONTRACT_DIR"
-  fi
-}
-
 assert_tracked_clean() {
   local paths=(
     app/assets/contract
@@ -296,7 +293,6 @@ contract_ok=0
 
 if [ "$MODE" = "clean" ]; then
   clean_links
-  clean_contract
 else
   bootstrap_links
   if restore_contract; then

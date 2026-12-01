@@ -53,7 +53,7 @@ void main() {
           NodeLink(tag: 'de-2'),
         ]),
         params: const AutoSelectParams(
-          mode: UrltestMode.roundRobin,
+          mode: UrltestMode.balancer,
           url: 'https://example-1.com/204',
           interval: '2m',
           tolerance: 80,
@@ -290,18 +290,20 @@ void main() {
   // §612 (контракт 1.1.111) — режим failover узла автовыбора.
   group('§612 — failover', () {
     test('strategy: круг записи', () {
-      const p = AutoSelectParams(mode: UrltestMode.failover);
+      const p = AutoSelectParams(mode: UrltestMode.hold);
       final st = autoSelectParamsToStrategy(p);
-      expect(st['mode'], 'failover');
-      expect(autoSelectParamsFromStrategy(st).mode, UrltestMode.failover);
+      // §773 — хранение формы 2: Hold пишется `hold`.
+      expect(st['mode'], 'hold');
+      expect(autoSelectParamsFromStrategy(st).mode, UrltestMode.hold);
     });
 
-    test('эмит: mode без tolerance и balancer', () {
+    // §773 — ядро lx.40: удержание = fastest + tolerance:false.
+    test('эмит: fastest + tolerance:false, без balancer', () {
       final j =
-          const AutoSelectParams(mode: UrltestMode.failover, tolerance: 70)
+          const AutoSelectParams(mode: UrltestMode.hold, tolerance: 70)
               .toJson();
-      expect(j['mode'], 'failover');
-      expect(j.containsKey('tolerance'), isFalse);
+      expect(j['mode'], 'fastest');
+      expect(j['tolerance'], false);
       expect(j.containsKey('balancer'), isFalse);
     });
   });

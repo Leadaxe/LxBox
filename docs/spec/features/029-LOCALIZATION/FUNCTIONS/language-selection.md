@@ -56,7 +56,7 @@ guide link in About.
   renames the system surfaces on the fly; under an explicit choice a device
   language change is ignored.
 - What stays English on a switch: every machine surface, user data, previously
-  saved text snapshots, the support feed languages it does not have, and the
+  saved text snapshots, the nudges feed languages it does not have, and the
   known untranslated spots listed in the feature's Maintenance notes.
 - Android 13+ per-app language: an explicit choice is pushed to the system;
   System default pushes an empty list (otherwise the system would keep

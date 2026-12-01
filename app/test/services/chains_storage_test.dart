@@ -637,7 +637,7 @@ void main() {
       expect((await SettingsStorage.getChains()).single.hops, const [NodeLink(tag: 'a'), NodeLink(tag: 'b')]);
       final file = await readFile();
       expect(file.containsKey('chains'), isFalse);
-      expect(file['storage_version'], 1);
+      expect(file['storage_version'], 2);
     });
   });
 }

@@ -52,7 +52,7 @@ tunnel, a loaded UI) is met; the handler answers 409 in that case.
 | `/settings` | scoped writes: route_final, node_sort, vpn_mode, ping_options, tun_apps, dns_options, vars, config_locked, core_logs_*, vpn/*; rebuild-config alias | [004-ROUTING](../../004-ROUTING/FEATURE.md), [007-NODE_LIST](../../007-NODE_LIST/FUNCTIONS/node-sorting.md), [010-VPN_SERVICE](../../010-VPN_SERVICE/FUNCTIONS/operating-modes.md), [009-NODE_HEALTH](../../009-NODE_HEALTH/FUNCTIONS/ping-settings.md), [011-SPLIT_TUNNELING](../../011-SPLIT_TUNNELING/FUNCTIONS/mode-and-list.md), [005-DNS](../../005-DNS/FEATURE.md), [024-TEMPLATE](../../024-TEMPLATE/FUNCTIONS/template-language.md), [029-LOCALIZATION](../../029-LOCALIZATION/FUNCTIONS/language-selection.md) |
 | `/wifi_history` | saved Wi-Fi networks for rule conditions (cap 50) | [004-ROUTING](../../004-ROUTING/FUNCTIONS/wifi-conditions.md) |
 | `/profiler` | live event recording: start, stop, state, window snapshot, SSE stream, unattributed ring | [013-DIAGNOSTICS](../../013-DIAGNOSTICS/FUNCTIONS/live-events.md), [028-TRAFFIC_PROFILER](../../028-TRAFFIC_PROFILER/FUNCTIONS/debug-api-access.md) |
-| `/support` | the support feed state, reset, preview of one message | [020-APP_SHELL](../../020-APP_SHELL/FUNCTIONS/support-feed.md) |
+| `/nudges` | the nudges feed state, reset, preview of one message | [020-APP_SHELL](../../020-APP_SHELL/FUNCTIONS/nudges.md) |
 
 ## Rules and invariants
 
@@ -89,6 +89,6 @@ tunnel, a loaded UI) is met; the handler answers 409 in that case.
 | 6 | [238](../../../tasks/238-debug-api-channels-folders.md) | Implemented | `/directions`, `/folders` |
 | 7 | [316](../../../tasks/316-kernel-crash-reports-access.md) | Device-verified | `/files/crash`, `/files/oom` |
 | 8 | [346](../../../tasks/346-subs-full-crud-debug-api.md) | DEVICE-VERIFIED | `/subs` meta, identity, import rules |
-| 9 | [357](../../../tasks/357-support-deeplinks.md) | DEVICE-VERIFIED | `/support` |
+| 9 | [357](../../../tasks/357-support-deeplinks.md) | DEVICE-VERIFIED | `/nudges` |
 | 10 | [478F](../../../tasks/478F-core-rejected-node-auto-disable/spec.md) | Released v2.25.0 | `/core_reject`, `/nodes/link` |
 | 11 | [524](../../../tasks/524-unified-source-entries.md) | Released v2.25.3 | `/subs` as the unified list with chains and `source_key` |

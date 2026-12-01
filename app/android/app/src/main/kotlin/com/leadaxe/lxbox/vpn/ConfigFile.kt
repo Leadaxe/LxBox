@@ -14,6 +14,8 @@ import java.io.File
 object ConfigFile {
     private const val TAG = "ConfigManager"
     private const val CONFIG_FILE = "singbox_config.json"
+    private const val VERSION_FILE = "singbox_config.version"   // §768
+    private const val START_AFTER_REBUILD_FILE = "start_after_rebuild"   // §768
     private val writeLock = Any()
 
     private fun file(ctx: Context) = File(ctx.filesDir, CONFIG_FILE)
@@ -33,6 +35,10 @@ object ConfigFile {
                     target.writeText(clean)
                     tmp.delete()
                 }
+                // §768 — какая версия приложения собрала конфиг. Сбой записи
+                // метки оставит прежнюю — это одна лишняя пересборка.
+                runCatching { versionFile(ctx).writeText(appVersionCode(ctx).toString()) }
+                    .onFailure { Log.w(TAG, "Failed to write config version: ${it.message}") }
             }
             Log.d(TAG, "Config saved (${clean.length} bytes)")
             clean
@@ -51,6 +57,45 @@ object ConfigFile {
             Log.e(TAG, "Failed to load config", e)
             null
         }
+    }
+
+    /// §768 — конфиг собран другой версией приложения: файл конфига есть, а
+    /// метки версии нет (записан до §768) или в ней другой `versionCode`.
+    /// После обновления такой конфиг может не принять новое ядро
+    /// (2.25.x → 2.26.0: `lx.wg.idle_suspend`). Нет конфига — false.
+    fun isFromOtherVersion(ctx: Context): Boolean {
+        return try {
+            if (!file(ctx).exists()) return false
+            val stamp = versionFile(ctx)
+            if (!stamp.exists()) return true
+            stamp.readText().trim() != appVersionCode(ctx).toString()
+        } catch (e: Exception) {
+            Log.w(TAG, "isFromOtherVersion failed: ${e.message}")
+            false
+        }
+    }
+
+    /// §768 — фоновый старт отказал из-за конфига другой версии: окно после
+    /// пересборки поднимет VPN само ([takeStartAfterRebuild]).
+    fun markStartAfterRebuild(ctx: Context) {
+        runCatching { File(ctx.filesDir, START_AFTER_REBUILD_FILE).writeText("1") }
+            .onFailure { Log.w(TAG, "markStartAfterRebuild failed: ${it.message}") }
+    }
+
+    /// §768 — забрать пометку (файл удаляется): true, если фоновый старт ждал
+    /// пересборки.
+    fun takeStartAfterRebuild(ctx: Context): Boolean {
+        return runCatching {
+            val f = File(ctx.filesDir, START_AFTER_REBUILD_FILE)
+            f.exists() && f.delete()
+        }.getOrDefault(false)
+    }
+
+    private fun versionFile(ctx: Context) = File(ctx.filesDir, VERSION_FILE)
+
+    private fun appVersionCode(ctx: Context): Long {
+        val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        return androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
     }
 
     /// §122 Фаза 1b / §6.2 — defensive: вырезать блок `experimental.clash_api`

@@ -187,10 +187,24 @@ ChainBodies chainBodiesOf(Map<String, dynamic> config) {
 List<ChainTakeoverFailure> checkChainTakeover(
   ChainBodies bodies,
   List<String> chains,
+) =>
+    _runTakeover(bodies, chains).failures;
+
+/// Собранная цепочка: позиции и что она достигает (тег → первое место).
+typedef _BuiltChain = ({
+  String chain,
+  List<String> positions,
+  Map<String, ({int position, String via})> reached,
+});
+
+({List<ChainTakeoverFailure> failures, List<_BuiltChain> built}) _runTakeover(
+  ChainBodies bodies,
+  List<String> chains,
 ) {
   // Тег → места в собранных цепочках выше: (цепочка, позиция, через что).
   final claimed = <String, List<({String chain, int position, String via})>>{};
   final failures = <ChainTakeoverFailure>[];
+  final built = <_BuiltChain>[];
   for (final chainTag in chains) {
     final raw = bodies[chainTag]?.body['outbounds'];
     if (raw is! List) continue;
@@ -200,13 +214,99 @@ List<ChainTakeoverFailure> checkChainTakeover(
       failures.add(r.failure!);
       continue;
     }
+    built.add((chain: chainTag, positions: positions, reached: r.reached));
     for (final e in r.reached.entries) {
       claimed.putIfAbsent(e.key, () => []).add(
           (chain: chainTag, position: e.value.position, via: e.value.via));
     }
   }
-  return failures;
+  return (failures: failures, built: built);
 }
+
+/// Узел, которому цепочка заменила собственный `detour` (доработка 29.11,
+/// LxBox#233) или прописала его, когда своего нет (решения 30.11,
+/// [setsDetour]). Позиции — с 0, как у ядра.
+///
+/// [via] — тег позиции, через которую узел достигнут (равен [node], если узел
+/// стоит позицией сам; иначе — группа позиции). [prev] — тег позиции ниже:
+/// ядро ставит узлу `detour = <chain>#<position − 1>`, трафик узла идёт через
+/// [prev] везде, не только в цепочке. [detour] — собственный `detour` узла;
+/// `null` — своего нет, цепочка его прописала.
+class ChainDetourOverride {
+  const ChainDetourOverride({
+    required this.chain,
+    required this.node,
+    required this.position,
+    required this.via,
+    required this.detour,
+    required this.prev,
+  });
+
+  final String chain;
+  final String node;
+  final int position;
+  final String via;
+  final String? detour;
+  final String prev;
+
+  /// Узел пришёл через группу позиции.
+  bool get viaGroup => via != node;
+
+  /// Своего `detour` у узла нет: цепочка его прописала, а не заменила.
+  bool get setsDetour => detour == null;
+
+  @override
+  String toString() =>
+      'ChainDetourOverride($chain, $node, $position, $via, $detour, $prev)';
+}
+
+/// Узлы, у которых собранные цепочки [chains] заменяют собственный `detour`.
+///
+/// Условия (все): цепочка собирается (не выпала за кольцо, конфликт, порт);
+/// узел достигается на позиции ≥ 1 — сам или листом группы любой
+/// вложенности (`direct`, `block` и группы не в счёт, как у
+/// [checkChainTakeover]); у узла в [bodies] непустой собственный `detour`;
+/// этот `detour` не равен тегу позиции ниже (путь тот же). Позиция 0 ядром
+/// не переписывается. Выключенная цепочка в собранный конфиг не попадает —
+/// её отсеивает вызывающий, не передавая в [chains].
+///
+/// [includeSet] — плюс узлы без собственного `detour` при тех же прочих
+/// условиях: цепочка им его прописывает ([ChainDetourOverride.setsDetour]).
+List<ChainDetourOverride> chainDetourOverrides(
+  ChainBodies bodies,
+  List<String> chains, {
+  bool includeSet = false,
+}) {
+  final out = <ChainDetourOverride>[];
+  for (final c in _runTakeover(bodies, chains).built) {
+    for (final e in c.reached.entries) {
+      final i = e.value.position;
+      if (i < 1) continue;
+      final body = bodies[e.key]?.body;
+      if (body == null || _kGroupTypes.contains(body['type'])) continue;
+      final d = body['detour'];
+      final own = d is String && d.isNotEmpty ? d : null;
+      if (own == null && !includeSet) continue;
+      final prev = c.positions[i - 1];
+      if (own == prev) continue;
+      out.add(ChainDetourOverride(
+        chain: c.chain,
+        node: e.key,
+        position: i,
+        via: e.value.via,
+        detour: own,
+        prev: prev,
+      ));
+    }
+  }
+  return out;
+}
+
+/// Цепочки собранного конфига [bodies] в порядке объявления.
+List<String> chainTagsOf(ChainBodies bodies) => [
+      for (final e in bodies.entries)
+        if (e.value.body['type'] == 'chain') e.key,
+    ];
 
 ({ChainTakeoverFailure? failure, Map<String, ({int position, String via})> reached})
     _checkOne(
@@ -420,4 +520,22 @@ List<String> applyChainTakeover(Map<String, dynamic> config) {
     list.removeWhere((e) => e is Map && dropped.contains(e['tag']));
   }
   return [for (final f in failures) f.warning];
+}
+
+/// Куда цепочка ведёт перехваченный узел: [prev] — тег позиции перед ним,
+/// [chain] и [position] (с 0, как у ядра) — где стоит сам узел.
+typedef ChainDetourTarget = ({String prev, String chain, int position});
+
+/// Задача 761 (доработка 30.11) — путь узлов по перехвату цепочек собранного
+/// [config]: тег узла → позиция цепочки перед ним, для узлов, которым
+/// цепочка заменила или прописала `detour`. Узел с `detour`, равным позиции
+/// перед ним, сюда не входит — его путь и так тот. Граф зависимостей
+/// (`DependencyGraph.fromConfig`) берёт отсюда, от кого узел зависит.
+Map<String, ChainDetourTarget> chainDetourMapOf(Map<String, dynamic> config) {
+  final bodies = chainBodiesOf(config);
+  return {
+    for (final o
+        in chainDetourOverrides(bodies, chainTagsOf(bodies), includeSet: true))
+      o.node: (prev: o.prev, chain: o.chain, position: o.position),
+  };
 }

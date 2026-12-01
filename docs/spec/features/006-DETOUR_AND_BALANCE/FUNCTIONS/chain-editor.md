@@ -54,8 +54,9 @@ measurements.
 
 - Warnings and notes do not prevent saving: missing positions (only once
   the target snapshot has been parsed), detour on the first position ("the
-  real path is longer than shown"), detour on links ("does not apply inside
-  a chain"), WireGuard behind a TCP hop, MASQUE with fixed h3 on a link.
+  real path is longer than shown"), a node's own detour that the chain
+  replaces past the first position ("… in this chain it goes through
+  position … instead"), WireGuard behind a TCP hop, MASQUE with fixed h3 on a link.
 - No Advanced block (task 761): core `v1.14.4-lx.37-rc.2` rejects
   `idle_timeout`, `strip_evasion`, `strip`; values saved earlier are dropped
   on read (contract 1.1.184).

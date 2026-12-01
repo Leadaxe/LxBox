@@ -385,9 +385,13 @@ Iterable<PresetNode> _loopMatches(
   Map<String, dynamic> varsMap,
 ) sync* {
   final filter = loop.filter;
+  // Задача 772 — клон фильтра один на обход, а не на каждый узел: `evalCond`
+  // условие только читает. Клон нужен ради формы: он приводит карты к
+  // `Map<String, dynamic>`, которую ждёт `evalCond`. `late` — клон
+  // снимается лишь при первом узле, как и раньше.
+  late final cond = deepCloneJson(filter);
   for (final node in nodes) {
-    if (filter != null &&
-        !evalCond(deepCloneJson(filter), _loopResolver(node, varsMap))) {
+    if (filter != null && !evalCond(cond, _loopResolver(node, varsMap))) {
       continue;
     }
     yield node;
@@ -564,6 +568,11 @@ VarResolver presetNodeResolver(PresetNode node) {
     }
     if (cur == null) return Dropped.instance;
     if (cur is String && cur.isEmpty) return Dropped.instance;
+    // Задача 772 — скаляр клон не меняет (JSON-круг строки, целого, булева
+    // и конечного дробного даёт равное значение того же типа); клонируются
+    // только карты и списки.
+    if (cur is String || cur is bool || cur is int) return cur;
+    if (cur is double && cur.isFinite) return cur;
     return deepCloneJson(cur);
   };
 }

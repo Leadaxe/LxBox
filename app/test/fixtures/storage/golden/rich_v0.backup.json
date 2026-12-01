@@ -1,5 +1,5 @@
 {
-  "lx_backup": 3,
+  "lx_backup": 4,
   "exported_by": {
     "app": "lxbox",
     "version": "0.0.0+0",
@@ -420,7 +420,6 @@
       "include_direct": true,
       "interrupt_exist_connections": true,
       "auto": {
-        "mode": "least_test",
         "url": "https://cp.cloudflare.com/generate_204",
         "interval": "5m",
         "tolerance": 50,
@@ -441,7 +440,7 @@
       "ping_url": "https://example.com/204",
       "ping_timeout_ms": 2500,
       "auto": {
-        "mode": "round_robin",
+        "mode": "balancer",
         "url": "https://cp.cloudflare.com/generate_204",
         "interval": "10m",
         "tolerance": 80,

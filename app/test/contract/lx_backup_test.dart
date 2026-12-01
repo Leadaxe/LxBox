@@ -191,7 +191,7 @@ void main() {
       expect(d.includeDirect, isTrue);
       expect(d.includeBlock, isTrue);
       expect(d.include, ['vpn-1']);
-      expect(d.auto!.mode, UrltestMode.roundRobin);
+      expect(d.auto!.mode, UrltestMode.balancer);
       expect(d.auto!.interval, '9m');
       expect(d.auto!.pool, 5);
       // Незаданное берётся своим умолчанием, а не чужим нулём.

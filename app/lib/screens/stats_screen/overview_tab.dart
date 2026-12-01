@@ -5,6 +5,8 @@ import 'memory_detail_sheet.dart';
 import 'overview_models.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/safe_bottom.dart';
+import '../../services/rule_hits.dart';
+import 'rule_hits_card.dart';
 
 /// Overview tab of StatsScreen; receives data via props on each parent refresh.
 /// `_expanded` is local state of this widget.
@@ -27,6 +29,8 @@ class OverviewTab extends StatefulWidget {
     required this.connectionsOut,
     required this.byRule,
     required this.detourChain,
+    this.ruleHits,
+    this.ruleHitsSince,
   });
 
   final bool loading;
@@ -44,6 +48,11 @@ class OverviewTab extends StatefulWidget {
   final int connectionsOut;
   final Map<String, int> byRule;
   final List<String> Function(String tag) detourChain;
+
+  /// §771 — счётчики правил ядра; `null` или старое ядро — карточка по
+  /// открытым соединениям, как раньше.
+  final RuleHitsSnapshot? ruleHits;
+  final DateTime? ruleHitsSince;
 
   @override
   State<OverviewTab> createState() => _OverviewTabState();
@@ -107,7 +116,11 @@ class _OverviewTabState extends State<OverviewTab> {
         else
           ...sorted.map(_buildOutboundCard),
         const SizedBox(height: 8),
-        _buildByRuleCard(context),
+        if (widget.ruleHits case final hits?
+            when hits.status != RuleHitsStatus.unsupported)
+          RuleHitsCard(snapshot: hits, since: widget.ruleHitsSince)
+        else
+          _buildByRuleCard(context),
       ],
     );
   }

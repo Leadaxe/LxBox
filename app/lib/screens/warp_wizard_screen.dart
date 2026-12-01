@@ -17,6 +17,9 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/masquerade_fields.dart';
 import '../services/wireguard/masquerade_source.dart';
+import '../services/warp/quick_start.dart';
+import '../services/warp/quick_start_host.dart';
+import 'warp_wizard/warp_auto_tab.dart';
 
 /// §025 — Full-screen визард «Get WARP». Открывается из overflow-меню
 /// Subscriptions. Один тап «Register» для free; license/endpoint опциональны
@@ -30,16 +33,34 @@ class WarpWizardScreen extends StatefulWidget {
     super.key,
     required this.subController,
     required this.onAdded,
+    this.autoStart = false,
+    this.onConnect,
   });
 
   final SubscriptionController subController;
   final Future<void> Function() onAdded;
 
+  /// Quick start (spec 015-WARP empty-screen-quick-start): the wizard opens on
+  /// `Auto` always; true — the flow starts at once (the empty-screen buttons),
+  /// false — waits for `Get WARP` (the menu item).
+  final bool autoStart;
+
+  /// `Connect` on the `Auto` tab after `Ready`: starts the VPN by the
+  /// caller's regular path. null — no `Connect` button.
+  final Future<void> Function()? onConnect;
+
   @override
   State<WarpWizardScreen> createState() => _WarpWizardScreenState();
 }
 
-class _WarpWizardScreenState extends State<WarpWizardScreen> with SnackHelper {
+class _WarpWizardScreenState extends State<WarpWizardScreen>
+    with SnackHelper, SingleTickerProviderStateMixin {
+  // Quick start: tab 0 = Auto (default), 1 = Manual (the fields below).
+  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final WarpQuickStart _quick =
+      WarpQuickStart(DefaultWarpQuickStartHost(widget.subController));
+  bool _quickSaving = false;
+
   final _license = TextEditingController();
   final _endpoint =
       TextEditingController(text: WarpAccount.defaultEndpoint);
@@ -107,6 +128,15 @@ class _WarpWizardScreenState extends State<WarpWizardScreen> with SnackHelper {
   @override
   void initState() {
     super.initState();
+    _tabs.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _quick.addListener(_onQuick);
+    if (widget.autoStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_startQuick());
+      });
+    }
     // §386 — см. _lastAutoEndpoint. Заменяет прежний onChanged у TextField.
     _endpoint.addListener(() {
       if (_endpointAutoFilled && _endpoint.text != _lastAutoEndpoint) {
@@ -268,8 +298,53 @@ class _WarpWizardScreenState extends State<WarpWizardScreen> with SnackHelper {
     _jmin.dispose();
     _jmax.dispose();
     _keepalive.dispose();
+    _tabs.dispose();
+    _quick.removeListener(_onQuick);
+    // A running flow keeps notifying; leave the notifier to the GC then.
+    if (!_quick.isRunning) _quick.dispose();
     super.dispose();
   }
+
+  // ───────────────────────────── quick start (Auto tab) ─────────────────────
+
+  bool get _quickRunning => _quick.isRunning;
+
+  void _onQuick() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _startQuick() => _afterQuick(_quick.run());
+
+  Future<void> _retryQuick(QuickTransport? t) =>
+      _afterQuick(t == null ? _quick.run() : _quick.retry(t));
+
+  /// After a run that added nodes: rebuild and save the config (the same
+  /// [WarpWizardScreen.onAdded] as the manual path), `Connect` waits for it.
+  Future<void> _afterQuick(Future<QuickStartState> f) async {
+    final s = await f;
+    if (s.steps[QuickStepId.addServers]!.state != QuickStepState.done) return;
+    if (mounted) setState(() => _quickSaving = true);
+    try {
+      await widget.onAdded();
+    } finally {
+      if (mounted) setState(() => _quickSaving = false);
+    }
+  }
+
+  Future<void> _connectQuick() async {
+    final connect = widget.onConnect;
+    Navigator.of(context).pop();
+    if (connect != null) await connect();
+  }
+
+  Widget _buildAuto(BuildContext context) => WarpAutoTab(
+        quick: _quick,
+        onStart: () => unawaited(_startQuick()),
+        onRetry: (t) => unawaited(_retryQuick(t)),
+        onOk: () => Navigator.of(context).pop(),
+        onConnect: widget.onConnect == null ? null : () => unawaited(_connectQuick()),
+        saving: _quickSaving,
+      );
 
   // ───────────────────────── §284 — WARP GENERATOR ─────────────────────────
 
@@ -425,18 +500,41 @@ class _WarpWizardScreenState extends State<WarpWizardScreen> with SnackHelper {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(getLocalText.s("Get WARP")),
-        actions: [
-          TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(),
-            child: Text(getLocalText.s("Cancel")),
+    final locked = _busy || _quickRunning || _quickSaving;
+    return PopScope(
+      canPop: !_quickRunning && !_quickSaving,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(getLocalText.s("Get WARP")),
+          actions: [
+            TextButton(
+              onPressed: locked ? null : () => Navigator.of(context).pop(),
+              child: Text(getLocalText.s("Cancel")),
+            ),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(kTextTabBarHeight),
+            child: IgnorePointer(
+              ignoring: locked,
+              child: TabBar(
+                controller: _tabs,
+                tabs: [
+                  Tab(text: getLocalText.s("Auto")),
+                  Tab(text: getLocalText.s("Manual")),
+                ],
+              ),
+            ),
           ),
-        ],
+        ),
+        body: _tabs.index == 0 ? _buildAuto(context) : _buildManual(context),
       ),
-      body: SingleChildScrollView(
+    );
+  }
+
+  /// The `Manual` tab: the wizard's fields as before the quick start.
+  Widget _buildManual(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32).withSafeBottom(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -932,6 +1030,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen> with SnackHelper {
             ),
             ],
             const SizedBox(height: 24),
+            const WarpTermsLine(),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _busy ? null : _register,
               icon: _busy
@@ -947,7 +1047,6 @@ class _WarpWizardScreenState extends State<WarpWizardScreen> with SnackHelper {
             ),
           ],
         ),
-      ),
     );
   }
 

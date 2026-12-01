@@ -150,10 +150,12 @@ LxBackupFile _parse10(
 
   final by = _obj(decoded['exported_by']) ?? const <String, dynamic>{};
   return LxBackupFile(
-    // §757 — 2 и 3 читаются одним путём; версия — как в файле.
-    version: decoded['lx_backup'] == kLxBackupFormat11
-        ? kLxBackupFormat11
-        : kLxBackupFormat10,
+    // §757/§773 — 2, 3 и 4 читаются одним путём; версия — как в файле.
+    version: switch (decoded['lx_backup']) {
+      kLxBackupFormat12 => kLxBackupFormat12,
+      kLxBackupFormat11 => kLxBackupFormat11,
+      _ => kLxBackupFormat10,
+    },
     exportedByApp: _str(by['app']),
     exportedByVersion: _str(by['version']),
     exportedAt: _str(decoded['exported_at']),

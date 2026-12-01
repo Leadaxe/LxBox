@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
+import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -42,6 +43,7 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('save_staleness_');
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
     SettingsStorage.resetCacheForTesting();
+    ConfigDirtyCheck.resetForTesting();
     HapticService.I.enabled = false;
     messenger.setMockMethodCallHandler(methods, (call) async {
       switch (call.method) {
@@ -105,5 +107,44 @@ void main() {
     expect(await controller.saveParsedConfig(saved), isTrue);
     expect(controller.state.configChangedNeedRestart, isFalse,
         reason: '§323 — идентичная запись без снимка гасит флаг');
+  });
+
+  // Задача 772 — текст, равный записанному `configRaw`, — «не изменилось»
+  // без канонизации. Текст здесь нарочно не JSON: канонизация на нём бросает,
+  // и прежний путь ответил бы «изменилось» (флаг поднят). Погашенный флаг
+  // показывает, что сравнение решилось по равенству текстов.
+  test('тот же текст, что в configRaw, — без канонизации, флаг гасится',
+      () async {
+    const notJson = 'not json {';
+    expect(await controller.saveParsedConfig(notJson), isTrue);
+    controller.markConfigChangedNeedRestart();
+    expect(await controller.saveParsedConfig(notJson), isTrue);
+    expect(controller.state.configChangedNeedRestart, isFalse);
+  });
+
+  // §324 (ревизия 30.11.2026) — процесс UI убит при живом туннеле: флаг жил в
+  // памяти и пропадал. После захвата снапшота он берётся из вердикта ядра.
+  test('после захвата снапшота: running ≠ saved на диске → флаг поднят',
+      () async {
+    await File('${tempDir.path}/singbox_config.json').writeAsString(saved);
+    controller.debugSetRunningConfigRaw('{"outbounds":[]}');
+    expect(controller.state.configChangedNeedRestart, isFalse);
+    await controller.debugReconcileRestartFlag();
+    expect(controller.state.configChangedNeedRestart, isTrue);
+  });
+
+  test('после захвата снапшота: running == saved → флаг снят', () async {
+    await File('${tempDir.path}/singbox_config.json').writeAsString(saved);
+    controller.debugSetRunningConfigRaw(saved);
+    controller.markConfigChangedNeedRestart();
+    await controller.debugReconcileRestartFlag();
+    expect(controller.state.configChangedNeedRestart, isFalse);
+  });
+
+  test('после захвата снапшота: файла нет → флаг не трогается', () async {
+    controller.debugSetRunningConfigRaw('{"outbounds":[]}');
+    controller.markConfigChangedNeedRestart();
+    await controller.debugReconcileRestartFlag();
+    expect(controller.state.configChangedNeedRestart, isTrue);
   });
 }

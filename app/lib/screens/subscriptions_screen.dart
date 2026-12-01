@@ -57,7 +57,7 @@ class SubscriptionsScreen extends StatefulWidget {
   final String? focusEntryId;
 
   /// §357 — предзаполнить поле «URL подписки или proxy-ссылка» (lxbox-кнопка
-  /// `add:<uri>` support-ленты). Только prefill: добавление подтверждает сам
+  /// `add:<uri>` nudges-ленты). Только prefill: добавление подтверждает сам
   /// юзер кнопкой «+». null = пустое поле.
   final String? initialInput;
 
@@ -131,7 +131,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     unawaited(_loadCameraAvailability());
     unawaited(_loadSourceOrder());
     widget.subController.addListener(_onControllerForSourceOrder);
-    // §357 — prefill поля ввода из lxbox-кнопки `add:<uri>` support-ленты.
+    // §357 — prefill поля ввода из lxbox-кнопки `add:<uri>` nudges-ленты.
     final prefill = widget.initialInput;
     if (prefill != null && prefill.trim().isNotEmpty) {
       _inputController.text = prefill.trim();
@@ -553,13 +553,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     ));
   }
 
-  /// §025 — открыть full-screen визард Cloudflare WARP.
-  void _openWarpWizard() {
+  /// §025 — открыть full-screen визард Cloudflare WARP (вкладка `Auto`).
+  /// [autoStart] — кнопка пустого экрана: быстрый старт запускается сразу.
+  void _openWarpWizard({bool autoStart = false}) {
     final baseline = _entryIds(widget.subController);
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => WarpWizardScreen(
         subController: widget.subController,
         onAdded: () => _regenerateAndSave(entryBaseline: baseline),
+        autoStart: autoStart,
+        onConnect: widget.homeController.start,
       ),
     ));
   }
@@ -1117,6 +1120,11 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         onPickPublicTestServer: CommunityServersLoader.enabled
             ? () => unawaited(_pickPublicTestServer())
             : null,
+        // WARP quick start (P18): only with the VPN off — the server test
+        // needs it off.
+        onGetWarp: widget.homeController.state.tunnelUp
+            ? null
+            : () => _openWarpWizard(autoStart: true),
       );
     }
     final rows = _rows(ctrl);

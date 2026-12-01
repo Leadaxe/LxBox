@@ -1,20 +1,34 @@
 # L×Box — sing-box VPN client for Android
 
+**English** | [Русский](README.ru.md)
+
 [![GitHub](https://img.shields.io/badge/GitHub-Leadaxe%2FLxBox-blue)](https://github.com/Leadaxe/LxBox)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/github/v/release/Leadaxe/LxBox?label=version)](https://github.com/Leadaxe/LxBox/releases)
 [![Dart](https://img.shields.io/badge/Dart-3.11%2B-blue)](https://dart.dev/)
 
-**L×Box** (also written *LxBox*) is a free, open-source **VPN and proxy client for Android**,
-powered by [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) — a [sing-box](https://sing-box.sagernet.org/)
-fork with AmneziaWG 2.0, native XHTTP and a MASQUE outbound.
+**One button for a beginner, nearly limitless options for an expert.**
 
-It runs **VLESS (REALITY, XHTTP, post-quantum ML-KEM-768), VMess, Trojan, Shadowsocks,
-Hysteria2, TUIC v5, AnyTLS, NaïveProxy, WireGuard, AmneziaWG, Cloudflare WARP and
-Tailscale — all in one app, in a single VpnService**, so protocols that would normally
-fight each other for Android's one VPN slot coexist in one core. Multi-subscription
-management, rule-based routing, per-app split tunneling, full DNS control, detour
-chains and load balancing. No ads, no telemetry, no account. English and Russian UI.
+**L×Box** (also written *LxBox*) is a free, open-source **VPN and proxy client for Android**
+built on the [sing-box-lx](https://github.com/Leadaxe/sing-box-lx) core, a [sing-box](https://sing-box.sagernet.org/) fork.
+
+The first secure tunnel starts with a single tap, over free Cloudflare WARP. Nothing to
+configure: install the app and start using it. A subscription goes in as a plain link and
+is ready to use right away.
+
+Experienced users get full control over their network traffic:
+
+- more than 12 protocols running at the same time in any combination, including WireGuard ·
+  AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 ·
+  TUIC · OpenVPN;
+- any mix of servers, multi-hop tunnel chains, load balancing and automatic server
+  selection;
+- routing by app, domain, IP address and other criteria;
+- fine-grained DNS control;
+- tools for analysing and profiling network traffic.
+
+How deep you go into the settings is up to you. No ads, no telemetry, no L×Box account.
+English and Russian UI.
 
 <p align="center">
   <a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get L×Box on F-Droid" height="80"></a>
@@ -39,7 +53,7 @@ chains and load balancing. No ads, no telemetry, no account. English and Russian
   with a cycle detector and per-hop latency diagnostics.
 - **Join your tailnet from the phone without the Tailscale app.** A `tailscale` endpoint
   runs inside the core, with MagicDNS, exit nodes and device ping.
-- **Get past DPI.** REALITY, XHTTP, TLS fragmentation, ECH, uTLS fingerprints,
+- **Resilient protocols.** REALITY, XHTTP, TLS fragmentation, ECH, uTLS fingerprints,
   AmneziaWG 1.x/2.0 obfuscation and MASQUE-over-QUIC, all configurable per node.
 - **Manage many subscriptions.** Import by URL, file, QR or pasted link; deduplicate
   nodes, disable individual servers, rewrite them with filter rules, auto-update on six

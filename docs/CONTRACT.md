@@ -24,7 +24,7 @@ the content.
 | Place | What it is |
 |-------|------------|
 | launcher repo, `contract/` | The source. All edits go there. |
-| `app/contract/` | Vendored **copy**, written by `app/tool/sync_contract.sh`. Gitignored, read-only — never edited. |
+| `app/contract/` | Vendored **copy**, written by `app/tool/sync_contract.sh`. Committed to git (owner's decision of 29.09.2026: without it CI skipped the corpus and the schema), read-only — never edited by hand. |
 | `app/contract.lock` | sha256 of the copy, written by the same script. |
 | `app/assets/contract/` | Committed mirror of the registry — what tests and the app read on CI. |
 | `docs/contract/` | Byte-for-byte mirror of the contract's generated docs. Not edited by hand. |
@@ -53,20 +53,26 @@ the content.
 
 ## Syncing the copy
 
-- Before running **corpus** tests, restore the vendored copy. Registry tests read
-  the `app/assets/contract` mirror and are not skipped on CI.
+- The copy is in git, so a checkout, a worktree and CI already have it. Restore
+  it from the lock only if it was edited or deleted by accident.
+- A bump rewrites the copy, `app/contract.lock`, `app/assets/contract` and
+  `docs/contract`; all four go into one commit. Push the launcher commit first:
+  the lock records its sha, and a restore needs it on the remote.
 
 ```bash
 bash app/tool/sync_contract.sh              # restore app/contract from the lock
 bash app/tool/sync_contract.sh --to <sha>   # bump from a launcher commit
-LX_CONTRACT_SRC=<path> bash app/tool/sync_contract.sh   # bump from a local checkout
+LX_CONTRACT_SRC=<launcher>/contract bash app/tool/sync_contract.sh   # bump from a local checkout
 ```
 
-- A fresh git worktree lacks `app/contract/` — see
-  [`DEVELOPMENT_GUIDE.md`](DEVELOPMENT_GUIDE.md) → “Where the tests run”.
+- ⚠ `LX_CONTRACT_SRC` is the launcher's `contract/` directory, not the repo
+  root. Given the root, the script copies the whole launcher repo into
+  `app/contract/` and then fails on the missing `VERSION`, after the mirror
+  `app/assets/contract` is already deleted. Rerun with the right path.
 
 ## CI trap
 
-- ⚠ `app/contract/` is gitignored and absent on CI. A test that reads the copy or
-  the corpus without an `existsSync` gate is green locally and red on CI.
-- Tests that need the registry read the committed mirror `app/assets/contract`.
+- ⚠ Tests that need the registry read the mirror `app/assets/contract`, not the
+  copy: the app and the APK see only the mirror, and a test that reads the copy
+  can pass while the app reads something else. `tool/check_contract_lock.dart`
+  refuses a mirror that drifted from the copy.

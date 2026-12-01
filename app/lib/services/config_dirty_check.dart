@@ -45,6 +45,20 @@ class ConfigDirtyCheck {
     return getApplicationDocumentsDirectory();
   }
 
+  /// §771 — каталог конфига ядра (рядом с ним живёт карта происхождения
+  /// правил).
+  static Future<Directory> configDir() => _configDir();
+
+  /// §771 — текст сохранённого конфига ядра; `null` — файла нет.
+  static Future<String?> readSavedConfig() async {
+    final f = File('${(await _configDir()).path}/$_singboxConfigFileName');
+    try {
+      return await f.exists() ? await f.readAsString() : null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   /// Сброс кэша `filesDir` между тестами (мок канала меняется от теста к
   /// тесту, а кэш — статик процесса).
   static void resetForTesting() {
@@ -76,6 +90,9 @@ class ConfigDirtyCheck {
   ///   - settings mtime > config mtime → true
   ///   - settings mtime <= config mtime → false (config свежее или equal)
   static Future<bool> isDirty() async {
+    // §768 — конфиг собран прошлой версией приложения: после обновления
+    // новое ядро может его не принять, mtime об этом не знает.
+    if (await BoxVpnClient().isConfigFromOtherVersion()) return true;
     final s = await settingsModifiedTime();
     final c = await configModifiedTime();
     if (s == null) return false; // fresh install / no settings

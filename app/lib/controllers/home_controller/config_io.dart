@@ -70,32 +70,32 @@ mixin _ConfigIoMixin on ChangeNotifier {
     // «Config changed» на bootstrap-пересборке при живом туннеле (репорт MIUI).
     // Сравнение sticky: prev=true (более раннее реальное изменение, ещё не
     // применённое рестартом) сохраняем.
-    bool changed;
-    try {
-      // §333 — парс в изоляте: два конфига по сотням КБ на каждом
-      // сохранении/обновлении подписки фризили UI.
-      changed = _state.configRaw.isEmpty ||
-          await canonicalJsonForSingboxAsync(canonicalJson) !=
-              await canonicalJsonForSingboxAsync(_state.configRaw);
-    } catch (_) {
-      changed = true; // не смогли сравнить → safe: показать баннер, не спрятать
+    // §116 — текстовый дифф двух канонических форм (по изоляту на каждую
+    // сотни КБ, §333). Считается, только когда он что-то решает: туннель down
+    // или вердикт ядра `unknown` (задача 772: при живом туннеле со снимком его
+    // перекрывал вердикт, а две канонизации на эмуляторе стоили секунду
+    // каждой записи).
+    Future<bool> textChanged() async {
+      // Задача 772 — тот же текст, что уже записан, не изменился: равные
+      // тексты дают равные канонические формы, и две канонизации (по
+      // секунде на конфиг в 2 МБ) не нужны. Срабатывает на пересборке без
+      // изменений: путь сборки пишет `jsonEncode` без текста для показа, и
+      // `configRaw` — прошлый результат сборки. Текст здесь всегда валиден
+      // (вышел из `jsonEncode` сборки или из канонизации редактора).
+      final prev = _state.configRaw;
+      if (prev.isNotEmpty && canonicalJson == prev) return false;
+      try {
+        // §333 — парс в изоляте: два конфига по сотням КБ на каждом
+        // сохранении/обновлении подписки фризили UI.
+        return _state.configRaw.isEmpty ||
+            await canonicalJsonForSingboxAsync(canonicalJson) !=
+                await canonicalJsonForSingboxAsync(_state.configRaw);
+      } catch (_) {
+        return true; // не смогли сравнить → safe: показать баннер, не спрятать
+      }
     }
-    // Если туннель уже крутит старый конфиг И конфиг реально изменился — флаг.
-    // Флаг sticky до up↔down. saveConfig выше уже переписал файл (mtime=now),
-    // так что отдельный touch не нужен — config новее settings, §113-bootstrap
-    // не перепроверит.
-    //
-    // §323 — sticky отменяется при `changed == false`: гасим флаг, а не просто
-    // не поднимаем. Если saved config совпал байт-в-байт с running, running НЕ
-    // устарел — независимо от истории флага. Раньше prev=true переживал такую
-    // пересборку, и плашка висела над конфигом, идентичным работающему (типовой
-    // случай: подписка раз в час отдаёт тот же список нод → жалобы 4PDA).
-    // `configRaw.isEmpty` в `changed` выше даёт true, так что пустое состояние
-    // сюда не попадает и флаг не гасится вслепую.
-    var needRestart =
-        changed && (_state.tunnelUp || _state.configChangedNeedRestart);
 
-    // §324 — текстовый дифф выше отвечает на «изменился ли файл», а плашка
+    // §324 — текстовый дифф отвечает на «изменился ли файл», а плашка
     // утверждает «работающее ядро устарело». Спрашиваем ядро, когда есть у
     // кого спросить: сравниваем каноническую форму того, что записали, с
     // каноническим снапшотом работающего конфига (оба через один энкодер
@@ -108,18 +108,42 @@ mixin _ConfigIoMixin on ChangeNotifier {
     // sticky-правилом §323 остаётся на случаи без снимка: туннель down или
     // вердикт `unknown` (старое ядро, окно до захвата, сбой formatConfig).
     // Цена — один `formatConfig` на запись при живом туннеле.
+    StalenessVerdict? verdict;
     final running = _state.runningConfigRaw;
     if (_state.tunnelUp && running != null && running.isNotEmpty) {
-      final verdict = await _checkStaleness(canonicalJson);
-      if (verdict != StalenessVerdict.unknown) {
-        needRestart = verdict == StalenessVerdict.stale;
-      }
+      verdict = await _checkStaleness(canonicalJson);
+    }
+
+    // null — дифф не считался: решил вердикт ядра.
+    bool? changed;
+    bool needRestart;
+    if (verdict == null || verdict == StalenessVerdict.unknown) {
+      changed = await textChanged();
+      // Если туннель уже крутит старый конфиг И конфиг реально изменился —
+      // флаг. Флаг sticky до up↔down. saveConfig выше уже переписал файл
+      // (mtime=now), так что отдельный touch не нужен — config новее
+      // settings, §113-bootstrap не перепроверит.
+      //
+      // §323 — sticky отменяется при `changed == false`: гасим флаг, а не
+      // просто не поднимаем. Если saved config совпал байт-в-байт с running,
+      // running НЕ устарел — независимо от истории флага (типовой случай:
+      // подписка раз в час отдаёт тот же список нод → жалобы 4PDA).
+      // `configRaw.isEmpty` в `changed` даёт true, так что пустое состояние
+      // сюда не попадает и флаг не гасится вслепую.
+      needRestart =
+          changed && (_state.tunnelUp || _state.configChangedNeedRestart);
+    } else {
+      needRestart = verdict == StalenessVerdict.stale;
+    }
+    if (verdict != null) {
       _addDebug(DebugSource.app,
           '[vpn] §324 staleness=${verdict.name} → need_restart=$needRestart');
     }
+    // Туннель упал, пока ждали вердикт: сброс frozen-sort ниже решает дифф.
+    if (changed == null && !_state.tunnelUp) changed = await textChanged();
 
     _addDebug(DebugSource.app,
-        '[vpn] saveParsedConfig EXIT changed=$changed need_restart_after=$needRestart (tunnelUp=${_state.tunnelUp} prev=${_state.configChangedNeedRestart})');
+        '[vpn] saveParsedConfig EXIT changed=${changed ?? 'by-core'} need_restart_after=$needRestart (tunnelUp=${_state.tunnelUp} prev=${_state.configChangedNeedRestart})');
     _emit(_state.copyWith(
       configRaw: raw,
       lastError: null,
@@ -139,7 +163,7 @@ mixin _ConfigIoMixin on ChangeNotifier {
       //
       // При туннеле down `activeModel` падает на `configModel` (saved-файл),
       // новые ноды видны сразу — bump обязателен, иначе список залипнет.
-      pingBatchGen: changed && !_state.tunnelUp
+      pingBatchGen: (changed ?? false) && !_state.tunnelUp
           ? _state.pingBatchGen + 1
           : _state.pingBatchGen,
     ));
@@ -194,6 +218,41 @@ mixin _ConfigIoMixin on ChangeNotifier {
       runningSnapshot: running,
     );
   }
+
+  /// §324 (ревизия 30.11.2026) — флаг «нужен перезапуск» по снапшоту
+  /// работающего конфига, а не только по сохранению. Зовётся после каждого
+  /// захвата снапшота (§311: старт, reload, возврат процесса UI к живому
+  /// туннелю). Флаг живёт в памяти процесса UI: когда систему убивает только
+  /// его, а туннель в `:bg` крутит старый конфиг, новый процесс поднимался с
+  /// `false`, и плашка «Config changed — restart VPN to apply» пропадала.
+  /// `stale` — поднять, `fresh` — снять, `unknown` — не трогать.
+  Future<void> _reconcileRestartFlag() async {
+    if (!_state.tunnelUp) return;
+    final String? saved;
+    final StalenessVerdict verdict;
+    try {
+      saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null || saved.trim().isEmpty || !_state.tunnelUp) return;
+      verdict = await _checkStaleness(saved);
+    } catch (e) {
+      // Нет канала / файла — ответить нельзя, флаг не трогаем.
+      _addDebug(DebugSource.app, '[vpn] §324 capture verdict failed: $e');
+      return;
+    }
+    if (verdict == StalenessVerdict.unknown || !_state.tunnelUp) return;
+    final need = verdict == StalenessVerdict.stale;
+    _addDebug(DebugSource.app,
+        '[vpn] §324 staleness on running-config capture=${verdict.name} → need_restart=$need');
+    if (need != _state.configChangedNeedRestart) {
+      _emit(_state.copyWith(configChangedNeedRestart: need));
+    }
+  }
+
+  /// §771 — крутит ли ядро сохранённый конфиг [savedText]: тот же вердикт
+  /// §324 по каноническому снапшоту работающего конфига из ядра. Не зависит
+  /// от флага «нужен перезапуск», который живёт только в памяти процесса UI.
+  Future<StalenessVerdict> savedConfigVerdict(String savedText) =>
+      _checkStaleness(savedText);
 
   Future<bool> saveConfigRaw(String raw) async {
     if (raw.trim().isEmpty) {

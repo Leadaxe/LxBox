@@ -25,13 +25,14 @@ import '../handlers/ping.dart';
 import '../handlers/impair.dart';
 import '../handlers/pool.dart';
 import '../handlers/profiler.dart';
-import '../handlers/support.dart';
+import '../handlers/nudges.dart';
 import '../handlers/taildrop.dart';
 import '../handlers/rules.dart';
 import '../handlers/settings.dart';
 import '../handlers/state.dart';
 import '../handlers/subs.dart';
 import '../handlers/warp.dart';
+import '../handlers/warp_quick.dart';
 import '../handlers/wifi_history.dart';
 import 'config.dart';
 import 'middleware/access_log.dart';
@@ -171,6 +172,9 @@ class DebugServer {
         '/taildrop/send': config.requestTimeout > kTaildropSendRequestTimeout
             ? config.requestTimeout
             : kTaildropSendRequestTimeout,
+        '/warp/quick': config.requestTimeout > kWarpQuickRequestTimeout
+            ? config.requestTimeout
+            : kWarpQuickRequestTimeout,
       }),
     ];
   }
@@ -242,10 +246,12 @@ Router buildDebugRouter() {
     // вердикты, плашка и диалог предела наблюдаемы и управляемы снаружи.
     ..mount('/core_reject', coreRejectHandler)
     ..mount('/warp', warpHandler)
+    // WARP quick start headless (`Auto` tab of Get WARP); longest prefix wins.
+    ..mount('/warp/quick', warpQuickHandler)
     ..mount('/settings', settingsHandler)
     ..mount('/wifi_history', wifiHistoryHandler)
     ..mount('/profiler', profilerHandler)
-    ..mount('/support', supportHandler) // §357 — тест support-ленты
+    ..mount('/nudges', nudgesHandler) // §357 — тест nudges-ленты
     ..mount('/taildrop', taildropHandler) // §707 итер. 5 — Taildrop узлов
     // §750 — функции ИИ-ассистента: проверка адреса, выходы, подключения.
     ..mount('/assistant', assistantHandler);

@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../models/tunnel_status.dart';
 import '../screens/subscription_detail_screen/widgets/node_notifications_view.dart';
 import '../services/diagnostics/diagnostic_check.dart';
+import '../services/diagnostics/http_reply.dart';
 import '../services/diagnostics/node_diagnostics_runner.dart';
+import '../services/diagnostics/stun_test.dart';
 import '../services/error_format.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
@@ -16,8 +17,11 @@ import '../services/tailscale_network.dart';
 import '../vpn/box_vpn_client.dart';
 import '../vpn/cc_channel.dart';
 import 'banner_palette.dart';
+import 'http_reply_view.dart';
 import 'probe_detour_note.dart';
+import 'request_headers_field.dart';
 import 'safe_bottom.dart';
+import 'stun_check_view.dart';
 import 'template_var_list.dart';
 
 /// §392 — вкладка Diagnostics: адрес чекера (готовый из списка или свой URL,
@@ -94,9 +98,16 @@ class NodeDiagnosticsTab extends StatefulWidget {
 }
 
 class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
-  /// §725 — адрес чекера: готовый из [kDiagnosticChecks] или свой.
-  String _url = kDiagnosticChecks.first.url;
+  /// §725 — адрес чекера: готовый из списка ([DiagnosticTargets]) или свой.
+  String _url =
+      DiagnosticTargets.cached?.urlChecks.first.value ?? kDefaultUrlCheck;
   NodeDiagnosticsRunner? _runner;
+
+  /// §774 — заголовки запроса (поле Headers): готовая запись ставит свои,
+  /// свой адрес их не сбрасывает.
+  final _headersCtrl = TextEditingController(
+      text: formatRequestHeaders(
+          DiagnosticTargets.cached?.urlChecks.first.headers ?? const []));
   bool _running = false;
   DiagnosticOutcome? _outcome;
 
@@ -106,6 +117,14 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   String _error = '';
 
   final _notificationsSectionKey = GlobalKey();
+
+  // §774 — остров STUN: своя проверка, независимая от Check.
+  String _stunServer = kDefaultStunServer;
+  NodeDiagnosticsRunner? _stunRunner;
+  StunProgress? _stunProgress;
+  StunOutcome? _stunOutcome;
+  String _stunError = '';
+  StreamSubscription<StunProgress>? _stunSub;
 
   // §581 раздел 8 — у узла Tailscale без действующего exit node проверка
   // запросом к внешнему адресу скрыта.
@@ -158,6 +177,11 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   @override
   void initState() {
     super.initState();
+    if (DiagnosticTargets.cached == null) {
+      unawaited(DiagnosticTargets.load().then((_) {
+        if (mounted) setState(() {});
+      }, onError: (_) {}));
+    }
     if (widget.node is TailscaleSpec) _watchTailscale();
     if (widget.scrollToNotifications && widget.warnings.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -182,6 +206,9 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
     // §286 — уход с экрана во время прогона: результат уже не нужен, а
     // probe-сессия не должна пережить экран.
     _runner?.cancel();
+    _headersCtrl.dispose();
+    _stunRunner?.cancel();
+    unawaited(_stunSub?.cancel());
     unawaited(_tsSub?.cancel());
     unawaited(_vpnSub?.cancel());
     if (_tsAcquired) unawaited(CcChannel.instance.releaseTailscaleStatus());
@@ -195,6 +222,8 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
   /// требованию ядра (kernel SPEC 058 §5).
   Future<void> _run() async {
     if (_running) return;
+    final headers = parseRequestHeaders(_headersCtrl.text);
+    if (headers == null) return;
     setState(() {
       _running = true;
       _error = '';
@@ -208,6 +237,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         url: _url.trim(),
         liveTag: widget.liveTag,
         detour: widget.probeDetour,
+        headers: headers,
       );
       if (!mounted) return;
       setState(() => _outcome = outcome);
@@ -227,6 +257,142 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
       if (mounted) setState(() => _running = false);
       _runner = null;
     }
+  }
+
+  /// §774 — STUN-проверка через ЭТОТ узел: ветка — как у [_run].
+  Future<void> _runStun() async {
+    if (_stunRunner != null) return;
+    final server = _stunServer.trim();
+    StunRecentServers.instance.remember(server);
+    final runner = NodeDiagnosticsRunner();
+    setState(() {
+      _stunRunner = runner;
+      _stunError = '';
+      _stunOutcome = null;
+      _stunProgress = null;
+    });
+    _stunSub ??= CcChannel.instance.stunProgress.listen((p) {
+      if (mounted && _stunRunner != null) setState(() => _stunProgress = p);
+    });
+    try {
+      final outcome = await runner.runStun(
+        widget.node,
+        server: server,
+        liveTag: widget.liveTag,
+        detour: widget.probeDetour,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (outcome.result.ok) {
+          _stunOutcome = outcome;
+        } else if (!outcome.result.cancelled) {
+          _stunError = outcome.result.error;
+        }
+      });
+    } on DiagnosticUnavailable catch (e) {
+      if (!mounted) return;
+      setState(() => _stunError = switch (e.reason) {
+            'group' => getLocalText.s(
+                "This is an auto-select node — it has no connection of its own. Open a member to diagnose it."),
+            'no_node' => getLocalText.s(
+                "Start the VPN to check this node from here, or open it from its subscription to check it with the VPN off."),
+            'cancelled' => '',
+            _ => e.reason,
+          });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _stunError = formatUserError(e).render());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _stunRunner = null;
+          _stunProgress = null;
+        });
+      }
+    }
+  }
+
+  Widget _stunIsland(ThemeData theme) {
+    final running = _stunRunner != null;
+    final outcome = _stunOutcome;
+    final serverOk = validStunServer(_stunServer);
+    return SettingsIsland(
+      key: const ValueKey('stun-island'),
+      title: getLocalText.s("STUN [UDP]"),
+      description:
+          getLocalText.s("UDP through this node: external address and NAT"),
+      children: [
+        StunServerField(
+          value: _stunServer,
+          onChanged: (v) => setState(() {
+            _stunServer = v;
+            if (!running) {
+              _stunOutcome = null;
+              _stunError = '';
+            }
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('stun-run'),
+                onPressed:
+                    running || !serverOk || _running
+                    ? null
+                    : () => unawaited(_runStun()),
+                icon: running
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.play_arrow),
+                label: Text(running
+                    ? getLocalText.s("Running…")
+                    : getLocalText.s("Run")),
+              ),
+              if (_stunError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    _stunError,
+                    key: const ValueKey('stun-error'),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ),
+              if (running || outcome != null) ...[
+                const SizedBox(height: 12),
+                StunResultView(
+                  progress: running ? (_stunProgress ?? const StunProgress(phase: StunPhase.binding)) : null,
+                  result: running ? null : outcome?.result,
+                ),
+              ],
+              if (!running && outcome != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  outcome.source == DiagnosticSource.live
+                      ? getLocalText.s(
+                          "Through this node in the running core — not through your current route")
+                      : getLocalText
+                          .s("Through this node in a temporary core session"),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+                if (outcome.source == DiagnosticSource.probe &&
+                    widget.probeDetour != null)
+                  ProbeDetourNote(
+                    plan: ProbeDetourPlan.single(widget.probeDetour!),
+                    padding: const EdgeInsets.only(top: 4),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   /// §725 — свой адрес чекера: только `http://` / `https://` с хостом.
@@ -271,9 +437,15 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                 key: const ValueKey('diag-endpoint'),
                 value: _url,
                 label: getLocalText.s("Endpoint"),
-                suggestions: [for (final c in kDiagnosticChecks) c.url],
+                suggestions: [
+                  for (final c in DiagnosticTargets.cached?.urlChecks ??
+                      const <DiagnosticTarget>[])
+                    c.value,
+                ],
                 suggestionLabels: [
-                  for (final c in kDiagnosticChecks) getLocalText.s(c.title),
+                  for (final c in DiagnosticTargets.cached?.urlChecks ??
+                      const <DiagnosticTarget>[])
+                    getLocalText.s(c.label),
                 ],
                 errorText: urlOk
                     ? null
@@ -283,12 +455,27 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                   // не читался как результат нового.
                   setState(() {
                     _url = v;
+                    // Готовая запись из ▾ ставит свои заголовки; свой адрес
+                    // поле не трогает.
+                    for (final c in DiagnosticTargets.cached?.urlChecks ??
+                        const <DiagnosticTarget>[]) {
+                      if (c.value == v) {
+                        _headersCtrl.text = formatRequestHeaders(c.headers);
+                        break;
+                      }
+                    }
                     if (!_running) {
                       _outcome = null;
                       _error = '';
                     }
                   });
                 },
+              ),
+              RequestHeadersField(
+                controller: _headersCtrl,
+                enabled: !_running,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                onChanged: () => setState(() {}),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -297,7 +484,14 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                   children: [
                     FilledButton.icon(
                       key: const ValueKey('diag-run'),
-                      onPressed: _running || !urlOk ? null : () => unawaited(_run()),
+                      // §774 — одна проверка за раз: при выключенном VPN обе идут через
+                      // одну probe-сессию, вторая закрыла бы первую.
+                      onPressed: _running ||
+                              !urlOk ||
+                              _stunRunner != null ||
+                              parseRequestHeaders(_headersCtrl.text) == null
+                          ? null
+                          : () => unawaited(_run()),
                       icon: _running
                           ? const SizedBox(
                               width: 16,
@@ -334,66 +528,12 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                           plan: ProbeDetourPlan.single(widget.probeDetour!),
                           padding: const EdgeInsets.only(bottom: 8),
                         ),
-                      if (!outcome.ok)
-                        Text(
-                          outcome.result.error,
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: theme.colorScheme.error),
-                        )
-                      else ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                // Не-2xx — результат, а не сбой: показываем статус ровно
-                                // так же, как 200 (kernel SPEC 058 §2.1).
-                                // l10n-exempt: HTTP-код + число мс, слов нет
-                                '${outcome.result.status} · ${outcome.result.elapsedMs}ms',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: outcome.result.status >= 200 &&
-                                          outcome.result.status < 300
-                                      ? theme.colorScheme.primary
-                                      : theme.colorScheme.tertiary,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.copy, size: 18),
-                              tooltip: getLocalText.s("Copy"),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () {
-                                Clipboard.setData(
-                                    ClipboardData(text: outcome.result.content));
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(getLocalText.s("Copied"))));
-                              },
-                            ),
-                          ],
-                        ),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: theme.dividerColor),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: SelectableText(
-                            outcome.result.content.isEmpty
-                                ? getLocalText.s("(empty response)")
-                                : outcome.result.content,
-                            style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                          ),
-                        ),
-                        if (outcome.result.truncated)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              getLocalText.s("Response was longer and got cut off."),
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                            ),
-                          ),
+                      // §769 — статус, заголовки, редиректы, тело (ядро
+                      // SPEC 058 §2.4).
+                      HttpReplyView(
+                        reply: HttpReply.fromGetUrl(outcome.result),
+                      ),
+                      if (outcome.ok) ...[
                         if (outcome.result.remoteAddr.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
@@ -413,6 +553,8 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
               ),
             ],
           ),
+        // §774 — STUN под Check; у Tailscale без exit скрыт по тому же правилу.
+        if (!_externalCheckHidden) _stunIsland(theme),
         if (widget.footer != null) widget.footer!,
         if (warnings.isNotEmpty)
           KeyedSubtree(

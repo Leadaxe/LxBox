@@ -261,6 +261,7 @@ transports → N random candidates → links → the "WARP GENERATOR" folder.
 | WARP MASQUE node | Builds a `masque` outbound over HTTP/3 or HTTP/2 with the chosen IP:port, SNI and timeouts, in the core's current schema. | P9–P12 | [masque-node.md](FUNCTIONS/masque-node.md) |
 | Endpoint pool and region | Keeps Cloudflare API hosts, WireGuard and MASQUE addresses and ports, SNI pools and `loc.<cc>` region overrides in one data file. | P12–P14 | [endpoint-pool.md](FUNCTIONS/endpoint-pool.md) |
 | Experiment: WARP node generator | Creates the "WARP GENERATOR" folder of random AWG and MASQUE candidates, so the user can test them and keep what gets through. | P15 | [warp-generator.md](FUNCTIONS/warp-generator.md) |
+| WARP quick start (implemented, develop; promises move into the list at release) | Where there are no servers, one button registers WARP, adds an AWG and a MASQUE node in a `WARP` folder shown as an auto-select group, tests up to 10 candidates per transport in order and keeps the first that answers; names the failed step; helpers for a blocked registration: stage diagnosis, split-ClientHello retry. | P18–P25 (proposed) | [empty-screen-quick-start.md](FUNCTIONS/empty-screen-quick-start.md) |
 
 ## Related features
 
@@ -279,7 +280,8 @@ transports → N random candidates → links → the "WARP GENERATOR" folder.
 - **The API version moves.** Cloudflare periodically changes the path
   `v0a2158` and the client header `a-7.21-0721`; a 4xx on `/reg` — first of
   all compare with the current `wgcf`/`warp-cli`.
-- **`api.cloudflareclient.com` is silent on TCP from Russia.** That is why
+- **`api.cloudflareclient.com` goes silent after ClientHello from Russia**
+  (TCP connects, TLS gets no answer; measured on T2 LTE 2026-11-29). That is why
   `api.devices.cloudflare.com` comes first; the built-in fallback list must
   match the pool's `api.hosts`.
 - **h3 lives on a handful of addresses.** In `162.159.198.0/24` and

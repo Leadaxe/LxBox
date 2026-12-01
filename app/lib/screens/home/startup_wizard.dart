@@ -13,7 +13,7 @@ import 'home_dialogs.dart';
 /// раз) — движок не дублирует эту логику. Порядок: от «нужно для работы»
 /// (notification / battery) к «приятно иметь» (add-tile).
 ///
-/// НЕ включает событийные промпты (support-message по факту подключения,
+/// НЕ включает событийные промпты (nudge по факту подключения,
 /// update-snackbar по приходу новой версии) — они не онбординг.
 class StartupWizard {
   StartupWizard(this.context, this.vpn);

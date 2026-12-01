@@ -247,7 +247,7 @@ void main() {
           tag: 'vpn-1',
           label: 'X',
           auto: DirectionAuto(
-            mode: UrltestMode.roundRobin,
+            mode: UrltestMode.balancer,
             pool: 5,
             poolTolerance: 30,
             stickyHash: [StickyHashKey.process, StickyHashKey.domain],
@@ -255,14 +255,14 @@ void main() {
         ),
       ]);
       final auto = byTag(outs, 'vpn-1-auto');
-      expect(auto['mode'], 'round_robin');
+      expect(auto['mode'], 'balancer'); // §773 — имя ядра lx.40
       final bal = auto['balancer'] as Map<String, dynamic>;
       expect(bal['pool'], 5);
       expect(bal['pool_tolerance'], 30);
       expect(bal['sticky_hash'], ['process', 'domain']);
-      // апстрим-поля urltest остаются (tolerance тоже — ядро игнорит в rr)
+      // §773 — ядро lx.40 вне fastest tolerance не читает: не пишется.
       expect(auto['type'], 'urltest');
-      expect(auto.containsKey('tolerance'), true);
+      expect(auto.containsKey('tolerance'), isFalse);
     });
 
     test('round_robin + пустой stickyHash → sticky_hash ["none"] (липкость выкл)',
@@ -274,7 +274,7 @@ void main() {
           tag: 'vpn-1',
           label: 'X',
           auto: DirectionAuto(
-            mode: UrltestMode.roundRobin,
+            mode: UrltestMode.balancer,
             stickyHash: <StickyHashKey>[],
           ),
         ),

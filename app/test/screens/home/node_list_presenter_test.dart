@@ -172,11 +172,12 @@ void main() {
       expect(presenter.protocolOfTag('sub-🇫🇮 Helsinki', s), 'vless');
     });
 
-    test('транспорт авто-группы = режим (least_test / round_robin)', () {
+    // §773 — слот режима = значение хранения формы 2.
+    test('транспорт авто-группы = режим (fastest / balancer)', () {
       expect(presenter.variantsOfTag('sub-🇪🇺 Europe | Auto', s),
-          {'least_test'});
+          {'fastest'});
       expect(presenter.variantsOfTag('sub-🇪🇺 Europe | Game | Auto', s),
-          {'round_robin'}, reason: 'balancer{} ⇒ round_robin (§208)');
+          {'balancer'}, reason: 'balancer{} ⇒ balancer (§208)');
     });
 
     test('чип протокола urltest оставляет авто-узлы, vless — убирает', () {
@@ -193,18 +194,18 @@ void main() {
       expect(matching, isNot(contains('sub-🇪🇺 Europe | Auto')));
     });
 
-    test('чип транспорта round_robin отбирает пул-группу', () {
-      filter.toggleVariant('round_robin');
+    test('чип транспорта balancer отбирает пул-группу', () {
+      filter.toggleVariant('balancer');
       final (matching, _) = presenter.splitNodes(subTags, s);
       expect(matching, contains('sub-🇪🇺 Europe | Game | Auto'));
       expect(matching, isNot(contains('sub-🇪🇺 Europe | Auto')),
-          reason: 'least_test-группа не проходит чип пула');
+          reason: 'fastest-группа не проходит чип пула');
     });
 
     test('чипы фильтра предлагают urltest + режимы', () {
       final data = presenter.computeListData(s);
       expect(data.availableProtocols, contains('urltest'));
-      expect(data.availableVariants, containsAll(['least_test', 'round_robin']));
+      expect(data.availableVariants, containsAll(['fastest', 'balancer']));
     });
   });
 }

@@ -16,7 +16,7 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key, this.openDonate = false});
 
   /// §362 — открыть донат-попап сразу после первого кадра: кнопка
-  /// `lxbox://route:donate` в support-ленте ведёт к способам поддержки
+  /// `lxbox://route:donate` в nudges-ленте ведёт к способам поддержки
   /// ВНУТРИ приложения, а не на внешнюю страницу.
   final bool openDonate;
 

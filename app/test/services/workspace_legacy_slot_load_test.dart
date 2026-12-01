@@ -129,7 +129,7 @@ void main() {
     expect((await SettingsStorage.getChains()).single.hops, const [NodeLink(tag: 'Tokyo'), NodeLink(tag: 'vpn-1')]);
     expect((await SettingsStorage.getCustomRules()).single.name, 'Ads');
     final onScene = read(scene());
-    expect(onScene['storage_version'], 1);
+    expect(onScene['storage_version'], 2);
     expect(onScene.containsKey('server_lists'), isFalse);
     expect((onScene['vars'] as Map)['scene'], 'old');
 
@@ -145,7 +145,7 @@ void main() {
     await ws.load('Home', stopVpn: () async => false);
 
     final savedOld = read(slotFile('Old'));
-    expect(savedOld['storage_version'], 1);
+    expect(savedOld['storage_version'], 2);
     expect(savedOld.containsKey('server_lists'), isFalse);
     expect(slotV0('Old').readAsStringSync(), legacy);
 

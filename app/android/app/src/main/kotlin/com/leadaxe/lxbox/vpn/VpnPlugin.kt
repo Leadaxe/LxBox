@@ -41,6 +41,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         private const val CC_TAILSCALE_CHANNEL = "lxbox/cc/tailscale" // §579
         private const val CC_TAILSCALE_PING_CHANNEL = "lxbox/cc/tailscale_ping" // §581
         private const val CC_CONNECTION_TEST_CHANNEL = "lxbox/cc/connection_test" // §687
+        private const val CC_STUN_TEST_CHANNEL = "lxbox/cc/stun_test" // §774
         private const val CC_OPENCONNECT_CHANNEL = "lxbox/cc/openconnect" // §654
         private const val CC_TAILDROP_INBOX_CHANNEL = "lxbox/cc/taildrop_inbox" // §707
 
@@ -50,7 +51,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             CORE_LOG_CHANNEL, CC_STATUS_CHANNEL, CC_OUTBOUNDS_CHANNEL, CC_GROUPS_CHANNEL,
             CC_CONNECTIONS_CHANNEL, CC_DNS_CHANNEL, CC_TAILSCALE_CHANNEL,
             CC_TAILSCALE_PING_CHANNEL, CC_CONNECTION_TEST_CHANNEL, CC_OPENCONNECT_CHANNEL,
-            CC_TAILDROP_INBOX_CHANNEL,
+            CC_TAILDROP_INBOX_CHANNEL, CC_STUN_TEST_CHANNEL,
         )
         private const val TAILDROP_PICK_CODE = 25 // §707
         private const val TAILDROP_SAVE_CODE = 26 // §707
@@ -463,7 +464,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccConnectScreen", "ccDisconnectProfiler", "ccDisconnectScreen", "ccPauseClients",
             "ccResumeClients", "ccResyncForReopen", "ccSetStatusFast", "ccStartConnectionTest",
             "ccStartTaildropInbox", "ccStartTailscalePing", "ccStartTailscaleStatus",
-            "ccStopConnectionTest", "ccStopTaildropInbox", "ccStopTailscalePing",
+            "ccStopConnectionTest", "ccStopStunTest", "ccStopTaildropInbox", "ccStopTailscalePing",
             "ccStopTailscaleStatus" -> toBg(call, result)
             // Долгие (остановка туннеля, блокирующий gRPC к ядру, замеры, проба,
             // проверка конфига, профиль, отправка) — запуск той же полосой,
@@ -474,7 +475,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccGetDnsGroups", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
-            "ccGetTailscaleStatus", "ccGetUrlViaOutbound",
+            "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccStunTest", "probeStunTest",
             "ccGetWireGuardStatus", "ccSelectOutbound", "ccSetEndpointEnabled",
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",
@@ -505,6 +506,16 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // (у Flutter это `app_flutter`, у native — `files`): из-за этой
             // подмены §038-канал stderr и краш-репорты ядра были недостижимы.
             "getFilesDir" -> result.success(context.filesDir.path)
+            // §768 — конфиг собран прошлой версией приложения (метка рядом с
+            // файлом конфига); пометка «фоновый старт ждёт пересборки».
+            "isConfigFromOtherVersion" -> BgClient.onLane {
+                val stale = ConfigFile.isFromOtherVersion(context)
+                BgClient.onMain { result.success(stale) }
+            }
+            "takeStartAfterRebuild" -> BgClient.onLane {
+                val pending = ConfigFile.takeStartAfterRebuild(context)
+                BgClient.onMain { result.success(pending) }
+            }
             "startVPN" -> startVpn(result)
             "getVpnStatus" -> {
                 // Pull-метод для re-sync UI после reattach Flutter-процесса
@@ -561,6 +572,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                     BgClient.shutDown()
                     val elapsed = SystemClock.elapsedRealtime() - quitStartedAt
                     mainHandler.postDelayed({
+                        ExitMarks.mark(ctx, ExitMarks.UI_QUIT)
                         android.os.Process.killProcess(android.os.Process.myPid())
                         kotlin.system.exitProcess(0)
                     }, (250L - elapsed).coerceAtLeast(0L))
@@ -708,6 +720,10 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 result.success(true)
             }
             "getApplicationExitInfo" -> result.success(readApplicationExitInfo())
+            // §747 — своё кольцо смертей `:bg` (без штатных выходов).
+            "getBgExitJournal" -> result.success(ExitMarks.readBgJournal(context))
+            // §223 D — следы повторного показа уведомления VPN и снимок канала.
+            "getNotificationState" -> result.success(NotificationTrace.snapshot(context))
             "getLogcatTail" -> {
                 val count = (call.argument<Int>("count") ?: 1000).coerceIn(50, 5000)
                 val level = (call.argument<String>("level") ?: "E")
@@ -804,34 +820,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         }
     }
 
-    /// §038 — `getHistoricalProcessExitReasons` lazy reader. На API <30 →
-    /// пустой список (метод недоступен); на любую ошибку — тоже пустой
-    /// (никогда не валим caller'а из-за этого).
-    private fun readApplicationExitInfo(): List<Map<String, Any?>> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-            ?: return emptyList()
-        val infos = runCatching {
-            am.getHistoricalProcessExitReasons(context.packageName, 0, 5)
-        }.getOrElse {
-            Log.w(TAG, "getHistoricalProcessExitReasons failed: ${it.message}")
-            return emptyList()
-        }
-        return infos.map { info ->
-            mapOf(
-                "timestamp" to info.timestamp,
-                "reason" to exitReasonName(info.reason),
-                "description" to info.description,
-                "importance" to info.importance,
-                "pss" to info.pss,
-                "rss" to info.rss,
-                "status" to info.status,
-                "trace" to runCatching {
-                    info.traceInputStream?.use { it.bufferedReader().readText() }
-                }.getOrNull(),
-            )
-        }
-    }
+    /// §038 — `getHistoricalProcessExitReasons`; §747 — с именем процесса,
+    /// pid и меткой штатного выхода (`ExitMarks`). На API <30 и на любую
+    /// ошибку — пустой список.
+    private fun readApplicationExitInfo(): List<Map<String, Any?>> =
+        runCatching { ExitMarks.readExitInfo(context) }.getOrDefault(emptyList())
 
     /// §038 — снимок последних N строк logcat'а нашего процесса. logd
     /// UID-фильтрует автоматически (READ_LOGS не нужен). Timeout 2s
@@ -848,27 +841,6 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             Log.w(TAG, "logcat tail failed: ${it.message}")
             ""
         }
-    }
-
-    /// §038 — `ApplicationExitInfo.REASON_*` коды → читаемые имена.
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.R)
-    private fun exitReasonName(code: Int): String = when (code) {
-        android.app.ApplicationExitInfo.REASON_UNKNOWN -> "UNKNOWN"
-        android.app.ApplicationExitInfo.REASON_EXIT_SELF -> "EXIT_SELF"
-        android.app.ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
-        android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
-        android.app.ApplicationExitInfo.REASON_CRASH -> "CRASH"
-        android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
-        android.app.ApplicationExitInfo.REASON_ANR -> "ANR"
-        android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INITIALIZATION_FAILURE"
-        android.app.ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "PERMISSION_CHANGE"
-        android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
-        android.app.ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
-        android.app.ApplicationExitInfo.REASON_USER_STOPPED -> "USER_STOPPED"
-        android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "DEPENDENCY_DIED"
-        android.app.ApplicationExitInfo.REASON_OTHER -> "OTHER"
-        android.app.ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "PACKAGE_UPDATED"
-        else -> "REASON_$code"
     }
 
     /// Запуск системного settings-activity. Сперва через activity-context

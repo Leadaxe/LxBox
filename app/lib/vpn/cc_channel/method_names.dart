@@ -44,6 +44,8 @@ class _CcMethods {
   static const ccStartTailscalePing = 'ccStartTailscalePing';
   static const ccStartTailscaleStatus = 'ccStartTailscaleStatus';
   static const ccStopConnectionTest = 'ccStopConnectionTest';
+  static const ccStopStunTest = 'ccStopStunTest'; // §774
+  static const ccStunTest = 'ccStunTest'; // §774
   static const ccStopOpenConnectCallback = 'ccStopOpenConnectCallback';
   static const ccStopTaildropInbox = 'ccStopTaildropInbox';
   static const ccStopTailscalePing = 'ccStopTailscalePing';
@@ -64,6 +66,7 @@ class _CcMethods {
   static const ccUrlTestOutbound = 'ccUrlTestOutbound';
   static const probeCancel = 'probeCancel';
   static const probeGetUrl = 'probeGetUrl';
+  static const probeStunTest = 'probeStunTest'; // §774
   static const probeStart = 'probeStart';
   static const probeStop = 'probeStop';
   static const probeUrlTest = 'probeUrlTest';

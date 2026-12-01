@@ -12,6 +12,14 @@ import androidx.core.app.NotificationCompat
 import com.leadaxe.lxbox.R
 
 class ServiceNotification(private val service: Service) {
+    /// §223 D — может ли система показать уведомление VPN: уведомления
+    /// приложения разрешены, канал не выключен. Плюс importance канала
+    /// (-1, если канала нет или API < 26) — для дампа.
+    data class ChannelState(val appEnabled: Boolean, val importance: Int) {
+        val canShow: Boolean
+            get() = appEnabled && importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     companion object {
         // Wire: id канала стабилен между релизами и локалями — НЕ в ресурсы.
         private const val CHANNEL_ID = "boxvpn_vpn_channel"
@@ -53,9 +61,28 @@ class ServiceNotification(private val service: Service) {
         /// остаётся). Единственный путь — bounce сервиса
         /// (`BoxVpnService.clearStaleNotification`): AMS снимает уведомление
         /// сам при штатной остановке foreground-сервиса.
-        fun isStalePresent(): Boolean = runCatching {
+        fun isStalePresent(): Boolean = isPresent()
+
+        /// §223 D — уведомление id=1 среди активных. Отложенное (snooze)
+        /// система тоже отдаёт как активное.
+        fun isPresent(): Boolean = runCatching {
             BoxApplication.notificationManager.activeNotifications.any { it.id == NOTIFICATION_ID }
         }.getOrDefault(false)
+
+        fun channelState(ctx: Context): ChannelState {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val appEnabled = runCatching { nm.areNotificationsEnabled() }.getOrDefault(true)
+            val importance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching { nm.getNotificationChannel(CHANNEL_ID)?.importance }
+                    .getOrNull() ?: -1
+            } else -1
+            return ChannelState(appEnabled, importance)
+        }
+
+        /// §223 D — extra `deleteIntent`: повод «смахнули» отличим от прочих
+        /// источников ACTION_UPDATE_NOTIFICATION (Dart, Taildrop).
+        const val EXTRA_REASON = "com.leadaxe.lxbox.extra.NOTIFICATION_REASON"
+        const val REASON_DELETE = "delete"
 
         /// §639 — страховочное снятие уведомления id=1 перед убийством
         /// процесса в Quit. После штатного `stopForeground` это no-op; если
@@ -163,7 +190,7 @@ class ServiceNotification(private val service: Service) {
     /// (§279: relabel при смене языка = обычный show()-путь через
     /// ACTION_UPDATE_NOTIFICATION). show() зовётся редко (connect / смена
     /// лейбла) — цена реконструкции незначима.
-    private fun buildNotification(title: String, text: String)
+    private fun buildNotification(title: String, text: String, whenMs: Long)
         : android.app.Notification {
         val openIntent = service.packageManager
             .getLaunchIntentForPackage(service.packageName)
@@ -181,13 +208,19 @@ class ServiceNotification(private val service: Service) {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setOngoing(true)
+            // §223 D — повторный показ не звенит (канал LOW и так беззвучный)
+            // и не двигает время в уведомлении.
+            .setOnlyAlertOnce(true)
+            .setWhen(whenMs)
             // §223 — на Android 14+ (HyperOS 3 и др.) уведомление FGS смахивается
             // несмотря на setOngoing, а периодического notify у нас нет: без
             // deleteIntent оно не вернулось бы до переподключения. Смахнули →
             // тот же ACTION_UPDATE_NOTIFICATION, ресивер перерисует только в
             // Started. Снятие самим приложением (stopForeground) deleteIntent
             // не шлёт.
-            .setDeleteIntent(broadcastPI(BoxVpnService.ACTION_UPDATE_NOTIFICATION, 4))
+            .setDeleteIntent(
+                broadcastPI(BoxVpnService.ACTION_UPDATE_NOTIFICATION, 4, REASON_DELETE),
+            )
 
         if (pendingIntent != null) builder.setContentIntent(pendingIntent)
 
@@ -228,16 +261,22 @@ class ServiceNotification(private val service: Service) {
     /// §182 — PendingIntent на explicit-broadcast (только своему пакету →
     /// receiver RECEIVER_NOT_EXPORTED извне не дёрнуть). FLAG_IMMUTABLE —
     /// требование API 31+.
-    private fun broadcastPI(action: String, requestCode: Int): PendingIntent {
+    private fun broadcastPI(action: String, requestCode: Int, reason: String? = null): PendingIntent {
         val intent = Intent(action).setPackage(service.packageName)
+        if (reason != null) intent.putExtra(EXTRA_REASON, reason)
         return PendingIntent.getBroadcast(
             service, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
 
-    fun show(title: String, text: String) {
-        val notification = buildNotification(title, text)
+    /// Время в уведомлении: ставится обычным показом, повторный показ
+    /// (§223 D) его сохраняет.
+    private var shownWhen = 0L
+
+    fun show(title: String, text: String, keepWhen: Boolean = false) {
+        if (!keepWhen || shownWhen == 0L) shownWhen = System.currentTimeMillis()
+        val notification = buildNotification(title, text, shownWhen)
         // На Android 14+ (API 34) Google требует typed startForeground —
         // иначе MissingForegroundServiceTypeException на строгих OEM
         // (One UI 6, MIUI 14). На младших API typed-перегрузка отсутствует

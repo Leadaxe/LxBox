@@ -4,6 +4,8 @@
 **Статус:** реализовано, юниты зелёные (support_message_test: 4 кейса fetch); device-verify не требуется — ветвление чисто в сервисе, UI не менялся
 **Связано:** §356 (лента), §362 (донат: asset+кэш, но БЕЗ гейта и с отдельной копией), §379/F-Droid (онбординг-вопрос `auto_check_updates`, issue #61)
 
+> **§776 (01.12.2026):** лента переименована в коде: `services/support/` → `services/nudges/` (`NudgeService`, `NudgeState`, `NudgeLinkAction`), экран `NudgeScreen`, ассет `assets/nudges.json` (копия `app/assets/support.json` осталась раздачей для старых версий), состояние `nudges_state.json`, Debug API `/nudges/*`, `LXBOX_NUDGES_URL`. Имена ниже — на момент этой задачи; см. [776](776-rename-support-feed-to-nudges.md).
+
 ---
 
 ## Проблема

@@ -15,7 +15,7 @@ User state lives in `lxbox_settings.json`; the catalog of presets, vars and sect
 ```
 lxbox_settings.json                          # SettingsStorage (Dart), the main state file
 │
-├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records.
+├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773).
 │                                                No key = the 2.23.2 form, migrated on the next _load()
 │
 ├─ vars                          object          template-vars override + app feature flags
@@ -114,6 +114,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 ├─ node_manual_order[]           list          §100 — the manual order of node tags (for mode=manual)
 ├─ profiler_retention_sec        int           §044 — the profiler's live-journal window, default 600 (10 min); NOT config-significant
 ├─ editor_magnifier              bool          §660 — the code editor's selection magnifier, default true; NOT config-significant
+├─ editor_text_size              int           §767 — the code editor's text size correction, -4..+8 logical px, default 0; NOT config-significant
 ├─ mixin_target_suggestions      bool          §704 — the mixin form's Target autocomplete suggestions, default true; NOT config-significant
 ├─ node_budget                   int           §714 — the app-wide node budget, default 1000 (absent key), min 1, no upper limit
 ├─ warp_account                  object?       §025 — the cached WARP account (see the section below)
@@ -163,7 +164,7 @@ getApplicationDocumentsDirectory()/         # Android: Context.getDir("flutter")
 │       ├── lxbox_settings.json.v0.bak      # §439 — the slot's 2.23.2-form original, copied on its first Load
 │       ├── rule_sets/
 │       └── sub_cache/
-├── support_state.json                      # [device] §356
+├── nudges_state.json                       # [device] §356; until §776 support_state.json, moved on first read
 ├── applog.txt                              # [device]
 └── corelog.txt                             # [device]
 
@@ -185,7 +186,7 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 
 | File / directory | Written by | What is inside | Spec |
 |---|---|---|---|
-| `workspaces.json` | `WorkspaceStore` (Dart) | The workspace manifest: `current` (the name of the workspace on the working paths), `slots[]` (`name`, `saved_at`), `pending` (a journal of an unfinished load — replayed on the next start). Absent until the first Save as. | [§417] |
+| `workspaces.json` | `WorkspaceStore` (Dart) | The workspace manifest: `current` (the name of the workspace on the working paths), `slots[]` (`name`, `saved_at`), `pending` (a journal of an unfinished load — replayed on the next start; `scene_saved: true` once the working files are saved into `current`, so the replay does not copy them again). Absent until the first Save as. | [§417] |
 | `workspaces/<name>/` | `WorkspaceStore` (Dart) | A saved workspace: a copy of `lxbox_settings.json`, `rule_sets/` and `sub_cache/`. Not `singbox_config.json` (rebuilt after a load) and not `cache.db` (open under a running core; the core rebuilds it). | [§417] |
 | `lxbox_settings.json` | `SettingsStorage` (Dart) | App settings, vars, sources, rules, DNS, ping. **The main subject of this document.** | — |
 | `lxbox_settings.json.v0.bak` | `SettingsStorage` (Dart) | §439 — the bytes of the 2.23.2-form file as they were before the storage migration. Written once (never overwritten), kept while the app is installed, not part of a workspace or a backup. `GET /backup/export?include=storage&from=v0_bak` returns it for downgrade tests. | [§439] |
@@ -204,7 +205,7 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 
 ```jsonc
 {
-  "storage_version":    1,         // §439 — the form of the document (no key = the 2.23.2 form)
+  "storage_version":    2,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
   "vars":               { … },     // Map<String,String>
   "sources":            [ … ],     // §439 — subscription / server / folder records, then chain records
   "rules":              [ … ],     // §439 — route rule records: inline / srs / preset
@@ -224,6 +225,7 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
   "node_manual_order":  [ … ],     // §100
   "profiler_retention_sec": 600,   // §044 — the profiler's live-journal window (NOT config-significant)
   "editor_magnifier":   true,      // §660 — the code editor's selection magnifier (NOT config-significant)
+  "editor_text_size":   0,         // §767 — the code editor's text size correction (NOT config-significant)
   "mixin_target_suggestions": true, // §704 — the mixin form's Target suggestions (NOT config-significant)
   "node_budget":        1000,      // §714 — app-wide node budget; absent = 1000
   "warp_account":       { … },     // §025 — the cached WARP account (secrets)
@@ -311,14 +313,16 @@ start, a workspace load (`clearCache` → `_load`) and tests all pass through it
    node references → NodeLinks (`migrate_node_links.dart`, below); `autogroup://`
    members → `kind: auto` records (`migrateAutogroupMembers`); keys with no readers
    removed; `channels`/`channels_migrated` renamed to `directions`/`directions_migrated`
-   when the new names are absent; `storage_version: 1`.
+   when the new names are absent; auto-group modes renamed to form 2;
+   `storage_version: 2`.
 3. A copy of the original bytes goes to `lxbox_settings.json.v0.bak` — only when there
    is no copy yet (tmp + rename; the first original is never overwritten).
 4. The new document is written by `_atomicSave` (§072); `.bak` then holds the old file.
 5. One info line in AppLog; losses (unreadable records, unreadable json rules,
    non-numeric ports, DNS shapes older than §044) as a warning with names.
 
-`configDirty` is not raised: the migration does not change `config.json`. The golden
+`configDirty` is not raised, except for renamed auto-group modes (form 2, below): the
+migration does not change `config.json`. The golden
 tests (`test/storage_migration/golden_config_test.dart`) build the config from two
 2.23.2 fixtures before and after the migration and compare bytes.
 
@@ -329,7 +333,22 @@ tests (`test/storage_migration/golden_config_test.dart`) build the config from t
 | inside the rename of step 4 | old or new file | migrates again, or nothing |
 | after step 4 | new file, `.bak` = old file | nothing; a broken main file restores `.bak` of the old form and migrates it |
 
-Idempotent: a document with `storage_version: 1` and no legacy keys is not touched.
+Idempotent: a document with the current `storage_version` and no legacy keys is not
+touched.
+
+**Form 2 — auto-group modes (§773).** The `mode` of an auto group
+(`directions[].auto`, `sources[].replace.auto`, `sources[].nodes[kind=auto].group.strategy`)
+is `fastest | balancer | hold | failover`; `fastest` is the default and is stored as a missing key (an explicit `fastest` is read). In form 1 it was
+`least_test | round_robin | failover`, where `failover` meant hold. Since `failover`
+changed meaning, a document is translated by its version, not by the value: below 2
+(or no version) `least_test` → key removed (fastest), `round_robin → balancer`, `failover → hold`;
+an unknown value and a missing `mode` stay as they are. The same step runs for the
+`storage` block of the internal backup, the Debug `POST /backup/import` body and
+workspace slots (they all go through `migrateStorageDoc`). LX Backup files with
+`lx_backup` ≤ 3 get the same translation before parsing; the app writes `lx_backup: 4`.
+When the on-disk migration translates at least one group, `configDirty` is raised: the
+config of the previous build carries `mode: failover` for hold, which core lx.40 reads
+as the ordered mode.
 A document with both the version and 2.23.2 keys (2.23.2 installed over 2.23.3 data
 with `adb install -r -d`) keeps its `sources`/`rules`/`dns` records and drops the
 2.23.2 keys with a warning. A version higher than known is read as the current form,
@@ -498,8 +517,8 @@ The discriminator is `kind`. The record is read by `sourceFromRecord` /
 `chainFromRecord` (`lib/models/codec/`). Reading is tolerant: a link given as a
 string is a root link, a record with `body` and no `origin` (the launcher's form) is
 read as a JSON outbound with the record's `tag`, unknown keys are collected by path,
-and anything read not verbatim (a record `tag` that differs from the parsed text, a
-dropped member or section record) is a note in AppLog. A record without `kind` or
+and anything read not verbatim (a dropped member or section record) is a note in
+AppLog. A record without `kind` or
 `id` is skipped.
 
 The repositories: `settings_storage/sources_rules.dart` rewrites the part without
@@ -637,13 +656,11 @@ The `nodes` of a subscription are **not stored**: they are re-parsed from `sub_c
     { "code": "core_rejected",                // next to `enabled: false`. Not written when empty.
       "params": { "reason": "…" } }           // See "warnings (shared)" below
   ],
-  "tag":           "Tokyo",                   // the tag of the parsed node (the first one, when the
-                                              // text holds several — records before §368). Written for
-                                              // the contract. For uri and json it is NOT applied on read:
-                                              // the node is re-parsed from origin.raw and the text wins,
-                                              // a mismatch is a note. For wg_ini it IS applied (§456):
-                                              // an INI carries no tag, so the node is parsed with the
-                                              // record tag as its name.
+  "tag":           "Tokyo",                   // the node's name (the first node, when the text holds
+                                              // several). It beats whatever name origin.raw carries,
+                                              // for every origin.kind. A rename
+                                              // writes only this field and leaves origin.raw as it
+                                              // arrived. No tag — the name comes from the text.
   "enabled":       true,
   "origin":        { "kind": "uri", "raw": "vless://…#Tokyo" },
                                               // the original input, byte for byte. kind is derived from
@@ -669,8 +686,8 @@ The `nodes` of a subscription are **not stored**: they are re-parsed from `sub_c
 
 **`origin.kind: wg_ini` (§456).** A WireGuard `.conf` is stored as the file
 text byte for byte, comments included — the source is the file, not a link made
-out of it. The INI carries no tag, so the tag lives in the record's `tag` and is
-applied on read (the node is parsed with it as its name). Records made before
+out of it. The name lives in the record's `tag` and is applied on read, as for
+every other kind (it also beats a `[Peer]` comment). Records made before
 §456 hold the synthetic `wg://…#name` link (kind `uri`) and keep reading as
 such; there is no migration, since the original file was never stored for them.
 
@@ -834,7 +851,7 @@ the global value is used. The “WARP GENERATOR” folder puts an IP URL here
 A member's `origin.raw` is a self-contained parseable fragment (a URI, a WG INI or an
 outbound JSON); the nodes are reconstructed by re-parsing each text on load, as for a
 server. On read the member `kind` does not decide anything (`server` and `unsupported`
-read the same way: the text wins). In memory `nodes` holds only the enabled members, so
+read the same way); a member's non-empty `tag` names its node. In memory `nodes` holds only the enabled members, so
 the builder needs no folder-specific branching.
 
 **`kind: auto`** (§322, §439 track N2) — an autoselect node inside the folder.
@@ -1797,6 +1814,7 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 | `node_manual_order` | `List<String>` | §100 — the manual order of node tags (relevant in manual mode). Written together with `node_sort_mode`. |
 | `profiler_retention_sec` | `int` | §044 — the retention window of the profiler's live journal (the rolling buffer), in seconds. Default `600` (10 minutes), the UI offers 60/600/3600, and valid values are `> 0`. **NOT** config-significant. CRUD: `getProfilerRetentionSec` / `setProfilerRetentionSec`. |
 | `editor_magnifier` | `bool` | §660 — the selection magnifier of the code editor (sora), one setting for the whole app; the ⋮ menu of any editor toggles it. Default `true` (a missing key reads as `true`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getEditorMagnifier` / `setEditorMagnifier`. |
+| `editor_text_size` | `int` | §767 — text size correction of the code editor (sora) in logical pixels, from −4 to +8, added to the size each screen sets (the result is at least 8); one setting for the whole app, the Text size row in the ⋮ menu of any editor changes it. Default `0` (a missing key reads as `0`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getEditorTextSize` / `setEditorTextSize`. |
 | `node_budget` | `int` | §714 — the app-wide node budget: manual servers, enabled folder members and the nodes of enabled subscriptions together. Manual nodes are taken first and never cut; the rest is shared between enabled subscriptions equally with redistribution, and a subscription above its share keeps its first nodes (referenced nodes first) — the cut happens in the parse worker. Absent key = `1000`; a value below `1` reads as `1`; no upper limit. Changing it re-cuts subscriptions from the body cache. Travels in the backup with the app settings; not in LX Backup (its schema has no app-settings slot). CRUD: `getNodeBudget` / `setNodeBudget(null)` removes the key. |
 | `mixin_target_suggestions` | `bool` | §704 — the autocomplete suggestions under the Target field of the mixin form; the icon at the right of the field toggles them. Default `true` (a missing key reads as `true`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getMixinTargetSuggestions` / `setMixinTargetSuggestions`. |
 | `urltest_passive_check` | `bool` | **Retired (§611)** — was §272 passive health checking (`urltest.passive_check`); core lx.12 removed the key. No longer written, emitted or exported to a backup; an old backup's value is skipped silently on import (`retiredTopLevelKeys`). Read once by the §612 migration (`SettingsStorage.migrateUrltestModeIfNeeded`, before the first build), which then deletes it. |

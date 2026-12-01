@@ -13,11 +13,17 @@ const int kLxBackupFormat10 = 2;
 /// `refs` внутри простых правил. Читается тем же декодером, что 2.
 const int kLxBackupFormat11 = 3;
 
+/// §773 (ядро lx.40) — маркер `lx_backup: 4`: режим авто-группы
+/// `fastest` | `balancer` | `hold` | `failover` (упорядоченный). В файлах
+/// ≤ 3 режимы прежними именами, `failover` = Hold — их переводит
+/// [renameLegacyUrltestModes] до разбора. Тот же декодер, что 2 и 3.
+const int kLxBackupFormat12 = 4;
+
 /// §438 — формат, который эта сторона пишет, и старший, который читает. Файл
 /// с `lx_backup` выше отвергается целиком, а не разбирается частично
-/// (BACKUP.md §8); младший `1` читается legacy-входом. §757 — пишется 3,
-/// 2 и 3 читаются одним путём.
-const int kLxBackupVersion = kLxBackupFormat11;
+/// (BACKUP.md §8); младший `1` читается legacy-входом. §757 — 2 и 3
+/// читаются одним путём; §773 — пишется 4, читается тем же путём.
+const int kLxBackupVersion = kLxBackupFormat12;
 
 /// Значения `exported_by.app`. §401 — только они: ключами карманов
 /// `extensions.<приложение>` эти имена больше не служат, механизм упразднён.

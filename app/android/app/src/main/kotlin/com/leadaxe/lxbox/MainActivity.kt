@@ -71,6 +71,12 @@ class MainActivity : FlutterActivity() {
         private val exitProcess = Runnable {
             if (liveWindows > 0) return@Runnable
             Log.i(TAG, "window closed — ui process exits")
+            // §747 — метка штатного выхода: в журнале выходов это SIGNALED/9,
+            // как убийство; метка отличает.
+            com.leadaxe.lxbox.vpn.ExitMarks.mark(
+                com.leadaxe.lxbox.vpn.BoxApplication.application,
+                com.leadaxe.lxbox.vpn.ExitMarks.UI_WINDOW_CLOSED,
+            )
             android.os.Process.killProcess(android.os.Process.myPid())
         }
     }

@@ -8,7 +8,7 @@ Related: [`RELEASE_PROCESS.md`](RELEASE_PROCESS.md), [`BUILD.md`](BUILD.md).
 | Fork for CI runs | `gitlab.com/leadaxe/fdroiddata`, branch `com.leadaxe.lxbox` |
 | MR | [fdroiddata!44731](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/44731) |
 | Open MR | [fdroiddata!50151](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/50151) (2026-09-26): 2.25.5, submodules by directory pathspec, cronet-go ref derived from the core's `go.mod`. Replaces the failed bot MR !49202 (2.24.2, missing `submodules/utls`) |
-| Last manual MR | [fdroiddata!55894](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55894) (merged 2026-11-05): 2.25.19, `cronet-go` srclib pin moved to a live commit after upstream rewrote the `go` branch. Replaces the failed bot MR !55831 (issue #196). Later attempt [!57023](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/57023) (drop x86_64) was closed by the maintainer, see "Job limit" below |
+| Last manual MR | [fdroiddata!55894](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/55894) (merged 2026-11-05): 2.25.19, `cronet-go` srclib pin moved to a live commit after upstream rewrote the `go` branch. Replaces the failed bot MR !55831 (issue #196). Later attempt [!57023](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/57023) (drop x86_64) was closed by the maintainer, see "Job limit" below. [!59605](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/59605) (opened 2026-11-28): 2.26.0, the build fetches the cronet-go commit from the core's `go.mod` by full hash; replaces the failed bot MR !59368. |
 | RFP | [rfp#4218](https://gitlab.com/fdroid/rfp/-/work_items/4218) |
 
 F-Droid builds from source at `commit:`, including `libbox.aar` from
@@ -31,12 +31,18 @@ Checklist for a manual edit:
    `git rev-parse v2.X.Y^{commit}`.
 2. `versionCode` per block: `scripts/version-code.sh 2.X.Y arm64-v8a`.
 3. `srclibs`: the pins only seed the clones. `prebuild:` checks out the
-   core tag from `app/android/libbox.version`; since the 2.25.5 blocks the
-   build also checks out `cronet-go` at the commit from the pseudo-version in
-   the core's `go.mod` (`CRONET_REF`, last 12 hex chars) and inits its
-   `naiveproxy` submodule. If that ever fails, the Chromium `cmp` step is the
-   symptom: the root module `github.com/sagernet/cronet-go` in `go.mod` must
-   point at a commit that exists on the `go` branch.
+   core tag from `app/android/libbox.version`. `build:` then checks out
+   `cronet-go` at the commit the core's `go.mod` requires and inits its
+   `naiveproxy` submodule. Since the 2.26.0 blocks the commit is resolved by
+   `go mod download -json github.com/sagernet/cronet-go`: the `.info` file it
+   names carries the full hash (`Origin.Hash` from the Go proxy), and the build
+   fetches that hash before checkout. Upstream force-pushes the `go` branch on
+   every regeneration, so the commit in `go.mod` may be reachable from no
+   branch; GitHub still serves it by full hash. The `cronet-go` srclib pin
+   must be a commit under an upstream tag (now `d9872d6d`,
+   `v150.0.7871.63-2`): tagged commits survive the rewrites, the generated
+   "Generate all package" commits do not. `checkupdates` copies the pin to new
+   blocks, so it rarely needs touching.
 4. `CurrentVersion` / `CurrentVersionCode`.
    Core submodules: `git submodule update --init submodules` (the directory
    pathspec), never a list by name. A list silently misses a new submodule and
@@ -62,7 +68,8 @@ characters). Fastlane is read from the build commit, not from the branch.
 `.github/workflows/fdroid-watch.yml` runs `scripts/fdroid-mr-watch.sh` daily at
 09:30 UTC: it checks the head pipeline of the newest open `com.leadaxe.lxbox*`
 MR in fdroiddata. On `failed` it reopens issue `FDROID_WATCH_ISSUE` and comments
-once per pipeline. `DRY_RUN=1` prints instead of writing; `FDROID_WATCH_MR=<iid>`
+once per pipeline. The comment names each failed job with its
+`failure_reason` and quotes up to three error lines from its log. `DRY_RUN=1` prints instead of writing; `FDROID_WATCH_MR=<iid>`
 picks the MR. The schedule only runs from `main`. Spec:
 [`719`](spec/tasks/719-fdroid-mr-watch.md).
 
@@ -137,13 +144,18 @@ confirmed by the next buildserver run.
    in [`app/android/app/build.gradle.kts`](../app/android/app/build.gradle.kts).
    Left on for the AAB.
 9. A pinned commit can become unreachable when upstream rewrites history
-   (`cronet-go`, 2026-08-06 and 2026-08-31: `unable to read tree`). fdroidserver
-   clones a branch and checks out the SHA, so the SHA must be reachable from a
-   branch. Fix: bump the core so `go.mod` points at a live commit.
+   (`cronet-go`: 2026-08-06, 2026-08-31, 2026-11-03, 2026-11-26;
+   `unable to read tree`). fdroidserver clones and checks out the SHA, so a
+   srclib pin must stay reachable from a branch or tag: pin `cronet-go` to a
+   tagged commit. The commit from the core's `go.mod` is fetched by full hash
+   (item 3), so it may be unreachable. Fallback if GitHub ever drops the
+   object: bump the core so `go.mod` points at a live commit.
 10. A kernel bump needs no recipe change: `prebuild:` runs
-    `git -C $$sing-box-lx$$ checkout -f $(cat android/libbox.version)`. Only a
-    change of the cronet-go version in the core's `go.mod` needs one (between
-    lx.28 and lx.35, and at lx.38 for 2.23.2: the bot MR failed on `cmp`).
+    `git -C $$sing-box-lx$$ checkout -f $(cat android/libbox.version)`, and
+    `build:` follows the cronet-go version in the core's `go.mod`. Before the
+    2.25.5 blocks a cronet-go change in `go.mod` needed a new srclib pin
+    (between lx.28 and lx.35, and at lx.38 for 2.23.2: the bot MR failed on
+    `cmp`).
 
 ### Reviewer threads
 
@@ -243,7 +255,7 @@ The first-run prompt "Check for updates?" sets `auto_check_updates`
 | Request | When | Gated |
 |---|---|---|
 | GitHub Releases API, fallback `docs/latest.json` | launch, ≤ once per 24 h | yes (§379) |
-| `app/assets/support.json`, message feed (bundled copy in the APK) | home screen with the tunnel up, once per process | yes (§422); without consent: last cached copy, else the bundled one |
+| `app/assets/nudges.json`, message feed (bundled copy in the APK; versions before §776 read the copy `app/assets/support.json`) | home screen with the tunnel up, once per process | yes (§422); without consent: last cached copy, else the bundled one |
 | `app/assets/donate.json` (bundled copy) | About → Support, on tap | no, user action |
 | `public-servers-manifest.json` | that screen, on open | no, user action |
 

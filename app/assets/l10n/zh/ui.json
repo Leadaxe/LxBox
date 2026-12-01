@@ -298,11 +298,17 @@
       "other": "%d 个 VPN 系统开关"
     }
   },
+  "%s (saved account)": {
+    "value": "%s（已保存的账户）"
+  },
   "%s link": {
     "value": "%s 链接"
   },
   "%s · (optional)": {
     "value": "%s · （可选）"
+  },
+  "%s: %d ms": {
+    "value": "%s：%d 毫秒"
   },
   "(optional)": {
     "value": "（可选）"
@@ -419,6 +425,9 @@
   "Add address": {
     "value": "添加地址"
   },
+  "Adding servers": {
+    "value": "正在添加服务器"
+  },
   "Android identifies these apps by one UID. Routing rules and Tunnel apps apply to all of them at once.": {
     "value": "Android 以同一个 UID 识别这些应用。路由规则和 Tunnel apps 会同时作用于它们全部。"
   },
@@ -427,6 +436,15 @@
   },
   "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
     "value": "本地应答 AAAA（IPv6）查询，使匹配的流量走 IPv4。"
+  },
+  "By using WARP you agree to the %s.": {
+    "value": "使用 WARP 即表示您同意%s。"
+  },
+  "Bypassed a network restriction.": {
+    "value": "已绕过网络限制。"
+  },
+  "Cloudflare terms": {
+    "value": "Cloudflare 条款"
   },
   "DNS & RESOLVE": {
     "value": "DNS 与解析"
@@ -591,6 +609,9 @@
   "Edit the Source tab": {
     "value": "请编辑 Source 标签页"
   },
+  "Get free WARP servers": {
+    "value": "获取免费 WARP 服务器"
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "允许 Android 助手控制 VPN、运行网络检查并读取路由设置（Android 16+）"
   },
@@ -675,11 +696,41 @@
   "Non-negative integer": {
     "value": "非负整数"
   },
+  "Not ready": {
+    "value": "未就绪"
+  },
+  "Not ready: couldn't register with Cloudflare": {
+    "value": "未就绪：无法在 Cloudflare 注册"
+  },
+  "Not ready: no working WARP server on this network": {
+    "value": "未就绪：此网络上没有可用的 WARP 服务器"
+  },
+  "Not ready: turn the VPN off to test servers": {
+    "value": "未就绪：测试服务器需要关闭 VPN"
+  },
   "One address per line, IPv4 or IPv6.": {
     "value": "每行一个地址，IPv4 或 IPv6。"
   },
   "Owner": {
     "value": "主节点"
+  },
+  "Partly ready": {
+    "value": "部分就绪"
+  },
+  "Ready": {
+    "value": "就绪"
+  },
+  "Registering MASQUE account": {
+    "value": "正在注册 MASQUE 账户"
+  },
+  "Registering WireGuard account": {
+    "value": "正在注册 WireGuard 账户"
+  },
+  "Registers this device with Cloudflare, tests WARP servers on this network and adds the ones that answer.": {
+    "value": "在 Cloudflare 注册此设备，测试此网络上的 WARP 服务器，并添加有响应的服务器。"
+  },
+  "Registration is blocked on this network. WARP itself may still work — add a WARP server from another device.": {
+    "value": "此网络屏蔽了注册。WARP 本身可能仍然可用——请从另一台设备添加 WARP 服务器。"
   },
   "Relay": {
     "value": "中继节点"
@@ -694,6 +745,18 @@
   },
   "Tap a node to rename it.": {
     "value": "点击节点即可重命名。"
+  },
+  "Testing candidates": {
+    "value": "正在测试候选服务器"
+  },
+  "Try again": {
+    "value": "重试"
+  },
+  "Try again (%s)": {
+    "value": "重试（%s）"
+  },
+  "Try another network, or add your own servers.": {
+    "value": "请尝试其他网络，或添加您自己的服务器。"
   },
   "Used when the rule resolves before routing.": {
     "value": "在规则于路由前解析时生效。"
@@ -1263,6 +1326,39 @@
   "Pinned fingerprint": {
     "value": "固定指纹"
   },
+  "Fetch from server": {
+    "value": "从服务器获取"
+  },
+  "Pin this certificate?": {
+    "value": "固定此证书？"
+  },
+  "Issued to": {
+    "value": "颁发给"
+  },
+  "Issued by": {
+    "value": "颁发者"
+  },
+  "Valid until": {
+    "value": "有效期至"
+  },
+  "Fingerprint": {
+    "value": "指纹"
+  },
+  "Use": {
+    "value": "使用"
+  },
+  "Enter the server address first": {
+    "value": "请先填写服务器地址"
+  },
+  "No response from the server": {
+    "value": "服务器无响应"
+  },
+  "No TLS on this address": {
+    "value": "此地址没有 TLS"
+  },
+  "Could not get the certificate": {
+    "value": "无法获取证书"
+  },
   "Reconnect timeout": {
     "value": "重连超时"
   },
@@ -1606,6 +1702,15 @@
   },
   "Connected": {
     "value": "已连接"
+  },
+  "Connected · since %s": {
+    "value": "已连接 · 自 %s 起"
+  },
+  "Transport": {
+    "value": "传输"
+  },
+  "MTU": {
+    "value": "MTU"
   },
   "Connected to %s from inside the tunnel": {
     "value": "已在隧道内连接到 %s"
@@ -2361,8 +2466,8 @@
   "Fallback for unmatched traffic (route.final)": {
     "value": "未匹配流量的兜底出口（route.final）"
   },
-  "Fastest": {
-    "value": "最快"
+  "fastest node": {
+    "value": "fastest node"
   },
   "fetching subscriptions…": {
     "value": "正在获取订阅…"
@@ -2384,6 +2489,36 @@
   },
   "Magnifier": {
     "value": "放大镜"
+  },
+  "Undo": {
+    "value": "撤销"
+  },
+  "Redo": {
+    "value": "重做"
+  },
+  "Go to line": {
+    "value": "转到行"
+  },
+  "Go": {
+    "value": "转到"
+  },
+  "Replace with clipboard": {
+    "value": "用剪贴板替换"
+  },
+  "Line numbers": {
+    "value": "行号"
+  },
+  "Text size": {
+    "value": "文字大小"
+  },
+  "Smaller text": {
+    "value": "缩小文字"
+  },
+  "Larger text": {
+    "value": "放大文字"
+  },
+  "Lock editing": {
+    "value": "锁定编辑"
   },
   "Imported: %s": {
     "value": "已导入：%s"
@@ -2585,6 +2720,9 @@
   "Haptic feedback": {
     "value": "震动反馈"
   },
+  "Headers (%s)": {
+    "value": "响应头 (%s)"
+  },
   "Headers copied": {
     "value": "请求头已复制"
   },
@@ -2630,8 +2768,11 @@
   "Hides matching nodes from routing. They stay visible, struck through.": {
     "value": "让匹配的节点不参与路由。它们仍然可见，但会加删除线。"
   },
-  "Hold until failure": {
-    "value": "保持至故障"
+  "hold until failure": {
+    "value": "hold until failure"
+  },
+  "priority failover": {
+    "value": "priority failover"
   },
   "Home-screen shortcut": {
     "value": "主屏快捷方式"
@@ -2955,8 +3096,8 @@
   "Link contains a private key": {
     "value": "链接中包含私钥"
   },
-  "Link: the tag goes into its fragment on save.": {
-    "value": "链接：保存时标签会写入其片段。"
+  "Link: saved as is. The tag is stored separately.": {
+    "value": "链接：按原样保存。标签单独存储。"
   },
   "List %d": {
     "value": "列表 %d"
@@ -2970,8 +3111,8 @@
   "Load": {
     "value": "加载"
   },
-  "Load balance": {
-    "value": "负载均衡"
+  "load balance pool": {
+    "value": "load balance pool"
   },
   "Load from file": {
     "value": "从文件载入"
@@ -3446,6 +3587,9 @@
   "Node — direct detour": {
     "value": "节点 —— 直连 detour"
   },
+  "Node — chain %s, position %d": {
+    "value": "节点 —— 链 %s，位置 %d"
+  },
   "Node — via \"%1$s\"": {
     "value": "节点 —— 经「%1$s」"
   },
@@ -3813,9 +3957,6 @@
   },
   "Positions %s are empty — remove them: the core rejects a chain with a blank position.": {
     "value": "位置 %s 为空——请移除：内核不接受含空位置的链路。"
-  },
-  "Positions %s have their own detour — it does not apply inside a chain: a position past the first always dials through the previous one. The path is exactly as shown.": {
-    "value": "位置 %s 有自己的 detour——在链内不生效：第一个之后的位置总是经由前一个位置连接。路径与显示完全一致。"
   },
   "Preferences, ping options, auto-update, wifi history": {
     "value": "偏好设置、测速选项、自动更新、Wi-Fi 历史"
@@ -5450,8 +5591,17 @@
   "just now": {
     "value": "刚刚"
   },
-  "keep the fastest server until it fails": {
-    "value": "保持最快的服务器，直到它失效"
+  "Keeps the selected node until its check fails, then takes the fastest.": {
+    "value": "保持所选节点直到其检测失败，然后选择最快节点。"
+  },
+  "First alive node in list order. Returns to a higher node once it recovers. Last = reserve.": {
+    "value": "按列表顺序取第一个可用节点。上方节点恢复后切回。最后一个为备用。"
+  },
+  "order: %s": {
+    "value": "顺序：%s"
+  },
+  "order: %s (+%d more)": {
+    "value": "顺序：%s（另有 +%d）"
   },
   "latency-tested twin of this direction": {
     "value": "该方向的延迟测速副本"
@@ -5542,8 +5692,8 @@
   "sing-box server preview (read-only)": {
     "value": "sing-box 服务器预览（只读）"
   },
-  "single best server by latency": {
-    "value": "按延迟选出的最优单台服务器"
+  "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
+    "value": "URL 测试延迟最低。其他节点快出 tolerance 以上时切换。"
   },
   "Selected server": {
     "value": "已选服务器"
@@ -5554,8 +5704,8 @@
   "slot %d": {
     "value": "通道 %d"
   },
-  "spread connections across a pool of servers": {
-    "value": "把连接分散到服务器池"
+  "Connections spread over a pool of the N best nodes.": {
+    "value": "连接分散到 N 个最佳节点组成的池。"
   },
   "srs": {
     "value": "srs"
@@ -5583,9 +5733,6 @@
   },
   "used by %s": {
     "value": "被 %s 使用"
-  },
-  "used in Fastest mode": {
-    "value": "用于「最快」模式"
   },
   "user rule": {
     "value": "自定义规则"
@@ -6531,6 +6678,9 @@
   "Applies when the node is online.": {
     "value": "节点在线时生效。"
   },
+  "Applies after VPN restart.": {
+    "value": "重启 VPN 后生效。"
+  },
   "Signing in with the new key…": {
     "value": "正在使用新密钥登录…"
   },
@@ -7007,5 +7157,128 @@
   },
   "These changes can't be saved until the error is fixed. Leave without saving?": {
     "value": "在修正错误之前无法保存这些更改。不保存就离开吗？"
+  },
+  "Node": {
+    "value": "节点"
+  },
+  "SSL VPN client: Cisco AnyConnect (ocserv), Fortinet, Palo Alto GlobalProtect, Juniper / Pulse Secure.": {
+    "value": "SSL VPN 客户端：Cisco AnyConnect（ocserv）、Fortinet、Palo Alto GlobalProtect、Juniper / Pulse Secure。"
+  },
+  "Source — the node's original text. Save writes it as is.": {
+    "value": "Source — 节点的原始文本。Save 会按原样写入。"
+  },
+  "History": {
+    "value": "历史记录"
+  },
+  "Saved result from %s": {
+    "value": "%s 保存的结果"
+  },
+  "Binary body, %s bytes — not shown.": {
+    "value": "二进制正文，%s 字节 — 不显示。"
+  },
+  "Redirects (%s)": {
+    "value": "重定向（%s）"
+  },
+  "Rule hits are counted for the config the VPN started with — reconnect to see them for the current rules.": {
+    "value": "命中次数按 VPN 启动时的配置统计——重新连接后即可看到当前规则的命中次数。"
+  },
+  "Some headers did not fit into 16 KiB and are not shown.": {
+    "value": "部分响应头超出 16 KiB，未显示。"
+  },
+  "Hits since %s": {
+    "value": "自 %s 起的命中次数"
+  },
+  "Hits while the VPN is on": {
+    "value": "VPN 开启期间的命中次数"
+  },
+  "Never matched (%s)": {
+    "value": "从未命中（%s）"
+  },
+  "Every rule has matched.": {
+    "value": "每条规则都已命中过。"
+  },
+  "Body": {
+    "value": "正文"
+  },
+  "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "\"%s\"（在\"%s\"中）有自己的 detour \"%s\"；在此链中它改为经由位置 %d（\"%s\"）。"
+  },
+  "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.": {
+    "value": "\"%s\" 有自己的 detour \"%s\"；在此链中它改为经由位置 %d（\"%s\"）。"
+  },
+  "Chain \"%s\" (position %d) replaces this node's detour \"%s\": traffic goes through \"%s\" on every route, not only in the chain.": {
+    "value": "链 \"%s\"（位置 %d）替换了此节点的 detour \"%s\"：流量在所有路由上都经由 \"%s\"，而不仅是在链中。"
+  },
+  "Chain \"%s\" (position %d) sets this node's detour: traffic goes through \"%s\" on every route, not only in the chain.": {
+    "value": "链 \"%s\"（位置 %d）设置了此节点的 detour：流量在所有路由上都经由 \"%s\"，而不仅是在链中。"
+  },
+  "STUN [UDP]": {
+    "value": "STUN [UDP]"
+  },
+  "UDP through this node: external address and NAT": {
+    "value": "经此节点的 UDP：外部地址与 NAT"
+  },
+  "Enter host:port": {
+    "value": "请输入 host:port"
+  },
+  "External address": {
+    "value": "外部地址"
+  },
+  "Latency": {
+    "value": "延迟"
+  },
+  "Checking NAT mapping…": {
+    "value": "正在检测 NAT 映射…"
+  },
+  "Checking NAT filtering…": {
+    "value": "正在检测 NAT 过滤…"
+  },
+  "Checking…": {
+    "value": "正在检测…"
+  },
+  "NAT type was not determined: the server or the path does not support it.": {
+    "value": "未能确定 NAT 类型：服务器或路径不支持。"
+  },
+  "NAT mapping": {
+    "value": "NAT 映射"
+  },
+  "NAT filtering": {
+    "value": "NAT 过滤"
+  },
+  "endpoint-independent": {
+    "value": "与端点无关"
+  },
+  "address-dependent": {
+    "value": "与地址相关"
+  },
+  "address and port dependent": {
+    "value": "与地址和端口相关"
+  },
+  "Open NAT: peer-to-peer calls and games work.": {
+    "value": "开放型 NAT：点对点通话和游戏可正常使用。"
+  },
+  "Restricted NAT: calls and games usually work.": {
+    "value": "受限型 NAT：通话和游戏通常可用。"
+  },
+  "Symmetric NAT: peer-to-peer calls and games may fail or go through relays.": {
+    "value": "对称型 NAT：点对点通话和游戏可能失败或经由中继。"
+  },
+  "NAT type is unknown.": {
+    "value": "NAT 类型未知。"
+  },
+  "Through": {
+    "value": "经由"
+  },
+  "Core: routing rules": {
+    "value": "内核：按路由规则"
+  },
+  "The core could not run the STUN test through %s: %s": {
+    "value": "内核无法经由 %s 执行 STUN 检测：%s"
+  },
+  "Headers (%d)": {
+    "value": "请求头 (%d)"
+  },
+  "Each header line is Name: value.": {
+    "value": "每行请求头应为「名称: 值」。"
   }
 }

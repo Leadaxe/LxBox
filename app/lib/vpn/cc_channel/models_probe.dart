@@ -60,6 +60,9 @@ class CcGetUrlResult {
     required this.remoteAddr,
     required this.elapsedMs,
     required this.error,
+    this.headers,
+    this.headersTruncated = false,
+    this.redirects = const [],
   });
 
   final int status;
@@ -69,6 +72,17 @@ class CcGetUrlResult {
   final String remoteAddr;
   final int elapsedMs;
   final String error;
+
+  /// Заголовки итогового ответа (ядро SPEC 058 §2.4): имена отсортированы,
+  /// повторы одного имени (Set-Cookie) — отдельными парами. `null` — нативная
+  /// сторона их не передала.
+  final List<(String, String)>? headers;
+
+  /// Часть заголовков отброшена общим лимитом ядра 16 KiB.
+  final bool headersTruncated;
+
+  /// Пройденные редиректы по порядку, до итогового ответа.
+  final List<CcRedirectHop> redirects;
 
   /// Обмен состоялся (ответ получен, любым статусом).
   bool get ok => error.isEmpty;
@@ -81,8 +95,49 @@ class CcGetUrlResult {
     remoteAddr: m['remoteAddr']?.toString() ?? '',
     elapsedMs: _int(m['elapsedMs']),
     error: m['error']?.toString() ?? '',
+    headers: m['headers'] is List ? ccHeaderPairs(m['headers']) : null,
+    headersTruncated: m['headersTruncated'] == true,
+    redirects: [
+      if (m['redirects'] is List)
+        for (final e in m['redirects'] as List)
+          if (e is Map) CcRedirectHop.fromMap(Map<String, dynamic>.from(e)),
+    ],
   );
 }
+
+/// Один пройденный редирект (ядро SPEC 058): запрошенный адрес, 3xx, куда
+/// отправил, адрес соединения и заголовки этого шага (их ядро отбрасывает
+/// первыми, когда кончается лимит; статус и Location остаются).
+class CcRedirectHop {
+  const CcRedirectHop({
+    required this.link,
+    required this.status,
+    required this.location,
+    this.remoteAddr = '',
+    this.headers = const [],
+  });
+
+  final String link;
+  final int status;
+  final String location;
+  final String remoteAddr;
+  final List<(String, String)> headers;
+
+  factory CcRedirectHop.fromMap(Map<String, dynamic> m) => CcRedirectHop(
+    link: m['link']?.toString() ?? '',
+    status: _int(m['status']),
+    location: m['location']?.toString() ?? '',
+    remoteAddr: m['remoteAddr']?.toString() ?? '',
+    headers: ccHeaderPairs(m['headers']),
+  );
+}
+
+/// Заголовки с нативной стороны: список пар `[name, value]`.
+List<(String, String)> ccHeaderPairs(Object? raw) => [
+  if (raw is List)
+    for (final e in raw)
+      if (e is List && e.length == 2) ('${e[0]}', '${e[1]}'),
+];
 
 /// §208 (SPEC 019 V2) — один слот пула round_robin-группы (`getPool`). Слоты
 /// фиксированы по `slot`; нода в слоте может меняться (дотест). `delay`==0 →
@@ -243,24 +298,50 @@ class CcDnsGroup {
 }
 
 /// §4.7 — правило из `getRules` (route+DNS).
+///
+/// §771 (ядро SPEC 167) — [index]: позиция в своём списке работающего конфига
+/// (`route.rules` / `dns.rules`), у записи финала — длина списка;
+/// [matchCount] — срабатываний с последнего старта ядра (нули тоже).
+/// [isFinal] — запись финала в конце каждого списка. Старое ядро отдаёт нули и
+/// финала не отдаёт.
 class CcRule {
   const CcRule({
     required this.type,
     required this.payload,
     required this.action,
     required this.isDNS,
+    this.index = 0,
+    this.matchCount = 0,
+    this.upload = 0,
+    this.download = 0,
   });
 
   final String type;
   final String payload;
   final String action;
   final bool isDNS;
+  final int index;
+  final int matchCount;
+  final int upload;
+  final int download;
+
+  bool get isFinal => type == 'final';
+
+  /// Глагол действия: `route(proxy)` → `route`, `reject(drop)` → `reject`.
+  String get verb {
+    final i = action.indexOf('(');
+    return i < 0 ? action : action.substring(0, i);
+  }
 
   factory CcRule.fromMap(Map<String, dynamic> m) => CcRule(
     type: m['type']?.toString() ?? '',
     payload: m['payload']?.toString() ?? '',
     action: m['action']?.toString() ?? '',
     isDNS: m['isDNS'] == true,
+    index: _int(m['index']),
+    matchCount: _int(m['matchCount']),
+    upload: _int(m['upload']),
+    download: _int(m['download']),
   );
 }
 

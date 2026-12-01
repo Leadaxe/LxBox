@@ -16,6 +16,7 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
+import '../widgets/urltest_mode_picker.dart';
 
 /// Итог редактора: `null` у [replace] — свёртка снята.
 typedef SourceReplaceResult = ({SourceReplace? replace});
@@ -326,15 +327,14 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
                   helper: getLocalText.s("Larger values save battery")),
             ),
           ),
-          // §612 — у failover tolerance не действует и не эмитится: поле
-          // скрыто.
-          if (_autoMode != UrltestMode.failover) ...[
+          // §612/§773 — tolerance читает только fastest: у hold, balancer
+          // и failover поле скрыто, значение хранится.
+          if (_autoMode == UrltestMode.fastest) ...[
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _toleranceCtrl,
                 keyboardType: TextInputType.number,
-                enabled: _autoMode == UrltestMode.leastTest,
                 decoration: deco(getLocalText.s("Tolerance (ms)")),
               ),
             ),
@@ -355,27 +355,16 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
       Text(getLocalText.s("Mode"),
           style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
       const SizedBox(height: 6),
-      SegmentedButton<UrltestMode>(
-        segments: [
-          ButtonSegment(
-              value: UrltestMode.leastTest,
-              label: Text(getLocalText.s("Fastest")),
-              icon: const Icon(Icons.bolt, size: 16)),
-          ButtonSegment(
-              value: UrltestMode.roundRobin,
-              label: Text(getLocalText.s("Load balance")),
-              icon: const Icon(Icons.hub_outlined, size: 16)),
-          // §612 (контракт 1.1.111) — удержание узла до отказа.
-          ButtonSegment(
-              value: UrltestMode.failover,
-              label: Text(getLocalText.s("Hold until failure")),
-              icon: const Icon(Icons.push_pin_outlined, size: 16)),
-        ],
-        selected: {_autoMode},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => _autoMode = s.first),
+      // §773 — четыре режима сеткой, подписи общие с лаунчером.
+      ModeGrid<UrltestMode>(
+        options: urltestModeOptions(),
+        selected: _autoMode,
+        onSelected: (m) => setState(() => _autoMode = m),
       ),
-      if (_autoMode == UrltestMode.roundRobin) ...[
+      const SizedBox(height: 4),
+      Text(urltestModeHint(_autoMode),
+          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+      if (_autoMode == UrltestMode.balancer) ...[
         const SizedBox(height: 10),
         Row(
           children: [

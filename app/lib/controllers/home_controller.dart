@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,8 @@ import '../models/direction.dart' show UrltestMode;
 import '../models/home_state.dart';
 import '../services/app_log.dart';
 import '../services/automation/event_emitter.dart';
+import '../services/chains/chain_takeover.dart' show chainDetourMapOf;
+import '../services/config_dirty_check.dart';
 import '../services/config_staleness.dart';
 import '../services/error_format.dart';
 import '../services/file_import.dart';
@@ -18,7 +21,8 @@ import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
-import '../services/support/support_message.dart';
+import '../services/workspaces/workspace_controller.dart';
+import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_set_auto_updater.dart';
@@ -123,6 +127,23 @@ class HomeController extends ChangeNotifier
   /// быстрой навигации.
   bool _disposed = false;
 
+  /// §515 — поколение Workspaces, в котором создан контроллер.
+  final int _bornGeneration = WorkspaceController.I.generation;
+
+  /// §515 — контроллер больше не владеет сценой: disposed, слот сменился
+  /// или идёт смена. Его записи в хранилище отбрасываются.
+  bool get stale =>
+      _disposed ||
+      WorkspaceController.I.generation != _bornGeneration ||
+      WorkspaceController.I.switching;
+
+  /// §515 — запись от имени владельца сцены: после смены слота не пишет.
+  Future<void> _persistOwned(String what, Future<void> Function() write) =>
+      SettingsStorage.runAsSceneOwner(() => !stale, write)
+          .catchError((Object e) {
+        _addDebug(DebugSource.app, '$what save failed: $e');
+      });
+
   /// UI-only override: при `true` `HomeScreen` рендерит empty-state как
   /// при чистой инсталляции, **не трогая** реальные данные `_state`.
   /// Управляется через Debug API `POST /action/preview-empty-state?on=...`.
@@ -136,25 +157,31 @@ class HomeController extends ChangeNotifier
     notifyListeners();
   }
 
-  /// §357 — одноразовый запрос показа support-сообщения от Debug API
-  /// (`POST /support/preview`). Паттерн preview-empty-state: handler кладёт
-  /// запрос + notify, home_screen забирает через [takeSupportPreview] и
-  /// пушит полноэкранный SupportMessageScreen вне гейтов ленты.
-  SupportPreviewRequest? _supportPreview;
-  void requestSupportPreview(SupportPreviewRequest req) {
-    _supportPreview = req;
+  /// §357 — одноразовый запрос показа nudge-сообщения от Debug API
+  /// (`POST /nudges/preview`). Паттерн preview-empty-state: handler кладёт
+  /// запрос + notify, home_screen забирает через [takeNudgePreview] и
+  /// пушит полноэкранный NudgeScreen вне гейтов ленты.
+  NudgePreviewRequest? _nudgePreview;
+  void requestNudgePreview(NudgePreviewRequest req) {
+    _nudgePreview = req;
     notifyListeners();
   }
 
-  SupportPreviewRequest? takeSupportPreview() {
-    final r = _supportPreview;
-    _supportPreview = null;
+  NudgePreviewRequest? takeNudgePreview() {
+    final r = _nudgePreview;
+    _nudgePreview = null;
     return r;
   }
 
   /// Cooldown timestamps для recovery actions (reloadVpn / resetNetwork) —
   /// чтобы юзер не спамил кнопками при тревоге. См. spec 030 / 031.
   DateTime? _lastReloadTap;
+
+  /// §771 — когда текущая сессия ядра начала считать (счётчики правил ядра
+  /// обнуляются и на старте, и на успешном reload). `null` — неизвестно
+  /// (reload прошёл мимо этого процесса UI) — тогда время подключения.
+  DateTime? get coreCountingSince => _coreCountingSince ?? _state.connectedSince;
+  DateTime? _coreCountingSince;
   DateTime? _lastResetNetworkTap;
   static const _defaultRecoveryCooldown = Duration(seconds: 3);
   static Duration _recoveryCooldown = _defaultRecoveryCooldown;
@@ -322,7 +349,7 @@ class HomeController extends ChangeNotifier
     // §208 — auto-теги round_robin-Направлений (для гейта «View pool»).
     _roundRobinAutoTags = {
       for (final c in directions)
-        if (c.auto?.mode == UrltestMode.roundRobin) c.autoTag,
+        if (c.auto?.mode == UrltestMode.balancer) c.autoTag,
     };
     // §251 — storage-fallback тегов селекторов: fold «селектор (выбор)» в
     // routing-строках работает и до первого подключения (двойники тоже —
@@ -402,6 +429,7 @@ class HomeController extends ChangeNotifier
     _statusSub?.cancel();
     _ccStatusSub?.cancel();
     _ccGroupsSub?.cancel();
+    _resetGroupsGate();
     _groupsPullTimer?.cancel();
     _tailnetSub?.cancel();
     _openConnectSub?.cancel(); // §654
@@ -513,6 +541,11 @@ class HomeController extends ChangeNotifier
   void debugHandleStatusEvent(TunnelStatusEvent event) =>
       _handleStatusEvent(event);
 
+  /// Задача 772 — снимок групп так, как его отдаёт стрим ядра (с
+  /// ограничением частоты применения).
+  @visibleForTesting
+  void debugOnCcGroups(List<CcGroup> groups) => _onCcGroups(groups);
+
   /// §290 — засеять минимум state для тестов `switchNode`-гейта и
   /// automation-preconditions (группа/tunnel/активная нода/список групп) без
   /// прогона всего стрима групп. §325 — плюс `delayByDirection` для регресса
@@ -537,6 +570,18 @@ class HomeController extends ChangeNotifier
   void _handleStatusEvent(TunnelStatusEvent event) {
     final tunnel = event.status;
     final prevTunnel = _state.tunnel;
+    // §614 — ошибки ядра при остановке (обрыв всех соединений) не считаются
+    // в «Errors (N)»; error/unknown режим не меняют.
+    switch (tunnel) {
+      case TunnelStatus.stopping ||
+            TunnelStatus.disconnected ||
+            TunnelStatus.revoked:
+        AppLog.I.coreTeardown = true;
+      case TunnelStatus.connecting || TunnelStatus.connected:
+        AppLog.I.coreTeardown = false;
+      case TunnelStatus.error || TunnelStatus.unknown:
+        break;
+    }
     _addDebug(DebugSource.core,
         'status=${event.raw}${event.errorReason != null ? " reason=${event.errorReason}" : ""}');
     _addDebug(DebugSource.app,
@@ -550,6 +595,7 @@ class HomeController extends ChangeNotifier
     if (tunnel == TunnelStatus.connected) {
       // Фича 478 — ядро приняло конфиг: сигнальный/финальный старт удался.
       _settleStartOutcome(null);
+      if (prevTunnel != TunnelStatus.connected) _coreCountingSince = null;
       _emit(_state.copyWith(
         tunnel: tunnel,
         connectedSince: DateTime.now(),
@@ -821,6 +867,11 @@ class HomeController extends ChangeNotifier
   @visibleForTesting
   void debugSetRunningConfigRaw(String raw) =>
       _emit(_state.copyWith(runningConfigRaw: raw));
+
+  /// §324 — пересчёт флага «нужен перезапуск» по снапшоту, как после захвата
+  /// running config (тест возврата процесса UI к живому туннелю).
+  @visibleForTesting
+  Future<void> debugReconcileRestartFlag() => _reconcileRestartFlag();
 
   /// §677 — засеять снапшот групп ядра (`ccGroups`) без стрима: тест хвоста
   /// mass-ping проверяет, по каким urltest-группам идёт групповой URLTest.
@@ -1134,6 +1185,8 @@ class HomeController extends ChangeNotifier
     // нативные (плитка, Intent API, Locale) приходят событием
     // `vpn-stop-requested` (`automation_dispatcher.dart`). Без прогона — no-op.
     CoreRejectState.I.cancelRun();
+    // §614 — до события `stopping`: ядро может начать рвать соединения раньше.
+    AppLog.I.coreTeardown = true;
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _stopInternal();
@@ -1183,6 +1236,7 @@ class HomeController extends ChangeNotifier
       // конфигом — жать было нечего. Только при ok: провалившийся reload
       // оставил ядро на старом конфиге, плашка там честная.
       if (ok && !_disposed) {
+        _coreCountingSince = DateTime.now(); // §771 — счётчики ядра с нуля
         _emit(_state.copyWith(configChangedNeedRestart: false));
       }
     } catch (e) {
@@ -1395,6 +1449,7 @@ class HomeController extends ChangeNotifier
   Future<void> _startCcStreams() async {
     _ccStatusSub?.cancel();
     _ccGroupsSub?.cancel();
+    _resetGroupsGate();
     // §122 КРИТИЧНО — ПОРЯДОК: сперва навешиваем Dart-подписки (это
     // инициализирует ленивые `late final` стримы CcChannel → ставит native
     // sink'и через EventChannel.onListen), и ТОЛЬКО ПОТОМ connectScreen().
@@ -1518,6 +1573,7 @@ class HomeController extends ChangeNotifier
           _addDebug(DebugSource.app,
               '[cc] running config captured (${raw.length} bytes)');
           _reapplyDisabledEndpoints(); // §557 — новый box стартовал
+          unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
           return;
         }
         // null = ядро ещё не STARTED; == staleRaw = box ещё не подменён.
@@ -1535,6 +1591,7 @@ class HomeController extends ChangeNotifier
         _addDebug(DebugSource.app,
             '[cc] running config unchanged after reload (${echoedRaw.length} bytes)');
         _reapplyDisabledEndpoints(); // §557 — новый box стартовал
+        unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
       } else if (!_disposed) {
         _addDebug(DebugSource.app,
             '[cc] running config unavailable after $_groupsPullMaxAttempts attempts');
@@ -1728,6 +1785,7 @@ class HomeController extends ChangeNotifier
     _ccStatusSub = null;
     _ccGroupsSub?.cancel();
     _ccGroupsSub = null;
+    _resetGroupsGate();
     _groupsPullTimer?.cancel();
     _groupsPullTimer = null;
     _lastCcStatusAt = null;
@@ -1794,7 +1852,37 @@ class HomeController extends ChangeNotifier
           '[cc] empty groups push ignored (have ${_state.ccGroups.length} live)');
       return;
     }
+    // Задача 772 — не чаще раза в [_groupsApplyMinInterval]: во время замеров
+    // ядро шлёт дерево групп до 4 раз в секунду (`urlTestPushMinInterval`
+    // 250 мс), и на тысяче узлов каждое применение — полная перестройка
+    // главной. Первый снимок применяется сразу, следующие в окне склеиваются
+    // в последний (снимок полный, replace-not-merge — промежуточные не нужны).
+    if (_groupsGate != null) {
+      _pendingGroups = groups;
+      return;
+    }
+    _applyGroupsGated(groups);
+  }
+
+  static const _groupsApplyMinInterval = Duration(milliseconds: 500);
+  Timer? _groupsGate;
+  List<CcGroup>? _pendingGroups;
+
+  void _applyGroupsGated(List<CcGroup> groups) {
     _applyGroups(groups);
+    _groupsGate = Timer(_groupsApplyMinInterval, () {
+      _groupsGate = null;
+      final pending = _pendingGroups;
+      _pendingGroups = null;
+      if (pending == null || _disposed || !_state.tunnelUp) return;
+      _applyGroupsGated(pending);
+    });
+  }
+
+  void _resetGroupsGate() {
+    _groupsGate?.cancel();
+    _groupsGate = null;
+    _pendingGroups = null;
   }
 
   /// Задача 724 — какое Направление показать на главном экране: текущее, пока
@@ -1892,9 +1980,8 @@ class HomeController extends ChangeNotifier
     // поэтому запасное «первое в списке» само себя не запоминает.
     if (group != null && group != _savedDirection) {
       _savedDirection = group;
-      unawaited(SettingsStorage.setHomeDirection(group).catchError((Object e) {
-        _addDebug(DebugSource.app, 'home direction save failed: $e');
-      }));
+      unawaited(_persistOwned(
+          'home direction', () => SettingsStorage.setHomeDirection(group)));
     }
   }
 
@@ -1920,8 +2007,10 @@ class HomeController extends ChangeNotifier
 
   /// §100 — персист текущего режима + manual-порядка в `lxbox_settings.json`.
   void _persistSort() {
-    unawaited(
-        SettingsStorage.setNodeSort(_state.sortMode.name, _state.manualOrder));
+    final mode = _state.sortMode.name;
+    final order = _state.manualOrder;
+    unawaited(_persistOwned(
+        'node sort', () => SettingsStorage.setNodeSort(mode, order)));
   }
 
   // §070 — sort options setters (per-session toggle'ы).
@@ -1959,6 +2048,17 @@ class HomeController extends ChangeNotifier
     }
   }
 
+  /// §775 — окно в фоне: поток групп ядра погашен (§164), [state] держит
+  /// выбор групп на момент сворачивания.
+  bool _inBackground = false;
+
+  /// §775 — свежий снапшот групп для читателя вне экрана (Debug API `/state`).
+  /// На переднем плане поток групп живой — ничего не делает; в фоне тянет
+  /// группы одним unary `getGroups` ([pullToRefresh]), поток не поднимает.
+  Future<void> refreshGroupsIfBackground() async {
+    if (_inBackground && _state.tunnelUp) await pullToRefresh();
+  }
+
   /// Called when the app returns from background. Verifies tunnel health:
   ///   1. One-shot pull `getVpnStatus` → если native divergent от Dart state
   ///      (напр., service умер силой Doze/OOM пока app был suspended, и
@@ -1970,6 +2070,7 @@ class HomeController extends ChangeNotifier
   /// Event-driven (не polling) — дёргается только на lifecycle resume,
   /// в steady-state ничего не крутится.
   void onAppResumed() {
+    _inBackground = false;
     unawaited(_resyncOnResume());
     unawaited(refreshOpenConnect()); // §654 C
   }
@@ -1985,6 +2086,7 @@ class HomeController extends ChangeNotifier
   /// перезапускает таймер через первый успешный тик? Нет — `_checkHeartbeat`
   /// таймер не создаёт. Поэтому на resume рестартуем явно (см. `_resyncOnResume`).
   void onAppPaused() {
+    _inBackground = true;
     _stopHeartbeat();
     // §286 — folder-probe sweep / auto-ping-таймер переживали фон, т.к.
     // onAppPaused гасил только status+screen-клиенты, и «молотили после

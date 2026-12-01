@@ -8,7 +8,7 @@ session.
 | Field | Value |
 |-------|-------|
 | Feature | [012-LIVE_STATE](../FEATURE.md) |
-| Promises | P6 |
+| Promises | P6 P23 |
 | State | ✅ written from code, 2026-09-28 |
 
 ## What it does
@@ -27,7 +27,11 @@ No settings of its own. While the screen is open, the status tick is 0.1 s
 
 **Inputs:** `CommandStatus` ticks; the connection snapshot (live only —
 `closedAt == 0`); the user rule catalog; the running config (for the detour
-chain under a card).
+chain under a card); the core rule counters (`GetRules`: `Index`,
+`MatchCount`, `Upload`, `Download` of every `route.rules` and `dns.rules`
+entry and of the final of each list, since core `v1.14.4-lx.39`), polled
+every 5 s while the screen is open; the map "config entry → rule" the config
+build stores next to the config.
 
 **Outputs:**
 
@@ -35,7 +39,10 @@ chain under a card).
 |-------|---------|
 | Summary | Upload, Download (volume), Connections (number of live ones; tap → Conns), LxBox (memory; tap → breakdown) |
 | Traffic by Rule | a card per rule: ↑/↓ total, number of connections, under the name — the `↳ via …` detour chain; sorted by volume; expanding — connections `host:port`, TCP/UDP, rule, age, ↑/↓ |
-| By routing rule | distribution of the number of connections across rules as bars |
+| By routing rule | every rule that matched since the core started: name, ⚡ hits (connections the rule decided; `· DNS N` — DNS queries by its DNS entries), ↑/↓ traffic of its connections, closed and open; sorted by traffic; the last row — "Default traffic (no rule matched)" (the route final). Subtitle "Hits since HH:MM" |
+| Numbers ↔ % | a tap on the numbers of any row switches all rows between numbers and shares: hits, DNS queries and traffic as a percent of the sum over the shown rows (rules and the final); below 1% — `<1%` |
+| Never matched (N) | a filter chip in the same card: rules that are in the running config and never matched — neither a connection nor a DNS query |
+| "Rule hits are counted for the config the VPN started with — reconnect to see them for the current rules." | instead of the rows, when the counters cannot be laid onto the current rules (rules below) |
 | Memory | a sheet: process RSS/PSS, Core memory (the core's own memory, with the Memory limit next to it when a number is chosen), breakdown by OS memory categories, core goroutines, `connectionsIn` / `connectionsOut`; a tap on a row copies it |
 
 ## Rules and invariants
@@ -57,6 +64,28 @@ chain under a card).
   is hidden.
 - Cards are recomputed at most once per 0.7 s, the window counts from the end
   of the previous recomputation; the first snapshot — at once.
+- **Rule counters (By routing rule) come from the core, not from the live
+  connections:** a rule whose connections are already closed stays in the
+  card. The count starts at the core start and restarts on a config reload;
+  "Hits since" shows the VPN start or the last successful reload; a restart
+  this app process did not see (the sum went down) — the moment it was
+  noticed.
+- **One rule — several config entries.** A rule hit is the sum of its
+  terminal entries (all but `sniff`, `resolve`, `route-options`): a
+  connection stops at exactly one terminal entry. A rule with only
+  non-terminal entries ("Resolve first" without a route) — the largest of
+  them. Traffic is the sum over its entries.
+- **When the counters are laid onto rules** — all at once: the VPN is on;
+  the core returned the final entries (an older core does not — then the card
+  is the old distribution of live connections); the running config is not
+  older than the saved one (the "restart needed" verdict is off); the saved
+  config is the one the map was built for (hash of the config text); the
+  number of entries and the type and action verb of every entry match the
+  map. Otherwise — the reconnect line.
+- **Never matched** excludes rules that are off or emit nothing, and Traffic
+  Processing: a zero on its `hijack-dns` is normal (the tunnel takes DNS
+  itself, core SPEC 167 §6). Entries without an owning rule (added by a mixin,
+  DNS Settings rules) are not shown.
 - Until the first snapshot arrives — a loading indicator; no connections —
   "No active connections".
 
@@ -77,3 +106,4 @@ chain under a card).
 | 3 | [165](../../../tasks/165-rule-name-registry.md) | Implemented | Rule name from the catalog + cache |
 | 4 | [176](../../../tasks/176-connections-filterstate-all-consumer-side-filter.md) | Implemented, device-verified | Stats — a slice of live ones only |
 | 5 | [242](../../../tasks/242-stats-memory-detail-popup.md) | — | Memory breakdown, navigation by tapping the chips |
+| 6 | [771](../../../tasks/771-rule-hit-counters.md) | Done | By routing rule from the core counters: hits and traffic since the VPN start, Never matched filter |

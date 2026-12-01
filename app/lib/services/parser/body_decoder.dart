@@ -33,7 +33,12 @@ final class IniConfig extends DecodedBody {
 /// контейнер (см. `amnezia_link.dart`).
 final class AmneziaConfig extends DecodedBody {
   final List<String> iniTexts;
-  const AmneziaConfig(this.iniTexts);
+
+  /// Имена узлов из `#имя` ссылки, по одному на [iniTexts]; они сильнее
+  /// имён внутри `.conf`. `null` — имени у ссылки нет.
+  final List<String?>? names;
+
+  const AmneziaConfig(this.iniTexts, {this.names});
 }
 
 final class JsonConfig extends DecodedBody {
@@ -315,7 +320,9 @@ String? _containerLink(DocumentSource source, Object json) {
 DecodedBody _uriLines(String text, List<String> commentPrefixes) {
   final lines = <String>[];
   var skipped = 0;
-  for (final raw in text.split(RegExp(r'\r?\n'))) {
+  // §772 (волна 3) — разрез по `\n` без регулярки: `\r` перед ним снимает тот
+  // же `trim`, что и раньше (регулярка `\r?\n` отдавала строку без него).
+  for (final raw in text.split('\n')) {
     final l = raw.trim();
     if (l.isEmpty) continue;
     if (commentPrefixes.any(l.startsWith)) {

@@ -30,6 +30,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../../models/node_warning.dart';
 import '../../contract/registry.dart';
 import '../drop_verdict.dart';
+import '../text_lines.dart';
 import 'decoders.dart';
 import 'ini_space.dart';
 import 'lexer.dart';
@@ -526,13 +527,13 @@ SourceSpace? _selectForm(MapperSection section, String text) {
         final Map<String, dynamic>? doc =
             tlv != null && form.decode.contains(kTlvDecoder)
                 ? decodeTlvText(tlv, unwrapped, unwrap: _RunDecode.bytes)
-                : _decodeFormJson(form, unwrapped);
+                : _decodeFormJson(form, unwrapped, fragment: _fragmentOf(text));
         if (doc == null) continue;
         if (!detectMatchesJson(form.detect, doc)) continue;
         return SourceSpace(
           formId: form.id,
           scheme: _splitScheme(decoded)?.scheme ?? '',
-          fragment: _fragmentOf(decoded),
+          fragment: _fragmentOf(text),
           json: doc,
           jsonBase: form.base,
           // ПЛОСКИЙ СЛОЙ контейнера (§0.10 НОРМЫ: «json — разбор объекта в
@@ -555,8 +556,9 @@ SourceSpace? _selectForm(MapperSection section, String text) {
   return null;
 }
 
-/// Метка после `#` у текста формы-контейнера: в пейлоад она не входит и
-/// остаётся источником `fragment`.
+/// Метка после `#` у ИСХОДНОГО (до декода) текста формы-контейнера: в пейлоад
+/// она не входит и остаётся источником `fragment`. По раскрытому тексту её не
+/// ищут: `#` законен и внутри документа (`"ps": "node #1"`).
 String _fragmentOf(String text) {
   final hash = text.indexOf('#');
   return hash < 0 ? '' : text.substring(hash + 1);
@@ -830,17 +832,20 @@ QueryPairs _flattenContainer(Map<String, dynamic> doc) => QueryPairs([
 ///
 /// `null` — шаг `json` формой не объявлен, текст не JSON либо это не объект.
 /// Во всех трёх случаях форма просто не отвечает.
-Map<String, dynamic>? _decodeFormJson(MapperForm form, String decoded) {
+Map<String, dynamic>? _decodeFormJson(MapperForm form, String decoded,
+    {required String fragment}) {
   if (!form.decode.contains('json')) return null;
   var payload = _splitScheme(decoded)?.payload ?? decoded;
-  // ФРАГМЕНТ отрезается: `_applyFormDecode` снял его перед декодером и вернул
+  // ФРАГМЕНТ отрезается как СУФФИКС (метка исходной ссылки): `_applyFormDecode` снял его перед декодером и вернул
   // на место (имя узла пишется СНАРУЖИ оболочки), но документу он чужой —
   // `{...}#MyNodeName` не JSON, и форма молча уступила бы место следующей.
   //
   // Значения он не теряет: у формы-контейнера имя узла лежит в самом объекте,
   // и `label.source` этой формы фрагмент не читает.
-  final hash = payload.indexOf('#');
-  if (hash >= 0) payload = payload.substring(0, hash);
+  final tail = '#$fragment';
+  if (payload.endsWith(tail)) {
+    payload = payload.substring(0, payload.length - tail.length);
+  }
   try {
     final parsed = jsonDecode(payload.trim());
     if (parsed is Map) return parsed.cast<String, dynamic>();
@@ -927,7 +932,13 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
   if (d == null || d['default'] == true) return true;
   // Предикаты по ТЕКСТУ адресуют пэйлоад: «тело целиком base64» — это про то,
   // что после схемы, и со схемой такое выражение не совпало бы никогда.
-  final payload = _splitScheme(text)?.payload ?? text;
+  //
+  // §772 (волна 3) — пэйлоад адресуется СМЕЩЕНИЕМ в тексте, а не копией:
+  // документ подписки — мегабайты, и копия, `toLowerCase` и `replaceAll`
+  // целого документа на каждый предикат были главной статьёй разбора вне
+  // реестра. Строка пэйлоада строится только для `regex`.
+  final sep = text.indexOf('://');
+  final at = sep > 0 ? sep + 3 : 0;
   final schemeIn = (d['scheme_in'] as List?)?.cast<String>();
   if (schemeIn != null) {
     final colon = text.indexOf(':');
@@ -935,7 +946,9 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     if (!schemeIn.any((s) => s.toLowerCase() == scheme)) return false;
   }
   final re = d['regex'] as String?;
-  if (re != null && !RegExp(re).hasMatch(payload)) return false;
+  if (re != null && !RegExp(re).hasMatch(at == 0 ? text : text.substring(at))) {
+    return false;
+  }
   final txt = (d['text'] as Map?)?.cast<String, dynamic>();
   if (txt != null) {
     final prefix = txt['prefix_fold'] as String?;
@@ -944,8 +957,7 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     // документ, и `vpn://` это его начало, а не начало пэйлоада.
     if (prefix != null) {
       final p = prefix.toLowerCase();
-      if (!payload.toLowerCase().startsWith(p) &&
-          !text.toLowerCase().startsWith(p)) {
+      if (!_startsWithFolded(text, at, p) && !_startsWithFolded(text, 0, p)) {
         return false;
       }
     }
@@ -955,23 +967,23 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
     // одной обёртки base64 документ отвергается, хотя список из двух ссылок
     // проходит (во второй строке `://` остаётся уже в пэйлоаде).
     final contains = txt['contains'] as String?;
-    if (contains != null &&
-        !payload.contains(contains) &&
-        !text.contains(contains)) {
+    // Пэйлоад — хвост текста: найденное в нём найдено и в тексте.
+    if (contains != null && !text.contains(contains)) {
       return false;
     }
     // `prefix_trim` — первый НЕПРОБЕЛЬНЫЙ символ: `{`/`[` у JSON стоят после
     // произвольного отступа, и требовать их первым байтом значило бы
     // отвергать выровненный документ.
     final prefixTrim = txt['prefix_trim'] as String?;
-    if (prefixTrim != null && !payload.trimLeft().startsWith(prefixTrim)) {
+    if (prefixTrim != null &&
+        !text.startsWith(prefixTrim, _skipTrimSpace(text, at))) {
       return false;
     }
     // `min_len` — длина ПОСЛЕ снятия пробелов. Короткая строка из букв и
     // цифр проходит алфавит base64 случайно, и порог отсекает её без
     // отдельной ветки в коде.
     final minLen = (txt['min_len'] as num?)?.toInt();
-    if (minLen != null && payload.replaceAll(RegExp(r'\s+'), '').length < minLen) {
+    if (minLen != null && !_hasNonSpaceUnits(text, at, minLen)) {
       return false;
     }
   }
@@ -1015,9 +1027,62 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
 }
 
 /// Имя первой секции INI (`[Interface]` → `Interface`); `null` — секций нет.
-/// Комментарные и пустые строки до неё пропускаются.
+/// Комментарные и пустые строки до неё пропускаются. Документ читается
+/// только до первой значащей строки ([lazyLines]).
+/// §772 (волна 3) — `text.substring(from).toLowerCase().startsWith(p)` без
+/// копии хвоста: свёртка регистра посимвольная, поэтому достаточно окна чуть
+/// длиннее [p] (лишняя единица — чтобы не разрезать суррогатную пару).
+bool _startsWithFolded(String text, int from, String p) {
+  if (p.isEmpty) return true;
+  var end = from + p.length + 1;
+  if (end > text.length) end = text.length;
+  if (end < text.length) {
+    final last = text.codeUnitAt(end - 1);
+    if (last >= 0xD800 && last <= 0xDBFF) end++;
+  }
+  if (end <= from) return false;
+  return text.substring(from, end).toLowerCase().startsWith(p);
+}
+
+/// Первый индекс от [from], где `trimLeft` хвоста остановился бы. Пробельность
+/// судит сам `trim` (его набор шире `\s` регулярки), по одной единице.
+int _skipTrimSpace(String text, int from) {
+  var i = from;
+  while (i < text.length && text[i].trim().isEmpty) {
+    i++;
+  }
+  return i;
+}
+
+/// Единицы UTF-16, которые регулярка `\s` считает пробелом (ECMAScript:
+/// WhiteSpace + LineTerminator).
+bool _isRegExpSpace(int c) =>
+    (c >= 0x09 && c <= 0x0D) ||
+    c == 0x20 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000 ||
+    c == 0xFEFF;
+
+/// `text.substring(from).replaceAll(RegExp(r'\s+'), '').length >= n` — без
+/// копии: счёт останавливается на [n]-й непробельной единице.
+bool _hasNonSpaceUnits(String text, int from, int n) {
+  if (n <= 0) return true;
+  var count = 0;
+  for (var i = from; i < text.length; i++) {
+    if (_isRegExpSpace(text.codeUnitAt(i))) continue;
+    if (++count >= n) return true;
+  }
+  return false;
+}
+
 String? _firstIniSection(String text) {
-  for (final raw in text.split(RegExp(r'\r?\n'))) {
+  for (final raw in lazyLines(text)) {
     final l = raw.trim();
     if (l.isEmpty) continue;
     if (l.startsWith('#') || l.startsWith('//') || l.startsWith(';')) continue;
@@ -1430,6 +1495,64 @@ final class _SectionPlan {
   /// по ВСЕМ записям в том же нормативном порядке.
   late final List<MapperParam> all = [...selectors, ...dependents];
 
+  /// §772 (волна 3) — записи, которые при отсутствии ВСЕХ своих источников
+  /// ничего не делают: ни кода, ни записи в тело, ни отметки «прочитано».
+  /// Такую запись `_Run` пропускает целиком, если в момент её очереди все
+  /// источники текущей формы пусты ([_Run._sourcesAbsent]).
+  ///
+  /// Исключены записи, у которых отсутствие источника само что-то делает:
+  /// `deref` (снимает прежний `_refs[as]`), `flatten` (добавляет слои в
+  /// пространство), `on_empty` с кодом, `default_when` на отсутствие со
+  /// значением, `sets[""]`, `empty: significant`. Источники — только те, чьё
+  /// отсутствие проверяется без побочных действий: `query.*` и лексические
+  /// части ссылки. `json.*` не входит: чтение помечает прочитанным родителя
+  /// пути и при отсутствующем листе (§10.2).
+  late final Set<MapperParam> absentNoop = Set<MapperParam>.identity()
+    ..addAll(all.where(_absentNoop));
+
+  /// §772 (волна 3) — записи, у которых есть правила шага умолчаний
+  /// (`_Run._applyDefaults`); у остальных шаг ничего не пишет.
+  late final Set<MapperParam> withDefaults = Set<MapperParam>.identity()
+    ..addAll(all.where(_hasDefaults));
+
+  static const _kAbsentCheckable = {
+    'host',
+    'port',
+    'port_raw',
+    'path',
+    'fragment',
+    'userinfo',
+    'userinfo.user',
+    'userinfo.pass',
+    'authority',
+  };
+
+  static bool _absentCheckable(String src) =>
+      src.startsWith('query.') || _kAbsentCheckable.contains(src);
+
+  static bool _absentNoop(MapperParam p) {
+    if (p.deref != null || p.flatten.isNotEmpty) return false;
+    if (p.onEmpty['code'] != null) return false;
+    if (p.defaultWhen['absent'] == true && p.defaultWhen['value'] != null) {
+      return false;
+    }
+    if (p.sets.containsKey('') || p.empty == 'significant') return false;
+    if (!p.source.every(_absentCheckable)) return false;
+    for (final l in p.sourceByForm.values) {
+      if (!l.every(_absentCheckable)) return false;
+    }
+    return true;
+  }
+
+  static bool _hasDefaults(MapperParam p) {
+    if (p.mapsTo == null) return false;
+    final omit = p.raw['omit_default'];
+    return p.defaultFrom.isNotEmpty ||
+        p.defaultWhen.isNotEmpty ||
+        p.materializeDefault ||
+        (omit != null && omit is! List && omit is! Map);
+  }
+
   /// Все написания, ОБЪЯВЛЕННЫЕ таблицей: имя записи, её `aliases` и имена в
   /// `source` (`query.<имя>`).
   ///
@@ -1584,6 +1707,38 @@ final class _SectionPlan {
 /// Кэш планов по экземпляру секции. `Expando` — чтобы план жил ровно столько,
 /// сколько живёт секция, и не держал её от сборки после перезагрузки реестра.
 final Expando<_SectionPlan> _planCache = Expando<_SectionPlan>('mapper plan');
+
+/// §772 (волна 3) — написания записи готовым списком: `spellings` —
+/// генератор, а читается на каждом источнике `query.<имя>`.
+final Expando<List<String>> _spellingsCache =
+    Expando<List<String>>('mapper spellings');
+
+/// §772 (волна 3) — имена источника `query.<имя>` записи [p] в нижнем
+/// регистре: все написания, если источник назван именем записи, иначе одно.
+final Expando<Map<String, List<String>>> _foldedNamesCache =
+    Expando<Map<String, List<String>>>('mapper folded names');
+
+List<String> _foldedSourceNames(MapperParam p, String src) =>
+    (_foldedNamesCache[p] ??= <String, List<String>>{})[src] ??= () {
+      final name = src.substring('query.'.length);
+      final names = name == p.name ? _spellingsOf(p) : [name];
+      return [for (final n in names) n.toLowerCase()];
+    }();
+
+/// §772 (волна 3) — имя после `query.` у источника, `null` — не `query.*`.
+/// Строки источников принадлежат реестру, их немного: разбор один раз.
+final Map<String, String?> _queryNames = {};
+
+String? _queryNameOf(String src) => _queryNames.putIfAbsent(
+    src,
+    () => src.startsWith('query.') ? src.substring('query.'.length) : null);
+
+List<String> _spellingsOf(MapperParam p) =>
+    _spellingsCache[p] ??= p.spellings.toList(growable: false);
+
+/// §772 (волна 3) — свёрнутые множества `in` / `not_in` условий `when`: список
+/// условия принадлежит секции и после загрузки не меняется.
+final Expando<Set<String>> _foldedCache = Expando<Set<String>>('when folded');
 
 /// Точечный путь, разложенный на сегменты ОДИН РАЗ.
 ///
@@ -2249,10 +2404,51 @@ final class _Run {
 
   // ───────────────────────────── запись ─────────────────────────────
 
+  /// §772 (волна 3) — все источники записи [p] в текущей форме пусты:
+  /// `query.*` — ни одно написание не найдено, лексические — `null` или
+  /// пустая строка. Зовётся только для записей из [_SectionPlan.absentNoop].
+  bool _sourcesAbsent(MapperParam p) {
+    final sources = p.sourceByForm.isNotEmpty
+        ? (p.sourceByForm[space.formId] ?? const <String>[])
+        : p.source;
+    for (final src in sources) {
+      if (src.startsWith('query.')) {
+        // Имена — заранее в нижнем регистре: одна проверка по множеству
+        // имён пар ссылки вместо `QueryPairs.get` на каждое написание.
+        for (final n in _foldedSourceNames(p, src)) {
+          if (space.query.hasFolded(n)) return false;
+        }
+        continue;
+      }
+      final Object? v = switch (src) {
+        'host' => space.host,
+        'port' => space.port,
+        'port_raw' => space.portRaw,
+        'path' => space.path,
+        'fragment' => space.fragment,
+        'userinfo' => space.userinfo,
+        'userinfo.user' => space.userinfoUser,
+        'userinfo.pass' => space.userinfoPass,
+        'authority' => space.authority,
+        _ => src,
+      };
+      if (v != null && !(v is String && v.isEmpty)) return false;
+    }
+    return true;
+  }
+
   void _applyParam(MapperParam p) {
     // `round_trip_only: "emit"` — значение пришло бы из ссылки, но тег чужого
     // конфига; поле пишет только сборка/эмит (dialer.detour).
     if (p.roundTripOnly == 'emit') return;
+    // §772 (волна 3) — запись без источников, которая при их отсутствии
+    // ничего не делает: пропуск без прохода по правилам. С трассой — прежний
+    // путь: строки трассы (`when` ложен и т. п.) нормативны.
+    if (_trace == null &&
+        _plan.absentNoop.contains(p) &&
+        _sourcesAbsent(p)) {
+      return;
+    }
 
     // Контракт 1.1.63 — `deref` кладёт слой `ref.<as>` ДО `when` записи.
     _applyDeref(p);
@@ -3083,12 +3279,12 @@ final class _Run {
   }
 
   dynamic _readSource(String src, MapperParam p) {
-    if (src.startsWith('query.')) {
-      final name = src.substring('query.'.length);
+    final name = _queryNameOf(src);
+    if (name != null) {
       // Написания: имя записи плюс `aliases`. Регистронезависимо, канон в
       // приоритете (§0.6 FROZEN). Отмечаем ПРОЧИТАННЫМ любое написание,
       // которое в ссылке есть, — иначе алиас уехал бы в `unknown_key`.
-      final names = name == p.name ? p.spellings : [name];
+      final names = name == p.name ? _spellingsOf(p) : [name];
       String? found;
       for (final n in names) {
         final v = space.query.get(n);
@@ -3216,6 +3412,8 @@ final class _Run {
   // ─────────────────────────── дефолты ───────────────────────────
 
   void _applyDefaults(MapperParam p) {
+    // §772 (волна 3) — без правил умолчаний шаг ничего не пишет.
+    if (!_plan.withDefaults.contains(p)) return;
     final path = p.mapsTo;
     if (path == null) return;
     final present = _read(path) != null;
@@ -3499,7 +3697,8 @@ final class _Run {
     if (expected is Map) {
       final m = expected.cast<String, dynamic>();
       if (m.containsKey('in')) {
-        final list = (m['in'] as List).map(_fold).toSet();
+        final src = m['in'] as List;
+        final list = _foldedCache[src] ??= src.map(_fold).toSet();
         return list.contains(_fold(actual ?? ''));
       }
       // `not_in` — НЕ синоним `not: {in: […]}`: по НЕСУЩЕСТВУЮЩЕМУ адресу он
@@ -3508,7 +3707,8 @@ final class _Run {
       // отсутствия чужого параметра, молча не применялась бы.
       if (m.containsKey('not_in')) {
         if (actual == null) return true;
-        final list = (m['not_in'] as List).map(_fold).toSet();
+        final src = m['not_in'] as List;
+        final list = _foldedCache[src] ??= src.map(_fold).toSet();
         return !list.contains(_fold(actual));
       }
       if (m.containsKey('not')) return !_matches(actual, m['not']);

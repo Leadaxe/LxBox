@@ -38,7 +38,7 @@ Tabs (centered, scrollable on a narrow screen):
 
 **Inputs:** touches; opening from the side menu (on General), from neighboring
 screens straight onto the needed tab (Subscriptions, Diagnostics), from a
-support feed link `lxbox://route:app-settings[/appearance|subscriptions|diagnostics|automation]`.
+nudges feed link `lxbox://route:app-settings[/appearance|subscriptions|diagnostics|automation]`.
 **Outputs:** saved values; an immediate effect wherever possible.
 
 ## Rules and invariants

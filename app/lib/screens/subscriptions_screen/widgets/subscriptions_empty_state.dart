@@ -12,11 +12,15 @@ class SubscriptionsEmptyState extends StatelessWidget {
     super.key,
     required this.busy,
     this.onPickPublicTestServer,
+    this.onGetWarp,
   });
 
   final bool busy;
   /// null — блок «No provider yet?» не показывается (§587).
   final VoidCallback? onPickPublicTestServer;
+
+  /// WARP quick start; null — no button (VPN on, spec 015-WARP P18).
+  final VoidCallback? onGetWarp;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +67,14 @@ class SubscriptionsEmptyState extends StatelessWidget {
                   icon: const Icon(Icons.flash_on),
                   label: Text(getLocalText.s("Get Public Test Servers")),
                 ),
+                ],
+                if (onGetWarp != null) ...[
+                  SizedBox(height: onPickPublicTestServer != null ? 8 : 18),
+                  FilledButton.icon(
+                    onPressed: busy ? null : onGetWarp,
+                    icon: const Icon(Icons.cloud_outlined),
+                    label: Text(getLocalText.s("Get free WARP servers")),
+                  ),
                 ],
               ],
             ),

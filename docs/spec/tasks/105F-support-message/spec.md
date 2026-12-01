@@ -5,6 +5,8 @@
 > нативный учёт наработки. См. `docs/spec/tasks/356-support-message-feed.md`.
 > Ниже — историческое описание v1.
 
+> **§776 (01.12.2026):** лента переименована в коде: `services/support/` → `services/nudges/` (`NudgeService`, `NudgeState`, `NudgeLinkAction`), экран `NudgeScreen`, ассет `assets/nudges.json` (копия `app/assets/support.json` осталась раздачей для старых версий), состояние `nudges_state.json`, Debug API `/nudges/*`, `LXBOX_NUDGES_URL`. Имена ниже — на момент этой задачи; см. [776](../776-rename-support-feed-to-nudges.md).
+
 | Поле | Значение |
 |------|----------|
 | Тип | Feature (новый сервис + диалог на старте) |

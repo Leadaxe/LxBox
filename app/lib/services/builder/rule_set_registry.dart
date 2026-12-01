@@ -1,4 +1,5 @@
 import '../json_clone.dart';
+import 'rule_origins.dart';
 
 /// Центральный реестр `route.rule_set` и `route.rules` секций.
 ///
@@ -76,8 +77,12 @@ class RuleSetRegistry {
   ///
   /// Возвращает сохранённую копию — по ней правило снимается
   /// ([removeRules], §757: правило-дерево с висячим рукописным тегом).
-  Map<String, dynamic> addRule(Map<String, dynamic> rule) {
+  ///
+  /// §771 — [owner]: id правила вкладки Rules, выпустившего запись (метка
+  /// для счётчиков срабатываний, [ruleOwner]).
+  Map<String, dynamic> addRule(Map<String, dynamic> rule, {String? owner}) {
     final copy = Map<String, dynamic>.from(rule);
+    if (owner != null) ruleOwner[copy] = owner;
     _rules.add(copy);
     return copy;
   }

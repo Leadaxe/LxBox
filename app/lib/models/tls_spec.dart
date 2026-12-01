@@ -201,7 +201,14 @@ class TlsSpec {
     for (final k in _kTlsEmitOrder) {
       final v = typed[k] ?? passthrough[k];
       if (v == null) continue;
-      m[k] = v is List ? List<Object>.from(v) : v;
+      // §772 (волна 3) — Map-значение сквозного ключа (`ech`, `utls` без
+      // отпечатка модели) копируется: тело после эмита правят пост-шаги
+      // сборки (`tls.utls.fingerprint`), и без копии правка ушла бы в модель.
+      m[k] = v is List
+          ? List<Object>.from(v)
+          : v is Map
+              ? _copyJsonMap(v)
+              : v;
     }
     return m;
   }
@@ -301,3 +308,14 @@ bool _listEq(List<String> a, List<String> b) {
   }
   return true;
 }
+
+/// §772 (волна 3) — глубокая копия JSON-карты сквозного ключа TLS.
+Map<String, dynamic> _copyJsonMap(Map<dynamic, dynamic> m) => {
+      for (final e in m.entries) '${e.key}': _copyJsonValue(e.value),
+    };
+
+Object? _copyJsonValue(Object? v) => v is Map
+    ? _copyJsonMap(v)
+    : v is List
+        ? [for (final x in v) _copyJsonValue(x)]
+        : v;

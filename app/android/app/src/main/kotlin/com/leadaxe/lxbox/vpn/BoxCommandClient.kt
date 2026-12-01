@@ -14,6 +14,7 @@ import io.nekohasekai.libbox.ConnectionTestStage
 import io.nekohasekai.libbox.Connections
 import io.nekohasekai.libbox.DnsQuery
 import io.nekohasekai.libbox.GetURLResult
+import io.nekohasekai.libbox.HTTPHeaderIterator
 import io.nekohasekai.libbox.HTTPHeaders
 import io.nekohasekai.libbox.ImpairStatus
 import io.nekohasekai.libbox.Libbox
@@ -305,6 +306,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopTailscalePing() // §581
         stopTaildropInbox() // §707
         stopConnectionTest() // §687
+        StunTestBridge.stop() // §774
         screenAccumulator.set(null)
         profilerAccumulator.set(null)
     }
@@ -631,6 +633,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         packageName: String,
         depth: Int,
         fresh: Boolean,
+        userAgent: String = "",
+        maxBytes: Int = 0,
+        headers: List<List<String>> = emptyList(),
     ) {
         stopConnectionTest()
         val gen = connTestGen.incrementAndGet()
@@ -644,6 +649,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 setAppDNS(true)
                 setDepth(depth)
                 setFresh(fresh)
+                // §769 — ответ теста идёт в блок Response вкладки URL Check.
+                userAgentHeaders(userAgent, headers)?.let { setHeaders(it) }
+                if (maxBytes > 0) setMaxBytes(maxBytes)
             }
             val session = client.startConnectionTest(request, ConnectionTestCallback(gen))
             connTestSession.getAndSet(session)?.runCatching { cancel() }
@@ -705,7 +713,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                         "attrs" to connTestAttrs(f.attrs()),
                     ))
                 }
-                // Тело не передаём: экран показывает статус и размер, не ответ.
+                // §769 — тело и заголовки того же ответа: блок Response вкладки
+                // URL Check показывает их вместо своего запроса приложения.
                 connTestEmitter.offer(mapOf(
                     "event" to "result",
                     "error" to (result.errorMessage() ?: ""),
@@ -714,6 +723,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                     "http_status" to result.httpStatus(),
                     "content_type" to (result.contentType() ?: ""),
                     "body_bytes" to (result.body()?.size ?: 0),
+                    "body" to (result.body() ?: ByteArray(0)),
+                    "headers" to httpHeaderPairs(result.headers()),
+                    "headers_truncated" to result.headersTruncated(),
                     "truncated" to result.truncated(),
                     "elapsed_ms" to result.elapsedMs(),
                     "stages_truncated" to result.stagesTruncated(),
@@ -765,28 +777,26 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         timeoutMs: Int,
         maxBytes: Int,
         userAgent: String,
+        headers: List<List<String>> = emptyList(),
     ): Map<String, Any> {
         val client = ensurePingClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
             val r: GetURLResult = client.getURLViaOutbound(
-                tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent),
+                tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent, headers),
             )
-            // ГРАБЛЯ: у GetURLResult геттеры БЕЗ `get`-префикса (`content()`,
-            // `status()`), в отличие от URLTestOutboundResult.getDelay() —
-            // gomobile снимает префикс, когда имя поля не начинается с Get.
-            mapOf(
-                "status" to r.status(),
-                "content" to r.content(),
-                "truncated" to r.truncated(),
-                "contentType" to r.contentType(),
-                "remoteAddr" to r.remoteAddr(),
-                "elapsedMs" to r.elapsedMs(),
-                "error" to "",
-            )
+            getUrlResultMap(r)
         }.getOrElse {
             mapOf("error" to (it.message ?: "getURLViaOutbound failed"))
         }
+    }
+
+    /// §774 — STUN-проверка через исходящий [tag] ("" — по умолчанию) на
+    /// клиенте замеров; блокирует до итога или таймаута ([StunTestBridge]).
+    fun stunTest(server: String, tag: String, timeoutMs: Int): Map<String, Any> {
+        val client = ensurePingClient()
+            ?: return mapOf("error" to "command client not connected")
+        return StunTestBridge.run(client, server, tag, timeoutMs)
     }
 
     /// §308 — групповой URLTest: ядро force-тестит ВСЕХ членов группы её
@@ -827,7 +837,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             .start()
     }
 
-    /// §4.7 — снапшот route+DNS правил (только для диагностики).
+    /// §4.7 — снапшот route+DNS правил со счётчиками срабатываний (вкладка
+    /// Rules, ядро SPEC 167).
     /// §209 — через ensurePingClient (lifecycle-независим). `null` = клиент
     /// недоступен, `[]` = правил нет.
     fun getRules(): List<Map<String, Any>>? {
@@ -845,6 +856,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                     "payload" to r.getPayload(),
                     "action" to r.getAction(),
                     "isDNS" to r.getIsDNS(),
+                    // Ядро SPEC 167: позиция в своём списке конфига и счёт
+                    // с последнего старта ядра; в конце списка — запись final.
+                    "index" to r.getIndex(),
+                    "matchCount" to r.getMatchCount(),
+                    "upload" to r.getUpload(),
+                    "download" to r.getDownload(),
                 ))
             }
             out
@@ -1559,6 +1576,59 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 /// приложения. Пустая строка → null — легальный вызов «без заголовков» (в
 /// gomobile нет ни overload'ов, ни variadic; см. SPEC 058 §2.3), ядро тогда
 /// шлёт `Go-http-client`.
-internal fun userAgentHeaders(userAgent: String): HTTPHeaders? =
-    if (userAgent.isBlank()) null
-    else HTTPHeaders().apply { add("User-Agent", userAgent) }
+internal fun userAgentHeaders(userAgent: String, extra: List<List<String>> = emptyList()): HTTPHeaders? =
+    if (userAgent.isBlank() && extra.isEmpty()) null
+    else HTTPHeaders().apply {
+        if (userAgent.isNotBlank()) add("User-Agent", userAgent)
+        // §774 — заголовки готовой записи URL check (`headers` ассета), по имени.
+        for (h in extra) if (h.size == 2 && h[0].isNotBlank()) add(h[0], h[1])
+    }
+
+/// §774 — пары `[name, value]` из аргумента вызова окна.
+internal fun headerPairsArg(v: Any?): List<List<String>> =
+    (v as? List<*>)?.mapNotNull { p ->
+        val l = (p as? List<*>)?.filterIsInstance<String>()
+        if (l != null && l.size == 2) l else null
+    } ?: emptyList()
+
+/// §769 — заголовки ответа ядра (SPEC 058 §2.4) парами `[name, value]`:
+/// имена отсортированы, повторы одного имени — отдельными парами.
+internal fun httpHeaderPairs(it: HTTPHeaderIterator?): List<List<String>> {
+    val out = ArrayList<List<String>>()
+    while (it != null && it.hasNext()) {
+        val h = it.next() ?: continue
+        out.add(listOf(h.key() ?: "", h.value() ?: ""))
+    }
+    return out
+}
+
+/// §392/§769 — `GetURLResult` в карту для Dart (`CcGetUrlResult.fromMap`).
+/// ГРАБЛЯ: у GetURLResult геттеры БЕЗ `get`-префикса (`content()`,
+/// `status()`), в отличие от URLTestOutboundResult.getDelay() — gomobile
+/// снимает префикс, когда имя поля не начинается с Get.
+internal fun getUrlResultMap(r: GetURLResult): Map<String, Any> {
+    val redirects = ArrayList<Map<String, Any>>()
+    val ri = r.redirects()
+    while (ri != null && ri.hasNext()) {
+        val hop = ri.next() ?: continue
+        redirects.add(mapOf(
+            "link" to (hop.link() ?: ""),
+            "status" to hop.status(),
+            "location" to (hop.location() ?: ""),
+            "remoteAddr" to (hop.remoteAddr() ?: ""),
+            "headers" to httpHeaderPairs(hop.headers()),
+        ))
+    }
+    return mapOf(
+        "status" to r.status(),
+        "content" to r.content(),
+        "truncated" to r.truncated(),
+        "contentType" to r.contentType(),
+        "remoteAddr" to r.remoteAddr(),
+        "elapsedMs" to r.elapsedMs(),
+        "headers" to httpHeaderPairs(r.headers()),
+        "headersTruncated" to r.headersTruncated(),
+        "redirects" to redirects,
+        "error" to "",
+    )
+}

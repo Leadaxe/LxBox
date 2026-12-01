@@ -176,7 +176,7 @@ void _collapseDuplicates(
     if (node.isGroup) continue;
     final String sig;
     try {
-      sig = nodeDedupSignature(node);
+      sig = nodeDedupKey(node);
     } catch (_) {
       // Подпись считается эмиссией, а эмиссия узла теоретически может бросить.
       // Узел без подписи просто не дедупится — потерять его здесь нельзя.
@@ -195,7 +195,10 @@ void _collapseDuplicates(
   // обоих (тот же довод, по которому `sourceNodeIdentities` держит
   // `Map.identity`).
   if (dupes.isEmpty) return;
-  nodes.removeWhere((n) => dupes.any((d) => identical(d, n)));
+  // §772 (волна 3) — множество по identity вместо прохода по дублям на
+  // каждый узел (узлы × дубли).
+  final drop = Set<NodeSpec>.identity()..addAll(dupes);
+  nodes.removeWhere(drop.contains);
   collapsed.forEach((survivor, names) {
     markDuplicatesCollapsed(survivor, names, at: parseEnd[survivor]);
   });
@@ -335,11 +338,12 @@ List<NodeSpec> _parseAll(
     // §243 — hint с индексным суффиксом (`hint`, `hint 2`, …): фрагмент
     // теперь «собственное имя» raw, суффикс-логика addMembersToFolder до
     // таких нод не дойдёт — разводим коллизии здесь.
-    AmneziaConfig(iniTexts: final ts) => _parseIniConfigs(
+    AmneziaConfig(iniTexts: final ts, names: final names) => _parseIniConfigs(
         ts,
         nameHint: nameHint,
         dropped: dropped,
         indexedHint: true,
+        names: names,
       ),
     JsonConfig() => _parseJson(decoded, dropped),
     // §506 — тело не опознано ВОВСЕ: раньше ветка отдавала пустой список и
@@ -414,13 +418,16 @@ List<NodeSpec> _parseIniConfigs(
   String? nameHint,
   List<NodeWarning>? dropped,
   bool indexedHint = false,
+  List<String?>? names,
 }) {
   final nodes = <NodeSpec>[];
   for (var i = 0; i < texts.length; i++) {
-    final hint = indexedHint ? _indexedHint(nameHint, i) : nameHint;
+    final name = names?[i];
+    final hint = name ?? (indexedHint ? _indexedHint(nameHint, i) : nameHint);
     final verdict = XrayDropVerdict();
     final n = parseWireguardIni(texts[i], nameHint: hint, dropped: verdict);
     if (n != null) {
+      if (name != null) n.applyRecordName(name);
       nodes.add(n);
     } else if (verdict.reason != null) {
       // §570 — запись отбраковки называет запись источника: имя контейнера

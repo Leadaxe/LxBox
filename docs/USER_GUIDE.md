@@ -53,6 +53,8 @@ code — about the logic and the order in which to set things up.
   - [A chain builds a route; a detour adds an intermediate server in front of one server](#a-chain-builds-a-route-a-detour-adds-an-intermediate-server-in-front-of-one-server)
   - [Positions follow packet order](#positions-follow-packet-order)
   - [The editor refuses to save a chain that breaks four rules](#the-editor-refuses-to-save-a-chain-that-breaks-four-rules)
+  - [One server or direction has one path through chains](#one-server-or-direction-has-one-path-through-chains)
+  - [A chain replaces the detour of a server past position 1](#a-chain-replaces-the-detour-of-a-server-past-position-1)
   - [The Diagnostics tab shows which hop breaks the chain](#the-diagnostics-tab-shows-which-hop-breaks-the-chain)
   - [A chain needs a recent core and compatible hops](#a-chain-needs-a-recent-core-and-compatible-hops)
 - [IPv6 in the tunnel is off; turn it on only if your network supports it](#ipv6-in-the-tunnel-is-off-turn-it-on-only-if-your-network-supports-it)
@@ -79,6 +81,7 @@ code — about the logic and the order in which to set things up.
   - [Double hop: the last server does not see your IP](#double-hop-the-last-server-does-not-see-your-ip)
   - [A service closed in your country goes through its own direction](#a-service-closed-in-your-country-goes-through-its-own-direction)
 - [Get WARP adds a server without a subscription](#get-warp-adds-a-server-without-a-subscription)
+- [A Tailscale node adds the phone to your Tailscale network](#a-tailscale-node-adds-the-phone-to-your-tailscale-network)
 - [The server list filters, labels and copies servers as links](#the-server-list-filters-labels-and-copies-servers-as-links)
   - [Ping is a request through the node, not a TCP check](#ping-is-a-request-through-the-node-not-a-tcp-check)
 - [Regular expressions (regex)](#regular-expressions-regex)
@@ -196,6 +199,10 @@ Where: Routing → Tunnel apps. Three modes:
 
 An app left out of L×Box (not in the Allow-list, or in the Deny-list) goes out
 directly, as without a VPN; L×Box does not see it, and Rules do not apply to it.
+Statistics shows only connections that pass through L×Box. With an
+Allow-list, the direct traffic of apps outside the list is missing from
+Statistics; the direct connections of listed apps, sent to direct by a rule,
+are there.
 
 The app picker hides system apps; ⋮ → **Show system apps** shows them. In
 Proxy mode there is no tunnel, and the list has no effect. Android reads the
@@ -290,6 +297,13 @@ schemes are rejected with a note on the entry. A uTLS fingerprint like
 `hellochrome_120` is shortened to `chrome`; an unknown one becomes `chrome`
 with a warning.
 
+In versions up to 2.26.0 an Amnezia link with a name, `vpn://<base64>#name`,
+gives no node, and **Save** in the editor of a node added from `vpn://`
+answers `Could not parse server config`. The next version reads the name
+after `#` as it does for `awg://` and saves such a node. The name of your own
+server is then kept next to its source, so renaming leaves the link text
+unchanged.
+
 A TrustTunnel subscription is the address a TrustTunnel server gives out
 (`https://user:password@host/path`): add it as any subscription URL, the login
 and password from the address are sent to the server. A `tt://` link that
@@ -297,7 +311,7 @@ carries only such an address is added as that subscription.
 
 The **Masquerade** section of your own WireGuard or AmneziaWG server adds
 decoy packets before the handshake: the client sends packets that look like
-QUIC, DNS, STUN or SIP. Where: server screen → Settings → Masquerade.
+QUIC, DNS, STUN or SIP. Where: server screen → Node → Masquerade.
 Options:
 
 | Option | Domain |
@@ -324,7 +338,21 @@ A JSON body can hold keys a `.conf` has no place for; the tab lists them
 under the text as "Not in INI". **Edit INI** makes this text the server's
 source and opens Source; the tag and the detour server stay as they are.
 
-The **Source** tab of your own server and of a folder's server shows the
+The tabs of a server screen are **Node** (tag, detour, TLS and the other
+settings), a tab named after the protocol (**VLESS**, **WireGuard**,
+**OpenConnect**…) with the server's source, **JSON** and **Diagnostics**.
+On OpenConnect the protocol tab holds the connection form (server
+certificate and the rest) above the source text. Under **Pinned
+fingerprint**, **Fetch from server** connects to the server address, shows
+who the certificate is issued to, who issued it, the expiry date and the
+fingerprint; **Use** puts that fingerprint into the field. An OpenConnect server
+also has a **Network** tab before Diagnostics: while the VPN is on it shows
+the connection to the gateway: state and since when, gateway and protocol
+flavor, transport (DTLS or TLS), the address and DNS servers the gateway
+gave, MTU. If the connection failed, the tab shows the core's error. Tap a
+row to copy its value.
+
+The protocol tab of your own server and of a folder's server shows the
 text it came from: a link, a `.conf` or JSON. Comments in JSON — `//`,
 `/* */` and `#` to the end of the line — are kept with the text: your notes
 on a server stay on Source after pasting, saving and restoring a backup.
@@ -567,9 +595,10 @@ User-Agent-dependent response format.
 
 A subscription that brings a single "App not supported" node instead of a
 list is not broken: the provider's panel requires a device identifier
-(HWID) and returns a placeholder node until it gets one. Turn on **Send
-HWID** — globally (App Settings → Subscriptions) or in this subscription's
-Fetch identity — and update the subscription.
+(HWID) and returns a placeholder node until it gets one. **Send HWID** is on
+by default; if it was turned off — globally (App Settings → Subscriptions) or
+in this subscription's Fetch identity — turn it on and update the
+subscription.
 
 The **Source** tab shows the provider's raw response. If the body is
 base64-encoded, the Decode base64 checkbox expands it into the form the
@@ -683,6 +712,14 @@ options:
 | **Fastest** | All traffic goes to the single node with the lowest measured latency. |
 | **Load balance** | Connections spread across a pool of several live nodes. A session stays on one node by the keys in Sticky session by, by default by app and domain, so rotation does not break connections. With no keys ticked, nodes alternate freely. Only the pool is health-checked; the other nodes in the list show latencies from Auto-ping after connect or the core's own measurements, marked `~`. **View pool** in the auto node's long-press menu lists the pool's slots with their nodes and latencies. When the pool repairs itself, the same list shows it: `quarantine` on a node taken out of rotation for dropping connections, the slot's connections and confirmed failures, and above the slots — how many sticky keys were moved to another slot, how many addresses were marked as the problem, and a freeze with the seconds left — for 15 s after the device wakes, the network changes or the clock jumps the group draws no conclusions. |
 | **Hold until failure** | The current node stays while it works; after a failure the choice moves to the next live one. Auto-ping after connect does not move it. |
+
+Which mode suits which case:
+
+| Case | Mode |
+|---|---|
+| One server at a time is enough, and it should be the fastest of the list | **Fastest** |
+| Many similar servers and many connections at once: several apps, downloads | **Load balance** |
+| The exit IP should not change while the server works: accounts, payments, sites that sign you out on a new IP | **Hold until failure** |
 
 How Load balance fills its pool depends on Pool tolerance (ms):
 
@@ -1086,15 +1123,18 @@ section of a routing rule is simpler than writing a DNS rule by hand.
 
 ## Detour sends a server to the internet through another server
 
-The **Detour server** setting sends a server to the internet through another
+The **Detour server** setting makes L×Box connect to a server through another
 server instead of directly. Other clients call the same thing a jump server,
 relay or chain.
 
 ```
   you → [Server A] → [Server B] → internet
-                     ▲
-              detour of server A: A goes out through B
+         ▲
+  detour of server B = A: B is reached through A; sites see B's IP
 ```
+
+The server picked in **Detour server** is the first hop. The server whose
+setting you change is the exit: sites see its IP.
 
 Detour solves three problems:
 
@@ -1165,8 +1205,8 @@ such as WARP or a subscription server, does not make a link.
 
 ### Detours form a chain but not a loop
 
-Detours can form a chain: A through B, B through C, and traffic goes
-`you → A → B → C → internet`. This is a chain of detours; the
+Detours can form a chain: C through B, B through A (the detour of C is B, the
+detour of B is A), and traffic goes `you → A → B → C → internet`. This is a chain of detours; the
 [Hop chain](#hop-chains--a-route-you-build-yourself) source is a different
 thing, compared in its own section. Inside a folder such chains link its
 members: a member goes out through another member of the same folder. A member
@@ -1358,10 +1398,12 @@ A chain and a detour solve the same problem from opposite ends:
 | What you set | This route goes through these servers in this order | This server goes out through that one |
 | Where you edit it | In the chain editor | On the server, subscription or folder |
 | When to choose it | You need the route itself | One server needs an intermediate server |
-| Can traffic exit through the last server directly | Yes: chain positions stay standalone servers, and a direction with an empty filter offers them one by one | No: the detour belongs to the server, and no direct path to it remains |
+| Can traffic exit through the last server directly | No: since 2.26.0 a server at position 2 or further goes out only through the chain, also when a direction selects it | No: the detour belongs to the server, and no direct path to it remains |
 
-The last row decides. If the last server must not see your IP (WARP behind
-Proton), use a detour; see the recipe
+Since 2.26.0 the core gives each server one path, so in both cases the last
+server is not reached directly. A chain fits when you need the route itself;
+a detour fits when one server needs an intermediate server, such as WARP
+behind Proton; see the recipe
 [Double hop: the last server does not see your IP](#double-hop-the-last-server-does-not-see-your-ip).
 
 ### Positions follow packet order
@@ -1397,6 +1439,74 @@ Deleting a server or subscription removes its positions from every chain, and
 the app reports how many positions dropped out: the route does not get shorter
 unnoticed. A subscription update leaves positions alone.
 
+### One server or direction has one path through chains
+
+Since 2.26.0 the core does not copy servers for a chain: it sends every
+server at position 2 or further through the chain by rewriting its detour.
+A server or direction therefore has one path, and two more mistakes block
+saving:
+
+- A ring. A server at position 1 is also inside a direction further down the
+  same chain, or the detour of the server at position 1 leads back into the
+  chain. The typical chain of older versions, `[server, direction with all
+  servers]`, is a ring of this kind.
+- A conflict. A server or direction at position 2 or further is used again
+  at another such position or in another chain. Two chains that share
+  position 1 do not conflict.
+
+A server at position 2 or further with a fixed local port breaks the chain
+too, also when it sits inside a direction at that position. The ports are
+`listen_port` of WireGuard and AmneziaWG, `listen_port` and
+`relay_server_port` of Tailscale, `dtls_local_port` of OpenConnect. The app
+does not remove the port; the message offers to remove it from the server or
+to put a copy of the server without the port at this position. A WireGuard
+server with `ListenPort` in its `.conf` is such a server.
+
+The editor names the server, the chain, the positions and the copy to make;
+a copy of a WireGuard server needs its own keys. An editor with such a chain
+can be left without saving. A chain saved earlier, or one that became a ring
+after a subscription update, is dropped when the config is built, with the
+same hint. The home screen then shows the banner `Hop chain "…" is not
+built` with **Open chain**; when more chains are dropped, the banner adds
+`More chains are not built: N.` **Dismiss** hides the banner until the
+config changes.
+
+The chain settings `idle_timeout`, `strip` and `strip_evasion` are gone: a
+saved chain or a backup is read without them, and the editor has no
+Advanced block.
+
+### A chain replaces the detour of a server past position 1
+
+A server at position 2 or further, or a server inside a direction at such a
+position, gets the previous position as its detour. Its own detour stops
+working everywhere, not only inside the chain: a direction, the auto twin's
+test and the ping reach the server through the previous position too. A
+server at position 1 keeps its own detour.
+
+The app warns when a server loses its own detour this way. It does not warn
+when the detour already points at the previous position, because the path
+stays the same. The warning does not block saving. It shows in two places:
+
+- the chain editor, one line per server:
+  `"<server>" has its own detour "<detour>"; in this chain it goes through
+  position N ("<previous>") instead.` If the server sits inside a direction
+  at that position, the line names the direction too;
+- the server's View details → Overview, above Route:
+  `Chain "<chain>" (position N) replaces this node's detour "<detour>":
+  traffic goes through "<previous>" on every route, not only in the chain.`
+
+A server at position 2 or further that has no detour of its own gets one
+from the chain too. The chain editor says nothing about it, because giving
+positions a detour is what a chain does. The server's View details →
+Overview shows a note above Route instead:
+`Chain "<chain>" (position N) sets this node's detour: traffic goes through
+"<previous>" on every route, not only in the chain.`
+
+With the VPN on, Route on the Overview tab shows the path the core actually
+runs, with the chain's detour in place of the server's own one. The hop at a
+chain position carries the label `chain <name>, position N`. With the VPN
+off, Route shows the path from the app's config.
+
 ### The Diagnostics tab shows which hop breaks the chain
 
 The **Diagnostics** tab on the chain's node screen measures each hop as part
@@ -1421,8 +1531,8 @@ running core.
 ### A chain needs a recent core and compatible hops
 
 - Core version. Chains build on the sing-box-lx core
-  `v1.14.0-lx.27-rc.5` and newer; as of October 2026, L×Box builds ship with
-  `v1.14.3-lx.15`. On an older core a chain does not build.
+  `v1.14.0-lx.27-rc.5` and newer; L×Box 2.26.0 ships with
+  `v1.14.4-lx.37`. On an older core a chain does not build.
 - MASQUE after a TCP hop needs `vhttp: auto`. With a fixed `h3`, a MASQUE hop
   behind a TCP hop sends QUIC datagrams with no handshake budget and runs into
   a timeout. `Auto (h3 → h2)` gives HTTP/3 3 seconds, then switches to HTTP/2
@@ -1683,7 +1793,7 @@ config, and keeps it while the tunnel runs.
 
 The section sets the default for all servers. The same four options can be
 overridden for one subscription or folder (its settings tab, **TLS** section)
-and for one server (the server's Settings tab, **TLS** section, under
+and for one server (the server's Node tab, **TLS** section, under
 Detour). Each option is resolved on its own: server, then
 subscription or folder, then the global section; **Default** takes the value
 from the level above, and the row shows which one. **Off** on a server turns
@@ -1747,6 +1857,13 @@ without a detour, on Android (and Linux):
 | **Datagrams per read** | How many datagrams a tunnel reads at once: 128, 32, 8, 2, 1. Each one keeps a 64 KiB buffer: 8 costs about 1 MiB of memory per tunnel, 128 (the core's own default) about 16 MiB. | 8 |
 | **MTU-sized send buffers** | A diagnostic switch. Off returns 64 KiB send buffers per packet, as in cores before 1.14.4-lx.36. | On |
 | **Connected tunnel socket** | More upload speed for a tunnel with one peer, a fixed server address and no listen port. A server that moves to a new address is heard only after the next handshake retry. Not yet tested on a phone that switches between Wi-Fi and mobile data. | Off |
+
+What changed in 2.26.0 for memory: a WireGuard or AmneziaWG tunnel without a
+detour used to take about 16 MiB with the core's own setting of 128 datagrams
+per read. L×Box now sets 8, about 1 MiB per tunnel, and a
+packet waiting to be sent holds about 2 KiB instead of 64 KiB. Tunnels without
+a detour are also faster. A tunnel behind a detour or in a chain does not use
+these options.
 
 A direction's auto twin has its own node check. Where: direction editor →
 Include auto (urltest). The group tests the pool's nodes once per Interval
@@ -1833,6 +1950,16 @@ cost is a drop: per the on-screen hint, each apply stops the tunnel for
 about 3 seconds and closes open connections. Without the option, edits wait
 for a VPN restart, and the home screen shows the banner Config changed —
 restart VPN to apply.
+
+The restart runs inside the running VPN service: L×Box does not hand the
+system VPN back to Android, and the core starts again with the new config and
+a new virtual interface. Open connections close, and apps open new ones once
+the tunnel is back. When the VPN stops completely (Stop, a crash, a kill by
+the system), apps go out over the plain network. Android closes that gap with
+its own settings: the gear next to L×Box in Android's VPN settings →
+"Always-on VPN" and "Block connections without VPN". With the second one,
+apps on the Deny-list lose the internet; see
+[Common problems](#common-problems-symptom-cause-action).
 
 | Situation | What to choose |
 |---|---|
@@ -1928,7 +2055,7 @@ Where: App Settings → Subscriptions.
 | Auto-update subscriptions | Updates subscriptions on events and on a timer. | on |
 | Update disabled subscriptions | Updates disabled subscriptions too. Active only while Auto-update subscriptions is on. | off |
 | Custom User-Agent | The User-Agent string for subscription downloads. | `LxBox-android/<version>` |
-| Send HWID | Sends the device identifier and headers about the device. | off |
+| Send HWID | Sends the device identifier and headers about the device. | on |
 
 **Auto-update subscriptions** checks subscriptions when the app launches,
 when the app returns from the background, 2 minutes after the VPN connects
@@ -1962,7 +2089,7 @@ supported". Once the option is on, four rows appear below the switch:
 
 | Row | Default value |
 |---|---|
-| HWID · x-hwid | A UUID; the app creates it when you first turn the option on. The Regenerate button creates a new one. |
+| HWID · x-hwid | A UUID; the app creates it at start while the option is on and no HWID is stored yet. The Regenerate button creates a new one. |
 | x-device-os | `android` |
 | x-ver-os | The phone's Android version |
 | x-device-model | The phone's model |
@@ -1970,6 +2097,12 @@ supported". Once the option is on, four rows appear below the switch:
 Each row is edited with the pencil. An empty field restores the default:
 `android` for `x-device-os`, the phone's data for `x-ver-os` and
 `x-device-model`.
+
+Send HWID has been on by default since 2.25.16. An install updated from an
+older version where the switch was never touched starts sending the HWID with
+the next subscription update; a switch turned off by hand stays off. A panel
+with a device limit then sees the install once more, now with a name; the old
+nameless device is removed in the panel.
 
 ### Diagnostics shows Android permissions and turns on debugging
 
@@ -2202,11 +2335,19 @@ the running core: if there is nothing to apply, it does not appear. To make
 the VPN restart by itself, turn on App Settings → General → **Auto-restart VPN
 on settings change**.
 
+**The banner `Config changed — restart VPN to apply` keeps coming back, although nothing was changed.**
+In versions up to 2.26.0, with the VPN on, every config rebuild showed the
+banner: a subscription update, saving settings without changes. With
+Auto-restart VPN on settings change on, each such rebuild also restarted the
+tunnel. The cause is a known error: the saved config was compared with the
+running one in a different form. The next version compares them in the same
+form, and the banner shows only after a real change.
+
 **The subscription holds a single "App not supported" node instead of servers.**
 The provider's panel requires a device identifier (HWID) and returns a
-placeholder until it gets one. Turn on **Send HWID**, in App Settings →
-Subscriptions or in the subscription's settings, Fetch identity section, and
-update the subscription.
+placeholder until it gets one. **Send HWID** is on by default; if it was
+turned off, in App Settings → Subscriptions or in the subscription's
+settings, Fetch identity section, turn it on and update the subscription.
 
 **After a direction switch, pings disappeared or turned grey with `~`.**
 Each direction has its own measurements: directions have different test
@@ -2306,6 +2447,49 @@ One cannot be installed over the other. To change the channel: Backup &
 restore → Export, remove the app, install it from the other source and
 import the file.
 
+**After updating to 2.26.0, the first Start fails, and the VPN does not come up after a reboot.**
+In 2.26.0 the app starts the VPN with the config written by the previous
+version, and the new core rejects it. The failed Start rebuilds the config,
+so the second Start works. Auto-start after a reboot does not bring the VPN
+up; in the app opened afterwards the first Start fails once more, and the
+second works. The next version rebuilds a config written by another version
+before it starts; a start in the background with such a config shows a
+notification instead.
+
+**After updating to 2.26.0, a hop chain stopped working, and the home screen shows `Hop chain "…" is not built`.**
+Since 2.26.0 a server or direction has one path through chains. A chain
+where a server is also inside a direction further down the same chain, a
+server past position 1 that is used again in another chain, or a server at
+position 2 or further with a fixed local port (`listen_port` of WireGuard)
+is not built. **Open chain** in the banner opens the editor, which names the
+server and the copy to make. Details:
+[One server or direction has one path through chains](#one-server-or-direction-has-one-path-through-chains).
+
+**An older version of L×Box does not install over the current one.**
+Android does not install an older version of an app over a newer one. To go
+back, export a backup (Backup & restore → Export), remove the app, install
+the older version and import the file. Removing the app deletes its settings.
+A backup made by 2.26.0 or later is format 3, and L×Box before 2.26.0
+refuses such a file as a whole: after going back to 2.25.x, only a backup
+made by 2.25.x restores.
+
+**The VPN notification disappears from the shade while the VPN works.**
+Two things look alike here. The key icon in the status bar belongs to
+Android: it is there while any VPN holds the system VPN slot, and the app
+does not control it. The notification with **Stop** and **🔄 Restart** belongs
+to L×Box. On Android 14 and later the notification of a running VPN can be
+swiped away or cleared with the rest of the shade. Since 2.26.0 it comes back
+at once while the VPN is on; after Stop it does not come back. On HyperOS the
+notification could also disappear by itself, and in versions up to 2.26.0 it
+stayed gone until the app was opened. The next version shows it again each
+time the screen turns on, and within a minute if it is missing. The tunnel
+keeps working in all these cases.
+
+**Save on a node added from a `vpn://` link answers `Could not parse server config`.**
+A known error in versions up to 2.26.0; a `vpn://` link with a name after `#`
+gives no node at all there. The next version fixes both: see
+[Standalone server](#standalone-server--one-entry-added-by-hand).
+
 **After an app crash, the VPN does not start.**
 After a core crash, the app resets the core's service caches on the next start:
 a corrupted cache often causes a crash right at start-up. Configs,
@@ -2323,7 +2507,7 @@ Diagnostic tools, from simple to detailed:
 | Ping and the ⚠ icon | Home screen | ERR: the node does not answer. ⚠: other servers go out through the node and fail with it; tap to see which ones. `no route`: a tunnel without a route to the internet (WireGuard whose allowed IPs cover less than half of the address space, for example a couple of private networks; OpenVPN or OpenConnect with Only its own networks); the ping goes to an internet address, so such a node is not pinged. |
 | Stats | Statistics, while the VPN is on | Traffic per direction: where the bytes go. |
 | Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. |
-| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. |
+| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. |
 | Profiler | Statistics | A real-time recording of connections and DNS resolves, with filters by app, domain and IP: which domain fails to resolve, which direction a request took, where an app connects. For DNS groups you see which members answered and which stayed silent. |
 | Log | Debug (side menu) | The app and core log. **Verbose (TRACE/DEBUG)** in App Settings → Diagnostics turns on the detailed log; the switch is inactive until Forward sing-box logs is on, and the lines appear after the app restarts. The Log tab links there. |
 | Crashes, OOM, Profiling | Debug | Core crash reports, core memory snapshots on low memory, pprof profiles for the developer. |
@@ -2566,14 +2750,13 @@ The scheme `you → server A → server B → internet` serves when B must not b
 reached from your IP. The typical case: Proton, Mullvad or your own VPS as A,
 WARP as B — Cloudflare must see A's exit IP, not yours.
 
-The detour goes on B itself. Every server in the pool is an exit in its own
-right: a chain or a direction adds a route to it but does not remove the direct
-path. A chain `[A, B]` leaves B a standalone server, and a direction with an
-empty filter offers it on its own: manual selection, the auto twin's test and
-the ping in the server list reach B directly. A detour changes B itself, and
-the config keeps no direct path to it.
+The detour goes on B itself. A detour changes B, and the config keeps no
+direct path to it: manual selection, the auto twin's test and the ping in the
+server list reach B through A. Since 2.26.0 a chain `[A, B]` has the same
+effect, because the core sends B through A wherever B is used; in versions
+before 2.26.0 such a chain left B reachable directly as well.
 
-1. Detour on B: Servers → tap B → Settings tab → **Detour server** → A →
+1. Detour on B: Servers → tap B → Node tab → **Detour server** → A →
    Save.
 2. Only B in the direction: Routing → Directions → VPN ① (`vpn-1`) →
    **Node filter (regex)** — a pattern that matches B's name and nothing else:
@@ -2586,8 +2769,11 @@ the config keeps no direct path to it.
 4. Check: with the VPN on, open **Statistics** → any connection; the Detour
    line lists both A and B.
 
-If a chain `[A, B]` already exists, delete it: it adds nothing to the detour,
-and B stays in sight as a standalone server.
+If a chain `[A, B]` already exists next to the detour, one of them is
+enough: the chain replaces B's own detour everywhere, not only inside the
+chain. When B's detour points at a server other than A, the app warns on the
+chain editor and on B's View details; see
+[A chain replaces the detour of a server past position 1](#a-chain-replaces-the-detour-of-a-server-past-position-1).
 
 ### A service closed in your country goes through its own direction
 
@@ -2630,6 +2816,46 @@ packets, set the endpoint by hand or search for one:
   variants (WireGuard, AWG, MASQUE) across Cloudflare's address ranges. The
   button does not test them: start the test with the speedometer icon in that
   folder. The variants that answer are working endpoints on your network.
+
+---
+
+## A Tailscale node adds the phone to your Tailscale network
+
+A Tailscale node puts the phone into your Tailscale network (tailnet) and
+works next to the other servers in the same Android VPN slot. Where:
+Servers → ⋮ → Add server… → **Tailscale** tab. The form takes the tag, an
+**Auth key**, **Control URL (optional)**, **Hostname (optional)**,
+**Ephemeral**, **Accept routes**, **Allow Taildrop (send and receive files)**
+and **Exit node (optional)**.
+
+An empty Control URL means Tailscale's own control server. A self-hosted
+Headscale server goes into **Control URL (optional)** as its address. L×Box
+has no ZeroTier, NetBird or EasyTier node: the sing-box core has no such
+protocols.
+
+**Allow Taildrop** and **Advertise this device as exit node** take effect
+after a VPN restart: the core reads them only when the VPN starts. Both
+switches sit on the **Network** tab, which a Tailscale node has in two places:
+the node's own screen and View details (long press on the node). In versions
+up to 2.26.0, View details showed the value of the running core, so a switch
+just turned on looked off there again until the VPN restart, while the node's
+own screen showed the saved value. The next version shows the saved value on
+both, with `Applies after VPN restart.` until the restart.
+
+**Detour server** of a Tailscale node carries its connection to the control
+server. The direct WireGuard path between the phone and the devices of the
+tailnet does not go through the detour. A detour is needed when the control server is unreachable
+directly. The Detour server window does not offer servers of a subscription;
+the way round is a direction with **Use as detour** whose filter picks those
+servers: see
+[Detour is set on a server, subscription or folder](#detour-is-set-on-a-server-subscription-or-folder).
+
+Two ports of a Tailscale node exist only in its JSON; the form has no fields
+for them. `listen_port` is the UDP port for WireGuard and peer-to-peer
+traffic; without it the port is chosen automatically. `relay_server_port` is
+the port on which the node accepts relay connections from other Tailscale
+nodes. A Tailscale node with either port cannot stand at position 2 or
+further of a hop chain.
 
 ---
 
@@ -2679,7 +2905,15 @@ way round:
   Timeout (ms);
 - the server names of the nodes cannot be resolved — see
   [All servers show ERR](#common-problems-symptom-cause-action) in Common
-  problems.
+  problems;
+- a WireGuard or AmneziaWG node does not send the Test URL's name to the
+  server: the core resolves it on the phone by L×Box's DNS Rules and DNS
+  Final. If that DNS server does not answer at the moment, for example
+  because it goes out through a direction that does not work, the ping shows
+  `ERR` while the node works. A Test URL with an IP address instead of a name
+  needs no DNS. The node's Diagnostics tab tells the two cases apart:
+  Cloudflare trace (default) goes by IP, Cloudflare trace (hostname) by name;
+  see [The Diagnostics tab](#the-diagnostics-tab-sends-a-test-request-through-one-node).
 
 Latency measurements are stored per direction. Each direction has its own test
 URL and timeout, so "180 ms" from different tests are different quantities.
@@ -2981,10 +3215,22 @@ After import the app shows the summary: `Imported: 2 server lists,
 routing (18 rules), 40 app settings`; after Merge — `Merged: 5 added,
 40 already here`. The app skips keys this version does
 not know and counts them in the same summary: `3 unknown keys skipped`.
-Language and automation apply at once. The other screens show the old
-settings until a restart: the **Restart now** button in the summary closes
-the app, and then you open it again. Subscription nodes appear after the
-subscriptions update.
+Language and automation apply at once. Since 2.26.0 the app rereads its
+state right after the import and returns to the home screen: everything
+imported is visible at once, and later changes keep it. The **Restart now**
+button in the summary closes the app, and then you open it again; the restart
+also rereads the VPN side. Subscription nodes appear after the subscriptions
+update.
+
+The file holds no downloaded rule lists (`.srs`). Until a list downloads, the
+config is built without its rule, and the build warning says the rule is
+skipped: `no cached file`. The app checks the lists of enabled rules once per
+launch, 30 seconds after the start or after the VPN connects, while the app is
+on screen, and downloads the missing ones; **Restart now** after an import
+leads to such a check. The ☁ of a rule downloads its list at once.
+
+Since 2.26.0 a backup is written as format 3. L×Box before 2.26.0 refuses
+such a file as a whole.
 
 The **Restore from backup** button on the empty home screen does the same
 without the selection window: it restores all categories of the file in

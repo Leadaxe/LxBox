@@ -184,26 +184,25 @@ object ProbeSession : CommandServerHandler {
         timeoutMs: Int,
         maxBytes: Int,
         userAgent: String,
+        headers: List<List<String>> = emptyList(),
     ): Map<String, Any> {
         val (s, why) = sessionFor(runId)
         if (s == null) return mapOf("error" to why)
         return runCatching {
             val r = s.client.getURLViaOutbound(
-                tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent),
+                tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent, headers),
             )
-            // Геттеры без `get`-префикса — см. BoxCommandClient.getUrlViaOutbound.
-            mapOf(
-                "status" to r.status(),
-                "content" to r.content(),
-                "truncated" to r.truncated(),
-                "contentType" to r.contentType(),
-                "remoteAddr" to r.remoteAddr(),
-                "elapsedMs" to r.elapsedMs(),
-                "error" to "",
-            )
+            getUrlResultMap(r)
         }.getOrElse {
             mapOf("error" to (it.message ?: "getURLViaOutbound failed"))
         }
+    }
+
+    /// §774 — STUN-проверка через узел probe-сессии ([StunTestBridge]).
+    fun stunTest(runId: Long, server: String, tag: String, timeoutMs: Int): Map<String, Any> {
+        val (s, why) = sessionFor(runId)
+        if (s == null) return mapOf("error" to why)
+        return StunTestBridge.run(s.client, server, tag, timeoutMs)
     }
 
     /// §669 — остановка своей сессии: чужой/устаревший [runId] — no-op

@@ -14,6 +14,7 @@ import 'oom_reports.dart';
 import 'settings_storage.dart';
 import 'stderr_reader.dart';
 import 'version_info.dart';
+import 'warp/warp_reg_diagnostics.dart';
 import '../vpn/box_vpn_client.dart';
 
 /// Собирает единый файл-дамп для репорта: конфиг + логи + подписки +
@@ -78,6 +79,9 @@ class DumpBuilder {
     //   art/linker для class-load failures). UID-фильтрован logd'ом.
     final stderr = await StderrReader.read();
     final exitInfo = await ExitInfoReader.read();
+    // §747 — смерти `:bg` без метки штатного выхода; §223 D — уведомление VPN.
+    final bgExitJournal = await ExitInfoReader.readBgJournal();
+    final notificationState = await ExitInfoReader.readNotificationState();
     final logcatTail = await LogcatReader.tail();
     // §316 — вся история Go-паник ядра одной кнопкой. Канал A выше отдаёт
     // только ТЕКУЩИЙ репорт; архив ядро складывает в `crash_reports/` и
@@ -109,9 +113,14 @@ class DumpBuilder {
       'crash_archive': crashArchive,
       'oom_reports': oomReports,
       'exit_info': exitInfo,
+      'bg_exit_journal': bgExitJournal,
+      'notification_state': notificationState,
       'logcat_tail': logcatTail,
       'goroutines_stack': goroutinesStack,  // §207 — null если туннель не активен
       'stop_stuck_goroutines': stopStuck,  // §668 — null если зависаний не было
+      // 015-WARP P23 — последняя попытка регистрации WARP: стадии по хостам,
+      // способ второго круга. null — в этой сессии не регистрировались.
+      'warp_last_registration': WarpRegDiagnostics.last.value?.toJson(),
     };
 
     final dir = await getTemporaryDirectory();

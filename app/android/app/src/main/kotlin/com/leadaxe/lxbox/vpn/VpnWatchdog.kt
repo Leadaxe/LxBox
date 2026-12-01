@@ -82,12 +82,23 @@ object VpnWatchdog {
     /// Тикер живого сервиса: переставляет alarm каждые PERIOD_MS, пока scope
     /// жив и [isStarted] истинно. Возвращает Job, чтобы вызывающий мог
     /// отменить при смене scope.
-    fun startTicker(ctx: Context, scope: CoroutineScope, isStarted: () -> Boolean): Job {
+    ///
+    /// §223 D — [onTick] зовётся на том же тике, пока туннель в Started
+    /// (проверка уведомления VPN): новых пробуждений не заводим.
+    fun startTicker(
+        ctx: Context,
+        scope: CoroutineScope,
+        isStarted: () -> Boolean,
+        onTick: () -> Unit = {},
+    ): Job {
         arm(ctx)
         return scope.launch {
             while (isActive) {
                 delay(PERIOD_MS)
-                if (isStarted()) arm(ctx)
+                if (isStarted()) {
+                    arm(ctx)
+                    runCatching { onTick() }
+                }
             }
         }
     }

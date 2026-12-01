@@ -118,15 +118,18 @@ void main() {
   group('Endpoint в острове Check', () {
     const methods = MethodChannel(PlatformChannels.methods);
     late List<String> links;
+    late List<Object?> headers;
 
     setUp(() {
       links = [];
+      headers = [];
       messenger.setMockMethodCallHandler(methods, (call) async {
         switch (call.method) {
           case 'getVpnStatus':
             return 'Started';
           case 'ccGetUrlViaOutbound':
             links.add((call.arguments as Map)['link'] as String);
+            headers.add((call.arguments as Map)['headers']);
             return {'status': 200, 'content': 'ok', 'error': ''};
         }
         return null;
@@ -134,6 +137,9 @@ void main() {
     });
 
     tearDown(() => messenger.setMockMethodCallHandler(methods, null));
+
+    // §774 — список адресов из ассета; читаем до теста, вне fake async.
+    setUpAll(DiagnosticTargets.load);
 
     Future<void> pumpTab(WidgetTester tester) async {
       await tester.pumpWidget(const MaterialApp(
@@ -152,18 +158,73 @@ void main() {
 
     testWidgets('выбор из списка подставляет URL', (tester) async {
       await pumpTab(tester);
-      expect(find.text(kDiagnosticChecks.first.url), findsOneWidget);
+      expect(find.text(DiagnosticTargets.cached!.urlChecks.first.value), findsOneWidget);
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('diag-endpoint')),
           matching: find.byIcon(Icons.arrow_drop_down)));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(kDiagnosticChecks[3].title).last);
+      await tester.tap(find.text(DiagnosticTargets.cached!.urlChecks[3].label).last);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field()).controller!.text,
-          kDiagnosticChecks[3].url);
+          DiagnosticTargets.cached!.urlChecks[3].value);
       await tester.tap(find.byKey(const ValueKey('diag-run')));
       await tester.pumpAndSettle();
-      expect(links, [kDiagnosticChecks[3].url]);
+      expect(links, [DiagnosticTargets.cached!.urlChecks[3].value]);
+    });
+
+    testWidgets('§774 — у готовой записи уходят её заголовки', (tester) async {
+      await pumpTab(tester);
+      final yandex = DiagnosticTargets.cached!.urlChecks
+          .firstWhere((c) => c.headers.isNotEmpty);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('diag-endpoint')),
+          matching: find.byIcon(Icons.arrow_drop_down)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(yandex.label).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('diag-run')));
+      await tester.pumpAndSettle();
+      expect(links, [yandex.value]);
+      expect(headers, [
+        [
+          ['Origin', 'https://yandex.ru'],
+        ],
+      ]);
+    });
+
+    testWidgets('§774 — свой адрес не сбрасывает заголовки, кривая строка — Run неактивен',
+        (tester) async {
+      await pumpTab(tester);
+      final yandex = DiagnosticTargets.cached!.urlChecks
+          .firstWhere((c) => c.headers.isNotEmpty);
+      await tester.tap(find.descendant(
+          of: find.byKey(const ValueKey('diag-endpoint')),
+          matching: find.byIcon(Icons.arrow_drop_down)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(yandex.label).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Headers (1)'), findsOneWidget);
+      await tester.enterText(field(), 'https://example.com/ip');
+      await tester.pump();
+      expect(find.text('Headers (1)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('request-headers-toggle')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const ValueKey('request-headers')), 'Origin: https://x\nbad');
+      await tester.pump();
+      expect(find.text('Each header line is Name: value.'), findsOneWidget);
+      expect(runButton(tester).onPressed, isNull);
+      await tester.enterText(
+          find.byKey(const ValueKey('request-headers')), 'Origin: https://x');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('diag-run')));
+      await tester.pumpAndSettle();
+      expect(links, ['https://example.com/ip']);
+      expect(headers, [
+        [
+          ['Origin', 'https://x'],
+        ],
+      ]);
     });
 
     testWidgets('свой URL уходит в прогон', (tester) async {
@@ -210,6 +271,12 @@ void main() {
     });
 
     Future<void> openDiagnostics(WidgetTester tester, String tag) async {
+      // §774 — над островом Path MTU стоит остров STUN: высокий экран, чтобы
+      // ленивый ListView построил остров без прокрутки.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final home = HomeController();
       addTearDown(home.dispose);
       final config = ParsedConfig.parse(jsonEncode({

@@ -74,8 +74,10 @@ enum ChainIssueCode {
   /// Позиция 0 со своим detour: реальный путь ДЛИННЕЕ показанного.
   detourAtEntry,
 
-  /// Позиции ≥1 со своим detour: ядро перезапишет его безусловно.
-  detourIgnoredOnLink,
+  /// Узел позиции ≥ 1 (сам или лист группы там) со своим detour, не равным
+  /// позиции ниже: ядро заменяет его на путь через позицию ниже везде, не
+  /// только в цепочке (доработка 29.11, LxBox#233). Одна находка на узел.
+  detourReplaced,
 
   /// Позиции, которых больше нет среди целей.
   missingHops,
@@ -152,6 +154,7 @@ class ChainFormState {
   const ChainFormState({
     required this.tag,
     required this.hops,
+    this.enabled = true,
   });
 
   /// [pool] и [lists] — показ позиций-ссылок финальными тегами (§439,
@@ -162,9 +165,14 @@ class ChainFormState {
     NodeLinkTargets? pool,
     List<ServerList> lists = const [],
   })  : tag = c.tag,
+        enabled = c.enabled,
         hops = [for (final h in c.hops) nodeLinkDisplay(h, pool, lists: lists)];
 
   final String tag;
+
+  /// Включена ли цепочка: выключенную сборка не эмитит, и ядро ничей
+  /// `detour` не заменяет.
+  final bool enabled;
 
   /// Позиции финальными тегами.
   final List<String> hops;
@@ -348,20 +356,21 @@ List<ChainFormIssue> validateChainForm(
       hops: [hops[0]],
     ));
   }
-  final detoured = <String>[];
-  for (var i = 1; i < hops.length; i++) {
-    if ((ctx.candidates[hops[i]]?.detour ?? false) && !detoured.contains(hops[i])) {
-      detoured.add(hops[i]);
-    }
-  }
-  if (detoured.isNotEmpty) {
+  // Доработка 29.11 — detour, который ядро заменит путём через позицию ниже
+  // везде, а не только в цепочке. Только у цепочки, которая соберётся:
+  // включена, без блокирующих находок и потерянных позиций.
+  final replaced = blocking.isEmpty &&
+          state.enabled &&
+          !soft.any((i) => i.code == ChainIssueCode.missingHops)
+      ? chainFormDetourOverrides(state, ctx.bodies,
+          originalTag: ctx.originalTag)
+      : const <ChainDetourOverride>[];
+  for (final o in replaced) {
     soft.add(ChainFormIssue(
-      code: ChainIssueCode.detourIgnoredOnLink,
-      level: ChainIssueLevel.info,
-      message: getLocalText.s("Positions %s have their own detour — it does not apply inside a chain: "
-        "a position past the first always dials through the previous one. The path is exactly "
-        "as shown.", _list(detoured)),
-      hops: detoured,
+      code: ChainIssueCode.detourReplaced,
+      level: ChainIssueLevel.warning,
+      message: chainDetourOverrideMessage(o),
+      hops: [o.via],
     ));
   }
 
@@ -428,6 +437,19 @@ ChainTakeoverFailure? chainOnePathFailure(
   String originalTag = '',
 }) {
   if (bodies.isEmpty || state.hops.length < 2) return null;
+  final (:tag, :local, :chains) = _withFormChain(state, bodies, originalTag);
+  return checkChainTakeover(local, chains)
+      .where((f) => f.chain == tag)
+      .firstOrNull;
+}
+
+/// Конфиг [bodies] с цепочкой формы [state] последней: прочие цепочки
+/// держат свои места, прежний экземпляр ([originalTag]) снят.
+({String tag, ChainBodies local, List<String> chains}) _withFormChain(
+  ChainFormState state,
+  ChainBodies bodies,
+  String originalTag,
+) {
   final tag = state.tag.trim().isEmpty ? originalTag : state.tag.trim();
   final local = <String, ({String section, Map<String, dynamic> body})>{
     for (final e in bodies.entries)
@@ -441,10 +463,36 @@ ChainTakeoverFailure? chainOnePathFailure(
     for (final e in local.entries)
       if (e.value.body['type'] == 'chain' && e.key != tag) e.key,
   ];
-  return checkChainTakeover(local, [...others, tag])
-      .where((f) => f.chain == tag)
-      .firstOrNull;
+  return (tag: tag, local: local, chains: [...others, tag]);
 }
+
+/// Доработка 29.11 — узлы цепочки формы [state], которым ядро заменит
+/// собственный `detour` ([chainDetourOverrides] по [bodies] с этой
+/// цепочкой последней). Выключенная цепочка — пусто.
+List<ChainDetourOverride> chainFormDetourOverrides(
+  ChainFormState state,
+  ChainBodies bodies, {
+  String originalTag = '',
+}) {
+  if (!state.enabled || bodies.isEmpty || state.hops.length < 2) {
+    return const [];
+  }
+  final (:tag, :local, :chains) = _withFormChain(state, bodies, originalTag);
+  return [
+    for (final o in chainDetourOverrides(local, chains))
+      if (o.chain == tag) o,
+  ];
+}
+
+/// Строка редактора: узел, его собственный `detour` и позиция ниже, через
+/// которую он пойдёт. Позиции — с 1.
+String chainDetourOverrideMessage(ChainDetourOverride o) => o.viaGroup
+    ? getLocalText.s(
+        "\"%s\" in \"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.",
+        o.node, o.via, o.detour!, o.position, o.prev)
+    : getLocalText.s(
+        "\"%s\" has its own detour \"%s\"; in this chain it goes through position %d (\"%s\") instead.",
+        o.node, o.detour!, o.position, o.prev);
 
 /// Что не так и что сделать — для находки формы и для плашки главного
 /// экрана. `null` — отказ, который форма называет своей находкой (повтор,

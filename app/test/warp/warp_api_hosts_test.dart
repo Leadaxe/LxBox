@@ -107,7 +107,8 @@ void main() {
       throwsA(isA<WarpException>().having(
         (e) => e.message,
         'message',
-        allOf(contains('network error'), contains(devices), contains(legacy)),
+        allOf(contains('network error'), contains('api.devices.cloudflare.com'),
+            contains('api.cloudflareclient.com')),
       )),
     );
   });

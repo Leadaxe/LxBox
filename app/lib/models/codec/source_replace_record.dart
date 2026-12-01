@@ -92,7 +92,7 @@ DirectionAuto directionAutoFromRecord(Map<String, dynamic> j) {
 
 /// Модель → каноническая форма `auto` Направления.
 Map<String, dynamic> directionAutoToRecord(DirectionAuto a) => {
-  'mode': a.mode.wire,
+  'mode': ?a.mode.storedWire,
   'url': a.url,
   'interval': a.interval,
   'tolerance': clampDirectionTolerance(a.tolerance),
@@ -101,7 +101,7 @@ Map<String, dynamic> directionAutoToRecord(DirectionAuto a) => {
   // Балансировочные поля значат что-то только у round_robin — у
   // least_test они уехали бы шумом, который принимающая сторона не
   // отличит от осознанной настройки.
-  if (a.mode == UrltestMode.roundRobin) ...{
+  if (a.mode == UrltestMode.balancer) ...{
     'pool': clampDirectionPool(a.pool),
     'pool_tolerance': clampDirectionPoolTolerance(a.poolTolerance),
     // Пустой список у мобилы = липкость выключена; канон выражает

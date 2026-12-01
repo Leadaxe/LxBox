@@ -109,7 +109,7 @@ class AutoSelectParams {
     this.interval = '15m',
     this.tolerance = 50,
     this.idleTimeout = '30m',
-    this.mode = UrltestMode.leastTest,
+    this.mode = UrltestMode.fastest,
     this.pool = 3,
     this.poolTolerance = 0,
     this.stickyHash = kDefaultStickyHash,
@@ -174,14 +174,15 @@ class AutoSelectParams {
   Map<String, dynamic> toJson() => {
         'url': url,
         'interval': interval,
-        // §612 (контракт 1.1.111) — у failover `tolerance` не действует и
-        // не эмитится; `balancer` у него — отказ старта ядра.
-        if (mode != UrltestMode.failover) 'tolerance': tolerance,
+        // §773 (ядро lx.40, SPEC 168) — Hold: `tolerance: false` + `mode:
+        // fastest`; Load balance: `mode: balancer` + `balancer{}` (у других
+        // режимов `balancer` — отказ старта ядра); Fastest — без `mode`;
+        // failback — `mode: failover`, без `tolerance`.
+        if (mode.includesTolerance) 'tolerance': mode.kernelTolerance(tolerance),
         'idle_timeout': idleTimeout,
         'interrupt_exist_connections': interruptExistConnections,
-        if (mode == UrltestMode.failover) 'mode': mode.wire,
-        if (mode == UrltestMode.roundRobin) ...{
-          'mode': mode.wire,
+        'mode': ?mode.kernelMode,
+        if (mode == UrltestMode.balancer) ...{
           'balancer': <String, dynamic>{
             'pool': pool,
             'pool_tolerance': poolTolerance,

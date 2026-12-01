@@ -77,7 +77,7 @@ class BgControlProvider : ContentProvider() {
                 return
             }
             val dir = xferDir(ctx).also { it.mkdirs() }
-            val f = File.createTempFile("x-", ".bin", dir)
+            val f = BgCodec.newXferFile(dir)
             f.writeBytes(bytes)
             out.putString(fileKey, f.path)
         }

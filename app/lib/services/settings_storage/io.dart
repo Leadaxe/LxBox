@@ -113,6 +113,10 @@ Future<Map<String, dynamic>>? _loadInFlight;
 /// до записи в `_cache`: единственная точка, через которую идут старт,
 /// загрузка слота Workspaces (`clearCache` → `_load`) и тесты.
 Future<Map<String, dynamic>> _load() {
+  // §515 — устаревший владелец сцены не читает и, значит, не мутирует кэш.
+  if (SettingsStorage._sceneOwnerRetired) {
+    return Future.error(const StaleSceneOwnerError());
+  }
   final cached = SettingsStorage._cache;
   if (cached != null) return Future.value(cached);
   return _loadInFlight ??=
@@ -203,7 +207,9 @@ Map<String, dynamic> _freshDoc() =>
 /// → копия исходных байтов в `.v0.bak` (только если её нет) → `_atomicSave`
 /// нового документа → одна info-строка и потери warning'ом в AppLog.
 ///
-/// `configDirty` не поднимается: конфиг от миграции не меняется. Если конфиг
+/// `configDirty` не поднимается: конфиг от миграции не меняется. Исключение —
+/// §773: переведены режимы авто-групп (форма 1 → 2), конфиг прежней сборки
+/// ядро lx.40 прочло бы иначе, и он пересобирается. Иначе, если конфиг
 /// до миграции был свежее настроек, его mtime выравнивается после записи (как
 /// в `_save`), иначе bootstrap-сравнение §076 приняло бы миграцию за правку.
 ///
@@ -241,6 +247,10 @@ Future<Map<String, dynamic>> _migrateOnLoad(
         '$e\n$st');
     return doc;
   }
+
+  // §773 — конфиг собран прежними именами режимов: `failover` ядро lx.40
+  // читает как упорядоченный режим, а не Hold. Пересборка обязательна.
+  if (result.urltestModesRenamed > 0) SettingsStorage.markConfigDirty();
 
   var configWasDirty = true;
   try {
@@ -339,6 +349,12 @@ Future<void> _save() async {
   // чистки мусора — allowlist на ВХОДЕ (`replaceRaw`): неизвестный ключ туда не
   // попадает. Уже лежащий на диске мусор безвреден (никем не читается) и уйдёт
   // при первом же импорте бэкапа.
+  // §515 — идёт копирование файлов слота: `_cache` — прежний слот.
+  if (SettingsStorage._writesHeld) {
+    AppLog.I.warning('workspaces: settings write dropped — slot files are '
+        'being swapped');
+    return;
+  }
   final data = Map<String, dynamic>.from(SettingsStorage._cache ?? {});
 
   // §751 — запись считается начатой с первого `await` (путь к файлам), а не

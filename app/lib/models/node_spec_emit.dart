@@ -432,7 +432,13 @@ Outbound emitMasque(MasqueSpec s, TemplateVars vars) {
     if (s.sni.isNotEmpty) 'server_name': s.sni,
     if (s.disableSni) 'disable_sni': true,
     for (final e in s.tlsExtra.entries)
-      e.key: e.value is List ? List<Object>.from(e.value as List) : e.value,
+      // §772 (волна 3) — Map-значения копируются, как и списки: тело после
+      // эмита правят пост-шаги сборки.
+      e.key: e.value is List
+          ? List<Object>.from(e.value as List)
+          : e.value is Map
+              ? deepCopyJson(e.value)
+              : e.value,
   };
   final map = <String, dynamic>{
     'type': 'masque',

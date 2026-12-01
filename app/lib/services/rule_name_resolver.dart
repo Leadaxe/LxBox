@@ -53,6 +53,19 @@ class RuleNameResolver {
   /// Stats показывал бы сырой тег вместо live-label'а пресета.
   final Map<String, String> _ruleSetTagTitles = {};
 
+  /// §771 — id правила → display-титул (счётчики ядра приходят по id
+  /// правила через карту происхождения сборки).
+  final Map<String, String> _titleById = {};
+
+  /// §771 — id locked-пресетов (Traffic Processing): их ноль нормален.
+  final Set<String> _lockedIds = {};
+
+  /// §771 — display-титул правила по id; `null` — правила нет в списке.
+  String? titleForRuleId(String id) => _titleById[id];
+
+  /// §771 — правило — locked-пресет (не выключается и не удаляется).
+  bool isLockedRule(String id) => _lockedIds.contains(id);
+
   /// §165 — задать актуальные правила (из `getCustomRules()`). Сбрасывает кэш
   /// (строки правил сменились → старые соответствия невалидны). Зовётся на
   /// connect / смену конфига.
@@ -71,6 +84,8 @@ class RuleNameResolver {
     _rules.clear();
     _ruleSetTagTitles.clear();
     _userTags.clear();
+    _titleById.clear();
+    _lockedIds.clear();
     _sourceRules = const [];
   }
 
@@ -90,6 +105,8 @@ class RuleNameResolver {
     _rules.clear();
     _ruleSetTagTitles.clear();
     _userTags.clear();
+    _titleById.clear();
+    _lockedIds.clear();
     final titles = ruleDisplayNames(_sourceRules, template);
     // §757 — теги наборов правил пользователя: заняты теги `route.rule_set`
     // шаблона и наборов пресетов (как в сборке). Без шаблона занятых тегов
@@ -102,10 +119,12 @@ class RuleNameResolver {
     );
     for (var i = 0; i < _sourceRules.length; i++) {
       final r = _sourceRules[i];
+      _titleById[r.id] = titles[i];
       if (r.kind == CustomRuleKind.preset) {
         // §279 — match-полей у preset-правила нет; регистрируем rule_set-теги
         // его шаблонного тела → live display-титул (первая копия wins).
         final preset = _presetOf(template, r.presetId);
+        if (preset?.locked ?? false) _lockedIds.add(r.id);
         if (preset != null) {
           for (final rs in preset.ruleSets) {
             final tag = rs['tag'];

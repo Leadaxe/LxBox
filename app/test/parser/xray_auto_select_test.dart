@@ -226,7 +226,7 @@ void main() {
           vless('3.3.3.3', tag: 'proxy-3'),
         ], type: 'random', settings: const {})
       ]).whereType<AutoSelectSpec>().single;
-      expect(a.params.mode, UrltestMode.roundRobin);
+      expect(a.params.mode, UrltestMode.balancer);
       expect(a.params.pool, 3);
     });
 
@@ -241,7 +241,7 @@ void main() {
           },
         }
       ]).whereType<AutoSelectSpec>().single;
-      expect(a.params.mode, UrltestMode.roundRobin);
+      expect(a.params.mode, UrltestMode.balancer);
       expect(a.params.pool, 1);
     });
 
@@ -252,17 +252,17 @@ void main() {
           vless('2.2.2.2', tag: 'proxy-2'),
         ], type: 'roundRobin', settings: const {})
       ]).whereType<AutoSelectSpec>().single;
-      expect(a.params.mode, UrltestMode.roundRobin);
+      expect(a.params.mode, UrltestMode.balancer);
       expect(a.params.pool, 2);
     });
 
     test('leastPing → least_test', () {
-      expect(build(type: 'leastPing').params.mode, UrltestMode.leastTest);
+      expect(build(type: 'leastPing').params.mode, UrltestMode.fastest);
     });
 
     test('leastLoad с expected>1 → round_robin', () {
       expect(build(type: 'leastLoad', settings: {'expected': 7}).params.mode,
-          UrltestMode.roundRobin);
+          UrltestMode.balancer);
     });
 
     test('expected≤1 → least_test, а не пул из одного', () {
@@ -270,7 +270,7 @@ void main() {
       // из одного нечего балансировать (все шесть «БС»-групп Liberty).
       for (final e in [1, 0]) {
         expect(build(type: 'leastLoad', settings: {'expected': e}).params.mode,
-            UrltestMode.leastTest,
+            UrltestMode.fastest,
             reason: 'expected=$e');
       }
     });
@@ -282,7 +282,7 @@ void main() {
     test('leastLoad без expected → least_test (спека 322 §4, как лаунчер)',
         () {
       // Xray без expected выбирает один лучший узел — пула нет.
-      expect(build(type: 'leastLoad').params.mode, UrltestMode.leastTest);
+      expect(build(type: 'leastLoad').params.mode, UrltestMode.fastest);
     });
 
     test('maxRTT → pool_tolerance (1:1, семантика расходится)', () {
@@ -548,14 +548,14 @@ void main() {
       // Плоские `pool`/`pool_tolerance` ядро отвергает как unknown field —
       // падает весь конфиг, а не одна группа (device 31.07.2026).
       final m = emit(const AutoSelectParams(
-        mode: UrltestMode.roundRobin,
+        mode: UrltestMode.balancer,
         pool: 7,
         poolTolerance: 1500,
       ));
       expect(m.containsKey('pool'), isFalse, reason: 'плоский pool = unknown field');
       expect(m.containsKey('pool_tolerance'), isFalse);
       expect(m.containsKey('sticky_hash'), isFalse);
-      expect(m['mode'], 'round_robin');
+      expect(m['mode'], 'balancer'); // §773
       expect(m['balancer'], {
         'pool': 7,
         'pool_tolerance': 1500,
@@ -583,7 +583,7 @@ void main() {
     test('снятая липкость → sentinel ["none"] (§210)', () {
       // Пустой список ядро схлопывает в nil = дефолт ["process","domain"].
       final m = emit(const AutoSelectParams(
-        mode: UrltestMode.roundRobin,
+        mode: UrltestMode.balancer,
         stickyHash: [],
       ));
       expect((m['balancer'] as Map)['sticky_hash'], ['none']);
