@@ -261,6 +261,14 @@ internal object BgCcMethods {
             if (err != null) throw BgError(err.toString(), r["message"]?.toString())
             r
         }
+        // §263 (ядро SPEC 172, lx.45) — сброс DNS-кэша работающего ядра без
+        // reload. Нет клиента (туннель не `Started`) — `not_running`; отказ
+        // ядра — BgError с кодом, текст ядра окно не показывает.
+        "ccClearDnsCache" -> {
+            val r = ensure()?.clearDnsCache() ?: mapOf("error" to "not_running")
+            r["error"]?.let { throw BgError(it, r["message"]) }
+            true
+        }
         "ccCloseConnection" -> ensure()?.closeConnection(a.str("id")) ?: false
         "ccCloseConnections" -> ensure()?.closeConnections() ?: false
 

@@ -1220,6 +1220,12 @@ class CcChannel {
       await _methods.invokeMethod<bool>(_CcMethods.ccCloseConnection, {'id': id}) ??
       false;
 
+  /// §263 (ядро SPEC 172, lx.45) — сбросить DNS-кэш работающего ядра без
+  /// перезапуска туннеля. Отказ — [PlatformException] с кодом `not_running`
+  /// (туннель не поднят) или из [CcStatusError].
+  Future<void> clearDnsCache() async =>
+      _methods.invokeMethod<bool>(_CcMethods.ccClearDnsCache);
+
   Future<bool> closeConnections() async =>
       await _methods.invokeMethod<bool>(_CcMethods.ccCloseConnections) ?? false;
 

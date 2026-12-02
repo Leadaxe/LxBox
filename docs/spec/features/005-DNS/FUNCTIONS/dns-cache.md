@@ -25,7 +25,7 @@ it is "stuck".
 | DNS cache size | `dns_cache_capacity` | 1024..65535 | 4000 | `dns.cache_capacity` |
 | Serve stale answers | `dns_optimistic` | on/off | on | `dns.optimistic` |
 | Keep DNS cache after restart | `dns_store_cache` | on/off | on | `experimental.cache_file.store_dns` |
-| Clear DNS cache | — | action with confirmation | — | deletes `cache.db` |
+| Clear DNS cache | — | action; confirmation with the tunnel up | — | clears the running core's DNS cache |
 
 The cache file (`experimental.cache_file`, `path: cache.db`) is always on;
 `store_fakeip: true` — always.
@@ -33,8 +33,8 @@ The cache file (`experimental.cache_file`, `path: cache.db`) is always on;
 ## Inputs / Outputs
 
 **Inputs:** input on the DNS screen, saved variables, tunnel state.
-**Outputs:** three config keys; a deleted `cache.db`; a core reload with the
-tunnel up; a snackbar with the result.
+**Outputs:** three config keys; the DNS cache of the running core cleared;
+a snackbar with the result.
 
 ## Rules and invariants
 
@@ -44,22 +44,22 @@ tunnel up; a snackbar with the result.
   field, the value is not saved and does not get into the config. The
   bounds are inclusive.
 - Any change of the three settings marks the config for rebuild.
-- Clear DNS cache:
-  - the dialog explains the consequence: with the tunnel up — "The VPN will
-    briefly reload to apply", otherwise — "It will be rebuilt clean on the
-    next connect";
-  - the whole `cache.db` is deleted: FakeIP allocations, stored DNS records
-    and anything else the core keeps in it;
-  - tunnel up — the core is reloaded (connectivity is interrupted for a few
-    seconds); tunnel down — only the file is deleted;
-  - result: "DNS cache cleared — reloading" / "DNS cache cleared" /
-    "Could not clear DNS cache".
+- Clear DNS cache, as in the desktop launcher:
+  - tunnel up — after confirmation the running core drops its cached DNS
+    answers, those in memory and those kept in `cache.db` for the next
+    start. The tunnel is not restarted; the node chosen in a group and the
+    FakeIP allocations stay;
+  - tunnel down — no dialog, the message "DNS cache can be cleared only
+    while the VPN is running."; nothing is deleted;
+  - result: "DNS cache cleared" / the message above when the tunnel went
+    down meanwhile / "This core version cannot clear the DNS cache." /
+    "Could not clear DNS cache". The core's own error text is not shown.
 - Reset is an action, not a setting: it does not trigger a config rebuild.
 
 ## Boundaries
 
 - Record lifetime and the stale answer strategy — core behaviour.
-- Deleting the file and reloading the core depend on OS capabilities.
+- Which caches the core clears is core behaviour (core SPEC 172).
 - Resetting the core cache on an application failure — [013-DIAGNOSTICS](../../013-DIAGNOSTICS/FEATURE.md).
 
 ## Revisions
@@ -67,5 +67,5 @@ tunnel up; a snackbar with the result.
 | # | Revision | Status | Summary |
 |---|---|---|---|
 | 1 | [014F](../../../tasks/014F-dns-settings/spec.md) | Spec | "Independent cache" on the screen (not implemented) |
-| 2 | [263](../../../tasks/263-clear-dns-cache.md) | implemented, not device-verified | "Clear DNS cache" button |
+| 2 | [263](../../../tasks/263-clear-dns-cache.md) | Done | "Clear DNS cache" button; since 2.26.2 a core call without restart |
 | 3 | [580](../../../tasks/580-dns-cache-settings.md) | Done | Size, stale answers, persistence between launches |

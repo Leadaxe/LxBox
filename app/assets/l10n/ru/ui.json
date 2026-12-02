@@ -2147,9 +2147,6 @@
   "DNS cache cleared": {
     "value": "Кэш DNS очищен"
   },
-  "DNS cache cleared — reloading": {
-    "value": "Кэш DNS очищен — перезагрузка"
-  },
   "DNS entries: %d": {
     "value": "DNS-записей: %d"
   },
@@ -2853,9 +2850,6 @@
   "Fix body JSON first: %s": {
     "value": "Сначала исправьте JSON тела: %s"
   },
-  "Flush FakeIP allocations and cached DNS responses. Reloads the VPN if running.": {
-    "value": "Сбросить выделения FakeIP и закэшированные DNS-ответы. Перезагружает VPN, если он работает."
-  },
   "Folder \"%2$s\" contains %1$d servers.": {
     "value": {
       "one": "В папке «%2$s» %1$d сервер.",
@@ -3260,9 +3254,6 @@
   },
   "Invert": {
     "value": "Инвертировать"
-  },
-  "It will be rebuilt clean on the next connect.": {
-    "value": "Чистый кэш будет создан при следующем подключении."
   },
   "Its saved state will be removed. This cannot be undone.": {
     "value": "Его сохранённое состояние будет удалено. Отменить это нельзя."
@@ -5254,9 +5245,6 @@
   "Testing… %d done": {
     "value": "Тестирование… готово %d"
   },
-  "The VPN will briefly reload to apply.": {
-    "value": "VPN ненадолго перезагрузится, чтобы применить."
-  },
   "The core crashed last session — tap to share the report": {
     "value": "В прошлой сессии упало ядро — нажмите, чтобы отправить отчёт"
   },
@@ -5333,9 +5321,6 @@
   },
   "This chain has no positions to probe.": {
     "value": "В этой цепочке нет позиций для замера."
-  },
-  "This deletes the DNS cache (FakeIP allocations and cached responses).\n\n%s": {
-    "value": "Кэш DNS будет удалён (выделения FakeIP и закэшированные ответы).\n\n%s"
   },
   "This folder (%d)": {
     "value": "Эта папка (%d)"
@@ -7855,5 +7840,17 @@
   },
   "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.": {
     "value": "Серверы, использовавшие их как detour: %d. Теперь они подключаются напрямую, без detour, пока вы не выберете другой."
+  },
+  "Drops cached answers of the running core, including those kept after restart.": {
+    "value": "Сбрасывает кэшированные ответы работающего ядра, в том числе сохранённые после перезапуска."
+  },
+  "Cached DNS answers are dropped, including those kept after restart. The connection stays up.": {
+    "value": "Кэшированные ответы DNS будут сброшены, в том числе сохранённые после перезапуска. Соединение не прерывается."
+  },
+  "DNS cache can be cleared only while the VPN is running.": {
+    "value": "Кэш DNS можно очистить только при включённом VPN."
+  },
+  "This core version cannot clear the DNS cache.": {
+    "value": "Эта версия ядра не умеет очищать кэш DNS."
   }
 }

@@ -95,10 +95,10 @@ manual group — see tasks 778 and 779.
 
 The release 2.26.2 ships on lx.45 instead of lx.44. Over lx.44 the core adds
 one method, `CommandClient.clearDNSCache()` (core SPEC 172): it clears the DNS
-cache of the running core without a restart. The launcher uses it. LxBox does
-not call it yet: the Clear DNS cache button in the DNS settings still deletes
-`cache.db` and reloads the core when the VPN runs. Moving the button to the new
-method changes its behaviour, so it is not part of this release. The other change, the macOS
+cache of the running core without a restart. The launcher uses it. At first LxBox
+kept its own path (delete `cache.db`, reload the core); the emulator showed
+that this also resets a node chosen by hand in a Direction, so the button now
+calls the core method — task 263, section 5. The other change, the macOS
 13.0 target of the darwin binaries, does not touch Android. javap: only
 `clearDNSCache` added; `build_libbox` and `option/` have no diff; `libbox.so`
 reports `1.14.7-lx.45`. Details in [KERNEL.md](../../KERNEL.md).
@@ -113,9 +113,9 @@ node switch clean; DNS queries to `8.8.8.8:53` answered by the core's DNS
 engine; Clear DNS cache reloads the core and the VPN comes back; Network Quality
 by the rules and its first run in a fresh window during the auto ping; Check of
 a manual group names the node; reopening after Back 3 of 3 clean; Masquerade
-closed while the Tag is unsaved. Noted, not new: Clear DNS cache also resets a
+closed while the Tag is unsaved. Found, not new: Clear DNS cache also reset a
 manual node choice in a Direction to its first item, because `cache.db` holds
-the selector choices too.
+the selector choices too — fixed in task 263, section 5.
 
 ## Unresolved / follow-up
 

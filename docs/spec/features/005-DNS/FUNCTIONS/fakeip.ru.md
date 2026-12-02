@@ -59,7 +59,7 @@
   маршрутизации (атомарная группа зеркал); описание пресета советует
   ставить его ниже особых доменов, чтобы прямая маршрутизация по GeoIP
   продолжала работать.
-- «Clear DNS cache» сбрасывает и выдачи FakeIP.
+- «Clear DNS cache» выдачи FakeIP не сбрасывает (с 2.26.2).
 
 ## Границы
 
@@ -76,5 +76,5 @@
 | 2 | [246](../../../tasks/246-preset-rule-array.md) | — | Снятие легаси `strategy` при `query_type` |
 | 3 | [253](../../../tasks/253-preset-dns-rules-array.md) | — | Массив DNS-правил пресета, глушилка HTTPS/SVCB |
 | 4 | [263-resolve](../../../tasks/263-resolve-enabled-toggle.md) | device-verified | FakeIP выключает резолв назначения |
-| 5 | [263-cache](../../../tasks/263-clear-dns-cache.md) | реализовано | Сброс выдач FakeIP вместе с кэшем |
+| 5 | [263-cache](../../../tasks/263-clear-dns-cache.md) | заменено в 2.26.2 | Сброс выдач FakeIP вместе с кэшем; кнопка этого больше не делает |
 | 6 | [384](../../../tasks/384-fakeip-resolver-gate-and-lost-running-snapshot.md) | Done | FakeIP не может быть резолвером по умолчанию |

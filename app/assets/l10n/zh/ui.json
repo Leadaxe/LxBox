@@ -1916,9 +1916,6 @@
   "DNS cache cleared": {
     "value": "DNS 缓存已清除"
   },
-  "DNS cache cleared — reloading": {
-    "value": "DNS 缓存已清除——正在重载"
-  },
   "DNS entries: %d": {
     "value": "DNS 记录：%d"
   },
@@ -2610,9 +2607,6 @@
   "Fix body JSON first: %s": {
     "value": "请先修正 body JSON：%s"
   },
-  "Flush FakeIP allocations and cached DNS responses. Reloads the VPN if running.": {
-    "value": "清空 FakeIP 分配与已缓存的 DNS 响应。若 VPN 正在运行会重新加载。"
-  },
   "Folder \"%2$s\" contains %1$d servers.": {
     "value": {
       "other": "文件夹「%2$s」中有 %1$d 个服务器。"
@@ -3005,9 +2999,6 @@
   },
   "Invert": {
     "value": "反转"
-  },
-  "It will be rebuilt clean on the next connect.": {
-    "value": "下次连接时会重新干净构建。"
   },
   "Its saved state will be removed. This cannot be undone.": {
     "value": "其已保存状态将被删除。此操作无法撤销。"
@@ -4975,9 +4966,6 @@
   "Testing… %d done": {
     "value": "正在测试…已完成 %d 个"
   },
-  "The VPN will briefly reload to apply.": {
-    "value": "VPN 会短暂重载以应用。"
-  },
   "The core crashed last session — tap to share the report": {
     "value": "上次会话内核崩溃——点此分享报告"
   },
@@ -5051,9 +5039,6 @@
   },
   "This chain has no positions to probe.": {
     "value": "该链路没有可测量的位置。"
-  },
-  "This deletes the DNS cache (FakeIP allocations and cached responses).\n\n%s": {
-    "value": "这将删除 DNS 缓存（FakeIP 分配与已缓存的响应）。\n\n%s"
   },
   "This folder (%d)": {
     "value": "本文件夹（%d）"
@@ -7546,5 +7531,17 @@
   },
   "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.": {
     "value": "将它们用作 detour 的服务器：%d。在你选择其他 detour 之前，它们将不经 detour 直接连接。"
+  },
+  "Drops cached answers of the running core, including those kept after restart.": {
+    "value": "清除运行中内核缓存的应答，包括重启后保留的应答。"
+  },
+  "Cached DNS answers are dropped, including those kept after restart. The connection stays up.": {
+    "value": "将清除缓存的 DNS 应答，包括重启后保留的应答。连接不会中断。"
+  },
+  "DNS cache can be cleared only while the VPN is running.": {
+    "value": "仅在 VPN 运行时才能清除 DNS 缓存。"
+  },
+  "This core version cannot clear the DNS cache.": {
+    "value": "此版本内核无法清除 DNS 缓存。"
   }
 }

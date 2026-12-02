@@ -81,7 +81,6 @@ object BgMethods {
             "forceStopVPN" -> { BoxVpnService.forceStop(ctx); true }
             "reloadVPN" -> { BoxVpnService.reload(ctx); true }
             "resetNetwork" -> { BoxVpnService.resetNetwork(ctx); true }
-            "clearDnsCache" -> { BoxVpnService.clearDnsCache(ctx); true }
             "clearStaleNotification" -> { BoxVpnService.clearStaleNotification(ctx); true }
             // §638 — первая половина Quit: снять «VPN желателен» и будильник
             // сторожа. Окно закрывается только после этого подтверждения —

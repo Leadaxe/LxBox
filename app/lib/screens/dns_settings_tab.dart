@@ -9,6 +9,7 @@ import '../models/custom_rule.dart';
 import '../models/dns_ref.dart';
 import '../services/builder/build_config.dart' show varIntInBounds;
 import '../services/builder/post_steps.dart';
+import '../services/dns/clear_dns_cache.dart';
 import '../services/dns/dns_controller.dart';
 import '../services/dns/tailscale_endpoint_options.dart';
 import '../widgets/template_aware_state.dart';
@@ -17,7 +18,6 @@ import '../services/preset_nodes_view.dart';
 import '../services/preset_on_change.dart';
 import '../widgets/ui_helpers.dart';
 import '../services/settings_storage.dart';
-import '../vpn/box_vpn_client.dart';
 import '../vpn/cc_channel.dart';
 import '../widgets/outbound_picker.dart';
 import 'dns_server_edit_screen.dart';
@@ -1060,57 +1060,63 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           }),
         ),
 
-        // §263 — сброс DNS-кэша ядра (cache.db). Внизу экрана, отдельным
-        // блоком: это разовое действие, не настройка конфига (не в rebuild).
-        // §580: удаляется файл целиком — с ним и записи DNS (`store_dns`).
+        // §263 — сброс DNS-кэша работающего ядра (ядро SPEC 172). Внизу
+        // экрана, отдельным блоком: это разовое действие, не настройка
+        // конфига (не в rebuild). Ответы в cache-файле (`store_dns`, §580)
+        // ядро чистит тоже; выбор узлов в группах и FakeIP не трогаются.
         ListTile(
           leading: Icon(Icons.cleaning_services_outlined,
               color: Theme.of(context).colorScheme.error),
           title: Text(getLocalText.s("Clear DNS cache")),
-          subtitle: Text(getLocalText.s("Flush FakeIP allocations and cached DNS responses. Reloads the VPN if running.")),
+          subtitle: Text(getLocalText.s("Drops cached answers of the running core, including those kept after restart.")),
           onTap: _confirmClearDnsCache,
         ),
       ],
     );
   }
 
-  /// §263 — подтверждение + сброс DNS-кэша. При работающем VPN native удалит
-  /// cache.db и reload'нёт ядро (тоннель дропнется ~3с); при выключенном —
-  /// только удалит файл (чистый создастся на следующем старте).
+  /// §263 — сброс DNS-кэша, как в лаунчере: VPN выключен — только
+  /// сообщение, ядро не зовётся; включён — подтверждение и вызов
+  /// `clearDNSCache` ядра, туннель не перезапускается.
   Future<void> _confirmClearDnsCache() async {
-    final running = widget.homeController.state.tunnelUp;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Clear DNS cache?")),
-        content: Text(
-          getLocalText.s("This deletes the DNS cache (FakeIP allocations and cached responses).\n\n%s", running
-              ? getLocalText.s("The VPN will briefly reload to apply.")
-              : getLocalText.s("It will be rebuilt clean on the next connect.")),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(getLocalText.s("Cancel")),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(getLocalText.s("Clear")),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await BoxVpnClient().clearDnsCache();
+    final running = widget.homeController.state.tunnelUp;
+    if (running) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(getLocalText.s("Clear DNS cache?")),
+          content: Text(getLocalText.s(
+              "Cached DNS answers are dropped, including those kept after restart. The connection stays up.")),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(getLocalText.s("Cancel")),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(getLocalText.s("Clear")),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    final result = await runClearDnsCache(
+      running: running,
+      clear: CcChannel.instance.clearDnsCache,
+    );
     if (!mounted) return;
     messenger.showSnackBar(SnackBar(
-      content: Text(ok
-          ? (running
-              ? getLocalText.s("DNS cache cleared — reloading")
-              : getLocalText.s("DNS cache cleared"))
-          : getLocalText.s("Could not clear DNS cache")),
+      content: Text(switch (result) {
+        ClearDnsCacheResult.cleared => getLocalText.s("DNS cache cleared"),
+        ClearDnsCacheResult.notRunning =>
+          getLocalText.s("DNS cache can be cleared only while the VPN is running."),
+        ClearDnsCacheResult.unsupported =>
+          getLocalText.s("This core version cannot clear the DNS cache."),
+        ClearDnsCacheResult.failed => getLocalText.s("Could not clear DNS cache"),
+      }),
     ));
   }
 

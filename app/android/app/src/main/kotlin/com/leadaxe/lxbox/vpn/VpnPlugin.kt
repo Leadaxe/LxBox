@@ -488,7 +488,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // именем. Форма ответа прежняя. Окно ядро не грузит вовсе.
             // Быстрые — синхронным вызовом на упорядоченной полосе.
             "forceStopVPN", "getTunnelUptimeMs", "isForeignVpnActive", "reloadVPN", "resetNetwork",
-            "setQuicKnob", "clearDnsCache", "setNotificationTitle", "setNotificationText",
+            "setQuicKnob", "setNotificationTitle", "setNotificationText",
             "setAutoStart", "getAutoStart", "setKeepOnExit", "getKeepOnExit",
             "setNotificationStop", "getNotificationStop", "setNotificationRestart",
             "getNotificationRestart", "setNotificationSend", "getNotificationSend",
@@ -510,7 +510,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // исполнение на своём потоке `:bg`, ответ кадром канала событий:
             // сотня параллельных замеров не занимает пул Binder.
             "stopVPN", "getMemoryInfo", "ccSubmitOpenConnectForm", "ccCancelOpenConnectChallenge",
-            "ccStartOpenConnectCallback", "ccCloseConnection", "ccCloseConnections",
+            "ccStartOpenConnectCallback", "ccClearDnsCache", "ccCloseConnection", "ccCloseConnections",
             "ccGetDnsGroups", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",

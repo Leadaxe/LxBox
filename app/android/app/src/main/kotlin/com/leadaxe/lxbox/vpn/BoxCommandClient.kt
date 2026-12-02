@@ -1284,6 +1284,29 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
     }
 
+    /// §263 (ядро SPEC 172, lx.45) — сбросить DNS-кэш работающего ядра: кэш
+    /// ответов в памяти и в cache-файле, кэш платформы, обратное отображение.
+    /// FakeIP не трогается, туннель не перезапускается. No-throw: успех →
+    /// пустая карта, отказ → `{"error": <код>, "message": <текст ядра>}` с
+    /// кодами как у [setEndpointEnabled] плюс `unimplemented` (ядро без
+    /// `with_lx_command` или старше lx.45).
+    fun clearDnsCache(): Map<String, String> {
+        val client = ensurePingClient() ?: run {
+            Log.w(TAG, "clearDnsCache: no command client (paused/down)")
+            return mapOf("error" to "not_running", "message" to "no command client")
+        }
+        return runCatching {
+            client.clearDNSCache()
+            Log.i(TAG, "[dns] clearDNSCache ok")
+            emptyMap<String, String>()
+        }.getOrElse {
+            val msg = it.message ?: it.toString()
+            val code = if (it is LinkageError) "unimplemented" else wgStatusErrorCode(msg)
+            Log.w(TAG, "clearDnsCache failed: $code ($msg)")
+            mapOf("error" to code, "message" to msg)
+        }
+    }
+
     fun closeConnection(id: String): Boolean {
         val client = ensurePingClient() ?: run {
             Log.w(TAG, "closeConnection: no command client (paused/down)")

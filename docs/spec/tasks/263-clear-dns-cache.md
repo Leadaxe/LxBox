@@ -1,6 +1,6 @@
 # §263 — кнопка «Clear DNS cache» (FakeIP + RDRC)
 
-**Статус:** Реализовано (не device-verified)
+**Статус:** Done; с 2.26.2 — вызов ядра вместо удаления `cache.db` (раздел 5)
 **Ядро:** v1.14.0-lx.3 (финал; API идентичен rc.2)
 **Файлы:** `dns_settings_screen.dart` (UI), `box_vpn_client.dart` + `box_vpn_client/
 {method_names,timeouts}.dart` (Dart method-channel), `VpnPlugin.kt` (handler),
@@ -66,3 +66,45 @@ on the next connect») → `clearDnsCache()` → snackbar. **Гейта нет**
       fake-IP), тап «Clear DNS cache» → тоннель мигает ~3с, `cache.db` пересоздан пустым
       (logcat `[dns] cache.db delete=true`), FakeIP заново аллоцирует; (2) VPN off → тап →
       файл удалён без reload; (3) кэш пуст (нет cache.db) → no-op, без ошибок.
+
+## 5. Доработка 2.26.2: вызов ядра вместо удаления cache.db
+
+**Проблема.** Приёмка 2.26.2 на ядре lx.45: Clear DNS cache при работающем
+VPN сбрасывал ручной выбор узла в Направлении на первый пункт. Причина —
+удаление `cache.db`: в нём ядро хранит и выбор селекторов. Плюс перезагрузка
+ядра рвала соединения на несколько секунд. Владелец: известные дефекты, и
+старые тоже, чинятся до релиза.
+
+**Решение.** С ядра lx.45 есть `CommandClient.clearDNSCache()` (SPEC 172
+ядра): сбрасывает кэш ответов в памяти и в cache-файле, кэш платформы,
+обратное отображение адрес → домен; FakeIP не трогает; без перезапуска.
+Кнопка повторяет лаунчер:
+
+- VPN работает — подтверждение («Cached DNS answers are dropped, including
+  those kept after restart. The connection stays up.») → `ccClearDnsCache` →
+  `clearDNSCache` ядра. `cache.db` не удаляется, ядро не перезагружается.
+- VPN выключен — без диалога снекбар «DNS cache can be cleared only while the
+  VPN is running.». Ветки удаления файла нет.
+- Итог снекбаром: «DNS cache cleared»; `not_running` / `failed_precondition` —
+  то же сообщение про VPN; `unimplemented` — «This core version cannot clear
+  the DNS cache.»; прочее — «Could not clear DNS cache». Текст ядра не
+  показывается.
+
+Выдачи FakeIP кнопка больше не сбрасывает (FakeIP — пресет, по умолчанию
+выключен); так же и в лаунчере.
+
+**Где.** `BoxCommandClient.clearDnsCache()` (клиент `pingClient`, no-throw,
+коды как у `setEndpointEnabled` плюс `unimplemented`), `BgCcMethods`
+`ccClearDnsCache` (долгий вызов в `VpnPlugin`), `CcChannel.clearDnsCache()`,
+логика кнопки — `services/dns/clear_dns_cache.dart` (`runClearDnsCache`),
+экран — `dns_settings_tab.dart`. Сняты: `clearDnsCache` у `BoxVpnClient` и
+`BgMethods`, `BoxVpnService.clearDnsCache`, `ACTION_CLEAR_DNS_CACHE` и ветка
+приёмника в `BoxService`. `deleteCacheDbFile()` остаётся для восстановления
+после сбоя (`CrashRecovery`, `CacheDbLockRetry`).
+
+**Проверка.** `test/services/dns/clear_dns_cache_test.dart`; CI; эмулятор
+(qa-emulator): выбрать узел в Направлении вручную → Clear DNS cache → выбор
+остался, имена резолвятся заново (`dns: exchanged`, не `cached`), VPN не
+перезапускался (нет `serviceReload`/`stopAwait`, аптайм туннеля не
+сбросился); при выключенном VPN — сообщение, `cache.db` на месте.
+

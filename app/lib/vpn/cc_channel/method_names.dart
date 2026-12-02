@@ -10,6 +10,7 @@ class _CcMethods {
 
   static const ccCancelOpenConnectChallenge = 'ccCancelOpenConnectChallenge';
   static const ccCancelPing = 'ccCancelPing';
+  static const ccClearDnsCache = 'ccClearDnsCache';
   static const ccCloseConnection = 'ccCloseConnection';
   static const ccCloseConnections = 'ccCloseConnections';
   static const ccConnectProfiler = 'ccConnectProfiler';
