@@ -1,4 +1,4 @@
-# 785 — Core sing-box-lx v1.14.7-lx.44
+# 785 — Core sing-box-lx v1.14.7-lx.44, then lx.45
 
 | Field | Value |
 |-------|-------|
@@ -90,6 +90,22 @@ switch clean, crash buffer empty; DNS — URL Check 200, queries to `8.8.8.8:53`
 `1.2.3.4:53` answered by the core's DNS engine (`dns: exchanged/cached`, no direct `:53`
 connection); Network Quality by the rules and through a node, STUN, Check of an auto and a
 manual group — see tasks 778 and 779.
+
+## Follow-up: lx.45 (02.12.2026)
+
+The release 2.26.2 ships on lx.45 instead of lx.44. Over lx.44 the core adds
+one method, `CommandClient.clearDNSCache()` (core SPEC 172): it clears the DNS
+cache of the running core without a restart. The launcher uses it. LxBox does
+not call it yet: the Clear DNS cache button in the DNS settings still deletes
+`cache.db` and reloads the core when the VPN runs. Moving the button to the new
+method changes its behaviour, so it is not part of this release. The other change, the macOS
+13.0 target of the darwin binaries, does not touch Android. javap: only
+`clearDNSCache` added; `build_libbox` and `option/` have no diff; `libbox.so`
+reports `1.14.7-lx.45`. Details in [KERNEL.md](../../KERNEL.md).
+
+Emulator check (qa-emulator): VPN start, DNS, Network Quality by the rules,
+Check of a group, reopening the window right after Back (task 786), Masquerade
+with an unsaved Tag (task 788), the core version in the APK.
 
 ## Unresolved / follow-up
 
