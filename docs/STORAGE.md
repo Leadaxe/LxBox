@@ -856,7 +856,12 @@ the global value is used. The “WARP GENERATOR” folder puts an IP URL here
 (`1.1.1.1/cdn-cgi/trace`) — a test by IP, with no DNS.
 
 A member's `origin.raw` is a self-contained parseable fragment (a URI, a WG INI or an
-outbound JSON); the nodes are reconstructed by re-parsing each text on load, as for a
+outbound JSON). A member made from a JSON node that dials through other entries of
+its document (Xray `streamSettings.sockopt.dialerProxy`, sing-box `detour`) holds a
+small document of the same dialect instead: the owner entry first, then every entry
+it dials through, in dial order, each as in the source; a sing-box entry stays in its
+own container (`outbounds` / `endpoints`), no other key of the source document is
+kept. The nodes are reconstructed by re-parsing each text on load, as for a
 server. On read the member `kind` does not decide anything (`server` and `unsupported`
 read the same way); a member's non-empty `tag` names its node. In memory `nodes` holds only the enabled members, so
 the builder needs no folder-specific branching.

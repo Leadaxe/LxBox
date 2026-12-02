@@ -1870,6 +1870,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   static String memberNameHintFor(NodeSpec n) =>
       _FolderOpsMixin.memberNameHintFor(n);
 
+  /// См. [_FolderOpsMixin.memberRawFor].
+  static String memberRawFor(NodeSpec n, {String? document}) =>
+      _FolderOpsMixin.memberRawFor(n, document: document);
+
   /// См. [_FolderOpsMixin.rawWithName].
   static String rawWithName(String raw, String name) =>
       _FolderOpsMixin.rawWithName(raw, name);

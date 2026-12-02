@@ -8,6 +8,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A server that dials through another entry of its JSON config no longer turns into "Unreadable entry" in a folder ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  Pasting, importing by URL or moving such a server into a folder keeps the
+  entries it dials through (Xray `dialerProxy`, sing-box `detour`), for
+  example the WARP generator's WireGuard with a `freedom` noise entry.
+  (RU: Сервер, который звонит через другую запись своего JSON-конфига, в
+  папке больше не становится «Unreadable entry»: вставка, импорт по ссылке и
+  перенос в папку сохраняют записи, через которые он звонит.)
+
 ## [2.26.2] — 2026-12-02
 
 ### Added

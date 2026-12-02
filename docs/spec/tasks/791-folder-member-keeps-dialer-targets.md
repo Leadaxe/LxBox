@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done |
 | Start date | 2026-12-03 |
-| End date | |
+| End date | 2026-12-03 |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -105,6 +105,50 @@ missing target, the registry, the contract, the storage form of a member
 (the document holds one owner, so the member still yields one node),
 members built from links and INI.
 
+**Done.**
+
+- `app/lib/controllers/subscription_controller/folder_ops.dart`:
+  `memberRawFor(node, {document})` next to `memberNameHintFor`, with the
+  private walkers `_memberDialRef` / `_memberDocument`; called by
+  `addMembersToFolder` (document = the pasted input), `addUrlSnapshotToFolder`
+  and `moveServerToFolder` (document = the server's `rawBody`) instead of
+  `n.rawSource`. Delegate `SubscriptionController.memberRawFor`.
+- Decisions taken on the way:
+  - the owner is found in the source document by equality of its entry with
+    `rawSource` (same two-space JSON), not by tag: Xray tags repeat or are
+    empty; a target is found by tag, first one wins, as in the parser;
+  - an array of configs (a server's `rawBody`) — the element that holds the
+    owner is used;
+  - any target of the chain not found → the text stays `rawSource`
+    (a partial chain would be dropped on read anyway);
+  - sing-box form: `{"<owner container>": [owner, …], "<other>": […]}` —
+    the owner's container goes first, only non-empty containers are
+    written, entries in dial order. A WireGuard endpoint with `detour` to a
+    socks outbound gives `{"endpoints":[wg],"outbounds":[relay]}`. It reads
+    as the root document does: `detour` targets are not node candidates of
+    the sing-box parser, so the owner is the only node;
+  - a sing-box `detour` to `selector` / `urltest` → `rawSource` as before.
+    Such a document gives no node in the root either (`DetourToGroupWarning`
+    in `dropped[]`), so no member is built from it;
+  - the text is pretty JSON with a two-space indent, like `rawSource`.
+- Places that take the member text, checked on the new text:
+  - by test: Source Save of the unchanged text (`prepareNodeDocumentForSave`
+    → `updateMemberAt`), rename (`updateMemberAt` with a new name hint, the
+    text unchanged), ungroup (`ungroupMemberAt` — the server's `rawBody` is
+    the member document, same node and chain), the storage record round trip
+    and a re-read of the state file;
+  - by reading the code, no change needed: Masquerade writes only into a
+    bare sing-box body (`masqueradeWritability`: a document or Xray →
+    `unsupportedFormat`, the section is off — as for the same document in
+    the root); TLS of a member is a record field (`setMemberTls`), not the
+    text; Tailscale fields write into the owner JSON for a document
+    (`_saveTailscaleFields`); backup export writes `origin.raw` as is and
+    the import dedup canonicalises a document as is (BACKUP §9 p.2); Debug
+    API serializers pass `raw` as is (`subs.dart`, under `reveal`); copy in
+    the node editor copies the JSON tab or the Source text as shown; a move
+    of a member between folders (`moveMemberToFolder`) carries the member
+    record unchanged.
+
 ## Risks and edge cases
 
 - **Members already broken on devices are not repaired**: their target is
@@ -152,7 +196,32 @@ On the emulator: the generator's config pasted into a folder and moved from
 the root shows the server with its name and `WIREGUARD · host:port`, the
 server connects.
 
+**Run (2026-12-03).** `test/subscription/folder_member_dialer_targets_test.dart`
+— 24 tests, all green: points 1–7 above, plus the helper alone (document
+argument without `sourceExtended`, an array of configs, a missing target, a
+reference ring, a sing-box `detour` to a group), dedup of the same node added
+twice, and the places that take the member text (Source Save, rename,
+ungroup). With the helper short-circuited to `rawSource`, 19 of them fail.
+Neighbours `test/subscription/folder_test.dart` and
+`test/screens/folder_member_menu_test.dart` — green (57 tests in the three
+files). Other test files that paste into folders or touch `detour` /
+`dialerProxy` (`detour_path_removed`, `folder_member_build_warning`,
+`toggle_during_rebuild`, `singbox_config_import`, `core_reject_manual_edit`,
+`unknown_node_type`, `node_link_registry`, `debug/impair_node_scenario`,
+`debug/folders_handler`, `probe`) — 106 tests, green. `flutter analyze` on
+the changed files — no issues. Not run: the full suite (CI), the emulator
+check.
+
+## Docs to update
+
+- `CHANGELOG.md` — `Unreleased → Fixed`, EN + RU line.
+- `docs/STORAGE.md` — the paragraph on a member's `origin.raw`: a member
+  made from a node with a dial reference holds a small document.
+- Debug API reference, `ARCHITECTURE.md`, release notes, `pubspec.yaml` —
+  none (no endpoint, structure or version change).
+
 ## Unresolved / follow-up
 
 - `noises` of an Xray `freedom` entry are not read and the node carries no
   warning about it.
+- The emulator check above is not done yet.
