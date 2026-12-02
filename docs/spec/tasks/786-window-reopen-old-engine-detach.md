@@ -78,6 +78,16 @@ new engine binds it, and the server did not retry.
   stream subscribe/cancel to `:bg` — the subscriptions there are one per
   process by stream name, and the old Dart isolate cancelling its streams
   would drop the new window's.
+- Second round (emulator on `72becb46f`: window fine, VPN still stopped in 4 of
+  5 when the new window subscribed to status 50–100 ms before the old engine
+  detached). The old engine's Dart goes to the background and calls the
+  screen-client methods of `:bg`: `onAppPaused` → `pauseClients`,
+  `_stopCcStreams` → `disconnectScreen`. The screen client is one per process,
+  so the new window's status stream went silent and its heartbeat stopped the
+  VPN. A superseded plugin now answers `ccConnectScreen`, `ccDisconnectScreen`,
+  `ccConnectProfiler`, `ccDisconnectProfiler`, `ccPauseClients`,
+  `ccResumeClients`, `ccResyncForReopen`, `ccSetStatusFast` with success and
+  does nothing (`SCREEN_CLIENT_METHODS`).
 - Debug API (`lib/services/debug/transport/server.dart`): `startRetrying` —
   while the port is busy, up to 10 retries a second apart; a new start or
   `stop()` cancels the wait.

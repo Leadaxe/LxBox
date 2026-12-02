@@ -67,6 +67,18 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         private const val ATTACH_RETRY_MS = 500L
         private const val ATTACH_RETRY_MAX_MS = 8_000L
 
+        /// §786 — вызовы окна о клиентах экрана в `:bg` (статус, группы,
+        /// профайлер). Клиент экрана один на процесс: движок, уступивший окно
+        /// новому, уходит в фон и гасит их (`onAppPaused` → `pauseClients`,
+        /// `_stopCcStreams` → `disconnectScreen`) — у нового окна замолкает
+        /// поток статуса, и его heartbeat останавливает VPN. От уступившего
+        /// движка эти вызовы — пустые.
+        private val SCREEN_CLIENT_METHODS = setOf(
+            "ccConnectScreen", "ccDisconnectScreen", "ccConnectProfiler",
+            "ccDisconnectProfiler", "ccPauseClients", "ccResumeClients",
+            "ccResyncForReopen", "ccSetStatusFast",
+        )
+
         /// §747 — Binder-метка живого процесса окна: `:bg` вешает на неё
         /// `linkToDeath`. Одна на процесс.
         private val uiToken = android.os.Binder()
@@ -460,6 +472,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         Log.d(TAG, "onMethodCall: ${call.method}")
+        if (owner !== this && call.method in SCREEN_CLIENT_METHODS) {
+            Log.i(TAG, "[vpn] ${call.method} from a superseded engine — ignored")
+            result.success(true)
+            return
+        }
         if (call.method == "setNotificationTitle" || call.method == "setNotificationText") {
             @Suppress("UNCHECKED_CAST")
             notificationLabels[call.method] = call.arguments as? Map<String, Any?>
