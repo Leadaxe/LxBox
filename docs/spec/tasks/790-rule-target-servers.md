@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done |
 | Start date | 2026-12-03 |
-| End date | — |
+| End date | 2026-12-03 |
 | Commits | see `git log --grep "(790)"` |
 | Related specs | [004-ROUTING](../features/004-ROUTING/FEATURE.md) · [005-DNS](../features/005-DNS/FEATURE.md) · [026-DIRECTIONS](../features/026-DIRECTIONS/FEATURE.md) · [033-LINK_GROUPS](../features/033-LINK_GROUPS/FEATURE.md) · tasks 782, 783, 784 · launcher SPEC 205 |
 
@@ -214,6 +214,9 @@ previous dropdown.
 
 ## Unresolved / follow-up
 
+- The build report names a dropped DNS server with the registry title
+  "Rule {rule} …" (the code puts the DNS server tag in `rule`, contract
+  1.1.199); the wording is the launcher's to change.
 - URL Check (Diagnostics) for `ifconfig.me` with a rule on a single MASQUE
   server showed `direction: vpn-1` while the real traffic went by the rule;
   with a Tailscale node and a group it was right (QA 790, item 3). Not
