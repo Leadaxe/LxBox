@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../models/custom_rule.dart' show kOutboundReject;
 import '../models/outbound_option.dart';
 import '../services/l10n/locale_controller.dart';
+import 'outbound_picker_servers.dart';
 
 export '../models/outbound_option.dart';
+export 'outbound_picker_servers.dart' show RuleTargetServer, RuleTargetKind;
 
 /// §683 — служебное значение пункта «Resolve only» в [OutboundPicker]
 /// (не тег outbound; редактор правила переводит его в `resolve.only`).
@@ -28,6 +30,7 @@ class OutboundPicker extends StatelessWidget {
     this.dense = true,
     this.label = 'Action',
     this.width,
+    this.servers = const [],
   });
 
   final String value;
@@ -50,6 +53,10 @@ class OutboundPicker extends StatelessWidget {
   /// Фиксированная ширина для compact варианта. Для non-dense — Expanded рядом.
   final double? width;
 
+  /// Задача 790 — цели раздела «Servers (N)»: сервер, Tailscale, цепочка,
+  /// группа. Пусто — раздела нет, пикер — прежний dropdown.
+  final List<RuleTargetServer> servers;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -70,12 +77,14 @@ class OutboundPicker extends StatelessWidget {
     if (value.isNotEmpty &&
         value != kOutboundReject &&
         value != kResolveOnlyAction &&
-        !options.any((o) => o.value == value)) {
+        !options.any((o) => o.value == value) &&
+        !servers.any((s) => s.tag == value)) {
       items.add(DropdownMenuItem(
         value: value,
         child: Text(value, style: TextStyle(fontSize: fontSize)),
       ));
     }
+    final headCount = items.length;
     if (allowReject) {
       items.add(DropdownMenuItem(
         value: kOutboundReject,
@@ -114,6 +123,22 @@ class OutboundPicker extends StatelessWidget {
     // висячих ссылок на удалённое Направление обеспечивается проактивно на
     // storage-уровне: `_healDirectionRefs` (§202) переводит route_final / custom-rule
     // outbound на vpn-1 при удалении Направления.
+    if (servers.isNotEmpty) {
+      PickerEntry entry(DropdownMenuItem<String> i) =>
+          PickerEntry(value: i.value!, child: i.child);
+      return ServerAwareTargetField(
+        value: value,
+        entries: [for (final i in items.take(headCount)) entry(i)],
+        tail: [for (final i in items.skip(headCount)) entry(i)],
+        servers: servers,
+        onChanged: onChanged,
+        dense: dense,
+        label: label,
+        fontSize: fontSize,
+        width: width,
+      );
+    }
+
     final effectiveValue = items.any((i) => i.value == value)
         ? value
         : (options.isNotEmpty ? options.first.value : kOutboundReject);

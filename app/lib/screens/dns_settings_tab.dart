@@ -149,6 +149,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   /// Направления (решение №2). Активность = как в `_buildPresetGroups`:
   /// stored enabled_groups (или default_enabled при пустом) + vpn-1 всегда.
   List<OutboundOption> _outboundOptions = const [];
+  List<RuleTargetServer> _targetServers = const []; // задача 790
 
   /// §117 задача 3: routing-правила (storage order) — источник mirror-группы
   /// (DNS-mirror'ы inline/srs правил) и lifecycle-локов «used by <правило>».
@@ -267,6 +268,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       _presetServedTagsByPresetId = s.presetServedTagsByPresetId;
       _presetDnsEnable = s.presetDnsEnable;
       _outboundOptions = s.outboundOptions;
+      _targetServers = s.targetServers;
       _customRules = s.customRules;
       _dnsMirrorsByRuleId = s.dnsMirrorsByRuleId;
       _strategy = s.strategy;
@@ -436,6 +438,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
             body: const <String, dynamic>{'type': 'udp'},
           ),
       outboundOptions: _outboundOptions,
+      targetServers: _targetServers,
       dnsServerTags: _enabledServerTags,
       dnsMemberOptions: _dnsMemberOptions,
       dnsHostsOptions: _dnsHostsOptions, // §699
@@ -488,6 +491,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           resolved.kind == ServerKind.template ? _templateByTag[tag] : null,
       canonicalDescription: canonicalDescription,
       outboundOptions: _outboundOptions,
+      targetServers: _targetServers,
       // §117: dom_resolver-пикер — теги без самого сервера (петля).
       dnsServerTags: _enabledServerTags.where((t) => t != tag).toList(),
       dnsMemberOptions: _dnsMemberOptions,

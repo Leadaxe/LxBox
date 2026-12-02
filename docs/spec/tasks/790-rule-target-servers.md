@@ -1,0 +1,148 @@
+# 790 — A rule or a DNS server can go straight to a server, a Tailscale node, a chain or an auto group
+
+| Field | Value |
+|-------|-------|
+| Status | In progress |
+| Start date | 2026-12-03 |
+| End date | — |
+| Commits | see `git log --grep "(790)"` |
+| Related specs | [004-ROUTING](../features/004-ROUTING/FEATURE.md) · [005-DNS](../features/005-DNS/FEATURE.md) · [026-DIRECTIONS](../features/026-DIRECTIONS/FEATURE.md) · [033-LINK_GROUPS](../features/033-LINK_GROUPS/FEATURE.md) · tasks 782, 783, 784 · launcher SPEC 205 |
+
+## Problem
+
+Users want a rule to go to one particular server without creating a Direction
+for it. Rule targets and DNS detours offered only `direct`, Directions,
+`block` and Reject. Targets other than Directions were not offered because
+subscription node tags change on every refresh. Since 2.26.2 the build drops a
+rule whose target is missing and shows a warning (task 784). Deleting a
+Direction or a group asks for a replacement target (task 783). With these two
+safeguards, a rule can point at targets whose tags do not change on their own.
+
+## Allowed targets ("Servers")
+
+- **Server**: a single root server (`UserServer` record, not in a folder or a
+  subscription). Hop nodes inside the record are not offered.
+- **Tailscale node**: a root Tailscale record.
+- **Hop chain**: a root chain.
+- **Auto group**: a link group (feature 033), including one whose members are
+  folders or subscriptions.
+
+Only enabled targets are offered: an enabled record with an enabled main node,
+an enabled chain, an enabled group. Subscription and folder nodes are not
+offered: their tags change on refresh.
+
+A server or Tailscale node whose final tag got a collision suffix (`-1`, `-2`,
+because another source has the same tag) is not offered. Its tag depends on
+the order of sources and would change without the user doing anything.
+
+A rule that already points at a target outside this list (from a backup, a
+raw-JSON body, a disabled server) is shown with its tag, as before (task 782).
+
+## Where the choice is offered
+
+- the Action of an own rule, in the editor and in the row picker on the Rules tab;
+- the outbound variable of a preset rule;
+- the detour of an own DNS server;
+- the outbound variable of a template DNS server.
+
+Default traffic (`route.final`), the delete replacement choice, and the
+Direction and group editors are unchanged. They still offer only `direct`,
+Directions and `block`.
+
+## UI (approved by the owner, do not change)
+
+The Action field (`app/lib/widgets/outbound_picker.dart`):
+
+- After the Directions and a divider comes a collapsed second-level item
+  "▸ Servers (N)", collapsed by default.
+- A tap on it expands the list of servers in place. The menu stays open.
+- A server row has the name on the left and the kind on the right: the protocol,
+  "Tailscale", "auto · N" with the group mode icon, or "chain · N" (N is the
+  member or position count).
+- With no such servers the item is absent.
+- When the current target is in Servers, the section opens already expanded.
+- The closed field shows "name · kind".
+- Texts are English only.
+
+The standard `DropdownButton` cannot expand a section. The picker opens its own
+menu with the same entries (`direct`, Directions, `block`, Reject, Resolve
+only) and the collapsible section. Without servers the picker stays the
+previous dropdown.
+
+## Behaviour
+
+- **Build.** The rule `outbound` and the DNS `detour` hold the final tag:
+  the tag the server, Tailscale node, chain or group has in the config. The build
+  needs no change: the target is in `outbounds[]`/`endpoints[]`.
+- **Missing target.** The existing mechanisms apply. A rule whose target
+  is not in the config is left out with the warning on Home (task 784). A DNS
+  server whose detour is not in the config is not emitted (005 · P2). A rule
+  on a disabled or empty group goes to `route.final` (033, as today).
+- **Delete.** Deleting a root server, a Tailscale node, a chain or a group
+  that rules or DNS servers point at shows the task 783 confirmation. It lists
+  the references and offers one replacement target, `vpn-1` by default. The
+  replacement choice is the same as for a Direction (`deleteReplacementTags`):
+  `direct`, enabled Directions, `vpn-1`. Without such references the
+  confirmation stays as it was.
+- **Rename.** Renaming a server or Tailscale node, changing its record's
+  tag prefix, or renaming a chain or group moves the rules and DNS servers
+  to the new final tag. Groups and chains already do this. Servers do it in this task.
+- **Backup.** The target is the final tag in `body.outbound` of a rule and in
+  `detour` / the `outbound` variable of a DNS server. The import already counts
+  root node, group and chain tags as known targets (`lxImportKnownTargets`,
+  contract BACKUP.md §3, D-117). The contract form is unchanged. Confirm with
+  the launcher session.
+- **Rule exchange file.** The import of `lxbox-rules-*.json` accepts a target
+  from Servers as is; before, it moved the rule to `vpn-1` and disabled it.
+
+## Solution
+
+1. `app/lib/services/rule_target_servers.dart`: `RuleTargetServer {tag, kind,
+   detail, count, mode}` and `collectRuleTargetServers(lists, chains, groups,
+   directions)`. Final tags come from `computeNodeLinkPool(...).finalOf`. The
+   result keeps enabled root servers whose final tag equals the display tag,
+   enabled root chains and enabled groups.
+2. `OutboundPicker` gets `servers` (default empty). When non-empty: an
+   `InputDecorator` field showing "name · kind", and its own popup menu with
+   the collapsible section (expanded when the value is among the servers).
+3. Wiring: Routing screen (row picker, editor, preset variables), DNS tab
+   (own server detour, template server variable).
+4. Storage:
+   - node rename and prefix change call `_retargetOutboundRefs` with the map of
+     final tags before → after;
+   - `nodeDeleteImpact` and the replacement for root server deletion (`removeAt`);
+   - `chainDeleteImpact` and `_deleteChain(tag, {to})`.
+5. Delete dialogs: the root server list menu, the server screen and the chain
+   editor use `showDeleteRetargetDialog`.
+6. Rule exchange import: the valid targets add the Servers tags.
+
+## Risks and edge cases
+
+- A DNS detour to a Tailscale endpoint or a chain: the build lets it through,
+  and the core must accept it. Checked on the emulator.
+- A group with no members is not emitted. A rule on it goes to `route.final` (033).
+- Suffix collisions: a node that gets a suffix later (another source adds the
+  same tag) leaves its rules dangling. The build drops them with the task 784
+  warning.
+
+## Verification
+
+- Unit: `collectRuleTargetServers` (root only, enabled only, suffixed node
+  skipped, kinds and counts); rename retargets rules and DNS; node and chain
+  delete impact and replacement; rule exchange keeps a Servers target.
+- Widget: the picker shows no section without servers; the section is
+  collapsed and expands in place without closing; a server row selects; the
+  section opens expanded for a server value; the closed field shows "name · kind".
+- Emulator (qa-emulator session):
+  1. A rule to a single server, to a Tailscale node, to a group, to a chain:
+     the traffic goes there (connections show the outbound).
+  2. A DNS server detour to a server, a Tailscale node and a chain: the
+     VPN starts and the queries go through it.
+  3. Delete a server with a rule on it: the confirmation lists it, `vpn-1`
+     preselected; after Delete the rule is on `vpn-1`.
+  4. Screenshots of the closed field and the expanded list.
+
+## Unresolved / follow-up
+
+- Debug API: deleting a root server has no Debug API route. `DELETE
+  /chains/{tag}` gets `?target=` like `/directions`.

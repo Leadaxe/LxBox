@@ -47,9 +47,13 @@ class CustomRuleEditScreen extends StatefulWidget {
     this.preset,
     this.displayName,
     this.presetNodes = const [],
+    this.targetServers = const [],
   });
 
   final CustomRule initial;
+
+  /// Задача 790 — цели раздела Servers пикера Action.
+  final List<RuleTargetServer> targetServers;
 
   /// §578 — узлы для превью пресета с обходом узлов (View-таб), тот же отбор,
   /// что у строки пресета на экране маршрутов.
@@ -472,6 +476,7 @@ class _CustomRuleEditScreenState extends State<CustomRuleEditScreen>
             children: [
               ParamsTab(
                 outboundOptions: widget.outboundOptions,
+                targetServers: widget.targetServers,
                 actions: actions,
               ),
               if (_tabs.length == 3) const DnsTab(),
@@ -543,6 +548,7 @@ Future<CustomRuleEditResult?> openCustomRuleEditor(
   SelectableRule? preset,
   String? displayName,
   List<PresetNode> presetNodes = const [],
+  List<RuleTargetServer> targetServers = const [],
 }) async {
   final result = await Navigator.push<_CustomRuleEditResult>(
     context,
@@ -554,6 +560,7 @@ Future<CustomRuleEditResult?> openCustomRuleEditor(
         preset: preset,
         displayName: displayName,
         presetNodes: presetNodes,
+        targetServers: targetServers,
       ),
     ),
   );

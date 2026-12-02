@@ -990,7 +990,7 @@ POST/PATCH не читается, как любое неизвестное по�
 | `/chains/{tag}` | GET | 404, если тега нет |
 | `/chains` | POST | опц. `{"tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `chain-N`, 201 |
 | `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,idle_timeout,strip_evasion,strip,rewrite`; `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
-| `/chains/{tag}` | DELETE | — |
+| `/chains/{tag}` | DELETE | `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на цепочке: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed.target` в ответе |
 | `/chains/{tag}/probe` | GET | `?url=&timeout_ms=` — послойная проба |
 
 Тег цепочки проверяется против **и** цепочек, **и** Направлений (два

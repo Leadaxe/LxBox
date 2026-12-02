@@ -9,6 +9,7 @@ import '../models/auto_select.dart';
 import '../models/core_reject_verdict.dart';
 import '../models/import_rule.dart';
 import '../models/node_link.dart';
+import '../models/direction.dart' show deleteReplacementTags;
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../models/server_list.dart';
@@ -55,6 +56,7 @@ import '../services/parser/tailscale_split.dart';
 import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
+import '../services/rule_target_servers.dart';
 import '../services/settings_storage.dart';
 import '../services/startup_timing.dart';
 import '../services/subscription/auto_updater.dart';
@@ -1539,6 +1541,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // §445 — записи каталогов состояния Tailscale идут за узлами. До раннего
     // выхода: перестановка тёзок меняет ключ записи, но не адрес узла.
     await _relinkTailscaleState(before, after, renamed);
+    // Задача 790 — правила и DNS-серверы на одиночном сервере идут за его
+    // финальным тегом (переименование, смена префикса записи).
+    await _retargetServerTargets(before, after, renamed);
     final diff = diffNodeAddresses(before, after, renamed: renamed);
     // Фича 033 — контейнеры, которых больше нет (в т. ч. роспуск папки с
     // сохранением серверов): член группы «весь контейнер» на них снимается.
@@ -1597,11 +1602,69 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return cleared;
   }
 
-  Future<void> removeAt(int index) async {
+  /// Задача 790 — одиночные серверы не трогали — пул не считаем: он идёт
+  /// по всем источникам.
+  Future<void> _retargetServerTargets(List<ServerList> before,
+      List<ServerList> after, Map<NodeSpec, NodeSpec> renamed) async {
+    final ub = before.whereType<UserServer>().toList();
+    final ua = after.whereType<UserServer>().toList();
+    if (renamed.isEmpty &&
+        ub.length == ua.length &&
+        [for (var i = 0; i < ub.length; i++) identical(ub[i], ua[i])]
+            .every((x) => x)) {
+      return;
+    }
+    final moves = rootServerTargetMoves(
+      before,
+      after,
+      renamed: renamed,
+      groups: await SettingsStorage.getLinkGroups(),
+      directions: await SettingsStorage.getDirections(),
+    );
+    if (moves.isEmpty) return;
+    final r = await SettingsStorage.retargetOutboundRefs(moves);
+    configDirty = true;
+    AppLog.I.info('Server targets renamed: ${moves.length} tag(s), '
+        '${r.rules} rule(s), ${r.dnsServers} DNS server(s)');
+  }
+
+  /// Задача 790 — финальные теги целей Servers одиночного сервера [index]
+  /// (на них могут ссылаться правила и DNS). Пусто — не одиночный сервер
+  /// или ни один узел не цель.
+  Future<List<String>> serverTargetTagsAt(int index) async {
+    if (index < 0 || index >= _entries.length) return const [];
+    final list = _entries[index].list;
+    if (list is! UserServer) return const [];
+    final tags = rootServerTargetTags(
+      _lists(),
+      groups: await SettingsStorage.getLinkGroups(),
+      directions: await SettingsStorage.getDirections(),
+    );
+    return [
+      for (final n in list.nodes) ?tags[n],
+    ];
+  }
+
+  /// Удалить источник [index]. Задача 790 — правила, `route_final` и
+  /// DNS-серверы на узлах одиночного сервера переходят на цель замены [to]
+  /// (по умолчанию vpn-1; цель вне [deleteReplacementTags] — [ArgumentError]
+  /// до любой записи).
+  Future<void> removeAt(int index, {String to = 'vpn-1'}) async {
     if (index < 0 || index >= _entries.length) return;
+    final targets = await serverTargetTagsAt(index);
+    if (targets.isNotEmpty) {
+      final dirs = await SettingsStorage.getDirections();
+      if (!deleteReplacementTags(dirs, '').contains(to)) {
+        throw ArgumentError.value(to, 'to', 'not a replacement target');
+      }
+    }
     final before = _lists();
     final gone = _entries.removeAt(index);
     final list = gone.list;
+    if (targets.isNotEmpty) {
+      await SettingsStorage.retargetOutboundRefs({for (final t in targets) t: to});
+      configDirty = true;
+    }
     // §439 (D-114) — ссылки на узлы удалённого источника гаснут: detour
     // снимается, позиция уходит из цепочки (цепочка остаётся, §393 D2).
     await _relink(

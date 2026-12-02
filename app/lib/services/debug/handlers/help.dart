@@ -458,7 +458,10 @@ PATCH  /chains/{tag}[?rebuild=true]              Partial update: {tag,enabled,ho
                                                  lx.detour.strip) — not read, not stored.
                                                  rewrite = JSON merge-patch (RFC 7396) per outbound type, kept
                                                  verbatim (a null inside DELETES a key — no "empty cleanup").
-DELETE /chains/{tag}[?rebuild=true]              Remove. Positions of OTHER chains pointing at the removed tag
+DELETE /chains/{tag}[?target=T&rebuild=true]     Remove. Rules, route_final and DNS servers on the chain move to
+                                                 target T (default vpn-1; direct-out, enabled Directions, vpn-1;
+                                                 other → 400), "healed.target" names it.
+                                                 Positions of OTHER chains pointing at the removed tag
                                                  are NOT cleaned up (dropping a position makes it a DIFFERENT
                                                  route) — the build degrades such a chain as a whole
                                                  ("chain_hop_missing"). The response lists them in

@@ -76,7 +76,8 @@ Future<ChainEditOutcome?> editChainAndPersist(
     // её ПОЗИЦИЮ у остальных, но их самих не трогает.
     final linkGroups = linkGroupsReferencing(
         await SettingsStorage.getLinkGroups(), linkGroupHitsRoot(chain.tag));
-    final healed = await SettingsStorage.deleteChain(chain.tag);
+    final healed =
+        await SettingsStorage.deleteChain(chain.tag, to: result.deleteTarget);
     return ChainEditOutcome(
         deleted: true,
         positionsRemoved: healed.positions,

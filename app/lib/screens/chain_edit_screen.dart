@@ -44,17 +44,24 @@ import '../services/chains/chain_hop_candidate.dart';
 import '../services/chains/chain_hop_targets.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../services/link_groups/link_group_refs.dart';
+import 'target_delete_confirm.dart';
 
 /// Результат редактора: saved (с обновлённой цепочкой) или deleted.
 class ChainEditResult {
-  const ChainEditResult._({this.saved, this.wasDeleted = false});
+  const ChainEditResult._(
+      {this.saved, this.wasDeleted = false, this.deleteTarget = 'vpn-1'});
 
   final SourceChain? saved;
   final bool wasDeleted;
 
+  /// Задача 790 — цель замены для правил, `route_final` и DNS, выбранная в
+  /// подтверждении удаления (vpn-1, если выбора не было).
+  final String deleteTarget;
+
   factory ChainEditResult.saved(SourceChain chain) =>
       ChainEditResult._(saved: chain);
-  factory ChainEditResult.deleted() => const ChainEditResult._(wasDeleted: true);
+  factory ChainEditResult.deleted([String target = 'vpn-1']) =>
+      ChainEditResult._(wasDeleted: true, deleteTarget: target);
 }
 
 /// Открывает редактор цепочки. null — пользователь ушёл без изменений.
@@ -270,19 +277,27 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
 
   Future<void> _delete() async {
     // Фича 033 — группы из ссылок, теряющие член-цепочку.
-    final message = await withLinkGroupLoss(
-        getLocalText.s(
-            "Remove \"%s\"? Chains using this node will be rebuilt without it.",
-            widget.initial.tag),
-        linkGroupHitsRoot(widget.initial.tag));
+    final tag = widget.initial.tag;
+    final lead = getLocalText.s(
+        "Remove \"%s\"? Chains using this node will be rebuilt without it.",
+        tag);
+    final message = await withLinkGroupLoss(lead, linkGroupHitsRoot(tag));
     if (!mounted) return;
-    final confirmed = await showDeleteConfirmDialog(
+    // Задача 790 — на цепочку указывают правила или DNS: выбор цели замены,
+    // как у Направления и группы; иначе прежнее подтверждение.
+    final target = await confirmTargetDelete(
       context,
       title: getLocalText.s("Delete hop chain?"),
+      lead: lead,
       message: message,
+      tags: [tag],
+      lossGroups: [
+        for (final g in widget.linkGroups)
+          if (g.members.any(linkGroupHitsRoot(tag))) g.tag,
+      ],
     );
-    if (confirmed == true && mounted) {
-      Navigator.pop(context, ChainEditResult.deleted());
+    if (target != null && mounted) {
+      Navigator.pop(context, ChainEditResult.deleted(target));
     }
   }
 

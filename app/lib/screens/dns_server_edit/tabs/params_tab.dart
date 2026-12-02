@@ -140,6 +140,7 @@ class DnsServerParamsTab extends StatelessWidget {
                   model: c.varModel,
                   showSectionHeaders: false,
                   outboundOptions: c.outboundOptions,
+                  outboundServers: c.targetServers,
                   dnsServerTags: c.dnsServerTags,
                   onChanged: c.setVarValue,
                 ),
@@ -183,6 +184,7 @@ class DnsServerParamsTab extends StatelessWidget {
                         OutboundPicker(
                           value: c.inlineDetour,
                           options: c.outboundOptions,
+                          servers: c.targetServers,
                           allowReject: false,
                           onChanged: c.setInlineDetour,
                         ),

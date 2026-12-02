@@ -1,5 +1,6 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/config_node.dart';
+import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/source_chain.dart';
 import '../../chains/chain_form_validation.dart';
 import '../../chains/chain_hop_candidate.dart';
@@ -279,7 +280,15 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
   // §393 D2 — каскад: позиции с этим тегом уходят из ОСТАЛЬНЫХ цепочек, сами
   // они остаются. Рекурсия только через цепочки-позиции: удаление A убирает
   // позицию A из B, а B живёт дальше (возможно, укороченной).
-  final healed = await SettingsStorage.deleteChain(tag);
+  // Задача 790 — правила, route_final и DNS на цепочке переходят на одну
+  // цель замены, как у DELETE /directions; без параметра — vpn-1.
+  final target = req.q('target') ?? 'vpn-1';
+  final allowed = deleteReplacementTags(await SettingsStorage.getDirections(), tag);
+  if (!allowed.contains(target)) {
+    throw BadRequest('target "$target" is not a replacement target; '
+        'allowed: ${allowed.join(', ')}');
+  }
+  final healed = await SettingsStorage.deleteChain(tag, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
@@ -288,7 +297,7 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
     // Кого задело и насколько: цепочка ниже двух позиций теперь не эмитится
     // (`chainEmitError`), цепочка 3+ хопов эмитится УКОРОЧЕННЫМ маршрутом.
     // Агент обязан увидеть это в ответе, а не по пропавшему хопу в конфиге.
-    'healed': {'chain_positions': healed.positions},
+    'healed': {'chain_positions': healed.positions, 'target': target},
     'chains_touched': healed.touched,
     ...extras,
   });

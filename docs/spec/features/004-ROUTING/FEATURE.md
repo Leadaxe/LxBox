@@ -17,8 +17,8 @@ exits with their own node selectors, so different traffic can leave through diff
 
 ## Purpose
 
-Decides where each connection goes: into the tunnel via one of the Directions,
-direct, into a block — and by which criterion (domain, IP, port, protocol,
+Decides where each connection goes: into the tunnel via one of the Directions
+or straight to a server, direct, into a block — and by which criterion (domain, IP, port, protocol,
 app, Wi-Fi network, external list). All of this is one ordered list
 of rules on the Routing screen: own rules of three kinds (fields, an external `.srs`,
 raw JSON) intermixed with presets from the template. The list order is the matching
@@ -137,6 +137,19 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   "inline wifi-only → headless rule_set with wifi_ssid", "inline: BSSID
   lower-case on the read side", "fine_location_missing carries the missing list
   in order".
+- **P21. A rule can go straight to a server whose tag is stable.** Besides
+  `direct`, Directions, `block` and Reject, the target picker offers, in a
+  collapsed "Servers" section, an enabled single root server, a root Tailscale
+  node, a root hop chain and an auto group. A subscription or folder node, and
+  a server whose tag got a collision suffix, are not offered: their tags change
+  without the user. The rule holds the final tag. Renaming the server, chain or
+  group moves the rule with it; deleting one asks for a replacement target
+  (`vpn-1` by default), like deleting a Direction. Default traffic still
+  offers only `direct`, Directions and `block`. **Witness:** unit tests
+  "a suffixed tag is not offered", "rename and prefix change — map old → new
+  tag", "deletion moves rules and DNS to the chosen target"; widget test "the
+  section is collapsed, expands in place, selection". **Mutation:** offering
+  subscription nodes — the rule loses its target on the next refresh.
 
 ## Controlled parameters
 
@@ -144,7 +157,7 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
 |---|---|---|---|
 | Rule list: on/off, order, deletion | — | seeded presets | `route.rules[]`, `route.rule_set[]` |
 | Own rule kind | Inline · Remote (.srs) · Raw JSON | Inline | inline/local rule_set or the body as is |
-| Rule target | `direct` · Direction · `block` · Reject | `direct` | `outbound` / `action: reject` |
+| Rule target | `direct` · Direction · `block` · Reject · server, Tailscale node, hop chain, auto group (P21) | `direct` | `outbound` / `action: reject` |
 | Action & Resolve | Route · Resolve first · Resolve only + options | Route | `action: resolve`, `strategy`, `server`, … |
 | `.srs` TTL | Never · day · week · 2 weeks · month · 6 months · year | week | — (local) |
 | Preset variables | per the template declaration | `default_value` | substituted into bodies |
@@ -245,7 +258,7 @@ rule list ─► NORMALIZATION: seeding the head, numbers, sorting, preset dedup
 | External rule sets and the local cache | Routes by `.srs` lists that the app downloads, caches and refreshes by TTL; the core gets only local files. | P8 P9 P10 P11 | [remote-rule-sets.md](FUNCTIONS/remote-rule-sets.md) |
 | Raw JSON rule | Puts a hand-written sing-box route rule into the config, with any condition or action the form does not expose. | P12 | [raw-json-rules.md](FUNCTIONS/raw-json-rules.md) |
 | Rule order and enabling | Keeps one rule list ordered by a number axis, with drag, on/off and deletion; the first match wins. | P1 P2 P3 P4 | [rule-order.md](FUNCTIONS/rule-order.md) |
-| Rule action | Sends matched traffic to a Direction, `direct`, `block` or Reject, optionally resolving the domain first; other actions go through raw JSON. | P6 P7 | [rule-actions.md](FUNCTIONS/rule-actions.md) |
+| Rule action | Sends matched traffic to a Direction, a server (P21), `direct`, `block` or Reject, optionally resolving the domain first; other actions go through raw JSON. | P6 P7 | [rule-actions.md](FUNCTIONS/rule-actions.md) |
 | Rule exchange via a file | Exports selected own rules to a file and imports them safely on another device; presets are not transferred. | P19 | [rule-transfer.md](FUNCTIONS/rule-transfer.md) |
 
 Preset bundles moved to [024-TEMPLATE](../024-TEMPLATE/FEATURE.md) (as "Preset language and catalog").

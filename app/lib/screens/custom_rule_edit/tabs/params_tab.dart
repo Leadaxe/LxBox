@@ -22,10 +22,14 @@ class ParamsTab extends StatelessWidget {
     super.key,
     required this.outboundOptions,
     required this.actions,
+    this.targetServers = const [],
   });
 
   final List<OutboundOption> outboundOptions;
   final ParamsTabActions actions;
+
+  /// Задача 790 — цели раздела Servers пикера Action.
+  final List<RuleTargetServer> targetServers;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,7 @@ class ParamsTab extends StatelessWidget {
     if (c.kind == CustomRuleKind.preset) {
       return PresetParamsTab(
         outboundOptions: outboundOptions,
+        targetServers: targetServers,
         actions: actions,
       );
     }
@@ -73,6 +78,7 @@ class ParamsTab extends StatelessWidget {
           OutboundPicker(
             value: c.resolveOnly ? kResolveOnlyAction : c.outbound,
             options: outboundOptions,
+            servers: targetServers,
             onChanged: (v) {
               if (v == kResolveOnlyAction) {
                 c.setResolveOnly(true);

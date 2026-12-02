@@ -3,6 +3,7 @@ import 'dart:convert' show utf8;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart' show FileType;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -36,6 +37,7 @@ import '../widgets/ui_helpers.dart';
 import '../services/url_launcher.dart';
 import '../services/utf8_decode.dart';
 import '../widgets/export_action_sheet.dart';
+import '../services/rule_target_servers.dart';
 import '../widgets/outbound_picker.dart';
 import 'direction_edit_screen.dart';
 import 'custom_rule_edit_screen.dart';
@@ -111,6 +113,10 @@ class _RoutingScreenState extends State<RoutingScreen>
   // custom-rule tile (N Направлений × M правил реконструкций/build). Инвалидируем
   // при любой мутации _directions (_invalidateOutboundOptions).
   List<RoutingOutboundOption>? _cachedOutboundOptions;
+
+  /// Задача 790 — цели раздела Servers пикера Action (сервер, Tailscale,
+  /// цепочка, группа). Пересчитывается после загрузки и правки источников.
+  List<RuleTargetServer> _targetServers = const [];
   // §674 — пул кандидатов Направлений от сборщика (не снимок ядра): число
   // узлов в подписи и превью редактора работают без туннеля. null — ещё
   // считается; поколение отсекает устаревший ответ.
@@ -151,7 +157,10 @@ class _RoutingScreenState extends State<RoutingScreen>
   @override
   void onLocaleTemplateFetch({required bool first}) {
     if (first) {
-      unawaited(_load().then((_) => _focusDirectionIfAny()));
+      unawaited(_load().then((_) {
+        _focusDirectionIfAny();
+        return _refreshTargetServers();
+      }));
     } else {
       unawaited(_refetchTemplate());
     }
@@ -269,7 +278,23 @@ class _RoutingScreenState extends State<RoutingScreen>
     setState(() {});
   }
 
+  /// Задача 790 — пересчёт целей Servers из источников, цепочек и групп.
+  Future<void> _refreshTargetServers() async {
+    final chains = await SettingsStorage.getChains();
+    final groups = await SettingsStorage.getLinkGroups();
+    if (!mounted) return;
+    final next = collectRuleTargetServers(
+      lists: [for (final e in widget.subController.entries) e.list],
+      chains: chains,
+      groups: groups,
+      directions: _directions,
+    );
+    if (listEquals(next, _targetServers)) return;
+    setState(() => _targetServers = next);
+  }
+
   void _onSubControllerChanged() {
+    unawaited(_refreshTargetServers());
     // §674 — источники поменялись: пул пересчитать (с отсрочкой — контроллер
     // уведомляет пачками).
     _nodePoolDebounce?.cancel();
@@ -979,7 +1004,12 @@ class _RoutingScreenState extends State<RoutingScreen>
       // Контекст санации: теги ВСЕХ Направлений (ссылку на выключенный лечит
       // существующая механика §274/§277) + DNS-теги как в дропдауне §117
       // (`edit_controller._loadDnsServerTags`: storage-refs ∪ template).
-      final directionTags = {for (final c in _directions) c.tag};
+      // Задача 790 — цели Servers (сервер, Tailscale, цепочка, группа)
+      // — тоже законные цели: правило на них не уходит на vpn-1.
+      final directionTags = {
+        for (final c in _directions) c.tag,
+        for (final s in _targetServers) s.tag,
+      };
       final existingServers = await SettingsStorage.getDnsServers();
       final existingServerTags = <String>{
         for (final s in existingServers)
@@ -1200,6 +1230,7 @@ class _RoutingScreenState extends State<RoutingScreen>
       // шаблона + порядковый суффикс копий; fallback — сохранённый снапшот.
       displayName: ruleDisplayName(rule, _customRules, _template),
       options: options,
+      targetServers: _targetServers,
       subtitle: subtitle,
       pickerValue: pickerValue,
       pickerDisabled: pickerDisabled,
@@ -1370,6 +1401,7 @@ class _RoutingScreenState extends State<RoutingScreen>
       outboundOptions: _outboundOptions()
           .map((o) => OutboundOption(value: o.tag, label: o.label))
           .toList(),
+      targetServers: _targetServers,
       // §279 — дедуп по ВИДИМЫМ именам: inline-правило не может взять
       // live-label пресета (display-резолв + снапшоты).
       existingNames: visibleRuleNames(_customRules, _template),
@@ -1407,6 +1439,7 @@ class _RoutingScreenState extends State<RoutingScreen>
       outboundOptions: _outboundOptions()
           .map((o) => OutboundOption(value: o.tag, label: o.label))
           .toList(),
+      targetServers: _targetServers,
       existingNames: existing,
       preset: current.kind == CustomRuleKind.preset
           ? _presetFor(current.presetId)

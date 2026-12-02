@@ -17,8 +17,11 @@ class PresetParamsTab extends StatelessWidget {
     super.key,
     required this.outboundOptions,
     required this.actions,
+    this.targetServers = const [],
   });
 
+  /// Задача 790 — цели раздела Servers для переменной цели пресета.
+  final List<RuleTargetServer> targetServers;
   final List<OutboundOption> outboundOptions;
   final ParamsTabActions actions;
 
@@ -231,6 +234,7 @@ class PresetParamsTab extends StatelessWidget {
             _PresetVarWidget(
               v: v,
               outboundOptions: outboundOptions,
+              targetServers: targetServers,
               onBoolVarFailed: actions.onBoolVarFailed,
             ),
         ],
@@ -255,10 +259,12 @@ class _PresetVarWidget extends StatelessWidget {
     required this.v,
     required this.outboundOptions,
     required this.onBoolVarFailed,
+    this.targetServers = const [],
   });
 
   final WizardVar v;
   final List<OutboundOption> outboundOptions;
+  final List<RuleTargetServer> targetServers;
   final void Function(String varDisplay) onBoolVarFailed;
 
   @override
@@ -349,6 +355,9 @@ class _PresetVarWidget extends StatelessWidget {
         control = OutboundPicker(
           value: current,
           options: outboundOptions,
+          // Задача 790 — сервер целью: только своя переменная пресета;
+          // ref-var глобальная и уходит не только в это правило.
+          servers: v.isRef ? const [] : targetServers,
           onChanged: (val) =>
               v.isRef ? c.setGlobalVar(v.ref, val) : c.setVarValue(v.name, val),
           dense: false,

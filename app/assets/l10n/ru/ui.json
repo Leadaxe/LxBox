@@ -7852,5 +7852,8 @@
   },
   "This core version cannot clear the DNS cache.": {
     "value": "Эта версия ядра не умеет очищать кэш DNS."
+  },
+  "Servers (%s)": {
+    "value": "Серверы (%s)"
   }
 }

@@ -7543,5 +7543,8 @@
   },
   "This core version cannot clear the DNS cache.": {
     "value": "此版本内核无法清除 DNS 缓存。"
+  },
+  "Servers (%s)": {
+    "value": "服务器 (%s)"
   }
 }

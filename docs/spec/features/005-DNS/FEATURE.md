@@ -52,7 +52,8 @@ domains (with the `ru-direct` preset, enabled by default) get their own
   (`route.default_domain_resolver`, `domain_resolver` of nodes and servers)
   switch to the template default. The build does not touch the user's choice
   in storage; only deleting or disabling the Direction itself heals it, by
-  rewriting the channel to `vpn-1` (owner's decision 2026-09-29, §441).
+  rewriting the channel to `vpn-1` (deleting a server, chain or group — to
+  the replacement target chosen in the confirmation, 004 · P21) (owner's decision 2026-09-29, §441).
   **Witness:** units "detour to a vanished Direction → server not
   emitted, warning", "rules → reject, final removed + reject stub, resolvers —
   template default". **Mutation:** remove only the `detour` key, keeping the
@@ -223,8 +224,12 @@ template (servers, presets)   user records   routing rules
   ("Overridden"); it can be reset to the original.
 - The tag is the server's only identifier (on a repeat, the first wins);
   preset server tags live in the preset's namespace (`ru-direct:dns_ru`).
-- `detour` — only from active Directions; a vanished channel stays in
-  storage (the channel comes back — the server comes back).
+- `detour` — `direct`, an active Direction, or a target from the "Servers"
+  section: an enabled single root server, a root Tailscale node, a root hop
+  chain, an auto group (004 · P21), for an own server and for the outbound
+  variable of a template server. A vanished channel stays in storage (the
+  channel comes back — the server comes back); renaming the target moves the
+  detour with it, deleting it asks for a replacement target.
 - The Final/Resolver pickers do not offer `fakeip`/`hosts`; neither do group
   members.
 - A rule's DNS option references a server by tag; the rule does not touch

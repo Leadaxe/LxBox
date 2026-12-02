@@ -17,7 +17,6 @@ import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../services/tag_resolver.dart';
 import '../models/server_list.dart';
-import 'subscriptions_screen/entry_delete_title.dart';
 import '../models/ui_msg.dart';
 import '../services/error_humanize.dart';
 import '../services/node_hash.dart';
@@ -49,7 +48,7 @@ import 'subscription_detail_screen/widgets/subscription_source_tab.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/telegram_link.dart'; // §657
 import '../widgets/focus_safe_tab_bar_view.dart';
-import '../services/link_groups/link_group_refs.dart';
+import 'target_delete_confirm.dart';
 
 class SubscriptionDetailScreen extends StatefulWidget {
   const SubscriptionDetailScreen({
@@ -742,27 +741,11 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   }
 
   Future<void> _delete() async {
-    // Фича 033 — группы из ссылок, теряющие член.
-    final message = await withLinkGroupLoss(
-        getLocalText.s("Remove \"%s\"?", widget.entry.displayName),
-        linkGroupHitsSource(widget.entry.list));
-    if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(deleteEntryTitle(widget.entry.list)), // §603
-        content: Text(message),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(getLocalText.s("Cancel"))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
-            child: Text(getLocalText.s("Delete")),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    // Задача 790 — на одиночный сервер указывают правила или DNS: выбор цели
+    // замены, как у Направления и группы.
+    final target =
+        await confirmSourceDelete(context, widget.controller, widget.entry);
+    if (target == null || !mounted) return;
     // §219 — index по ссылке: список мог переупорядочиться (drag-reorder) пока
     // открыт экран → removeAt снёс бы не ту подписку.
     final idx = widget.controller.entries.indexOf(widget.entry);
@@ -770,7 +753,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       if (mounted) Navigator.pop(context);
       return;
     }
-    await widget.controller.removeAt(idx);
+    await widget.controller.removeAt(idx, to: target);
     if (mounted) Navigator.pop(context);
   }
 

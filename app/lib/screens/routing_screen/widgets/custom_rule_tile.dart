@@ -17,6 +17,7 @@ class CustomRuleTile extends StatelessWidget {
     required this.rule,
     required this.displayName,
     required this.options,
+    this.targetServers = const [],
     required this.subtitle,
     required this.pickerValue,
     required this.pickerDisabled,
@@ -41,6 +42,9 @@ class CustomRuleTile extends StatelessWidget {
   final String displayName;
 
   final List<RoutingOutboundOption> options;
+
+  /// Задача 790 — цели раздела Servers пикера.
+  final List<RuleTargetServer> targetServers;
   final String subtitle;
   final String pickerValue;
   final bool pickerDisabled;
@@ -136,6 +140,7 @@ class CustomRuleTile extends StatelessWidget {
                         .map((o) =>
                             OutboundOption(value: o.tag, label: o.label))
                         .toList(),
+                    servers: targetServers,
                     onChanged: onOutboundChanged,
                   ),
               ],

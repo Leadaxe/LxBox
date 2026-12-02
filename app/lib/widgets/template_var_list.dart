@@ -47,6 +47,7 @@ class TemplateVarListView extends StatefulWidget {
     this.sectionTrailing = const {},
     this.hints = const {},
     this.outboundOptions = const [],
+    this.outboundServers = const [],
     this.dnsServerTags = const [],
   });
 
@@ -85,6 +86,9 @@ class TemplateVarListView extends StatefulWidget {
   /// §117: Направления для `type: outbound` vars (Direct + активные Направления).
   /// Пусто → outbound-var рендерится текстовым полем (fallback).
   final List<OutboundOption> outboundOptions;
+
+  /// Задача 790 — цели раздела Servers пикера `outbound`.
+  final List<RuleTargetServer> outboundServers;
 
   /// §117: DNS-сервер-теги для `type: dns_servers` vars (domain_resolver).
   /// Пусто → var рендерится текстовым полем (fallback).
@@ -347,6 +351,7 @@ class _TemplateVarListViewState extends State<TemplateVarListView> {
           field: OutboundPicker(
             value: value.isNotEmpty ? value : v.defaultValue,
             options: widget.outboundOptions,
+            servers: widget.outboundServers,
             allowReject: false,
             onChanged: (val) => _update(v.name, val),
           ),

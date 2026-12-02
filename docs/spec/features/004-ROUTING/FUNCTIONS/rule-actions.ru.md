@@ -24,6 +24,7 @@
 |---|---|
 | `direct` | `outbound: direct-out` |
 | Направление (`vpn-1`, …) | `outbound: <тег>` |
+| Сервер, узел Tailscale, цепочка хопов, авто-группа (свёрнутый раздел «Servers», P21 фичи) | `outbound: <финальный тег>` |
 | `block` | `outbound: block` (служебный outbound блокировки) |
 | Reject | `action: reject` |
 | Route to outbound | только правило маршрута (по умолчанию) |
