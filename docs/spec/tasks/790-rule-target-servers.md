@@ -21,7 +21,10 @@ safeguards, a rule can point at targets whose tags do not change on their own.
 ## Allowed targets ("Servers")
 
 - **Server**: a single root server (`UserServer` record, not in a folder or a
-  subscription). Hop nodes inside the record are not offered.
+  subscription) without a record tag prefix. Hop nodes inside the record are
+  not offered. The launcher does not apply a tag prefix to a root node, so a
+  prefixed server would have different final tags on the two sides (AI PM,
+  03.12.2026); changing the prefix takes the server out of Servers.
 - **Tailscale node**: a root Tailscale record.
 - **Hop chain**: a root chain.
 - **Auto group**: a link group (feature 033), including one whose members are
@@ -51,23 +54,31 @@ Directions and `block`.
 
 ## UI (approved by the owner, do not change)
 
-The Action field (`app/lib/widgets/outbound_picker.dart`):
+The Action field (`app/lib/widgets/outbound_picker.dart`). The list is
+two-level, three groups with headers (owner decision 03.12.2026, accepted live
+in the launcher, SPEC 205 §10):
 
-- After the Directions and a divider comes a collapsed second-level item
-  "▸ Servers (N)", collapsed by default.
+- **System**: `direct`, `block`, Reject and, for a rule, Resolve only (what
+  the field has; a DNS detour has only `direct`). Always open, not collapsible.
+- **Directions**: all Directions (and a current target that is in no group,
+  shown by its tag). Always open, not collapsible.
+- **Servers (N)**: collapsed by default.
+
+Within Servers:
+
 - A tap on it expands the list of servers in place. The menu stays open.
 - A server row has the name on the left and the kind on the right: the protocol,
-  "Tailscale", "auto · N" after the group mode emoji (the same as the group
-  row on the Servers screen; N is the member count), or "chain · N" (N is the
-  position count).
+  "Tailscale", the group mode emoji and label with "· N" (the same as the group
+  row on the Servers screen, for example "🎯 fastest node · 3"; N is the
+  member count), or "chain · N" (N is the position count).
 - With no such servers the item is absent.
 - When the current target is in Servers, the section opens already expanded.
 - The closed field shows "name · kind".
 - Texts are English only.
 
 The standard `DropdownButton` cannot expand a section. The picker opens its own
-menu with the same entries (`direct`, Directions, `block`, Reject, Resolve
-only) and the collapsible section. Without servers the picker stays the
+menu (`showMenu`) with the group headers and the collapsible section. Places
+outside rule targets and DNS detours (the delete replacement choice) keep the
 previous dropdown.
 
 ## Behaviour
@@ -120,6 +131,13 @@ previous dropdown.
 7. Debug API: `DELETE /chains/{tag}?target=T` and `DELETE /subs/{id}?target=T`
    (single server), default `vpn-1`, other targets → 400; `healed.target` in
    the response.
+8. Build: `findCapturedTargets` and the `rule_target_not_root` code;
+   `BuildResult.capturedTargets` → `SubscriptionController.capturedTargets` →
+   the Home SnackBar (`rule_targets_snack.dart`).
+9. Contract synced to 1.1.197 / 1.1.198 (launcher `0b46694bc`): BACKUP.md §3
+   and NODE_LINK.md §9.2 allow a root node as a rule target; the code
+   `rule_target_not_root`. The backup form is unchanged: the target is the
+   final tag string in `body.outbound`, DNS `detour` and `vars.outbound`.
 
 ## Risks and edge cases
 
@@ -129,9 +147,17 @@ previous dropdown.
 - Tag capture. Tags are allocated in source order. If a source ABOVE the
   server later emits a node with the same tag (a subscription refresh, a new
   server, a reorder), that node takes the tag and the server becomes `NL-1`.
-  A rule on `NL` then silently goes to the other node, with no task 784
-  warning. A source below the server only gets a suffix itself. Reported to
-  the AI PM; not handled in this task.
+  A rule on `NL` then goes to the other node. Tags are not reserved (that
+  would change allocation for everyone, AI PM 03.12.2026). The build warns
+  instead: a rule whose stored target, or a non-preset DNS server whose
+  detour, is the final tag of a subscription or folder node gets the registry
+  code `rule_target_not_root` {rule, target} (contract 1.1.198, the same as
+  the launcher), a line in the build report and the Home SnackBar ("Rule "X"
+  now points to "NL", a node of "Work"; the server may have been renamed.",
+  Show opens the registry entry). The rule and the server are not dropped.
+  Rules that a preset spreads over nodes (§578) have no stored target and are
+  not checked (`findCapturedTargets`,
+  `app/lib/services/builder/post_steps/drop_dangling_rule_targets.dart`).
 - Moving a server into a folder or disabling it takes it out of Servers
   without a question; its rules are left out by the build with the task 784
   warning, DNS servers drop out (005 · P2).
@@ -144,9 +170,14 @@ previous dropdown.
   `test/services/delete_retarget_storage_test.dart` (chain impact, delete to
   the chosen target, invalid target, retarget by map);
   `test/subscription/server_target_retarget_test.dart` (controller: rename via
-  `updateConnectionAt`, `removeAt(to:)`, invalid target).
-- Widget: `test/widgets/outbound_picker_servers_test.dart` — no section
-  without servers; collapsed, expands in place without closing; a server row
+  `updateConnectionAt`, `removeAt(to:)`, invalid target);
+  `test/builder/captured_rule_targets_test.dart` (tag capture: a folder above
+  the server takes its tag — the rule stays, `rule_target_not_root` for the
+  rule and the DNS server; the server above the folder — no warning);
+  `test/screens/home/rule_targets_snack_test.dart` (the capture line and Show).
+- Widget: `test/widgets/outbound_picker_servers_test.dart` — `servers: null`
+  keeps the dropdown; System and Directions headers, System above Directions,
+  a header is not selectable, no Servers group without servers; collapsed, expands in place without closing; a server row
   selects; expanded for a server value; the closed field shows "name · kind";
   a long name in a row without width does not break the layout.
 - Emulator (qa-emulator session):

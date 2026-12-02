@@ -47,7 +47,7 @@ class TemplateVarListView extends StatefulWidget {
     this.sectionTrailing = const {},
     this.hints = const {},
     this.outboundOptions = const [],
-    this.outboundServers = const [],
+    this.outboundServers,
     this.dnsServerTags = const [],
   });
 
@@ -87,8 +87,10 @@ class TemplateVarListView extends StatefulWidget {
   /// Пусто → outbound-var рендерится текстовым полем (fallback).
   final List<OutboundOption> outboundOptions;
 
-  /// Задача 790 — цели раздела Servers пикера `outbound`.
-  final List<RuleTargetServer> outboundServers;
+  /// Задача 790 — цели раздела Servers пикера `outbound`; не null — меню
+  /// групп System / Directions / Servers (detour DNS), null — прежний
+  /// dropdown.
+  final List<RuleTargetServer>? outboundServers;
 
   /// §117: DNS-сервер-теги для `type: dns_servers` vars (domain_resolver).
   /// Пусто → var рендерится текстовым полем (fallback).

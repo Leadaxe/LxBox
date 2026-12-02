@@ -90,7 +90,7 @@ void main() {
     expect(out, isEmpty);
   });
 
-  test('узел подписки и папки — не цель; префикс записи — часть тега', () {
+  test('узел папки и сервер с префиксом записи — не цели', () {
     final out = collectRuleTargetServers(
       lists: [
         FolderServers(
@@ -107,11 +107,13 @@ void main() {
             ),
           ],
         ),
-        _server('s1', _node('NL'), prefix: 'my'),
+        _server('s1', _node('NL')),
+        // Префикс записи — тег у лаунчера разошёлся бы: не предлагается.
+        _server('s2', _node('DE', host: '198.51.100.2'), prefix: 'my'),
       ],
       directions: dirs,
     );
-    expect(out.map((s) => s.tag), ['my NL']);
+    expect(out.map((s) => s.tag), ['NL']);
   });
 
   test('тег с суффиксом коллизии не предлагается', () {
@@ -127,7 +129,7 @@ void main() {
     expect(out.map((s) => s.tag), ['NL']);
   });
 
-  test('переименование и смена префикса — карта старый → новый тег', () {
+  test('переименование — карта старый → новый тег; префикс выводит из Servers', () {
     final node = _node('NL');
     final renamedNode = _node('DE');
     final before = <ServerList>[_server('s1', node)];
@@ -141,20 +143,21 @@ void main() {
       ),
       {'NL': 'DE'},
     );
+    // Префикс выводит сервер из Servers: переносить ссылки некуда, их
+    // снимет сборка с предупреждением 784.
     final afterPrefix = <ServerList>[_server('s1', node, prefix: 'x')];
-    expect(rootServerTargetMoves(before, afterPrefix, directions: dirs), {
-      'NL': 'x NL',
-    });
+    expect(rootServerTargetMoves(before, afterPrefix, directions: dirs),
+        isEmpty);
     // Без изменений — пусто.
     expect(rootServerTargetMoves(before, before, directions: dirs), isEmpty);
   });
 
   test('каждая цель Servers — известная цель импорта бэкапа (D-117)', () {
-    final lists = <ServerList>[_server('s1', _node('NL'), prefix: 'my')];
+    final lists = <ServerList>[_server('s1', _node('NL'))];
     final chains = [
       SourceChain(
           tag: 'chain-1',
-          hops: const [NodeLink(tag: 'my NL'), NodeLink(tag: 'vpn-1')]),
+          hops: const [NodeLink(tag: 'NL'), NodeLink(tag: 'vpn-1')]),
     ];
     final groups = [
       LinkGroup(tag: 'group-1', members: [GroupMember.direction('vpn-1')]),

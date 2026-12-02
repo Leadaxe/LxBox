@@ -111,3 +111,103 @@ List<DroppedRuleTarget> dropDanglingRuleTargets(
   }
   return dropped;
 }
+
+/// Задача 790 — цель правила или detour DNS, которую пользователь выбрал
+/// сервером, а в конфиге под этим тегом теперь узел подписки или папки:
+/// источник выше по списку выпустил узел с тем же тегом и забрал его, сервер
+/// получил суффикс. Пикер таких целей не предлагает, значит тег перехвачен
+/// (или запись пришла импортом). Правило не снимается — только
+/// предупреждение.
+class CapturedTarget {
+  const CapturedTarget({
+    required this.owner,
+    required this.target,
+    required this.source,
+    this.dns = false,
+  });
+
+  /// Имя правила или тег DNS-сервера.
+  final String owner;
+
+  /// Тег цели.
+  final String target;
+
+  /// Имя подписки или папки, чей узел носит тег.
+  final String source;
+
+  /// `true` — detour DNS-сервера, иначе цель правила.
+  final bool dns;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CapturedTarget &&
+      other.owner == owner &&
+      other.target == target &&
+      other.source == source &&
+      other.dns == dns;
+
+  @override
+  int get hashCode => Object.hash(owner, target, source, dns);
+
+  @override
+  String toString() =>
+      'CapturedTarget(${dns ? 'dns ' : ''}$owner → $target @ $source)';
+}
+
+/// Задача 790 — найти цели, перехваченные узлами подписок и папок.
+///
+/// - [nodeSourceByTag] — финальный тег узла подписки или папки → имя
+///   источника (узлы одиночных серверов сюда не входят).
+/// - Правило: цель в конфиге — такой тег, и это ровно цель, сохранённая в
+///   своём правиле ([storedRuleTargetById]: id → `outbound` правила или
+///   переменная `outbound` пресета). Правила, которые пресет раскладывает по
+///   узлам (§578), сохранённой цели не имеют и сюда не попадают.
+/// - DNS: `detour` сервера не из пресета ([presetDnsTags]) — такой тег.
+List<CapturedTarget> findCapturedTargets(
+  Map<String, dynamic> config, {
+  required Map<String, String> nodeSourceByTag,
+  Map<String, String> storedRuleTargetById = const {},
+  Map<String, String> ruleNameById = const {},
+  Set<String> presetDnsTags = const {},
+}) {
+  if (nodeSourceByTag.isEmpty) return const [];
+  final out = <CapturedTarget>[];
+  final seen = <CapturedTarget>{};
+  final route = config['route'];
+  final rules = route is Map ? route['rules'] : null;
+  if (rules is List) {
+    for (var i = 0; i < rules.length; i++) {
+      final r = rules[i];
+      final target = r is Map ? r['outbound'] : null;
+      if (target is! String) continue;
+      final source = nodeSourceByTag[target];
+      if (source == null) continue;
+      final owner = ruleOwner[r as Object];
+      if (owner == null || storedRuleTargetById[owner] != target) continue;
+      final name = ruleNameById[owner];
+      final c = CapturedTarget(
+        owner: name == null || name.isEmpty ? 'Route rule #$i' : name,
+        target: target,
+        source: source,
+      );
+      if (seen.add(c)) out.add(c);
+    }
+  }
+  final dns = config['dns'];
+  final servers = dns is Map ? dns['servers'] : null;
+  if (servers is List) {
+    for (final s in servers) {
+      if (s is! Map) continue;
+      final tag = s['tag'];
+      final detour = s['detour'];
+      if (tag is! String || detour is! String) continue;
+      if (presetDnsTags.contains(tag)) continue;
+      final source = nodeSourceByTag[detour];
+      if (source == null) continue;
+      final c = CapturedTarget(
+          owner: tag, target: detour, source: source, dns: true);
+      if (seen.add(c)) out.add(c);
+    }
+  }
+  return out;
+}

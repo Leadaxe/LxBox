@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/consts.dart' show kBlockOutboundTag, kDirectOutboundTag;
 import '../models/custom_rule.dart' show kOutboundReject;
 import '../models/outbound_option.dart';
 import '../services/l10n/locale_controller.dart';
@@ -31,7 +32,7 @@ class OutboundPicker extends StatelessWidget {
     this.dense = true,
     this.label = 'Action',
     this.width,
-    this.servers = const [],
+    this.servers,
   });
 
   final String value;
@@ -54,9 +55,11 @@ class OutboundPicker extends StatelessWidget {
   /// Фиксированная ширина для compact варианта. Для non-dense — Expanded рядом.
   final double? width;
 
-  /// Задача 790 — цели раздела «Servers (N)»: сервер, Tailscale, цепочка,
-  /// группа. Пусто — раздела нет, пикер — прежний dropdown.
-  final List<RuleTargetServer> servers;
+  /// Задача 790 — пикер цели правила или detour DNS: не null — меню групп
+  /// System / Directions / Servers (N) (цели сервер, Tailscale, цепочка,
+  /// группа; пусто — без группы Servers). null — прежний dropdown (цель
+  /// замены при удалении и прочие места вне правил и DNS).
+  final List<RuleTargetServer>? servers;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +82,7 @@ class OutboundPicker extends StatelessWidget {
         value != kOutboundReject &&
         value != kResolveOnlyAction &&
         !options.any((o) => o.value == value) &&
-        !servers.any((s) => s.tag == value)) {
+        !(servers ?? const []).any((s) => s.tag == value)) {
       items.add(DropdownMenuItem(
         value: value,
         child: Text(value, style: TextStyle(fontSize: fontSize)),
@@ -124,14 +127,27 @@ class OutboundPicker extends StatelessWidget {
     // висячих ссылок на удалённое Направление обеспечивается проактивно на
     // storage-уровне: `_healDirectionRefs` (§202) переводит route_final / custom-rule
     // outbound на vpn-1 при удалении Направления.
-    if (servers.isNotEmpty) {
+    final targetServers = servers;
+    if (targetServers != null) {
       PickerEntry entry(DropdownMenuItem<String> i) =>
           PickerEntry(value: i.value!, child: i.child);
+      // System — direct, block, затем Reject и Resolve only (как у лаунчера:
+      // прямой выход, блокировка, отказ); остальное — Направления.
+      bool isSystem(String v) =>
+          v == kDirectOutboundTag || v == kBlockOutboundTag;
+      final head = items.take(headCount).map(entry).toList();
       return ServerAwareTargetField(
         value: value,
-        entries: [for (final i in items.take(headCount)) entry(i)],
-        tail: [for (final i in items.skip(headCount)) entry(i)],
-        servers: servers,
+        system: [
+          ...head.where((e) => e.value == kDirectOutboundTag),
+          ...head.where((e) => e.value == kBlockOutboundTag),
+          for (final i in items.skip(headCount)) entry(i),
+        ],
+        directions: [
+          for (final e in head)
+            if (!isSystem(e.value)) e,
+        ],
+        servers: targetServers,
         onChanged: onChanged,
         dense: dense,
         label: label,

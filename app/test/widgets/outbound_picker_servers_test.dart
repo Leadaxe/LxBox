@@ -28,7 +28,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     String value, {
-    List<RuleTargetServer> list = servers,
+    List<RuleTargetServer>? list = servers,
     bool dense = false,
     ValueChanged<String>? onChanged,
   }) async {
@@ -52,12 +52,31 @@ void main() {
     );
   }
 
-  testWidgets('без серверов — прежний dropdown, раздела нет', (tester) async {
-    await pump(tester, 'vpn-1', list: const []);
+  testWidgets('servers: null — прежний dropdown, групп нет', (tester) async {
+    await pump(tester, 'vpn-1', list: null);
     expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
     await tester.tap(find.text('vpn-1'));
     await tester.pumpAndSettle();
+    expect(find.text('System'), findsNothing);
+  });
+
+  testWidgets('группы System и Directions; без серверов группы Servers нет',
+      (tester) async {
+    await pump(tester, 'vpn-1', list: const []);
+    await tester.tap(find.text('vpn-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('System'), findsOneWidget);
+    expect(find.text('Directions'), findsOneWidget);
     expect(find.textContaining('Servers'), findsNothing);
+    // System — direct и Reject выше заголовка Directions; vpn-1 — ниже.
+    final y = (String t) => tester.getTopLeft(find.text(t).last).dy;
+    expect(y('direct'), lessThan(y('Directions')));
+    expect(y('Reject'), lessThan(y('Directions')));
+    expect(y('vpn-1'), greaterThan(y('Directions')));
+    // Заголовок не выбирается.
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    expect(find.text('Directions'), findsOneWidget);
   });
 
   for (final dense in [false, true]) {
@@ -78,7 +97,7 @@ void main() {
         expect(find.text('Home NL'), findsOneWidget);
         expect(find.text('VLESS'), findsOneWidget);
         expect(find.text('Tailscale'), findsOneWidget);
-        expect(find.text('🎯 auto · 3'), findsOneWidget);
+        expect(find.text('🎯 fastest node · 3'), findsOneWidget);
         expect(find.text('chain · 2'), findsOneWidget);
 
         await tester.tap(find.text('my-tail'));
@@ -93,7 +112,7 @@ void main() {
   ) async {
     await pump(tester, 'group-1');
     expect(find.text('group-1'), findsOneWidget);
-    expect(find.text('🎯 auto · 3'), findsOneWidget);
+    expect(find.text('🎯 fastest node · 3'), findsOneWidget);
     await tester.tap(find.text('group-1'));
     await tester.pumpAndSettle();
     expect(find.text('Home NL'), findsOneWidget);

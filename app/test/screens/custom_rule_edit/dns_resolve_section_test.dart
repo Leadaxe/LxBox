@@ -127,7 +127,8 @@ void main() {
   testWidgets('Resolve only в Action ставит resolve.only, направление цело',
       (tester) async {
     final host = await _open(tester, _rule());
-    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    // Задача 790 — Action открывает меню групп System / Directions.
+    await tester.tap(find.byType(OutboundPicker).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.travel_explore).last);
     await tester.pumpAndSettle();

@@ -1,0 +1,131 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/custom_rule.dart';
+import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/dns_ref.dart';
+import 'package:lxbox/models/parser_config.dart';
+import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/services/builder/build_config.dart';
+import 'package:lxbox/services/parser/uri_parsers.dart';
+import 'package:lxbox/services/settings_storage.dart';
+
+import '../parser/engine_test_setup.dart';
+
+// Задача 790 — перехват тега: правило и DNS-сервер выбраны на одиночный
+// сервер «NL», а источник выше по списку (папка) выпустил узел с тем же
+// тегом. Узел папки забирает «NL», сервер становится «NL-1», правило молча
+// уходит на чужой узел. Сборка правило не снимает, а предупреждает.
+
+void main() {
+  setUpAll(loadEngineSections);
+
+  late Directory tmp;
+  const channel = MethodChannel('plugins.flutter.io/path_provider');
+  setUp(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    tmp = await Directory.systemTemp.createTemp('lxbox_790_');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => tmp.path);
+    SettingsStorage.resetCacheForTesting();
+  });
+  tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    try {
+      if (tmp.existsSync()) await tmp.delete(recursive: true);
+    } catch (_) {}
+  });
+
+  WizardTemplate template() => WizardTemplate(
+        groupTemplates: GroupTemplates(),
+        vars: const [],
+        varSections: const [],
+        config: {
+          'outbounds': [
+            {'tag': 'direct-out', 'type': 'direct'},
+            {'tag': 'block', 'type': 'block'},
+          ],
+          'route': {'rules': []},
+        },
+        selectableRules: const [],
+        dnsOptions: const {},
+        pingOptions: const {},
+        speedTestOptions: const {},
+      );
+
+  const uriNL = 'vless://u@h1.example:443?type=ws&security=tls#NL';
+
+  UserServer server() => UserServer(
+        id: 'u',
+        name: 'u',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        origin: UserSource.paste,
+        nodes: [parseUri(uriNL)!],
+      );
+
+  FolderServers folder() => FolderServers(
+        id: 'F1',
+        name: 'Work',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        members: [
+          FolderMember(
+              raw: 'vless://u@h2.example:443?type=ws&security=tls#NL'),
+        ],
+      );
+
+  Future<BuildResult> build(List<ServerList> lists) async {
+    await SettingsStorage.saveDnsServers([
+      DnsServerInline(
+        enabled: true,
+        tag: 'doh',
+        body: const {
+          'type': 'https',
+          'server': '1.1.1.1',
+          'detour': 'NL',
+        },
+      ),
+    ]);
+    final r = await buildConfig(
+      lists: lists,
+      template: template(),
+      settings: BuildSettings(
+        directions: const [Direction(tag: 'vpn-1', label: 'Main')],
+        customRules: [
+          CustomRuleTree.flat(
+              name: 'To NL', domains: const ['a.example'], outbound: 'NL'),
+        ],
+      ),
+    );
+    expect(r.validation.isOk, true, reason: r.validation.issues.join('\n'));
+    return r;
+  }
+
+  test('сервер выше папки — тег его, предупреждения нет', () async {
+    final r = await build([server(), folder()]);
+    expect(r.capturedTargets, isEmpty);
+  });
+
+  test('папка выше сервера забрала тег — правило и DNS предупреждены, '
+      'правило не снято', () async {
+    final r = await build([folder(), server()]);
+    expect(r.capturedTargets, contains(
+        const CapturedTarget(owner: 'To NL', target: 'NL', source: 'Work')));
+    expect(
+        r.capturedTargets.where((c) => c.dns && c.target == 'NL'), isNotEmpty);
+    expect(r.droppedRuleTargets, isEmpty);
+    final rules = ((r.config['route'] as Map)['rules'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(rules.where((x) => x['outbound'] == 'NL'), isNotEmpty);
+    // Контракт 1.1.198 — код реестра на правило и на DNS-сервер.
+    final codes =
+        r.buildCodes.where((w) => w.code == kRuleTargetNotRootCode).toList();
+    expect(codes.map((w) => w.params['rule']), containsAll(['To NL', 'doh']));
+    expect(codes.first.renderEn(), isNot(contains('{')));
+  });
+}

@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../services/builder/build_config.dart'
-    show DroppedDnsDetour, DroppedRuleTarget, ruleTargetMissingWarning;
+    show
+        CapturedTarget,
+        DroppedDnsDetour,
+        DroppedRuleTarget,
+        ruleTargetMissingWarning,
+        ruleTargetNotRootWarning;
 import '../../../services/l10n/locale_controller.dart';
 import '../../subscription_detail_screen/widgets/node_warnings_sheet.dart'
     show showNodeWarningsSheet;
@@ -28,6 +33,7 @@ class RuleTargetsSnack {
     required List<DroppedRuleTarget> rules,
     required List<DroppedDnsDetour> dns,
     required String? missingFinal,
+    List<CapturedTarget> captured = const [],
   }) =>
       [
         if (rules.length == 1)
@@ -52,6 +58,19 @@ class RuleTargetsSnack {
           getLocalText.s(
               "Default route \"%s\" does not exist — traffic goes to vpn-1.",
               missingFinal),
+        // Задача 790 — тег сервера забрал узел подписки или папки.
+        for (final c in captured)
+          c.dns
+              ? getLocalText.s(
+                  "DNS server \"%1\$s\" now goes through \"%2\$s\", a node of \"%3\$s\"; the server may have been renamed.",
+                  c.owner,
+                  c.target,
+                  c.source)
+              : getLocalText.s(
+                  "Rule \"%1\$s\" now points to \"%2\$s\", a node of \"%3\$s\"; the server may have been renamed.",
+                  c.owner,
+                  c.target,
+                  c.source),
       ];
 
   /// Показать итог сборки. Пустой итог закрывает прежнюю всплывашку и
@@ -61,12 +80,17 @@ class RuleTargetsSnack {
     required List<DroppedRuleTarget> rules,
     required List<DroppedDnsDetour> dns,
     required String? missingFinal,
+    List<CapturedTarget> captured = const [],
   }) {
     dismiss();
-    final text = lines(rules: rules, dns: dns, missingFinal: missingFinal);
+    final text = lines(
+        rules: rules, dns: dns, missingFinal: missingFinal, captured: captured);
     if (text.isEmpty) return;
     // Снимок итога этой сборки: шторка «Show» не читает чужой результат.
-    final warnings = [for (final d in rules) ruleTargetMissingWarning(d)];
+    final warnings = [
+      for (final d in rules) ruleTargetMissingWarning(d),
+      for (final c in captured) ruleTargetNotRootWarning(c),
+    ];
     late final ScaffoldFeatureController<SnackBar, SnackBarClosedReason>
         controller;
     controller = ScaffoldMessenger.of(context).showSnackBar(SnackBar(

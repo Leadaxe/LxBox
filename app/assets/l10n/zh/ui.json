@@ -7546,5 +7546,11 @@
   },
   "Servers (%s)": {
     "value": "服务器 (%s)"
+  },
+  "Rule \"%1$s\" now points to \"%2$s\", a node of \"%3$s\"; the server may have been renamed.": {
+    "value": "规则「%1$s」现在指向「%2$s」，它是「%3$s」中的节点；服务器可能已被重命名。"
+  },
+  "DNS server \"%1$s\" now goes through \"%2$s\", a node of \"%3$s\"; the server may have been renamed.": {
+    "value": "DNS 服务器「%1$s」现在经由「%2$s」，它是「%3$s」中的节点；服务器可能已被重命名。"
   }
 }

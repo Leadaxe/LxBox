@@ -322,6 +322,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   String? get routeFinalMissing => _routeFinalMissing;
   List<DroppedDnsDetour> _droppedDnsDetours = const [];
   List<DroppedDnsDetour> get droppedDnsDetours => _droppedDnsDetours;
+  // Задача 790 — цели-серверы, чей тег забрал узел подписки или папки.
+  List<CapturedTarget> _capturedTargets = const [];
+  List<CapturedTarget> get capturedTargets => _capturedTargets;
   int _ruleTargetsStamp = 0;
   int get ruleTargetsStamp => _ruleTargetsStamp;
 
@@ -330,14 +333,21 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// закрывает прежнюю всплывашку. Новый воркспейс — новый контроллер
   /// (`HomeScreen` с ключом поколения), итог начинается с пустого.
   void _setRuleTargets(List<DroppedRuleTarget> rules, String? missingFinal,
-      List<DroppedDnsDetour> dns) {
+      List<DroppedDnsDetour> dns,
+      [List<CapturedTarget> captured = const []]) {
     final had = _droppedRuleTargets.isNotEmpty ||
         _routeFinalMissing != null ||
-        _droppedDnsDetours.isNotEmpty;
+        _droppedDnsDetours.isNotEmpty ||
+        _capturedTargets.isNotEmpty;
     _droppedRuleTargets = rules;
     _routeFinalMissing = missingFinal;
     _droppedDnsDetours = dns;
-    if (had || rules.isNotEmpty || missingFinal != null || dns.isNotEmpty) {
+    _capturedTargets = captured;
+    if (had ||
+        rules.isNotEmpty ||
+        missingFinal != null ||
+        dns.isNotEmpty ||
+        captured.isNotEmpty) {
       _ruleTargetsStamp++;
       notifyListeners();
     }
@@ -2586,7 +2596,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       notifyListeners();
     }
     _setRuleTargets(result.droppedRuleTargets, result.routeFinalMissing,
-        result.droppedDnsDetours);
+        result.droppedDnsDetours, result.capturedTargets);
     _templateWarnings = result.templateWarnings;
     if (_templateWarnings.isNotEmpty) {
       _templateWarningsStamp++;

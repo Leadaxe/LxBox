@@ -427,10 +427,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final dropped = _subController.droppedRuleTargets;
     final missingFinal = _subController.routeFinalMissing;
     final dnsDropped = _subController.droppedDnsDetours;
+    final captured = _subController.capturedTargets;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _ruleTargetsSnack.show(context,
-          rules: dropped, dns: dnsDropped, missingFinal: missingFinal);
+          rules: dropped,
+          dns: dnsDropped,
+          missingFinal: missingFinal,
+          captured: captured);
     });
   }
 

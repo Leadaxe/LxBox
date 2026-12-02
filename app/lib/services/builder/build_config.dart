@@ -45,7 +45,8 @@ import 'sniff_guard.dart';
 import 'taildrop_emit.dart';
 import 'validator.dart';
 
-export 'post_steps.dart' show DroppedDnsDetour, DroppedRuleTarget;
+export 'post_steps.dart'
+    show CapturedTarget, DroppedDnsDetour, DroppedRuleTarget;
 
 /// Результат сборки — готовый JSON + валидация + warnings + generated-vars
 /// которые контроллеру надо записать обратно в storage (Clash API port/secret
@@ -77,6 +78,12 @@ class BuildResult {
   /// в конфиге нет (на DNS-шаге и повторно после санитайзера). Показываются
   /// тем же SnackBar, что и [droppedRuleTargets].
   final List<DroppedDnsDetour> droppedDnsDetours;
+
+  /// Задача 790 — цели правил и detour DNS, выбранные сервером, под чьим
+  /// тегом в конфиге теперь узел подписки или папки ([findCapturedTargets]).
+  /// Правило не снимается; Home показывает тем же SnackBar, что и
+  /// [droppedRuleTargets].
+  final List<CapturedTarget> capturedTargets;
 
   /// Фича 478 / PARSING_PRINCIPLES §9.3 — обратное отображение «финальный тег собранного
   /// конфига → исходный узел». Строит его та же сборка, которая теги и
@@ -134,6 +141,7 @@ class BuildResult {
     this.droppedRuleTargets = const [],
     this.routeFinalMissing,
     this.droppedDnsDetours = const [],
+    this.capturedTargets = const [],
     this.nodeByEmittedTag = const {},
     this.nodeBuildWarningsByEmittedTag = const {},
     this.templateWarnings = const [],
@@ -1284,6 +1292,28 @@ Future<BuildResult?> _buildConfig({
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
   }
+  // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки.
+  final capturedTargets = findCapturedTargets(
+    config,
+    nodeSourceByTag: {
+      for (final e in sourceOfTag.entries)
+        if (e.value is! UserServer) e.key: e.value.name,
+    },
+    storedRuleTargetById: {
+      for (final cr in customRules)
+        cr.id: cr is CustomRulePreset
+            ? (cr.varsValues['outbound'] ?? '')
+            : cr.outbound,
+    },
+    ruleNameById: {for (final cr in customRules) cr.id: cr.name.trim()},
+    presetDnsTags: unifiedApply.dnsServerPresetIdByTag.keys.toSet(),
+  );
+  // Контракт 1.1.198 — запись `rule_target_not_root` на каждое.
+  for (final c in capturedTargets) {
+    final w = ruleTargetNotRootWarning(c);
+    buildCodes.add(w);
+    emitWarnings.add(_buildCodeLine(w));
+  }
   for (final (w, targets) in addressed) {
     for (final t in targets) {
       if (t.isEmpty) continue;
@@ -1321,6 +1351,7 @@ Future<BuildResult?> _buildConfig({
     droppedRuleTargets: droppedRuleTargets,
     routeFinalMissing: routeFinalMissing,
     droppedDnsDetours: droppedDnsDetours,
+    capturedTargets: capturedTargets,
     nodeByEmittedTag: {
       for (final e in ctx.emittedTagAliases.entries) e.key: e.value,
       for (final e in ctx.emittedTagByNode.entries) e.value: e.key,
@@ -1395,6 +1426,17 @@ const kDetourUnavailableCode = 'detour_unavailable';
 
 /// Контракт 1.1.194 — правило снято сборкой: его цели нет в конфиге.
 const kRuleTargetMissingCode = 'rule_target_missing';
+
+/// Задача 790 (контракт 1.1.198) — цель правила или detour DNS — тег узла
+/// подписки или папки, а не Направления и не корневого узла.
+const kRuleTargetNotRootCode = 'rule_target_not_root';
+
+/// Запись `rule_target_not_root` реестра на перехваченную цель; у
+/// DNS-сервера в `rule` — его тег.
+RegistryWarning ruleTargetNotRootWarning(CapturedTarget c) => RegistryWarning(
+      code: kRuleTargetNotRootCode,
+      params: {'rule': c.owner, 'target': c.target},
+    );
 
 /// Запись `rule_target_missing` для снятого правила [d].
 RegistryWarning ruleTargetMissingWarning(DroppedRuleTarget d) =>

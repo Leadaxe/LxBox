@@ -139,10 +139,13 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   in order".
 - **P21. A rule can go straight to a server whose tag is stable.** Besides
   `direct`, Directions, `block` and Reject, the target picker offers, in a
-  collapsed "Servers" section, an enabled single root server, a root Tailscale
+  collapsed "Servers" group (after the fixed System and Directions groups), an
+  enabled single root server without a record tag prefix, a root Tailscale
   node, a root hop chain and an auto group. A subscription or folder node, and
   a server whose tag got a collision suffix, are not offered: their tags change
-  without the user. The rule holds the final tag. Renaming the server, chain or
+  without the user. The rule holds the final tag. If a subscription or folder
+  node later takes that tag, the rule stays and the build warns
+  (`rule_target_not_root`, on Home). Renaming the server, chain or
   group moves the rule with it; deleting one asks for a replacement target
   (`vpn-1` by default), like deleting a Direction. Default traffic still
   offers only `direct`, Directions and `block`. **Witness:** unit tests

@@ -7855,5 +7855,11 @@
   },
   "Servers (%s)": {
     "value": "Серверы (%s)"
+  },
+  "Rule \"%1$s\" now points to \"%2$s\", a node of \"%3$s\"; the server may have been renamed.": {
+    "value": "Правило «%1$s» теперь ведёт на «%2$s» — узел из «%3$s»; возможно, сервер переименован."
+  },
+  "DNS server \"%1$s\" now goes through \"%2$s\", a node of \"%3$s\"; the server may have been renamed.": {
+    "value": "DNS-сервер «%1$s» теперь идёт через «%2$s» — узел из «%3$s»; возможно, сервер переименован."
   }
 }

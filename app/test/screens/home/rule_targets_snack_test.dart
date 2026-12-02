@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/screens/home/widgets/rule_targets_snack.dart';
 import 'package:lxbox/services/builder/build_config.dart'
-    show DroppedRuleTarget;
+    show CapturedTarget, DroppedRuleTarget;
 
 // Всплывашка итога сборки на Home показывает только результат последней
 // сборки: прежняя (с кнопкой Show) не висит перед очередью и закрывается
@@ -74,5 +74,22 @@ void main() {
     snack.dismiss();
     await tester.pumpAndSettle();
     expect(find.textContaining('Nope6'), findsNothing);
+  });
+
+  // Задача 790 — тег сервера забрал узел подписки: правило осталось,
+  // всплывашка предупреждает и открывает запись реестра по Show.
+  testWidgets('перехваченная цель — строка и Show', (tester) async {
+    await tester.pumpWidget(app());
+    RuleTargetsSnack().show(ctx,
+        rules: const [],
+        dns: const [],
+        missingFinal: null,
+        captured: const [
+          CapturedTarget(owner: 'To NL', target: 'NL', source: 'Work'),
+        ]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Rule "To NL" now points to "NL"'),
+        findsOneWidget);
+    expect(find.text('Show'), findsOneWidget);
   });
 }

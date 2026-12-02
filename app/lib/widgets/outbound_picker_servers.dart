@@ -4,18 +4,24 @@ import '../screens/home/node_list_presenter.dart' show protoLabel;
 import '../services/l10n/locale_controller.dart';
 import '../services/rule_target_servers.dart';
 import '../models/direction.dart' show urltestModeEmoji;
+import 'urltest_mode_picker.dart' show urltestModeLabel;
 
 export '../services/rule_target_servers.dart';
 
 /// Задача 790 — вид цели Servers справа от имени: протокол, «Tailscale»,
-/// «auto · N» (перед ним значок режима — тот же эмодзи, что у группы в
-/// списке серверов; N — число членов), «chain · N» (N — позиции).
+/// «<режим> · N» у группы (перед ним значок режима — эмодзи и подпись те
+/// же, что у группы в списке серверов; N — число членов), «chain · N» (N —
+/// позиции).
 String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
   RuleTargetKind.server => protoLabel(s.protocol),
   // l10n-exempt: protocol name
   RuleTargetKind.tailscale => 'Tailscale',
-  // l10n-exempt: group kind term, Latin in every locale (as 'Auto' on Home)
-  RuleTargetKind.group => 'auto · ${s.count}',
+  // Режим группы, как в списке серверов (решение владельца 03.12.2026).
+  RuleTargetKind.group => switch (s.mode) {
+    final m? => '${urltestModeLabel(m)} · ${s.count}',
+    // l10n-exempt: group kind term, Latin in every locale (as 'Auto' on Home)
+    null => 'auto · ${s.count}',
+  },
   // l10n-exempt: chain kind term, Latin in every locale
   RuleTargetKind.chain => 'chain · ${s.count}',
 };
@@ -36,6 +42,8 @@ class RuleTargetKindLabel extends StatelessWidget {
         : '';
     return Text(
       '$emoji${ruleTargetKindText(server)}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: fontSize - 1, color: color),
     );
   }
@@ -52,18 +60,21 @@ class PickerEntry {
   final Widget child;
 }
 
-/// Поле цели с меню, в котором раздел «Servers (N)» раскрывается на месте
-/// (стандартный `DropdownButton` так не умеет).
+/// Поле цели правила или detour DNS с двухуровневым меню (решение владельца
+/// 03.12.2026, паритет с лаунчером SPEC 205 §10): группы **System** (direct,
+/// block, Reject, Resolve only — что есть у поля) и **Directions** раскрыты
+/// всегда и не сворачиваются; **Servers (N)** свёрнута, пока текущая цель не
+/// в ней, и раскрывается на месте (стандартный `DropdownButton` так не
+/// умеет). Без серверов группы Servers нет.
 ///
-/// [entries] — обычные пункты до раздела (direct, Направления, block и
-/// показ неизвестной текущей цели), [tail] — после раздела (Reject, Resolve
-/// only).
+/// [system] — служебные цели в порядке показа, [directions] — Направления и
+/// показ неизвестной текущей цели.
 class ServerAwareTargetField extends StatelessWidget {
   const ServerAwareTargetField({
     super.key,
     required this.value,
-    required this.entries,
-    required this.tail,
+    required this.system,
+    required this.directions,
     required this.servers,
     required this.onChanged,
     required this.dense,
@@ -73,8 +84,8 @@ class ServerAwareTargetField extends StatelessWidget {
   });
 
   final String value;
-  final List<PickerEntry> entries;
-  final List<PickerEntry> tail;
+  final List<PickerEntry> system;
+  final List<PickerEntry> directions;
   final List<RuleTargetServer> servers;
   final ValueChanged<String> onChanged;
   final bool dense;
@@ -103,14 +114,15 @@ class ServerAwareTargetField extends StatelessWidget {
             ),
           ),
           Text(' · ', style: TextStyle(fontSize: fontSize)),
-          RuleTargetKindLabel(s, fontSize: fontSize),
+          Flexible(child: RuleTargetKindLabel(s, fontSize: fontSize)),
         ],
       );
     }
-    for (final e in [...entries, ...tail]) {
+    final all = [...system, ...directions];
+    for (final e in all) {
       if (e.value == value) return e.child;
     }
-    return entries.isNotEmpty ? entries.first.child : const SizedBox.shrink();
+    return all.isNotEmpty ? all.first.child : const SizedBox.shrink();
   }
 
   Future<void> _open(BuildContext context) async {
@@ -128,20 +140,50 @@ class ServerAwareTargetField extends StatelessWidget {
       constraints: BoxConstraints(minWidth: rect.width),
       initialValue: value,
       items: [
-        for (final e in entries)
-          PopupMenuItem<String>(value: e.value, child: e.child),
-        const PopupMenuDivider(),
-        ServersMenuSection(
-          servers: servers,
-          selected: value,
-          fontSize: fontSize,
-        ),
-        if (tail.isNotEmpty) const PopupMenuDivider(),
-        for (final e in tail)
-          PopupMenuItem<String>(value: e.value, child: e.child),
+        if (system.isNotEmpty) ...[
+          _groupHeader(context, getLocalText.s("System")),
+          for (final e in system) _item(e),
+        ],
+        if (directions.isNotEmpty) ...[
+          if (system.isNotEmpty) const PopupMenuDivider(),
+          _groupHeader(context, getLocalText.s("Directions")),
+          for (final e in directions) _item(e),
+        ],
+        if (servers.isNotEmpty) ...[
+          const PopupMenuDivider(),
+          ServersMenuSection(
+            servers: servers,
+            selected: value,
+            fontSize: fontSize,
+          ),
+        ],
       ],
     );
     if (picked != null && picked != value) onChanged(picked);
+  }
+
+  /// Пункт группы — с отступом под заголовком группы.
+  PopupMenuItem<String> _item(PickerEntry e) => PopupMenuItem<String>(
+    value: e.value,
+    padding: const EdgeInsets.only(left: 36, right: 12),
+    child: e.child,
+  );
+
+  /// Заголовок несворачиваемой группы: не выбирается.
+  PopupMenuItem<String> _groupHeader(BuildContext context, String title) {
+    final cs = Theme.of(context).colorScheme;
+    return PopupMenuItem<String>(
+      enabled: false,
+      height: 32,
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: fontSize - 1,
+          fontWeight: FontWeight.w600,
+          color: cs.onSurfaceVariant,
+        ),
+      ),
+    );
   }
 
   @override
