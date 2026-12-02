@@ -53,11 +53,13 @@ one per engine:
 **Why the VPN stops.** The new window's status stream from the core gets no
 snapshots. The home controller's heartbeat (`heartbeat.dart`, 5 s tick, dead
 after 8 s of silence twice) takes the tunnel for dead, `_onTunnelDead` →
-`stopVPN` → `BoxVpnService.stopAwait` — the stop the logcat shows coming from
-the app, about 10–15 s after the window opened. It does not happen every time:
-in some runs another event re-attaches the window to `:bg` in time (a status
-broadcast with a newer `:bg` epoch). The old engine's own heartbeat is not the
-cause: it is stopped on `onAppPaused`.
+`stopVPN` → `BoxVpnService.stopAwait`, about 10–15 s after the window opened.
+This chain is read from the code; the saved logcat has no stop in it, the
+emulator check is below. Why only 1–2 runs of 5 — a hypothesis to check: the
+heartbeat does not count silence before the first status snapshot
+(`lastCcStatusAt == null`), so the VPN stops only when the new window got at
+least one snapshot before the old engine detached. The old engine's own
+heartbeat is not the cause: it is stopped on `onAppPaused`.
 
 The Debug API: the Dart server of the old engine still holds the port when the
 new engine binds it, and the server did not retry.
@@ -69,16 +71,16 @@ new engine binds it, and the server did not retry.
   it. On detach every plugin clears its own channels, receiver and scope; only
   the owner closes the event channel, tells `:bg` the window is closed and
   clears the automation bridges and the journal. A superseded plugin does not
-  re-attach to `:bg` (`attachToBg`, `onBgLost`, the retry).
+  re-attach to `:bg` (`attachToBg`, `onBgLost`, the retry) and does not send
+  stream subscribe/cancel to `:bg` — the subscriptions there are one per
+  process by stream name, and the old Dart isolate cancelling its streams
+  would drop the new window's.
 - Debug API (`lib/services/debug/transport/server.dart`): `startRetrying` —
   while the port is busy, up to 10 retries a second apart; a new start or
   `stop()` cancels the wait.
 
-Along the way (from the same acceptance), Network Quality: the final result
-shows speed and RPM rows even at 0, as the launcher does — the core returns
-0 RPM when no probe completed during the phase (seen as a missing
-`Download RPM` row); the history mark `low accuracy` counts all four figures,
-as in the launcher.
+Along the way (from the same acceptance): Network Quality shows zero
+figures in the result as the launcher does — task 778, last section.
 
 ## Risks and edge cases
 

@@ -236,12 +236,16 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
 
     private fun streamListen(name: String) {
         listening.add(name)
+        // §786 — подписки у `:bg` одни на процесс (по имени потока): движок,
+        // уступивший окно новому, их не трогает.
+        if (owner !== this) return
         val ctx = context
         BgClient.onLane { BgClient.callOr(ctx, "streamListen", mapOf("stream" to name), false) }
     }
 
     private fun streamCancel(name: String) {
         listening.remove(name)
+        if (owner !== this) return
         val ctx = context
         BgClient.onLane { BgClient.callOr(ctx, "streamCancel", mapOf("stream" to name), false) }
     }
