@@ -98,8 +98,6 @@ switching references, `vpn-1` preselected, no "none" option; the choice offers
   no detour) — the server simply goes direct.
 - Disabling a Direction still moves references to `vpn-1` without a choice —
   out of scope.
-- Deleting a Direction from the Home node list editor: that path ignores a
-  deletion result (pre-existing), untouched here.
 
 ## Verification
 
