@@ -78,8 +78,7 @@ void main() {
         expect(find.text('Home NL'), findsOneWidget);
         expect(find.text('VLESS'), findsOneWidget);
         expect(find.text('Tailscale'), findsOneWidget);
-        expect(find.text('auto · 3'), findsOneWidget);
-        expect(find.byIcon(Icons.bolt), findsOneWidget);
+        expect(find.text('🎯 auto · 3'), findsOneWidget);
         expect(find.text('chain · 2'), findsOneWidget);
 
         await tester.tap(find.text('my-tail'));
@@ -94,7 +93,7 @@ void main() {
   ) async {
     await pump(tester, 'group-1');
     expect(find.text('group-1'), findsOneWidget);
-    expect(find.text('auto · 3'), findsOneWidget);
+    expect(find.text('🎯 auto · 3'), findsOneWidget);
     await tester.tap(find.text('group-1'));
     await tester.pumpAndSettle();
     expect(find.text('Home NL'), findsOneWidget);
@@ -109,5 +108,32 @@ void main() {
     await tester.tap(find.text('direct').last);
     await tester.pumpAndSettle();
     expect(picked, 'direct-out');
+  });
+
+  testWidgets('компактное поле в строке без ширины: длинное имя не ломает',
+      (tester) async {
+    const long = RuleTargetServer(
+      tag: 'A very long server name that does not fit into the row at all',
+      kind: RuleTargetKind.server,
+      protocol: 'vless',
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Row(
+          children: [
+            const Expanded(child: Text('Rule name')),
+            OutboundPicker(
+              value: long.tag,
+              options: options,
+              servers: const [long],
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(OutboundPicker)).width,
+        lessThanOrEqualTo(kDenseMaxWidth));
   });
 }

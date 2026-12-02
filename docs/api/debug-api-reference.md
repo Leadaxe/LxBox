@@ -448,7 +448,7 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs` | POST | `{"input":"<url\|URI\|WG-ini\|JSON-outbound>"}` → 201 `{id, kind, tags}` (одна запись) или `{ids, count, tags}`; `tags` — итоговые теги узлов в конфиге (с эмодзи и префиксом); `impair` сохраняет тег как передан |
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже |
 | `/subs/{id}` | PATCH | subset: name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
-| `/subs/{id}` | DELETE | — |
+| `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed {target, tags}` в ответе |
 | `/subs/{id}/refresh` | POST | trigger fetch. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
 

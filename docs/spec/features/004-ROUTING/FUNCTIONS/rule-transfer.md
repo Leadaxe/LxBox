@@ -50,7 +50,8 @@ new DNS servers and rules; the snackbars "Rules exported", "Imported N rules",
 - Sanitizing an imported rule: a new id; the number — at the end of its zone
   1000–1100 (the foreign number is not carried over); `.srs` arrives disabled until
   downloaded; a dangling target → `vpn-1` and the rule disabled, with a warning;
-  `direct-out`, `block`, `reject` and existing Directions are not healed;
+  `direct-out`, `block`, `reject`, existing Directions and targets of the
+  "Servers" section (server, Tailscale node, hop chain, auto group) are not healed;
   a dangling DNS server of the DNS option → the option disabled (Force IPv4 is kept);
   a dangling resolve server → "auto".
 - DNS elements: a server with a new tag is imported; the tag already exists — "Already

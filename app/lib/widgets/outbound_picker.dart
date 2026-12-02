@@ -6,7 +6,8 @@ import '../services/l10n/locale_controller.dart';
 import 'outbound_picker_servers.dart';
 
 export '../models/outbound_option.dart';
-export 'outbound_picker_servers.dart' show RuleTargetServer, RuleTargetKind;
+export 'outbound_picker_servers.dart'
+    show RuleTargetServer, RuleTargetKind, kDenseMaxWidth;
 
 /// §683 — служебное значение пункта «Resolve only» в [OutboundPicker]
 /// (не тег outbound; редактор правила переводит его в `resolve.only`).

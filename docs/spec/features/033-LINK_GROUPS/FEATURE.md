@@ -214,7 +214,9 @@ urltest in the config ─► core ─► current selection and delays ─► gro
 - A group has no detour of its own and a member has no parameters of its own.
 - A group is a Direction pool candidate like a server (except the cycle case,
   P7); it does not enter the twin `<tag>-auto` or auto folds.
-- A group is a rule target or `route.final` only through a Direction.
+- A group is a rule target directly (the "Servers" section of the target
+  picker, [004 · P21](../004-ROUTING/FEATURE.md#promises)) or through a
+  Direction; `route.final` — only through a Direction.
 - A group is offered as a hop chain position under the general chain rules.
 - The built-in `block` is not offered as a member: the core picks only members
   that answered, a blocking member gives nothing.

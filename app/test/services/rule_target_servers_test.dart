@@ -7,6 +7,8 @@ import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
+import 'package:lxbox/services/lx_backup.dart'
+    show lxImportKnownTargets, lxIsKnownImportTarget;
 import 'package:lxbox/services/parser/uri_parsers.dart';
 import 'package:lxbox/services/rule_target_servers.dart';
 
@@ -145,5 +147,28 @@ void main() {
     });
     // Без изменений — пусто.
     expect(rootServerTargetMoves(before, before, directions: dirs), isEmpty);
+  });
+
+  test('каждая цель Servers — известная цель импорта бэкапа (D-117)', () {
+    final lists = <ServerList>[_server('s1', _node('NL'), prefix: 'my')];
+    final chains = [
+      SourceChain(
+          tag: 'chain-1',
+          hops: const [NodeLink(tag: 'my NL'), NodeLink(tag: 'vpn-1')]),
+    ];
+    final groups = [
+      LinkGroup(tag: 'group-1', members: [GroupMember.direction('vpn-1')]),
+    ];
+    final targets = collectRuleTargetServers(
+        lists: lists, chains: chains, groups: groups, directions: dirs);
+    expect(targets, hasLength(3));
+    final known = lxImportKnownTargets(
+      directions: dirs,
+      chainTags: {for (final c in chains) c.tag, for (final g in groups) g.tag},
+      lists: lists,
+    )!;
+    for (final t in targets) {
+      expect(lxIsKnownImportTarget(t.tag, known), isTrue, reason: t.tag);
+    }
   });
 }

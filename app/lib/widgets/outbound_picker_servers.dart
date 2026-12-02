@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import '../screens/home/node_list_presenter.dart' show protoLabel;
 import '../services/l10n/locale_controller.dart';
 import '../services/rule_target_servers.dart';
-import 'urltest_mode_picker.dart' show urltestModeIcon;
+import '../models/direction.dart' show urltestModeEmoji;
 
 export '../services/rule_target_servers.dart';
 
 /// Задача 790 — вид цели Servers справа от имени: протокол, «Tailscale»,
-/// «auto · N», «chain · N».
+/// «auto · N» (перед ним значок режима — тот же эмодзи, что у группы в
+/// списке серверов; N — число членов), «chain · N» (N — позиции).
 String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
   RuleTargetKind.server => protoLabel(s.protocol),
   // l10n-exempt: protocol name
@@ -30,21 +31,18 @@ class RuleTargetKindLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.onSurfaceVariant;
     final mode = server.mode;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (server.kind == RuleTargetKind.group && mode != null) ...[
-          Icon(urltestModeIcon(mode), size: fontSize + 1, color: color),
-          const SizedBox(width: 3),
-        ],
-        Text(
-          ruleTargetKindText(server),
-          style: TextStyle(fontSize: fontSize - 1, color: color),
-        ),
-      ],
+    final emoji = server.kind == RuleTargetKind.group && mode != null
+        ? '${urltestModeEmoji(mode)} '
+        : '';
+    return Text(
+      '$emoji${ruleTargetKindText(server)}',
+      style: TextStyle(fontSize: fontSize - 1, color: color),
     );
   }
 }
+
+/// Предел ширины компактного поля без [ServerAwareTargetField.width].
+const double kDenseMaxWidth = 200;
 
 /// Пункт меню пикера цели: значение и то, как его нарисовать в меню и в
 /// закрытом поле.
@@ -183,7 +181,14 @@ class ServerAwareTargetField extends StatelessWidget {
         ),
       ),
     );
-    return width != null ? SizedBox(width: width, child: field) : field;
+    // Без ширины поле стоит в строке списка рядом с именем правила: длинное
+    // имя сервера режется многоточием, а не распирает строку.
+    return width != null
+        ? SizedBox(width: width, child: field)
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kDenseMaxWidth),
+            child: field,
+          );
   }
 }
 

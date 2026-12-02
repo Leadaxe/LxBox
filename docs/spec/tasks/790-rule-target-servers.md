@@ -57,8 +57,9 @@ The Action field (`app/lib/widgets/outbound_picker.dart`):
   "▸ Servers (N)", collapsed by default.
 - A tap on it expands the list of servers in place. The menu stays open.
 - A server row has the name on the left and the kind on the right: the protocol,
-  "Tailscale", "auto · N" with the group mode icon, or "chain · N" (N is the
-  member or position count).
+  "Tailscale", "auto · N" after the group mode emoji (the same as the group
+  row on the Servers screen; N is the member count), or "chain · N" (N is the
+  position count).
 - With no such servers the item is absent.
 - When the current target is in Servers, the section opens already expanded.
 - The closed field shows "name · kind".
@@ -113,26 +114,41 @@ previous dropdown.
    - `nodeDeleteImpact` and the replacement for root server deletion (`removeAt`);
    - `chainDeleteImpact` and `_deleteChain(tag, {to})`.
 5. Delete dialogs: the root server list menu, the server screen and the chain
-   editor use `showDeleteRetargetDialog`.
+   editor use `showDeleteRetargetDialog` (`app/lib/screens/target_delete_confirm.dart`).
+   Without references the previous confirmation stays.
 6. Rule exchange import: the valid targets add the Servers tags.
+7. Debug API: `DELETE /chains/{tag}?target=T` and `DELETE /subs/{id}?target=T`
+   (single server), default `vpn-1`, other targets → 400; `healed.target` in
+   the response.
 
 ## Risks and edge cases
 
 - A DNS detour to a Tailscale endpoint or a chain: the build lets it through,
   and the core must accept it. Checked on the emulator.
 - A group with no members is not emitted. A rule on it goes to `route.final` (033).
-- Suffix collisions: a node that gets a suffix later (another source adds the
-  same tag) leaves its rules dangling. The build drops them with the task 784
-  warning.
+- Tag capture. Tags are allocated in source order. If a source ABOVE the
+  server later emits a node with the same tag (a subscription refresh, a new
+  server, a reorder), that node takes the tag and the server becomes `NL-1`.
+  A rule on `NL` then silently goes to the other node, with no task 784
+  warning. A source below the server only gets a suffix itself. Reported to
+  the AI PM; not handled in this task.
+- Moving a server into a folder or disabling it takes it out of Servers
+  without a question; its rules are left out by the build with the task 784
+  warning, DNS servers drop out (005 · P2).
 
 ## Verification
 
-- Unit: `collectRuleTargetServers` (root only, enabled only, suffixed node
-  skipped, kinds and counts); rename retargets rules and DNS; node and chain
-  delete impact and replacement; rule exchange keeps a Servers target.
-- Widget: the picker shows no section without servers; the section is
-  collapsed and expands in place without closing; a server row selects; the
-  section opens expanded for a server value; the closed field shows "name · kind".
+- Unit: `test/services/rule_target_servers_test.dart` (root only, enabled
+  only, suffixed node skipped, kinds and counts, rename and prefix map, every
+  target is a known backup import target);
+  `test/services/delete_retarget_storage_test.dart` (chain impact, delete to
+  the chosen target, invalid target, retarget by map);
+  `test/subscription/server_target_retarget_test.dart` (controller: rename via
+  `updateConnectionAt`, `removeAt(to:)`, invalid target).
+- Widget: `test/widgets/outbound_picker_servers_test.dart` — no section
+  without servers; collapsed, expands in place without closing; a server row
+  selects; expanded for a server value; the closed field shows "name · kind";
+  a long name in a row without width does not break the layout.
 - Emulator (qa-emulator session):
   1. A rule to a single server, to a Tailscale node, to a group, to a chain:
      the traffic goes there (connections show the outbound).
@@ -144,5 +160,14 @@ previous dropdown.
 
 ## Unresolved / follow-up
 
-- Debug API: deleting a root server has no Debug API route. `DELETE
-  /chains/{tag}` gets `?target=` like `/directions`.
+- None at the moment beyond the tag capture risk above.
+
+## Docs to update
+
+- `docs/spec/features/004-ROUTING/FEATURE.md` (+ ru): P21, the Rule target row.
+- `docs/spec/features/004-ROUTING/FUNCTIONS/rule-actions.md`, `rule-transfer.md` (+ ru).
+- `docs/spec/features/005-DNS/FEATURE.md` (+ ru): `detour` choice, P2 heal on delete.
+- `docs/spec/features/033-LINK_GROUPS/FEATURE.md` (+ ru): a group is a direct rule target.
+- `docs/api/debug-api-reference.md`: `DELETE /chains/{tag}?target=`, `DELETE /subs/{id}?target=`.
+- Release notes draft: `docs/releases/next-draft-rule-target-servers.md`.
+- `CHANGELOG.md`, `ARCHITECTURE.md`: none (the draft goes into the release notes at release time).

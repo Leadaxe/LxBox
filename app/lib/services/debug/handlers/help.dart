@@ -270,7 +270,9 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update meta, any subset: {enabled
                                                  field, null resets it to inherit (node → source → global).
                                                  fallback_delay must be a core duration (500ms, 1s) → else 400.
                                                  Responses carry "tls": all four keys, or {} when nothing is set.
-DELETE /subs/{id}[?rebuild=true]               Remove
+DELETE /subs/{id}[?target=T&rebuild=true]      Remove. Rules, route_final and DNS servers on a single server's
+                                                 nodes move to target T (default vpn-1; direct-out, enabled
+                                                 Directions, vpn-1; other → 400), see "healed"
 POST   /subs/{id}/refresh                      Force HTTP re-fetch (SubscriptionServers only). Fire-and-forget.
 POST   /subs/reorder                           Body {"order":[id1,id2,...]} — exactly the current ids
 
