@@ -174,4 +174,19 @@ void main() {
       expect(lxIsKnownImportTarget(t.tag, known), isTrue, reason: t.tag);
     }
   });
+
+  test('цепочка, которую сборка не выпустит, не предлагается (QA 790)', () {
+    final out = collectRuleTargetServers(
+      lists: const [],
+      chains: [
+        SourceChain(tag: 'one', hops: const [NodeLink(tag: 'a')]),
+        SourceChain(
+            tag: 'dup', hops: const [NodeLink(tag: 'a'), NodeLink(tag: 'a')]),
+        SourceChain(
+            tag: 'ok', hops: const [NodeLink(tag: 'a'), NodeLink(tag: 'b')]),
+      ],
+      directions: dirs,
+    );
+    expect(out.map((s) => s.tag), ['ok']);
+  });
 }

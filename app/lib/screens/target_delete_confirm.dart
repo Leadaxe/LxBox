@@ -84,11 +84,19 @@ Future<String?> confirmSourceDelete(
       ? const <String>[]
       : await controller.serverTargetTagsAt(index);
   var lossGroups = const <String>[];
+  var lossChains = const <String>[];
   if (tags.isNotEmpty) {
     lossGroups = linkGroupsReferencing(
       await SettingsStorage.getLinkGroups(),
       hit,
     );
+    // Цепочки, где сервер — позиция: позиция уйдёт, короткая цепочка
+    // перестанет собираться (QA 790).
+    final t = tags.toSet();
+    lossChains = [
+      for (final c in await SettingsStorage.getChains())
+        if (c.hops.any((h) => h.isRoot && t.contains(h.tag))) c.tag,
+    ];
   }
   if (!context.mounted) return null;
   return confirmTargetDelete(
@@ -98,5 +106,6 @@ Future<String?> confirmSourceDelete(
     message: message,
     tags: tags,
     lossGroups: lossGroups,
+    lossChains: lossChains,
   );
 }

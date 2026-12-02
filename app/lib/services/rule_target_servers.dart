@@ -168,8 +168,13 @@ List<RuleTargetServer> collectRuleTargetServers({
   });
   return [
     ...servers,
+    // Цепочка, которую сборка заведомо не выпустит (меньше двух позиций,
+    // повтор, ссылка на себя), не предлагается.
     for (final c in chains)
-      if (c.enabled && c.tag.isNotEmpty && seen.add(c.tag))
+      if (c.enabled &&
+          c.tag.isNotEmpty &&
+          chainEmitError(c).isEmpty &&
+          seen.add(c.tag))
         RuleTargetServer(
           tag: c.tag,
           kind: RuleTargetKind.chain,

@@ -172,6 +172,14 @@ previous dropdown.
   Rules that a preset spreads over nodes (§578) have no stored target and are
   not checked (`findCapturedTargets`,
   `app/lib/services/builder/post_steps/drop_dangling_rule_targets.dart`).
+- A chain the build cannot emit for static reasons (fewer than two
+  positions, a repeat, a self reference — `chainEmitError`) is not offered. A
+  chain dropped by the build for a dynamic reason (chain takeover: a node used
+  in two chains) is still offered; a rule on it is left out with the task 784
+  warning (QA 790, `chok731`).
+- Deleting a server that is a chain position: the confirmation lists the
+  chain under "These lose the link" (QA 790); a chain left with one position
+  is not emitted (§393 D2).
 - Moving a server into a folder or disabling it takes it out of Servers
   without a question; its rules are left out by the build with the task 784
   warning, DNS servers drop out (005 · P2).
@@ -206,7 +214,10 @@ previous dropdown.
 
 ## Unresolved / follow-up
 
-- None at the moment beyond the tag capture risk above.
+- URL Check (Diagnostics) for `ifconfig.me` with a rule on a single MASQUE
+  server showed `direction: vpn-1` while the real traffic went by the rule;
+  with a Tailscale node and a group it was right (QA 790, item 3). Not
+  analysed; probably not task 790.
 
 ## Docs to update
 
