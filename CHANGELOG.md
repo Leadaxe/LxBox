@@ -82,6 +82,12 @@
 
 - **Restoring a backup with Replace rebuilds the config ([#237](https://github.com/Leadaxe/LxBox/issues/237), [details](docs/spec/tasks/781-backup-replace-rebuilds-config.md)).**
   (RU: Восстановление бэкапа в режиме Replace пересобирает конфиг.)
+- **Reopening the app right after Back no longer cuts the window off the tunnel and no longer stops the VPN ([details](docs/spec/tasks/786-window-reopen-old-engine-detach.md)).**
+  (RU: Повторное открытие сразу после «Назад» больше не отрезает окно от
+  туннеля и не останавливает VPN.)
+- **Picking Masquerade with an unsaved Tag no longer saves it and overwrites an unsaved Source edit ([details](docs/spec/tasks/788-masquerade-unsaved-tag-overwrite.md)).**
+  (RU: Выбор Masquerade при несохранённом Tag больше не сохраняет его и не
+  затирает несохранённую правку Source.)
 
 ## [2.26.1] — 2026-12-01
 

@@ -81,7 +81,8 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   your traffic goes; pick a node or group to test through it. Config offers the
   Apple and Cloudflare test servers or your own address. The test runs up to
   20 s and can be stopped. RPM by the routing rules is lower than through a
-  node and is not comparable with it.
+  node and is not comparable with it. The result shows speed and RPM even when
+  the core measured 0, as the desktop launcher does.
 
 - **History of checks in the STUN and Network Quality tabs.**
   Like URL Check: the last 20 checks with time and result; tap one to see its
@@ -115,6 +116,19 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   previous setup until a server was switched off and on. Every restore path —
   the Backup screen, quick restore from the empty home screen, receive from
   phone and the Debug API — now rebuilds the config after the import.
+
+- **Reopening the app right after Back no longer cuts the window off the tunnel.**
+  If the app was closed with Back and opened again at once, the new window
+  could show `NETWORKS` instead of the Direction, Network Quality said "not
+  connected", the Debug API did not answer, and in some cases the VPN stopped
+  by itself about 15 s later with "Connection lost — VPN tunnel is not responding". The closing
+  window, which Android finishes after the new one is up, cut the connection
+  the new window had just made to the VPN service. Same on 2.26.1.
+
+- **Picking a Masquerade value no longer loses an unsaved edit on the server screen.**
+  With an unsaved Tag edit, a Masquerade choice saved that Tag and replaced
+  an unsaved Source edit. While Tag or Source has an unsaved edit, Masquerade
+  now stays closed with "Source has unsaved changes.".
 
 - **Debug API `/assistant/check-url`: a failure inside the DNS stage names the DNS server** instead of blaming the exit.
 
@@ -180,7 +194,8 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   выберите узел или группу, чтобы проверить через них. Config предлагает
   тестовые серверы Apple и Cloudflare или свой адрес. Тест идёт до 20 с, его
   можно остановить. RPM по правилам ниже, чем через узел, и с ним не
-  сравнивается.
+  сравнивается. Итог показывает скорость и RPM, даже если ядро намерило 0, как
+  десктопный лаунчер.
 
 - **История проверок во вкладках STUN и Network Quality.**
   Как в URL Check: последние 20 проверок со временем и итогом; нажатие
@@ -214,6 +229,19 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   настройки, пока сервер не выключали и не включали. Все пути восстановления —
   экран Backup, быстрое восстановление с пустой главной, приём с телефона и
   Debug API — теперь пересобирают конфиг после импорта.
+
+- **Повторное открытие сразу после «Назад» больше не отрезает окно от туннеля.**
+  Если закрыть приложение кнопкой «Назад» и сразу открыть, новое окно могло
+  показывать `NETWORKS` вместо Направления, Network Quality писал «not
+  connected», Debug API не отвечал, а иногда примерно через 15 с VPN
+  останавливался сам с «Connection lost — VPN tunnel is not responding». Закрывающееся окно,
+  которое Android завершает уже после старта нового, обрывало новому окну
+  только что установленную связь со службой VPN. Так же было в 2.26.1.
+
+- **Выбор в Masquerade больше не теряет несохранённую правку на экране сервера.**
+  При несохранённом Tag выбор маскировки сохранял этот Tag и затирал
+  несохранённый текст Source. Пока в Tag или Source есть несохранённая
+  правка, Masquerade закрыт с подсказкой «Source has unsaved changes.».
 
 - **Debug API `/assistant/check-url`: сбой внутри стадии DNS называет DNS-сервер**, а не выход.
 
