@@ -192,7 +192,10 @@ Future<DirectionHealResult> _deleteDirection(String tag,
   // Фича 033 (P5) — члены групп на Направление и его `-auto` снимаются, а
   // не уходят на vpn-1, как detour.
   final groups = await _dropLinkGroupDirectionRefs(tag, flush: false);
+  // Задача 083 — набор фильтров главной уходит вместе с Направлением.
+  _dropHomeFiltersDirection(await _load(), tag);
   await _save();
+  SettingsStorage._directionDeleted.add(tag);
   return (
     rules: rules,
     detours: detours,

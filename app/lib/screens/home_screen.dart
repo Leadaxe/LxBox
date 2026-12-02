@@ -186,6 +186,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   // него и rebuild'ит (`setState`) на каждый `notifyListeners`.
   late final NodeFilterViewModel _filter;
 
+  /// Задача 083 (03.12.2026) — подписка на удаление Направления: его набор
+  /// фильтров забывается и в памяти.
+  StreamSubscription<String>? _directionDeletedSub;
+
   // §070 frozen-sort cache живёт в presenter'е (создаётся один раз в
   // initState → переживает rebuild'ы, cache-семантика идентична оригиналу).
   late final NodeListPresenter _nodeList;
@@ -245,7 +249,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // HomeController (замыкание держит `_controller`, до этой строки его нет).
     _autoUpdater.bindOnUpdateReaction(_reactToSubscriptionUpdate);
     // §085 R3 — filter view-model: rebuild на любое изменение фильтров.
-    _filter = NodeFilterViewModel()..addListener(_onFilterChanged);
+    // Задача 083 (03.12.2026) — фильтры пишутся на диск от имени владельца
+    // сцены (§515): после смены воркспейса запись старой сцены отбрасывается.
+    final filterBornGeneration = WorkspaceController.I.generation;
+    _filter = NodeFilterViewModel(
+      persist: (json) => SettingsStorage.runAsSceneOwner(
+        () =>
+            WorkspaceController.I.generation == filterBornGeneration &&
+            !WorkspaceController.I.switching,
+        () => SettingsStorage.setHomeFilters(json),
+      ).catchError((Object e) {
+        AppLog.I.warning('home filters save failed: $e');
+      }),
+    )..addListener(_onFilterChanged);
+    unawaited(SettingsStorage.getHomeFilters().then(
+      (json) {
+        if (mounted) _filter.hydrate(json);
+      },
+      onError: (Object e) {
+        AppLog.I.warning('home filters load failed: $e');
+        if (mounted) _filter.hydrate(const {});
+      },
+    ));
+    _directionDeletedSub =
+        SettingsStorage.directionDeleted.listen(_filter.forgetDirection);
     // Создаём presenter один раз тут чтобы §070 frozen-sort cache переживал
     // rebuild'ы (как и раньше когда жил в State).
     _nodeList = NodeListPresenter(
@@ -709,6 +736,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _idleRetryListener = null;
     }
     _updateCheckTimer?.cancel(); // §141 P1.9f
+    unawaited(_directionDeletedSub?.cancel());
     _filter.removeListener(_onFilterChanged);
     _filter.dispose();
     _controller.removeListener(_onControllerChange);
@@ -774,6 +802,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // переходы (шторка, звонок, app-switcher preview), не настоящий фон.
       _pausedAt = DateTime.now(); // §216
       _controller.onAppPaused();
+      _filter.flushPersist(); // задача 083 — фильтры на диск до фона
       // §366 — в фоне rule-set'ы не качаем: отменяем запланированную проверку.
       _ruleSetAutoUpdater.onAppPaused();
     }

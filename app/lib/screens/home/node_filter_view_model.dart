@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
@@ -23,7 +24,20 @@ import 'direction_filters.dart';
 ///
 /// Detour-фильтр / `showNonMatching` — глобальные (не входят в per-direction
 /// снимок); match-фильтры (+их invert) — per-direction.
+///
+/// **Запись на диск** (spec 083, «Изменение 03.12.2026»): с [persist] всё
+/// состояние фильтров (наборы Направлений + общие тоглы) пишется через 500 мс
+/// после последнего изменения, [flushPersist] — сразу. До [hydrate] (чтение
+/// сохранённого) не пишется ничего: иначе пустое стартовое состояние стёрло
+/// бы сохранённое.
 class NodeFilterViewModel extends ChangeNotifier {
+  NodeFilterViewModel({this.persist});
+
+  /// Запись снимка на диск; null — без записи (тесты, прежнее поведение).
+  final Future<void> Function(Map<String, dynamic> json)? persist;
+
+  static const persistDebounce = Duration(milliseconds: 500);
+
   // ─── UI ───────────────────────────────────────────────────────────────
   bool _panelExpanded = false;
   bool get panelExpanded => _panelExpanded;
@@ -331,14 +345,119 @@ class NodeFilterViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Удалённое Направление: забыть его набор, иначе следующая запись вернула
+  /// бы его на диск. Активное — отвязать без capture: поля сменит ближайший
+  /// [syncDirection].
+  void forgetDirection(String tag) {
+    _byDirection.remove(tag);
+    if (_activeDirection == tag) _activeDirection = null;
+    _schedulePersist();
+  }
+
+  // ─── Запись на диск (spec 083, «Изменение 03.12.2026») ──────────────────
+  bool _hydrated = false;
+  Timer? _persistTimer;
+  String? _lastWritten;
+
+  /// Сохранённое прочитано ([hydrate] вызван).
+  bool get hydrated => _hydrated;
+
+  /// Снимок для записи: наборы Направлений + живые поля активного (в map они
+  /// попадают только при переключении) + общие тоглы.
+  Map<String, dynamic> toPersisted() {
+    final dirs = Map.of(_byDirection);
+    final active = _activeDirection;
+    if (active != null) {
+      final snap = _capture();
+      if (snap.isEmpty) {
+        dirs.remove(active);
+      } else {
+        dirs[active] = snap;
+      }
+    }
+    final tags = dirs.keys.toList()..sort();
+    return {
+      'directions': {for (final t in tags) t: dirs[t]!.toJson()},
+      'detour_enabled': _detourEnabled,
+      'detour_hide': _detourHide,
+      'show_non_matching': _showNonMatching,
+    };
+  }
+
+  /// Прочитанное с диска. Набор Направления, уже настроенного в этом сеансе,
+  /// не перетирается. Активное Направление (первый [syncDirection] мог прийти
+  /// раньше чтения) восстанавливается, если пользователь его ещё не трогал.
+  /// Общие тоглы — если они ещё по умолчанию.
+  void hydrate(Map<String, dynamic> json) {
+    if (_disposed || _hydrated) return;
+    final dirs = json['directions'];
+    if (dirs is Map) {
+      for (final e in dirs.entries) {
+        final tag = e.key;
+        final v = e.value;
+        if (tag is! String || v is! Map) continue;
+        if (_byDirection.containsKey(tag)) continue;
+        final f = DirectionFilters.fromJson(v);
+        if (!f.isEmpty) _byDirection[tag] = f;
+      }
+    }
+    final active = _activeDirection;
+    if (active != null && _capture().isEmpty) {
+      final saved = _byDirection[active];
+      if (saved != null) _restore(saved);
+    }
+    final globalsDefault = !_detourEnabled && _detourHide && _showNonMatching;
+    if (globalsDefault) {
+      _detourEnabled = json['detour_enabled'] == true;
+      _detourHide = json['detour_hide'] != false;
+      _showNonMatching = json['show_non_matching'] != false;
+    }
+    _hydrated = true;
+    _lastWritten = jsonEncode(toPersisted());
+    super.notifyListeners();
+  }
+
+  /// Любое изменение фильтров → отложенная запись. Включая debounce'ные
+  /// regex/ping: они зовут notify после своих 300 мс.
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _schedulePersist();
+  }
+
+  void _schedulePersist() {
+    if (persist == null || !_hydrated || _disposed) return;
+    _persistTimer?.cancel();
+    _persistTimer = Timer(persistDebounce, flushPersist);
+  }
+
+  /// Записать сейчас (уход в фон, закрытие экрана). Одинаковый снимок второй
+  /// раз не пишется.
+  void flushPersist() {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    final write = persist;
+    if (write == null || !_hydrated) return;
+    final json = toPersisted();
+    final encoded = jsonEncode(json);
+    if (encoded == _lastWritten) return;
+    _lastWritten = encoded;
+    write(json).then((_) {}, onError: (Object _) {
+      // Не записалось — следующая попытка не должна считать снимок записанным.
+      if (_lastWritten == encoded) _lastWritten = null;
+    });
+  }
+
   // ─── Lifecycle ─────────────────────────────────────────────────────────
   bool _disposed = false;
 
   @override
   void dispose() {
+    flushPersist();
     _disposed = true;
     _regexTimer?.cancel();
     _pingTimer?.cancel();
+    _persistTimer?.cancel();
     regexController.dispose();
     pingController.dispose();
     super.dispose();
