@@ -141,6 +141,11 @@ the node the check went through. Core `v1.14.7-lx.45` on sing-box 1.14.7.
   core to drop its cached DNS answers; the connection stays up. With the VPN
   off it only says that the VPN must be running.
 
+- **With Packet sniffing off, DNS queries to other resolvers go through the DNS engine again.**
+  An app asking its own resolver (for example 8.8.8.8) went past the DNS rules
+  and FakeIP when sniffing was off. Hijack DNS now also catches any query to
+  port 53.
+
 - **Debug API `/assistant/check-url`: a failure inside the DNS stage names the DNS server** instead of blaming the exit.
 
 </details>
@@ -264,6 +269,11 @@ the node the check went through. Core `v1.14.7-lx.45` on sing-box 1.14.7.
   выбранный вручную узел. Теперь при включённом VPN она просит работающее ядро
   сбросить кэшированные ответы DNS, соединение не прерывается. При выключенном
   VPN кнопка только сообщает, что нужен включённый VPN.
+
+- **При выключенном Packet sniffing DNS-запросы к чужим резолверам снова идут через DNS-движок.**
+  Приложение со своим резолвером (например, 8.8.8.8) при выключенном
+  сниффинге обходило DNS-правила и FakeIP. Hijack DNS теперь ловит и любой
+  запрос на порт 53.
 
 - **Debug API `/assistant/check-url`: сбой внутри стадии DNS называет DNS-сервер**, а не выход.
 
