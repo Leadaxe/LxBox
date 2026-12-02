@@ -52,8 +52,8 @@
   (RU: Правило, чьей цели нет в конфиге, не идёт в конфиг, а не роняет сборку;
   главная называет правило и пропавшую цель, уведомление — только о последней
   сборке.)
-- **Core sing-box-lx `v1.14.7-lx.44` on sing-box 1.14.7 ([details](docs/spec/tasks/785-core-lx44.md)).**
-  (RU: Ядро sing-box-lx `v1.14.7-lx.44` на sing-box 1.14.7.)
+- **Core sing-box-lx `v1.14.7-lx.45` on sing-box 1.14.7 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: Ядро sing-box-lx `v1.14.7-lx.45` на sing-box 1.14.7.)
 - **Large subscriptions are parsed faster ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
   A subscription of 2,000 links or more is parsed in parts on several cores.
   On 6,000 links parsing takes 0.9–1.6 s instead of 1.5–1.9 s; the node list

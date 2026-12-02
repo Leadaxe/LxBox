@@ -8,7 +8,7 @@ of fallback routes. **Deleting a Direction or a group asks where its rules
 go**, and **a rule whose target is gone no longer stops the build**.
 **Network Quality** in Diagnostics: speed, responsiveness and idle latency,
 by the routing rules or through a node. **Node diagnostics for groups** names
-the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
+the node the check went through. Core `v1.14.7-lx.45` on sing-box 1.14.7.
 
 **Стабильный релиз поверх [v2.26.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.1).**
 
@@ -19,7 +19,7 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
 останавливает сборку**. **Network Quality** в Diagnostics: скорость,
 отзывчивость и задержка в покое — по правилам маршрутизации или через узел.
 **Диагностика узла у групп** называет узел, через который прошла проверка.
-Ядро `v1.14.7-lx.44` на sing-box 1.14.7.
+Ядро `v1.14.7-lx.45` на sing-box 1.14.7.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
@@ -63,7 +63,7 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   dropped for a missing detour is named the same way. The notice shows only the
   latest build.
 
-- **Core sing-box-lx `v1.14.7-lx.44` on upstream sing-box 1.14.7.**
+- **Core sing-box-lx `v1.14.7-lx.45` on upstream sing-box 1.14.7.**
   A speed test without a node follows the routing rules like ordinary traffic.
   A connection test through a manual group names the selected node. TCP through
   the tunnel recovers after the process runs out of file descriptors. A REALITY
@@ -181,7 +181,7 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   из-за несуществующего detour, назван так же. Уведомление показывает только
   последнюю сборку.
 
-- **Ядро sing-box-lx `v1.14.7-lx.44` на апстримном sing-box 1.14.7.**
+- **Ядро sing-box-lx `v1.14.7-lx.45` на апстримном sing-box 1.14.7.**
   Тест скорости без узла идёт по правилам маршрутизации, как обычный трафик.
   Тест соединения через ручную группу называет выбранный узел. TCP через туннель
   восстанавливается после исчерпания файловых дескрипторов. REALITY-узел при
