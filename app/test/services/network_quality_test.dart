@@ -82,6 +82,21 @@ void main() {
     expect(find.text('low accuracy'), findsOneWidget);
   });
 
+  // §786 — ядро отдало 0 RPM вниз (за фазу ни одного замера): в итоге строка
+  // есть, как у лаунчера; по ходу нулевая цифра не показывается.
+  testWidgets('итог: нулевой RPM виден строкой', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: NetworkQualityView(
+          report: NetworkQualityReport(
+              downloadBps: 1000000, uploadBps: 1000000, uploadRpm: 78),
+        ),
+      ),
+    ));
+    expect(find.text('Download RPM'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+  });
+
   testWidgets('по ходу пометки точности нет', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
@@ -93,6 +108,7 @@ void main() {
       ),
     ));
     expect(find.text('1.0 Mbps'), findsOneWidget);
+    expect(find.text('Download RPM'), findsNothing);
     expect(find.text('low accuracy'), findsNothing);
   });
 }

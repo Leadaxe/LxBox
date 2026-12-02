@@ -70,6 +70,15 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         /// §747 — Binder-метка живого процесса окна: `:bg` вешает на неё
         /// `linkToDeath`. Одна на процесс.
         private val uiToken = android.os.Binder()
+
+        /// §786 — плагин движка, который сейчас владеет окном в процессе.
+        /// Back и сразу повторное открытие: новая активити и её движок
+        /// подключаются раньше, чем старая активити получит `onDestroy`
+        /// (Android откладывает его), — старый движок отключается вторым.
+        /// Общее для процесса (канал событий `:bg`, «окно закрыто» для `:bg`,
+        /// мосты автоматизации, журнал) снимает только владелец, иначе
+        /// старый движок оборвал бы всё это новому окну. Главный поток.
+        private var owner: VpnPlugin? = null
     }
 
     private lateinit var methodChannel: MethodChannel
@@ -167,6 +176,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         Log.d(TAG, "onAttachedToEngine")
         context = binding.applicationContext
         attached = true
+        owner?.let { Log.i(TAG, "[vpn] engine attached while the previous one is still attached — it is superseded") }
+        owner = this
         BoxApplication.initialize(context)
 
         methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL)
@@ -247,6 +258,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     /// заново передаётся всё, что `:bg` держит в памяти от окна: слушаемые
     /// потоки данных и подписи уведомления. Dart этого не замечает.
     private fun attachToBg() {
+        // §786 — движок новее подключён: канал событий его, не трогаем.
+        if (owner !== this) return
         if (attaching) {
             // Подключение уже идёт, а процесс `:bg` снова оказался другим
             // (канал оборвался, пока мы подключались): по окончании повторить,
@@ -302,7 +315,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 }
                 val delay = (ATTACH_RETRY_MS shl (attachFailures - 1)).coerceAtMost(ATTACH_RETRY_MAX_MS)
                 Log.w(TAG, "[bg] attach failed (connected=$connected) — retry $attachFailures in ${delay}ms")
-                mainHandler.postDelayed({ if (attached && !attaching) attachToBg() }, delay)
+                mainHandler.postDelayed({ if (attached && !attaching && owner === this) attachToBg() }, delay)
             }
             else -> attachFailures = 0
         }
@@ -311,7 +324,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     /// Главный поток. Канал событий оборвался, а движок подключён: процесс
     /// `:bg` ушёл — подключиться к новому.
     private fun onBgLost() {
-        if (!attached) return
+        if (!attached || owner !== this) return
         Log.i(TAG, "[bg] event channel ended — re-attaching to the service process")
         attachToBg()
     }
@@ -409,10 +422,10 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        Log.d(TAG, "[vpn] onDetachedFromEngine: unregisterReceiver(statusReceiver)")
+        val owned = owner === this
+        Log.d(TAG, "[vpn] onDetachedFromEngine: unregisterReceiver(statusReceiver) owner=$owned")
         attached = false
         attaching = false
-        BgClient.journal = null
         methodChannel.setMethodCallHandler(null)
         statusEventChannel.setStreamHandler(null)
         for (channel in streamChannels) channel.setStreamHandler(null)
@@ -420,17 +433,21 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         listening.clear()
         messenger = null
         statusSink = null
+        runCatching { context.unregisterReceiver(statusReceiver) }
+        pluginScope.cancel()
+        // §786 — окно уже у движка новее: общее для процесса принадлежит ему.
+        if (!owned) return
+        owner = null
+        BgClient.journal = null
         // §047 — обнуляем bridge-ссылки (engine detached).
         AutomationBridge.bridgeChannel = null
         AutomationBridge.appContext = null
-        runCatching { context.unregisterReceiver(statusReceiver) }
         // §747 — канал событий закрыт; `:bg` узнаёт, что окна больше нет
         // («окно закрыто»): он снимает потоки данных, закрывает клиента экрана
         // и больше не держит процесс ради окна.
         BgClient.disconnect()
         val ctx = context
         BgClient.onLane { BgClient.callOr(ctx, "uiDetached", null, true) }
-        pluginScope.cancel()
     }
 
     // -------------------------------------------------------------------------

@@ -66,6 +66,16 @@ class DebugServer {
   Router? _router;
   List<Middleware>? _pipeline;
 
+  /// §786 — поколение [restartFromSettings]: новый вызов или [stop] снимают
+  /// ждущие повторы привязки прежнего.
+  int _generation = 0;
+
+  /// §786 — повторы привязки, пока порт держит движок прежнего окна того же
+  /// процесса (Back и сразу повторное открытие: старый движок отключается
+  /// после старта нового).
+  static const _bindRetries = 10;
+  static const _bindRetryDelay = Duration(seconds: 1);
+
   bool get running => _server != null;
   int get port => _config?.port ?? 0;
 
@@ -108,6 +118,7 @@ class DebugServer {
   }
 
   Future<void> stop() async {
+    _generation++;
     final s = _server;
     if (s == null) return;
     _server = null;
@@ -134,15 +145,41 @@ class DebugServer {
     }
     final port = await SettingsStorage.getDebugPort();
     final token = await SettingsStorage.getDebugToken();
-    try {
-      await start(
-        DebugServerConfig(port: port, token: token),
-        context,
-      );
-    } on SocketException catch (e) {
-      AppLog.I.error('Debug API: bind failed on :$port — ${e.message}');
-    } catch (e) {
-      AppLog.I.error('Debug API: start failed — $e');
+    await startRetrying(DebugServerConfig(port: port, token: token), context);
+  }
+
+  /// [start] с повторами, пока порт занят (§786): до [retries] повторов через
+  /// [retryDelay]. Новый вызов или [stop] за время ожидания снимают повторы.
+  /// Ошибки пишет в журнал, не бросает.
+  Future<void> startRetrying(
+    DebugServerConfig config,
+    DebugContext context, {
+    int retries = _bindRetries,
+    Duration retryDelay = _bindRetryDelay,
+  }) async {
+    final port = config.port;
+    for (var attempt = 0;; attempt++) {
+      try {
+        await start(config, context);
+        return;
+      } on SocketException catch (e) {
+        if (attempt >= retries) {
+          AppLog.I.error('Debug API: bind failed on :$port — ${e.message}');
+          return;
+        }
+        if (attempt == 0) {
+          AppLog.I.warning(
+              'Debug API: port $port busy — retrying (${e.message})');
+        }
+        // `start` уже снял прежний сервер (`stop` поднял поколение): ждём и
+        // повторяем, если за это время не было нового вызова или остановки.
+        final gen = _generation;
+        await Future<void>.delayed(retryDelay);
+        if (gen != _generation) return;
+      } catch (e) {
+        AppLog.I.error('Debug API: start failed — $e');
+        return;
+      }
     }
   }
 

@@ -116,11 +116,12 @@ class NetworkQualityRecord {
   bool get lowAccuracy {
     final r = report;
     if (r == null) return false;
+    // Все четыре цифры итога, и нулевые тоже (как у лаунчера, §786).
     return [
-      if (r.downloadBps > 0) r.downloadBpsAccuracy,
-      if (r.uploadBps > 0) r.uploadBpsAccuracy,
-      if (r.downloadRpm > 0) r.downloadRpmAccuracy,
-      if (r.uploadRpm > 0) r.uploadRpmAccuracy,
+      r.downloadBpsAccuracy,
+      r.uploadBpsAccuracy,
+      r.downloadRpmAccuracy,
+      r.uploadRpmAccuracy,
     ].contains(NqAccuracy.low);
   }
 }

@@ -1,0 +1,106 @@
+# 786 — Reopening the app right after Back cuts the new window off the tunnel
+
+| Field | Value |
+|-------|-------|
+| Status | In progress |
+| Start date | 2026-12-02 |
+| End date | — |
+| Commits | see `git log --grep "(786)"` |
+| Related specs | 747 (the `:bg` process and the window's event channel), 155 (dead engine sinks), 778 (Network Quality) |
+
+## Problem
+
+Found at the emulator acceptance of the core lx.44 (task 785); the same on the
+release 2.26.1, so not new. With the VPN connected, close the app with Back
+(Diagnostics → Back ×3) and open it again at once, while the window process
+is still alive. The new window:
+
+- shows `NETWORKS` in the Direction field instead of the Direction;
+- Network Quality says `not connected` though the tunnel is up;
+- the Debug API does not answer (`bind failed on :9269`);
+- in 1–2 runs of 5 the app stops the VPN by itself about 15 s later.
+
+On the emulator: 2.26.1 — window broken in 4–5 of 5, VPN stopped in 1 of 5;
+develop dev.83 — 5 of 5 and 2 of 5.
+
+## Diagnosis
+
+Logcat of the window process (`qa-785-logcat-ui-race.txt`): the process stays
+the same, a second Flutter engine is created for the new activity, and the old
+engine is detached **after** it — Android delays `onDestroy` of the finished
+activity until the new one is up:
+
+```
+13:07:43.90  configureFlutterEngine, onAttachedToEngine (new)
+13:07:44.95  Debug API: bind failed on :9269 (the old engine still holds the port)
+13:07:44.99  statusEventChannel.onListen (new)
+13:07:45.10  onDetachedFromEngine (old)
+```
+
+`VpnPlugin.onDetachedFromEngine` cleared things that are one per process, not
+one per engine:
+
+- `BgClient.disconnect()` — the window's event channel to `:bg`. The new
+  plugin had just opened its own (`BgClient.connect` replaces the reader), so
+  the old engine closed the new window's channel. The new reader is closed as
+  "stopped", so no `onLost` and no re-attach: the new window gets no frames.
+- `uiDetached` to `:bg` — `:bg` takes the window as closed: drops the stream
+  subscriptions, closes the screen core client and the event pipe. Hence
+  `not connected` in Network Quality and no groups (`NETWORKS`).
+- `AutomationBridge.bridgeChannel/appContext` and `BgClient.journal` — set by
+  the new plugin, nulled by the old one.
+
+**Why the VPN stops.** The new window's status stream from the core gets no
+snapshots. The home controller's heartbeat (`heartbeat.dart`, 5 s tick, dead
+after 8 s of silence twice) takes the tunnel for dead, `_onTunnelDead` →
+`stopVPN` → `BoxVpnService.stopAwait` — the stop the logcat shows coming from
+the app, about 10–15 s after the window opened. It does not happen every time:
+in some runs another event re-attaches the window to `:bg` in time (a status
+broadcast with a newer `:bg` epoch). The old engine's own heartbeat is not the
+cause: it is stopped on `onAppPaused`.
+
+The Debug API: the Dart server of the old engine still holds the port when the
+new engine binds it, and the server did not retry.
+
+## Solution
+
+- `VpnPlugin` (`app/android/.../vpn/VpnPlugin.kt`): a process-wide `owner` —
+  the plugin of the engine that holds the window. The attaching plugin takes
+  it. On detach every plugin clears its own channels, receiver and scope; only
+  the owner closes the event channel, tells `:bg` the window is closed and
+  clears the automation bridges and the journal. A superseded plugin does not
+  re-attach to `:bg` (`attachToBg`, `onBgLost`, the retry).
+- Debug API (`lib/services/debug/transport/server.dart`): `startRetrying` —
+  while the port is busy, up to 10 retries a second apart; a new start or
+  `stop()` cancels the wait.
+
+Along the way (from the same acceptance), Network Quality: the final result
+shows speed and RPM rows even at 0, as the launcher does — the core returns
+0 RPM when no probe completed during the phase (seen as a missing
+`Download RPM` row); the history mark `low accuracy` counts all four figures,
+as in the launcher.
+
+## Risks and edge cases
+
+- Two live activities at once (`singleTop` allows a second one in another
+  task): the last attached engine owns the window, the earlier one keeps its
+  own channels but no longer gets the `:bg` event stream — as before, the
+  event channel was one per process.
+- If the new engine detaches first (the new window closed within a second),
+  the old one is no longer the owner and does not clear anything; the window
+  process then exits by the `liveWindows` count as before.
+
+## Verification
+
+- Local: `server_integration_test.dart` (the port frees up during retries;
+  `stop()` cancels them), `network_quality_test.dart`,
+  `diagnostics_history_test.dart`.
+- CI green; build-fast APK.
+- Emulator (qa-emulator): the scenario above 5 of 5 — the window shows the
+  Direction, Network Quality runs, the Debug API answers, the VPN stays up
+  for at least 30 s; plus a plain close (Back, wait, open) and a Home →
+  reopen.
+
+## Unresolved / follow-up
+
+None.

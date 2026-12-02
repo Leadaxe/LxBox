@@ -61,12 +61,27 @@ void main() {
       uploadBps: 1,
       downloadBpsAccuracy: NqAccuracy.high,
       uploadBpsAccuracy: NqAccuracy.medium,
+      downloadRpmAccuracy: NqAccuracy.high,
+      uploadRpmAccuracy: NqAccuracy.high,
     );
     expect(
         NetworkQualityRecord(configUrl: 'u', through: 'DE', at: at, report: hi)
             .lowAccuracy,
         isFalse);
     const lo = NetworkQualityReport(downloadBps: 1, downloadBpsAccuracy: NqAccuracy.low);
+    // §786 — нулевой RPM итога тоже в счёте (как у лаунчера).
+    const zeroRpmLow = NetworkQualityReport(
+      downloadBps: 1,
+      uploadBps: 1,
+      downloadBpsAccuracy: NqAccuracy.high,
+      uploadBpsAccuracy: NqAccuracy.high,
+      downloadRpmAccuracy: NqAccuracy.low,
+      uploadRpmAccuracy: NqAccuracy.high,
+    );
+    expect(
+        NetworkQualityRecord(configUrl: 'u', through: 'DE', at: at, report: zeroRpmLow)
+            .lowAccuracy,
+        isTrue);
     expect(
         NetworkQualityRecord(configUrl: 'u', through: 'DE', at: at, report: lo)
             .lowAccuracy,

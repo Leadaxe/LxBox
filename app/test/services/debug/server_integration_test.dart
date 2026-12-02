@@ -120,6 +120,44 @@ void main() {
     });
   });
 
+  // §786 — порт держит движок прежнего окна того же процесса и отпускает его
+  // чуть позже: сервер нового окна ждёт и поднимается.
+  group('DebugServer.startRetrying', () {
+    test('порт освобождается во время повторов — сервер поднимается', () async {
+      await DebugServer.I.stop();
+      final blocker = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+      final started = DebugServer.I.startRetrying(
+        DebugServerConfig(port: port, token: 'test-token-abc'),
+        DebugContext(registry: DebugRegistry.I, appStartedAt: DateTime(2020)),
+        retries: 20,
+        retryDelay: const Duration(milliseconds: 50),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(DebugServer.I.running, isFalse);
+      await blocker.close();
+      await started;
+      expect(DebugServer.I.running, isTrue);
+      final resp = await makeRequest('GET', '/ping', token: null);
+      expect(resp.statusCode, 200);
+    });
+
+    test('stop() во время повторов снимает их', () async {
+      await DebugServer.I.stop();
+      final blocker = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+      final started = DebugServer.I.startRetrying(
+        DebugServerConfig(port: port, token: 'test-token-abc'),
+        DebugContext(registry: DebugRegistry.I, appStartedAt: DateTime(2020)),
+        retries: 20,
+        retryDelay: const Duration(milliseconds: 50),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await DebugServer.I.stop();
+      await blocker.close();
+      await started;
+      expect(DebugServer.I.running, isFalse);
+    });
+  });
+
   group('DebugServer.generateToken', () {
     test('даёт 32 hex символа (128 бит)', () {
       final t = DebugServer.generateToken();

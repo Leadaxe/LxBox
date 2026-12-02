@@ -348,6 +348,9 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
 
 /// §778 — цифры теста: скорость вниз и вверх, RPM, задержка в покое; у цифры с
 /// точностью low — пометка (только в итоге: по ходу точность ещё растёт).
+/// По ходу нулевая цифра (ещё не измерена) не показывается; в итоге скорость и
+/// RPM видны всегда, и 0 — тоже: ядро отдаёт 0, когда за фазу не набралось ни
+/// одного замера (как у лаунчера, §786).
 class NetworkQualityView extends StatelessWidget {
   const NetworkQualityView({super.key, required this.report, this.isFinal = true});
 
@@ -367,16 +370,16 @@ class NetworkQualityView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (r.downloadBps > 0)
+        if (r.downloadBps > 0 || isFinal)
           _row(context, getLocalText.s("Download speed"), bitrate(r.downloadBps),
               r.downloadBpsAccuracy),
-        if (r.uploadBps > 0)
+        if (r.uploadBps > 0 || isFinal)
           _row(context, getLocalText.s("Upload speed"), bitrate(r.uploadBps),
               r.uploadBpsAccuracy),
-        if (r.downloadRpm > 0)
+        if (r.downloadRpm > 0 || isFinal)
           _row(context, getLocalText.s("Download RPM"), '${r.downloadRpm}',
               r.downloadRpmAccuracy),
-        if (r.uploadRpm > 0)
+        if (r.uploadRpm > 0 || isFinal)
           _row(context, getLocalText.s("Upload RPM"), '${r.uploadRpm}',
               r.uploadRpmAccuracy),
         if (r.idleLatencyMs > 0)
