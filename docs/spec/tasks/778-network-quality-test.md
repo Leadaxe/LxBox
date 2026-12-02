@@ -210,3 +210,21 @@ Dart: методы в `CcChannel`, сервис `NetworkQualityChecker` (экр�
 `Download speed`, `Upload speed`, `Download RPM`, `Upload RPM` есть всегда, по ходу нулевая
 (ещё не измеренная) не показывается; `Idle latency` — только ненулевая, как у лаунчера.
 Пометка истории — по всем четырём. `ms` в ru остаётся латиницей, как у лаунчера.
+
+## Первый тест в свежем окне висел до таймаута (02.12.2026)
+
+Приёмка релиза 2.26.2 (qa-emulator, dev.94): первый прогон Network Quality сразу после
+открытия окна висел на `Measuring idle latency…` и кончался `timeout` — 9 из 9 (6 по
+правилам, 3 через WARP явно); через 45 с после открытия — чисто. Сеть жива (example.com 200).
+
+Причина: тест шёл на клиенте замеров `:bg` (`BoxCommandClient.pingClient`), общем с
+масс-пингом. Через ~5 с после открытия окна идёт авто-пинг; по его окончании (и по отмене)
+`cancelPing()` (`ping_orchestration.dart`) рвёт `pingClient` — ядро отменяет идущий тест, мост
+ждёт итог до бюджета. Совпадение по времени с `Group URLTest started` — это конец того же
+прогона. То же грозило STUN, Check группы (`connectionTestOnce`) и Check узла
+(`getUrlViaOutbound`).
+
+Решение: у диагностик свой клиент `testClient` (`BoxCommandClient.kt`, `ensureTestClient`):
+Check узла и группы, STUN, тест качества сети. Его снимает только `shutdownAll` (туннель
+остановлен); `cancelPing` и `resyncForReopen` его не трогают. Масс-пинг и групповой URLTest
+остаются на `pingClient` и по-прежнему отменяемы.

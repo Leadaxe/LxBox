@@ -116,6 +116,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     // rc.5: disconnect отменяет уже-ушедшие в dial тесты), НЕ задевая
     // status/screen/profiler-стримы. Поднимается лениво под прогон.
     private val pingClient = AtomicReference<CommandClient?>(null)
+    // §786 — клиент диагностик (Check узла и группы, STUN, тест качества
+    // сети). Не pingClient: масс-пинг по окончании и по отмене рвёт pingClient
+    // (`cancelPing`), и идущий долгий тест обрывался — ядро отменяло его, а
+    // окно ждало итог до таймаута (первый тест в свежем окне совпадал с
+    // авто-пингом). Снимается только в `shutdownAll`.
+    private val testClient = AtomicReference<CommandClient?>(null)
     // §261 — DNS больше НЕ отдельная подписка: это команда мультиплекса
     // (addCommand(CommandDNS)), приходит через ProfilerHandler.writeDNSQuery,
     // живёт/умирает/реконнектится вместе с profilerClient. Поля dnsSubscription
@@ -302,6 +308,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         disconnectClient(screenClient, "shutdownAll")
         disconnectClient(profilerClient, "shutdownAll")
         disconnectClient(pingClient, "shutdownAll") // §175
+        disconnectClient(testClient, "shutdownAll") // §786
         stopTailscaleStatus() // §579
         stopTailscalePing() // §581
         stopTaildropInbox() // §707
@@ -728,7 +735,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         headers: List<List<String>>,
         timeoutMs: Int,
     ): Map<String, Any> {
-        val client = ensurePingClient()
+        val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         val done = java.util.concurrent.CountDownLatch(1)
         val stages = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
@@ -846,7 +853,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         userAgent: String,
         headers: List<List<String>> = emptyList(),
     ): Map<String, Any> {
-        val client = ensurePingClient()
+        val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
             val r: GetURLResult = client.getURLViaOutbound(
@@ -861,7 +868,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §774 — STUN-проверка через исходящий [tag] ("" — по умолчанию) на
     /// клиенте замеров; блокирует до итога или таймаута ([StunTestBridge]).
     fun stunTest(server: String, tag: String, timeoutMs: Int): Map<String, Any> {
-        val client = ensurePingClient()
+        val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return StunTestBridge.run(client, server, tag, timeoutMs)
     }
@@ -869,7 +876,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §778 — тест качества сети через исходящий [tag] на клиенте замеров;
     /// блокирует до итога или бюджета ([NetworkQualityBridge]).
     fun networkQualityTest(configUrl: String, tag: String, maxRuntimeSeconds: Int): Map<String, Any> {
-        val client = ensurePingClient()
+        val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return NetworkQualityBridge.run(client, configUrl, tag, maxRuntimeSeconds)
     }
@@ -898,6 +905,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// него — работают и когда приложение в фоне. Дисконнект только в `cancelPing`
     /// / `resyncForReopen` / `shutdownAll` (явные события, не lifecycle-парковка).
     private fun ensurePingClient(): CommandClient? = ensureUnaryClient(pingClient)
+
+    /// §786 — клиент диагностик, которого не касается отмена масс-пинга.
+    private fun ensureTestClient(): CommandClient? = ensureUnaryClient(testClient)
 
     /// §175 — отмена масс-пинга: disconnect pingClient → ядро отменяет per-call
     /// ctx уже-ушедших в dial тестов (SPEC 015 §3.6, rc.5), in-flight рвутся, не
