@@ -36,15 +36,58 @@ void main() {
   const body = 'vless://u1@h1.example:443?type=ws&security=tls#N1\n'
       'vless://u2@h2.example:443?type=ws&security=tls#N2\n';
 
-  SubscriptionServers sub(String id, String u) => SubscriptionServers(
+  SubscriptionServers sub(String id, String u,
+          {SubscriptionOnUpdateAction action =
+              SubscriptionOnUpdateAction.none}) =>
+      SubscriptionServers(
         id: id,
         name: id,
         enabled: true,
         tagPrefix: '',
         detourPolicy: DetourPolicy.defaults,
         url: u,
-        onUpdateAction: SubscriptionOnUpdateAction.none,
+        onUpdateAction: action,
       );
+
+  /// Подменный клиент: каждый запрос ждёт [release], пока держится — считает
+  /// одновременные запросы всего и по хосту.
+  ({
+    MockClient client,
+    Completer<void> release,
+    Map<String, int> peakPerHost,
+    int Function() peak,
+    int Function() active,
+    int Function() hits,
+  }) gatedClient() {
+    final release = Completer<void>();
+    final activePerHost = <String, int>{};
+    final peakPerHost = <String, int>{};
+    var active = 0, peak = 0, hits = 0;
+    final client = MockClient((req) async {
+      hits++;
+      active++;
+      if (active > peak) peak = active;
+      final h = req.url.host;
+      activePerHost[h] = (activePerHost[h] ?? 0) + 1;
+      if (activePerHost[h]! > (peakPerHost[h] ?? 0)) {
+        peakPerHost[h] = activePerHost[h]!;
+      }
+      await release.future;
+      active--;
+      activePerHost[h] = activePerHost[h]! - 1;
+      return http.Response(body, 200);
+    });
+    return (
+      client: client,
+      release: release,
+      peakPerHost: peakPerHost,
+      peak: () => peak,
+      active: () => active,
+      hits: () => hits,
+    );
+  }
+
+  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 200));
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -128,5 +171,126 @@ void main() {
 
     expect(second, isFalse, reason: 'второй вызов ничего не обновил');
     expect(await first, isTrue);
+  });
+
+  test('ручной ⟳: не больше 10 загрузок всего и 4 с хоста, чужие хосты не ждут',
+      () async {
+    // 12 подписок одного хоста идут ПЕРВЫМИ: при двух вложенных семафорах
+    // они заняли бы общие слоты, и шесть других хостов ждали бы.
+    final subs = [
+      for (var i = 0; i < 12; i++) sub('a$i', 'https://same.example:8443/s$i'),
+      for (var i = 0; i < 6; i++) sub('o$i', 'https://h$i.example/sub'),
+    ];
+    await SettingsStorage.saveServerLists(subs);
+    final c = SubscriptionController();
+    final g = gatedClient();
+    c.httpClientForTesting = g.client;
+    await c.init();
+    await c.rehydrationDone;
+
+    final pass =
+        AutoUpdater(c).maybeUpdateAll(UpdateTrigger.manual, force: true);
+    await settle();
+    expect(g.active(), 10, reason: 'общий лимит занят целиком');
+    expect(g.peakPerHost['same.example'], 4);
+    for (var i = 0; i < 6; i++) {
+      expect(g.peakPerHost['h$i.example'], 1, reason: 'h$i не ждёт same');
+    }
+    g.release.complete();
+
+    expect(await pass, isTrue);
+    expect(g.peak(), 10);
+    expect(g.peakPerHost['same.example'], 4);
+    expect(g.hits(), 18, reason: 'каждый URL один раз, без ретраев');
+    for (final e in c.entries) {
+      final list = e.list as SubscriptionServers;
+      expect(list.lastUpdateStatus, UpdateStatus.ok, reason: list.id);
+      expect(list.nodes, hasLength(2), reason: list.id);
+    }
+  });
+
+  test('ручной ⟳: реакция onUpdateAction один раз за проход', () async {
+    await SettingsStorage.saveServerLists([
+      for (var i = 0; i < 3; i++)
+        sub('r$i', 'https://h$i.example/sub',
+            action: SubscriptionOnUpdateAction.rebuild),
+    ]);
+    final c = SubscriptionController();
+    c.httpClientForTesting =
+        MockClient((req) async => http.Response(body, 200));
+    await c.init();
+    await c.rehydrationDone;
+    final updater = AutoUpdater(c);
+    c.bindAutoUpdater(updater);
+    var reactions = 0;
+    updater.bindOnUpdateReaction(({required reload}) async => reactions++);
+
+    expect(await updater.maybeUpdateAll(UpdateTrigger.manual, force: true),
+        isTrue);
+    expect(reactions, 1);
+  });
+
+  test('ручной ⟳: halt посреди параллели — очередь не стартует, записей нет',
+      () async {
+    await SettingsStorage.saveServerLists([
+      for (var i = 0; i < 6; i++)
+        sub('s$i', 'https://same.example/s$i',
+            action: SubscriptionOnUpdateAction.rebuild),
+    ]);
+    final c = SubscriptionController();
+    final g = gatedClient();
+    c.httpClientForTesting = g.client;
+    await c.init();
+    await c.rehydrationDone;
+    final updater = AutoUpdater(c);
+    var reactions = 0;
+    updater.bindOnUpdateReaction(({required reload}) async => reactions++);
+
+    final pass = updater.maybeUpdateAll(UpdateTrigger.manual, force: true);
+    await settle();
+    expect(g.active(), 4, reason: 'лимит хоста; двое ждут в очереди');
+    updater.halt();
+    g.release.complete();
+
+    expect(await pass, isFalse);
+    await settle();
+    expect(g.hits(), 4, reason: 'загрузки из очереди после halt не стартуют');
+    expect(reactions, 0);
+    for (final e in c.entries) {
+      final list = e.list as SubscriptionServers;
+      expect(list.lastUpdateStatus, isNot(UpdateStatus.ok), reason: list.id);
+      expect(list.nodes, isEmpty, reason: list.id);
+    }
+  });
+
+  test('автотриггер — по одной: вторая загрузка ждёт первую и паузу', () async {
+    await SettingsStorage.saveServerLists([
+      sub('a', 'https://h1.example/sub'),
+      sub('b', 'https://h2.example/sub'),
+    ]);
+    final c = SubscriptionController();
+    final g = gatedClient();
+    c.httpClientForTesting = g.client;
+    await c.init();
+    await c.rehydrationDone;
+    final updater = AutoUpdater(c);
+
+    final pass = updater.maybeUpdateAll(UpdateTrigger.periodic, force: true);
+    await settle();
+    expect(g.peak(), 1);
+    g.release.complete();
+    await settle();
+    // Первая применена, идёт пауза perSubscriptionDelay — второй запрос ещё
+    // не ушёл. halt прерывает паузу, чтобы тест не ждал 10 с.
+    expect(g.hits(), 1);
+    updater.halt();
+    expect(await pass, isFalse);
+    expect(g.hits(), 1);
+  });
+
+  test('ключ хоста: без порта и пути, в нижнем регистре', () {
+    expect(subscriptionHostKey('https://Sub.Example.com:8443/a/b?t=1'),
+        'sub.example.com');
+    expect(subscriptionHostKey('not a url'), 'not a url');
   });
 }

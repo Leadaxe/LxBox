@@ -1827,12 +1827,48 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// запускала бы пересборку (а в режиме reload — и попытку reload) на каждом
   /// часовом тике. Ручной путь (⟳ → `_fetchEntryByRef`) гейтится тем же
   /// `sameComposition` внутри.
+  ///
+  /// Ручной ⟳ всех подписок — [pending]: сетевой ответ, который проход
+  /// запустил заранее (загрузки параллельны, применение по одной). Ошибка
+  /// загрузки уходит в обычный путь неудачи. [reactHere] = false: реакцию
+  /// `onUpdateAction` применяет проход, один раз в конце.
   Future<bool> refreshEntry(SubscriptionEntry entry,
           {UpdateTrigger? trigger,
           FetchResult? prefetched,
+          Future<FetchResult>? pending,
+          bool reactHere = true,
           void Function(FetchResult fetched)? onFetched}) =>
       _fetchEntryByRef(entry,
-          trigger: trigger, prefetched: prefetched, onFetched: onFetched);
+          trigger: trigger,
+          prefetched: prefetched,
+          pending: pending,
+          reactHere: reactHere,
+          onFetched: onFetched);
+
+  /// Сетевой запрос тела подписки — тот же, что в [refreshEntry] (своя
+  /// identity, тестовый клиент). Проход ручного ⟳ запускает его заранее.
+  Future<FetchResult> fetchSubscriptionBody(SubscriptionServers list) =>
+      fetchRaw(UrlSource(list.url, identity: list.identity),
+          client: httpClientForTesting);
+
+  /// Ручной ⟳ всех подписок — строка показывает загрузку с момента, когда
+  /// запрос ушёл в сеть, а не когда до записи дошла очередь применения.
+  /// Возвращает прежний статус для [restoreFetchingStatus].
+  UiMsg? markFetching(SubscriptionEntry entry) {
+    final prev = entry.status;
+    entry.status = const SubStatusFetching();
+    notifyListeners();
+    return prev;
+  }
+
+  /// Снять пометку [markFetching], если запись так и не применилась (проход
+  /// прерван, ответ не понадобился). Статус, выставленный применением, не
+  /// трогает.
+  void restoreFetchingStatus(SubscriptionEntry entry, UiMsg? prev) {
+    if (entry.status is! SubStatusFetching) return;
+    entry.status = prev;
+    notifyListeners();
+  }
 
   Future<void> toggleAt(int index) async {
     if (index < 0 || index >= _entries.length) return;
@@ -2519,6 +2555,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<bool> _fetchEntryByRef(SubscriptionEntry entry,
       {UpdateTrigger? trigger,
       FetchResult? prefetched,
+      Future<FetchResult>? pending,
+      bool reactHere = true,
       void Function(FetchResult fetched)? onFetched}) async {
     // §652 (в) — прежние узлы нужны ниже (`oldBodies` вердиктов, ключ
     // состава): у неразобранной выключенной подписки их ещё нет, и пустой
@@ -2601,8 +2639,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // §652 C — сеть (ретраи, ожидание I/O) на main, разбор ответа и
       // import-правила — в isolate.
       final fetched = pre ??
-          await fetchRaw(UrlSource(list.url, identity: list.identity),
-              client: httpClientForTesting);
+          await (pending ??
+              fetchRaw(UrlSource(list.url, identity: list.identity),
+                  client: httpClientForTesting));
       timing.lap('fetch', note: local ? 'local body' : null);
       // §515 — сетевые секунды это окно, в котором пользователь успевает
       // переключить пространство. Выходим до разбора результата: писать в
@@ -2866,7 +2905,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // агрегируется за весь проход (один reload на N подписок, а не N).
       // §349 — и реакция только для включённой: выключенная не в конфиге,
       // пересборка/reload ей нечего применять (зеркало гейта auto_updater).
-      if (trigger == UpdateTrigger.manual && !sameComposition && affectsConfig) {
+      if (reactHere &&
+          trigger == UpdateTrigger.manual &&
+          !sameComposition &&
+          affectsConfig) {
         switch (next.onUpdateAction) {
           case SubscriptionOnUpdateAction.reload:
             await _autoUpdater?.applyReaction(reload: true);
