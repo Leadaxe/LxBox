@@ -91,6 +91,9 @@
 - **Picking Masquerade with an unsaved Tag no longer saves it and overwrites an unsaved Source edit ([details](docs/spec/tasks/788-masquerade-unsaved-tag-overwrite.md)).**
   (RU: Выбор Masquerade при несохранённом Tag больше не сохраняет его и не
   затирает несохранённую правку Source.)
+- **Clear DNS cache no longer resets the node chosen in a Direction: with the VPN on it calls the core's clearDNSCache, no cache file delete and no core restart ([details](docs/spec/tasks/263-clear-dns-cache.md)).**
+  (RU: Clear DNS cache больше не сбрасывает выбранный в Направлении узел:
+  при включённом VPN — вызов ядра, без удаления файла кэша и перезапуска.)
 
 ## [2.26.1] — 2026-12-01
 

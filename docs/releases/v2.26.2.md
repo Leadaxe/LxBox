@@ -135,6 +135,12 @@ the node the check went through. Core `v1.14.7-lx.45` on sing-box 1.14.7.
   an unsaved Source edit. While Tag or Source has an unsaved edit, Masquerade
   now stays closed with "Source has unsaved changes.".
 
+- **Clear DNS cache no longer resets the node chosen in a Direction.**
+  The button deleted the core's cache file and restarted the core, which also
+  dropped the nodes picked by hand. With the VPN on it now asks the running
+  core to drop its cached DNS answers; the connection stays up. With the VPN
+  off it only says that the VPN must be running.
+
 - **Debug API `/assistant/check-url`: a failure inside the DNS stage names the DNS server** instead of blaming the exit.
 
 </details>
@@ -252,6 +258,12 @@ the node the check went through. Core `v1.14.7-lx.45` on sing-box 1.14.7.
   При несохранённом Tag выбор маскировки сохранял этот Tag и затирал
   несохранённый текст Source. Пока в Tag или Source есть несохранённая
   правка, Masquerade закрыт с подсказкой «Source has unsaved changes.».
+
+- **Clear DNS cache больше не сбрасывает выбранный в Направлении узел.**
+  Кнопка удаляла файл кэша ядра и перезапускала ядро, а с ним терялся и
+  выбранный вручную узел. Теперь при включённом VPN она просит работающее ядро
+  сбросить кэшированные ответы DNS, соединение не прерывается. При выключенном
+  VPN кнопка только сообщает, что нужен включённый VPN.
 
 - **Debug API `/assistant/check-url`: сбой внутри стадии DNS называет DNS-сервер**, а не выход.
 
