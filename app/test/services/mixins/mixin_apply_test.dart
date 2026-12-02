@@ -87,7 +87,15 @@ void main() {
             {'inbound': ['dns-in'], 'action': 'hijack-dns'}),
       ]);
       expect(rules(c)[1], {'inbound': ['dns-in'], 'action': 'hijack-dns'});
-      expect(rules(c)[2], {'protocol': 'dns', 'action': 'hijack-dns'});
+      expect(rules(c)[2], {
+        'type': 'logical',
+        'mode': 'or',
+        'rules': [
+          {'protocol': 'dns'},
+          {'port': 53},
+        ],
+        'action': 'hijack-dns',
+      });
     });
 
     test('after нескольких — после последнего, список по порядку', () {
