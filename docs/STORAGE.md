@@ -711,18 +711,18 @@ imported backup is ignored and the node is re-parsed from `origin.raw`
 source with a JSON object (the editor's "Edit JSON" button) is what switches
 the mode, and pasting a link back switches it off.
 
-**The source of an own server and a folder member is the node only (§576).**
-The allowed source kinds of such a record are `singbox_outbound` (a bare body),
-`uri_lines` (a link), `wireguard_conf` (INI) and `amnezia_link`. A sing-box
-document or array is an input form, not a storage form: the node editor keeps
-the first node that is neither a service outbound (`direct`, `block`, `dns`)
-nor a group (`selector`, `urltest`), or the first element of an array; the
-import of an own node keeps that node's body. A record written earlier with
-`singbox_config`, `singbox_config_array` or `singbox_outbound_array` gets the
-body of its node on read (`bareNodeSourceOf`, `codec/source_record.dart`) and
-is written in the new form on the next save; the storage form version does not
-change. The node's body, tag and identity stay as they were. Only a bare body
-goes to the core verbatim (the §455 build mode above).
+**The source of an own server and a folder member is stored in its own dialect.**
+A bare body (a sing-box outbound or endpoint, an Xray outbound), a link, an INI
+and an Amnezia link are stored as typed. A document (a sing-box object with
+`outbounds` / `endpoints`, an Xray object with `outbounds`) is stored trimmed to
+its node arrays: `route`, `dns`, `routing`, `log`, `inbounds` and the rest are
+not kept. An array of bodies or of documents is an input form, not a storage
+form: on input it is cut into records. On read the record derives its nodes from
+the text: one node from a bare body; from a document — the owner (the first
+entry that is neither a service outbound `direct` / `block` / `dns` nor a group
+`selector` / `urltest`) and the entries it dials through (sing-box `detour`,
+Xray `streamSettings.sockopt.dialerProxy`) as its chain. Only a bare sing-box
+body goes to the core verbatim (the build mode above).
 
 **Node record flags (§578, §656, contract 1.1.126).** Four bool fields of a
 server and of a folder member, visible to a preset's node loop as

@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done |
+| Status | In progress — code merged, the emulator check is pending |
 | Start date | 2026-12-03 |
-| End date | 2026-12-03 |
+| End date | |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -169,6 +169,12 @@ members built from links and INI.
   the text stays as today and the case goes into the report.
 - `noises` being dropped without a warning is a separate topic and is not
   touched here.
+- **A sing-box owner in `endpoints` with its relay in `outbounds`**: the
+  member text puts the owner's container first, and the app reads the owner
+  because a `detour` target is not a node candidate. A reader that takes
+  "the first entry of the node arrays" by a fixed container order would take
+  the relay. The same document stored for a root server has the same
+  property; nothing new is introduced here.
 
 ## Verification
 
@@ -217,6 +223,10 @@ check.
 - `CHANGELOG.md` — `Unreleased → Fixed`, EN + RU line.
 - `docs/STORAGE.md` — the paragraph on a member's `origin.raw`: a member
   made from a node with a dial reference holds a small document.
+- `docs/STORAGE.md` — the paragraph on the source of an own server and a
+  folder member said "the node only" and named a function that no longer
+  exists; rewritten to what the code and the contract do (a document is
+  stored trimmed to its node arrays).
 - Debug API reference, `ARCHITECTURE.md`, release notes, `pubspec.yaml` —
   none (no endpoint, structure or version change).
 
