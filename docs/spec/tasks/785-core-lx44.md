@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done |
 | Start date | 2026-12-02 |
-| End date | — |
+| End date | 2026-12-02 |
 | Commits | see `git log --grep "(785)"` |
 | Related specs | [KERNEL.md](../../KERNEL.md), tasks [778](778-network-quality-test.md) (Network Quality by the routing rules), [779](779-group-node-diagnostics.md) (Check of a manual group) |
 
@@ -83,6 +83,13 @@ DNS through the tunnel, the conditions:
 - Emulator (qa-emulator), CI build with lx.44: VPN start, DNS (browser, a query
   to a foreign resolver), Network Quality by the rules and through a node, STUN,
   Check of an auto and a manual group, `strings libbox.so` in the APK.
+
+Result (emulator, 02.12.2026, CI build-fast dev.83 of `5f2551a93`): passed, no defects.
+`libbox.so` and `/device` report `1.14.7-lx.44`; start, two stop/start cycles and a node
+switch clean, crash buffer empty; DNS — URL Check 200, queries to `8.8.8.8:53` and
+`1.2.3.4:53` answered by the core's DNS engine (`dns: exchanged/cached`, no direct `:53`
+connection); Network Quality by the rules and through a node, STUN, Check of an auto and a
+manual group — see tasks 778 and 779.
 
 ## Unresolved / follow-up
 
