@@ -97,7 +97,7 @@ void main() {
         expect(find.text('Home NL'), findsOneWidget);
         expect(find.text('VLESS'), findsOneWidget);
         expect(find.text('Tailscale'), findsOneWidget);
-        expect(find.text('🎯 fastest node · 3'), findsOneWidget);
+        expect(find.text('🎯 fastest · 3'), findsOneWidget);
         expect(find.text('chain · 2'), findsOneWidget);
 
         await tester.tap(find.text('my-tail'));
@@ -112,7 +112,7 @@ void main() {
   ) async {
     await pump(tester, 'group-1');
     expect(find.text('group-1'), findsOneWidget);
-    expect(find.text('🎯 fastest node · 3'), findsOneWidget);
+    expect(find.text('🎯 fastest · 3'), findsOneWidget);
     await tester.tap(find.text('group-1'));
     await tester.pumpAndSettle();
     expect(find.text('Home NL'), findsOneWidget);

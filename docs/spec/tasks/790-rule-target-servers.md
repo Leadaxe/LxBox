@@ -24,7 +24,10 @@ safeguards, a rule can point at targets whose tags do not change on their own.
   subscription) without a record tag prefix. Hop nodes inside the record are
   not offered. The launcher does not apply a tag prefix to a root node, so a
   prefixed server would have different final tags on the two sides (AI PM,
-  03.12.2026); changing the prefix takes the server out of Servers.
+  03.12.2026: tag parity with the launcher). Setting a prefix on a server that
+  is already a target takes it out of Servers: its rules are left out by the
+  build with the task 784 warning, DNS servers drop out; references are not
+  moved to the prefixed tag.
 - **Tailscale node**: a root Tailscale record.
 - **Hop chain**: a root chain.
 - **Auto group**: a link group (feature 033), including one whose members are
@@ -68,9 +71,10 @@ Within Servers:
 
 - A tap on it expands the list of servers in place. The menu stays open.
 - A server row has the name on the left and the kind on the right: the protocol,
-  "Tailscale", the group mode emoji and label with "· N" (the same as the group
-  row on the Servers screen, for example "🎯 fastest node · 3"; N is the
-  member count), or "chain · N" (N is the position count).
+  "Tailscale", the group mode emoji (as on the Servers screen) and the mode
+  name as in the launcher, Latin in every language, with "· N" (for example
+  "🎯 fastest · 3", "🔻 failover · 4"; N is the member count), or "chain · N"
+  (N is the position count).
 - With no such servers the item is absent.
 - When the current target is in Servers, the section opens already expanded.
 - The closed field shows "name · kind".
@@ -96,9 +100,9 @@ previous dropdown.
   replacement choice is the same as for a Direction (`deleteReplacementTags`):
   `direct`, enabled Directions, `vpn-1`. Without such references the
   confirmation stays as it was.
-- **Rename.** Renaming a server or Tailscale node, changing its record's
-  tag prefix, or renaming a chain or group moves the rules and DNS servers
-  to the new final tag. Groups and chains already do this. Servers do it in this task.
+- **Rename.** Renaming a server or Tailscale node, or renaming a chain or
+  group, moves the rules and DNS servers to the new final tag (a prefix
+  change does not: see Allowed targets). Groups and chains already do this. Servers do it in this task.
 - **Backup.** The target is the final tag in `body.outbound` of a rule and in
   `detour` / the `outbound` variable of a DNS server. The import already counts
   root node, group and chain tags as known targets (`lxImportKnownTargets`,
@@ -147,14 +151,17 @@ previous dropdown.
 - Tag capture. Tags are allocated in source order. If a source ABOVE the
   server later emits a node with the same tag (a subscription refresh, a new
   server, a reorder), that node takes the tag and the server becomes `NL-1`.
-  A rule on `NL` then goes to the other node. Tags are not reserved (that
-  would change allocation for everyone, AI PM 03.12.2026). The build warns
-  instead: a rule whose stored target, or a non-preset DNS server whose
-  detour, is the final tag of a subscription or folder node gets the registry
-  code `rule_target_not_root` {rule, target} (contract 1.1.198, the same as
-  the launcher), a line in the build report and the Home SnackBar ("Rule "X"
-  now points to "NL", a node of "Work"; the server may have been renamed.",
-  Show opens the registry entry). The rule and the server are not dropped.
+  A rule on `NL` would then go to the other node. Tags are not reserved (that
+  would change allocation for everyone, AI PM 03.12.2026). Subscription nodes
+  are not allowed as targets (owner, 03.12.2026), so the build treats this
+  like a missing target: a rule whose stored target, or a non-preset DNS
+  server whose detour, is the final tag of a subscription or folder node is
+  left out of the config (the DNS server drops out with its rules, as in
+  005 · P2), storage is untouched. Each one gets the registry code
+  `rule_target_not_root` {rule, target} (contract 1.1.198, the same as the
+  launcher), a line in the build report and the Home SnackBar ("Rule "X" was
+  left out: its target "NL" is a node of "Work", not your server. The server
+  may have been renamed.", Show opens the registry entry).
   Rules that a preset spreads over nodes (§578) have no stored target and are
   not checked (`findCapturedTargets`,
   `app/lib/services/builder/post_steps/drop_dangling_rule_targets.dart`).
@@ -172,8 +179,9 @@ previous dropdown.
   `test/subscription/server_target_retarget_test.dart` (controller: rename via
   `updateConnectionAt`, `removeAt(to:)`, invalid target);
   `test/builder/captured_rule_targets_test.dart` (tag capture: a folder above
-  the server takes its tag — the rule stays, `rule_target_not_root` for the
-  rule and the DNS server; the server above the folder — no warning);
+  the server takes its tag — the rule and the DNS server are not in the
+  config, `rule_target_not_root` for both; the server above the folder — the
+  rule stays, no warning);
   `test/screens/home/rule_targets_snack_test.dart` (the capture line and Show).
 - Widget: `test/widgets/outbound_picker_servers_test.dart` — `servers: null`
   keeps the dropdown; System and Directions headers, System above Directions,

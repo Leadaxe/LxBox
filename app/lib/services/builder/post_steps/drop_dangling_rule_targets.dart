@@ -116,8 +116,9 @@ List<DroppedRuleTarget> dropDanglingRuleTargets(
 /// сервером, а в конфиге под этим тегом теперь узел подписки или папки:
 /// источник выше по списку выпустил узел с тем же тегом и забрал его, сервер
 /// получил суффикс. Пикер таких целей не предлагает, значит тег перехвачен
-/// (или запись пришла импортом). Правило не снимается — только
-/// предупреждение.
+/// (или запись пришла импортом). Узлы подписок под запретом (владелец,
+/// 03.12.2026): правило снимается, как при 784, DNS-сервер выпадает;
+/// хранилище не трогается.
 class CapturedTarget {
   const CapturedTarget({
     required this.owner,
@@ -154,7 +155,9 @@ class CapturedTarget {
       'CapturedTarget(${dns ? 'dns ' : ''}$owner → $target @ $source)';
 }
 
-/// Задача 790 — найти цели, перехваченные узлами подписок и папок.
+/// Задача 790 — найти цели, перехваченные узлами подписок и папок, и снять
+/// такие правила из `route.rules` (DNS-серверы снимает
+/// `healLateDanglingDnsDetours` по `deadServerTags`).
 ///
 /// - [nodeSourceByTag] — финальный тег узла подписки или папки → имя
 ///   источника (узлы одиночных серверов сюда не входят).
@@ -175,6 +178,7 @@ List<CapturedTarget> findCapturedTargets(
   final seen = <CapturedTarget>{};
   final route = config['route'];
   final rules = route is Map ? route['rules'] : null;
+  final gone = <int>{};
   if (rules is List) {
     for (var i = 0; i < rules.length; i++) {
       final r = rules[i];
@@ -190,7 +194,15 @@ List<CapturedTarget> findCapturedTargets(
         target: target,
         source: source,
       );
+      gone.add(i);
       if (seen.add(c)) out.add(c);
+    }
+    // Новый список из тех же объектов: метки владельца (§771) при них.
+    if (gone.isNotEmpty) {
+      (route as Map)['rules'] = <dynamic>[
+        for (var i = 0; i < rules.length; i++)
+          if (!gone.contains(i)) rules[i],
+      ];
     }
   }
   final dns = config['dns'];

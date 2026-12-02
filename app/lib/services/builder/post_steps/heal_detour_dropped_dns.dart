@@ -196,6 +196,9 @@ List<String> healLateDanglingDnsDetours(
   Map<String, dynamic> config, {
   Map<String, String> defaults = const {},
   List<DroppedDnsDetour>? droppedOut, // §784 — (сервер, цель) для Home
+  // Задача 790 — серверы, чей detour — перехваченный тег узла подписки или
+  // папки: выпадают так же, о них сообщает `rule_target_not_root`.
+  Set<String> deadServerTags = const {},
 }) {
   final dns = config['dns'];
   if (dns is! Map<String, dynamic>) return const [];
@@ -215,6 +218,12 @@ List<String> healLateDanglingDnsDetours(
     final tag = s['tag'];
     if (tag is String) allTags.add(tag);
     final detour = s['detour'];
+    if (tag is String && deadServerTags.contains(tag)) {
+      dropped.add(tag);
+      warnings.add('DNS server "$tag" dropped: its detour "$detour" is a '
+          'subscription or folder node.');
+      continue;
+    }
     if (s['type'] != 'group' &&
         tag is String &&
         detour is String &&

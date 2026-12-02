@@ -144,13 +144,13 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   node, a root hop chain and an auto group. A subscription or folder node, and
   a server whose tag got a collision suffix, are not offered: their tags change
   without the user. The rule holds the final tag. If a subscription or folder
-  node later takes that tag, the rule stays and the build warns
-  (`rule_target_not_root`, on Home). Renaming the server, chain or
+  node later takes that tag, the build leaves the rule out and names it on
+  Home (`rule_target_not_root`); storage is untouched. Renaming the server, chain or
   group moves the rule with it; deleting one asks for a replacement target
   (`vpn-1` by default), like deleting a Direction. Default traffic still
   offers only `direct`, Directions and `block`. **Witness:** unit tests
-  "a suffixed tag is not offered", "rename and prefix change — map old → new
-  tag", "deletion moves rules and DNS to the chosen target"; widget test "the
+  "a suffixed tag is not offered", "rename — map old → new tag; a prefix takes
+  the server out of Servers", "a captured tag — the rule is not in the config", "deletion moves rules and DNS to the chosen target"; widget test "the
   section is collapsed, expands in place, selection". **Mutation:** offering
   subscription nodes — the rule loses its target on the next refresh.
 

@@ -4,26 +4,39 @@ import '../screens/home/node_list_presenter.dart' show protoLabel;
 import '../services/l10n/locale_controller.dart';
 import '../services/rule_target_servers.dart';
 import '../models/direction.dart' show urltestModeEmoji;
-import 'urltest_mode_picker.dart' show urltestModeLabel;
+import '../models/direction.dart' show UrltestMode;
 
 export '../services/rule_target_servers.dart';
 
 /// Задача 790 — вид цели Servers справа от имени: протокол, «Tailscale»,
-/// «<режим> · N» у группы (перед ним значок режима — эмодзи и подпись те
-/// же, что у группы в списке серверов; N — число членов), «chain · N» (N —
+/// «<режим> · N» у группы (перед ним эмодзи режима, как в списке серверов;
+/// название режима — как у лаунчера; N — число членов), «chain · N» (N —
 /// позиции).
 String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
   RuleTargetKind.server => protoLabel(s.protocol),
   // l10n-exempt: protocol name
   RuleTargetKind.tailscale => 'Tailscale',
-  // Режим группы, как в списке серверов (решение владельца 03.12.2026).
+  // Режим группы вместо «auto» (решение владельца 03.12.2026, названия —
+  // как у лаунчера).
   RuleTargetKind.group => switch (s.mode) {
-    final m? => '${urltestModeLabel(m)} · ${s.count}',
+    final m? => '${_modeWord(m)} · ${s.count}',
     // l10n-exempt: group kind term, Latin in every locale (as 'Auto' on Home)
     null => 'auto · ${s.count}',
   },
   // l10n-exempt: chain kind term, Latin in every locale
   RuleTargetKind.chain => 'chain · ${s.count}',
+};
+
+/// Название режима группы — как у лаунчера, латиницей во всех языках.
+String _modeWord(UrltestMode m) => switch (m) {
+  // l10n-exempt: group mode term, as in the launcher
+  UrltestMode.fastest => 'fastest',
+  // l10n-exempt: group mode term, as in the launcher
+  UrltestMode.balancer => 'balancer',
+  // l10n-exempt: group mode term, as in the launcher
+  UrltestMode.hold => 'hold',
+  // l10n-exempt: group mode term, as in the launcher
+  UrltestMode.failover => 'failover',
 };
 
 /// Вид цели: значок режима группы (если есть) и текст.

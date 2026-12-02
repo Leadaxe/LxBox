@@ -58,16 +58,17 @@ class RuleTargetsSnack {
           getLocalText.s(
               "Default route \"%s\" does not exist — traffic goes to vpn-1.",
               missingFinal),
-        // Задача 790 — тег сервера забрал узел подписки или папки.
+        // Задача 790 — тег сервера забрал узел подписки или папки: правило
+        // или DNS-сервер сняты (узлы подписок под запретом).
         for (final c in captured)
           c.dns
               ? getLocalText.s(
-                  "DNS server \"%1\$s\" now goes through \"%2\$s\", a node of \"%3\$s\"; the server may have been renamed.",
+                  "DNS server \"%1\$s\" was left out: its detour \"%2\$s\" is a node of \"%3\$s\", not your server. The server may have been renamed.",
                   c.owner,
                   c.target,
                   c.source)
               : getLocalText.s(
-                  "Rule \"%1\$s\" now points to \"%2\$s\", a node of \"%3\$s\"; the server may have been renamed.",
+                  "Rule \"%1\$s\" was left out: its target \"%2\$s\" is a node of \"%3\$s\", not your server. The server may have been renamed.",
                   c.owner,
                   c.target,
                   c.source),

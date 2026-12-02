@@ -15,8 +15,10 @@ import '../parser/engine_test_setup.dart';
 
 // Задача 790 — перехват тега: правило и DNS-сервер выбраны на одиночный
 // сервер «NL», а источник выше по списку (папка) выпустил узел с тем же
-// тегом. Узел папки забирает «NL», сервер становится «NL-1», правило молча
-// уходит на чужой узел. Сборка правило не снимает, а предупреждает.
+// тегом. Узел папки забирает «NL», сервер становится «NL-1», правило ушло бы
+// на чужой узел. Узлы подписок под запретом (владелец, 03.12.2026): сборка
+// снимает правило, DNS-сервер выпадает, Home называет правило и тег;
+// хранилище не трогается.
 
 void main() {
   setUpAll(loadEngineSections);
@@ -109,19 +111,25 @@ void main() {
   test('сервер выше папки — тег его, предупреждения нет', () async {
     final r = await build([server(), folder()]);
     expect(r.capturedTargets, isEmpty);
+    final rules = ((r.config['route'] as Map)['rules'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(rules.where((x) => x['outbound'] == 'NL'), isNotEmpty);
   });
 
-  test('папка выше сервера забрала тег — правило и DNS предупреждены, '
-      'правило не снято', () async {
+  test('папка выше сервера забрала тег — правило и DNS-сервер сняты, '
+      'код rule_target_not_root', () async {
     final r = await build([folder(), server()]);
     expect(r.capturedTargets, contains(
         const CapturedTarget(owner: 'To NL', target: 'NL', source: 'Work')));
     expect(
         r.capturedTargets.where((c) => c.dns && c.target == 'NL'), isNotEmpty);
-    expect(r.droppedRuleTargets, isEmpty);
-    final rules = ((r.config['route'] as Map)['rules'] as List)
+    final rules = ((r.config['route'] as Map)['rules'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
-    expect(rules.where((x) => x['outbound'] == 'NL'), isNotEmpty);
+    expect(rules.where((x) => x['outbound'] == 'NL'), isEmpty);
+    final servers =
+        ((r.config['dns'] as Map?)?['servers'] as List? ?? const [])
+            .cast<Map<String, dynamic>>();
+    expect(servers.where((x) => x['tag'] == 'doh'), isEmpty);
     // Контракт 1.1.198 — код реестра на правило и на DNS-сервер.
     final codes =
         r.buildCodes.where((w) => w.code == kRuleTargetNotRootCode).toList();

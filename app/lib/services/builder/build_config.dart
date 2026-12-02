@@ -730,6 +730,7 @@ Future<BuildResult?> _buildConfig({
 
   final directionsWithoutNodes = <String>[]; // §274 — для SnackBar на Home
   final droppedRuleTargets = <DroppedRuleTarget>[]; // §784 — SnackBar на Home
+  final capturedTargets = <CapturedTarget>[]; // задача 790 — SnackBar на Home
   String? routeFinalMissing; // §784 — SnackBar на Home
   final droppedDnsDetours = <DroppedDnsDetour>[]; // §784 — SnackBar на Home
   final presetOutbounds = _buildDirectionGroups(
@@ -1213,11 +1214,33 @@ Future<BuildResult?> _buildConfig({
       routeFinalMissing ??= fin;
       route['final'] = 'vpn-1';
     }
+    // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки:
+    // правило снимается, DNS-сервер выпадает (узлы подписок под запретом).
+    capturedTargets.addAll(findCapturedTargets(
+      config,
+      nodeSourceByTag: {
+        for (final list in lists)
+          if (list is! UserServer)
+            for (final n in list.nodes) ?ctx.emittedTagByNode[n]: list.name,
+      },
+      storedRuleTargetById: {
+        for (final cr in customRules)
+          cr.id: cr is CustomRulePreset
+              ? (cr.varsValues['outbound'] ?? '')
+              : cr.outbound,
+      },
+      ruleNameById: {for (final cr in customRules) cr.id: cr.name.trim()},
+      presetDnsTags: unifiedApply.dnsServerPresetIdByTag.keys.toSet(),
+    ));
     // DNS-сервер с `detour` на тег, снятый санитайзером или цепочками уже
     // после DNS-шага, — та же вторая линия fail-closed, что и в DNS-шаге.
-    emitWarnings.addAll(
-        healLateDanglingDnsDetours(config,
-            defaults: resolverDefaults, droppedOut: droppedDnsDetours));
+    emitWarnings.addAll(healLateDanglingDnsDetours(config,
+        defaults: resolverDefaults,
+        droppedOut: droppedDnsDetours,
+        deadServerTags: {
+          for (final c in capturedTargets)
+            if (c.dns) c.owner,
+        }));
     // Цель, которую допишет миксин, — живая: пробный прогон миксинов по
     // копии, только если висячая цель нашлась и миксины включены.
     Set<String> mixinTags() => settings.mixins.any((m) => m.enabled)
@@ -1292,22 +1315,6 @@ Future<BuildResult?> _buildConfig({
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
   }
-  // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки.
-  final capturedTargets = findCapturedTargets(
-    config,
-    nodeSourceByTag: {
-      for (final e in sourceOfTag.entries)
-        if (e.value is! UserServer) e.key: e.value.name,
-    },
-    storedRuleTargetById: {
-      for (final cr in customRules)
-        cr.id: cr is CustomRulePreset
-            ? (cr.varsValues['outbound'] ?? '')
-            : cr.outbound,
-    },
-    ruleNameById: {for (final cr in customRules) cr.id: cr.name.trim()},
-    presetDnsTags: unifiedApply.dnsServerPresetIdByTag.keys.toSet(),
-  );
   // Контракт 1.1.198 — запись `rule_target_not_root` на каждое.
   for (final c in capturedTargets) {
     final w = ruleTargetNotRootWarning(c);

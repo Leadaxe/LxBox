@@ -76,8 +76,8 @@ void main() {
     expect(find.textContaining('Nope6'), findsNothing);
   });
 
-  // Задача 790 — тег сервера забрал узел подписки: правило осталось,
-  // всплывашка предупреждает и открывает запись реестра по Show.
+  // Задача 790 — тег сервера забрал узел подписки: правило снято,
+  // всплывашка называет его и открывает запись реестра по Show.
   testWidgets('перехваченная цель — строка и Show', (tester) async {
     await tester.pumpWidget(app());
     RuleTargetsSnack().show(ctx,
@@ -88,7 +88,7 @@ void main() {
           CapturedTarget(owner: 'To NL', target: 'NL', source: 'Work'),
         ]);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Rule "To NL" now points to "NL"'),
+    expect(find.textContaining('Rule "To NL" was left out: its target "NL"'),
         findsOneWidget);
     expect(find.text('Show'), findsOneWidget);
   });
