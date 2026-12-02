@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — code merged, the emulator check is pending |
+| Status | Done |
 | Start date | 2026-12-03 |
-| End date | |
+| End date | 2026-12-03 |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -215,8 +215,26 @@ files). Other test files that paste into folders or touch `detour` /
 `toggle_during_rebuild`, `singbox_config_import`, `core_reject_manual_edit`,
 `unknown_node_type`, `node_link_registry`, `debug/impair_node_scenario`,
 `debug/folders_handler`, `probe`) — 106 tests, green. `flutter analyze` on
-the changed files — no issues. Not run: the full suite (CI), the emulator
-check.
+the changed files — no issues. The full suite ran in CI on the merge commit
+— green.
+
+**Emulator (2026-12-03, a develop build that includes the fix).** All five
+steps passed:
+
+1. The generator's config added to a folder: the row reads
+   `warp · WIREGUARD · 162.159.192.1:2408`; the member's source holds the
+   outbounds `warp` and `noise-out` only.
+2. The same config added to the root and moved to a folder from the entry
+   menu: the same row and source.
+3. After an app restart both members read.
+4. The corpus body `dialer_proxy` added to a folder: a VLESS server, the
+   node editor shows the owner and its relay, the built config has
+   `detour` to the relay.
+5. With real WARP keys the member from step 1 connects and carries traffic
+   (HTTP 200 through it).
+
+Steps 1 and 4 added the member through the Debug API
+(`/folders/{id}/members`), step 2 went through the menu.
 
 ## Docs to update
 
@@ -234,4 +252,3 @@ check.
 
 - `noises` of an Xray `freedom` entry are not read and the node carries no
   warning about it.
-- The emulator check above is not done yet.
