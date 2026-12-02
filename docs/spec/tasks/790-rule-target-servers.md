@@ -70,7 +70,10 @@ in the launcher, SPEC 205 §10):
 Within Servers:
 
 - A tap on it expands the list of servers in place. The menu stays open.
-- A server row has the name on the left and the kind on the right: the protocol,
+- A server row has the name on the left and the kind on the right: the protocol
+  in its usual spelling, the same set as the launcher (VLESS, VMess, Hysteria2,
+  OpenConnect, MASQUE, WireGuard, AmneziaWG…; unknown — upper case; owner,
+  03.12.2026),
   "Tailscale", the group mode emoji (as on the Servers screen) and the mode
   name as in the launcher, Latin in every language, with "· N" (for example
   "🎯 fastest · 3", "🔻 failover · 4"; N is the member count), or "chain · N"
@@ -79,6 +82,10 @@ Within Servers:
 - When the current target is in Servers, the section opens already expanded.
 - The closed field shows "name · kind".
 - Texts are English only.
+- The target of a disabled rule or preset, or of one waiting for its rule
+  sets, can be picked; picking it does not enable the rule (owner, 03.12.2026,
+  as in the launcher). The row picker on the Rules tab was never greyed out by
+  these states, and the choice only rewrites the target.
 
 The standard `DropdownButton` cannot expand a section. The picker opens its own
 menu (`showMenu`) with the group headers and the collapsible section. Places
@@ -138,7 +145,7 @@ previous dropdown.
 8. Build: `findCapturedTargets` and the `rule_target_not_root` code;
    `BuildResult.capturedTargets` → `SubscriptionController.capturedTargets` →
    the Home SnackBar (`rule_targets_snack.dart`).
-9. Contract synced to 1.1.197 / 1.1.198 (launcher `0b46694bc`): BACKUP.md §3
+9. Contract synced to 1.1.199 (launcher `5fbf43c4`; 1.1.199 — `rule_target_not_root` drops the rule): BACKUP.md §3
    and NODE_LINK.md §9.2 allow a root node as a rule target; the code
    `rule_target_not_root`. The backup form is unchanged: the target is the
    final tag string in `body.outbound`, DNS `detour` and `vars.outbound`.

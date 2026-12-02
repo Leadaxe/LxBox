@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../screens/home/node_list_presenter.dart' show protoLabel;
 import '../services/l10n/locale_controller.dart';
 import '../services/rule_target_servers.dart';
 import '../models/direction.dart' show urltestModeEmoji;
@@ -13,7 +12,7 @@ export '../services/rule_target_servers.dart';
 /// название режима — как у лаунчера; N — число членов), «chain · N» (N —
 /// позиции).
 String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
-  RuleTargetKind.server => protoLabel(s.protocol),
+  RuleTargetKind.server => ruleTargetProtocolName(s.protocol),
   // l10n-exempt: protocol name
   RuleTargetKind.tailscale => 'Tailscale',
   // Режим группы вместо «auto» (решение владельца 03.12.2026, названия —
@@ -25,6 +24,38 @@ String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
   },
   // l10n-exempt: chain kind term, Latin in every locale
   RuleTargetKind.chain => 'chain · ${s.count}',
+};
+
+/// Протокол сервера привычным написанием (решение владельца 03.12.2026,
+/// набор — как у лаунчера, `configtypes` d8895c77): VLESS, Hysteria2,
+/// OpenConnect, MASQUE… Неизвестный тип — заглавными.
+String ruleTargetProtocolName(String type) =>
+    _protocolNames[type.toLowerCase()] ?? type.toUpperCase();
+
+// l10n-exempt: protocol names, Latin in every locale
+const _protocolNames = <String, String>{
+  'anytls': 'AnyTLS',
+  'http': 'HTTP',
+  'hysteria': 'Hysteria',
+  'hysteria2': 'Hysteria2',
+  'masque': 'MASQUE',
+  'naive': 'Naive',
+  'openconnect': 'OpenConnect',
+  'openvpn': 'OpenVPN',
+  'openvpn-client': 'OpenVPN',
+  'shadowsocks': 'Shadowsocks',
+  'shadowtls': 'ShadowTLS',
+  'socks': 'SOCKS',
+  'ssh': 'SSH',
+  'tailscale': 'Tailscale',
+  'trojan': 'Trojan',
+  'trusttunnel': 'TrustTunnel',
+  'tuic': 'TUIC',
+  'vless': 'VLESS',
+  'vmess': 'VMess',
+  'wireguard': 'WireGuard',
+  'awg': 'AmneziaWG',
+  'amneziawg': 'AmneziaWG',
 };
 
 /// Название режима группы — как у лаунчера, латиницей во всех языках.

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/direction.dart' show UrltestMode;
 import 'package:lxbox/widgets/outbound_picker.dart';
+import 'package:lxbox/widgets/outbound_picker_servers.dart'
+    show ruleTargetProtocolName;
 
 // Задача 790 — раздел «Servers (N)» пикера цели.
 void main() {
@@ -154,5 +156,15 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(OutboundPicker)).width,
         lessThanOrEqualTo(kDenseMaxWidth));
+  });
+
+  test('протоколы — привычным написанием, как у лаунчера', () {
+    expect(ruleTargetProtocolName('vless'), 'VLESS');
+    expect(ruleTargetProtocolName('hysteria2'), 'Hysteria2');
+    expect(ruleTargetProtocolName('openconnect'), 'OpenConnect');
+    expect(ruleTargetProtocolName('masque'), 'MASQUE');
+    expect(ruleTargetProtocolName('wireguard'), 'WireGuard');
+    expect(ruleTargetProtocolName('shadowsocks'), 'Shadowsocks');
+    expect(ruleTargetProtocolName('foo'), 'FOO');
   });
 }
