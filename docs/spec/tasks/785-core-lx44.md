@@ -107,6 +107,16 @@ Emulator check (qa-emulator): VPN start, DNS, Network Quality by the rules,
 Check of a group, reopening the window right after Back (task 786), Masquerade
 with an unsaved Tag (task 788), the core version in the APK.
 
+Result (emulator, 02.12.2026, CI build-fast dev.100 of `65bb01a0c`): passed, no
+regressions. `libbox.so` and `/device` report `1.14.7-lx.45`; start, stop/start,
+node switch clean; DNS queries to `8.8.8.8:53` answered by the core's DNS
+engine; Clear DNS cache reloads the core and the VPN comes back; Network Quality
+by the rules and its first run in a fresh window during the auto ping; Check of
+a manual group names the node; reopening after Back 3 of 3 clean; Masquerade
+closed while the Tag is unsaved. Noted, not new: Clear DNS cache also resets a
+manual node choice in a Direction to its first item, because `cache.db` holds
+the selector choices too.
+
 ## Unresolved / follow-up
 
 None.
