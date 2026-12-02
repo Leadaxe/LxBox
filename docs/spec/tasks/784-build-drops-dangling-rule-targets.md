@@ -177,3 +177,12 @@ removes such a rule (or retargets it to a live `route.final`).
 - None. The registry code was added by the launcher in contract 1.1.194;
   its `dart` key names this task, not a code path — the registry gates do
   not check that key.
+
+## Emulator acceptance
+
+Passed on dev.79 (9a626c00e); the full report is qa-784-recheck-results.md in the shared session notes folder.
+
+- A raw-JSON rule pointing at a missing target is left out of the config. The rule stays in storage, Home shows a notice, and the build log has the `rule_target_missing` code.
+- `route_final` pointing at a missing target falls back to vpn-1, and Home shows a notice.
+- A DNS server whose detour is missing is left out of the config; the VPN resolves through the remaining servers.
+- After switching workspaces, every rebuild shows only its own result; the previous build's notice never appears.
