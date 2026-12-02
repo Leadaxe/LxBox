@@ -50,16 +50,25 @@ DNS through the tunnel, the conditions:
 1. A query to the tunnel's own DNS address (the address the VPN gives Android
    as the DNS server) is taken by the TUN itself — as before, with any rule set.
 2. A query to any other resolver on port 53 (an app with its own DNS, `8.8.8.8`)
-   reaches the core only through the routing rules: the `sniff` rule marks it
-   as `dns`, the `{"protocol":"dns","action":"hijack-dns"}` rule hands it to the
-   DNS engine. Both rules are in the template by default.
+   reaches the DNS engine only through the routing rules. Since 2.26.2 the
+   template's hijack rule matches `protocol: dns` (set by the `sniff` rule) or
+   `port: 53`, so it does not depend on sniffing.
 3. The port-53 hijack that 1.14.7 removed existed only inside the
    `auto_redirect` branch of the TUN (root mode). Without root nothing changes;
    with `auto_redirect` a query to a foreign resolver now depends on point 2.
-4. Exceptions: with sniffing off (`sniff_enabled = false`) or the `hijack-dns`
-   rule removed, a query to a foreign resolver goes out as ordinary UDP by the
-   routing rules instead of to the DNS engine. Without `auto_redirect` that was
-   already so on lx.43.
+4. Exception: with the `hijack-dns` rule removed (Hijack DNS off), a query to a
+   foreign resolver goes out as ordinary UDP by the routing rules instead of to
+   the DNS engine.
+
+Follow-up (02.12.2026, before the release 2.26.2): the template rule was
+`{"protocol":"dns","action":"hijack-dns"}`, and `protocol: dns` comes only from
+the sniffer. With Packet sniffing off and Hijack DNS on, a query to a foreign
+resolver went past the DNS engine (DNS rules, FakeIP) — so without root already
+on lx.43, with `auto_redirect` new on lx.44. The rule is now a logical «or»:
+`{"type":"logical","mode":"or","rules":[{"protocol":"dns"},{"port":53}],"action":"hijack-dns"}`.
+The core runs `hijack-dns` on any connection that matches the rule, marked as
+DNS or not (`route/route.go`). The built config changes only in this rule
+(goldens `avd_v0`, `rich_v0`).
 
 ## Solution
 

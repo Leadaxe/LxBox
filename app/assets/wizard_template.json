@@ -702,7 +702,9 @@
           "timeout": "@sniff_timeout"
         }}},
         {"#if": {"#and": ["@hijack_dns_enabled"], "#value": {
-          "protocol": "dns",
+          "type": "logical",
+          "mode": "or",
+          "rules": [{"protocol": "dns"}, {"port": 53}],
           "action": "hijack-dns"
         }}},
         {"#if": {"#and": ["@resolve_enabled"], "#value": {
