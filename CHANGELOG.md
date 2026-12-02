@@ -94,8 +94,8 @@
 - **Clear DNS cache no longer resets the node chosen in a Direction: with the VPN on it calls the core's clearDNSCache, no cache file delete and no core restart ([details](docs/spec/tasks/263-clear-dns-cache.md)).**
   (RU: Clear DNS cache больше не сбрасывает выбранный в Направлении узел:
   при включённом VPN — вызов ядра, без удаления файла кэша и перезапуска.)
-- **With Packet sniffing off, DNS queries to other resolvers go through the DNS engine again: the Hijack DNS rule matches protocol dns or port 53 ([details](docs/spec/tasks/785-core-lx44.md)).**
-  (RU: При выключенном Packet sniffing DNS-запросы к чужим резолверам снова
+- **With Packet sniffing off, DNS queries to other resolvers go through the DNS engine: the Hijack DNS rule matches protocol dns or port 53 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: При выключенном Packet sniffing DNS-запросы к чужим резолверам
   идут через DNS-движок: правило Hijack DNS — protocol dns или порт 53.)
 
 ## [2.26.1] — 2026-12-01
