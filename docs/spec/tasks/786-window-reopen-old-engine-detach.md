@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done |
 | Start date | 2026-12-02 |
-| End date | — |
+| End date | 2026-12-02 |
 | Commits | see `git log --grep "(786)"` |
 | Related specs | 747 (the `:bg` process and the window's event channel), 155 (dead engine sinks), 778 (Network Quality) |
 
@@ -120,6 +120,19 @@ figures in the result as the launcher does — task 778, last section.
   Direction, Network Quality runs, the Debug API answers, the VPN stays up
   for at least 30 s; plus a plain close (Back, wait, open) and a Home →
   reopen.
+
+Result (emulator, 02.12.2026):
+- dev.90 (`72becb46f`, first fix): the window kept the Direction and the Debug
+  API answered (`busy → retrying → listening`), but the VPN still stopped in
+  4 of 5 — the second cause above.
+- dev.94 (`6fd891191`): 5 of 5 clean — the new window subscribed before the
+  old engine detached in 3 of them; Direction shown, Debug API answers,
+  traffic grows, no `stopAwait` in 30 s, `from a superseded engine — ignored`
+  ×2 in every logcat. A plain close (`owner=true`, the window process exits),
+  Home → reopen and an automation command after a quick reopen work.
+- Not linked to this task: the first Network Quality run in a fresh window
+  timed out three times while the stand's MASQUE was dropping; the next runs
+  passed.
 
 ## Unresolved / follow-up
 
