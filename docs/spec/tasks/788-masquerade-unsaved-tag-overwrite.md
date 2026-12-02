@@ -9,8 +9,13 @@
 | Related specs | [008-NODE_EDITOR](../features/008-NODE_EDITOR/FEATURE.md), [node-settings](../features/008-NODE_EDITOR/FUNCTIONS/node-settings.md); tasks 626 (unsaved edits on leaving), 623 |
 
 Found while checking GitHub issue #229 (how settings on the node screen are
-saved). The save model of the screen itself is not changed here: it waits for
-the owner's decision.
+saved). The save model of the screen is not changed: the mix is intended by
+the decisions of tasks 623, 636 and 626 — blocks that change how the node
+connects (Detour, Masquerade, TLS, incoming connections, Skip presets, the
+Tailscale Network tab) apply at once, text fields (Tag, Source) wait for
+Save; the owner confirmed it on 02.12.2026 and asked to fix only the data
+loss. The launcher keeps its own model (everything waits for Save of the
+window); the difference stays.
 
 ## Problem
 
@@ -32,8 +37,8 @@ edit is unsaved the rows do not open and show the existing note
 
 ## Risks and edge cases
 
-- The Tailscale Network tab writes the record the same way; it does not
-  touch the Source text. Left as is until the screen's save model is decided.
+- The Tailscale Network tab writes the record at once; it does not touch
+  the Source text.
 
 ## Verification
 
@@ -45,4 +50,4 @@ edit is unsaved the rows do not open and show the existing note
 
 ## Unresolved / follow-up
 
-The save model of the node screen (issue #229) — owner's decision pending.
+None. Issue #229 is answered as intended behaviour after the release.
