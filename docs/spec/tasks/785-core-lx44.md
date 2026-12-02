@@ -1,0 +1,89 @@
+# 785 — Core sing-box-lx v1.14.7-lx.44
+
+| Field | Value |
+|-------|-------|
+| Status | In progress |
+| Start date | 2026-12-02 |
+| End date | — |
+| Commits | see `git log --grep "(785)"` |
+| Related specs | [KERNEL.md](../../KERNEL.md), tasks [778](778-network-quality-test.md) (Network Quality by the routing rules), [779](779-group-node-diagnostics.md) (Check of a manual group) |
+
+## Problem
+
+L×Box is pinned to `v1.14.6-lx.43`. The owner's plan of 02.12.2026 moves both
+clients to the stable `v1.14.7-lx.44`
+([release](https://github.com/Leadaxe/sing-box-lx/releases/tag/v1.14.7-lx.44)):
+upstream base 1.14.7, a network quality test with an empty tag that follows the
+routing rules (core SPEC 139 §3.6), a manual group unfolded to its node in the
+connection test (SPEC 139 §4), the TUN accept loop that survives running out of
+file descriptors (SPEC 040), and the 15 s limit for a silent SOCKS/HTTP proxy
+kept by the fork (SPEC 161).
+
+## Diagnosis
+
+The bump by the `KERNEL.md` procedure:
+
+- AAR `libbox-1.14.7-lx.44.aar`, sha256 `28c17cf7…598597d`, matches the
+  release `SHA256SUMS`.
+- javap over all classes of both `classes.jar` (lx.43 and lx.44) in one call:
+  identical (265 classes of `io.nekohasekai.libbox`, 3866 lines). No bridge
+  change.
+- `cmd/internal/build_libbox` has no diff, build tags unchanged
+  (`kCoreBuildTags` stays, `kCoreBuildTagsPin` moves).
+- `option/` differs in one place: `fallback_delay` of route options also
+  accepts a number. L×Box writes `fallback_delay` only inside `tls`
+  (fragment) — no effect.
+- `strings` of arm64 `libbox.so` reports `1.14.7-lx.44`.
+
+Upstream 1.14.7 against the L×Box config:
+
+| Upstream change | L×Box |
+|---|---|
+| TUN no longer hijacks DNS to port 53 on any address; only the TUN's DNS address is taken at the TUN level, the rest is caught by `hijack-dns` rules | Conditions below. No config change |
+| auto-redirect marks back to `0x2023`/`0x2024`/`0x2025` | The marks apply only off Android (`!C.IsAndroid`); L×Box writes no marks of its own. No change |
+| REALITY answers with an error at once when the server check fails | Faster failure of a broken REALITY node in Check and URL tests; nothing in L×Box waits on the old timing. No change |
+| With `auto_detect_interface` the `route.default_interface` setting no longer overrides the detection | L×Box writes no `default_interface` (Android uses `auto_detect_interface`). No change |
+| The Chrome uTLS fingerprint drops ALPS when ALPN has no `h2` | L×Box emits no ALPS; WebSocket nodes with `fp=chrome` just look more like Chrome. No change |
+
+DNS through the tunnel, the conditions:
+
+1. A query to the tunnel's own DNS address (the address the VPN gives Android
+   as the DNS server) is taken by the TUN itself — as before, with any rule set.
+2. A query to any other resolver on port 53 (an app with its own DNS, `8.8.8.8`)
+   reaches the core only through the routing rules: the `sniff` rule marks it
+   as `dns`, the `{"protocol":"dns","action":"hijack-dns"}` rule hands it to the
+   DNS engine. Both rules are in the template by default.
+3. The port-53 hijack that 1.14.7 removed existed only inside the
+   `auto_redirect` branch of the TUN (root mode). Without root nothing changes;
+   with `auto_redirect` a query to a foreign resolver now depends on point 2.
+4. Exceptions: with sniffing off (`sniff_enabled = false`) or the `hijack-dns`
+   rule removed, a query to a foreign resolver goes out as ordinary UDP by the
+   routing rules instead of to the DNS engine. Without `auto_redirect` that was
+   already so on lx.43.
+
+## Solution
+
+- `app/android/libbox.version` → `v1.14.7-lx.44`;
+  `kCoreBuildTagsPin` (`core_chain_capability.dart`) moves with it.
+- `docs/KERNEL.md`: the current pin, the list of pins, a version-history row.
+- Network Quality, `Core: routing rules` — in task 778 (follow-up section).
+- Check of a manual group — in task 779 (risk closed).
+
+## Risks and edge cases
+
+- RPM by the routing rules is 21–38 % lower than through a node (the core's
+  measurement): the node setup lands in the TLS time. Expected, decided by the
+  owner; the UI does not explain it.
+- File-descriptor exhaustion on a device was not run by the core and is not run
+  here.
+
+## Verification
+
+- CI green on `develop`.
+- Emulator (qa-emulator), CI build with lx.44: VPN start, DNS (browser, a query
+  to a foreign resolver), Network Quality by the rules and through a node, STUN,
+  Check of an auto and a manual group, `strings libbox.so` in the APK.
+
+## Unresolved / follow-up
+
+None.
