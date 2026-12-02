@@ -1315,7 +1315,8 @@ Future<BuildResult?> _buildConfig({
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
   }
-  // Контракт 1.1.198 — запись `rule_target_not_root` на каждое.
+  // Контракт 1.1.198/1.1.200 — запись `rule_target_not_root` на правило,
+  // `dns_detour_not_root` на DNS-сервер.
   for (final c in capturedTargets) {
     final w = ruleTargetNotRootWarning(c);
     buildCodes.add(w);
@@ -1438,12 +1439,21 @@ const kRuleTargetMissingCode = 'rule_target_missing';
 /// подписки или папки, а не Направления и не корневого узла.
 const kRuleTargetNotRootCode = 'rule_target_not_root';
 
-/// Запись `rule_target_not_root` реестра на перехваченную цель; у
-/// DNS-сервера в `rule` — его тег.
-RegistryWarning ruleTargetNotRootWarning(CapturedTarget c) => RegistryWarning(
-      code: kRuleTargetNotRootCode,
-      params: {'rule': c.owner, 'target': c.target},
-    );
+/// Задача 790 (контракт 1.1.200) — DNS-сервер выпал: его detour — тег узла
+/// подписки или папки.
+const kDnsDetourNotRootCode = 'dns_detour_not_root';
+
+/// Запись реестра на перехваченную цель: правило — `rule_target_not_root`
+/// {rule, target}, DNS-сервер — `dns_detour_not_root` {server, target}.
+RegistryWarning ruleTargetNotRootWarning(CapturedTarget c) => c.dns
+    ? RegistryWarning(
+        code: kDnsDetourNotRootCode,
+        params: {'server': c.owner, 'target': c.target},
+      )
+    : RegistryWarning(
+        code: kRuleTargetNotRootCode,
+        params: {'rule': c.owner, 'target': c.target},
+      );
 
 /// Запись `rule_target_missing` для снятого правила [d].
 RegistryWarning ruleTargetMissingWarning(DroppedRuleTarget d) =>

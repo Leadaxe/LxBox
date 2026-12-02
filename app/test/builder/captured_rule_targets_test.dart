@@ -131,9 +131,14 @@ void main() {
             .cast<Map<String, dynamic>>();
     expect(servers.where((x) => x['tag'] == 'doh'), isEmpty);
     // Контракт 1.1.198 — код реестра на правило и на DNS-сервер.
-    final codes =
-        r.buildCodes.where((w) => w.code == kRuleTargetNotRootCode).toList();
-    expect(codes.map((w) => w.params['rule']), containsAll(['To NL', 'doh']));
-    expect(codes.first.renderEn(), isNot(contains('{')));
+    final rule =
+        r.buildCodes.singleWhere((w) => w.code == kRuleTargetNotRootCode);
+    expect(rule.params, {'rule': 'To NL', 'target': 'NL'});
+    expect(rule.renderEn(), isNot(contains('{')));
+    // Контракт 1.1.200 — у DNS-сервера свой код.
+    final dns =
+        r.buildCodes.singleWhere((w) => w.code == kDnsDetourNotRootCode);
+    expect(dns.params, {'server': 'doh', 'target': 'NL'});
+    expect(dns.renderEn(), isNot(contains('{')));
   });
 }

@@ -145,7 +145,7 @@ previous dropdown.
 8. Build: `findCapturedTargets` and the `rule_target_not_root` code;
    `BuildResult.capturedTargets` → `SubscriptionController.capturedTargets` →
    the Home SnackBar (`rule_targets_snack.dart`).
-9. Contract synced to 1.1.199 (launcher `5fbf43c4`; 1.1.199 — `rule_target_not_root` drops the rule): BACKUP.md §3
+9. Contract synced to 1.1.200 (launcher `a99d99a1`; 1.1.199 — `rule_target_not_root` drops the rule; 1.1.200 — `dns_detour_not_root` for a DNS server): BACKUP.md §3
    and NODE_LINK.md §9.2 allow a root node as a rule target; the code
    `rule_target_not_root`. The backup form is unchanged: the target is the
    final tag string in `body.outbound`, DNS `detour` and `vars.outbound`.
@@ -164,8 +164,9 @@ previous dropdown.
   like a missing target: a rule whose stored target, or a non-preset DNS
   server whose detour, is the final tag of a subscription or folder node is
   left out of the config (the DNS server drops out with its rules, as in
-  005 · P2), storage is untouched. Each one gets the registry code
-  `rule_target_not_root` {rule, target} (contract 1.1.198, the same as the
+  005 · P2), storage is untouched. A rule gets the registry code
+  `rule_target_not_root` {rule, target} (contract 1.1.198), a DNS server
+  `dns_detour_not_root` {server, target} (contract 1.1.200; the same as the
   launcher), a line in the build report and the Home SnackBar ("Rule "X" was
   left out: its target "NL" is a node of "Work", not your server. The server
   may have been renamed.", Show opens the registry entry).
@@ -214,9 +215,6 @@ previous dropdown.
 
 ## Unresolved / follow-up
 
-- The build report names a dropped DNS server with the registry title
-  "Rule {rule} …" (the code puts the DNS server tag in `rule`, contract
-  1.1.199); the wording is the launcher's to change.
 - URL Check (Diagnostics) for `ifconfig.me` with a rule on a single MASQUE
   server showed `direction: vpn-1` while the real traffic went by the rule;
   with a Tailscale node and a group it was right (QA 790, item 3). Not
