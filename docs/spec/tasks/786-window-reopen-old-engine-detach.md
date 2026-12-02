@@ -54,11 +54,14 @@ one per engine:
 snapshots. The home controller's heartbeat (`heartbeat.dart`, 5 s tick, dead
 after 8 s of silence twice) takes the tunnel for dead, `_onTunnelDead` →
 `stopVPN` → `BoxVpnService.stopAwait`, about 10–15 s after the window opened.
-This chain is read from the code; the saved logcat has no stop in it, the
-emulator check is below. Why only 1–2 runs of 5 — a hypothesis to check: the
-heartbeat does not count silence before the first status snapshot
-(`lastCcStatusAt == null`), so the VPN stops only when the new window got at
-least one snapshot before the old engine detached. The old engine's own
+Confirmed on the emulator (dev.83, 5 runs): the VPN stopped in 2 of 5; in
+both the new window had subscribed to the status stream 108–208 ms before the
+old engine detached, then `Heartbeat: cc status silent 9s` / `14s`,
+`Tunnel appears dead (heartbeat lost)`, `stopAwait`, and Home showed
+"Connection lost — VPN tunnel is not responding". In the other 3 the old
+engine detached before the subscription: the heartbeat does not count silence
+before the first snapshot (`lastCcStatusAt == null`), so the VPN survived —
+the window was still broken in one of them (`NETWORKS`, zeros). The old engine's own
 heartbeat is not the cause: it is stopped on `onAppPaused`.
 
 The Debug API: the Dart server of the old engine still holds the port when the

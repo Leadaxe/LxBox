@@ -747,7 +747,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         value: Masquerade.fromFields(fields),
         unavailableReason: reason,
         sipBlocked: fields?['i2'] != null,
-        sourceDirty: _sourceCtrl.text != raw,
+        // §788 — запись секции идёт через `_saveSource` и унесла бы с собой
+        // несохранённые поля Tag (§626 `_dirty`), а не только текст Source.
+        sourceDirty: _dirty,
         onSourceDirty: () =>
             _snack(getLocalText.s("Source has unsaved changes.")),
         domainPool: picker?.sniPool ?? const [],
