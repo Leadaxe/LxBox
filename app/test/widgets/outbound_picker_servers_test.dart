@@ -71,7 +71,7 @@ void main() {
     expect(find.text('Directions'), findsOneWidget);
     expect(find.textContaining('Servers'), findsNothing);
     // System — direct и Reject выше заголовка Directions; vpn-1 — ниже.
-    final y = (String t) => tester.getTopLeft(find.text(t).last).dy;
+    double y(String t) => tester.getTopLeft(find.text(t).last).dy;
     expect(y('direct'), lessThan(y('Directions')));
     expect(y('Reject'), lessThan(y('Directions')));
     expect(y('vpn-1'), greaterThan(y('Directions')));
