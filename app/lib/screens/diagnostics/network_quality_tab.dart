@@ -17,8 +17,8 @@ import '../../widgets/template_var_list.dart';
 /// (задержка в покое, скорость вниз и вверх, RPM под нагрузкой) через узел или
 /// группу. Устроена как вкладка STUN: путь, запуск, ход с цифрами, итог.
 ///
-/// Пункта «по правилам маршрутизации» нет: пустой тег в ядре пока уходит на
-/// `route.final` мимо правил (SPEC 139 ядра не вышла). Только при включённом
+/// Пункт `Core: routing rules` — пустой тег: с ядра lx.44 (SPEC 139 §3.6) тест
+/// идёт по правилам маршрутизации, как обычный трафик. Только при включённом
 /// VPN; выключение VPN, Stop и уход с вкладки обрывают тест.
 class NetworkQualityTab extends StatefulWidget {
   const NetworkQualityTab({super.key, required this.homeController, this.checker});
@@ -42,7 +42,13 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
 
   /// Выбранный узел; '' — активный узел группы.
   String _through = '';
+
+  /// Выбран пункт `Core: routing rules` (тест с пустым тегом); по умолчанию —
+  /// он, как у STUN и у лаунчера.
+  bool _byRules = true;
   bool _running = false;
+
+  /// Путь прошедшего теста; '' — по правилам.
   String _ranThrough = '';
   NetworkQualityReport? _progress;
   NetworkQualityReport? _result;
@@ -102,8 +108,8 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
 
   Future<void> _run() async {
     if (_running) return;
-    final tag = _effectiveThrough();
-    if (tag.isEmpty) return;
+    final tag = _byRules ? '' : _effectiveThrough();
+    if (!_byRules && tag.isEmpty) return;
     setState(() {
       _running = true;
       _savedAt = null;
@@ -142,6 +148,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
   void _showSaved(NetworkQualityRecord r) {
     setState(() {
       _config = r.configUrl;
+      _byRules = r.through.isEmpty;
       _through = r.through;
       _ranThrough = r.through;
       _result = r.report;
@@ -157,7 +164,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
   static HistoryRowData _historyRow(NetworkQualityRecord r) {
     final rep = r.report;
     return HistoryRowData(
-      title: r.through,
+      title: _throughLabel(r.through),
       summary: rep != null
           ? getLocalText.s("↓ %s · ↑ %s", NetworkQualityView.bitrate(rep.downloadBps),
               NetworkQualityView.bitrate(rep.uploadBps))
@@ -173,6 +180,9 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
     );
   }
 
+  static String _throughLabel(String tag) =>
+      tag.isEmpty ? getLocalText.s("Core: routing rules") : tag;
+
   Future<void> _pickThrough(List<String> nodes, String current) async {
     final picked = await showAppBottomSheet<String>(
       context: context,
@@ -182,19 +192,25 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
             BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
         child: ListView.builder(
           shrinkWrap: true,
-          itemCount: nodes.length,
-          itemBuilder: (ctx, i) => ListTile(
-            dense: true,
-            selected: nodes[i] == current,
-            title: Text(nodes[i], overflow: TextOverflow.ellipsis, maxLines: 1),
-            onTap: () => Navigator.of(ctx).pop(nodes[i]),
-          ),
+          itemCount: nodes.length + 1,
+          itemBuilder: (ctx, i) {
+            // Первый пункт — по правилам маршрутизации (пустой тег), как у STUN.
+            final tag = i == 0 ? '' : nodes[i - 1];
+            return ListTile(
+              dense: true,
+              selected: i == 0 ? _byRules : !_byRules && tag == current,
+              title: Text(_throughLabel(tag),
+                  overflow: TextOverflow.ellipsis, maxLines: 1),
+              onTap: () => Navigator.of(ctx).pop(tag),
+            );
+          },
         ),
       ),
     );
     if (picked == null || !mounted) return;
     setState(() {
-      _through = picked;
+      _byRules = picked.isEmpty;
+      if (picked.isNotEmpty) _through = picked;
       _result = null;
       _error = '';
       _savedAt = null;
@@ -242,7 +258,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
         // Узлов в группе бывают тысячи — выбор ленивым списком в листе.
         InkWell(
           key: const ValueKey('nq-through'),
-          onTap: _running || nodes.isEmpty
+          onTap: _running
               ? null
               : () => unawaited(_pickThrough(nodes, through)),
           child: InputDecorator(
@@ -253,7 +269,8 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
               enabled: !_running,
               suffixIcon: const Icon(Icons.arrow_drop_down),
             ),
-            child: Text(through, overflow: TextOverflow.ellipsis, maxLines: 1),
+            child: Text(_byRules ? _throughLabel('') : through,
+                overflow: TextOverflow.ellipsis, maxLines: 1),
           ),
         ),
         const SizedBox(height: 8),
@@ -268,7 +285,9 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
           key: const ValueKey('nq-run'),
           onPressed: _running
               ? () => unawaited(_nq.stop())
-              : (_tunnelUp && configOk && through.isNotEmpty ? _run : null),
+              : (_tunnelUp && configOk && (_byRules || through.isNotEmpty)
+                  ? _run
+                  : null),
           icon: Icon(_running ? Icons.stop : Icons.play_arrow),
           label: Text(_running ? getLocalText.s("Stop") : getLocalText.s("Run")),
         ),
@@ -314,7 +333,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
           if (!_running)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(getLocalText.s("Through %s", _ranThrough), style: caption),
+              child: Text(getLocalText.s("Through %s", _throughLabel(_ranThrough)), style: caption),
             ),
         ],
         // §778 — история проверок (общий блок с URL Check).

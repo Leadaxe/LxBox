@@ -54,6 +54,21 @@ void main() {
     expect(groupMemberFromStages([dial(3, 'CH #6', 'other')], 'vpn-2'), isNull);
   });
 
+  // Ядро lx.44 (SPEC 139 §4): тест с тегом ручной группы пишет стадию `group`
+  // на каждый selector цепочки, затем `dial` конечного узла с `via_group`.
+  test('ручная группа, стадии lx.44: group на каждый selector и dial', () {
+    final direct = groupMemberFromStages(
+        [group(1, 'vpn-2', 'CH #6'), dial(2, 'CH #6', 'vpn-2')], 'vpn-2')!;
+    expect(direct.chain, 'CH #6');
+    expect(direct.atStart, isFalse);
+    final nested = groupMemberFromStages([
+      group(1, 'vpn-3', 'vpn-2'),
+      group(2, 'vpn-2', 'CH #6'),
+      dial(3, 'CH #6', 'vpn-3,vpn-2'),
+    ], 'vpn-3')!;
+    expect(nested.chain, 'vpn-2 → CH #6');
+  });
+
   test('ручная группа без стадии group — attr inside', () {
     const dial = TestStage(
       id: 5, parent: 0, kind: 'tcp_connect', subject: '1.2.3.4:443', startMs: 0,
