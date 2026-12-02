@@ -25,20 +25,27 @@ import 'source_replace_build.dart' show ReplacePlan;
 
 /// Пул ссылок источников [lists]: словарь с финальными тегами узлов и
 /// корневыми именами ([directions] и их `-auto`, служебные outbound'ы).
+///
+/// Фича 033 — [linkGroupTags]: теги включённых групп из ссылок, корневые
+/// цели (detour, позиция цепочки, член группы).
 NodeLinkTargets computeNodeLinkPool(
   List<ServerList> lists, {
   List<Direction> directions = const [],
+  Iterable<String> linkGroupTags = const [],
 }) {
   final targets = NodeLinkTargets()
     ..addRootNames([
       kDirectOutboundTag,
       kBlockOutboundTag,
       for (final d in directions) ...[d.tag, d.autoTag],
+      ...linkGroupTags,
       // Фича 565 фаза B — имена свёрток: корневые цели ссылок (§74 п.5).
       ...sourceReplaceNames(lists),
     ]);
   for (final l in lists) {
-    if (l is! UserServer) targets.noteContainer(l.id, l.name);
+    if (l is! UserServer) {
+      targets.noteContainer(l.id, l.name, kind: containerKindOf(l));
+    }
   }
   final ctx = _PoolCtx(targets, [
     for (final d in directions) ...[d.tag, d.autoTag],

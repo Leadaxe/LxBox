@@ -72,7 +72,7 @@ void main() {
       );
 
       expect(outcome.source, DiagnosticSource.probe);
-      expect(outcome.result.content, 'warp=on');
+      expect(outcome.result!.content, 'warp=on');
       final methods = calls.map((c) => c.method).toList();
       expect(methods, containsAllInOrder(
           ['probeStart', 'probeGetUrl', 'probeStop']));
@@ -212,7 +212,7 @@ void main() {
       // Раннер бросает только когда прогон невозможен в принципе; отказ
       // соединения — обычный итог, который UI показывает текстом ошибки.
       expect(outcome.ok, false);
-      expect(outcome.result.error, contains('timeout'));
+      expect(outcome.result!.error, contains('timeout'));
     });
 
     test('не-2xx доезжает как результат (429 не делает узел нерабочим)',
@@ -231,7 +231,7 @@ void main() {
         liveTag: 'pr: Alpha',
       );
       expect(outcome.ok, true);
-      expect(outcome.result.status, 429);
+      expect(outcome.result!.status, 429);
     });
   });
 }

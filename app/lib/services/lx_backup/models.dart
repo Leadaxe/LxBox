@@ -452,6 +452,8 @@ class LxBackupFile {
     this.folders = const [],
     this.chainHops = const {},
     this.chainPositions = const {},
+    this.groups = const [],
+    this.groupPositions = const {},
     this.dns,
     this.warp = const [],
     this.rulesDeclared = true,
@@ -526,6 +528,17 @@ class LxBackupFile {
   /// цепочки между источниками, как в файле. У 0.x пусто.
   final Map<String, int> chainPositions;
 
+  /// Фича 033 (контракт 1.1.191) — корневые группы из ссылок в порядке
+  /// файла: члены как прочитаны (вид без `type` решает план по Направлениям
+  /// после слияния, `folder_id` переводит [resolveBackupLinkGroups]). Тег,
+  /// уже занятый цепочкой или группой приёмника, сюда не попадает — только в
+  /// [kWarnChainExists].
+  final List<LinkGroupRead> groups;
+
+  /// Место группы в `sources[]` файла (тег → индекс записи), как
+  /// [chainPositions].
+  final Map<String, int> groupPositions;
+
   /// §393 B9 — секция DNS; `null` = в файле её не было.
   final LxDns? dns;
 
@@ -570,6 +583,8 @@ class LxBackupFile {
         chains: chains,
         chainHops: chainHops,
         chainPositions: chainPositions,
+        groups: groups,
+        groupPositions: groupPositions,
         subscriptions: subscriptions,
         servers: servers,
         folders: folders,

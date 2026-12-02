@@ -27,6 +27,7 @@ import '../../services/parse_hints.dart';
 import '../../services/parser/body_decoder.dart';
 import '../../services/parser/parse_all.dart';
 import '../../services/parser/parse_env_snapshot.dart';
+import '../../services/parser/uri_lines_split.dart';
 import '../../services/subscription/import_rules.dart';
 import '../../services/subscription/node_budget.dart';
 import '../../services/subscription/sources.dart';
@@ -63,6 +64,14 @@ final class CacheParseInput {
 
 /// Запись журнала, сделанная разбором в воркере: воспроизводится на main.
 typedef CapturedLog = ({DebugLevel level, String message, DebugSource source});
+
+/// Время разбора, снятое самим воркером, — для строки времени обновления
+/// подписки. `Stopwatch` у каждого изолята свой, поэтому момент старта —
+/// по часам процесса ([startedAtUs], мкс от эпохи), а длительности — по
+/// `Stopwatch` воркера: [envUs] — установка реестра и черновиков, [workUs] —
+/// всё от старта воркера до готового результата (с [envUs]); [parts] —
+/// сколько кусков разобрано (1 — без деления).
+typedef WorkerTiming = ({int startedAtUs, int envUs, int workUs, int parts});
 
 /// Результат разбора кэша одной подписки.
 final class CacheParseResult {
@@ -109,8 +118,9 @@ final class CacheParseResult {
 /// §652: `decode` → `parseAll` → import-правила → миграция legacy-ключей →
 /// вердикты ядра. GC отметок здесь нет: регидрация не сигнал «узел ушёл»
 /// (§283).
-CacheParseResult parseCachedBody(CacheParseInput input) {
-  final decoded = decode(input.body);
+CacheParseResult parseCachedBody(CacheParseInput input,
+    {DecodedBody? decoded}) {
+  decoded ??= decode(input.body);
   // §561 — `dropped[]` сводки источника восстанавливается тем же разбором
   // кэша, что и узлы: в кодек записи он не пишется.
   final dropped = <NodeWarning>[];
@@ -151,8 +161,11 @@ CacheParseResult parseCachedBody(CacheParseInput input) {
 /// отвечает за откат на main.
 Future<CacheParseResult> parseCachedBodyInIsolate(
     CacheParseInput input, ParseEnvSnapshot env) async {
-  final (value, logs) =
-      await _runInWorker(() => parseCachedBody(input), env, 'rehydrate');
+  final (value, logs, _) = await _runInWorker(
+      (decoded) => parseCachedBody(input, decoded: decoded),
+      input.body,
+      env,
+      'rehydrate');
   return value._withLogs(logs);
 }
 
@@ -160,17 +173,41 @@ Future<CacheParseResult> parseCachedBodyInIsolate(
 /// из снимка main, перехват журнала. [parse] обязан быть построен в
 /// top-level функции: замыкание из метода контроллера утянуло бы в воркер
 /// контекст с `this`.
-Future<(R, List<CapturedLog>)> _runInWorker<R>(
-        R Function() parse, ParseEnvSnapshot env, String debugName) =>
-    Isolate.run(() => _workerMain(parse, env), debugName: debugName);
+///
+/// §772 (волна 4) — [body] декодируется здесь один раз; большой список
+/// ссылок разбирается кусками на нескольких ядрах до [parse]
+/// ([preparseUriLines]), и `parseAll` внутри [parse] берёт готовое.
+Future<(R, List<CapturedLog>, WorkerTiming)> _runInWorker<R>(
+        R Function(DecodedBody decoded) parse,
+        String body,
+        ParseEnvSnapshot env,
+        String debugName) =>
+    Isolate.run(() => _workerMain(parse, body, env), debugName: debugName);
 
-Future<(R, List<CapturedLog>)> _workerMain<R>(
-    R Function() parse, ParseEnvSnapshot env) async {
+Future<(R, List<CapturedLog>, WorkerTiming)> _workerMain<R>(
+    R Function(DecodedBody decoded) parse,
+    String body,
+    ParseEnvSnapshot env) async {
+  final startedAtUs = DateTime.now().microsecondsSinceEpoch;
+  final clock = Stopwatch()..start();
   final logs = <CapturedLog>[];
   AppLog.I.capture = (level, message, source) =>
       logs.add((level: level, message: message, source: source));
   await env.install();
-  return (parse(), logs);
+  final envUs = clock.elapsedMicroseconds;
+  final decoded = decode(body);
+  final pre = await preparseUriLines(decoded, env);
+  final value = withPreparsedUriLines(pre, () => parse(decoded));
+  return (
+    value,
+    logs,
+    (
+      startedAtUs: startedAtUs,
+      envUs: envUs,
+      workUs: clock.elapsedMicroseconds,
+      parts: pre?.parts ?? 1,
+    ),
+  );
 }
 
 /// §652 C — вход разбора ответа источника подписки (сеть, снапшот файловой,
@@ -205,6 +242,7 @@ final class FetchParseResult {
     required this.ruleMarks,
     this.totalNodeCount = 0,
     this.logs = const [],
+    this.timing,
   });
 
   /// Узлы в [ParseResult.nodes] — уже обрезанные по доле подписки.
@@ -218,13 +256,17 @@ final class FetchParseResult {
 
   /// Записи журнала разбора в воркере (на main разбор пишет сразу).
   final List<CapturedLog> logs;
+
+  /// Время, снятое воркером; `null` — разбор шёл не в воркере.
+  final WorkerTiming? timing;
 }
 
 /// §652 C — разбор ответа: `parseFetched` (inline-заголовки, мета, `decode`,
 /// `parseAll(dropped:)`) и import-правила. Состояние контроллера (миграция,
 /// вердикты, GC, ключ состава) здесь не трогается — это main.
-FetchParseResult parseFetchedWithRules(FetchParseInput input) {
-  final result = parseFetched(input.fetch);
+FetchParseResult parseFetchedWithRules(FetchParseInput input,
+    {DecodedBody? decoded}) {
+  final result = parseFetched(input.fetch, decoded: decoded);
   final marks = applyRulesToNodes(result.nodes, input.rules);
   // Бюджет узлов — обрезка до доли подписки после import-правил.
   final cut = cutNodesToQuota(result.nodes, input.quota, input.protected);
@@ -240,13 +282,17 @@ FetchParseResult parseFetchedWithRules(FetchParseInput input) {
 /// [parseCachedBodyInIsolate]. Откат на main — у вызывающего.
 Future<FetchParseResult> parseFetchedInIsolate(
     FetchParseInput input, ParseEnvSnapshot env) async {
-  final (value, logs) =
-      await _runInWorker(() => parseFetchedWithRules(input), env, 'fetch-parse');
+  final (value, logs, timing) = await _runInWorker(
+      (decoded) => parseFetchedWithRules(input, decoded: decoded),
+      input.fetch.body,
+      env,
+      'fetch-parse');
   return FetchParseResult(
       result: value.result,
       ruleMarks: value.ruleMarks,
       totalNodeCount: value.totalNodeCount,
-      logs: logs);
+      logs: logs,
+      timing: timing);
 }
 
 /// Воспроизводит на main записи журнала, сделанные разбором в воркере.

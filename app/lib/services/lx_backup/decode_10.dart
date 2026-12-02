@@ -78,6 +78,10 @@ LxBackupFile _parse10(
   final chains = <SourceChain>[];
   final chainHops = <String, List<NodeLink>>{};
   final chainPositions = <String, int>{};
+  final groups = <LinkGroupRead>[];
+  final groupPositions = <String, int>{};
+  // Фича 033 — цепочки и корневые группы делят одно пространство тегов
+  // слияния: обе ссылочные записи корня, ключ — тег (`backup_chain_exists`).
   final takenChainTags = <String>{
     for (final t in knownChains) t.trim(),
   };
@@ -118,8 +122,26 @@ LxBackupFile _parse10(
         chains.add(chain.chain);
         chainHops[tag] = chain.hops;
         chainPositions[tag] = i;
+      case kSourceKindLinkGroup when _obj(j['group']) != null:
+        // Контракт 1.1.191 — корневая группа из ссылок: сливается по тегу
+        // тем же правилом, что цепочка. Без `group` применять нечего —
+        // `backup_source_kind_unsupported` ниже, как у лаунчера.
+        final tag = _trimmed(j['tag']);
+        if (tag.isEmpty) continue;
+        _dropForeignSections(j, kind, warnings);
+        if (!takenChainTags.add(tag)) {
+          warnings.add(LxBackupWarning(kWarnChainExists, tag));
+          continue;
+        }
+        final read = linkGroupReadFromRecord(
+          {...stripUndeclaredBackupFields(BackupRecord.group, j), 'tag': tag},
+        );
+        final group = read.value;
+        if (group == null) continue;
+        groups.add(group);
+        groupPositions[tag] = i;
       default:
-        // Корневые `auto`/`unsupported` union не выражает, незнакомый вид —
+        // Корневой `auto` без `group` и `unsupported` union не выражает, незнакомый вид —
         // чужая сторона, ушедшая вперёд по схеме. Молча не теряется (П6).
         warnings.add(LxBackupWarning(
           kWarnSourceKindUnsupported,
@@ -166,6 +188,8 @@ LxBackupFile _parse10(
     chains: chains,
     chainHops: chainHops,
     chainPositions: chainPositions,
+    groups: groups,
+    groupPositions: groupPositions,
     subscriptions: subscriptions,
     servers: servers,
     folders: folders,
@@ -798,6 +822,7 @@ List<LxBackupWarning> _scanUnknown10(Map<String, dynamic> root) {
     ...declaredBackupKeys(BackupRecord.server),
     ...declaredBackupKeys(BackupRecord.folder),
     ...declaredBackupKeys(BackupRecord.chain),
+    ...declaredBackupKeys(BackupRecord.group),
   };
   final nodeKeys = {
     ..._node10Keys,
@@ -835,8 +860,9 @@ List<LxBackupWarning> _scanUnknown10(Map<String, dynamic> root) {
     final group = _obj(item['group']);
     if (group != null) {
       sc.object('$where.group', group, _group10Keys);
-      sc.array(
-          group, '$where.group.members', 'members', _link10Keys, 'tag', null);
+      // Контракт 1.1.191 — член группы несёт вид (`$defs/groupMember`).
+      sc.array(group, '$where.group.members', 'members', kGroupMemberKeys,
+          'tag', null);
       sc.nestedAt(group, '$where.group', 'strategy', _directionAutoKeys);
       sc.nestedAt(group, '$where.group', 'members_rule', _membersRule10Keys);
     }

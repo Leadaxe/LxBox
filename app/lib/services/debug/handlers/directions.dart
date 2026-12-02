@@ -14,7 +14,8 @@ import '_shared.dart';
 /// операцией) — та же семантика, что у UI:
 /// vpn-1 неудаляем и всегда enabled; лимита на количество нет (§393 A3).
 /// Heal ссылок в
-/// storage: rules-ссылки → vpn-1 при удалении/выключении (§202-механика;
+/// storage: rules-ссылки → vpn-1 при выключении, при удалении — на цель
+/// `?target=` (по умолчанию vpn-1, задача 783) (§202-механика;
 /// установка detour-флага rules НЕ лечит — §274, флаг = разрешение);
 /// detour-ссылки → '' при удалении/выключении/снятии флага (§248);
 /// счётчики вылеченного — блок `healed` в ответах мутаций.
@@ -28,7 +29,9 @@ import '_shared.dart';
 ///                                    ссылка include «вниз» → 409, §673)
 /// - `GET    /directions/{tag}`      → single
 /// - `PATCH  /directions/{tag}`      → partial update
-/// - `DELETE /directions/{tag}`      → remove
+/// - `DELETE /directions/{tag}`      → remove (`?target=` — цель замены для
+///                                    правил, route_final и DNS; по
+///                                    умолчанию vpn-1)
 ///
 /// Все write'ы принимают `?rebuild=true`. Порядок Направлений = порядок эмита
 /// в конфиге, поэтому reorder тоже config-significant.
@@ -107,7 +110,14 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   // что у PATCH, поэтому и shape ответа единый. Достижимый путь: body с
   // `enabled:false` даёт disabling-переход, а он лечит ОБА рода ссылок.
   DirectionHealResult healed =
-      (rules: 0, detours: 0, includes: 0, chainPositions: 0, dnsServers: 0);
+      (
+    rules: 0,
+    detours: 0,
+    includes: 0,
+    chainPositions: 0,
+    dnsServers: 0,
+    groups: const <String>[],
+  );
   final patched = _applyPatch(ch, body, tagConsumed: true);
   if (patched != null) {
     ch = patched;
@@ -171,9 +181,17 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
 Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) async {
   final directions = await SettingsStorage.getDirections();
   if (!directions.any((c) => c.tag == tag)) throw NotFound('direction: $tag');
+  // Задача 783 — одна цель замены для правил, route_final и DNS-серверов
+  // (ссылки на `<tag>-auto` туда же); без параметра — vpn-1, как в UI.
+  final target = req.q('target') ?? 'vpn-1';
+  final allowed = deleteReplacementTags(directions, tag);
+  if (tag != 'vpn-1' && !allowed.contains(target)) {
+    throw BadRequest('target "$target" is not a replacement target; '
+        'allowed: ${allowed.join(', ')}');
+  }
   final DirectionHealResult healed;
   try {
-    healed = await DirectionMutations.delete(tag, ctx.registry.sub);
+    healed = await DirectionMutations.delete(tag, ctx.registry.sub, to: target);
   } on StateError catch (e) {
     throw Conflict(e.message); // vpn-1 is not deletable
   }
@@ -182,7 +200,11 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
     'ok': true,
     'action': 'directions-delete',
     'tag': tag,
+    // Фича 033 — группы из ссылок, потерявшие член-Направление.
+    if (healed.groups.isNotEmpty) 'link_groups': healed.groups,
     'healed': {
+      // Задача 783 — куда перешли правила (с route_final) и DNS-серверы.
+      'target': target,
       'rules': healed.rules,
       'detours': healed.detours,
       'includes': healed.includes, // §393 A3
@@ -191,7 +213,7 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
       // увидеть это в ответе, а не по пропавшему хопу в конфиге.
       'chain_positions': healed.chainPositions,
       // §441 — DNS-серверы, называвшие Направление (переменная типа
-      // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
+      // `outbound` у template, `body.detour` у user) → цель замены.
       'dns_servers': healed.dnsServers,
     },
     ...extras,

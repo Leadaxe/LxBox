@@ -192,6 +192,59 @@ void main() {
         '');
   });
 
+  // §788 (issue #229) — выбор в Masquerade пишется сразу через Save
+  // источника; при несохранённом поле Tag выбор не открывается, и уход без
+  // Save ничего не записывает: ни Tag, ни маскировку.
+  testWidgets('WG: правка Tag → Masquerade не пишет; Discard — запись прежняя',
+      (tester) async {
+    const priv = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=';
+    const pub = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=';
+    const ini = '[Interface]\n'
+        'PrivateKey = $priv\n'
+        'Address = 10.0.0.2/32\n'
+        '\n'
+        '[Peer]\n'
+        'PublicKey = $pub\n'
+        'Endpoint = h.example:51820\n';
+    final (c, host) = await open(tester, input: ini);
+    final node = c.entries.single.list.nodes.single;
+    final tag = node.tag;
+    final raw = node.rawSource;
+    final row = find.byKey(const ValueKey('masquerade-protocol'));
+
+    // Без правок строка открывает выбор — проверка, что тап доходит.
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+
+    // Список ленивый: поле Tag после прокрутки вниз не построено.
+    await tester.scrollUntilVisible(tagField(), -200,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable))
+            .first);
+    await tester.enterText(tagField(), 'Beta');
+    await tester.pump();
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(c.entries.single.list.nodes.single.tag, tag);
+    expect(c.entries.single.list.nodes.single.rawSource, raw);
+
+    await back(tester);
+    await choose(tester, 'Discard');
+    await tester.pumpAndSettle();
+    expect(host.closed, isTrue);
+    expect(c.entries.single.list.nodes.single.tag, tag);
+    expect(c.entries.single.list.nodes.single.rawSource, raw);
+  });
+
   // 4PDA #1995 — узел socks/http правится только через Source: тег,
   // исправленный в самом JSON (поле Tag не трогали), становится именем узла
   // (§722 «побеждает тот, кого трогали»; до 2.25.21 поле Tag затирало текст).

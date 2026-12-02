@@ -32,11 +32,14 @@ import 'services/url_launcher.dart';
 import 'services/version_info.dart';
 import 'services/workspaces/workspace_controller.dart';
 import 'services/workspaces/workspace_store.dart';
+import 'services/startup_timing.dart';
 import 'services/wifi_history_listener.dart';
 import 'widgets/mouse_drag_scroll_behavior.dart';
 import 'widgets/dpad_text_field_exit.dart';
 
 void main() async {
+  // Задача 772 — строка времени холодного старта: отсчёт от первой строки.
+  StartupTiming.I.start();
   WidgetsFlutterBinding.ensureInitialized();
 
   // §141 P1.9b — error boundary ставим ПЕРВЫМ делом, до init-await'ов. Раньше
@@ -164,6 +167,9 @@ void main() async {
     // §757 — one-shot: рукописные ссылки rule_set на прежние теги наборов
     // правил → теги контракта 1.1.182. ПОСЛЕ seed пресетов и ДО первого билда.
     await SettingsStorage.migrateRuleSetTagRefsIfNeeded(directionsTemplate);
+    // 782 — one-shot: узлы автовыбора папок «все узлы» удаляются (решение
+    // владельца 01.12.2026). ДО первого билда.
+    await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();
     // §229 — вызов one-shot ремапа preset_id (§228) убран: миграция удалена,
     // отработала у всех, кто обновлялся начиная с v2.10.0.
     // §043 — pump sing-box logs из Kotlin EventChannel "lxbox/coreLog" в
@@ -221,6 +227,7 @@ void main() async {
   // пишутся), поэтому закрываются до пересоздания.
   WorkspaceController.I.onExternalRemount =
       () => _rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+  StartupTiming.I.mark('runApp');
   runApp(const LxBoxApp());
 }
 

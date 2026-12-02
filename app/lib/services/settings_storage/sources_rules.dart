@@ -37,9 +37,32 @@ List<SourceEntry> _sourceEntriesOf(
 }) {
   final records = _recordsAt(doc[kSourcesKey]);
   final out = <SourceEntry>[];
+  Set<String>? directionTags;
   for (var i = 0; i < records.length; i++) {
     final r = records[i];
     final notes = <String>[];
+    // Фича 033 — корневая группа из ссылок. Член без `type` (форма до
+    // 1.1.191) читается по Направлениям этого же документа.
+    if (_isLinkGroupRecord(r)) {
+      final read = linkGroupFromRecord(r,
+          directionTags: directionTags ??= _directionTagsOf(doc),
+          notes: notes);
+      final group = read.value;
+      if (group == null) {
+        onCorrupt?.call(read.dropped!);
+        out.add(OpaqueEntry(r, i));
+        continue;
+      }
+      if (onNote != null) {
+        notes.forEach(onNote);
+        if (read.unknownKeys.isNotEmpty) {
+          onNote('auto group "${group.tag}": keys not kept by the model: '
+              '${read.unknownKeys.join(', ')}');
+        }
+      }
+      out.add(GroupEntry(group));
+      continue;
+    }
     if (_isChainRecord(r)) {
       final read = chainFromRecord(r, notes: notes);
       final chain = read.value;
@@ -96,6 +119,7 @@ Future<void> _writeEntries(List<SourceEntry> entries,
       switch (e) {
         ContainerEntry(:final list) => sourceToRecord(list),
         ChainEntry(:final chain) => chainToRecord(chain),
+        GroupEntry(:final group) => linkGroupToRecord(group),
         OpaqueEntry(:final record) => record,
       },
   ];
@@ -239,6 +263,17 @@ List<Map<String, dynamic>> _recordsAt(Object? raw) => raw is List
     : const [];
 
 bool _isChainRecord(Map<String, dynamic> r) => r['kind'] == kSourceKindChain;
+
+/// Фича 033 — `kind: auto` в КОРНЕ `sources[]` — группа из ссылок (в папке
+/// тот же `kind` — член-группа, его читает кодек папки).
+bool _isLinkGroupRecord(Map<String, dynamic> r) =>
+    r['kind'] == kSourceKindLinkGroup;
+
+/// Теги Направлений документа [doc] — для вида члена группы без `type`.
+Set<String> _directionTagsOf(Map<String, dynamic> doc) => {
+      for (final d in _recordsAt(doc['directions']))
+        if (d['tag'] case final String tag) tag,
+    };
 
 /// Строки чтения записей в AppLog — каждая один раз за процесс: источники
 /// перечитываются на каждом обращении, а расхождение живёт до следующей
@@ -492,4 +527,85 @@ Future<void> _migrateRuleSetTagRefsIfNeeded(WizardTemplate template) async {
   await _save();
   AppLog.I.info('SettingsStorage: rule set tag references migration (§757): '
       '$changed reference(s) rewritten');
+}
+
+// ---------------------------------------------------------------------------
+// Фича 033 (задача 782 W3) — разовое удаление узлов автовыбора папок в
+// режиме «все узлы» (`storage_migration/folder_all_auto_nodes.dart`). Маркер
+// `folder_all_auto_nodes_removed`: миграция идёт один раз на установку.
+// ---------------------------------------------------------------------------
+
+Future<void> _migrateFolderAllAutoNodesIfNeeded() async {
+  final data = await _load();
+  if (data[kFolderAllAutoNodesRemovedKey] == true) return;
+  // Итоговые теги узлов до удаления — тем же пулом, что сборка (префикс и
+  // уникализация); выключенная папка в пул не входит, её формы — запасные.
+  final directions = await _getDirections();
+  NodeLinkTargets pool() => computeNodeLinkPool(
+        _serverListsOf(data),
+        directions: directions,
+        linkGroupTags: [
+          for (final g in _linkGroupsOf(data))
+            if (g.enabled) g.tag,
+        ],
+      );
+  final poolBefore = pool();
+  final removed = dropFolderAllNodesAutoNodes(data);
+  data[kFolderAllAutoNodesRemovedKey] = true;
+  SettingsStorage._cache = data;
+  final notice = <Map<String, dynamic>>[];
+  final logs = <String>[];
+  if (removed.isNotEmpty) {
+    SettingsStorage.markConfigDirty();
+    // Форма тега, которая и после удаления называет живую цель (узел,
+    // Направление, группа, цепочка, свёртка), не переводится: правило на неё
+    // ссылается законно.
+    final poolAfter = pool();
+    final chainTags = {for (final c in _chainsOf(data)) c.tag};
+    bool live(String t) =>
+        !poolAfter.linkOfFinal(t).isRoot ||
+        poolAfter.resolve(NodeLink(tag: t)).ok ||
+        chainTags.contains(t);
+    for (final r in removed) {
+      final forms = {
+        ...folderAutoNodeTagForms(r),
+        ?poolBefore.finalOf(NodeLink(folderId: r.folderId, tag: r.tag)),
+      }..removeWhere(live);
+      // Ядро удаления Направления (задача 783): правила, переменные типа
+      // `outbound` пресетов, route_final, DNS-серверы → vpn-1. NodeLink-ссылки
+      // (detour, позиции цепочек, члены групп) разбирает сборка.
+      final moved = forms.isEmpty
+          ? (rules: 0, dnsServers: 0)
+          : await _retargetOutboundRefs({for (final f in forms) f: 'vpn-1'});
+      final detours = countFolderAutoDetourRefs(data, r, forms);
+      logs.add('SettingsStorage: folder auto node "${r.tag}" (all nodes) '
+          'removed from folder "${r.folder}" — replaced by link groups (782); '
+          '${moved.rules} rule/route_final and ${moved.dnsServers} DNS server '
+          'reference(s) moved to vpn-1 from ${forms.map((f) => '"$f"').join(', ')}'
+          '${forms.isEmpty ? 'none' : ''}, $detours detour reference(s) left '
+          'to the build');
+      notice.add({
+        'tag': r.tag,
+        'folder': r.folder,
+        'rules': moved.rules,
+        'dns_servers': moved.dnsServers,
+        'detours': detours,
+      });
+    }
+    // Разовое уведомление на главной (`maybeShowFolderAutoNodesNotice`):
+    // флаг устройства, в той же записи, что удаление.
+    await SettingsStorage.setVar(
+        SettingsStorage.folderAutoNodesNoticeVar, jsonEncode(notice),
+        flush: false);
+  }
+  await _save();
+  logs.forEach(AppLog.I.info);
+}
+
+Future<void> _markFolderAllAutoNodesMigrated() async {
+  final data = await _load();
+  if (data[kFolderAllAutoNodesRemovedKey] == true) return;
+  data[kFolderAllAutoNodesRemovedKey] = true;
+  SettingsStorage._cache = data;
+  await _save();
 }

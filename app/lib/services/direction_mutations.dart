@@ -2,6 +2,7 @@ import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import 'l10n/locale_controller.dart';
 import 'settings_storage.dart';
+import 'link_groups/link_group_texts.dart';
 
 /// §275 — единственная точка мутации Направлений для кода приложения.
 ///
@@ -63,15 +64,18 @@ class DirectionMutations {
     return healed;
   }
 
-  /// Удалить Направление + зеркальный ресинк.
+  /// Удалить Направление + зеркальный ресинк. [to] — цель замены для правил,
+  /// `route_final` и DNS-серверов (задача 783), по умолчанию vpn-1.
   ///
-  /// throws [StateError] на vpn-1 (неудаляем).
+  /// throws [StateError] на vpn-1 (неудаляем), [ArgumentError] на цели не из
+  /// [deleteReplacementTags].
   static Future<DirectionHealResult> delete(
     String tag,
-    SubscriptionController? sub,
-  ) async {
+    SubscriptionController? sub, {
+    String to = 'vpn-1',
+  }) async {
     // ignore: invalid_use_of_visible_for_testing_member
-    final healed = await SettingsStorage.deleteDirection(tag);
+    final healed = await SettingsStorage.deleteDirection(tag, to: to);
     _resync(healed, tag, sub);
     // §393 D2 — Направление тоже бывает ПОЗИЦИЕЙ цепочки: удалили его →
     // позиция уходит, цепочка живёт дальше. Счётчик едет вместе с
@@ -83,6 +87,7 @@ class DirectionMutations {
       includes: healed.includes,
       chainPositions: chains.positions,
       dnsServers: healed.dnsServers,
+      groups: healed.groups,
     );
   }
 
@@ -130,6 +135,9 @@ class DirectionMutations {
         if (healed.dnsServers > 0)
           getLocalText.s(
               '%s DNS server(s) switched to vpn-1', '${healed.dnsServers}'),
+        // Фича 033 (P5) — шестой род: член группы из ссылок снят (не уходит
+        // на vpn-1).
+        if (healed.groups.isNotEmpty) linkGroupsTouchedPart(healed.groups),
       ];
 
   /// Ресинк идемпотентен (`clearDetourDirectionRefs` → `healed == null`, когда

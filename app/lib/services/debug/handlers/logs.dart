@@ -8,8 +8,8 @@ import '../transport/response.dart';
 /// `/logs` — GET (list) + POST /logs/clear.
 ///
 /// Параметры GET:
-/// * `limit` — int, default 200, max 1000 (cap = sum всех per-source quotas
-///   §043: app=300 + core=500 = 800, оставляем headroom 200)
+/// * `limit` — int, default 200, max 1500 (= сумма per-source quotas
+///   §043: app=1000 + core=500)
 /// * `source` — `app|core`, иначе все
 /// * `q` — substring match по message (case-insensitive); пусто = no filter
 /// * `level` — comma-separated список `debug|info|warning|error`
@@ -43,7 +43,7 @@ Future<DebugResponse> _list(
   DebugContext ctx, {
   required DebugSource? sourceOverride,
 }) async {
-  final limit = (req.qInt('limit') ?? 200).clamp(1, 1000);
+  final limit = (req.qInt('limit') ?? 200).clamp(1, 1500);
 
   // Source resolution: override (alias path) выигрывает; иначе query param.
   DebugSource? source = sourceOverride;

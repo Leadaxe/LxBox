@@ -19,12 +19,12 @@ void main() {
 
     test('app spam не вытесняет core entries', () {
       AppLog.I.info('preserve me', source: DebugSource.core);
-      // Спам app до cap'а app (300) и за пределы.
-      for (var i = 0; i < 350; i++) {
+      // Спам app до cap'а app (1000) и за пределы.
+      for (var i = 0; i < 1050; i++) {
         AppLog.I.info('app msg $i', source: DebugSource.app);
       }
-      expect(AppLog.I.entriesForSource(DebugSource.app).length, 300,
-          reason: 'app cap = 300');
+      expect(AppLog.I.entriesForSource(DebugSource.app).length, 1000,
+          reason: 'app cap = 1000');
       expect(AppLog.I.entriesForSource(DebugSource.core), hasLength(1),
           reason: 'core bucket не задет');
       expect(AppLog.I.entriesForSource(DebugSource.core).first.message,
@@ -45,14 +45,14 @@ void main() {
     });
 
     test('per-source cap drop oldest', () {
-      // App cap = 300. Push 305 → должен остаться last 300.
-      for (var i = 0; i < 305; i++) {
+      // App cap = 1000. Push 1005 → должен остаться last 1000.
+      for (var i = 0; i < 1005; i++) {
         AppLog.I.info('msg $i', source: DebugSource.app);
       }
       final list = AppLog.I.entriesForSource(DebugSource.app);
-      expect(list.length, 300);
-      // newest first → first entry msg 304, last entry msg 5
-      expect(list.first.message, 'msg 304');
+      expect(list.length, 1000);
+      // newest first → first entry msg 1004, last entry msg 5
+      expect(list.first.message, 'msg 1004');
       expect(list.last.message, 'msg 5');
     });
   });

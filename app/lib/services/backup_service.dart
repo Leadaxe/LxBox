@@ -45,6 +45,9 @@ const _topLevelRoutingKeys = {
   // §757 — guard перезаписи ссылок на теги наборов правил едет с правилами:
   // архив без него (до §757) после восстановления мигрирует заново.
   kRuleSetTagsMigratedKey,
+  // 782 — guard разового удаления узлов «все узлы» папок едет с ним же;
+  // архив без него восстановление всё равно помечает (узлы архива живут).
+  kFolderAllAutoNodesRemovedKey,
   'enabled_groups', // §125 — DEPRECATED (legacy, читается только миграцией)
   'tun_apps',
   'vpn_mode',
@@ -560,6 +563,14 @@ class BackupService {
             await TemplateLoader.load());
       } catch (e) {
         errors.add('Rule set tag references migration: $e');
+      }
+
+      // 782 — узлы автовыбора «все узлы» из архива не мигрируют: маркер
+      // ставится, чтобы следующий старт их не удалил.
+      try {
+        await SettingsStorage.markFolderAllAutoNodesMigrated();
+      } catch (e) {
+        errors.add('Folder auto nodes marker: $e');
       }
 
       if (merge) {

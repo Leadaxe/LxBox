@@ -42,6 +42,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         private const val CC_TAILSCALE_PING_CHANNEL = "lxbox/cc/tailscale_ping" // §581
         private const val CC_CONNECTION_TEST_CHANNEL = "lxbox/cc/connection_test" // §687
         private const val CC_STUN_TEST_CHANNEL = "lxbox/cc/stun_test" // §774
+        private const val CC_NETWORK_QUALITY_CHANNEL = "lxbox/cc/network_quality" // §778
         private const val CC_OPENCONNECT_CHANNEL = "lxbox/cc/openconnect" // §654
         private const val CC_TAILDROP_INBOX_CHANNEL = "lxbox/cc/taildrop_inbox" // §707
 
@@ -51,7 +52,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             CORE_LOG_CHANNEL, CC_STATUS_CHANNEL, CC_OUTBOUNDS_CHANNEL, CC_GROUPS_CHANNEL,
             CC_CONNECTIONS_CHANNEL, CC_DNS_CHANNEL, CC_TAILSCALE_CHANNEL,
             CC_TAILSCALE_PING_CHANNEL, CC_CONNECTION_TEST_CHANNEL, CC_OPENCONNECT_CHANNEL,
-            CC_TAILDROP_INBOX_CHANNEL, CC_STUN_TEST_CHANNEL,
+            CC_TAILDROP_INBOX_CHANNEL, CC_STUN_TEST_CHANNEL, CC_NETWORK_QUALITY_CHANNEL,
         )
         private const val TAILDROP_PICK_CODE = 25 // §707
         private const val TAILDROP_SAVE_CODE = 26 // §707
@@ -66,9 +67,30 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         private const val ATTACH_RETRY_MS = 500L
         private const val ATTACH_RETRY_MAX_MS = 8_000L
 
+        /// §786 — вызовы окна о клиентах экрана в `:bg` (статус, группы,
+        /// профайлер). Клиент экрана один на процесс: движок, уступивший окно
+        /// новому, уходит в фон и гасит их (`onAppPaused` → `pauseClients`,
+        /// `_stopCcStreams` → `disconnectScreen`) — у нового окна замолкает
+        /// поток статуса, и его heartbeat останавливает VPN. От уступившего
+        /// движка эти вызовы — пустые.
+        private val SCREEN_CLIENT_METHODS = setOf(
+            "ccConnectScreen", "ccDisconnectScreen", "ccConnectProfiler",
+            "ccDisconnectProfiler", "ccPauseClients", "ccResumeClients",
+            "ccResyncForReopen", "ccSetStatusFast",
+        )
+
         /// §747 — Binder-метка живого процесса окна: `:bg` вешает на неё
         /// `linkToDeath`. Одна на процесс.
         private val uiToken = android.os.Binder()
+
+        /// §786 — плагин движка, который сейчас владеет окном в процессе.
+        /// Back и сразу повторное открытие: новая активити и её движок
+        /// подключаются раньше, чем старая активити получит `onDestroy`
+        /// (Android откладывает его), — старый движок отключается вторым.
+        /// Общее для процесса (канал событий `:bg`, «окно закрыто» для `:bg`,
+        /// мосты автоматизации, журнал) снимает только владелец, иначе
+        /// старый движок оборвал бы всё это новому окну. Главный поток.
+        private var owner: VpnPlugin? = null
     }
 
     private lateinit var methodChannel: MethodChannel
@@ -166,6 +188,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         Log.d(TAG, "onAttachedToEngine")
         context = binding.applicationContext
         attached = true
+        owner?.let { Log.i(TAG, "[vpn] engine attached while the previous one is still attached — it is superseded") }
+        owner = this
         BoxApplication.initialize(context)
 
         methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL)
@@ -224,12 +248,16 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
 
     private fun streamListen(name: String) {
         listening.add(name)
+        // §786 — подписки у `:bg` одни на процесс (по имени потока): движок,
+        // уступивший окно новому, их не трогает.
+        if (owner !== this) return
         val ctx = context
         BgClient.onLane { BgClient.callOr(ctx, "streamListen", mapOf("stream" to name), false) }
     }
 
     private fun streamCancel(name: String) {
         listening.remove(name)
+        if (owner !== this) return
         val ctx = context
         BgClient.onLane { BgClient.callOr(ctx, "streamCancel", mapOf("stream" to name), false) }
     }
@@ -246,6 +274,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     /// заново передаётся всё, что `:bg` держит в памяти от окна: слушаемые
     /// потоки данных и подписи уведомления. Dart этого не замечает.
     private fun attachToBg() {
+        // §786 — движок новее подключён: канал событий его, не трогаем.
+        if (owner !== this) return
         if (attaching) {
             // Подключение уже идёт, а процесс `:bg` снова оказался другим
             // (канал оборвался, пока мы подключались): по окончании повторить,
@@ -301,7 +331,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 }
                 val delay = (ATTACH_RETRY_MS shl (attachFailures - 1)).coerceAtMost(ATTACH_RETRY_MAX_MS)
                 Log.w(TAG, "[bg] attach failed (connected=$connected) — retry $attachFailures in ${delay}ms")
-                mainHandler.postDelayed({ if (attached && !attaching) attachToBg() }, delay)
+                mainHandler.postDelayed({ if (attached && !attaching && owner === this) attachToBg() }, delay)
             }
             else -> attachFailures = 0
         }
@@ -310,7 +340,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     /// Главный поток. Канал событий оборвался, а движок подключён: процесс
     /// `:bg` ушёл — подключиться к новому.
     private fun onBgLost() {
-        if (!attached) return
+        if (!attached || owner !== this) return
         Log.i(TAG, "[bg] event channel ended — re-attaching to the service process")
         attachToBg()
     }
@@ -408,10 +438,10 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        Log.d(TAG, "[vpn] onDetachedFromEngine: unregisterReceiver(statusReceiver)")
+        val owned = owner === this
+        Log.d(TAG, "[vpn] onDetachedFromEngine: unregisterReceiver(statusReceiver) owner=$owned")
         attached = false
         attaching = false
-        BgClient.journal = null
         methodChannel.setMethodCallHandler(null)
         statusEventChannel.setStreamHandler(null)
         for (channel in streamChannels) channel.setStreamHandler(null)
@@ -419,17 +449,21 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         listening.clear()
         messenger = null
         statusSink = null
+        runCatching { context.unregisterReceiver(statusReceiver) }
+        pluginScope.cancel()
+        // §786 — окно уже у движка новее: общее для процесса принадлежит ему.
+        if (!owned) return
+        owner = null
+        BgClient.journal = null
         // §047 — обнуляем bridge-ссылки (engine detached).
         AutomationBridge.bridgeChannel = null
         AutomationBridge.appContext = null
-        runCatching { context.unregisterReceiver(statusReceiver) }
         // §747 — канал событий закрыт; `:bg` узнаёт, что окна больше нет
         // («окно закрыто»): он снимает потоки данных, закрывает клиента экрана
         // и больше не держит процесс ради окна.
         BgClient.disconnect()
         val ctx = context
         BgClient.onLane { BgClient.callOr(ctx, "uiDetached", null, true) }
-        pluginScope.cancel()
     }
 
     // -------------------------------------------------------------------------
@@ -438,6 +472,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         Log.d(TAG, "onMethodCall: ${call.method}")
+        if (owner !== this && call.method in SCREEN_CLIENT_METHODS) {
+            Log.i(TAG, "[vpn] ${call.method} from a superseded engine — ignored")
+            result.success(true)
+            return
+        }
         if (call.method == "setNotificationTitle" || call.method == "setNotificationText") {
             @Suppress("UNCHECKED_CAST")
             notificationLabels[call.method] = call.arguments as? Map<String, Any?>
@@ -449,7 +488,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // именем. Форма ответа прежняя. Окно ядро не грузит вовсе.
             // Быстрые — синхронным вызовом на упорядоченной полосе.
             "forceStopVPN", "getTunnelUptimeMs", "isForeignVpnActive", "reloadVPN", "resetNetwork",
-            "setQuicKnob", "clearDnsCache", "setNotificationTitle", "setNotificationText",
+            "setQuicKnob", "setNotificationTitle", "setNotificationText",
             "setAutoStart", "getAutoStart", "setKeepOnExit", "getKeepOnExit",
             "setNotificationStop", "getNotificationStop", "setNotificationRestart",
             "getNotificationRestart", "setNotificationSend", "getNotificationSend",
@@ -464,18 +503,18 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccConnectScreen", "ccDisconnectProfiler", "ccDisconnectScreen", "ccPauseClients",
             "ccResumeClients", "ccResyncForReopen", "ccSetStatusFast", "ccStartConnectionTest",
             "ccStartTaildropInbox", "ccStartTailscalePing", "ccStartTailscaleStatus",
-            "ccStopConnectionTest", "ccStopStunTest", "ccStopTaildropInbox", "ccStopTailscalePing",
+            "ccStopConnectionTest", "ccStopNetworkQualityTest", "ccStopStunTest", "ccStopTaildropInbox", "ccStopTailscalePing",
             "ccStopTailscaleStatus" -> toBg(call, result)
             // Долгие (остановка туннеля, блокирующий gRPC к ядру, замеры, проба,
             // проверка конфига, профиль, отправка) — запуск той же полосой,
             // исполнение на своём потоке `:bg`, ответ кадром канала событий:
             // сотня параллельных замеров не занимает пул Binder.
             "stopVPN", "getMemoryInfo", "ccSubmitOpenConnectForm", "ccCancelOpenConnectChallenge",
-            "ccStartOpenConnectCallback", "ccCloseConnection", "ccCloseConnections",
+            "ccStartOpenConnectCallback", "ccClearDnsCache", "ccCloseConnection", "ccCloseConnections",
             "ccGetDnsGroups", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
-            "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccStunTest", "probeStunTest",
+            "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccConnectionTestOnce", "ccNetworkQualityTest", "ccStunTest", "probeStunTest",
             "ccGetWireGuardStatus", "ccSelectOutbound", "ccSetEndpointEnabled",
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",

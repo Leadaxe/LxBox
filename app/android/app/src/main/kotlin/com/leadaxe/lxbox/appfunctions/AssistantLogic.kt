@@ -299,6 +299,30 @@ object AssistantLogic {
     /// `kind` стадии ядра (sing-box-lx SPEC 139, `lxtrace.Begin`) → класс.
     /// Неизвестный → `connect`. `tls`/`quic`/`reality` ядро пишет для
     /// соединения с сервером узла (туннель); TLS сайта — `target_tls`.
+    /// Упавшая стадия: класс и, для сбоя DNS, тег DNS-сервера.
+    data class FailedStage(val stageClass: String, val dnsServer: String)
+
+    private val DNS_KINDS = setOf("app_dns", "lookup", "dns", "dns_member", "dns_rules")
+
+    /// Класс упавшей стадии [rootId] с учётом предков: сбой внутри DNS-стадии
+    /// (соединение к DNS-серверу — `tcp_connect`, `tls` под стадией `dns`) — это
+    /// DNS, а не выход. Тег сервера — subject ближайшей стадии `dns` (ядро
+    /// открывает её с тегом транспорта, `dns/client_trace_lx.go`).
+    fun failedStage(stages: Map<Int, TraceStage>, rootId: Int): FailedStage {
+        val root = stages[rootId] ?: return FailedStage(STAGE_CONNECT, "")
+        var cur: TraceStage? = root
+        var hops = 0
+        while (cur != null && hops++ < 64) {
+            if (cur.kind in DNS_KINDS) {
+                val server = if (cur.kind == "dns") cur.subject else ""
+                return FailedStage(STAGE_DNS, server)
+            }
+            if (cur.parent == 0 || cur.parent == cur.id) break
+            cur = stages[cur.parent]
+        }
+        return FailedStage(stageClass(root.kind), "")
+    }
+
     fun stageClass(kind: String): String = when (kind) {
         "app_dns", "lookup", "dns", "dns_member", "dns_rules" -> STAGE_DNS
         "route", "group" -> STAGE_ROUTE
@@ -355,6 +379,7 @@ object AssistantLogic {
         httpStatus: Int,
         direct: Boolean,
         blocked: Boolean,
+        dnsServer: String = "",
     ): String {
         when (outcome) {
             OUTCOME_VPN_OFF -> return "The VPN is off. Start it and repeat the check."
@@ -373,9 +398,13 @@ object AssistantLogic {
         }
         val fakeIp = findings.any { it.startsWith("fakeip_") }
         return when (failedStage) {
-            STAGE_DNS ->
-                if (fakeIp) "Cached DNS answers do not match. Restart the VPN and repeat the check."
-                else "The name does not resolve. Check the DNS servers in L×Box or try another exit."
+            STAGE_DNS -> when {
+                fakeIp -> "Cached DNS answers do not match. Restart the VPN and repeat the check."
+                // Не дошёл запрос к самому DNS-серверу — выход тут ни при чём.
+                dnsServer.isNotEmpty() ->
+                    "The DNS server \"$dnsServer\" does not respond. Check the DNS servers in L×Box."
+                else -> "The name does not resolve. Check the DNS servers in L×Box or try another exit."
+            }
             STAGE_ROUTE -> "Routing failed for this address. Check the routing rules in L×Box."
             STAGE_TUNNEL, STAGE_CONNECT -> when {
                 "reality_not_recognized" in findings ->

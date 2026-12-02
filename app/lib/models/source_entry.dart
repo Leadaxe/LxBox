@@ -1,3 +1,4 @@
+import 'link_group.dart';
 import 'server_list.dart';
 import 'source_chain.dart';
 
@@ -21,6 +22,7 @@ import 'source_chain.dart';
 /// Члены:
 ///   • [ContainerEntry] — подписка / одиночный сервер / папка ([ServerList]);
 ///   • [ChainEntry]     — цепочка ([SourceChain]);
+///   • [GroupEntry]     — группа из ссылок ([LinkGroup], фича 033);
 ///   • [OpaqueEntry]    — запись, которую кодек не прочитал (§141 P1.8c):
 ///     чужой или будущий `kind`, битый JSON. Едет дословно, слот свой не
 ///     теряет (долг §511:54-59 закрыт: раньше такая запись выживала только
@@ -92,6 +94,26 @@ final class ChainEntry extends SourceEntry {
   String get displayLabel => chain.tag;
 }
 
+/// Фича 033 — группа из ссылок: корневая запись `kind: auto`, стоит в списке
+/// источников рядом с цепочками; идентичность — тег, как у цепочки.
+final class GroupEntry extends SourceEntry {
+  const GroupEntry(this.group);
+
+  final LinkGroup group;
+
+  @override
+  String get sourceKey => sourceKeyForGroupOf(group.tag);
+
+  @override
+  String get kind => kSourceKindGroupKey;
+
+  @override
+  bool get enabled => group.enabled;
+
+  @override
+  String get displayLabel => group.tag;
+}
+
 /// Запись, которую кодек не прочитал. Держится дословно и на своём месте.
 ///
 /// [slot] — индекс записи в массиве на момент чтения: единственная
@@ -133,3 +155,9 @@ String sourceKeyForChainOf(String tag) => 'chain:$tag';
 /// `kind` цепочки. Дублируется здесь, а не импортируется из кодека, чтобы
 /// модель не зависела от слоя сериализации.
 const String kSourceKindChainKey = 'chain';
+
+/// Ключ записи группы из ссылок в общем порядке `sources[]` (фича 033).
+String sourceKeyForGroupOf(String tag) => 'group:$tag';
+
+/// `kind` корневой группы из ссылок (контракт 1.1.191).
+const String kSourceKindGroupKey = 'auto';

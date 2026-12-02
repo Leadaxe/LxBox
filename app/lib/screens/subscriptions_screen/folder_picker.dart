@@ -4,6 +4,7 @@ import '../../controllers/subscription_controller.dart';
 import '../../models/server_list.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../services/link_groups/link_group_refs.dart';
 
 /// §234 — bottom-sheet выбора папки (для «Move to folder…»). Показывает все
 /// папки кроме [excludeId] + пункт «New folder…» (создаёт и сразу выбирает).
@@ -113,7 +114,10 @@ Future<String?> showFolderNameDialog(BuildContext context,
 /// переживают (см. `SubscriptionController.deleteFolderAt`): диалог их
 /// называет, а папке из одних авто-узлов «Keep servers» не предлагает.
 Future<String?> showDeleteFolderDialog(
-    BuildContext context, FolderServers folder, String displayName) {
+    BuildContext context, FolderServers folder, String displayName) async {
+  // Фича 033 — группы из ссылок, теряющие член «вся папка» или её узлы.
+  final linkNote = await withLinkGroupLoss('', linkGroupHitsSource(folder));
+  if (!context.mounted) return null;
   final members = folder.members;
   final groups = [
     for (final m in members)
@@ -130,7 +134,11 @@ Future<String?> showDeleteFolderDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(getLocalText.s("Delete folder?")),
-      content: Text(groupsNote == null ? summary : '$summary\n\n$groupsNote'),
+      content: Text([
+        summary,
+        ?groupsNote,
+        if (linkNote.trim().isNotEmpty) linkNote.trim(),
+      ].join('\n\n')),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx),

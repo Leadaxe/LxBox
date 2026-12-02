@@ -171,8 +171,8 @@ global variables (`vpn_mode`, `resolve_enabled`); nodes for a preset with
 `for_each`; a rule exchange file; Wi-Fi state from the OS.
 
 **Outputs:** `route.rules`, `route.rule_set`, `route.final`; DNS mirrors of
-rules (in 005); build warnings; the pre-start check fatal (a dangling
-target); `.srs` files in the local cache; the file `lxbox-rules-YYYYMMDD-HHMM.json`.
+rules (in 005); build warnings, among them a rule left out because its
+target is not in the config (named on Home with the target); `.srs` files in the local cache; the file `lxbox-rules-YYYYMMDD-HHMM.json`.
 
 ## Data flow
 
@@ -187,7 +187,7 @@ rule list ─► NORMALIZATION: seeding the head, numbers, sorting, preset dedup
                     ▼
                route.final (P16); Direction selectors (P17)
                     ▼
-               PRE-START CHECK: the rule target exists ── fatal
+               the rule target exists? no ── rule left out + warning
                     ▼
                core config
 ```

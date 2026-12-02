@@ -17,6 +17,8 @@ import 'package:lxbox/services/parser/json_comments.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
 import 'package:lxbox/services/dns/dns_backup.dart';
 import 'package:lxbox/services/json_clone.dart';
+import 'package:lxbox/models/codec/link_group_record.dart';
+import 'package:lxbox/models/link_group.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
 
@@ -41,6 +43,7 @@ class _State {
   _State({
     this.lists = const [],
     this.chains = const [],
+    this.groups = const [],
     this.rules = const [],
     this.dnsServers = const [],
     this.dnsRules = const [],
@@ -48,6 +51,7 @@ class _State {
 
   List<ServerList> lists;
   List<SourceChain> chains;
+  List<LinkGroup> groups;
   List<CustomRule> rules;
   List<DnsServerRef> dnsServers;
   List<DnsRuleRef> dnsRules;
@@ -67,6 +71,7 @@ Future<LxBackupExport> _export(_State s) => buildLxBackup(
       directions: s.directions,
       directionPing: s.directionPing,
       chains: s.chains,
+      groups: s.groups,
       routeFinal: s.routeFinal,
       dns: dnsToBackup(
         servers: s.dnsServers,
@@ -87,12 +92,14 @@ LxBackupFile _import(_State s, String raw) {
       lists: s.lists,
       directions: s.directions,
       chains: s.chains,
+      groups: s.groups,
       rules: s.rules,
     ),
   );
   final file = plan.file;
   s.lists = plan.lists;
   s.chains = plan.chains;
+  s.groups = plan.groups;
   s.rules = plan.rules;
   final dns = applyDnsBackup(
     incoming: file.dns!,
@@ -216,6 +223,18 @@ _State _source() {
         hops: [NodeLink(folderId: 'sub-1', tag: 'node-x'), NodeLink(tag: 'vpn-1')],
       ),
     ],
+    // Фича 033 — группа из ссылок: члены всех четырёх видов, порядок
+    // нормативен (priority failover).
+    groups: [
+      LinkGroup(tag: 'Failover', members: [
+        const GroupMember.node(NodeLink(folderId: 'fold-a', tag: 'de-1')),
+        GroupMember.folder('fold-b'),
+        GroupMember.subscription('sub-1'),
+        GroupMember.direction('vpn-1'),
+        const GroupMember.node(NodeLink(tag: 'root-jp')),
+        const GroupMember.node(NodeLink(tag: 'direct-out')),
+      ]),
+    ],
     rules: [
       CustomRulePreset(
         id: 'r-tp',
@@ -308,6 +327,7 @@ Object? _snapshot(_State s) {
   return strip(jsonDecode(jsonEncode({
     'lists': [for (final l in s.lists) sourceToRecord(l)],
     'chains': [for (final c in s.chains) chainToRecord(c)],
+    'groups': [for (final g in s.groups) linkGroupToRecord(g)],
     'rules': [for (final r in s.rules) ruleToRecord(r)],
     'dns_servers': [for (final d in s.dnsServers) dnsServerToRecord(d)],
     'dns_rules': [for (final r in s.dnsRules) dnsRuleToRecord(r)],
@@ -347,7 +367,7 @@ void main() {
         'route',
       ]);
       final kinds = [for (final s in doc['sources'] as List) (s as Map)['kind']];
-      expect(kinds, ['subscription', 'server', 'server', 'folder', 'folder', 'chain', 'chain']);
+      expect(kinds, ['subscription', 'server', 'server', 'folder', 'folder', 'chain', 'chain', 'auto']);
 
       final schemaFile = File(_schemaPath);
       expect(schemaFile.existsSync(), isTrue, reason: 'нет $_schemaPath');
@@ -409,6 +429,50 @@ void main() {
       String stable(String raw) =>
           jsonEncode((jsonDecode(raw) as Map)..remove('exported_at'));
       expect(stable((await _export(target)).json), stable(out.json));
+    });
+
+    // Фича 033 (контракт 1.1.191) — корневая группа из ссылок: запись с
+    // `type` у каждого члена, круг сохраняет состав, вид и порядок.
+    test('группа из ссылок: запись и круг', () async {
+      final source = _source();
+      final out = await _export(source);
+      final doc = jsonDecode(out.json) as Map<String, dynamic>;
+      final rec = (doc['sources'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((s) => s['kind'] == 'auto');
+      expect(rec, linkGroupToRecord(source.groups.single));
+      expect(((rec['group'] as Map)['members'] as List).first,
+          {'type': 'node', 'folder_id': 'fold-a', 'tag': 'de-1'});
+      final target = _State();
+      _import(target, out.json);
+      expect(target.groups, source.groups);
+      // Повторный импорт: тег занят — пропуск с backup_chain_exists.
+      final again = _import(target, out.json);
+      expect(again.warnings.map((w) => w.code), contains('backup_chain_exists'));
+      expect(target.groups, source.groups);
+    });
+
+    // Задача 782 W2 — сборка эмитит группу, её тег — цель правила: правило
+    // на группу приезжает включённым и на первом, и на повторном импорте
+    // (группа уже в хранении).
+    test('правило на группу приезжает включённым, и на повторе тоже', () async {
+      final source = _source()
+        ..rules = [
+          CustomRuleTree.flat(
+            id: 'r-g',
+            name: 'To group',
+            domainSuffixes: const ['.g.example-1.com'],
+            outbound: 'Failover',
+            orderNum: 1000,
+          ),
+        ];
+      final out = await _export(source);
+      final target = _State();
+      _import(target, out.json);
+      expect(target.rules.single.enabled, isTrue);
+      _import(target, out.json);
+      expect(target.groups.single.tag, 'Failover');
+      expect(target.rules.single.enabled, isTrue);
     });
 
     test('импорт собственного экспорта в совпадающее состояние ничего не добавляет', () async {

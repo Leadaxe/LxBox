@@ -1207,8 +1207,8 @@ class CustomRulePreset extends CustomRule {
 /// `outbound` отсутствует, а match-секции UI (domain/port/wifi/dns) скрыты.
 ///
 /// Валидность синтаксиса проверяется в UI (inline) и в билдере (skip+warning
-/// на битом JSON, без падения сборки). Dangling `outbound` внутри тела ловит
-/// `validateConfig` тем же путём, что и обычные правила.
+/// на битом JSON, без падения сборки). Dangling `outbound` внутри тела
+/// снимает сборка тем же путём, что и у обычных правил (§784).
 ///
 /// §439 — вид модели, не записи: в записи 1.0 это `inline` + `verbatim: true`
 /// с телом-объектом (`codec/rule_record.dart`), форматирование текста в

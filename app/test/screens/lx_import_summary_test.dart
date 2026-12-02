@@ -70,12 +70,23 @@ void main() {
       int directions = 0,
       int settings = 0,
       int chains = 0,
+      int groups = 0,
     }) => lxImportSnackText(
       f,
       appliedDirections: directions,
       appliedSettings: settings,
       appliedChains: chains,
+      appliedGroups: groups,
     );
+
+    // Задача 782 W3 — группы из ссылок названы клаузой, как цепочки; файл
+    // из одних групп — не «нечего импортировать».
+    test('группы из ссылок — хвост рядом с цепочками', () {
+      final text = snack(_file(rules: 0), chains: 1, groups: 2);
+      expect(text, endsWith('; chains: 1; auto groups: 2'));
+      expect(snack(_file(rules: 0), groups: 1),
+          isNot(startsWith('Nothing to import')));
+    });
 
     test('замена — не «not applied», а хвост replaced N', () {
       final text = snack(

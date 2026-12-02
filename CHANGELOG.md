@@ -8,6 +8,96 @@
 
 ## [Unreleased]
 
+## [2.26.2] — 2026-12-02
+
+### Added
+
+- **Your own auto groups ([details](docs/spec/features/033-LINK_GROUPS/FEATURE.md)).**
+  Add auto group… in the ⋮ menu of the Servers screen: members are links to
+  nodes anywhere, whole folders, subscriptions or Directions, in your order; a
+  new group starts in priority failover with `direct-out` as the reserve.
+  Groups can be a detour or a hop chain position and travel in LX Backup as in
+  the launcher. Folder "All" auto nodes are removed once, their rules move to
+  `vpn-1`; folders no longer offer Add auto node….
+  (RU: Свои авто-группы: Add auto group… в меню ⋮ экрана серверов; члены —
+  ссылки на узлы откуда угодно, папки, подписки или Направления в вашем
+  порядке; новая группа — priority failover с запасным `direct-out`. Группа
+  годится в detour и в позицию цепочки, переносится в LX Backup, как у
+  лаунчера. Авто-узлы папок «All» удалены один раз, их правила — на `vpn-1`;
+  в папках больше нет Add auto node….)
+- **Network Quality tab in Diagnostics ([details](docs/spec/tasks/778-network-quality-test.md)).**
+  Download and upload speed, RPM under load and idle latency; Through defaults
+  to `Core: routing rules`, or a chosen node or group. History of checks in the
+  STUN and Network Quality tabs.
+  (RU: Вкладка Network Quality в Diagnostics: скорость вниз и вверх, RPM под
+  нагрузкой и задержка в покое; Through по умолчанию — `Core: routing rules`
+  или выбранный узел или группа. История проверок во вкладках STUN и Network
+  Quality.)
+- **Node diagnostics for auto and manual groups ([details](docs/spec/tasks/779-group-node-diagnostics.md)).**
+  Check names the node the request went through; STUN shows the group's
+  selection at start.
+  (RU: Диагностика узла у авто- и ручных групп: Check называет узел, через
+  который прошёл запрос; STUN показывает выбор группы на старте.)
+
+### Changed
+
+- **Deleting a Direction or an auto group asks for one replacement target ([details](docs/spec/tasks/783-direction-delete-pick-replacement.md)).**
+  Rules, the default route and DNS servers that used it move there, `vpn-1` by
+  default.
+  (RU: Удаление Направления или авто-группы спрашивает одну замену: правила,
+  маршрут по умолчанию и DNS-серверы переходят на неё, по умолчанию `vpn-1`.)
+- **A rule whose target is not in the config is left out instead of failing the build ([details](docs/spec/tasks/784-build-drops-dangling-rule-targets.md)).**
+  Home names the rule and the missing target; the notice shows only the latest
+  build.
+  (RU: Правило, чьей цели нет в конфиге, не идёт в конфиг, а не роняет сборку;
+  главная называет правило и пропавшую цель, уведомление — только о последней
+  сборке.)
+- **Core sing-box-lx `v1.14.7-lx.45` on sing-box 1.14.7 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: Ядро sing-box-lx `v1.14.7-lx.45` на sing-box 1.14.7.)
+- **Large subscriptions are parsed faster ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  A subscription of 2,000 links or more is parsed in parts on several cores.
+  On 6,000 links parsing takes 0.9–1.6 s instead of 1.5–1.9 s; the node list
+  is the same. Rule conditions are prepared once instead of on every node.
+  (RU: Большие подписки разбираются быстрее. Подписка от 2000 ссылок
+  разбирается по частям на нескольких ядрах: на 6000 ссылок — 0,9–1,6 с
+  вместо 1,5–1,9 с, список узлов тот же. Условия правил готовятся один раз,
+  а не на каждом узле.)
+- **The app log keeps the last 1,000 lines instead of 300, and records how long each subscription refresh and the app start took.**
+  (RU: Журнал приложения хранит последние 1000 строк вместо 300 и записывает,
+  сколько заняли каждое обновление подписки и запуск приложения.)
+- **The home screen header scrolls away with the node list when the list would show fewer than 4 rows ([details](docs/spec/tasks/780-home-header-scrolls-when-short.md)).**
+  This happens in landscape on a phone, with a large font or in split screen.
+  The title, Start/Stop, Direction, traffic and the Nodes line then scroll
+  together with the nodes in one list, with tighter spacing; on a wide screen
+  Start/Stop and Direction share one line. All controls stay the same.
+  Otherwise the header stays pinned as before.
+  (RU: Шапка главной уезжает вместе со списком узлов, если под ней поместилось
+  бы меньше 4 строк: в альбомной на телефоне, при крупном шрифте или в
+  split-screen. Заголовок, Start/Stop, Direction, трафик и строка Nodes
+  прокручиваются вместе с узлами, отступы меньше; на широком экране Start/Stop
+  и Direction стоят в одной строке. Все элементы на месте. В остальных случаях
+  шапка закреплена, как раньше.)
+
+### Fixed
+
+- **Restoring a backup with Replace rebuilds the config ([#237](https://github.com/Leadaxe/LxBox/issues/237), [details](docs/spec/tasks/781-backup-replace-rebuilds-config.md)).**
+  (RU: Восстановление бэкапа в режиме Replace пересобирает конфиг.)
+- **Reopening the app right after Back no longer cuts the window off the tunnel and no longer stops the VPN ([details](docs/spec/tasks/786-window-reopen-old-engine-detach.md)).**
+  (RU: Повторное открытие сразу после «Назад» больше не отрезает окно от
+  туннеля и не останавливает VPN.)
+- **Node and group Check, STUN and Network Quality are no longer cut off by the automatic ping when it ends ([details](docs/spec/tasks/778-network-quality-test.md)).**
+  (RU: Check узла и группы, STUN и Network Quality больше не обрываются
+  автоматическим пингом по его окончании.)
+- **Picking Masquerade with an unsaved Tag no longer saves it and overwrites an unsaved Source edit ([details](docs/spec/tasks/788-masquerade-unsaved-tag-overwrite.md)).**
+  (RU: Выбор Masquerade при несохранённом Tag больше не сохраняет его и не
+  затирает несохранённую правку Source.)
+- **Clear DNS cache no longer resets the node chosen in a Direction: with the VPN on it calls the core's clearDNSCache, no cache file delete and no core restart ([details](docs/spec/tasks/263-clear-dns-cache.md)).**
+  (RU: Clear DNS cache больше не сбрасывает выбранный в Направлении узел:
+  при включённом VPN — вызов ядра, без удаления файла кэша и перезапуска.)
+- **With Packet sniffing off, DNS queries to other resolvers go through the DNS engine: the Hijack DNS rule matches protocol dns or port 53 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: При выключенном Packet sniffing DNS-запросы к чужим резолверам
+  идут через DNS-движок: правило Hijack DNS — protocol dns или порт 53.)
+
 ## [2.26.1] — 2026-12-01
 
 ### Added

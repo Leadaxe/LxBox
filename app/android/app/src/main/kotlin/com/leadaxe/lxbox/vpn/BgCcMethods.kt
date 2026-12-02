@@ -215,6 +215,22 @@ internal object BgCcMethods {
             else cc.stunTest(a.str("server"), a.str("tag"), a.int("timeoutMs", 0))
         }
         "ccStopStunTest" -> { StunTestBridge.stop(); true }
+        // §779 — тест соединения одним вызовом (остров Check у группы).
+        "ccConnectionTestOnce" -> {
+            val cc = ensure()
+            if (cc == null) mapOf("error" to "not connected")
+            else cc.connectionTestOnce(
+                a.str("link"), a.str("tag"), a.str("user_agent"), a.int("max_bytes", 0),
+                headerPairsArg(a.get<Any>("headers")), a.int("timeoutMs", 0),
+            )
+        }
+        // §778 — тест качества сети ядром: блокирует до итога, ход — в `lxbox/cc/network_quality`.
+        "ccNetworkQualityTest" -> {
+            val cc = ensure()
+            if (cc == null) mapOf("error" to "not connected")
+            else cc.networkQualityTest(a.str("configUrl"), a.str("tag"), a.int("maxRuntimeSeconds", 20))
+        }
+        "ccStopNetworkQualityTest" -> { NetworkQualityBridge.stop(); true }
         "ccUrlTestGroup" -> ensure()?.urlTestGroup(a.str("tag")) ?: false
         // §209 — null = клиент недоступен (различаем от [] = правил нет).
         "ccGetRules" -> ensure()?.getRules()
@@ -244,6 +260,14 @@ internal object BgCcMethods {
             val err = r["error"]
             if (err != null) throw BgError(err.toString(), r["message"]?.toString())
             r
+        }
+        // §263 (ядро SPEC 172, lx.45) — сброс DNS-кэша работающего ядра без
+        // reload. Нет клиента (туннель не `Started`) — `not_running`; отказ
+        // ядра — BgError с кодом, текст ядра окно не показывает.
+        "ccClearDnsCache" -> {
+            val r = ensure()?.clearDnsCache() ?: mapOf("error" to "not_running")
+            r["error"]?.let { throw BgError(it, r["message"]) }
+            true
         }
         "ccCloseConnection" -> ensure()?.closeConnection(a.str("id")) ?: false
         "ccCloseConnections" -> ensure()?.closeConnections() ?: false

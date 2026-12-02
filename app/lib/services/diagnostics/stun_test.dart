@@ -6,6 +6,9 @@
 /// address-and-port-dependent.
 library;
 
+import 'connection_test.dart';
+import 'diagnostics_history.dart';
+
 /// Фазы проверки ядра (`common/stun.Phase`).
 enum StunPhase { binding, mapping, filtering, done }
 
@@ -189,3 +192,31 @@ class StunRecentServers {
     if (_items.length > max) _items.removeRange(max, _items.length);
   }
 }
+
+/// §778 — запись истории вкладки STUN: параметры прогона и его итог.
+class StunCheckRecord {
+  const StunCheckRecord({
+    required this.server,
+    required this.through,
+    required this.result,
+    required this.error,
+    required this.at,
+    this.trace,
+  });
+
+  final String server;
+
+  /// Тег исходящего; '' — по правилам маршрутизации.
+  final String through;
+
+  /// Итог; при ошибке — `null`, текст в [error].
+  final StunResult? result;
+  final String error;
+  final DateTime at;
+
+  /// Этапы маршрута (проверка по правилам) — показываются из истории.
+  final ConnectionTestTrace? trace;
+}
+
+/// §778 — история вкладки STUN (только память процесса).
+final stunCheckHistory = DiagnosticsHistory<StunCheckRecord>();

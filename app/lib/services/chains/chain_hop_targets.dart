@@ -15,6 +15,7 @@
 
 import '../../models/config_node.dart';
 import '../../models/direction.dart';
+import '../../models/link_group.dart';
 import '../../models/source_chain.dart';
 import '../builder/node_link_resolve.dart';
 import 'chain_hop_candidate.dart';
@@ -40,12 +41,20 @@ const String kChainBuiltinDirect = 'direct-out';
 /// редактируемой помечаются [ChainHopCandidate.below]: сборка разрешает
 /// ссылку только вверх по списку, и форма обязана предупредить, а не дать
 /// молча собрать позицию, которая деградирует цепочку целиком.
+///
+/// Фича 033 — [linkGroups]: включённые группы из ссылок предлагаются
+/// позицией (корневым именем), как у пикера хопа лаунчера (узлы-группы пула)
+/// и секции Auto groups пикера detour; [groupLoops] — группа ведёт обратно в
+/// эту цепочку (такая видна, но не выбирается). Группы, пришедшие из
+/// подписок, и `-auto` Направлений по-прежнему не предлагаются.
 List<ChainHopCandidate> collectChainHopTargets({
   required ParsedConfig config,
   required List<Direction> directions,
   required List<SourceChain> chains,
   required String selfTag,
   NodeLinkTargets? pool,
+  List<LinkGroup> linkGroups = const [],
+  bool Function(String groupTag)? groupLoops,
 }) {
   final seen = <String>{};
   final out = <ChainHopCandidate>[];
@@ -96,6 +105,20 @@ List<ChainHopCandidate> collectChainHopTargets({
     
         displayLabel: c.tag,
         subline: '${c.hops.length}',));
+  }
+
+  // Фича 033 — группы из ссылок: позиция на группу законна (сборка её
+  // принимает, удаление группы её снимает). Раньше узлов конфига: там та же
+  // группа — `urltest` без предложения.
+  for (final g in linkGroups) {
+    if (!g.enabled) continue;
+    add(ChainHopCandidate(
+      tag: g.tag,
+      kind: ChainHopKind.group,
+      displayLabel: g.tag,
+      linkGroup: g,
+      loops: groupLoops?.call(g.tag) ?? false,
+    ));
   }
 
   // Узлы и группы собранного конфига. Служебные (`direct`/`block`/`dns`) не

@@ -94,6 +94,14 @@
       "other": "%d в цепочке"
     }
   },
+  "%d DNS servers were left out: their detours do not exist.": {
+    "value": {
+      "one": "%d DNS-сервер не вошёл в конфиг: его detour не существует.",
+      "few": "%d DNS-сервера не вошли в конфиг: их detour не существует.",
+      "many": "%d DNS-серверов не вошли в конфиг: их detour не существует.",
+      "other": "%d DNS-сервера не вошли в конфиг: их detour не существует."
+    }
+  },
   "%d domain regex": {
     "value": {
       "one": "%d regex домена",
@@ -397,6 +405,14 @@
       "other": "%d протокола"
     }
   },
+  "%d rules were left out: their targets do not exist.": {
+    "value": {
+      "one": "%d правило не вошло в конфиг: его цели не существует.",
+      "few": "%d правила не вошли в конфиг: их целей не существует.",
+      "many": "%d правил не вошли в конфиг: их целей не существует.",
+      "other": "%d правила не вошли в конфиг: их целей не существует."
+    }
+  },
   "%d server lists": {
     "value": {
       "one": "%d список серверов",
@@ -623,6 +639,9 @@
   "Cloudflare terms": {
     "value": "условиями Cloudflare"
   },
+  "Default route \"%s\" does not exist — traffic goes to vpn-1.": {
+    "value": "Маршрута по умолчанию «%s» не существует — трафик идёт в vpn-1."
+  },
   "DNS & RESOLVE": {
     "value": "DNS И РЕЗОЛВ"
   },
@@ -789,6 +808,9 @@
   "AI assistants": {
     "value": "ИИ-ассистенты"
   },
+  "DNS server \"%s\" was left out: its detour \"%s\" does not exist.": {
+    "value": "DNS-сервер «%s» не вошёл в конфиг: его detour «%s» не существует."
+  },
   "Edit the Source tab": {
     "value": "Правьте вкладку Source"
   },
@@ -921,6 +943,9 @@
   "Resolve before routing": {
     "value": "Резолвить до маршрутизации"
   },
+  "Rule \"%s\" was left out: its target \"%s\" does not exist.": {
+    "value": "Правило «%s» не вошло в конфиг: его цели «%s» не существует."
+  },
   "Shared with %d other apps — they are routed together": {
     "value": {
       "one": "UID общий ещё с %d приложением — маршрутизируются вместе",
@@ -984,9 +1009,6 @@
   },
   "Add at least one condition": {
     "value": "Добавьте хотя бы одно условие"
-  },
-  "Add auto node…": {
-    "value": "Добавить авто-узел…"
   },
   "Add by URL…": {
     "value": "Добавить по URL…"
@@ -2125,9 +2147,6 @@
   "DNS cache cleared": {
     "value": "Кэш DNS очищен"
   },
-  "DNS cache cleared — reloading": {
-    "value": "Кэш DNS очищен — перезагрузка"
-  },
   "DNS entries: %d": {
     "value": "DNS-записей: %d"
   },
@@ -2220,9 +2239,6 @@
   },
   "Delete all OOM reports?": {
     "value": "Удалить все отчёты OOM?"
-  },
-  "Delete auto node?": {
-    "value": "Удалить авто-узел?"
   },
   "Delete direction": {
     "value": "Удалить Направление"
@@ -2487,9 +2503,6 @@
   },
   "Not in INI: %s": {
     "value": "Нет в INI: %s"
-  },
-  "Edit auto node": {
-    "value": "Настройка авто-узла"
   },
   "Edit direction · %s": {
     "value": "Изменить Направление · %s"
@@ -2836,9 +2849,6 @@
   },
   "Fix body JSON first: %s": {
     "value": "Сначала исправьте JSON тела: %s"
-  },
-  "Flush FakeIP allocations and cached DNS responses. Reloads the VPN if running.": {
-    "value": "Сбросить выделения FakeIP и закэшированные DNS-ответы. Перезагружает VPN, если он работает."
   },
   "Folder \"%2$s\" contains %1$d servers.": {
     "value": {
@@ -3245,9 +3255,6 @@
   "Invert": {
     "value": "Инвертировать"
   },
-  "It will be rebuilt clean on the next connect.": {
-    "value": "Чистый кэш будет создан при следующем подключении."
-  },
   "Its saved state will be removed. This cannot be undone.": {
     "value": "Его сохранённое состояние будет удалено. Отменить это нельзя."
   },
@@ -3553,9 +3560,6 @@
   },
   "new: %1$d, already here: %2$d": {
     "value": "новое: %1$d, уже есть: %2$d"
-  },
-  "New auto node": {
-    "value": "Новый авто-узел"
   },
   "New direction": {
     "value": "Новое Направление"
@@ -4431,9 +4435,6 @@
   "Remove": {
     "value": "Убрать"
   },
-  "Remove \"%1$s\" (%2$s)? References to it fall back to vpn-1.": {
-    "value": "Удалить «%1$s» (%2$s)? Ссылки на него переключатся на vpn-1."
-  },
   "Remove \"%s\" from this folder?": {
     "value": "Удалить «%s» из этой папки?"
   },
@@ -5244,9 +5245,6 @@
   "Testing… %d done": {
     "value": "Тестирование… готово %d"
   },
-  "The VPN will briefly reload to apply.": {
-    "value": "VPN ненадолго перезагрузится, чтобы применить."
-  },
   "The core crashed last session — tap to share the report": {
     "value": "В прошлой сессии упало ядро — нажмите, чтобы отправить отчёт"
   },
@@ -5294,9 +5292,6 @@
   "The node's original text. Save writes it as is.": {
     "value": "Исходный текст узла. Save записывает его как есть."
   },
-  "The servers it selects from stay in the folder.": {
-    "value": "Серверы, из которых он выбирает, останутся в папке."
-  },
   "The source will be replaced by this JSON and the node will go to the core as is. The app stops checking such a node: only the core validates it on save, and a mistake can leave it unable to connect. There is no way back to a link. Edit the source instead when you can.": {
     "value": "Источник заменится этим JSON, и узел будет уходить в ядро как есть. Приложение перестанет проверять такой узел: его проверяет только ядро при сохранении, и ошибка может оставить узел без соединения. Обратно в ссылку узел не превратится. Если можете, правьте источник."
   },
@@ -5327,9 +5322,6 @@
   "This chain has no positions to probe.": {
     "value": "В этой цепочке нет позиций для замера."
   },
-  "This deletes the DNS cache (FakeIP allocations and cached responses).\n\n%s": {
-    "value": "Кэш DNS будет удалён (выделения FakeIP и закэшированные ответы).\n\n%s"
-  },
   "This folder (%d)": {
     "value": "Эта папка (%d)"
   },
@@ -5338,9 +5330,6 @@
   },
   "This is OS-level split-tunneling. It controls which apps see the VPN tunnel at all — packets from excluded apps go directly via cellular/wifi without entering sing-box.\n\n• Off — every app uses the VPN (default)\n• Allow-list — ONLY listed apps go through VPN; everything else bypasses\n• Deny-list — listed apps bypass VPN; everything else goes through\n\nNote: apps in the Allow-list still go through your normal routing rules. Apps that bypass the tunnel are not visible to sing-box at all — your custom rules with package_name will not match them.\n\nChanges apply when the tunnel is created next — restart or reload the core from the home screen banner (Android reads the list only while creating the tun interface).\n\nIn Proxy mode there is no tun interface, so this list has no effect.": {
     "value": "Это разделение туннеля на уровне ОС: оно определяет, какие приложения вообще видят VPN-туннель — пакеты исключённых приложений идут напрямую через мобильную сеть или Wi-Fi, минуя sing-box.\n\n• Выключено — все приложения используют VPN (по умолчанию)\n• Белый список — через VPN идут ТОЛЬКО перечисленные приложения, остальные в обход\n• Чёрный список — перечисленные приложения идут в обход VPN, остальные через туннель\n\nВажно: приложения из белого списка по-прежнему проходят через обычные правила маршрутизации. Приложения в обход туннеля для sing-box невидимы — правила с package_name их не поймают.\n\nИзменения вступают в силу при следующем создании туннеля — перезапустите или перезагрузите ядро из баннера на главном экране (Android читает список только при создании tun-интерфейса).\n\nВ режиме Proxy tun-интерфейса нет, и этот список не действует."
-  },
-  "This is an auto-select node — it has no connection of its own. Open a member to diagnose it.": {
-    "value": "Это узел автовыбора — своего соединения у него нет. Откройте участника, чтобы проверить его."
   },
   "This rule changes DNS settings — it adds a DNS server and/or a DNS rule. See DNS Settings.": {
     "value": "Правило меняет настройки DNS — добавляет DNS-сервер и/или DNS-правило. См. «Настройки DNS»."
@@ -5781,9 +5770,6 @@
   },
   "contains": {
     "value": "содержит"
-  },
-  "deleted": {
-    "value": "удалён"
   },
   "detour removed from %s source(s)": {
     "value": "detour снят у источников: %s"
@@ -7585,5 +7571,286 @@
   },
   "No answer from the STUN server.": {
     "value": "STUN-сервер не ответил."
+  },
+  "Network Quality": {
+    "value": "Качество сети"
+  },
+  "The test downloads and uploads for up to 20 s — noticeable on mobile data.": {
+    "value": "Тест до 20 с качает вниз и вверх — на мобильной сети это заметно."
+  },
+  "Measuring idle latency…": {
+    "value": "Замер задержки в покое…"
+  },
+  "Measuring download…": {
+    "value": "Замер загрузки…"
+  },
+  "Measuring upload…": {
+    "value": "Замер отдачи…"
+  },
+  "Download RPM": {
+    "value": "RPM загрузки"
+  },
+  "Upload RPM": {
+    "value": "RPM отдачи"
+  },
+  "Idle latency": {
+    "value": "Задержка в покое"
+  },
+  "low accuracy": {
+    "value": "низкая точность"
+  },
+  "Through %s": {
+    "value": "Через %s"
+  },
+  "%s Mbps": {
+    "value": "%s Мбит/с"
+  },
+  "%s Gbps": {
+    "value": "%s Гбит/с"
+  },
+  "Open NAT": {
+    "value": "Открытый NAT"
+  },
+  "Restricted NAT": {
+    "value": "Ограниченный NAT"
+  },
+  "Symmetric NAT": {
+    "value": "Симметричный NAT"
+  },
+  "↓ %s · ↑ %s": {
+    "value": "↓ %s · ↑ %s"
+  },
+  "Download speed": {
+    "value": "Скорость загрузки"
+  },
+  "Upload speed": {
+    "value": "Скорость отдачи"
+  },
+  "Start the VPN to check this group — it goes through the node the group has selected.": {
+    "value": "Включите VPN, чтобы проверить группу: проверка идёт через узел, выбранный в группе."
+  },
+  "Through this group in the running core": {
+    "value": "Через эту группу в работающем ядре"
+  },
+  "Went through %s": {
+    "value": "Прошло через %s"
+  },
+  "Went through %s after %s failed": {
+    "value": "Прошло через %s после сбоя %s"
+  },
+  "Group selection at start: %s": {
+    "value": "Выбор группы на старте: %s"
+  },
+  "Request is sent through the group's current selection": {
+    "value": "Запрос идёт через текущий выбор группы"
+  },
+  "UDP request is sent through the group's current selection": {
+    "value": "UDP-запрос идёт через текущий выбор группы"
+  },
+  "%s · auto": {
+    "value": "%s · авто"
+  },
+  "%s ⚠ leads back here": {
+    "value": "%s ⚠ ведёт обратно сюда"
+  },
+  "A disabled group is not built; links to it are treated as an unavailable target": {
+    "value": "Выключенная группа не собирается; ссылки на неё считаются недоступной целью"
+  },
+  "A group picks one of its members: nodes from anywhere, whole folders, subscriptions or directions. Members are links, not copies.": {
+    "value": "Группа выбирает одного из своих членов: узлы из любого места, целые папки, подписки или направления. Члены — ссылки, а не копии."
+  },
+  "Add auto group…": {
+    "value": "Добавить авто-группу…"
+  },
+  "Add member": {
+    "value": "Добавить члена"
+  },
+  "All nodes of this folder": {
+    "value": "Все узлы этой папки"
+  },
+  "All nodes of this subscription": {
+    "value": "Все узлы этой подписки"
+  },
+  "Auto group": {
+    "value": "Авто-группа"
+  },
+  "Auto group \"%s\" deleted": {
+    "value": "Авто-группа «%s» удалена"
+  },
+  "Auto group · %s": {
+    "value": "Авто-группа · %s"
+  },
+  "Auto groups": {
+    "value": "Авто-группы"
+  },
+  "Auto groups lose this member: %s": {
+    "value": "Авто-группы теряют этого члена: %s"
+  },
+  "Auto node": {
+    "value": "Узел автовыбора"
+  },
+  "Built-in": {
+    "value": "Встроенный"
+  },
+  "Delete auto group": {
+    "value": "Удалить авто-группу"
+  },
+  "Delete auto group?": {
+    "value": "Удалить авто-группу?"
+  },
+  "Directions lose it: %s": {
+    "value": "Направления теряют её: %s"
+  },
+  "Folder · %s": {
+    "value": "Папка · %s"
+  },
+  "Hop chain": {
+    "value": "Цепочка хопов"
+  },
+  "Hop chains lose the position: %s": {
+    "value": "Цепочки хопов теряют позицию: %s"
+  },
+  "Leads back to this group": {
+    "value": "Ведёт обратно в эту группу"
+  },
+  "Left out of the last build": {
+    "value": "Не вошёл в последнюю сборку"
+  },
+  "New auto group": {
+    "value": "Новая авто-группа"
+  },
+  "No members yet — add at least one. An empty group is not put into the config.": {
+    "value": "Членов пока нет — добавьте хотя бы одного. Пустая группа в конфиг не идёт."
+  },
+  "Not found": {
+    "value": "Не найден"
+  },
+  "Not in the last build: none of its members is live.": {
+    "value": "Нет в последней сборке: ни один член не жив."
+  },
+  "Remove member": {
+    "value": "Убрать члена"
+  },
+  "Subscription · %s": {
+    "value": "Подписка · %s"
+  },
+  "This name is already taken by a server, chain, group or direction": {
+    "value": "Это имя уже занято сервером, цепочкой, группой или направлением"
+  },
+  "Top to bottom. In priority failover the first live member is used.": {
+    "value": "Сверху вниз. В режиме priority failover используется первый живой член."
+  },
+  "leads back here": {
+    "value": "ведёт обратно сюда"
+  },
+  "Auto group · %2$s %3$s · %1$d members": {
+    "value": {
+      "one": "Авто-группа · %2$s %3$s · %1$d член",
+      "few": "Авто-группа · %2$s %3$s · %1$d члена",
+      "many": "Авто-группа · %2$s %3$s · %1$d членов",
+      "other": "Авто-группа · %2$s %3$s · %1$d члена"
+    }
+  },
+  "Auto groups: %d": {
+    "value": "Авто-группы: %d"
+  },
+  "auto groups: %d": {
+    "value": "авто-группы: %d"
+  },
+  "Removed from 1 auto group": {
+    "value": "Снят из 1 авто-группы"
+  },
+  "Removed from %d auto groups": {
+    "value": {
+      "one": "Снят из %d авто-группы",
+      "few": "Снят из %d авто-групп",
+      "many": "Снят из %d авто-групп",
+      "other": "Снят из %d авто-группы"
+    }
+  },
+  "1 chain position removed": {
+    "value": "убрана 1 позиция цепочки"
+  },
+  "%d chain positions removed": {
+    "value": {
+      "one": "убрана %d позиция цепочек",
+      "few": "убрано %d позиции цепочек",
+      "many": "убрано %d позиций цепочек",
+      "other": "убрано %d позиции цепочек"
+    }
+  },
+  "1 detour reset to None": {
+    "value": "1 detour сброшен в None"
+  },
+  "%d detours reset to None": {
+    "value": {
+      "one": "%d detour сброшен в None",
+      "few": "%d detour сброшено в None",
+      "many": "%d detour сброшено в None",
+      "other": "%d detour сброшено в None"
+    }
+  },
+  "Detour resets to None: %s": {
+    "value": "Detour сбросится в None: %s"
+  },
+  "Direction %s will be deleted.": {
+    "value": "Направление %s будет удалено."
+  },
+  "Nothing refers to it.": {
+    "value": "На него ничего не ссылается."
+  },
+  "Switch to": {
+    "value": "Перевести на"
+  },
+  "These will switch to the chosen target:": {
+    "value": "Перейдут на выбранную цель:"
+  },
+  "Rules: %s": {
+    "value": "Правила: %s"
+  },
+  "Default route": {
+    "value": "Маршрут по умолчанию"
+  },
+  "DNS servers: %s": {
+    "value": "DNS-серверы: %s"
+  },
+  "These lose the link:": {
+    "value": "Потеряют ссылку:"
+  },
+  "Detour and chains: %s": {
+    "value": "Detour и цепочки: %s"
+  },
+  "Groups: %s": {
+    "value": "Авто-группы: %s"
+  },
+  "Direction options: %s": {
+    "value": "Опции Направлений: %s"
+  },
+  "Folder auto nodes removed": {
+    "value": "Узлы автовыбора папок удалены"
+  },
+  "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.": {
+    "value": "Удалены узлы автовыбора папок, бравшие все узлы папки: %s. Их заменяют авто-группы."
+  },
+  "Rules and the default route moved to vpn-1: %d": {
+    "value": "Правила и маршрут по умолчанию переведены на vpn-1: %d"
+  },
+  "DNS servers moved to vpn-1: %d": {
+    "value": "DNS-серверы переведены на vpn-1: %d"
+  },
+  "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.": {
+    "value": "Серверы, использовавшие их как detour: %d. Теперь они подключаются напрямую, без detour, пока вы не выберете другой."
+  },
+  "Drops cached answers of the running core, including those kept after restart.": {
+    "value": "Сбрасывает кэшированные ответы работающего ядра, в том числе сохранённые после перезапуска."
+  },
+  "Cached DNS answers are dropped, including those kept after restart. The connection stays up.": {
+    "value": "Кэшированные ответы DNS будут сброшены, в том числе сохранённые после перезапуска. Соединение не прерывается."
+  },
+  "DNS cache can be cleared only while the VPN is running.": {
+    "value": "Кэш DNS можно очистить только при включённом VPN."
+  },
+  "This core version cannot clear the DNS cache.": {
+    "value": "Эта версия ядра не умеет очищать кэш DNS."
   }
 }

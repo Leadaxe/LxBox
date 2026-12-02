@@ -58,7 +58,7 @@ of the global "Resolve destination IP".
   routing order (the atomic mirror group); the preset description advises
   placing it below special domains so that direct routing by GeoIP keeps
   working.
-- "Clear DNS cache" also resets FakeIP allocations.
+- "Clear DNS cache" does not reset FakeIP allocations (since 2.26.2).
 
 ## Boundaries
 
@@ -75,5 +75,5 @@ of the global "Resolve destination IP".
 | 2 | [246](../../../tasks/246-preset-rule-array.md) | — | Removal of legacy `strategy` with `query_type` |
 | 3 | [253](../../../tasks/253-preset-dns-rules-array.md) | — | Preset DNS rule array, HTTPS/SVCB suppressor |
 | 4 | [263-resolve](../../../tasks/263-resolve-enabled-toggle.md) | device-verified | FakeIP switches off destination resolving |
-| 5 | [263-cache](../../../tasks/263-clear-dns-cache.md) | implemented | FakeIP allocations reset together with the cache |
+| 5 | [263-cache](../../../tasks/263-clear-dns-cache.md) | replaced in 2.26.2 | FakeIP allocations reset together with the cache; the button no longer does it |
 | 6 | [384](../../../tasks/384-fakeip-resolver-gate-and-lost-running-snapshot.md) | Done | FakeIP cannot be the default resolver |

@@ -73,6 +73,9 @@ valid JSON object." This holds for every way the screen is opened.
 - Detour, Skip Tailscale presets and the incoming-connection switches are
   written immediately on selection; Tag and
   Source — only with the Save button in the header.
+- Masquerade is written through the source: while Tag or Source has an
+  unsaved edit, its rows do not open ("Source has unsaved changes.", task
+  788).
 - **Leaving with unsaved edits.** An edit is a Tag field or Source text that
   differs from what is saved; changing it back is not an edit. Back (system,
   gesture, AppBar arrow) with an edit shows the shared "Unsaved changes"

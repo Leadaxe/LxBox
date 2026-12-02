@@ -597,8 +597,9 @@ class UnifiedApplyResult {
 /// §225 (#17) — одно raw-JSON правило. Тело — JSON-объект `{...}` (один rule)
 /// или массив объектов `[{...}, ...]` (несколько, порядок сохраняется). Битый
 /// JSON / скаляр / не-Map-элемент → skip + warning (сборка не падает: правило
-/// деградирует, остальной конфиг цел). Dangling `outbound` внутри тела ловит
-/// `validateConfig` тем же путём, что и обычные правила.
+/// деградирует, остальной конфиг цел). Dangling `outbound` внутри тела
+/// снимает сборка тем же путём, что и у обычных правил
+/// (`dropDanglingRuleTargets`, §784).
 List<String> _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
   final warnings = <String>[];
   final name = cr.name.trim().isEmpty ? 'unnamed' : cr.name.trim();

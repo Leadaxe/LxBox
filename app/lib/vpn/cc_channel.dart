@@ -8,6 +8,7 @@ import '../services/app_log.dart';
 import 'platform_channels.dart';
 import '../services/selector_info.dart'; // §251 — fold «селектор (выбор)»
 import '../services/diagnostics/connection_test.dart';
+import '../services/diagnostics/network_quality.dart';
 import '../services/diagnostics/stun_test.dart';
 import 'cc_openconnect.dart';
 
@@ -64,6 +65,9 @@ class CcChannel {
   static const EventChannel _connectionTestChannel = EventChannel(
     PlatformChannels.ccConnectionTest,
   ); // §687
+  static const EventChannel _networkQualityChannel = EventChannel(
+    PlatformChannels.ccNetworkQuality,
+  ); // §778
   static const EventChannel _stunTestChannel = EventChannel(
     PlatformChannels.ccStunTest,
   ); // §774
@@ -202,6 +206,41 @@ class CcChannel {
               if (m is Map) _asMap(m),
           ])
       .asBroadcastStream();
+
+  late final Stream<NetworkQualityReport> _networkQualityStream =
+      _networkQualityChannel.receiveBroadcastStream().expand(
+            (e) => [
+              for (final m in e is List ? e : [e])
+                if (m is Map) NetworkQualityReport.fromMap(_asMap(m)),
+            ],
+          );
+
+  /// §778 — ход идущего теста качества сети ([networkQualityTest]).
+  Stream<NetworkQualityReport> get networkQualityProgress => _networkQualityStream;
+
+  /// §778 — тест качества сети через исходящий [tag] боевого ядра. Ждёт итог;
+  /// ход — в [networkQualityProgress]. Провал — [NetworkQualityReport.error].
+  Future<NetworkQualityReport> networkQualityTest({
+    required String configUrl,
+    required String tag,
+    int maxRuntimeSeconds = kNetworkQualityMaxRuntimeSeconds,
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccNetworkQualityTest,
+        {'configUrl': configUrl, 'tag': tag, 'maxRuntimeSeconds': maxRuntimeSeconds},
+      );
+      return NetworkQualityReport.fromMap(_asMap(r ?? const {'error': 'no reply'}));
+    } on PlatformException catch (e) {
+      return NetworkQualityReport(error: e.message ?? e.code);
+    } on MissingPluginException {
+      return const NetworkQualityReport(error: 'not connected');
+    }
+  }
+
+  /// §778 — отмена идущего теста качества сети.
+  Future<void> stopNetworkQualityTest() =>
+      _invoke(_CcMethods.ccStopNetworkQualityTest);
 
   /// §774 — фазы идущей STUN-проверки ([stunTest] / [probeStunTest]).
   late final Stream<StunProgress> stunProgress = _stunEvents
@@ -685,6 +724,49 @@ class CcChannel {
 
   Future<void> stopConnectionTest() => _invoke(_CcMethods.ccStopConnectionTest);
 
+  /// §779 — тест соединения одним вызовом через исходящий [tag] (глубина
+  /// HTTP): стадии и итог разом, без потока вкладки URL Check. Отказ старта
+  /// или таймаут — trace с [ConnectionTestTrace.transportError].
+  Future<ConnectionTestTrace> connectionTestOnce({
+    required String link,
+    required String tag,
+    String userAgent = '',
+    int maxBytes = 0,
+    List<List<String>> headers = const [],
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final trace = ConnectionTestTrace();
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccConnectionTestOnce,
+        {
+          'link': link,
+          'tag': tag,
+          'user_agent': userAgent,
+          'max_bytes': maxBytes,
+          'headers': headers,
+          'timeoutMs': timeout.inMilliseconds,
+        },
+      );
+      final m = _asMap(r ?? const {'error': 'no reply'});
+      final err = m['error'];
+      if (err is String && err.isNotEmpty) {
+        trace.transportError = err;
+        return trace;
+      }
+      for (final s in (m['stages'] as List? ?? const [])) {
+        if (s is Map) trace.apply(ConnectionTestEvent.fromMap(_asMap(s)));
+      }
+      final res = m['result'];
+      if (res is Map) trace.apply(ConnectionTestEvent.fromMap(_asMap(res)));
+    } on PlatformException catch (e) {
+      trace.transportError = e.message ?? e.code;
+    } on MissingPluginException {
+      trace.transportError = 'not connected';
+    }
+    return trace;
+  }
+
   /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — по
   /// правилам маршрутизации, ядро lx.42+; этапы — в [stunStages]). Ждёт итог; фазы — в
   /// [stunProgress]. Провал — [StunResult.error].
@@ -1137,6 +1219,12 @@ class CcChannel {
   Future<bool> closeConnection(String id) async =>
       await _methods.invokeMethod<bool>(_CcMethods.ccCloseConnection, {'id': id}) ??
       false;
+
+  /// §263 (ядро SPEC 172, lx.45) — сбросить DNS-кэш работающего ядра без
+  /// перезапуска туннеля. Отказ — [PlatformException] с кодом `not_running`
+  /// (туннель не поднят) или из [CcStatusError].
+  Future<void> clearDnsCache() async =>
+      _methods.invokeMethod<bool>(_CcMethods.ccClearDnsCache);
 
   Future<bool> closeConnections() async =>
       await _methods.invokeMethod<bool>(_CcMethods.ccCloseConnections) ?? false;

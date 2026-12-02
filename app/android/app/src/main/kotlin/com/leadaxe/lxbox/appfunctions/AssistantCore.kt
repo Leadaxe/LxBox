@@ -373,6 +373,7 @@ object AssistantCore {
         elapsedMs: Int = 0,
         route: RouteSummary = RouteSummary("", "", direct = false, blocked = false),
         findings: List<String> = emptyList(),
+        dnsServer: String = "",
     ): Map<String, Any?> = mapOf(
         "outcome" to outcome,
         "failed_stage" to failedStage,
@@ -386,7 +387,9 @@ object AssistantCore {
             "blocked" to route.blocked,
         ),
         "findings" to findings,
-        "advice" to AssistantLogic.advice(outcome, failedStage, findings, httpStatus, route.direct, route.blocked),
+        "advice" to AssistantLogic.advice(
+            outcome, failedStage, findings, httpStatus, route.direct, route.blocked, dnsServer,
+        ),
     )
 
     /// Обработчик событий одной проверки. Колбэки из Go-потока: исключения
@@ -477,9 +480,12 @@ object AssistantCore {
             }
             if (o.rootCause != 0) {
                 val root = stages[o.rootCause]
+                // §750 — сбой соединения к DNS-серверу — dns, а не tunnel.
+                val failed = AssistantLogic.failedStage(stages, o.rootCause)
                 return urlReport(
                     AssistantLogic.OUTCOME_FAILED,
-                    failedStage = root?.let { AssistantLogic.stageClass(it.kind) } ?: AssistantLogic.STAGE_CONNECT,
+                    failedStage = failed.stageClass,
+                    dnsServer = failed.dnsServer,
                     error = AssistantLogic.cleanError(root?.error),
                     httpStatus = o.httpStatus,
                     elapsedMs = o.elapsedMs,
@@ -504,6 +510,7 @@ object AssistantCore {
             elapsedMs: Int = 0,
             route: RouteSummary = RouteSummary("", "", direct = false, blocked = false),
             findings: List<String> = emptyList(),
-        ) = AssistantCore.urlReport(outcome, failedStage, error, httpStatus, elapsedMs, route, findings)
+            dnsServer: String = "",
+        ) = AssistantCore.urlReport(outcome, failedStage, error, httpStatus, elapsedMs, route, findings, dnsServer)
     }
 }

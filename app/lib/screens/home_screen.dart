@@ -11,6 +11,7 @@ import '../services/app_log.dart';
 import '../services/core_reject/core_reject_guard.dart';
 import '../services/core_reject/core_reject_runner.dart';
 import '../services/core_reject/core_reject_state.dart';
+import 'home/bootstrap_rebuild.dart';
 import 'home/core_reject_ui.dart';
 import '../services/error_humanize.dart';
 import '../services/nudges/active_time_tracker.dart';
@@ -55,14 +56,17 @@ import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
+import '../services/startup_timing.dart';
 import '../services/update_checker.dart';
 import '../vpn/box_vpn_client.dart';
 import '../services/l10n/locale_controller.dart';
 import 'home/widgets/template_warnings_snack.dart';
+import 'home/widgets/rule_targets_snack.dart';
 import '../widgets/double_back_to_exit.dart';
 import '../services/probe/probe_lifecycle.dart';
 import '../services/workspaces/workspace_controller.dart';
 import 'home/widgets/workspace_menu.dart';
+import 'home/home_header_mode.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -87,6 +91,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Ленивая карта: ключ на тег создаётся один раз и переживает rebuild'ы
   /// (иначе ensureVisible получил бы свежий несмонтированный context).
   final Map<String, GlobalKey> _nodeRowKeys = {};
+
+  /// Задача 780 — шапка уезжает вместе со списком, когда в обычной раскладке
+  /// под список остаётся меньше 4 строк ([HomeHeaderMode]). Замер — после
+  /// кадра в [_measureHeaderMode].
+  bool _compactHeader = false;
+  final HomeHeaderMode _headerMode = HomeHeaderMode();
+  final GlobalKey _headerKey = GlobalKey(debugLabel: 'home-header');
+  final GlobalKey _errorsRowKey = GlobalKey(debugLabel: 'home-errors-row');
+  final GlobalKey _bannersKey = GlobalKey(debugLabel: 'home-banners');
+  final GlobalKey _progressKey = GlobalKey(debugLabel: 'home-progress');
+
+  /// Размер окна и масштаб шрифта прошлого кадра: при их смене режим
+  /// перемеряется с обычной раскладки (разница «обычная − ужатая» зависит
+  /// от ширины).
+  Size? _lastWindowSize;
+  double? _lastTextScale;
+  bool _forceHeaderMeasure = false;
+
+  /// Высота окна над `Scaffold`: не зависит ни от режима, ни от клавиатуры.
+  double _screenHeight = 0;
+
+  /// Высота строки списка (в двух колонках — строки сетки) с отрисованной
+  /// строки; 57 = 56 строки + разделитель, пока строк не было.
+  double _rowHeight = 57;
+  bool _rowHeightMeasured = false;
+  bool _measureScheduled = false;
+  bool _showsNodeList = false;
 
   GlobalKey _nodeRowKey(String tag) =>
       _nodeRowKeys.putIfAbsent(tag, () => GlobalKey());
@@ -179,9 +210,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   TunnelStatus _prevTunnel = TunnelStatus.disconnected;
   UiMsg? _prevError;
 
+  /// Задача 772 — первый кадр со списком узлов ядра (туннель поднят)
+  /// отмечен в строке старта.
+  bool _startupListMarked = false;
+
   @override
   void initState() {
     super.initState();
+    StartupTiming.I.mark('home');
     WidgetsBinding.instance.addObserver(this);
     // §622 — приём настроек с телефона в гайде пустого экрана только на TV.
     unawaited(UrlLauncher.isTelevision().then((tv) {
@@ -235,6 +271,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     unawaited(applyDebugApiSettings());
     _controllerInit = _controller.init();
     unawaited(_controllerInit);
+    // Задача 772 — сохранённый конфиг прочитан (главная знает узлы конфига).
+    unawaited(_controllerInit.then((_) => StartupTiming.I.mark('config'),
+        onError: (_) {}));
     unawaited(_initSubsAndAutoUpdate());
     // §366 — первая проверка TTL rule-set'ов через 30с после старта.
     _ruleSetAutoUpdater.start();
@@ -252,6 +291,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // SnackBar (паттерн §166: всплывашка снизу, не баннер).
     _prevNoNodesStamp = _subController.directionsWithoutNodesStamp;
     _subController.addListener(_onDirectionsWithoutNodes);
+    // §784 — правила, снятые сборкой из-за несуществующей цели, и
+    // route_final, переключённый на vpn-1: та же транзиентная всплывашка.
+    _prevRuleTargetsStamp = _subController.ruleTargetsStamp;
+    _subController.addListener(_onRuleTargets);
     // §555 — предупреждения шаблона после сборки: снек со счётчиком.
     _prevTemplateStamp = _subController.templateWarningsStamp;
     _subController.addListener(_onTemplateWarnings);
@@ -343,6 +386,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     });
   }
 
+  /// §784 — сборка сняла правила, чья цель не существует (правило в
+  /// хранилище цело), DNS-серверы с несуществующим detour и/или переключила
+  /// маршрут по умолчанию на vpn-1:
+  /// всплывашка снизу, один показ на сборку (дедуп по stamp). Конфиг при
+  /// этом собран и применяется.
+  int _prevRuleTargetsStamp = 0;
+  final _ruleTargetsSnack = RuleTargetsSnack();
+  void _onRuleTargets() {
+    final stamp = _subController.ruleTargetsStamp;
+    if (stamp == _prevRuleTargetsStamp) return;
+    _prevRuleTargetsStamp = stamp;
+    final dropped = _subController.droppedRuleTargets;
+    final missingFinal = _subController.routeFinalMissing;
+    final dnsDropped = _subController.droppedDnsDetours;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ruleTargetsSnack.show(context,
+          rules: dropped, dns: dnsDropped, missingFinal: missingFinal);
+    });
+  }
+
   /// §555 / задача 570 — предупреждения движка шаблона (`template_degraded`)
   /// за сборку: короткий снек «Template: N warnings» с переходом в шторку
   /// кодов (тексты реестра). Сохранение конфига они не блокируют; дедуп по
@@ -386,6 +450,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     final state = _controller.state;
     final now = state.tunnel;
     final nowError = state.lastError;
+    // Задача 772 — список узлов ядра на главной (только при поднятом
+    // туннеле): первый кадр после его появления.
+    if (!_startupListMarked && state.nodes.isNotEmpty) {
+      _startupListMarked = true;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => StartupTiming.I.mark('list'));
+    }
 
     // Animation control — вне build. Раньше было в _buildStatusChip, что
     // нарушало «build чистый» (multiple rebuilds в секунду на hot path'е
@@ -512,6 +583,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
 
   Future<void> _initSubsAndAutoUpdate() async {
     await _subController.init();
+    // Задача 772 — хранилище подписок прочитано, регидрация запущена.
+    StartupTiming.I.mark('subscriptions');
+    // Задача 772 — время пересборки на старте (только когда она была).
+    int? rebuildMs;
 
     // §101 — bootstrap обязан дождаться:
     //   1. rehydrationDone — ноды подписок восстановлены из HTTP-кеша
@@ -520,6 +595,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     //      (нужен для решения `configRaw.isEmpty`; раньше — delay 100ms).
     try {
       await Future.wait([_subController.rehydrationDone, _controllerInit]);
+      // Задача 772 — точка «готов»: первый кадр с конфигом и узлами подписок.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => StartupTiming.I.readyShown());
       if (mounted) {
         final hasEntries = _subController.entries.isNotEmpty;
         final emptyConfig = _controller.state.configRaw.isEmpty;
@@ -536,12 +614,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         // поднимаем VPN, о котором человек уже просил.
         final startAfterRebuild = await _vpn.takeStartAfterRebuild();
         if (!mounted) return;
-        if (hasEntries && emptyConfig && tunnelUp) {
+        // 781 — решение вынесено в чистую функцию (таблица в тесте); новое
+        // правило: источников нет, а устаревший конфиг на диске есть.
+        final action = bootstrapConfigAction(
+          hasEntries: hasEntries,
+          emptyConfig: emptyConfig,
+          tunnelUp: tunnelUp,
+          dirty: dirty,
+        );
+        if (action == BootstrapConfigAction.configLoadError) {
           // §116 case B — конфиг не прочёлся, но туннель жив и несёт рабочий
           // конфиг. НЕ пересобираем (нечего примирять, пересборка+tunnelUp =
           // ложный «config changed»). Постоянная error-плашка + рестарт.
           _controller.markConfigLoadError();
-        } else if (hasEntries && (emptyConfig || dirty)) {
+        } else if (action == BootstrapConfigAction.rebuild) {
           // case A (нет конфига, туннель не поднят) или реальный dirty →
           // пересобрать. Дифф в saveParsedConfig снимет ложный «config changed»,
           // если конфиг совпал с работающим.
@@ -551,7 +637,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           // ЖИВОМ туннеле реален — и хук автоприменения должен сработать и
           // здесь, иначе розовая плашка переживает включённую галку.
           // Внутри тот же generateConfig + saveParsedConfig + §107-restore.
+          final rebuildClock = Stopwatch()..start();
           await _rebuildAndClearDirty(silent: true);
+          rebuildMs = rebuildClock.elapsedMilliseconds;
           if (mounted) setState(() {});
           // §417 — поднять VPN снова ПОСЛЕ пересборки: конфиг слота
           // записан через saveConfig и лежит в native-кэше. Пересборка не
@@ -592,7 +680,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §101 — AutoUpdater после bootstrap'а: его appStart-fetch'и персистят
       // настройки (mtime bump) и не должны попадать в окно сборки конфига.
       // mounted-guard: после dispose (autoUpdater остановлен) не рестартуем.
-      if (mounted) _autoUpdater.start();
+      // 781 — после восстановления бэкапа первый проход принудительный.
+      // Запрос забирает только живой владелец сцены: бутстрап прежнего
+      // экрана, дошедший сюда после remount'а, его не съест.
+      if (mounted) {
+        _autoUpdater.start(
+            forceFirstPass: !_subController.stale &&
+                WorkspaceController.I.takePendingSubscriptionRefresh());
+      }
+      StartupTiming.I.bootstrapDone(
+          note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }
   }
 
@@ -616,6 +713,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _filter.dispose();
     _controller.removeListener(_onControllerChange);
     _subController.removeListener(_onDirectionsWithoutNodes);
+    _subController.removeListener(_onRuleTargets);
+    // Итог сборки этой сцены не переживает её (смена воркспейса).
+    _ruleTargetsSnack.dismiss();
     _subController.removeListener(_onTemplateWarnings);
     _controller.removeListener(_checkChainTroubles);
     _subController.removeListener(_checkChainTroubles);
@@ -876,8 +976,78 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (mounted) setState(() {});
   }
 
+  /// Задача 780 — после кадра: сколько строк узлов поместилось бы под
+  /// обычной (закреплённой) шапкой. Меньше 4 → шапка
+  /// уезжает вместе со списком. Ориентация не учитывается — только высоты.
+  void _scheduleHeaderMeasure() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (mounted) _measureHeaderMode();
+    });
+  }
+
+  void _measureHeaderMode() {
+    // Без списка узлов шапке не с чем уезжать; при открытом фильтре режим не
+    // меняем, чтобы поле regex не переезжало под пальцем.
+    if (!_showsNodeList) return;
+    if (_filter.panelExpanded && !_forceHeaderMeasure) return;
+    final header = _headerKey.currentContext?.findRenderObject();
+    if (header is! RenderBox || !header.hasSize) return;
+    if (!_rowHeightMeasured) {
+      for (final key in _nodeRowKeys.values) {
+        final row = key.currentContext?.findRenderObject();
+        if (row is RenderBox && row.hasSize && row.size.height > 0) {
+          _rowHeight = row.size.height;
+          _rowHeightMeasured = true;
+          break;
+        }
+      }
+    }
+    double heightOf(GlobalKey key) {
+      final box = key.currentContext?.findRenderObject();
+      return box is RenderBox && box.hasSize ? box.size.height : 0.0;
+    }
+
+    final errorsHeight = heightOf(_errorsRowKey);
+    // Плашки и баннер прогресса приходят и уходят — в расчёт не идут, иначе
+    // каждая плашка у порога переключала бы раскладку.
+    final transient = heightOf(_bannersKey) + heightOf(_progressKey);
+    _forceHeaderMeasure = false;
+    final toolbar = AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
+    final compact = _headerMode.update(
+      screenHeight: _screenHeight,
+      overhead: MediaQuery.paddingOf(context).top + toolbar + errorsHeight,
+      measuredHeader: header.size.height - transient,
+      rowHeight: _rowHeight,
+    );
+    if (compact != _compactHeader) setState(() => _compactHeader = compact);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Задача 780 — высота окна над Scaffold: клавиатура (viewInsets) и
+    // режим шапки её не меняют.
+    return LayoutBuilder(builder: (context, constraints) {
+      _screenHeight = constraints.maxHeight;
+      final size = constraints.biggest;
+      final textScale = MediaQuery.textScalerOf(context).scale(14);
+      if ((_lastWindowSize != null && _lastWindowSize != size) ||
+          (_lastTextScale != null && _lastTextScale != textScale)) {
+        // Поворот, split-screen, смена шрифта: один кадр в обычной раскладке
+        // и замер заново, в том числе при открытом фильтре.
+        _compactHeader = false;
+        _headerMode.reset();
+        _forceHeaderMeasure = true;
+      }
+      _lastWindowSize = size;
+      _lastTextScale = textScale;
+      return _buildHome(context);
+    });
+  }
+
+  Widget _buildHome(BuildContext context) {
     return AnimatedBuilder(
       animation: Listenable.merge([_controller, _subController]),
       builder: (context, _) {
@@ -903,35 +1073,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           anyServerNodes: _subController.entries
               .any((e) => e.nodeCount > 0 || e.list.nodes.isNotEmpty),
         );
-        // Задача 583 — выход по двойному «назад».
-        return DoubleBackToExit(
-          builder: (_, onDrawerChanged) => Scaffold(
-              appBar: AppBar(
-                // l10n-exempt: brand name, идентичен во всех локалях
-                title: const Text('L×Box'),
-                // §417 — имя текущего workspace + попап Load / Save as.
-                actions: [
-                  WorkspaceMenuButton(stopVpn: _stopForWorkspaceSwitch),
-                  const SizedBox(width: 4),
-                ],
-              ),
-              onDrawerChanged: onDrawerChanged,
-              drawer: HomeDrawer(
-                controller: _controller,
-                subController: _subController,
-                autoUpdater: _autoUpdater,
-              ),
-              body: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Empty state (§328 — нет серверов, не «нет конфига») → guide +
-                  // CTA берёт на себя весь экран; controls/header не рисуем,
-                  // чтобы disabled-кнопка не путала первого пользователя.
-                  if (state.configRaw.isNotEmpty && !showEmptyGuide) ...[
+        // Задача 780 — шапка (кнопки, Direction, трафик, «Nodes»). Empty
+        // state (§328 — нет серверов, не «нет конфига») → guide + CTA берёт
+        // на себя весь экран; controls/header не рисуем, чтобы
+        // disabled-кнопка не путала первого пользователя.
+        _showsNodeList = HomeNodeList.showsNodeList(state,
+            showEmptyGuide: showEmptyGuide);
+        final hasHeader = state.configRaw.isNotEmpty && !showEmptyGuide;
+        // Задача 780 — под список мало места: заголовок и шапка уезжают
+        // вместе со списком одной прокруткой, шапка ужата.
+        final compact = _compactHeader && _showsNodeList && hasHeader;
+        if (hasHeader) _scheduleHeaderMeasure();
+        final header = !hasHeader
+            ? null
+            : KeyedSubtree(
+                key: _headerKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     HomeControls(
                       controller: _controller,
                       subController: _subController,
                       presenter: _nodeList,
+                      dense: compact,
+                      bannersKey: _bannersKey,
                       connectingAnimChild: StatusChip(
                         state: state,
                         isRevoked: state.tunnel == TunnelStatus.revoked,
@@ -963,6 +1129,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     if (_subController.busy &&
                         _subController.progressMessage != null)
                       ProgressBanner(
+                          key: _progressKey,
                           message:
                               _subController.progressMessage!.render()),
                     // §095 — NODES-строка только когда подключено И фильтр закрыт.
@@ -971,7 +1138,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                     // виден и при открытой панели.
                     if (state.tunnelUp &&
                         (!_filter.panelExpanded || state.showingNetworks)) ...[
-                      const SizedBox(height: 12),
+                      SizedBox(height: compact ? 4 : 12),
                       NodesHeader(
                         controller: _controller,
                         subController: _subController,
@@ -982,31 +1149,79 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                       const SizedBox(height: 4),
                     ],
                   ],
-                  HomeNodeList(
-                    controller: _controller,
-                    subController: _subController,
-                    autoUpdater: _autoUpdater,
-                    filter: _filter,
-                    presenter: _nodeList,
-                    state: state,
-                    showEmptyGuide: showEmptyGuide,
-                    onRestoreFromBackup: () =>
-                        restoreFromBackup(context, _subController, _autoUpdater),
-                    onReceiveFromPhone: _isTelevision
-                        ? () => unawaited(receiveFromPhone(
-                            context, _subController, _autoUpdater))
-                        : null,
-                    onTapToConnect: () => unawaited(_startWithAutoRefresh()),
-                    rowKeyFor: _nodeRowKey, // §203
-                    onSelectServer: _scrollToNode, // §203
-                    onViewPool: _showPool, // §208
-                    onOpenConnectTap: _openOpenConnect, // §654
-                  ),
+                ),
+              );
+        final appBar = AppBar(
+          // Задача 780 — в компактном режиме заголовок стоит в прокрутке под
+          // полосой статус-бара (её даёт SafeArea тела).
+          primary: !compact,
+          // l10n-exempt: brand name, идентичен во всех локалях
+          title: const Text('L×Box'),
+          // §417 — имя текущего workspace + попап Load / Save as.
+          actions: [
+            WorkspaceMenuButton(stopVpn: _stopForWorkspaceSwitch),
+            const SizedBox(width: 4),
+          ],
+        );
+        final nodeList = HomeNodeList(
+          controller: _controller,
+          subController: _subController,
+          autoUpdater: _autoUpdater,
+          filter: _filter,
+          presenter: _nodeList,
+          state: state,
+          showEmptyGuide: showEmptyGuide,
+          onRestoreFromBackup: () => restoreFromBackup(context),
+          onReceiveFromPhone: _isTelevision
+              ? () => unawaited(receiveFromPhone(context))
+              : null,
+          onTapToConnect: () => unawaited(_startWithAutoRefresh()),
+          rowKeyFor: _nodeRowKey, // §203
+          onSelectServer: _scrollToNode, // §203
+          onViewPool: _showPool, // §208
+          onOpenConnectTap: _openOpenConnect, // §654
+          scrollHeader: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  // Боковые безопасные отступы заголовка (вырез в альбомной),
+                  // как у закреплённого AppBar.
+                  children: [
+                    SafeArea(top: false, bottom: false, child: appBar),
+                    ?header,
+                  ],
+                )
+              : null,
+        );
+        // Задача 583 — выход по двойному «назад».
+        return DoubleBackToExit(
+          builder: (_, onDrawerChanged) => Scaffold(
+            appBar: compact ? null : appBar,
+            onDrawerChanged: onDrawerChanged,
+            drawer: HomeDrawer(
+              controller: _controller,
+              subController: _subController,
+              autoUpdater: _autoUpdater,
+            ),
+            body: SafeArea(
+              top: compact,
+              bottom: false,
+              left: false,
+              right: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!compact) ?header,
+                  nodeList,
                   // §614 — фоновые ошибки: «Errors (N)» → журнал.
-                  const ErrorsCounterRow(),
+                  KeyedSubtree(
+                    key: _errorsRowKey,
+                    child: const ErrorsCounterRow(),
+                  ),
                 ],
               ),
             ),
+          ),
         );
       },
     );

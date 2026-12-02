@@ -1040,6 +1040,7 @@ vpn_settings/                # §293 VpnSettingsFacade — the single point appl
 wireguard/                   # §623 WG/AWG masquerade in the source text, WG INI export
 workspaces/                  # §417 Workspaces: named copies of the app state (store + controller)
 parser/parse_env_snapshot.dart # §740 ParseEnvSnapshot — the main isolate's parse singletons handed to a worker
+parser/uri_lines_split.dart  # §772 a link list of 2000+ lines parsed in parts on several isolates inside the parse worker
 ```
 
 #### `widgets/` — the cross-screen widgets
@@ -1619,7 +1620,7 @@ The Cloudflare WARP integration (`services/warp/`, the wizard `screens/warp_wiza
 
 ### 6. AppLog (per-source ring buffers, §043)
 
-`AppLog` keeps in-memory ring buffers **per source** — `app=300`, `core=500`.
+`AppLog` keeps in-memory ring buffers **per source** — `app=1000`, `core=500`.
 
 ```
 HomeController/UI                    Sing-box (Go goroutines)

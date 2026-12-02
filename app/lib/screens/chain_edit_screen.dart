@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 
 import '../models/config_node.dart';
 import '../models/direction.dart';
+import '../models/link_group.dart';
 import '../models/node_link.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
@@ -34,12 +35,15 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../widgets/detour_target_picker.dart' show detourGroupLoopCheck;
+import '../widgets/urltest_mode_picker.dart' show urltestModeLabel;
 import '../services/chains/chain_form_validation.dart';
 import '../services/chains/chain_takeover.dart' show ChainBodies;
 import '../services/chains/chain_trouble_state.dart' show chainBodiesOfParsed;
 import '../services/chains/chain_hop_candidate.dart';
 import '../services/chains/chain_hop_targets.dart';
 import '../widgets/app_bottom_sheet.dart';
+import '../services/link_groups/link_group_refs.dart';
 
 /// Результат редактора: saved (с обновлённой цепочкой) или deleted.
 class ChainEditResult {
@@ -62,6 +66,7 @@ Future<ChainEditResult?> openChainEditor(
   required List<SourceChain> chains,
   NodeLinkTargets? pool,
   List<ServerList> lists = const [],
+  List<LinkGroup> linkGroups = const [],
 }) =>
     Navigator.push<ChainEditResult>(
       context,
@@ -73,6 +78,7 @@ Future<ChainEditResult?> openChainEditor(
           chains: chains,
           pool: pool,
           lists: lists,
+          linkGroups: linkGroups,
         ),
       ),
     );
@@ -86,9 +92,13 @@ class ChainEditScreen extends StatefulWidget {
     required this.chains,
     this.pool,
     this.lists = const [],
+    this.linkGroups = const [],
   });
 
   final SourceChain initial;
+
+  /// Фича 033 — группы из ссылок: предлагаются позицией секцией Auto groups.
+  final List<LinkGroup> linkGroups;
 
   /// §439 — пул ссылок (`computeNodeLinkPool`): позиция хранится ссылкой на
   /// узел, а показывается и сверяется с кандидатами финальным тегом.
@@ -134,15 +144,27 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
     _tagCtrl = TextEditingController(text: c.tag)..addListener(_onChange);
     _hops = [...c.hops];
     _enabled = c.enabled;
-    _cands = collectChainHopTargets(
-      config: widget.config,
-      directions: widget.directions,
-      chains: widget.chains,
-      selfTag: c.tag,
-      pool: widget.pool,
-    );
+    _cands = _collect(c.tag);
     _lookup = chainHopLookup(_cands);
   }
+
+  List<ChainHopCandidate> _collect(String selfTag) => collectChainHopTargets(
+        config: widget.config,
+        directions: widget.directions,
+        chains: widget.chains,
+        selfTag: selfTag,
+        pool: widget.pool,
+        linkGroups: widget.linkGroups,
+        // Фича 033 — группа, в составе которой эта цепочка уже есть,
+        // замкнула бы кольцо (тот же граф, что у пикера detour).
+        groupLoops: detourGroupLoopCheck(
+          holder: [NodeLink(tag: selfTag)],
+          lists: widget.lists,
+          directions: widget.directions,
+          linkGroups: widget.linkGroups,
+          chains: widget.chains,
+        ),
+      );
 
   /// Финальный тег позиции для показа и проверки.
   String _shown(NodeLink hop) =>
@@ -247,12 +269,17 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
   }
 
   Future<void> _delete() async {
+    // Фича 033 — группы из ссылок, теряющие член-цепочку.
+    final message = await withLinkGroupLoss(
+        getLocalText.s(
+            "Remove \"%s\"? Chains using this node will be rebuilt without it.",
+            widget.initial.tag),
+        linkGroupHitsRoot(widget.initial.tag));
+    if (!mounted) return;
     final confirmed = await showDeleteConfirmDialog(
       context,
       title: getLocalText.s("Delete hop chain?"),
-      message: getLocalText.s(
-          "Remove \"%s\"? Chains using this node will be rebuilt without it.",
-          widget.initial.tag),
+      message: message,
     );
     if (confirmed == true && mounted) {
       Navigator.pop(context, ChainEditResult.deleted());
@@ -263,13 +290,7 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
   /// Направления могла измениться, пока форма открыта (второе окно, Debug
   /// API) — initState-снимок протухает (полевая находка оператора 25.08).
   void _refreshCandidates() {
-    _cands = collectChainHopTargets(
-      config: widget.config,
-      directions: widget.directions,
-      chains: widget.chains,
-      selfTag: widget.initial.tag,
-      pool: widget.pool,
-    );
+    _cands = _collect(widget.initial.tag);
     _lookup = chainHopLookup(_cands);
   }
 
@@ -620,10 +641,43 @@ class _HopPickerSheet extends StatelessWidget {
     List<ChainHopCandidate> of(ChainHopKind k) =>
         [for (final c in options) if (c.kind == k) c];
     // Директива оператора 25.08: в предложениях только detour-Направления и
-    // серверы; direct-out/группы/цепочки отфильтрованы offered-флагом ещё в
-    // targets — секции им не нужны.
+    // серверы; direct-out, группы подписок и цепочки отфильтрованы
+    // offered-флагом ещё в targets — секции им не нужны. Группы из ссылок
+    // (фича 033) — своей секцией ниже.
+    // Фича 033 — группы из ссылок секцией Auto groups, как в пикере detour.
+    final linkGroups = [for (final c in options) if (c.linkGroup != null) c];
     return [
       group(getLocalText.s("Directions"), of(ChainHopKind.direction)),
+      if (linkGroups.isNotEmpty)
+        [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(getLocalText.s("Auto groups"),
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(color: theme.colorScheme.primary)),
+          ),
+          for (final c in linkGroups)
+            ListTile(
+              key: ValueKey('hop-group-${c.tag}'),
+              enabled: !c.loops,
+              title: Text(c.tag, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                c.loops
+                    ? getLocalText.s("leads back here")
+                    : getLocalText.plural(
+                        "Auto group · %2\$s %3\$s · %1\$d members",
+                        c.linkGroup!.members.length,
+                        urltestModeEmoji(c.linkGroup!.params.mode),
+                        urltestModeLabel(c.linkGroup!.params.mode)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: c.loops ? theme.colorScheme.error : muted),
+              ),
+              onTap: c.loops ? null : () => Navigator.pop(context, c.tag),
+            ),
+        ],
       group(getLocalText.s("Servers"), [
         ...of(ChainHopKind.node),
         ...of(ChainHopKind.unknown),

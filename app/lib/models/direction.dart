@@ -163,6 +163,17 @@ enum UrltestMode {
   }
 }
 
+/// Фича 033 — эмодзи режима: одна метка у всех авто-групп везде, где показан
+/// режим (строка главной, строка группы на экране серверов, пикеры). Решение
+/// владельца 01.12.2026, как в лаунчере: 🎯 fastest, 🚦 balancer, 📌 hold,
+/// 🔻 priority failover.
+String urltestModeEmoji(UrltestMode m) => switch (m) {
+      UrltestMode.fastest => '🎯',
+      UrltestMode.balancer => '🚦',
+      UrltestMode.hold => '📌',
+      UrltestMode.failover => '🔻',
+    };
+
 /// §612 — режим НОВЫХ авто-групп, свёрток и автовыбора Направлений (форма
 /// создания). Запись без `mode` по-прежнему читается `least_test` (умолчание
 /// схемы контракта): это про то, что предлагает форма, а не про чтение.
@@ -332,6 +343,27 @@ List<String> _parseInclude(Object? raw) {
     out.add(t);
   }
   return List.unmodifiable(out);
+}
+
+/// Задача 783 — цели замены при удалении Направления или группы [deletedTag]:
+/// `direct-out`, включённые Направления и всегда vpn-1, кроме самого
+/// удаляемого тега и его `<tag>-auto`. `block` не предлагается: на ту же цель
+/// уходят DNS-серверы, а DNS-сервер на `block` перестаёт резолвить (редакторы
+/// DNS `block` не предлагают). На выбранную цель разом
+/// переходят правила, `route_final` и DNS-серверы. Пункта «без цели» нет.
+List<String> deleteReplacementTags(
+    List<Direction> directions, String deletedTag) {
+  final auto = '$deletedTag-auto';
+  // vpn-1 — инвариант продукта (список без него чинится при загрузке), цель
+  // по умолчанию доступна всегда, даже если список ещё не засеян.
+  final hasMain = directions.any((d) => d.isRequired);
+  return [
+    kDirectOutboundTag,
+    if (!hasMain && deletedTag != 'vpn-1') 'vpn-1',
+    for (final d in directions)
+      if ((d.enabled || d.isRequired) && d.tag != deletedTag && d.tag != auto)
+        d.tag,
+  ];
 }
 
 /// §393 A3 — вычеркнуть [deletedTag] из `include` каждого Направления списка.

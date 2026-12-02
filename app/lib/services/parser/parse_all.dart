@@ -9,6 +9,7 @@ import 'engine/document.dart';
 import 'ini_parser.dart';
 import 'json_parsers.dart';
 import 'singbox_config.dart';
+import 'uri_lines_split.dart';
 import 'uri_parsers.dart';
 
 /// Парсинг декодированного тела в список узлов (§3.3).
@@ -366,6 +367,22 @@ List<NodeSpec> _decodeFailed(String reason, List<NodeWarning>? dropped) {
 }
 
 List<NodeSpec> _parseUriLines(List<String> lines, List<NodeWarning>? dropped) {
+  // §772 (волна 4) — строки большого списка уже разобраны кусками на
+  // нескольких ядрах (`uri_lines_split.dart`): узлы и отбраковки в порядке
+  // строк, журнал воспроизведён.
+  final pre = takePreparsedUriLines(lines);
+  if (pre != null) {
+    dropped?.addAll(pre.dropped);
+    return pre.nodes;
+  }
+  return parseUriLinesPart(lines, dropped);
+}
+
+/// Строки списка ссылок по одной, в порядке строк. Каждая строка
+/// разбирается сама по себе — поэтому кусок списка можно разобрать отдельно
+/// и склеить результат (`uri_lines_split.dart`).
+List<NodeSpec> parseUriLinesPart(
+    List<String> lines, List<NodeWarning>? dropped) {
   final nodes = <NodeSpec>[];
   for (final l in lines) {
     // §570 / контракт 1.1.80 — строка-контейнер профиля даёт все контейнеры.

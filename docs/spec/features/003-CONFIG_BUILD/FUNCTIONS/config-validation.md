@@ -64,6 +64,10 @@ last build error.
   via the edit screen or the Debug API does not go through it.
 - A dangling DNS group member is not caught here: the build filters it out with a
   warning.
+- A rule whose target is not in the config and a `route.final` that is not in
+  it reach this check only from a mixin: the build leaves such a rule out of
+  the config (storage keeps it, Home names the rule and the target) and moves
+  `route.final` to `vpn-1` before the check.
 
 ## Boundaries
 
@@ -86,3 +90,4 @@ last build error.
 | 6 | [384](../../../tasks/384-fakeip-resolver-gate-and-lost-running-snapshot.md) | Done, DEVICE-VERIFIED | `fakeip`/`hosts` under resolvers — fatal |
 | 7 | [393F](../../../tasks/393F-directions/spec.md) | — | The check is the last line after the graph sanitizer |
 | 8 | [419](../../../tasks/419-dangling-dns-resolver-heal-in-build.md) | Done | The reason for a rebuild fatal is visible from the banner's snackbar |
+| 9 | [784](../../../tasks/784-build-drops-dangling-rule-targets.md) | Done | A rule with a missing target no longer stops the build: the build leaves it out first |

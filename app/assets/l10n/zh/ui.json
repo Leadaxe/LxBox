@@ -73,6 +73,11 @@
       "other": "%d 个链式"
     }
   },
+  "%d DNS servers were left out: their detours do not exist.": {
+    "value": {
+      "other": "%d 个 DNS 服务器未写入配置：其 detour 不存在。"
+    }
+  },
   "%d domain regex": {
     "value": {
       "other": "%d 个域名正则"
@@ -268,6 +273,11 @@
       "other": "%d 个协议"
     }
   },
+  "%d rules were left out: their targets do not exist.": {
+    "value": {
+      "other": "%d 条规则未写入配置：其目标不存在。"
+    }
+  },
   "%d server lists": {
     "value": {
       "other": "%d 个服务器列表"
@@ -446,6 +456,9 @@
   "Cloudflare terms": {
     "value": "Cloudflare 条款"
   },
+  "Default route \"%s\" does not exist — traffic goes to vpn-1.": {
+    "value": "默认路由「%s」不存在——流量改走 vpn-1。"
+  },
   "DNS & RESOLVE": {
     "value": "DNS 与解析"
   },
@@ -606,6 +619,9 @@
   "AI assistants": {
     "value": "AI 助手"
   },
+  "DNS server \"%s\" was left out: its detour \"%s\" does not exist.": {
+    "value": "DNS 服务器「%s」未写入配置：其 detour「%s」不存在。"
+  },
   "Edit the Source tab": {
     "value": "请编辑 Source 标签页"
   },
@@ -738,6 +754,9 @@
   "Resolve before routing": {
     "value": "路由前解析"
   },
+  "Rule \"%s\" was left out: its target \"%s\" does not exist.": {
+    "value": "规则「%s」未写入配置：其目标「%s」不存在。"
+  },
   "Shared with %d other apps — they are routed together": {
     "value": {
       "other": "与另外 %d 个应用共用 UID — 它们一起被路由"
@@ -795,9 +814,6 @@
   },
   "Add at least one condition": {
     "value": "请至少添加一个条件"
-  },
-  "Add auto node…": {
-    "value": "添加自动节点…"
   },
   "Add by URL…": {
     "value": "按链接添加…"
@@ -1900,9 +1916,6 @@
   "DNS cache cleared": {
     "value": "DNS 缓存已清除"
   },
-  "DNS cache cleared — reloading": {
-    "value": "DNS 缓存已清除——正在重载"
-  },
   "DNS entries: %d": {
     "value": "DNS 记录：%d"
   },
@@ -1995,9 +2008,6 @@
   },
   "Delete all OOM reports?": {
     "value": "删除所有 OOM 报告？"
-  },
-  "Delete auto node?": {
-    "value": "删除自动节点？"
   },
   "Delete direction": {
     "value": "删除方向"
@@ -2253,9 +2263,6 @@
   },
   "Not in INI: %s": {
     "value": "INI 中没有：%s"
-  },
-  "Edit auto node": {
-    "value": "编辑自动节点"
   },
   "Edit direction · %s": {
     "value": "编辑方向 · %s"
@@ -2599,9 +2606,6 @@
   },
   "Fix body JSON first: %s": {
     "value": "请先修正 body JSON：%s"
-  },
-  "Flush FakeIP allocations and cached DNS responses. Reloads the VPN if running.": {
-    "value": "清空 FakeIP 分配与已缓存的 DNS 响应。若 VPN 正在运行会重新加载。"
   },
   "Folder \"%2$s\" contains %1$d servers.": {
     "value": {
@@ -2996,9 +3000,6 @@
   "Invert": {
     "value": "反转"
   },
-  "It will be rebuilt clean on the next connect.": {
-    "value": "下次连接时会重新干净构建。"
-  },
   "Its saved state will be removed. This cannot be undone.": {
     "value": "其已保存状态将被删除。此操作无法撤销。"
   },
@@ -3304,9 +3305,6 @@
   },
   "new: %1$d, already here: %2$d": {
     "value": "新增：%1$d，已有：%2$d"
-  },
-  "New auto node": {
-    "value": "新建自动节点"
   },
   "New direction": {
     "value": "新建方向"
@@ -4170,9 +4168,6 @@
   "Remove": {
     "value": "移除"
   },
-  "Remove \"%1$s\" (%2$s)? References to it fall back to vpn-1.": {
-    "value": "移除「%1$s」（%2$s）？对它的引用将回退到 vpn-1。"
-  },
   "Remove \"%s\" from this folder?": {
     "value": "从该文件夹移除「%s」？"
   },
@@ -4971,9 +4966,6 @@
   "Testing… %d done": {
     "value": "正在测试…已完成 %d 个"
   },
-  "The VPN will briefly reload to apply.": {
-    "value": "VPN 会短暂重载以应用。"
-  },
   "The core crashed last session — tap to share the report": {
     "value": "上次会话内核崩溃——点此分享报告"
   },
@@ -5018,9 +5010,6 @@
   "The node's original text. Save writes it as is.": {
     "value": "节点的原始文本。保存时原样写入。"
   },
-  "The servers it selects from stay in the folder.": {
-    "value": "它挑选的服务器仍留在文件夹里。"
-  },
   "The source will be replaced by this JSON and the node will go to the core as is. The app stops checking such a node: only the core validates it on save, and a mistake can leave it unable to connect. There is no way back to a link. Edit the source instead when you can.": {
     "value": "来源将被替换为此 JSON，节点将原样发送给内核。应用不再检查这样的节点：只有内核会在保存时校验它，出错可能导致节点无法连接。无法再变回链接。如有可能，请改为编辑来源。"
   },
@@ -5051,9 +5040,6 @@
   "This chain has no positions to probe.": {
     "value": "该链路没有可测量的位置。"
   },
-  "This deletes the DNS cache (FakeIP allocations and cached responses).\n\n%s": {
-    "value": "这将删除 DNS 缓存（FakeIP 分配与已缓存的响应）。\n\n%s"
-  },
   "This folder (%d)": {
     "value": "本文件夹（%d）"
   },
@@ -5062,9 +5048,6 @@
   },
   "This is OS-level split-tunneling. It controls which apps see the VPN tunnel at all — packets from excluded apps go directly via cellular/wifi without entering sing-box.\n\n• Off — every app uses the VPN (default)\n• Allow-list — ONLY listed apps go through VPN; everything else bypasses\n• Deny-list — listed apps bypass VPN; everything else goes through\n\nNote: apps in the Allow-list still go through your normal routing rules. Apps that bypass the tunnel are not visible to sing-box at all — your custom rules with package_name will not match them.\n\nChanges apply when the tunnel is created next — restart or reload the core from the home screen banner (Android reads the list only while creating the tun interface).\n\nIn Proxy mode there is no tun interface, so this list has no effect.": {
     "value": "这是系统级的分应用分流。它决定哪些应用能看到 VPN 隧道——被排除应用的流量会直接走移动网络或 Wi-Fi，不进入 sing-box。\n\n• 关闭 —— 所有应用都走 VPN（默认）\n• 白名单 —— 只有列表内的应用走 VPN，其它走直连\n• 黑名单 —— 列表内的应用绕过 VPN，其它走隧道\n\n注意：白名单里的应用仍会经过你正常的路由规则。绕过隧道的应用对 sing-box 完全不可见——带 package_name 的自定义规则匹配不到它们。\n\n修改会在下次创建隧道时生效——请从主屏幕横幅重启或重新加载内核（Android 只在创建 tun 接口时读取该列表）。\n\n代理模式下没有 tun 接口，此列表不起作用。"
-  },
-  "This is an auto-select node — it has no connection of its own. Open a member to diagnose it.": {
-    "value": "这是一个自动选择节点——它没有自己的连接。请打开其中的成员节点来诊断。"
   },
   "This rule changes DNS settings — it adds a DNS server and/or a DNS rule. See DNS Settings.": {
     "value": "此规则会修改 DNS 设置——它会添加 DNS 服务器和/或 DNS 规则。详见「DNS 设置」。"
@@ -5505,9 +5488,6 @@
   },
   "contains": {
     "value": "包含"
-  },
-  "deleted": {
-    "value": "已删除"
   },
   "detour removed from %s source(s)": {
     "value": "已从 %s 个来源移除 detour"
@@ -7294,5 +7274,274 @@
   },
   "No answer from the STUN server.": {
     "value": "STUN 服务器无响应。"
+  },
+  "Network Quality": {
+    "value": "网络质量"
+  },
+  "The test downloads and uploads for up to 20 s — noticeable on mobile data.": {
+    "value": "测试会在最多 20 秒内进行下载和上传——在移动网络下流量消耗明显。"
+  },
+  "Measuring idle latency…": {
+    "value": "正在测量空闲延迟…"
+  },
+  "Measuring download…": {
+    "value": "正在测量下载…"
+  },
+  "Measuring upload…": {
+    "value": "正在测量上传…"
+  },
+  "Download RPM": {
+    "value": "下载 RPM"
+  },
+  "Upload RPM": {
+    "value": "上传 RPM"
+  },
+  "Idle latency": {
+    "value": "空闲延迟"
+  },
+  "low accuracy": {
+    "value": "精度低"
+  },
+  "Through %s": {
+    "value": "经由 %s"
+  },
+  "%s Mbps": {
+    "value": "%s Mbps"
+  },
+  "%s Gbps": {
+    "value": "%s Gbps"
+  },
+  "Open NAT": {
+    "value": "开放型 NAT"
+  },
+  "Restricted NAT": {
+    "value": "受限型 NAT"
+  },
+  "Symmetric NAT": {
+    "value": "对称型 NAT"
+  },
+  "↓ %s · ↑ %s": {
+    "value": "↓ %s · ↑ %s"
+  },
+  "Download speed": {
+    "value": "下载速度"
+  },
+  "Upload speed": {
+    "value": "上传速度"
+  },
+  "Start the VPN to check this group — it goes through the node the group has selected.": {
+    "value": "请开启 VPN 以检测此组——检测会经由组内当前选中的节点进行。"
+  },
+  "Through this group in the running core": {
+    "value": "经由运行中内核里的此组"
+  },
+  "Went through %s": {
+    "value": "经由 %s"
+  },
+  "Went through %s after %s failed": {
+    "value": "%2$s 失败后经由 %1$s"
+  },
+  "Group selection at start: %s": {
+    "value": "开始时组的选择：%s"
+  },
+  "Request is sent through the group's current selection": {
+    "value": "请求经由该组当前选中的节点发送"
+  },
+  "UDP request is sent through the group's current selection": {
+    "value": "UDP 请求经由该组当前选中的节点发送"
+  },
+  "%s · auto": {
+    "value": "%s · 自动"
+  },
+  "%s ⚠ leads back here": {
+    "value": "%s ⚠ 会绕回这里"
+  },
+  "A disabled group is not built; links to it are treated as an unavailable target": {
+    "value": "停用的组不会生成；指向它的链接视为不可用的目标"
+  },
+  "A group picks one of its members: nodes from anywhere, whole folders, subscriptions or directions. Members are links, not copies.": {
+    "value": "组会从成员中选出一个：任意位置的节点、整个文件夹、订阅或方向。成员是链接，不是副本。"
+  },
+  "Add auto group…": {
+    "value": "添加自动组…"
+  },
+  "Add member": {
+    "value": "添加成员"
+  },
+  "All nodes of this folder": {
+    "value": "此文件夹的所有节点"
+  },
+  "All nodes of this subscription": {
+    "value": "此订阅的所有节点"
+  },
+  "Auto group": {
+    "value": "自动组"
+  },
+  "Auto group \"%s\" deleted": {
+    "value": "已删除自动组“%s”"
+  },
+  "Auto group · %s": {
+    "value": "自动组 · %s"
+  },
+  "Auto groups": {
+    "value": "自动组"
+  },
+  "Auto groups lose this member: %s": {
+    "value": "以下自动组将失去此成员：%s"
+  },
+  "Auto node": {
+    "value": "自动选择节点"
+  },
+  "Built-in": {
+    "value": "内置"
+  },
+  "Delete auto group": {
+    "value": "删除自动组"
+  },
+  "Delete auto group?": {
+    "value": "删除自动组？"
+  },
+  "Directions lose it: %s": {
+    "value": "以下方向将失去它：%s"
+  },
+  "Folder · %s": {
+    "value": "文件夹 · %s"
+  },
+  "Hop chain": {
+    "value": "跳转链"
+  },
+  "Hop chains lose the position: %s": {
+    "value": "以下跳转链将失去该位置：%s"
+  },
+  "Leads back to this group": {
+    "value": "会绕回此组"
+  },
+  "Left out of the last build": {
+    "value": "未进入上次生成"
+  },
+  "New auto group": {
+    "value": "新建自动组"
+  },
+  "No members yet — add at least one. An empty group is not put into the config.": {
+    "value": "还没有成员——请至少添加一个。空组不会写入配置。"
+  },
+  "Not found": {
+    "value": "未找到"
+  },
+  "Not in the last build: none of its members is live.": {
+    "value": "不在上次生成中：没有可用的成员。"
+  },
+  "Remove member": {
+    "value": "移除成员"
+  },
+  "Subscription · %s": {
+    "value": "订阅 · %s"
+  },
+  "This name is already taken by a server, chain, group or direction": {
+    "value": "此名称已被服务器、链、组或方向占用"
+  },
+  "Top to bottom. In priority failover the first live member is used.": {
+    "value": "自上而下。在优先故障转移模式下使用第一个可用成员。"
+  },
+  "leads back here": {
+    "value": "会绕回这里"
+  },
+  "Auto group · %2$s %3$s · %1$d members": {
+    "value": {
+      "other": "自动组 · %2$s %3$s · %1$d 个成员"
+    }
+  },
+  "Auto groups: %d": {
+    "value": "自动组：%d"
+  },
+  "auto groups: %d": {
+    "value": "自动组：%d"
+  },
+  "Removed from 1 auto group": {
+    "value": "已从 1 个自动组移除"
+  },
+  "Removed from %d auto groups": {
+    "value": {
+      "other": "已从 %d 个自动组移除"
+    }
+  },
+  "1 chain position removed": {
+    "value": "已移除 1 个链路位置"
+  },
+  "%d chain positions removed": {
+    "value": {
+      "other": "已移除 %d 个链路位置"
+    }
+  },
+  "1 detour reset to None": {
+    "value": "1 个 detour 已重置为 None"
+  },
+  "%d detours reset to None": {
+    "value": {
+      "other": "%d 个 detour 已重置为 None"
+    }
+  },
+  "Detour resets to None: %s": {
+    "value": "detour 将重置为 None：%s"
+  },
+  "Direction %s will be deleted.": {
+    "value": "将删除方向 %s。"
+  },
+  "Nothing refers to it.": {
+    "value": "没有任何内容引用它。"
+  },
+  "Switch to": {
+    "value": "切换到"
+  },
+  "These will switch to the chosen target:": {
+    "value": "以下内容将切换到所选目标："
+  },
+  "Rules: %s": {
+    "value": "规则：%s"
+  },
+  "Default route": {
+    "value": "默认路由"
+  },
+  "DNS servers: %s": {
+    "value": "DNS 服务器：%s"
+  },
+  "These lose the link:": {
+    "value": "以下内容将失去链接："
+  },
+  "Detour and chains: %s": {
+    "value": "detour 与跳转链：%s"
+  },
+  "Groups: %s": {
+    "value": "自动组：%s"
+  },
+  "Direction options: %s": {
+    "value": "方向选项：%s"
+  },
+  "Folder auto nodes removed": {
+    "value": "文件夹自动节点已删除"
+  },
+  "Folder auto nodes that took every node of the folder were removed: %s. Auto groups replace them.": {
+    "value": "已删除包含文件夹全部节点的自动节点：%s。由自动组替代。"
+  },
+  "Rules and the default route moved to vpn-1: %d": {
+    "value": "规则和默认路由已改为 vpn-1：%d"
+  },
+  "DNS servers moved to vpn-1: %d": {
+    "value": "DNS 服务器已改为 vpn-1：%d"
+  },
+  "Servers that used them as a detour: %d. They now connect directly, without a detour, until you pick another one.": {
+    "value": "将它们用作 detour 的服务器：%d。在你选择其他 detour 之前，它们将不经 detour 直接连接。"
+  },
+  "Drops cached answers of the running core, including those kept after restart.": {
+    "value": "清除运行中内核缓存的应答，包括重启后保留的应答。"
+  },
+  "Cached DNS answers are dropped, including those kept after restart. The connection stays up.": {
+    "value": "将清除缓存的 DNS 应答，包括重启后保留的应答。连接不会中断。"
+  },
+  "DNS cache can be cleared only while the VPN is running.": {
+    "value": "仅在 VPN 运行时才能清除 DNS 缓存。"
+  },
+  "This core version cannot clear the DNS cache.": {
+    "value": "此版本内核无法清除 DNS 缓存。"
   }
 }

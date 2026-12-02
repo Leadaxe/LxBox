@@ -690,11 +690,7 @@ final class _Ctx {
 
   static bool _hasAbsentRule(FieldSchema? f) {
     if (f == null) return true;
-    if (f.required) return true;
-    final mw = f.minWhen;
-    if (mw != null && mw['absent_is_zero'] == true) return true;
-    final dw = f.defaultWhen;
-    return dw != null && dw['absent'] == true;
+    return f.required || f.minWhenAbsentIsZero || f.defaultWhenAbsent;
   }
 
   Map<String, dynamic> _sanitizeObjectBody(
@@ -731,10 +727,8 @@ final class _Ctx {
         // выключатель снимается [_sanitizeScalar] (с пометкой
         // [switchedOff]), пустая строка — молча, как у лаунчера
         // (`omitAsUnset`).
-        final dw = f.defaultWhen;
-        final fires = dw != null &&
-            dw['absent'] == true &&
-            _conditionHolds(dw['when'], src);
+        final fires =
+            f.defaultWhenAbsent && _conditionHolds(f.defaultWhenCond, src);
         if (!fires) {
           final v = src[key];
           if (v is String && v.isEmpty) continue;
@@ -767,15 +761,12 @@ final class _Ctx {
         // кроме нескольких.
         _minWhenOnAbsent(f, prefix, key);
         if (dropNode) return out;
-        final dw = f.defaultWhen;
-        if (dw != null &&
-            dw['absent'] == true &&
-            _conditionHolds(dw['when'], src)) {
-          kept[key] = dw['value'];
-          final code = dw['code'] as String?;
+        if (f.defaultWhenAbsent && _conditionHolds(f.defaultWhenCond, src)) {
+          kept[key] = f.defaultWhenValue;
+          final code = f.defaultWhenCode;
           if (code != null) {
             warn(code, path: _join(prefix, key));
-          } else if (dw['core_rejects'] == true) {
+          } else if (f.defaultWhenCoreRejects) {
             hardPaths.add(_join(prefix, key));
           }
           continue;
@@ -1751,8 +1742,8 @@ final class _Ctx {
   /// правило молчало бы ровно на том случае, который в живых подписках
   /// встречается чаще битого значения (кейс `awg3_padding_absent_with_header_key`).
   void _minWhenOnAbsent(FieldSchema f, String prefix, String key) {
-    final rule = f.minWhen;
-    if (rule == null || rule['absent_is_zero'] != true) return;
+    if (!f.minWhenAbsentIsZero) return;
+    final rule = f.minWhen!;
     final floor = rule['min'];
     if (floor is! num || floor <= 0) return;
     if (!_conditionHolds(rule['when'], root)) return;

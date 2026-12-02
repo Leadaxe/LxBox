@@ -60,6 +60,7 @@ class WorkspaceController extends ChangeNotifier {
   String? get loadingName => _loadingName;
 
   bool _pendingAutoConnect = false;
+  bool _pendingSubscriptionRefresh = false;
 
   /// §748 — закрыть экраны поверх корня перед [remountAfterExternalWrite].
   /// Ставит `main()`: навигатором владеет `LxBoxApp`.
@@ -76,6 +77,7 @@ class WorkspaceController extends ChangeNotifier {
     _switching = false;
     _loadingName = null;
     _pendingAutoConnect = false;
+    _pendingSubscriptionRefresh = false;
   }
 
   bool takePendingAutoConnect() {
@@ -158,15 +160,47 @@ class WorkspaceController extends ChangeNotifier {
     // §515 — прежние контроллеры не пишут уже во время перечитывания.
     _switching = true;
     try {
-      await SettingsStorage.flushToDisk();
+      // 781 — флаг до flush: `_save()` при снятом флаге выровнял бы mtime
+      // конфига, и после смерти процесса старый конфиг считался бы свежим.
       SettingsStorage.markConfigDirty();
+      await SettingsStorage.flushToDisk();
       await _reloadStateFromDisk();
       onExternalRemount?.call();
+      _pendingSubscriptionRefresh = true;
       _generation++;
     } finally {
       _switching = false;
     }
     notifyListeners();
+  }
+
+  /// 781 — единственный вход для записи хранилища в обход контроллеров
+  /// `HomeScreen`: восстановление и импорт бэкапа с любого экрана, приём с
+  /// телефона, `POST /backup/import`.
+  ///
+  /// Прежние контроллеры становятся `stale` ДО записи (их тумблер или фетч
+  /// посреди импорта лёг бы поверх импортированного), `configDirty`
+  /// поднимается ДО записи (mtime конфига не выравнивается), после записи —
+  /// [remountAfterExternalWrite], даже если [write] бросил: часть могла лечь
+  /// на диск. Сама запись идёт вне зоны владельца сцены, барьер её не режет.
+  Future<T> runExternalWrite<T>(Future<T> Function() write) async {
+    _switching = true;
+    SettingsStorage.markConfigDirty();
+    try {
+      return await write();
+    } finally {
+      await remountAfterExternalWrite();
+    }
+  }
+
+  /// 781 — одноразовый запрос нового `HomeScreen`: после внешней записи
+  /// принудительно скачать подписки. Бэкап несёт `lastUpdated`, но не узлы
+  /// (они в HTTP-кэше устройства) — обычный проход `appStart` пропустил бы
+  /// подписку как свежую, и главная осталась бы пустой до интервала.
+  bool takePendingSubscriptionRefresh() {
+    final v = _pendingSubscriptionRefresh;
+    _pendingSubscriptionRefresh = false;
+    return v;
   }
 
   /// Скопировать сцену в слот [name] и сделать его `current`.

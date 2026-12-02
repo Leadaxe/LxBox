@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../controllers/home_controller.dart';
 import '../../services/contract/group_genus.dart';
 import '../../controllers/subscription_controller.dart';
-import '../../models/direction.dart' show UrltestMode;
+import '../../models/direction.dart' show UrltestMode, urltestModeEmoji;
 import '../../models/home_state.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -58,9 +58,9 @@ String autoModeLabel(String mode) => switch (mode) {
 /// режим и состав:
 ///
 /// - `🎯 [3]` — fastest: выбирает одного быстрейшего из 3;
-/// - `🔀 [15/7]` — balancer: всего 15 узлов, в работе пул из 7;
+/// - `🚦 [15/7]` — balancer: всего 15 узлов, в работе пул из 7;
 /// - `📌 [3]` — hold (§612): держит выбранного из 3 до его отказа;
-/// - `🔢 [3]` — failover (§773, priority failover): первый живой из 3 по порядку.
+/// - `🔻 [3]` — failover (§773, priority failover): первый живой из 3 по порядку.
 ///
 /// `null` — не urltest-группа либо outbound не найден.
 /// §322 — значки живого пула: `🇩🇪, 🇳🇱[2], 🇫🇮` из имён его членов.
@@ -116,15 +116,16 @@ String? autoGroupLabel(Map<String, dynamic>? raw) {
   // §773 — режим по телу, имена ядра до и после lx.40 (Hold = `tolerance:
   // false`, failback = `mode: failover`).
   final kind = UrltestMode.ofBody(raw);
-  if (kind == UrltestMode.hold) return '📌 [$members]';
-  if (kind == UrltestMode.failover) return '🔢 [$members]';
   final balancer = raw['balancer'];
-  if (kind != UrltestMode.balancer || balancer is! Map) {
-    return '🎯 [$members]';
+  if (kind == UrltestMode.balancer && balancer is Map) {
+    // Пул больше состава — ядро схлопывает до доступных; показываем как есть.
+    final pool = (balancer['pool'] as num?)?.toInt() ?? members;
+    return '${urltestModeEmoji(kind)} [$members/$pool]';
   }
-  // Пул больше состава — ядро схлопывает до доступных; показываем как есть.
-  final pool = (balancer['pool'] as num?)?.toInt() ?? members;
-  return '🔀 [$members/$pool]';
+  // Фича 033 — значок режима общий у всех авто-групп ([urltestModeEmoji]).
+  // Balancer без тела `balancer{}` читается как fastest (так было и раньше).
+  final shown = kind == UrltestMode.balancer ? UrltestMode.fastest : kind;
+  return '${urltestModeEmoji(shown)} [$members]';
 }
 
 /// Prep-logic для node-list главного экрана.

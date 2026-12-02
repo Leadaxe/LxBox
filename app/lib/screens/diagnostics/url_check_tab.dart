@@ -15,6 +15,7 @@ import '../../widgets/ui_helpers.dart';
 import '../../vpn/cc_channel.dart';
 import '../../widgets/banner_palette.dart';
 import '../../widgets/connection_test_stages.dart';
+import '../../widgets/diagnostics_history_view.dart';
 import '../../widgets/http_reply_view.dart';
 import '../../widgets/request_headers_field.dart';
 import '../../widgets/safe_bottom.dart';
@@ -244,9 +245,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     }
   }
 
-  static String _hhmm(DateTime t) =>
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
   Widget? _urlSuffix() {
     final clear = _urlCtrl.text.isEmpty
         ? null
@@ -294,59 +292,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [?clear, menu],
-    );
-  }
-
-  Widget _historyRow(BuildContext context, UrlCheckRecord r) {
-    final sev = switch (r.outcome) {
-      UrlCheckOutcome.success => BannerSeverity.success,
-      UrlCheckOutcome.warning => BannerSeverity.warning,
-      UrlCheckOutcome.error => BannerSeverity.error,
-      UrlCheckOutcome.stopped => BannerSeverity.info,
-    };
-    final color = bannerIconColor(context, sev);
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: _running ? null : () => _showSaved(r),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              switch (r.outcome) {
-                UrlCheckOutcome.success => Icons.check_circle,
-                UrlCheckOutcome.warning => Icons.warning_amber_rounded,
-                UrlCheckOutcome.error => Icons.error,
-                UrlCheckOutcome.stopped => Icons.stop_circle_outlined,
-              },
-              size: 20,
-              color: color,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    r.link,
-                    style: theme.textTheme.bodyMedium,
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-                  Text(
-                    // Время первым: длинный текст ошибки режется с конца.
-                    '${_hhmm(r.at)} · ${r.summary}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: color),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -539,15 +484,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           const SizedBox(height: 16),
           _summary(context, trace),
           if (savedAt != null)
-            Padding(
+            SavedResultNote(
+              at: savedAt,
               padding: const EdgeInsets.only(left: 32, bottom: 4),
-              child: Text(
-                getLocalText.s("Saved result from %s", _hhmm(savedAt)),
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: cs.onSurfaceVariant),
-              ),
             ),
           for (final f in trace.result?.findings ?? const <TestFinding>[])
             _finding(context, f),
@@ -561,15 +500,15 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           if (savedAt == null && _runDepth == ConnectionTestDepth.http)
             ..._replyBlock(context),
         ],
-        if (history.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text(
-            getLocalText.s("History"),
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          for (final r in history) _historyRow(context, r),
-        ],
+        // §778 — общий с STUN и Network Quality блок истории.
+        DiagnosticsHistoryBlock(
+          rows: [
+            for (final r in history)
+              HistoryRowData(
+                  title: r.link, summary: r.summary, at: r.at, outcome: r.outcome),
+          ],
+          onTap: _running ? null : (i) => _showSaved(history[i]),
+        ),
       ],
     );
   }

@@ -22,6 +22,7 @@ library;
 
 import '../models/custom_rule.dart';
 import '../models/direction.dart';
+import '../models/link_group.dart';
 import '../models/mixin.dart';
 import '../models/parser_config.dart';
 import '../models/server_list.dart';
@@ -41,6 +42,7 @@ class LxImportReceiver {
     this.lists = const [],
     this.directions = const [],
     this.chains = const [],
+    this.groups = const [],
     this.rules = const [],
     this.systemTags = const {},
     this.selectableRules = const [],
@@ -61,6 +63,9 @@ class LxImportReceiver {
 
   /// Цепочки приёмника в порядке списка.
   final List<SourceChain> chains;
+
+  /// Фича 033 — группы из ссылок приёмника в порядке списка.
+  final List<LinkGroup> groups;
 
   /// §640 — правила приёмника до импорта: весь список, который замещает
   /// [SettingsStorage.saveCustomRules] (пользовательские и пресеты). Файл без
@@ -120,6 +125,8 @@ class LxImportPlan {
     required this.touched,
     required this.chains,
     required this.appliedChains,
+    this.groups = const [],
+    this.appliedGroups = 0,
     required this.rules,
     this.dns,
     this.sourceOrder = const [],
@@ -164,6 +171,13 @@ class LxImportPlan {
   /// Сколько цепочек файла создано.
   final int appliedChains;
 
+  /// Фича 033 — группы из ссылок после слияния: приёмника и приехавшие, в
+  /// конце списка (место из файла ставит [sourceOrder]).
+  final List<LinkGroup> groups;
+
+  /// Сколько групп файла создано.
+  final int appliedGroups;
+
   /// Корневые правила на оси порядка (полная замена, BACKUP.md §9 п. 7).
   /// §640 — файл без ключа `rules`: правила приёмника как есть, без записи.
   final List<CustomRule> rules;
@@ -192,6 +206,7 @@ typedef LxImportResult = ({
   int appliedDirections,
   int appliedChains,
   int appliedSettings,
+  int appliedGroups,
 });
 
 /// Служебные теги шаблона (BACKUP.md §3): outbound'ы и endpoint'ы `config`
@@ -224,7 +239,13 @@ Set<String> templateSystemTags(WizardTemplate template) {
 ///
 /// Бросает [FormatException] на файле, который не LX Backup.
 LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
-  final chainTagsBefore = {for (final c in receiver.chains) c.tag};
+  final receiverGroupTags = {for (final g in receiver.groups) g.tag};
+  final chainTagsBefore = {
+    for (final c in receiver.chains) c.tag,
+    // Фича 033 — группы из ссылок сливаются по тегу тем же правилом, что
+    // цепочки: тег, занятый любой из них, даёт `backup_chain_exists`.
+    ...receiverGroupTags,
+  };
   final decoded = decodeLxBackup(
     raw,
     takenTags: {
@@ -282,7 +303,20 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     usedChainTags.add(c.tag);
     acceptedChainTags.add(c.tag);
   }
-  final chainTags = {...chainTagsBefore, ...acceptedChainTags};
+  // Фича 033 — группы тем же гейтом, после цепочек (порядок не важен: теги
+  // цепочек и групп файла уже различны, их развёл декодер).
+  final acceptedGroupTags = <String>{};
+  for (final g in decoded.groups) {
+    if (directionTagConflict(g.tag, usedChainTags) != null) continue;
+    usedChainTags.add(g.tag);
+    acceptedGroupTags.add(g.tag);
+  }
+  // Известные цели — только настоящие цепочки: группу сборка пока не эмитит
+  // (задача 782 W2), и правило на неё обязано приехать выключенным.
+  final chainTags = {
+    ...chainTagsBefore.difference(receiverGroupTags),
+    ...acceptedChainTags,
+  };
 
   // §438 — источники ДО цепочек и правил: позиции цепочек переводятся по
   // карте папок слияния, правила узлов встают на общую ось с корневыми.
@@ -296,7 +330,9 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     sourceDetours: subMerge.detours,
     rootNames: lxImportRootNames(
       directions: directions,
-      chainTags: chainTags,
+      // Фича 033 — тег группы — корневое имя: ссылка на него не поднимается
+      // до пары.
+      chainTags: {...chainTags, ...receiverGroupTags, ...acceptedGroupTags},
       systemTags: receiver.systemTags,
       // Фича 565 фаза B — свёртки приёмника и файла: корневые имена (§74 п.5).
       replaceTags: [
@@ -309,7 +345,9 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
   // D-117 — ОДИН список известных целей, после слияния.
   final known = lxImportKnownTargets(
     directions: directions,
-    chainTags: chainTags,
+    // Фича 033 (задача 782 W2) — группа из ссылок собирается в конфиг, её
+    // тег — законная цель правила и `route.final`.
+    chainTags: {...chainTags, ...receiverGroupTags, ...acceptedGroupTags},
     lists: srvMerge.lists,
     systemTags: receiver.systemTags,
     receiverTargets: receiver.receiverTargets,
@@ -326,6 +364,19 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     ...receiver.chains,
     for (final c in incomingChains)
       if (acceptedChainTags.contains(c.tag)) c,
+  ];
+  // Фича 033 — члены групп переводятся после слияния источников (карта
+  // контейнеров) и Направлений (вид члена без `type`).
+  final incomingGroups = resolveBackupLinkGroups(
+    file,
+    srvMerge.folderIds,
+    {for (final d in directions) d.tag},
+    linkOf: srvMerge.linkOf,
+  );
+  final groups = [
+    ...receiver.groups,
+    for (final g in incomingGroups)
+      if (acceptedGroupTags.contains(g.tag)) g,
   ];
 
   final extraWarnings = <LxBackupWarning>[];
@@ -428,12 +479,18 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     appliedChains: incomingChains
         .where((c) => acceptedChainTags.contains(c.tag))
         .length,
+    groups: groups,
+    appliedGroups: incomingGroups
+        .where((g) => acceptedGroupTags.contains(g.tag))
+        .length,
     rules: rules,
     dns: dns,
     sourceOrder: _importedSourceOrder(
       srvMerge.added,
       decoded.chainPositions,
       acceptedChainTags,
+      decoded.groupPositions,
+      acceptedGroupTags,
     ),
     mixins: mixins.merged,
     appliedMixins: mixins.added,
@@ -462,6 +519,8 @@ List<String> _importedSourceOrder(
   Map<String, int> addedLists,
   Map<String, int> chainPositions,
   Set<String> acceptedChains,
+  Map<String, int> groupPositions,
+  Set<String> acceptedGroups,
 ) {
   final placed = <(int, String)>[
     for (final e in addedLists.entries)
@@ -469,6 +528,9 @@ List<String> _importedSourceOrder(
     for (final e in chainPositions.entries)
       if (acceptedChains.contains(e.key))
         (e.value, SettingsStorage.sourceKeyForChain(e.key)),
+    for (final e in groupPositions.entries)
+      if (acceptedGroups.contains(e.key))
+        (e.value, SettingsStorage.sourceKeyForGroup(e.key)),
   ]..sort((a, b) {
       final byPos = a.$1.compareTo(b.$1);
       return byPos != 0 ? byPos : a.$2.compareTo(b.$2);
@@ -499,6 +561,7 @@ class LxBackupImportService {
       lists: await SettingsStorage.getServerLists(),
       directions: await SettingsStorage.getDirections(),
       chains: await SettingsStorage.getChains(),
+      groups: await SettingsStorage.getLinkGroups(),
       rules: await SettingsStorage.getCustomRules(),
       systemTags: templateSystemTags(template),
       selectableRules: template.selectableRules,
@@ -544,6 +607,10 @@ class LxBackupImportService {
       );
     }
     if (plan.appliedChains > 0) await SettingsStorage.setChains(plan.chains);
+    // Фича 033 — группы из ссылок, тем же фасадом по роду, что цепочки.
+    if (plan.appliedGroups > 0) {
+      await SettingsStorage.setLinkGroups(plan.groups);
+    }
     // §640 — файл без ключа `rules` правил не трогает: записи нет вовсе.
     if (file.rulesDeclared) await SettingsStorage.saveCustomRules(plan.rules);
 
@@ -554,6 +621,7 @@ class LxBackupImportService {
       appliedDirections: plan.appliedDirections,
       appliedChains: plan.appliedChains,
       appliedSettings: settings,
+      appliedGroups: plan.appliedGroups,
     );
   }
 

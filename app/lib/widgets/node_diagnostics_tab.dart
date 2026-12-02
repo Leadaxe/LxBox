@@ -7,7 +7,7 @@ import '../models/node_warning.dart';
 import '../models/tunnel_status.dart';
 import '../screens/subscription_detail_screen/widgets/node_notifications_view.dart';
 import '../services/diagnostics/diagnostic_check.dart';
-import '../services/diagnostics/http_reply.dart';
+import '../services/diagnostics/group_member.dart';
 import '../services/diagnostics/node_diagnostics_runner.dart';
 import '../services/diagnostics/stun_test.dart';
 import '../services/error_format.dart';
@@ -63,7 +63,17 @@ class NodeDiagnosticsTab extends StatefulWidget {
     this.tailscaleStatusSource,
     this.vpnUp,
     this.probeDetour,
+    this.isGroup = false,
+    this.groupPerConnection = false,
   });
+
+  /// §779 — группа выбирает узел на каждое соединение (balancer): у STUN строка
+  /// выбора на старте не показывается.
+  final bool groupPerConnection;
+
+  /// §779 — узел-группа (urltest / selector), когда экран знает это без ядра
+  /// (тип в собранном конфиге): при выключенном VPN — текст про группу.
+  final bool isGroup;
 
   /// §730 — detour источника узла для прогона без VPN (probe-ветка) и
   /// пометка у её результата. `null` — экран источника не знает (просмотр
@@ -238,6 +248,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         liveTag: widget.liveTag,
         detour: widget.probeDetour,
         headers: headers,
+        groupHint: widget.isGroup,
       );
       if (!mounted) return;
       setState(() => _outcome = outcome);
@@ -245,7 +256,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
       if (!mounted) return;
       setState(() => _error = switch (e.reason) {
             'group' => getLocalText.s(
-                "This is an auto-select node — it has no connection of its own. Open a member to diagnose it."),
+                "Start the VPN to check this group — it goes through the node the group has selected."),
             'no_node' => getLocalText.s(
                 "Start the VPN to check this node from here, or open it from its subscription to check it with the VPN off."),
             _ => e.reason,
@@ -280,6 +291,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         server: server,
         liveTag: widget.liveTag,
         detour: widget.probeDetour,
+        groupHint: widget.isGroup,
       );
       if (!mounted) return;
       setState(() {
@@ -293,7 +305,7 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
       if (!mounted) return;
       setState(() => _stunError = switch (e.reason) {
             'group' => getLocalText.s(
-                "This is an auto-select node — it has no connection of its own. Open a member to diagnose it."),
+                "Start the VPN to check this group — it goes through the node the group has selected."),
             'no_node' => getLocalText.s(
                 "Start the VPN to check this node from here, or open it from its subscription to check it with the VPN off."),
             'cancelled' => '',
@@ -320,7 +332,9 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
       key: const ValueKey('stun-island'),
       title: getLocalText.s("STUN [UDP]"),
       description:
-          getLocalText.s("UDP through this node: external address and NAT"),
+          _groupKnown
+              ? getLocalText.s("UDP request is sent through the group's current selection")
+              : getLocalText.s("UDP through this node: external address and NAT"),
       children: [
         StunServerField(
           value: _stunServer,
@@ -373,14 +387,20 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
               if (!running && outcome != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  outcome.source == DiagnosticSource.live
-                      ? getLocalText.s(
-                          "Through this node in the running core — not through your current route")
-                      : getLocalText
-                          .s("Through this node in a temporary core session"),
+                  outcome.member != null
+                      ? getLocalText.s("Through this group in the running core")
+                      : outcome.source == DiagnosticSource.live
+                          ? getLocalText.s(
+                              "Through this node in the running core — not through your current route")
+                          : getLocalText
+                              .s("Through this node in a temporary core session"),
                   style: theme.textTheme.bodySmall
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
+                // §779 — у балансировщика узел выбирается на каждое соединение:
+                // выбор на старте про UDP-запрос STUN ничего не говорит.
+                if (outcome.member case final m? when !widget.groupPerConnection)
+                  _memberLine(m, theme, const ValueKey('stun-member')),
                 if (outcome.source == DiagnosticSource.probe &&
                     widget.probeDetour != null)
                   ProbeDetourNote(
@@ -428,7 +448,9 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
         if (!_externalCheckHidden)
           SettingsIsland(
             title: getLocalText.s("Check"),
-            description: getLocalText.s("Request is sent through this node"),
+            description: _groupKnown
+                ? getLocalText.s("Request is sent through the group's current selection")
+                : getLocalText.s("Request is sent through this node"),
             children: [
               // §725 — комбобокс: ▾ — готовые чекеры по названиям (в поле
               // подставляется URL), либо свой адрес. URL виден в самом поле до
@@ -515,11 +537,13 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                       _sectionHeader(
                         getLocalText.s("Response"),
                         theme,
-                        description: outcome.source == DiagnosticSource.live
-                            ? getLocalText.s(
-                                "Through this node in the running core — not through your current route")
-                            : getLocalText
-                                .s("Through this node in a temporary core session"),
+                        description: outcome.member != null
+                            ? getLocalText.s("Through this group in the running core")
+                            : outcome.source == DiagnosticSource.live
+                                ? getLocalText.s(
+                                    "Through this node in the running core — not through your current route")
+                                : getLocalText
+                                    .s("Through this node in a temporary core session"),
                       ),
                       // §730 — в probe-ветке: учтён ли detour источника.
                       if (outcome.source == DiagnosticSource.probe &&
@@ -530,18 +554,19 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
                         ),
                       // §769 — статус, заголовки, редиректы, тело (ядро
                       // SPEC 058 §2.4).
-                      HttpReplyView(
-                        reply: HttpReply.fromGetUrl(outcome.result),
-                      ),
+                      HttpReplyView(reply: outcome.reply),
+                      // §779 — через какой узел группы прошёл запрос.
+                      if (outcome.member case final m?)
+                        _memberLine(m, theme, const ValueKey('diag-member')),
                       if (outcome.ok) ...[
-                        if (outcome.result.remoteAddr.isNotEmpty)
+                        if (outcome.result?.remoteAddr.isNotEmpty == true)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               // Адрес ИЗНУТРИ туннеля (куда отрезолвилась цель), а не
                               // exit-IP узла — тот несёт само тело ответа.
                               getLocalText.s("Connected to %s from inside the tunnel",
-                                  outcome.result.remoteAddr),
+                                  outcome.result!.remoteAddr),
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
@@ -572,6 +597,26 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
       ],
     );
   }
+
+  /// §779 — узел — группа, если экран это знает (тип в конфиге или узел
+  /// подписки); иначе подписи как у узла, а группа видна по итогу.
+  bool get _groupKnown => widget.isGroup || widget.node?.isGroup == true;
+
+  /// §779 — строка узла группы (правило и тексты общие с лаунчером).
+  Widget _memberLine(GroupMember m, ThemeData theme, Key key) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          m.atStart
+              ? getLocalText.s("Group selection at start: %s", m.chain)
+              : m.fallbackFor.isNotEmpty
+                  ? getLocalText.s("Went through %s after %s failed",
+                      m.chain, m.fallbackFor)
+                  : getLocalText.s("Went through %s", m.chain),
+          key: key,
+          style: theme.textTheme.bodySmall
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      );
 
   Widget _sectionHeader(
     String title,

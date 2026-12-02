@@ -9,6 +9,10 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
+import '../services/settings_storage.dart' show SettingsStorage, DirectionDeleteImpact;
+import '../widgets/delete_retarget_dialog.dart';
+import '../widgets/outbound_picker.dart' show OutboundOption;
+import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 
 /// §125 — полноэкранный редактор Направления роутинга. Идиома проекта
 /// ([custom_rule_edit_screen.dart], [dns_server_edit_screen.dart]):
@@ -27,9 +31,19 @@ class DirectionEditScreen extends StatefulWidget {
     required this.nodePool,
     this.directionsAbove = const [],
     this.foldCandidates = const [],
+    this.deleteImpact,
+    this.deleteTargets,
   });
 
   final Direction initial;
+
+  /// Задача 783 — что задевает удаление (по умолчанию из хранения,
+  /// `SettingsStorage.directionDeleteImpact`). Для тестов.
+  final Future<DirectionDeleteImpact> Function()? deleteImpact;
+
+  /// Задача 783 — цели замены в подтверждении удаления (по умолчанию —
+  /// пикер цели правила по Направлениям хранения без удаляемого). Для тестов.
+  final List<OutboundOption>? deleteTargets;
 
   /// vpn-1 неудаляем → false. Прочие → true.
   final bool canDelete;
@@ -357,17 +371,43 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDeleteConfirmDialog(
+    // Задача 783 — подтверждение всегда: что перейдёт на выбранную цель
+    // (правила, route_final, DNS) и что потеряет ссылку.
+    final tag = widget.initial.tag;
+    final impact = await (widget.deleteImpact?.call() ??
+        SettingsStorage.directionDeleteImpact(tag));
+    final options = widget.deleteTargets ?? await _deleteTargetsFromStorage(tag);
+    if (!mounted) return;
+    final target = await showDeleteRetargetDialog(
       context,
       title: getLocalText.s("Delete direction?"),
-      message: getLocalText.s(
-          "Remove \"%1\$s\" (%2\$s)? References to it fall back to vpn-1.",
-          widget.initial.label,
-          widget.initial.tag),
-    ); // §219
-    if (confirmed == true && mounted) {
-      Navigator.pop(context, DirectionEditResult.deleted());
+      lead: getLocalText.s(
+          "Direction %s will be deleted.", '"${widget.initial.displayLabel}"'),
+      refs: DeleteRefs(
+        rules: impact.rules,
+        routeFinal: impact.routeFinal,
+        dnsServers: impact.dnsServers,
+        detoursAndChains: [...impact.detours, ...impact.chains],
+        groups: impact.groups,
+        directionOptions: impact.includes,
+      ),
+      options: options,
+    );
+    if (target != null && mounted) {
+      Navigator.pop(context, DirectionEditResult.deleted(target));
     }
+  }
+
+  /// Цели замены: пикер цели правила ([RoutingHelpers.outboundOptions]) без
+  /// удаляемого тега и его `-auto` ([deleteReplacementTags]).
+  static Future<List<OutboundOption>> _deleteTargetsFromStorage(
+      String tag) async {
+    final directions = await SettingsStorage.getDirections();
+    final allowed = deleteReplacementTags(directions, tag).toSet();
+    return [
+      for (final o in RoutingHelpers.outboundOptions(directions))
+        if (allowed.contains(o.tag)) OutboundOption(value: o.tag, label: o.label),
+    ];
   }
 
   Future<void> _openFilterPicker() async {
@@ -970,14 +1010,18 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
 
 /// Результат редактора: saved (с обновлённым Направлением) или deleted.
 class DirectionEditResult {
-  const DirectionEditResult._({this.saved, this.wasDeleted = false});
+  const DirectionEditResult._(
+      {this.saved, this.wasDeleted = false, this.deleteTarget = 'vpn-1'});
   final Direction? saved;
   final bool wasDeleted;
 
+  /// Задача 783 — цель замены, выбранная в подтверждении удаления.
+  final String deleteTarget;
+
   factory DirectionEditResult.saved(Direction direction) =>
       DirectionEditResult._(saved: direction);
-  factory DirectionEditResult.deleted() =>
-      const DirectionEditResult._(wasDeleted: true);
+  factory DirectionEditResult.deleted([String target = 'vpn-1']) =>
+      DirectionEditResult._(wasDeleted: true, deleteTarget: target);
 }
 
 /// Открывает редактор Направления. Возвращает null если юзер ушёл без изменений.

@@ -20,6 +20,7 @@ library;
 
 import '../../models/node_link.dart';
 import '../../models/node_spec.dart';
+import '../../models/server_list.dart';
 import '../../models/singbox_entry.dart';
 
 /// Исход разрешения одной ссылки: финальный тег или причина отказа (тексты
@@ -33,6 +34,14 @@ final class NodeLinkResolution {
 
   bool get ok => tag != null;
 }
+
+/// Фича 033 — вид контейнера для ссылки члена группы «весь контейнер»
+/// (`GroupMemberType.wire`); у одиночного сервера вида нет.
+String containerKindOf(ServerList l) => switch (l) {
+      FolderServers() => 'folder',
+      SubscriptionServers() => 'subscription',
+      UserServer() => '',
+    };
 
 /// Цели ссылок одной сборки (или превью экрана — `node_link_pool.dart`).
 class NodeLinkTargets {
@@ -51,8 +60,43 @@ class NodeLinkTargets {
   final _dropped = <String>{};
   final _linkByFinal = <String, NodeLink>{};
 
-  /// Контейнер [id] участвует в сборке (папка или подписка).
-  void noteContainer(String id, String name) => _containers[id] = name;
+  /// Фича 033 — вид контейнера (`folder` / `subscription`): член группы
+  /// «весь контейнер» разрешается только в контейнер своего вида.
+  final _containerKinds = <String, String>{};
+
+  /// Фича 033 — узлы контейнера в его порядке (финальные теги, без групп и
+  /// звеньев родных цепочек): раскрытие члена «весь контейнер».
+  final _containerNodes = <String, List<String>>{};
+
+  /// Контейнер [id] участвует в сборке (папка или подписка). [kind] —
+  /// `folder` / `subscription` (пусто — вид не сверяется).
+  void noteContainer(String id, String name, {String kind = ''}) {
+    _containers[id] = name;
+    if (kind.isNotEmpty) _containerKinds[id] = kind;
+  }
+
+  /// Вид контейнера [id] (`folder` / `subscription`); `null` — контейнера
+  /// нет в сборке.
+  String? containerKind(String id) =>
+      _containers.containsKey(id) ? (_containerKinds[id] ?? '') : null;
+
+  /// Фича 033 — узел контейнера [containerId] эмитирован под [finalTag]
+  /// (сам узел, не звено его цепочки и не группа). Порядок вызовов —
+  /// порядок контейнера.
+  void noteContainerNode(String containerId, String finalTag) {
+    if (finalTag.isEmpty) return;
+    final list = _containerNodes.putIfAbsent(containerId, () => []);
+    if (!list.contains(finalTag)) list.add(finalTag);
+  }
+
+  /// Узлы контейнера [id] в его порядке, кроме выпавших на этой сборке.
+  List<String> containerNodes(String id) => [
+        for (final t in _containerNodes[id] ?? const <String>[])
+          if (!_dropped.contains(t)) t,
+      ];
+
+  /// Тег помечен выпавшим на этой сборке ([markDropped]).
+  bool isDropped(String finalTag) => _dropped.contains(finalTag);
 
   /// Узел контейнера [containerId] с сырым тегом [rawTag] эмитирован под
   /// [finalTag]. Первый сырой тег побеждает (тёзки уникализирует

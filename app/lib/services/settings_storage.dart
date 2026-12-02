@@ -7,10 +7,13 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/background_mode.dart';
 import '../models/codec/chain_record.dart';
+import '../models/codec/link_group_record.dart';
 import '../models/codec/dns_record.dart';
 import '../models/codec/rule_record.dart';
 import '../models/codec/source_record.dart';
 import '../models/direction.dart';
+import '../models/link_group.dart';
+import '../models/node_link.dart';
 import '../models/dns_ref.dart';
 import '../models/source_chain.dart';
 import '../models/source_entry.dart';
@@ -24,12 +27,17 @@ import 'app_log.dart';
 import 'backup_merge.dart';
 import 'config_dirty_check.dart';
 import 'l10n/app_language_reconcile.dart';
+import 'node_link_address.dart' show containerFinalForm;
 import 'record_vars.dart';
 import 'selectable_to_custom.dart';
 import 'settings_storage_keys.dart';
+import 'builder/node_link_pool.dart' show computeNodeLinkPool;
+import 'builder/node_link_resolve.dart' show NodeLinkTargets;
 import 'builder/rule_order.dart' show normalizeRuleOrder;
 import 'storage_migration/migrate_storage.dart';
+import 'storage_migration/folder_all_auto_nodes.dart';
 import 'storage_migration/rule_set_tag_refs.dart';
+import 'settings_storage/node_link_registry.dart' show nodeLinkSourceName;
 import 'subscription/http_cache.dart';
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
@@ -42,6 +50,7 @@ part 'settings_storage/sources_rules.dart';
 part 'settings_storage/directions.dart';
 part 'settings_storage/mixins.dart';
 part 'settings_storage/chains.dart';
+part 'settings_storage/link_groups.dart';
 part 'settings_storage/network.dart';
 part 'settings_storage/backup_tun.dart';
 part 'settings_storage/vpn_mode.dart';
@@ -283,6 +292,7 @@ class SettingsStorage {
     'directions_migrated', // §125/§393 — guard one-shot миграции
     kUrltestModeMigratedKey, // §612 — guard миграции least_test → failover
     kRuleSetTagsMigratedKey, // §757 — guard перезаписи ссылок на теги наборов
+    kFolderAllAutoNodesRemovedKey, // 782 — guard удаления «все узлы» в папках
     // §393 A2 — легаси-пары `channels`/`channels_migrated` в allowlist НЕТ
     // намеренно: её переименовывает миграция формы (§439, `migrateStorageDoc`)
     // и в файле на диске, и в снимке `replaceRaw` до allowlist'а.
@@ -586,13 +596,21 @@ class SettingsStorage {
   static Future<DirectionHealResult> updateDirection(Direction direction) =>
       _updateDirection(direction);
 
-  /// Удалить Направление. Throws для 'vpn-1'. Переводит rules-ссылки на 'vpn-1',
-  /// §248 detour-ссылки — на '' (None); возвращает счётчики.
+  /// Удалить Направление. Throws для 'vpn-1'. Переводит правила, `route_final`
+  /// и DNS-серверы на цель замены [to] (по умолчанию 'vpn-1', задача 783;
+  /// недопустимая цель — [ArgumentError]), §248 detour-ссылки — на '' (None);
+  /// возвращает счётчики.
   ///
   /// §275 — код приложения зовёт `DirectionMutations.delete` (см. выше).
   @visibleForTesting
-  static Future<DirectionHealResult> deleteDirection(String tag) =>
-      _deleteDirection(tag);
+  static Future<DirectionHealResult> deleteDirection(String tag,
+          {String to = 'vpn-1'}) =>
+      _deleteDirection(tag, to: to);
+
+  /// Задача 783 — что удаление Направления [tag] задевает: что перейдёт на
+  /// цель замены и что потеряет ссылку. Для подтверждения; ничего не пишет.
+  static Future<DirectionDeleteImpact> directionDeleteImpact(String tag) =>
+      _directionDeleteImpact(tag);
 
   /// One-shot миграция состава Направлений: легаси `channels`/`channels_migrated`
   /// → `directions`/`directions_migrated` с удалением легаси-пары (§393 A2);
@@ -672,6 +690,55 @@ class SettingsStorage {
   static Future<ChainHealResult> healChainHops(String tag, {bool flush = true}) =>
       _healChainHops(tag, flush: flush);
 
+  // ---------------------------------------------------------------------------
+  // Фича 033 (задача 782) — группы из ссылок: корневые записи `kind: auto` в
+  // `sources[]` рядом с цепочками (контракт 1.1.191).
+  // ---------------------------------------------------------------------------
+
+  /// Группы в их взаимном порядке (порядок записей `sources[]`).
+  static Future<List<LinkGroup>> getLinkGroups() => _getLinkGroups();
+
+  /// Группы документа хранения [doc] (снимок, блок `storage` бэкапа).
+  static List<LinkGroup> linkGroupsOf(Map<String, dynamic> doc) =>
+      _linkGroupsOf(doc);
+
+  /// Записать группы в порядке [groups], не двигая места прочих источников.
+  static Future<void> setLinkGroups(List<LinkGroup> groups,
+          {bool flush = true}) =>
+      _setLinkGroups(groups, flush: flush);
+
+  /// Создать группу одной записью в конце списка источников. Пустой тег —
+  /// первый свободный `group-N`. Throws [StateError] на занятом теге.
+  static Future<LinkGroup> addLinkGroup(
+          [LinkGroup group = const LinkGroup(tag: '')]) =>
+      _addLinkGroup(group);
+
+  /// Обновить группу по тегу на её месте. Throws, если тега нет.
+  static Future<void> updateLinkGroup(LinkGroup group) =>
+      _updateLinkGroup(group);
+
+  /// Переименовать группу [oldTag] в `group.tag` на месте слота; ссылки на
+  /// старый тег переписываются в той же записи.
+  static Future<LinkGroup> renameLinkGroup(String oldTag, LinkGroup group) =>
+      _renameLinkGroup(oldTag, group);
+
+  /// Удалить группу и вылечить ссылки на неё: члены других групп и позиции
+  /// цепочек снимаются, detour — в None; правила, `route_final` и DNS
+  /// переходят на цель замены [to] (по умолчанию vpn-1, задача 783;
+  /// недопустимая цель — [ArgumentError]).
+  static Future<LinkGroupDeleteResult> removeLinkGroup(String tag,
+          {String to = 'vpn-1'}) =>
+      _removeLinkGroup(tag, to: to);
+
+  /// Что удаление группы [tag] задевает (правила, `route_final`, DNS, которые
+  /// перейдут на цель замены; сбрасываемые detour) — для подтверждения;
+  /// ничего не пишет.
+  static Future<LinkGroupDeleteImpact> linkGroupDeleteImpact(String tag) =>
+      _linkGroupDeleteImpact(tag);
+
+  /// Ключ записи группы в общем порядке `sources[]`.
+  static String sourceKeyForGroup(String tag) => sourceKeyForGroupOf(tag);
+
   // §159 — getRuleOutbounds/saveRuleOutbounds удалены (legacy-миграция снята).
 
   // ---------------------------------------------------------------------------
@@ -719,6 +786,21 @@ class SettingsStorage {
   /// Зовётся из main() и после восстановления бэкапа / смены слота.
   static Future<void> migrateRuleSetTagRefsIfNeeded(WizardTemplate template) =>
       _migrateRuleSetTagRefsIfNeeded(template);
+
+  /// Фича 033 (задача 782 W3) — разово, до первой сборки: узлы автовыбора
+  /// папок в режиме «все узлы» удаляются ([dropFolderAllNodesAutoNodes]),
+  /// каждый — строкой журнала с тегом; ставится маркер
+  /// `folder_all_auto_nodes_removed`. Зовётся только из main(): восстановление
+  /// бэкапа и импорт такие узлы не мигрируют
+  /// ([markFolderAllAutoNodesMigrated]).
+  static Future<void> migrateFolderAllAutoNodesIfNeeded() =>
+      _migrateFolderAllAutoNodesIfNeeded();
+
+  /// Поставить маркер миграции «все узлы» без самой миграции: после
+  /// восстановления бэкапа его узлы остаются как в архиве (решение владельца
+  /// 01.12.2026 — «только при миграции»).
+  static Future<void> markFolderAllAutoNodesMigrated() =>
+      _markFolderAllAutoNodesMigrated();
 
   // ---------------------------------------------------------------------------
   // Route final outbound
@@ -1335,11 +1417,18 @@ class SettingsStorage {
   static const String addTilePromptVar = 'wizard_addtile_v1';
   static const String updateCheckPromptVar = 'wizard_update_check_v1';
   static const String notificationPromptVar = 'notif_perm_prompted_v1';
+
+  /// Задача 782 — разовое уведомление о миграции «все узлы»: JSON-список
+  /// удалённых узлов папок со счётчиками переведённых на vpn-1 ссылок. Ставит
+  /// миграция, снимает показ (`maybeShowFolderAutoNodesNotice`). Нет ключа —
+  /// показывать нечего.
+  static const String folderAutoNodesNoticeVar = 'folder_auto_nodes_notice_v1';
   static const Set<String> startupPromptVarKeys = {
     batteryPromptVar,
     addTilePromptVar,
     updateCheckPromptVar,
     notificationPromptVar,
+    folderAutoNodesNoticeVar,
   };
 
   /// Backup: применить snapshot. `merge=false` (default) — replace (overwrite

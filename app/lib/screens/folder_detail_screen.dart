@@ -1,9 +1,11 @@
 import 'dart:async';
 import '../models/node_spec.dart';
-import 'auto_group_edit_screen.dart';
-import '../widgets/auto_group_form.dart' show autoPoolCandidates;
 
 import 'package:flutter/material.dart';
+
+import '../models/source_chain.dart';
+
+import '../models/link_group.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/subscription_controller.dart';
@@ -43,6 +45,7 @@ import '../services/file_import.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../services/link_groups/link_group_refs.dart';
 
 /// §234 — экран папки серверов. Зеркалит SubscriptionDetailScreen: вкладка
 /// членов (per-member toggle, drag-reorder, long-press меню) + Settings
@@ -100,6 +103,11 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   // §248 — Направления: секция Directions в detour-пикере + подпись «⚙ <label>»
   // Направления override-цели в Settings-вкладке.
   List<Direction> _directions = const [];
+
+  /// Фича 033 — группы из ссылок и цепочки: секция Auto groups пикера
+  /// detour и проверка кольца.
+  List<LinkGroup> _linkGroups = const [];
+  List<SourceChain> _chains = const [];
 
   /// §393 A6 — префикс, под который написаны фильтры Направлений: значение
   /// поля на момент последнего КОММИТА. Зеркало подписки
@@ -243,8 +251,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   /// §248 — загрузка Направлений (initState + refresh перед пикером).
   Future<void> _loadDirections() async {
     final directions = await SettingsStorage.getDirections();
+    final linkGroups = await SettingsStorage.getLinkGroups();
+    final chains = await SettingsStorage.getChains();
     if (!mounted) return;
-    setState(() => _directions = directions);
+    setState(() {
+      _directions = directions;
+      _linkGroups = linkGroups;
+      _chains = chains;
+    });
   }
 
   @override
@@ -809,37 +823,6 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     }
   }
 
-  /// §322 — создать узел автовыбора в этой папке. Кандидаты в пул — её же
-  /// члены: группа не выходит за границы контейнера.
-  Future<void> _addAutoNode() async {
-    final idx = _index;
-    if (idx < 0) return;
-    final folder = widget.controller.entries[idx].list;
-    if (folder is! FolderServers) return;
-
-    final candidates = autoPoolCandidates(folder);
-    final res = await Navigator.of(context).push<AutoGroupEditResult>(
-      MaterialPageRoute(
-        builder: (_) => AutoGroupEditScreen(
-          initial: null,
-          candidates: candidates,
-          canDelete: false,
-        ),
-      ),
-    );
-    if (!mounted || res is! AutoGroupSaved) return;
-
-    // §439 — член `kind: auto`: группа хранится записью, а не текстом.
-    final err =
-        await widget.controller.addAutoMemberToFolder(idx, res.spec);
-    if (!mounted) return;
-    if (err != null) {
-      await _showError(err.render());
-      return;
-    }
-    setState(() {});
-  }
-
   Future<void> _addFromUrl() async {
     final ctl = TextEditingController();
     final url = await showDialog<String>(
@@ -1006,11 +989,17 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   Future<void> _deleteMember(int memberIndex) async {
     if (!mounted) return; // §278 — см. _editMember
     final member = _folder.members[memberIndex];
+    // Фича 033 — группы из ссылок, теряющие этот узел.
+    final address = folderMemberAddress(_folder, memberIndex);
+    final message = await withLinkGroupLoss(
+        getLocalText.s("Remove \"%s\" from this folder?", _memberTitle(member)),
+        address == null ? (_) => false : linkGroupHitsNode(address));
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Delete server?")),
-        content: Text(getLocalText.s("Remove \"%s\" from this folder?", _memberTitle(member))),
+        content: Text(message),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -1149,7 +1138,6 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                 if (v == 'paste') unawaited(_addFromClipboard());
                 if (v == 'file') unawaited(_addFromFiles());
                 if (v == 'url') unawaited(_addFromUrl());
-                if (v == 'auto') unawaited(_addAutoNode());
               },
               itemBuilder: (menuCtx) => [
                 PopupMenuItem(
@@ -1160,11 +1148,6 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                     child: Text(getLocalText.s("Import from files…"))),
                 PopupMenuItem(
                     value: 'url', child: Text(getLocalText.s("Add by URL…"))),
-                const PopupMenuDivider(),
-                // §322 — не сервер, а пул автовыбора среди членов ЭТОЙ папки.
-                PopupMenuItem(
-                    value: 'auto',
-                    child: Text(getLocalText.s("Add auto node…"))),
               ],
             ),
             IconButton(
@@ -1698,6 +1681,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       context,
       controller: widget.controller,
       directions: _directions,
+      linkGroups: _linkGroups,
+      chains: _chains,
+      holder: sourceNodeAddresses(widget.entry.list),
       currentFolder: _folder,
     );
     if (chosen == null || !mounted) return;

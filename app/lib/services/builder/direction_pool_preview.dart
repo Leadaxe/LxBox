@@ -37,6 +37,7 @@ Future<BuildSettings> readStoredBuildSettings({
       routeFinal: await SettingsStorage.getRouteFinal(),
       directions: await SettingsStorage.getDirections(), // §125
       chains: await SettingsStorage.getChains(), // §393 C2
+      linkGroups: await SettingsStorage.getLinkGroups(), // фича 033
       // §393 C5 — гейт возможностей ядра живёт в СБОРКЕ, не в UI: цепочку
       // может добавить и Debug API, и restore бэкапа с новой машины, а
       // отвергнутый ядром конфиг оставит пользователя без VPN целиком.

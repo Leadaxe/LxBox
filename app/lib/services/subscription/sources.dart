@@ -108,21 +108,23 @@ Future<ParseResult> parseFromSource(SubscriptionSource source,
 /// URL в одном проходе автообновления: ответ первого фетча разбирается для
 /// каждой записи заново (свои import-правила). [FetchResult.meta] не читается
 /// — метаданные заново собираются из заголовков.
-ParseResult parseFetched(FetchResult fetch) {
+///
+/// [decoded] — тело, уже декодированное вызывающим (воркер разбора делит
+/// большой список ссылок до `parseAll`, §772); `null` — декодируется здесь.
+ParseResult parseFetched(FetchResult fetch, {DecodedBody? decoded}) {
   final inline = _inlineHeaders(fetch.body);
   // inline под капотом, HTTP поверх — HTTP первичны.
   final merged = <String, String>{...inline, ...fetch.headers};
   final meta = _metaFromHeaders(merged);
-  final decoded = decode(fetch.body);
+  final body = decoded ?? decode(fetch.body);
   // §302 — import-rules здесь НЕ применяются: они работают над готовым
   // JSON узла (`NodeSpec.emit`), а не над текстом тела, и применяются в
   // контроллере уже после парсинга. Так одно правило работает для всех
   // форматов подписки (URI-строки / Xray-JSON / INI).
   // §506 — причины собираются и на прод-пути: см. [ParseResult.dropped].
   final dropped = <NodeWarning>[];
-  final nodes = parseAll(decoded, dropped: dropped);
-  return ParseResult(
-      nodes, decoded, meta, fetch.body, fetch.headers, dropped);
+  final nodes = parseAll(body, dropped: dropped);
+  return ParseResult(nodes, body, meta, fetch.body, fetch.headers, dropped);
 }
 
 // §219 — паттерн на module-level: раньше `_commentPrefixRe` компилился на

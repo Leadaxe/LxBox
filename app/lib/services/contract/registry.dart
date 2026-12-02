@@ -212,6 +212,28 @@ final class FieldSchema {
   late final Map<String, dynamic>? minWhen =
       (raw['min_when'] as Map?)?.cast<String, dynamic>();
 
+  // §772 (волна 4) — части [defaultWhen] и [minWhen], которые санитайзер
+  // спрашивает у каждого отсутствующего поля каждого узла.
+
+  /// `default_when.absent`.
+  late final bool defaultWhenAbsent = defaultWhen?['absent'] == true;
+
+  /// `default_when.when` — условие дефолта.
+  late final Object? defaultWhenCond = defaultWhen?['when'];
+
+  /// `default_when.value`.
+  late final Object? defaultWhenValue = defaultWhen?['value'];
+
+  /// `default_when.code`.
+  late final String? defaultWhenCode = defaultWhen?['code'] as String?;
+
+  /// `default_when.core_rejects`.
+  late final bool defaultWhenCoreRejects =
+      defaultWhen?['core_rejects'] == true;
+
+  /// `min_when.absent_is_zero`.
+  late final bool minWhenAbsentIsZero = minWhen?['absent_is_zero'] == true;
+
   /// §481 (контракт 1.1.12, PARSING_PRINCIPLES §6.1) — ВЫКЛЮЧАТЕЛЬ ВНУТРИ САМОГО ОБЪЕКТА:
   /// совпали все перечисленные ключи — объект снимается ЦЕЛИКОМ и ТИХО.
   ///

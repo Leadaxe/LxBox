@@ -200,11 +200,11 @@ curl -s -H "$HDR" "$BASE/state/config_locked"
 
 ## Logs
 
-Per-source quotas в `AppLog` — `app=300`, `core=500` ring-buffer'ы независимы. K-way merge на read'е, direct lookup для filtered. Persistent split: `applog.txt` + `corelog.txt`, по 200 lines / 64KB на файл.
+Per-source quotas в `AppLog` — `app=1000`, `core=500` ring-buffer'ы независимы. K-way merge на read'е, direct lookup для filtered. Persistent split: `applog.txt` + `corelog.txt`, по 200 lines / 64KB на файл.
 
 | Endpoint | Метод | Query |
 |---|---|---|
-| `GET /logs` | GET | `limit=N` (default 200, max 1000), `source=app\|core` (без — merged), `q=<substr>`, `level=error,warning,info,debug` (comma-separated) |
+| `GET /logs` | GET | `limit=N` (default 200, max 1500), `source=app\|core` (без — merged), `q=<substr>`, `level=error,warning,info,debug` (comma-separated) |
 | `GET /logs/app` | GET | Alias для `/logs?source=app`. Те же query params (`level`/`q`/`limit`). |
 | `GET /logs/core` | GET | Alias для `/logs?source=core`. Sing-box internal logs (router/dns/inbound/outbound/dial/...). **Требует `core_logs_enabled=true`** — иначе только наши broadcast'ы (`status=...`). |
 | `POST /logs/clear` | POST | `source=app\|core` (опц., без — clear всё) |
@@ -794,7 +794,7 @@ storage-JSON Направления (`Direction.toJson()`, snake_case), вклю
 | `/directions/{tag}` | GET | tag = тег Направления (`vpn-1` или произвольный) |
 | `/directions` | POST | опц. `{"label":"...","tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `vpn-N`, 201 |
 | `/directions/{tag}` | PATCH | subset: `label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour` |
-| `/directions/{tag}` | DELETE | — |
+| `/directions/{tag}` | DELETE | опц. `?target=` — цель замены (по умолчанию `vpn-1`) |
 | `/directions/reorder` | POST | `{"order":["vpn-1",...]}` — ровно текущие теги; ссылка `include` вниз → 409 |
 
 Все write'ы принимают `?rebuild=true` (порядок Направлений = порядок эмита в
@@ -868,18 +868,24 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   "detours": M, "includes": K, "chain_positions": C, "dns_servers": D}` —
   счётчики вылеченных ссылок (API-аналог
   UI-SnackBar'а): `rules` — route_final / custom-rule outbound (у пресета —
-  переменные типа `outbound`) → `vpn-1`
-  (disable, delete; detour flag-set НЕ heal-триггер — Направление
+  переменные типа `outbound`) → `vpn-1` при disable, → цель `target` при
+  delete (detour flag-set НЕ heal-триггер — Направление
   остаётся целью правил, `rules` при `{"detour":true}` всегда 0);
-  `dns_servers` — DNS-серверы, которые называли Направление, →
-  `vpn-1` (disable, delete): переменная типа `outbound` у template (значение,
-  равное умолчанию шаблона, снимается), `body.detour` у user — в корневом
-  списке и в секциях узлов; `detours` —
+  `dns_servers` — DNS-серверы, которые называли Направление, → `vpn-1`
+  при disable, → `target` при delete: переменная типа `outbound` у template
+  (значение, равное умолчанию шаблона, снимается), `body.detour` у user;
+  `target` (только DELETE) — куда перешли `rules` и `dns_servers`; `detours` —
   корневые `{tag}` на Направление в `override_detour` / `detour` члена →
   снимаются (disable, delete, detour flag-unset); пара `{folder_id, tag}`
   адресует узел и Направлением не бывает; `includes` — вычистка тега из `include[]` остальных
   Направлений. Ссылкой «на Направление» считается его tag И tag
   urltest-двойника `<tag>-auto`.
+- **Цель замены при удалении** — `DELETE /directions/{tag}?target=T`: одна
+  цель для правил, route_final и DNS-серверов, называвших Направление или его
+  `<tag>-auto`. Допустимо всё, что предлагает пикер цели правила (`direct-out`,
+  включённые Направления и `vpn-1`, `block`), кроме самого Направления и его
+  `-auto`; иное → 400 `bad_request`, ничего не удалено. Без параметра —
+  `vpn-1`. Удаления групп из ссылок в Debug API нет.
 - **Удаление** вычищает тег из `include[]` всех остальных Направлений,
   **выключение — нет**: `include` переживает disable, билдер просто
   деградирует эмитируемую группу.

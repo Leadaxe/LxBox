@@ -63,6 +63,19 @@ class OutboundPicker extends StatelessWidget {
         child: Text(o.label, style: TextStyle(fontSize: fontSize)),
       ));
     }
+    // Задача 782 — текущая цель, которой среди вариантов нет (группа из
+    // ссылок: пикер групп не предлагает, а правило из бэкапа в неё ведёт),
+    // показывается как есть, своим тегом. Подмена первым вариантом выдавала
+    // за цель правила `direct`, хотя сборка ведёт его в группу.
+    if (value.isNotEmpty &&
+        value != kOutboundReject &&
+        value != kResolveOnlyAction &&
+        !options.any((o) => o.value == value)) {
+      items.add(DropdownMenuItem(
+        value: value,
+        child: Text(value, style: TextStyle(fontSize: fontSize)),
+      ));
+    }
     if (allowReject) {
       items.add(DropdownMenuItem(
         value: kOutboundReject,
@@ -93,8 +106,9 @@ class OutboundPicker extends StatelessWidget {
       ));
     }
 
-    // Fallback: если текущее value отсутствует в options (удалили group),
-    // показываем первый вариант чтобы dropdown не сломался. §219 — это ТОЛЬКО
+    // Fallback: если текущее value отсутствует в пунктах (пустое значение,
+    // Reject или Resolve only там, где их пункта нет), показываем первый
+    // вариант, чтобы dropdown не сломался. §219 — это ТОЛЬКО
     // визуальная защита от краша: хранимое value здесь НЕ меняется (виджет
     // презентационный, onChanged дёргается лишь на явный выбор юзера). Целостность
     // висячих ссылок на удалённое Направление обеспечивается проактивно на

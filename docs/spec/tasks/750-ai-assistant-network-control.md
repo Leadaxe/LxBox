@@ -159,7 +159,10 @@ maxBytes, userAgent)` возвращает тело; первый чекер с�
 - `outcome`: `ok` / `failed` / `vpn_off` / `busy` / `timeout`;
 - `failedStage`: `dns` / `route` / `tunnel` / `connect` / `tls` / `http` —
   класс стадии, на которой сбой (по стадии `root_cause`; неизвестный `kind`
-  → `connect`);
+  → `connect`). Если у стадии `root_cause` есть предок-DNS-стадия (`app_dns`,
+  `lookup`, `dns`, `dns_member`, `dns_rules`) — это `dns`, даже когда сама стадия
+  `tcp_connect` или `tls`: не дошёл запрос к DNS-серверу, выход ни при чём
+  (доработка 01.12.2026, см. ниже);
 - `error` — текст ошибки ядра (одной строкой, до 200 знаков);
 - `httpStatus`, `elapsedMs`;
 - `route`: `direction` (`outbound` стадии `route`; если правило ведёт прямо
@@ -484,3 +487,19 @@ Dart-тесты ассистента (118) зелёные; маршруты `/as
 - «Через какой выход сейчас идёт приложение» по живым соединениям.
 - Состояние OpenVPN-подключения.
 - Проверка в Gemini — после открытия программы раннего доступа.
+
+## Доработка 01.12.2026: сбой соединения к DNS-серверу
+
+Дефект (проверяющий, ai PM): DoT-сервер `google_dot` (8.8.8.8:853, без detour) сбрасывает
+TLS. Стадии: `app_dns A` → `dns google_dot` → `tcp_connect 8.8.8.8:853` → `tls` reset. Экран
+стадий верен, а `/assistant/check-url` отвечал `failed_stage: tunnel` и советом «The exit
+server does not respond. Switch to another exit.» — по `kind` упавшей стадии (`tls`).
+
+- Класс упавшей стадии считается с предками: под DNS-стадией — `dns`.
+- Совет для такого сбоя — с тегом сервера из subject ближайшей стадии `dns` (ядро
+  открывает её с тегом транспорта): `The DNS server "google_dot" does not respond. Check the
+  DNS servers in L×Box.` Без тега — прежний совет про DNS. Форма ответа не меняется.
+- Строка итога URL Check в UI (`Failed at tls 8.8.8.8:853: …`) называет саму стадию и про
+  выход не говорит — не правится.
+- Тест: `AssistantLogicTest.failureInsideDnsStageIsDns` (дерево стадий из дефекта) и
+  `tlsOfTheExitStaysTunnel`.

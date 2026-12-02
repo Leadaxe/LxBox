@@ -99,7 +99,19 @@ class HomeNodeList extends StatelessWidget {
     required this.onSelectServer,
     required this.onViewPool,
     this.onOpenConnectTap,
+    this.scrollHeader,
   });
+
+  /// Задача 780 — шапка главной (заголовок, кнопки, Direction, трафик,
+  /// «Nodes») внутри прокрутки: первым элементом списка, а не над ним.
+  /// Задаётся, только когда под список мало места и на экране список узлов
+  /// ([showsNodeList]); null — шапка закреплена над списком, как раньше.
+  final Widget? scrollHeader;
+
+  /// Задача 780 — на экране список узлов (обычный или NETWORKS), а не гайд
+  /// или пустое состояние. Только тогда шапке есть с чем уезжать.
+  static bool showsNodeList(HomeState state, {required bool showEmptyGuide}) =>
+      !showEmptyGuide && (state.showingNetworks || state.nodes.isNotEmpty);
 
   final HomeController controller;
   final SubscriptionController subController;
@@ -230,12 +242,8 @@ class HomeNodeList extends StatelessWidget {
     }
 
     final data = presenter.computeListData(state);
-
-    return Expanded(
-      child: Column(
-        children: [
-          if (filter.panelExpanded)
-            FilterPanel(
+    final filterPanel = filter.panelExpanded
+        ? FilterPanel(
               filter: filter,
               emojis: data.emojis,
               availableProtocols: data.availableProtocols,
@@ -248,7 +256,21 @@ class HomeNodeList extends StatelessWidget {
                   ? (pattern, invert) =>
                       _saveRegexToDirection(context, pattern, invert)
                   : null,
-            ),
+            )
+        : null;
+    // Задача 780 — в компактном режиме панель фильтра уезжает вместе с шапкой.
+    final header = scrollHeader == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [scrollHeader!, ?filterPanel],
+          );
+
+    return Expanded(
+      child: Column(
+        children: [
+          if (header == null) ?filterPanel,
           Expanded(
             child: RefreshIndicator(
               onRefresh: controller.pullToRefresh,
@@ -270,6 +292,7 @@ class HomeNodeList extends StatelessWidget {
                         context,
                         columns: columns,
                         scrollController: scrollController,
+                        header: header,
                         displayList: data.displayList,
                         cache: data.cache,
                         matchingSet: data.matchingSet,
@@ -278,6 +301,7 @@ class HomeNodeList extends StatelessWidget {
                     : _buildReorderableNodeList(
                         context,
                         scrollController: scrollController,
+                        header: header,
                         displayList: data.displayList,
                         cache: data.cache,
                         matchingSet: data.matchingSet,
@@ -288,6 +312,44 @@ class HomeNodeList extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// Ленивый список строк; с [header] (задача 780) — `CustomScrollView`, где
+  /// шапка главной отдельным сливером перед строками, как `header` у
+  /// `ReorderableListView`: смонтирована всегда, строки строятся по
+  /// видимости. Без шапки — прежний `ListView.builder`.
+  Widget _scrollWithHeader(
+    BuildContext context, {
+    Key? key,
+    ScrollController? controller,
+    required Widget? header,
+    required int itemCount,
+    required NullableIndexedWidgetBuilder itemBuilder,
+  }) {
+    final padding = const EdgeInsets.only(bottom: 56).withSafeBottom(context);
+    if (header == null) {
+      return ListView.builder(
+        key: key,
+        controller: controller,
+        padding: padding,
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      );
+    }
+    return CustomScrollView(
+      key: key,
+      controller: controller,
+      slivers: [
+        SliverToBoxAdapter(child: header),
+        SliverPadding(
+          padding: padding,
+          sliver: SliverList.builder(
+            itemCount: itemCount,
+            itemBuilder: itemBuilder,
+          ),
+        ),
+      ],
     );
   }
 
@@ -304,9 +366,10 @@ class HomeNodeList extends StatelessWidget {
         homeController: controller,
         openNetwork: true);
     return Expanded(
-      child: ListView.builder(
+      child: _scrollWithHeader(
+        context,
         key: const ValueKey('networks-list'),
-        padding: const EdgeInsets.only(bottom: 56).withSafeBottom(context),
+        header: scrollHeader,
         itemCount: tags.length,
         itemBuilder: (ctx, i) {
           final tag = tags[i];
@@ -376,6 +439,7 @@ class HomeNodeList extends StatelessWidget {
   Widget _buildReorderableNodeList(
     BuildContext context, {
     required ScrollController scrollController,
+    required Widget? header,
     required List<String> displayList,
     required ParsedConfig cache,
     required Set<String> matchingSet,
@@ -403,6 +467,9 @@ class HomeNodeList extends StatelessWidget {
 
     return ReorderableListView.builder(
       scrollController: scrollController,
+      // Задача 780 — шапка главной в той же прокрутке; не переставляется и
+      // индексы узлов не сдвигает.
+      header: header,
       // §134 — bottom-spacer ~в одну строку (высота NodeRow=56): последний
       // узел не липнет к нижнему краю / не уезжает под controls-блок, всегда
       // можно доскроллить с запасом.
@@ -511,6 +578,7 @@ class HomeNodeList extends StatelessWidget {
     BuildContext context, {
     required int columns,
     required ScrollController scrollController,
+    required Widget? header,
     required List<String> displayList,
     required ParsedConfig cache,
     required Set<String> matchingSet,
@@ -519,9 +587,10 @@ class HomeNodeList extends StatelessWidget {
     final dividerColor =
         Theme.of(context).colorScheme.outlineVariant.withAlpha(128);
     final rows = (displayList.length + columns - 1) ~/ columns;
-    return ListView.builder(
+    return _scrollWithHeader(
+      context,
       controller: scrollController,
-      padding: const EdgeInsets.only(bottom: 56).withSafeBottom(context),
+      header: header,
       itemCount: rows,
       itemBuilder: (ctx, r) {
         final cells = <Widget>[];
@@ -651,8 +720,8 @@ class HomeNodeList extends StatelessWidget {
           notificationWarnings: notificationWarnings,
           // §322 — двойник Направления vs узел автовыбора: ядру оба `urltest`.
           isDirectionAuto: isDirectionAuto,
-          // §322 — метка режима узла автовыбора (`🎯 [3]` / `🔀 [15/7]` /
-          // `📌 [3]` / `🔢 [3]`) в подзаголовке. §773 — у двойника Направления
+          // §322 — метка режима узла автовыбора (`🎯 [3]` / `🚦 [15/7]` /
+          // `📌 [3]` / `🔻 [3]`) в подзаголовке. §773 — у двойника Направления
           // («✨ Auto») тоже, решение владельца 30.11.2026: имя строки режима
           // не говорит. §715 — у Load balance метка вместо стрелки.
           autoGroupLabel:
@@ -791,7 +860,33 @@ class HomeNodeList extends StatelessWidget {
           (name: e.displayName, replace: e.list.replace),
       ]),
     );
-    if (result == null || result.saved == null || !context.mounted) return;
+    if (result == null || !context.mounted) return;
+    if (result.wasDeleted) {
+      // Задача 783 — удаление с Home идёт тем же путём, что из Routing:
+      // подтверждение с выбором цели уже показал редактор; правила,
+      // route_final и DNS → выбранная цель, detour/цепочки/группы снимаются.
+      await DirectionMutations.delete(direction.tag, subController,
+          to: result.deleteTarget);
+      await controller.refreshDirectionLabels();
+      if (!context.mounted) return;
+      final config = await subController.generateConfig();
+      var applied = false;
+      if (config != null && context.mounted) {
+        await controller.saveParsedConfig(config);
+        applied = await controller.applyIfAutoReload();
+      }
+      if (!context.mounted) return;
+      if (!applied &&
+          controller.state.tunnelUp &&
+          controller.state.configChangedNeedRestart) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(getLocalText.s("Restart VPN to apply changes"))),
+        );
+      }
+      return;
+    }
+    if (result.saved == null) return;
 
     // Применяем сохранённое Направление + rebuild конфига (паттерн node_filter_screen).
     // §275 — DirectionMutations зеркалит detour-heal в _entries: generateConfig
@@ -853,7 +948,7 @@ class HomeNodeList extends StatelessWidget {
 
 }
 
-/// §322 — метка режима + значки живого пула: `🔀 [15/7] 🇩🇪, 🇳🇱[2]`.
+/// §322 — метка режима + значки живого пула: `🚦 [15/7] 🇩🇪, 🇳🇱[2]`.
 ///
 /// Состав берём у ЯДРА (`getPool`, §208), а не из конфига: в конфиге весь
 /// набор, а в работе — только `pool` штук. Кэш ленивый: первый ребилд отдаёт

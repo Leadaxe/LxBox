@@ -6,7 +6,8 @@
 /// { "kind": "auto", "tag": "Auto", "enabled": true,
 ///   "group": {
 ///     "group_type": "urltest",
-///     "members": [ { "folder_id": "<id папки>", "tag": "de-1" } ],
+///     "members": [ { "type": "node", "folder_id": "<id папки>",
+///                    "tag": "de-1" } ],
 ///     "strategy": { "mode": "least_test", "url": "…", "interval": "15m",
 ///                   "tolerance": 50, "idle_timeout": "30m",
 ///                   "interrupt_exist_connections": false },
@@ -45,6 +46,9 @@ import 'node_link_record.dart';
 
 /// Вид члена папки — узел автовыбора.
 const String kNodeKindAuto = 'auto';
+
+/// `type` члена-узла группы (контракт 1.1.191, `$defs/groupMember`).
+const String kGroupMemberTypeNode = 'node';
 
 
 /// Тег записи без тега (так же называл безымянную группу прежний разбор).
@@ -88,11 +92,16 @@ Map<String, dynamic> autoGroupMemberToRecord(
     'group': {
       // §565 — род группы как есть (`genus.values`).
       'group_type': group.genus,
+      // Контракт 1.1.191 — член группы пишется с видом; узел автовыбора в
+      // папке берёт только узлы, поэтому вид всегда `node` (033).
       if (membership is ExplicitMembers)
         'members': [
           for (final l in membership.members)
-            nodeLinkToRecord(
-                l.isRoot ? NodeLink(folderId: folderId, tag: l.tag) : l),
+            {
+              'type': kGroupMemberTypeNode,
+              ...nodeLinkToRecord(
+                  l.isRoot ? NodeLink(folderId: folderId, tag: l.tag) : l),
+            },
         ],
       // Параметры замера — у автовыбора; у ручного рода их нет.
       if (!group.isManual) 'strategy': autoSelectParamsToStrategy(group.params),
@@ -214,6 +223,14 @@ AutoGroupRead autoGroupMemberFromRecord(
       final link = nodeLinkFromRecord(rawMembers[i]);
       if (link == null || link.tag.isEmpty) {
         notes?.add('$where: group.members[$i] is not a link, dropped');
+        continue;
+      }
+      // Контракт 1.1.191 — узел автовыбора в папке держит только узлы:
+      // член другого вида (Направление, весь контейнер) здесь не исполним.
+      final memberType = (rawMembers[i] as Map)['type'];
+      if (memberType != null && memberType != kGroupMemberTypeNode) {
+        notes?.add('$where: group.members[$i] of type "$memberType" '
+            'is not a node, dropped');
         continue;
       }
       // S1 — член без контейнера адресует свою папку.

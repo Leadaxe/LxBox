@@ -240,21 +240,6 @@ class BoxService(
                         commandServer.get()?.resetNetwork()
                     }
                 }
-                BoxVpnService.ACTION_CLEAR_DNS_CACHE -> {
-                    // §263 — удалить cache.db, затем serviceReload: startOrReloadService
-                    // закрывает старый box-инстанс (освобождает fd cache.db) и
-                    // поднимает новый, который создаёт чистый cache.db. Delete
-                    // перед reload — старый инстанс ещё держит unlink'нутый inode,
-                    // новый пишет в свежий файл. Тоннель дропается ~3с (как reload).
-                    //
-                    // §373 — весь блок off-main: тот же reload внутри. Delete едет в
-                    // ту же корутину, чтобы порядок delete→reload не разъехался.
-                    Log.d(TAG, "[vpn] receiver: ACTION_CLEAR_DNS_CACHE → delete cache.db + serviceReload() (off-main)")
-                    offloadFromMain("ACTION_CLEAR_DNS_CACHE") {
-                        BoxVpnService.deleteCacheDbFile()
-                        serviceReload()
-                    }
-                }
                 BoxVpnService.ACTION_UPDATE_NOTIFICATION -> {
                     // §223 — live-перерисовка лейблов (#20) тем же show()-путём,
                     // что и connect-рендер (builder переиспользуется → кнопки §182
@@ -543,7 +528,6 @@ class BoxService(
                 addAction(BoxVpnService.ACTION_RECONNECT)   // §182
                 addAction(BoxVpnService.ACTION_RELOAD)
                 addAction(BoxVpnService.ACTION_RESET_NETWORK)
-                addAction(BoxVpnService.ACTION_CLEAR_DNS_CACHE)   // §263
                 addAction(BoxVpnService.ACTION_UPDATE_NOTIFICATION)   // §223
                 // §340 — вне when(mode): нудж на пробуждение экрана нужен в любом
                 // фоновом режиме (стухший NAT от энергорежима не зависит).

@@ -296,6 +296,8 @@ List<Map<String, dynamic>> resolveDnsServersBodies({
   Set<String>? tailscaleEndpointTags,
   // §441 (Н10) — теги серверов, выпавших из-за висячего `detour`.
   Set<String>? detourDroppedOut,
+  // §784 — те же серверы с их висячим `detour` (сервер, цель) — для Home.
+  List<DroppedDnsDetour>? droppedDetoursOut,
   // §555/§570 (§66) — переменные шаблона, видимые телам шаблонных серверов.
   Map<String, String> globalVars = const {},
   // §699 — версия ядра (`BuildSettings.coreVersion`) для гейта ключа `hosts`
@@ -313,6 +315,8 @@ List<Map<String, dynamic>> resolveDnsServersBodies({
         'DNS server "$tag" dropped: its detour "$dangling" is not in the config.');
     detourDropped.add(tag);
     detourDroppedOut?.add(tag);
+    droppedDetoursOut
+        ?.add(DroppedDnsDetour(server: tag, detour: dangling));
     return true;
   }
 

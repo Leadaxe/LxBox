@@ -11,6 +11,7 @@ import '../config/consts.dart';
 import '../models/auto_select.dart';
 import '../models/codec/auto_group_record.dart';
 import '../models/codec/chain_record.dart';
+import '../models/codec/link_group_record.dart';
 import '../models/codec/node_link_record.dart';
 import '../models/codec/source_record.dart';
 import '../models/codec/source_replace_record.dart';
@@ -19,6 +20,7 @@ import '../models/custom_rule.dart';
 import '../models/direction.dart';
 import '../models/dns_ref.dart';
 import '../models/import_rule.dart';
+import '../models/link_group.dart';
 import '../models/mixin.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
@@ -27,6 +29,7 @@ import '../models/record_codec.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
 import '../models/source_dialect.dart';
+import '../models/source_entry.dart' show sourceKeyForGroupOf;
 import '../models/source_replace.dart';
 import '../models/tls_policy.dart';
 import 'core_reject/core_reject_backup.dart';
@@ -133,7 +136,11 @@ LxBackupFile parseLxBackup(
     file,
     lxImportKnownTargets(
       directions: file.directions,
-      chainTags: {for (final c in file.chains) c.tag},
+      chainTags: {
+        for (final c in file.chains) c.tag,
+        // Фича 033 (задача 782 W2) — группа из ссылок — цель правил.
+        for (final g in file.groups) g.tag,
+      },
       receiverTargets: {...knownOutbounds, ...knownChains},
     ),
   );
@@ -972,6 +979,8 @@ LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known) {
     chains: file.chains,
     chainHops: file.chainHops,
     chainPositions: file.chainPositions,
+    groups: file.groups,
+    groupPositions: file.groupPositions,
     subscriptions: file.subscriptions,
     servers: file.servers,
     folders: file.folders,

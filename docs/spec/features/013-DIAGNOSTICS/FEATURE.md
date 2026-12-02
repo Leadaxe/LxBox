@@ -39,7 +39,7 @@ The feature protects two principles:
 ## Promises
 
 - **P1. Log sources do not evict each other.** The app log and the core log
-  have separate quotas (300 and 500 entries); a flood from one does not push
+  have separate quotas (1000 and 500 entries); a flood from one does not push
   out the other; overflow evicts the oldest entry of its own source.
   **Witness:** units "app spam does not evict core entries", "core spam does
   not evict app entries", "per-source cap drop oldest". **Mutation:** a shared

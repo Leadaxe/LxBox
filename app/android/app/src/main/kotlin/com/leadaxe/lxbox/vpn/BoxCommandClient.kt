@@ -116,6 +116,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     // rc.5: disconnect отменяет уже-ушедшие в dial тесты), НЕ задевая
     // status/screen/profiler-стримы. Поднимается лениво под прогон.
     private val pingClient = AtomicReference<CommandClient?>(null)
+    // §786 — клиент диагностик (Check узла и группы, STUN, тест качества
+    // сети). Не pingClient: масс-пинг по окончании и по отмене рвёт pingClient
+    // (`cancelPing`), и идущий долгий тест обрывался — ядро отменяло его, а
+    // окно ждало итог до таймаута (первый тест в свежем окне совпадал с
+    // авто-пингом). Снимается только в `shutdownAll`.
+    private val testClient = AtomicReference<CommandClient?>(null)
     // §261 — DNS больше НЕ отдельная подписка: это команда мультиплекса
     // (addCommand(CommandDNS)), приходит через ProfilerHandler.writeDNSQuery,
     // живёт/умирает/реконнектится вместе с profilerClient. Поля dnsSubscription
@@ -302,11 +308,13 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         disconnectClient(screenClient, "shutdownAll")
         disconnectClient(profilerClient, "shutdownAll")
         disconnectClient(pingClient, "shutdownAll") // §175
+        disconnectClient(testClient, "shutdownAll") // §786
         stopTailscaleStatus() // §579
         stopTailscalePing() // §581
         stopTaildropInbox() // §707
         stopConnectionTest() // §687
         StunTestBridge.stop() // §774
+        NetworkQualityBridge.stop() // §778
         screenAccumulator.set(null)
         profilerAccumulator.set(null)
     }
@@ -667,6 +675,113 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         disconnectClient(connTestClient, "stopConnectionTest")
     }
 
+    private fun connTestStageMap(stage: ConnectionTestStage): Map<String, Any> = mapOf(
+        "event" to "stage",
+        "id" to stage.id(),
+        "parent" to stage.parent(),
+        "kind" to (stage.kind() ?: ""),
+        "subject" to (stage.subject() ?: ""),
+        "start_ms" to stage.startMs(),
+        "duration_ms" to stage.durationMs(),
+        "result" to stage.result(),
+        "error" to (stage.errorMessage() ?: ""),
+        "attrs" to connTestAttrs(stage.attrs()),
+    )
+
+    private fun connTestResultMap(result: ConnectionTestResult): Map<String, Any> {
+        val findings = ArrayList<Map<String, Any>>()
+        val it = result.findings()
+        while (it != null && it.hasNext()) {
+            val f = it.next() ?: continue
+            val stages = ArrayList<Int>()
+            val si = f.stages()
+            while (si != null && si.hasNext()) stages.add(si.next())
+            findings.add(mapOf(
+                "code" to (f.code() ?: ""),
+                "level" to f.level(),
+                "stages" to stages,
+                "attrs" to connTestAttrs(f.attrs()),
+            ))
+        }
+        // §769 — тело и заголовки того же ответа: блок Response вкладки
+        // URL Check показывает их вместо своего запроса приложения.
+        return mapOf(
+            "event" to "result",
+            "error" to (result.errorMessage() ?: ""),
+            "root_cause" to result.rootCause(),
+            "findings" to findings,
+            "http_status" to result.httpStatus(),
+            "content_type" to (result.contentType() ?: ""),
+            "body_bytes" to (result.body()?.size ?: 0),
+            "body" to (result.body() ?: ByteArray(0)),
+            "headers" to httpHeaderPairs(result.headers()),
+            "headers_truncated" to result.headersTruncated(),
+            "truncated" to result.truncated(),
+            "elapsed_ms" to result.elapsedMs(),
+            "stages_truncated" to result.stagesTruncated(),
+        )
+    }
+
+    /// §779 — тест соединения одним вызовом: ждёт итог (не дольше [timeoutMs]) и
+    /// отдаёт `{stages: [...], result: {...}}` или `{error}`. Свой поток, не
+    /// поток вкладки URL Check ([startConnectionTest] гасит прежний тест клиента;
+    /// ядро держит несколько тестов сразу — SPEC 139 §5.10). Для острова Check у
+    /// группы: стадия `group` называет узел, через который прошёл запрос.
+    fun connectionTestOnce(
+        link: String,
+        outboundTag: String,
+        userAgent: String,
+        maxBytes: Int,
+        headers: List<List<String>>,
+        timeoutMs: Int,
+    ): Map<String, Any> {
+        val client = ensureTestClient()
+            ?: return mapOf("error" to "command client not connected")
+        val done = java.util.concurrent.CountDownLatch(1)
+        val stages = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
+        val out = AtomicReference<Map<String, Any>?>(null)
+        val handler = object : ConnectionTestHandler {
+            override fun onStage(stage: ConnectionTestStage?) {
+                runCatching { if (stage != null) stages.add(connTestStageMap(stage)) }
+            }
+
+            override fun onResult(result: ConnectionTestResult?) {
+                runCatching {
+                    if (result != null) out.compareAndSet(null, connTestResultMap(result))
+                }
+                done.countDown()
+            }
+
+            override fun onError(message: String?) {
+                runCatching {
+                    out.compareAndSet(null, mapOf("event" to "error", "message" to (message ?: "failed")))
+                }
+                done.countDown()
+            }
+        }
+        val session = runCatching {
+            val request = Libbox.newConnectionTestRequest().apply {
+                setLink(link)
+                setOutboundTag(outboundTag)
+                setDepth(0) // http: полный обмен, ответ сайта (§769)
+                userAgentHeaders(userAgent, headers)?.let { setHeaders(it) }
+                if (maxBytes > 0) setMaxBytes(maxBytes)
+            }
+            client.startConnectionTest(request, handler)
+        }.getOrElse { return mapOf("error" to (it.message ?: "start connection test failed")) }
+        try {
+            val ms = if (timeoutMs > 0) timeoutMs.toLong() else 30_000L
+            if (!done.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                return mapOf("error" to "timeout")
+            }
+            val r = out.get() ?: return mapOf("error" to "no result")
+            if (r["event"] == "error") return mapOf("error" to (r["message"] ?: "failed"))
+            return mapOf("stages" to ArrayList(stages), "result" to r)
+        } finally {
+            runCatching { session.cancel() }
+        }
+    }
+
     private fun connTestAttrs(iter: ConnectionTestAttrIterator?): ArrayList<Map<String, String>> {
         val out = ArrayList<Map<String, String>>()
         while (iter != null && iter.hasNext()) {
@@ -681,55 +796,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         override fun onStage(stage: ConnectionTestStage?) {
             runCatching {
                 if (gen != connTestGen.get() || stage == null) return@runCatching
-                connTestEmitter.offer(mapOf(
-                    "event" to "stage",
-                    "id" to stage.id(),
-                    "parent" to stage.parent(),
-                    "kind" to (stage.kind() ?: ""),
-                    "subject" to (stage.subject() ?: ""),
-                    "start_ms" to stage.startMs(),
-                    "duration_ms" to stage.durationMs(),
-                    "result" to stage.result(),
-                    "error" to (stage.errorMessage() ?: ""),
-                    "attrs" to connTestAttrs(stage.attrs()),
-                ))
+                connTestEmitter.offer(connTestStageMap(stage))
             }
         }
 
         override fun onResult(result: ConnectionTestResult?) {
             runCatching {
                 if (gen != connTestGen.get() || result == null) return@runCatching
-                val findings = ArrayList<Map<String, Any>>()
-                val it = result.findings()
-                while (it != null && it.hasNext()) {
-                    val f = it.next() ?: continue
-                    val stages = ArrayList<Int>()
-                    val si = f.stages()
-                    while (si != null && si.hasNext()) stages.add(si.next())
-                    findings.add(mapOf(
-                        "code" to (f.code() ?: ""),
-                        "level" to f.level(),
-                        "stages" to stages,
-                        "attrs" to connTestAttrs(f.attrs()),
-                    ))
-                }
-                // §769 — тело и заголовки того же ответа: блок Response вкладки
-                // URL Check показывает их вместо своего запроса приложения.
-                connTestEmitter.offer(mapOf(
-                    "event" to "result",
-                    "error" to (result.errorMessage() ?: ""),
-                    "root_cause" to result.rootCause(),
-                    "findings" to findings,
-                    "http_status" to result.httpStatus(),
-                    "content_type" to (result.contentType() ?: ""),
-                    "body_bytes" to (result.body()?.size ?: 0),
-                    "body" to (result.body() ?: ByteArray(0)),
-                    "headers" to httpHeaderPairs(result.headers()),
-                    "headers_truncated" to result.headersTruncated(),
-                    "truncated" to result.truncated(),
-                    "elapsed_ms" to result.elapsedMs(),
-                    "stages_truncated" to result.stagesTruncated(),
-                ))
+                connTestEmitter.offer(connTestResultMap(result))
             }
         }
 
@@ -779,7 +853,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         userAgent: String,
         headers: List<List<String>> = emptyList(),
     ): Map<String, Any> {
-        val client = ensurePingClient()
+        val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
             val r: GetURLResult = client.getURLViaOutbound(
@@ -794,9 +868,17 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §774 — STUN-проверка через исходящий [tag] ("" — по умолчанию) на
     /// клиенте замеров; блокирует до итога или таймаута ([StunTestBridge]).
     fun stunTest(server: String, tag: String, timeoutMs: Int): Map<String, Any> {
-        val client = ensurePingClient()
+        val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return StunTestBridge.run(client, server, tag, timeoutMs)
+    }
+
+    /// §778 — тест качества сети через исходящий [tag] на клиенте замеров;
+    /// блокирует до итога или бюджета ([NetworkQualityBridge]).
+    fun networkQualityTest(configUrl: String, tag: String, maxRuntimeSeconds: Int): Map<String, Any> {
+        val client = ensureTestClient()
+            ?: return mapOf("error" to "command client not connected")
+        return NetworkQualityBridge.run(client, configUrl, tag, maxRuntimeSeconds)
     }
 
     /// §308 — групповой URLTest: ядро force-тестит ВСЕХ членов группы её
@@ -823,6 +905,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// него — работают и когда приложение в фоне. Дисконнект только в `cancelPing`
     /// / `resyncForReopen` / `shutdownAll` (явные события, не lifecycle-парковка).
     private fun ensurePingClient(): CommandClient? = ensureUnaryClient(pingClient)
+
+    /// §786 — клиент диагностик, которого не касается отмена масс-пинга.
+    private fun ensureTestClient(): CommandClient? = ensureUnaryClient(testClient)
 
     /// §175 — отмена масс-пинга: disconnect pingClient → ядро отменяет per-call
     /// ctx уже-ушедших в dial тестов (SPEC 015 §3.6, rc.5), in-flight рвутся, не
@@ -1195,6 +1280,29 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             val msg = it.message ?: it.toString()
             val code = wgStatusErrorCode(msg)
             Log.w(TAG, "getWireGuardStatus failed: $code")
+            mapOf("error" to code, "message" to msg)
+        }
+    }
+
+    /// §263 (ядро SPEC 172, lx.45) — сбросить DNS-кэш работающего ядра: кэш
+    /// ответов в памяти и в cache-файле, кэш платформы, обратное отображение.
+    /// FakeIP не трогается, туннель не перезапускается. No-throw: успех →
+    /// пустая карта, отказ → `{"error": <код>, "message": <текст ядра>}` с
+    /// кодами как у [setEndpointEnabled] плюс `unimplemented` (ядро без
+    /// `with_lx_command` или старше lx.45).
+    fun clearDnsCache(): Map<String, String> {
+        val client = ensurePingClient() ?: run {
+            Log.w(TAG, "clearDnsCache: no command client (paused/down)")
+            return mapOf("error" to "not_running", "message" to "no command client")
+        }
+        return runCatching {
+            client.clearDNSCache()
+            Log.i(TAG, "[dns] clearDNSCache ok")
+            emptyMap<String, String>()
+        }.getOrElse {
+            val msg = it.message ?: it.toString()
+            val code = if (it is LinkageError) "unimplemented" else wgStatusErrorCode(msg)
+            Log.w(TAG, "clearDnsCache failed: $code ($msg)")
             mapOf("error" to code, "message" to msg)
         }
     }

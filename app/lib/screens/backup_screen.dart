@@ -402,6 +402,8 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
       // §393 C9 — цепочки хопов (SPEC 110, схема v1.2): корневая секция
       // `chains[]`, порядок списка нормативен и не сортируется.
       final chains = await SettingsStorage.getChains();
+      // Фича 033 — группы из ссылок едут корневыми `kind: auto`.
+      final linkGroups = await SettingsStorage.getLinkGroups();
       final sourceKeys = await SettingsStorage.getSourceKeys();
       // §393 B6 — route.final: до B6 его разбирали на импорте, но никогда не
       // экспортировали, и круг был односторонним.
@@ -447,6 +449,7 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
         directions: directions,
         directionPing: directionPing,
         chains: chains,
+        groups: linkGroups,
         sourceKeys: sourceKeys,
         routeFinal: routeFinal,
         dns: dns,
@@ -554,16 +557,12 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
       final confirmed = await _confirmLxImport(plan.file);
       if (confirmed != true) return;
 
-      final LxImportResult result;
-      try {
-        result = await importer.apply(plan);
-      } finally {
-        // §748 — импорт пишет хранилище мимо контроллеров главного экрана:
-        // без пересоздания сцены импортированное не видно до перезапуска, а
-        // первая мутация старого контроллера затёрла бы его. И при сбое
-        // посреди записи — часть уже легла на диск.
-        await WorkspaceController.I.remountAfterExternalWrite();
-      }
+      // §748/781 — импорт пишет хранилище мимо контроллеров главного
+      // экрана: общий вход делает их `stale` до записи, поднимает
+      // `configDirty` и пересоздаёт сцену после (и при сбое посреди записи —
+      // часть уже легла на диск).
+      final result = await WorkspaceController.I
+          .runExternalWrite(() => importer.apply(plan));
 
       // §641 — итог одной строкой: замена правил приёмника названа хвостом,
       // а не посчитана в «не применено».
@@ -573,6 +572,7 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
           appliedDirections: result.appliedDirections,
           appliedSettings: result.appliedSettings,
           appliedChains: result.appliedChains,
+          appliedGroups: result.appliedGroups,
         )),
         duration: const Duration(seconds: 4),
       ));

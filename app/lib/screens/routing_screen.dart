@@ -591,7 +591,8 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   /// §248 Q3 — heal молчаливым не бывает: SnackBar со счётчиками вылеченных
   /// ссылок после мутации Направления. [ruleLead] — вводная для rules-части
-  /// («disabled» / «deleted»; §274 убрал flag-set-heal и его вводную).
+  /// («disabled»; §274 убрал flag-set-heal и его вводную, задача 783 —
+  /// уведомление удаления: всё названо в подтверждении).
   /// Оба счётчика ненулевые → один суммарный SnackBar. Нулевые → тишина.
   void _notifyHealed(
     Direction direction,
@@ -609,9 +610,8 @@ class _RoutingScreenState extends State<RoutingScreen>
       return;
     }
     final label = direction.label.isNotEmpty ? direction.label : direction.tag;
-    // §393 A3 — include-heal бывает ТОЛЬКО на удалении, и там `ruleLead` уже
-    // «deleted»: одиночный include-heal (правила и detour'ы на Направление не
-    // ссылались) берёт ту же вводную, а не detour'ную.
+    // §393 A3 — include-heal бывает ТОЛЬКО на удалении, а удаление с задачи
+    // 783 сюда не приходит; условие держит общий форматтер счётчиков.
     final lead = healed.rules > 0 ||
             healed.includes > 0 ||
             healed.chainPositions > 0 ||
@@ -704,12 +704,14 @@ class _RoutingScreenState extends State<RoutingScreen>
     );
     if (result == null || !mounted) return;
     if (result.wasDeleted) {
-      // deleteDirection в storage лечит ссылки: rules → vpn-1 (§202),
-      // detour-ссылки → None (§248), include-ссылки вычеркнуты (§393 A3).
-      // Счётчики — в SnackBar ниже.
+      // deleteDirection в storage лечит ссылки: правила, route_final и DNS →
+      // цель, выбранная в подтверждении (задача 783), detour-ссылки → None
+      // (§248), include-ссылки вычеркнуты (§393 A3). Уведомления после
+      // удаления нет: всё названо в подтверждении.
       final healed = await DirectionMutations.delete(
         direction.tag,
         widget.subController,
+        to: result.deleteTarget,
       );
       if (!mounted) return;
       await _resyncHealedRefs(healed);
@@ -730,7 +732,6 @@ class _RoutingScreenState extends State<RoutingScreen>
       });
       _markDirty();
       _refreshNodePool(); // §674 — тег Направления больше не зарезервирован
-      _notifyHealed(direction, healed, ruleLead: getLocalText.s('deleted'));
     } else if (result.saved != null) {
       final saved = result.saved!;
       // §202/§248/§274 — persist Направления: disable лечит оба рода ссылок,

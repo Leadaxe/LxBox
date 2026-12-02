@@ -2,7 +2,8 @@
 ///
 /// Один на все носители: `DetourPolicy.overrideDetour` источника (подписка,
 /// сервер, папка), `FolderMember.detour`, `SourceChain.hops` и состав
-/// autogroup папки (`ExplicitMembers.members` члена `kind: auto`). Операции
+/// autogroup папки (`ExplicitMembers.members` члена `kind: auto`) и члены
+/// корневых групп из ссылок (фича 033, вид `node` и «весь контейнер»). Операции
 /// контроллеров, меняющие адрес узла, идут сюда:
 ///
 /// - **переименование** (правка тела) и **перенос** между контейнерами —
@@ -19,6 +20,7 @@
 library;
 
 import '../../models/auto_select.dart';
+import '../../models/link_group.dart';
 import '../../models/node_link.dart';
 import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
@@ -30,6 +32,9 @@ final class NodeLinkChange {
   const NodeLinkChange({
     required this.lists,
     required this.chains,
+    this.groups = const [],
+    this.touchedLinkGroups = const [],
+    this.linkGroupMembers = 0,
     this.detourCarriers = const [],
     this.touchedGroups = const [],
     this.groupMembers = 0,
@@ -42,6 +47,17 @@ final class NodeLinkChange {
 
   /// Цепочки после операции.
   final List<SourceChain> chains;
+
+  /// Фича 033 — корневые группы из ссылок после операции (пусто, если
+  /// вызывающий их не передал).
+  final List<LinkGroup> groups;
+
+  /// Фича 033 — теги корневых групп из ссылок, у которых задет состав:
+  /// подтверждение и уведомление удаления называют их.
+  final List<String> touchedLinkGroups;
+
+  /// Фича 033 — сколько членов корневых групп переписано или снято.
+  final int linkGroupMembers;
 
   /// Носители detour-ссылки, переписанной или погашенной: detour источника и
   /// члена папки. Имя для показа — подписка и папка — имя, сервер и член
@@ -62,9 +78,15 @@ final class NodeLinkChange {
   final int positions;
 
   bool get isEmpty =>
-      detourCarriers.isEmpty && groupMembers == 0 && positions == 0;
+      detourCarriers.isEmpty &&
+      groupMembers == 0 &&
+      positions == 0 &&
+      linkGroupMembers == 0;
 
   bool get chainsChanged => positions > 0;
+
+  /// Фича 033 — группы из ссылок надо записать.
+  bool get linkGroupsChanged => linkGroupMembers > 0;
 }
 
 /// Сменившиеся адреса узлов между состояниями [before] и [after].
@@ -116,6 +138,7 @@ final class NodeLinkChange {
 typedef NodeLinkRelink = ({
   List<ServerList> lists,
   List<SourceChain> chains,
+  List<LinkGroup> groups,
   NodeLinkChange cleared,
   NodeLinkChange rewritten,
 });
@@ -125,26 +148,45 @@ typedef NodeLinkRelink = ({
 /// перенесённые ([moves]). Порядок важен: адрес удалённого узла мог занять
 /// перенесённый тёзка (`X-2` → `X`), и ссылки удалённого не должны уехать на
 /// него.
+///
+/// Фича 033 — члены корневых групп [groups]: член-узел гаснет вместе с
+/// адресом, КРОМЕ узлов удалённого контейнера [goneContainers] — у группы
+/// удаление папки или подписки снимает только член «весь контейнер», ссылки
+/// на отдельные узлы висят и выпадают на сборке с ⚠ (`link-lifecycle`).
+/// [removedContainers] — контейнеры, которых больше нет, но чьи ссылки не
+/// гаснут (роспуск папки с сохранением серверов: узлы переехали в корень):
+/// снимается только член «весь контейнер».
 NodeLinkRelink relinkNodeLinks(
   List<ServerList> lists,
   List<SourceChain> chains, {
+  List<LinkGroup> groups = const [],
   Map<NodeLink, NodeLink> moves = const {},
   Set<NodeLink> gone = const {},
   Set<String> goneContainers = const {},
+  Set<String> removedContainers = const {},
 }) {
-  final cleared = (gone.isEmpty && goneContainers.isEmpty)
-      ? NodeLinkChange(lists: lists, chains: chains)
+  final cleared = (gone.isEmpty &&
+          goneContainers.isEmpty &&
+          removedContainers.isEmpty)
+      ? NodeLinkChange(lists: lists, chains: chains, groups: groups)
       : clearNodeLinks(
           lists,
           chains,
           (l) =>
               gone.contains(l) ||
               (!l.isRoot && goneContainers.contains(l.folderId)),
+          groups: groups,
+          isGroupMemberGone: (l) =>
+              gone.contains(l) &&
+              (l.isRoot || !goneContainers.contains(l.folderId)),
+          goneContainers: {...goneContainers, ...removedContainers},
         );
-  final rewritten = rewriteNodeLinks(cleared.lists, cleared.chains, moves);
+  final rewritten = rewriteNodeLinks(cleared.lists, cleared.chains, moves,
+      groups: cleared.groups);
   return (
     lists: rewritten.lists,
     chains: rewritten.chains,
+    groups: rewritten.groups,
     cleared: cleared,
     rewritten: rewritten,
   );
@@ -168,21 +210,37 @@ Map<NodeSpec, NodeLink> _addresses(List<ServerList> lists) {
 NodeLinkChange rewriteNodeLinks(
   List<ServerList> lists,
   List<SourceChain> chains,
-  Map<NodeLink, NodeLink> moves,
-) {
-  if (moves.isEmpty) return NodeLinkChange(lists: lists, chains: chains);
-  return _mapLinks(lists, chains, (l) => moves[l], dropHop: false);
+  Map<NodeLink, NodeLink> moves, {
+  List<LinkGroup> groups = const [],
+}) {
+  if (moves.isEmpty) {
+    return NodeLinkChange(lists: lists, chains: chains, groups: groups);
+  }
+  return _mapLinks(lists, chains, (l) => moves[l],
+      dropHop: false, linkGroups: groups);
 }
 
 /// D-114 — ссылки, для которых [isGone] истинно, гаснут: detour снимается,
 /// позиция уходит из цепочки (цепочка остаётся, §393 D2).
+///
+/// Фича 033 — у членов групп [groups] своё правило: член-узел гаснет по
+/// [isGroupMemberGone] (по умолчанию — [isGone]), член «весь контейнер» —
+/// когда его контейнер в [goneContainers].
 NodeLinkChange clearNodeLinks(
   List<ServerList> lists,
   List<SourceChain> chains,
-  bool Function(NodeLink link) isGone,
-) =>
-    _mapLinks(lists, chains, (l) => isGone(l) ? NodeLink.none : null,
-        dropHop: true);
+  bool Function(NodeLink link) isGone, {
+  List<LinkGroup> groups = const [],
+  bool Function(NodeLink link)? isGroupMemberGone,
+  Set<String> goneContainers = const {},
+}) {
+  final memberGone = isGroupMemberGone ?? isGone;
+  return _mapLinks(lists, chains, (l) => isGone(l) ? NodeLink.none : null,
+      dropHop: true,
+      linkGroups: groups,
+      groupReplace: (l) => memberGone(l) ? NodeLink.none : null,
+      goneContainers: goneContainers);
+}
 
 /// Общий обход носителей. [replace] даёт новую ссылку или `null` (не
 /// трогать); [dropHop] — пустая замена позиции удаляет позицию.
@@ -191,6 +249,9 @@ NodeLinkChange _mapLinks(
   List<SourceChain> chains,
   NodeLink? Function(NodeLink link) replace, {
   required bool dropHop,
+  List<LinkGroup> linkGroups = const [],
+  NodeLink? Function(NodeLink link)? groupReplace,
+  Set<String> goneContainers = const {},
 }) {
   final carriers = <String>[];
   final groups = <String>[];
@@ -212,7 +273,7 @@ NodeLinkChange _mapLinks(
         UserServer u => u.copyWith(detourPolicy: p),
         FolderServers f => f.copyWith(detourPolicy: p),
       };
-      carriers.add(_sourceName(l));
+      carriers.add(nodeLinkSourceName(l));
     }
     if (next is FolderServers) {
       final folderId = next.id;
@@ -263,9 +324,52 @@ NodeLinkChange _mapLinks(
     outChains.add(c.copyWith(hops: hops));
   }
 
+  // Фича 033 — члены корневых групп: вид `node` — та же ссылка, что detour
+  // (перепись и гашение); «весь контейнер» гаснет с контейнером; вид
+  // `direction` узлов не адресует и здесь не трогается.
+  final linkGroupTags = <String>[];
+  var linkGroupMembers = 0;
+  final outGroups = <LinkGroup>[];
+  final gr = groupReplace ?? replace;
+  for (final g in linkGroups) {
+    var hits = 0;
+    final members = <GroupMember>[];
+    for (final m in g.members) {
+      if (m.type.isContainer) {
+        if (dropHop && goneContainers.contains(m.link.folderId)) {
+          hits++;
+          continue;
+        }
+        members.add(m);
+        continue;
+      }
+      if (m.type != GroupMemberType.node || m.link.isEmpty) {
+        members.add(m);
+        continue;
+      }
+      final next = gr(m.link);
+      if (next == null || next == m.link) {
+        members.add(m);
+        continue;
+      }
+      hits++;
+      if (!(dropHop && next.isEmpty)) members.add(m.withLink(next));
+    }
+    if (hits == 0) {
+      outGroups.add(g);
+      continue;
+    }
+    linkGroupMembers += hits;
+    linkGroupTags.add(g.tag);
+    outGroups.add(g.copyWith(members: members));
+  }
+
   return NodeLinkChange(
     lists: outLists,
     chains: outChains,
+    groups: outGroups,
+    touchedLinkGroups: linkGroupTags,
+    linkGroupMembers: linkGroupMembers,
     detourCarriers: carriers,
     touchedGroups: groups,
     groupMembers: groupMembers,
@@ -310,7 +414,8 @@ NodeLinkChange _mapLinks(
   );
 }
 
-String _sourceName(ServerList l) => switch (l) {
+/// Имя источника [l] для текстов о задетых ссылках (носитель detour).
+String nodeLinkSourceName(ServerList l) => switch (l) {
       UserServer u => u.nodes.isNotEmpty
           ? containerFinalForm(u, u.nodes.first.tag)
           : u.name,

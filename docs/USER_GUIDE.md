@@ -404,12 +404,22 @@ selection between them. It appears in two ways.
 
 The first way is a subscription. Providers put an entry like "Auto | Best
 server" in it — a pool of many servers. In the list this entry is one node,
-and its row shows the mode and contents: `🔀 [15/7]` — a pool of 15 with 7
+and its row shows the mode and contents: `🚦 [15/7]` — a pool of 15 with 7
 in use (load-balance mode), `🎯 [3]` — the single fastest of three.
 
-The second way is your own folder. The **Add auto node…** item in the folder
-menu creates an auto node from the folder's servers. You set its membership
-in one of three ways:
+The second way is your own auto group: **Add auto group…** in the ⋮ menu of
+the Servers screen, right under **Add hop chain…**. A group is a row next to
+your servers; its members are links to nodes anywhere, whole folders,
+subscriptions or Directions, top to bottom. A new group starts in priority
+failover: the first live member is used, `direct-out` as the last row is the
+reserve. Tapping the row opens the group: name, mode, members (drag to
+reorder, ✕ to remove, **Add member** opens a tree of targets). A member that
+is gone or leads back into the group is marked ⚠.
+
+Auto nodes made inside a folder by earlier versions keep working and are
+edited in their card; new ones are not created there any more. Their
+membership is one of three kinds (an "All" node was removed once on update —
+an auto group replaces it):
 
 | Method | What goes into the auto node |
 |---|---|
@@ -672,8 +682,12 @@ There are three kinds of exit:
 | block | Nowhere: the connection is dropped |
 
 A fresh install lists two directions: `vpn-1` is on, `vpn-2` is off. You can
-neither turn off nor delete `vpn-1`; when you delete another direction,
-references to it move to `vpn-1`, so a working exit always exists. The **Add direction** button adds
+neither turn off nor delete `vpn-1`. Deleting another direction always asks
+first: the confirmation lists what refers to it, and rules, Default traffic
+and DNS servers that pointed at it switch to one target you pick there
+(`vpn-1` unless you change it), so a working exit always exists. Detours,
+chain positions, auto group members and other directions' options lose the
+link. The **Add direction** button adds
 directions: for example, different servers for different jobs.
 
 A direction does not store servers; it selects them from the common pool: all
@@ -2358,7 +2372,7 @@ direction, and the numbers become its own.
 
 **The subscription's "Auto | Best server" entry shows as a single row.**
 This is an auto node: one entry with a pool of servers inside and automatic
-selection. The row shows the mode and contents, for example `🔀 [15/7]`. You
+selection. The row shows the mode and contents, for example `🚦 [15/7]`. You
 do not need to expand it into separate servers: the core keeps to the live
 ones by itself.
 
@@ -3072,7 +3086,7 @@ right after, `(?=.*Premium)` — somewhere later in the name.
 - If the filter finds no servers, the app shows the warning "Direction "…"
   matched no nodes": a direction without servers cannot carry traffic.
 - The filter does not hide auto nodes and service rows. Auto-selection nodes
-  (`🔀`/`🎯`), Block and similar service
+  (`🚦`/`🎯`), Block and similar service
   rows stay in the list under any pattern: they are switching points. If
   `Europe | Auto` and Block remain in the list after the filter "🇫🇮 only", the
   pattern does not apply to them.

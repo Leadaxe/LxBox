@@ -41,7 +41,7 @@ sets, several route rules, DNS servers and DNS rules at once.
 
 | Preset | Default | Number | What it does | Variables |
 |---|---|---|---|---|
-| Traffic Processing | on, pinned | 0 | `sniff`, `hijack-dns` for `protocol: dns`, `resolve` | Packet sniffing, Sniff timeout, Hijack DNS, Resolve destination IP¹, Resolve strategy¹ |
+| Traffic Processing | on, pinned | 0 | `sniff`, `hijack-dns` for `protocol: dns` or `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Hijack DNS, Resolve destination IP¹, Resolve strategy¹ |
 | Block HTTPS/SVCB records | off | 10 | DNS only: HTTPS/SVCB queries answered empty for every domain — apps do not use ECH, domain rules see the site name (§755) | — |
 | Tunnel ingress | on | 940 | connections from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect): what the node's `allow_*` switches permit goes to its outbound, the rest is rejected; DNS of the closed peers is rejected | Incoming from tunnels (`reject`), Device and local network go to (`direct-out`), Gateway traffic goes to (`vpn-1`) |
 | Tailscale networks | on | 945 | for each Tailscale node: `preferred_by` → the node, resolving its DNS | DNS |

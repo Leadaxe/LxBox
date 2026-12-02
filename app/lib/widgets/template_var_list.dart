@@ -584,10 +584,16 @@ class VarTextField extends StatefulWidget {
     this.hintText,
     this.listMode = false,
     this.suggestionLabels = const [],
+    this.boxedLabel = false,
   });
 
   final String value;
   final String label;
+
+  /// §778 — подпись внутри рамки (плавающий label) и поле на всю ширину, как у
+  /// соседних `InputDecorator`-полей вкладок Diagnostics; иначе — подпись
+  /// отдельной строкой над полем (вид шаблонных переменных и островов).
+  final bool boxedLabel;
   final String tooltip;
   final void Function(String) onChanged;
   final bool obscure;
@@ -732,11 +738,14 @@ class _VarTextFieldState extends State<VarTextField> {
           : (widget.maxLines > 1 ? TextInputType.multiline : null),
       inputFormatters:
           widget.numeric ? [FilteringTextInputFormatter.digitsOnly] : null,
-      style: const TextStyle(fontSize: 13),
+      style: widget.boxedLabel ? null : const TextStyle(fontSize: 13),
       decoration: InputDecoration(
         isDense: true,
         border: const OutlineInputBorder(),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        labelText: widget.boxedLabel ? widget.label : null,
+        contentPadding: widget.boxedLabel
+            ? null
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         hintText: widget.hintText,
         errorText: widget.errorText, // §161: «Required» для пустого обяз. поля
         errorStyle: const TextStyle(fontSize: 11),
@@ -751,7 +760,11 @@ class _VarTextFieldState extends State<VarTextField> {
 
     // Без подписи — поле встроено в чужой контрол (свои значения в
     // [VarMultiSelect]).
-    if (widget.label.isEmpty) return field;
+    if (widget.label.isEmpty || widget.boxedLabel) {
+      return widget.trailing != null
+          ? Row(children: [Expanded(child: field), widget.trailing!])
+          : field;
+    }
     return _LabelledField(
       label: widget.label,
       tooltip: widget.tooltip,

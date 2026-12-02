@@ -5,6 +5,7 @@ import '../../models/node_spec.dart' show Awg;
 import '../../models/node_warning.dart';
 import '../app_log.dart';
 import 'engine/decoders.dart' show decodeUtf8Lenient;
+import 'text_lines.dart' show stripRegExpSpaces, trimBase64Padding;
 
 /// Максимальная длина URI (защита от мусорных base64-бомб). Совпадает с v1.
 const int maxURILength = 65536;
@@ -28,7 +29,7 @@ const int maxAmneziaLinkLength = 524288;
 /// Безопасный base64-decode с пробой 4 вариантов (standard/url-safe ×
 /// padded/unpadded). Возвращает bytes или null. Порт v1 `_decodeBase64`.
 List<int>? decodeBase64Safe(String s) {
-  final input = s.replaceAll(RegExp(r'\s+'), '');
+  final input = stripRegExpSpaces(s);
   for (final codec in [base64Url, base64]) {
     for (final pad in [true, false]) {
       try {
@@ -75,11 +76,8 @@ final Map<int, int> _b64CharValue = {
 /// (корпус `uri_psk_keepalive`). Двум гардам одного ключа расходиться нельзя.
 List<int>? decodeBase64Lenient(String s) => _decodeBase64Lenient(s);
 
-/// Хвостовой паддинг base64 (§549 R4 — одна регулярка на модуль, не на вызов).
-final RegExp _reB64Padding = RegExp(r'=+$');
-
 List<int>? _decodeBase64Lenient(String s) {
-  final trimmed = s.replaceAll(_reB64Padding, '');
+  final trimmed = trimBase64Padding(s);
   if (trimmed.isEmpty) return null;
   final values = <int>[];
   for (final unit in trimmed.codeUnits) {

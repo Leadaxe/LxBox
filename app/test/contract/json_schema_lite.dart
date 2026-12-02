@@ -35,6 +35,7 @@ const Set<String> _known = {
   'minItems',
   'if',
   'then',
+  'else',
   'minimum',
   'maximum',
   'minLength',
@@ -182,9 +183,13 @@ void _validate(
 
   final ifSchema = schema['if'];
   final thenSchema = schema['then'];
-  if (ifSchema is Map && thenSchema is Map) {
-    if (_matches(value, ifSchema.cast<String, dynamic>(), root)) {
-      _validate(value, thenSchema.cast<String, dynamic>(), root, at, errors);
+  final elseSchema = schema['else'];
+  if (ifSchema is Map) {
+    final branch = _matches(value, ifSchema.cast<String, dynamic>(), root)
+        ? thenSchema
+        : elseSchema;
+    if (branch is Map) {
+      _validate(value, branch.cast<String, dynamic>(), root, at, errors);
     }
   }
 }

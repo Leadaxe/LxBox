@@ -9,6 +9,8 @@ import '../probe/probe_config.dart';
 import '../probe/probe_detour.dart';
 import '../probe/probe_lifecycle.dart';
 import '../subscription/user_agent.dart';
+import 'group_member.dart';
+import 'http_reply.dart';
 import 'stun_test.dart';
 
 /// §392 — итог одного диагностического прогона по узлу.
@@ -18,13 +20,26 @@ import 'stun_test.dart';
 class DiagnosticOutcome {
   const DiagnosticOutcome({
     required this.source,
-    required this.result,
+    this.result,
+    this.groupReply,
+    this.member,
   });
 
   final DiagnosticSource source;
-  final CcGetUrlResult result;
 
-  bool get ok => result.ok;
+  /// Ответ `getURLViaOutbound` — у обычного узла.
+  final CcGetUrlResult? result;
+
+  /// §779 — у группы: ответ теста соединения через тег группы.
+  final HttpReply? groupReply;
+
+  /// §779 — через какой узел группы прошёл запрос; `null` — не группа.
+  final GroupMember? member;
+
+  /// Ответ для блока Response.
+  HttpReply get reply => groupReply ?? HttpReply.fromGetUrl(result!);
+
+  bool get ok => reply.ok;
 }
 
 /// Через какое ядро прошла проба.
@@ -98,12 +113,21 @@ class NodeDiagnosticsRunner {
     required String liveTag,
     ProbeDetourRoute? detour,
     List<List<String>> headers = const [],
+    bool groupHint = false,
   }) =>
       _route(
         node,
         liveTag: liveTag,
         detour: detour,
-        live: (tag) => _runLive(url: url, tag: tag, headers: headers),
+        groupHint: groupHint,
+        live: (tag) async {
+          // §779 — группа: тест соединения через её тег, узел — из стадии group.
+          final atStart = await _groupSelectionAtStart(tag);
+          if (atStart != null) {
+            return _runGroup(url: url, tag: tag, headers: headers, atStart: atStart);
+          }
+          return _runLive(url: url, tag: tag, headers: headers);
+        },
         probe: (runId, tag) => _probeGet(runId, tag, url, headers),
       );
 
@@ -114,6 +138,7 @@ class NodeDiagnosticsRunner {
     required String server,
     required String liveTag,
     ProbeDetourRoute? detour,
+    bool groupHint = false,
   }) async {
     _stunRunning = true;
     try {
@@ -121,10 +146,16 @@ class NodeDiagnosticsRunner {
         node,
         liveTag: liveTag,
         detour: detour,
-        live: (tag) async => StunOutcome(
-          source: DiagnosticSource.live,
-          result: await _cc.stunTest(server: server, tag: tag),
-        ),
+        groupHint: groupHint,
+        live: (tag) async {
+          // §779 — у STUN с явным тегом стадий нет: узел — выбор на старте.
+          final atStart = await _groupSelectionAtStart(tag);
+          return StunOutcome(
+            source: DiagnosticSource.live,
+            result: await _cc.stunTest(server: server, tag: tag),
+            member: atStart,
+          );
+        },
         probe: (runId, tag) async => StunOutcome(
           source: DiagnosticSource.probe,
           result: await _cc.probeStunTest(tag, runId: runId, server: server),
@@ -141,6 +172,7 @@ class NodeDiagnosticsRunner {
     NodeSpec? node, {
     required String liveTag,
     ProbeDetourRoute? detour,
+    bool groupHint = false,
     required Future<T> Function(String tag) live,
     required Future<T> Function(int runId, String tag) probe,
   }) async {
@@ -150,11 +182,66 @@ class NodeDiagnosticsRunner {
       final vpnUp = (await _vpn.getVpnStatus()) != TunnelStatus.disconnected;
       if (_cancelled) throw const DiagnosticUnavailable('cancelled');
       if (vpnUp) return await live(liveTag);
+      // §779 — группу из одного узла во временном ядре не собрать.
+      if (groupHint || node?.isGroup == true) {
+        throw const DiagnosticUnavailable('group');
+      }
       if (node == null) throw const DiagnosticUnavailable('no_node');
       return await _runProbe(node, detour: detour, body: probe);
     } finally {
       ProbeLifecycle.I.deregister(canceller);
     }
+  }
+
+  /// §779 — выбор группы [tag] на старте; `null` — не группа (обычный узел).
+  Future<GroupMember?> _groupSelectionAtStart(String tag) async {
+    try {
+      final groups = await _cc.getGroups();
+      return groups == null ? null : groupSelectionAtStart(groups, tag);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// §779 — Check у группы: тест соединения ядра через тег группы (глубина
+  /// HTTP). Ответ — блоком Response, узел — из последней стадии `group`, иначе
+  /// выбор на старте.
+  Future<DiagnosticOutcome> _runGroup({
+    required String url,
+    required String tag,
+    required List<List<String>> headers,
+    required GroupMember atStart,
+  }) async {
+    final trace = await _cc.connectionTestOnce(
+      link: url,
+      tag: tag,
+      userAgent: resolveAppUserAgent(),
+      maxBytes: kMaxBytes,
+      headers: headers,
+      timeout: const Duration(milliseconds: kTimeoutMs + 5000),
+    );
+    final member = groupMemberFromStages(trace.stages, tag) ?? atStart;
+    final r = trace.result;
+    final root = trace.rootStage;
+    final HttpReply reply;
+    if (trace.transportError.isNotEmpty) {
+      reply = HttpReply(error: trace.transportError);
+    } else if (r == null) {
+      reply = const HttpReply(error: 'no result');
+    } else if (r.error.isNotEmpty) {
+      reply = HttpReply(error: r.error);
+    } else if (root != null) {
+      // Ядерные идентификаторы стадии и текст ошибки — как в URL Check.
+      reply = HttpReply(error: '${root.kind} ${root.subject}: ${root.error}'.trim());
+    } else {
+      reply = HttpReply.fromConnectionTest(r) ??
+          HttpReply(error: 'no HTTP response', elapsedMs: r.elapsedMs);
+    }
+    return DiagnosticOutcome(
+      source: DiagnosticSource.live,
+      groupReply: reply,
+      member: member,
+    );
   }
 
   /// Боевая ветка: узел уже есть в работающем конфиге, поднимать ничего не надо.
@@ -230,10 +317,13 @@ class NodeDiagnosticsRunner {
 
 /// §774 — итог STUN-проверки через узел и через какое ядро она шла.
 class StunOutcome {
-  const StunOutcome({required this.source, required this.result});
+  const StunOutcome({required this.source, required this.result, this.member});
 
   final DiagnosticSource source;
   final StunResult result;
+
+  /// §779 — выбор группы на старте; `null` — не группа.
+  final GroupMember? member;
 }
 
 /// §392 — прогон невозможен как таковой (в отличие от состоявшегося обмена с

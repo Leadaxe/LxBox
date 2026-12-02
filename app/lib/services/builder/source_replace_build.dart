@@ -307,7 +307,7 @@ List<dynamic> _retargetList(
           prefix: '$name, nested rule #');
       r['rules'] = left;
       if (left.isEmpty && before > 0) {
-        lines.add('$name lost all its nested rules to replace groups that '
+        lines.add('$name lost all its nested rules to groups that '
             'were not built — the rule was removed.');
         continue;
       }
@@ -320,10 +320,10 @@ List<dynamic> _retargetList(
     if (finalTag != null) {
       r['outbound'] = finalTag;
       kept.add(r);
-      lines.add('$name went to replace group "$out", which was not built — '
+      lines.add('$name went to group "$out", which was not built — '
           'it now goes to the default route "$finalTag".');
     } else {
-      lines.add('$name went to replace group "$out", which was not built — '
+      lines.add('$name went to group "$out", which was not built — '
           'the rule was removed.');
     }
   }
