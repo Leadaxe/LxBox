@@ -50,4 +50,4 @@ edit is unsaved the rows do not open and show the existing note
 
 ## Unresolved / follow-up
 
-None. Issue #229 is answered as intended behaviour after the release.
+Issue #229 stays open by the owner's decision: whether one model for the whole screen is worth it is to be decided later. After the release it gets the answer why the screen works this way.
