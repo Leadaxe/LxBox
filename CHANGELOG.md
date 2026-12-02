@@ -85,6 +85,9 @@
 - **Reopening the app right after Back no longer cuts the window off the tunnel and no longer stops the VPN ([details](docs/spec/tasks/786-window-reopen-old-engine-detach.md)).**
   (RU: Повторное открытие сразу после «Назад» больше не отрезает окно от
   туннеля и не останавливает VPN.)
+- **Node and group Check, STUN and Network Quality are no longer cut off by the automatic ping when it ends ([details](docs/spec/tasks/778-network-quality-test.md)).**
+  (RU: Check узла и группы, STUN и Network Quality больше не обрываются
+  автоматическим пингом по его окончании.)
 - **Picking Masquerade with an unsaved Tag no longer saves it and overwrites an unsaved Source edit ([details](docs/spec/tasks/788-masquerade-unsaved-tag-overwrite.md)).**
   (RU: Выбор Masquerade при несохранённом Tag больше не сохраняет его и не
   затирает несохранённую правку Source.)

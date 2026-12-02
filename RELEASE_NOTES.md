@@ -125,6 +125,11 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   window, which Android finishes after the new one is up, cut the connection
   the new window had just made to the VPN service. Same on 2.26.1.
 
+- **Node and group Check and the STUN test are no longer cut off by the automatic ping.**
+  About 5 s after the app opens it pings the nodes; when that ping finished,
+  it also cancelled a check running at the same moment, which then ended with
+  a timeout. Checks now run apart from the ping.
+
 - **Picking a Masquerade value no longer loses an unsaved edit on the server screen.**
   With an unsaved Tag edit, a Masquerade choice saved that Tag and replaced
   an unsaved Source edit. While Tag or Source has an unsaved edit, Masquerade
@@ -237,6 +242,11 @@ the node the check went through. Core `v1.14.7-lx.44` on sing-box 1.14.7.
   останавливался сам с «Connection lost — VPN tunnel is not responding». Закрывающееся окно,
   которое Android завершает уже после старта нового, обрывало новому окну
   только что установленную связь со службой VPN. Так же было в 2.26.1.
+
+- **Check узла и группы и STUN-проверка больше не обрываются автоматическим пингом.**
+  Примерно через 5 с после открытия приложение пингует узлы; по окончании
+  этот пинг отменял и проверку, шедшую в тот же момент, и она кончалась
+  таймаутом. Теперь проверки идут отдельно от пинга.
 
 - **Выбор в Masquerade больше не теряет несохранённую правку на экране сервера.**
   При несохранённом Tag выбор маскировки сохранял этот Tag и затирал
