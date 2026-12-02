@@ -8,8 +8,52 @@
 
 ## [Unreleased]
 
+## [2.26.2] — 2026-12-02
+
+### Added
+
+- **Your own auto groups ([details](docs/spec/features/033-LINK_GROUPS/FEATURE.md)).**
+  Add auto group… in the ⋮ menu of the Servers screen: members are links to
+  nodes anywhere, whole folders, subscriptions or Directions, in your order; a
+  new group starts in priority failover with `direct-out` as the reserve.
+  Groups can be a detour or a hop chain position and travel in LX Backup as in
+  the launcher. Folder "All" auto nodes are removed once, their rules move to
+  `vpn-1`; folders no longer offer Add auto node….
+  (RU: Свои авто-группы: Add auto group… в меню ⋮ экрана серверов; члены —
+  ссылки на узлы откуда угодно, папки, подписки или Направления в вашем
+  порядке; новая группа — priority failover с запасным `direct-out`. Группа
+  годится в detour и в позицию цепочки, переносится в LX Backup, как у
+  лаунчера. Авто-узлы папок «All» удалены один раз, их правила — на `vpn-1`;
+  в папках больше нет Add auto node….)
+- **Network Quality tab in Diagnostics ([details](docs/spec/tasks/778-network-quality-test.md)).**
+  Download and upload speed, RPM under load and idle latency; Through defaults
+  to `Core: routing rules`, or a chosen node or group. History of checks in the
+  STUN and Network Quality tabs.
+  (RU: Вкладка Network Quality в Diagnostics: скорость вниз и вверх, RPM под
+  нагрузкой и задержка в покое; Through по умолчанию — `Core: routing rules`
+  или выбранный узел или группа. История проверок во вкладках STUN и Network
+  Quality.)
+- **Node diagnostics for auto and manual groups ([details](docs/spec/tasks/779-group-node-diagnostics.md)).**
+  Check names the node the request went through; STUN shows the group's
+  selection at start.
+  (RU: Диагностика узла у авто- и ручных групп: Check называет узел, через
+  который прошёл запрос; STUN показывает выбор группы на старте.)
+
 ### Changed
 
+- **Deleting a Direction or an auto group asks for one replacement target ([details](docs/spec/tasks/783-direction-delete-pick-replacement.md)).**
+  Rules, the default route and DNS servers that used it move there, `vpn-1` by
+  default.
+  (RU: Удаление Направления или авто-группы спрашивает одну замену: правила,
+  маршрут по умолчанию и DNS-серверы переходят на неё, по умолчанию `vpn-1`.)
+- **A rule whose target is not in the config is left out instead of failing the build ([details](docs/spec/tasks/784-build-drops-dangling-rule-targets.md)).**
+  Home names the rule and the missing target; the notice shows only the latest
+  build.
+  (RU: Правило, чьей цели нет в конфиге, не идёт в конфиг, а не роняет сборку;
+  главная называет правило и пропавшую цель, уведомление — только о последней
+  сборке.)
+- **Core sing-box-lx `v1.14.7-lx.44` on sing-box 1.14.7 ([details](docs/spec/tasks/785-core-lx44.md)).**
+  (RU: Ядро sing-box-lx `v1.14.7-lx.44` на sing-box 1.14.7.)
 - **Large subscriptions are parsed faster ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
   A subscription of 2,000 links or more is parsed in parts on several cores.
   On 6,000 links parsing takes 0.9–1.6 s instead of 1.5–1.9 s; the node list
@@ -33,6 +77,11 @@
   прокручиваются вместе с узлами, отступы меньше; на широком экране Start/Stop
   и Direction стоят в одной строке. Все элементы на месте. В остальных случаях
   шапка закреплена, как раньше.)
+
+### Fixed
+
+- **Restoring a backup with Replace rebuilds the config ([#237](https://github.com/Leadaxe/LxBox/issues/237), [details](docs/spec/tasks/781-backup-replace-rebuilds-config.md)).**
+  (RU: Восстановление бэкапа в режиме Replace пересобирает конфиг.)
 
 ## [2.26.1] — 2026-12-01
 
