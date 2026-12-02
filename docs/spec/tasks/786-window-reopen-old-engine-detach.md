@@ -84,7 +84,12 @@ new engine binds it, and the server did not retry.
   screen-client methods of `:bg`: `onAppPaused` → `pauseClients`,
   `_stopCcStreams` → `disconnectScreen`. The screen client is one per process,
   so the new window's status stream went silent and its heartbeat stopped the
-  VPN. A superseded plugin now answers `ccConnectScreen`, `ccDisconnectScreen`,
+  VPN. In the logcat of a failed run (`qa-786b-run2`) the old engine detaches
+  at 04.884, then `onMethodCall: ccPauseClients` ×2 and `ccConnectScreen` come
+  at 04.938–04.952, each followed by "Tried to send a platform message
+  response, but FlutterJNI was detached" — the calls were already queued from
+  the old engine when its handler was cleared; `status disconnected gen=3`
+  follows. A superseded plugin now answers `ccConnectScreen`, `ccDisconnectScreen`,
   `ccConnectProfiler`, `ccDisconnectProfiler`, `ccPauseClients`,
   `ccResumeClients`, `ccResyncForReopen`, `ccSetStatusFast` with success and
   does nothing (`SCREEN_CLIENT_METHODS`).
