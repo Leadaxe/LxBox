@@ -4032,7 +4032,8 @@ final class _Run {
           continue;
         }
         final maxLen = (spread['max_len'] as num?)?.toInt() ?? 0;
-        if (maxLen > 0 && val.length > maxLen) {
+        // §4b — длина в символах (code point), не в единицах UTF-16.
+        if (maxLen > 0 && val.runes.length > maxLen) {
           invalid = true;
           continue;
         }

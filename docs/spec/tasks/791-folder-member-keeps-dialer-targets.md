@@ -361,8 +361,9 @@ requested from the session that keeps the contract:
 In the code since 03.12.2026; waits for the emulator check with real WARP
 keys.
 
-**Contract.** Synced to 1.1.202 (launcher commit `d47ea9c4`, branch
-`feat/xray-noise-awg`). The rule is the record `noises_via_dialer` in the
+**Contract.** Synced to 1.1.202 (launcher commit `a9f0847c`, branch
+`feat/xray-noise-awg`; the first commit of the branch, `d47ea9c4`, did not
+hold 1.1.201 and was not synced). The rule is the record `noises_via_dialer` in the
 Xray mapper of `wireguard` (`deref` of `dialerProxy` to `ref.dialer`, `when`
 on `freedom` and an array `noises`) with a new general construct of the
 registry language, `fold` (`MAPPER_ENGINE.md` §4b): an array of objects
@@ -391,9 +392,9 @@ Decisions taken to match the Go reference where §4b is silent:
 
 - an item value is read like Go's `toString`: a string as is, a whole number
   without a fraction, `true`/`false`; anything else is empty (lost);
-- `max_len` is compared with the length of the trimmed value in UTF-16 code
-  units (Go: bytes); the values that reach it have already matched the
-  `pattern` of hex digits, where the two are equal;
+- `max_len` is compared with the length of the trimmed value in characters
+  (code points) — §4b fixed it after this work showed that Go counted
+  bytes;
 - a number of `stats` is `[+-]?digits`, non-negative (as Go's `Atoi`);
 - the next free field of `spread` starts after the last field this record
   took, and skips a field already in the body or taken by another record.
