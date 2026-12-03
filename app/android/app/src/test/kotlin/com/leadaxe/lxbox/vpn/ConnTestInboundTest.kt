@@ -16,4 +16,10 @@ class ConnTestInboundTest {
     fun proxyModeEntersThroughMixed() {
         assertEquals("mixed-in", ConnTestInbound.forHasTun(false))
     }
+
+    @Test
+    fun anyAppGetsSyntheticPackage() {
+        assertEquals(ConnTestInbound.ANY_APP_PACKAGE, ConnTestInbound.packageFor(""))
+        assertEquals("org.telegram.messenger", ConnTestInbound.packageFor("org.telegram.messenger"))
+    }
 }

@@ -348,7 +348,7 @@ object AssistantCore {
         try {
             val request = Libbox.newConnectionTestRequest().apply {
                 setLink(link)
-                if (pkg.isNotEmpty()) setPackageName(pkg)
+                setPackageName(ConnTestInbound.packageFor(pkg))
                 // Вход как у настоящего трафика (sniff шаблона — по inbound).
                 setInbound(inbound)
                 setAppDNS(true)

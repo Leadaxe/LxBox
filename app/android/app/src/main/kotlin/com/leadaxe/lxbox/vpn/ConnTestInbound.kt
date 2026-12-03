@@ -20,4 +20,14 @@ internal object ConnTestInbound {
     fun forHasTun(hasTun: Boolean): String = if (hasTun) TUN else MIXED
 
     fun current(context: Context): String = forHasTun(BootReceiver.hasTun(context))
+
+    /// Пакет проверки «Any app» (приложение не выбрано): настоящий трафик в
+    /// TUN всегда чей-то, а запрос без пакета ловит пресет Unknown traffic
+    /// (`invert package_name_regex "^"` → direct) — проверка показала бы
+    /// путь мимо VPN, которого у приложения нет. Имя не совпадает ни с одним
+    /// установленным пакетом, поэтому правила по приложениям его не задевают:
+    /// «какое-то приложение без своих правил».
+    const val ANY_APP_PACKAGE = "lxbox.connection-test.any-app"
+
+    fun packageFor(chosen: String): String = chosen.ifEmpty { ANY_APP_PACKAGE }
 }

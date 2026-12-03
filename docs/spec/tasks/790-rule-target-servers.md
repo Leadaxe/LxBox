@@ -234,6 +234,18 @@ while the real request went by the rule. The same for any domain rule.
   the current mode: `ConnTestInbound` (`app/android/.../vpn/ConnTestInbound.kt`),
   from the Dart mirror `has_tun`. The domain is not substituted in the core:
   with sniff off that would misreport the other way (AI PM).
+- **"Any app" (no app chosen).** Entering through `tun-in` without a package,
+  the test was caught by the Unknown traffic preset (`inbound: tun-in`,
+  `invert package_name_regex "^"` → `direct-out`) and showed a path past the
+  VPN that no real app has (QA, dev.23). Real traffic in the TUN always has an
+  owner, so "Any app" now carries a synthetic package
+  `lxbox.connection-test.any-app` (`ConnTestInbound.packageFor`): it matches
+  "some package" and no per-app rule names it. In the "only selected apps"
+  VPN mode the core marks it `excluded_from_vpn`, which is true for an app
+  outside the list.
+- **Connect depth.** The test sends no payload at Connect, so sniff has no
+  SNI and domain rules cannot match there; only HTTP (Full) shows the route of
+  a domain rule. Core behaviour, reported to the AI PM.
 - **Other checks.** The node check (`getURLViaOutbound` / test with an
   outbound tag) does not route. STUN and Network Quality "Core: routing rules"
   enter the router with a domain destination (`started_service_nq_lx.go`,
