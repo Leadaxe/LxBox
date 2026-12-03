@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done |
+| Status | In progress — part 1 (folder member) is done; part 2 (noise) waits for the contract rule |
 | Start date | 2026-12-03 |
-| End date | 2026-12-03 |
+| End date | |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -250,5 +250,85 @@ Steps 1 and 4 added the member through the Debug API
 
 ## Unresolved / follow-up
 
-- `noises` of an Xray `freedom` entry are not read and the node carries no
-  warning about it.
+- `noises` of an Xray `freedom` entry — part 2 below.
+
+## Part 2 — the noise of an Xray WireGuard node becomes AmneziaWG fields
+
+Owner's decision of 03.12.2026: carry the noise over as written, into the
+AmneziaWG fields the core already has; do not replace it with `ip=quic`.
+
+### Problem
+
+The generator's Xray config sends noise before the WireGuard handshake: the
+`warp` outbound dials through a `freedom` entry whose `settings.noises`
+lists one fixed packet (built from the QUIC mask the user picked on the
+site) and eight random ones. The app reads the WireGuard entry and drops
+the noise: no registry record reads `noises`, the node carries no warning.
+The same profile in the generator's AmneziaWG format works with the mask,
+in the Xray format it works as plain WireGuard.
+
+### Solution
+
+A registry rule in the Xray mapper of `wireguard`, of the same kind as
+`fragment_via_dialer` (`registry/dialer.json`): follow
+`streamSettings.sockopt.dialerProxy` to the sibling entry and read it.
+
+**When.** The owner is `protocol: wireguard`, the target is
+`protocol: freedom` and its `settings.noises` is a non-empty array.
+
+**What goes where.** The items are taken in their order:
+
+| Xray item | Node body |
+|-----------|-----------|
+| `type: "hex"`, `packet` is hex of whole bytes | the next free of `i1` … `i5`: `<b 0x` + packet + `>` |
+| `type: "rand"`, `packet` is `"N"` or `"A-B"` | `jc` = the number of such items; `jmin` = the smallest lower bound; `jmax` = the largest upper bound |
+
+For the generator's config: `i1 = <b 0x…>` with its mask, `jc = 8`,
+`jmin = 23`, `jmax = 911` — what the same profile gives in the generator's
+AmneziaWG format.
+
+**Not carried.** `delay` and `applyTo` (AmneziaWG has no counterpart); the
+order between fixed and random packets (the core sends `i1` … `i5`, then
+the junk); items of type `str` and `base64`; a `hex` item after the fifth;
+an item whose `packet` is not readable. When something of the list is not
+carried, the node gets one note-level warning that names it. When nothing
+is carried, the node is as today.
+
+**After the mapping** the fields pass the existing rules of AmneziaWG
+fields unchanged (`awg_header_invalid`, the MTU ceiling of a node with
+AmneziaWG fields). The rule works the same for a root server and for a
+folder member: since part 1 the member keeps the `freedom` entry.
+
+**Second form, not in scope.** Current Xray writes noise on the node
+itself: `streamSettings.finalmask.udp[] = {type: "noise", settings:
+{reset, noise: [{rand | type + packet, delay}]}}`, and its documentation
+no longer describes `freedom.settings.noises`. No such input has reached
+the app; the rule for it is added when one does.
+
+### Request to the contract
+
+The registry and the corpus live in the launcher repository; the rule is
+requested from the session that keeps the contract:
+
+1. A record in the Xray mapper of `wireguard` as described above (`deref`
+   by `tag`, `when` on `ref.dialer.protocol` and `ref.dialer.settings.noises`).
+2. A note-level warning code for the items not carried.
+3. Corpus bodies in `body/xray`: the generator's config (one `hex` + eight
+   `rand`); `rand` only; six `hex` items; a `str` item; `noises` empty; a
+   non-WireGuard owner with the same target (no AmneziaWG fields).
+4. If the registry language cannot express "count the items" or "smallest
+   / largest bound", the new construct is described in the contract docs
+   so that both engines implement it the same way.
+
+### Verification
+
+- The contract corpus bodies above pass in the app's corpus runner.
+- A test on the generator's config: the node body holds `i1`, `jc`,
+  `jmin`, `jmax` with the values above, both for a root server and for a
+  folder member; the config without `noises` gives no AmneziaWG field.
+- Emulator, with real WARP keys: the built config has the fields, the node
+  connects and carries traffic.
+
+### State
+
+Waits for the contract rule. Nothing is changed in the app yet.
