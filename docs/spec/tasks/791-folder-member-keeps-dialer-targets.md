@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — parts 1–3 are done; part 4 (two defects of the node screen) is in work. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
+| Status | Done — six parts, all in develop, CI green, the emulator check passed. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
-| End date | |
+| End date | 2026-12-03 |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -1011,3 +1011,48 @@ In the code since 03.12.2026. Run locally: `core_reject_screen_error_test`
 `debug/core_reject_review_test` (5) — all pass; `flutter analyze` on the
 changed files — no issues. Not run: the full suite (CI), the emulator.
 The native side is not changed.
+
+## Emulator, parts 4–6 (2026-12-03, the develop build with all six parts)
+
+- **Part 4, own notes** (a root server and a folder member with one name,
+  different notes; both orders of the two): the Servers row, the folder
+  row, the node screen, the home list and the outbound screen each show the
+  notes of their own record; the Diagnostics dot is yellow for the warning
+  and dimmed for info only; "open the owner" leads from the root's node to
+  the root server and from the member's node into the folder. No dot for a
+  node without notes. Passed. Not checked: the dot on the subscription node
+  screen — the bench had no subscription node with an info-only note.
+- **Part 5, a manual pick in a group**: a pick in a manual group of a
+  folder and in a `selector` from a sing-box body survives a rebuild and a
+  force stop of the app (`default` in the built config is the picked node,
+  the check goes through it). An auto group picks by itself, a manual pick
+  does not stick. Passed. Not applicable: a pick on the outbound screen of
+  a group with the VPN off — that screen offers no pick.
+- **Part 6, regression of the core-reject guard**: an own server the app
+  keeps and the core rejects (shadowsocks 2022 with a password that is not
+  base64) plus a working one — the guard disables the first with the core's
+  reason, the VPN comes up on the second, the banner names the disabled
+  server, the first error is shown once, nothing hangs or repeats. Passed.
+  The case the fix is for — the guard ending on a `checkConfig` error — is
+  not reproducible by hand and is covered by the tests only. Not checked:
+  two rejected servers with no working one.
+
+## Seen on the way, outside this task — not changed
+
+1. The first start's error is shown for a few seconds before the guard's
+   loop begins, also when the VPN then comes up with the server disabled.
+2. When the guard has nothing to rebuild with, its failure carries no
+   text, and the screen keeps the first error. A fix needs a new string.
+3. When the guard stops at the round limit by the "Stop" answer, no error
+   is shown.
+4. The Debug API field with the last start's error still holds the first
+   error after a `checkConfig` round.
+5. For the guard to remove a rejected group by itself, a verdict would
+   have to be stored on a group of a subscription — a storage change.
+6. `FolderDetailScreen` opened with a focused member trips a Flutter debug
+   assert in tests: a `ListTile` inside a coloured `DecoratedBox` (its
+   background and ink may not be visible).
+7. `userServerWarnings` keeps an unused parameter (`entries`) for its
+   callers.
+8. Before the first build after the app starts, the lookups of part 4 go
+   by name, as before — accepted as a limit on 03.12.2026.
