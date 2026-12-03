@@ -651,7 +651,9 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         // Плашка состояния — над вкладками, видна на обеих.
         body: Column(
           children: [
-            if (_builtEmpty)
+            // Без участников «ни один не жив» неверно: пустое состояние на
+            // Members объясняет сам.
+            if (_builtEmpty && _members.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: _banner(

@@ -56,4 +56,18 @@ void main() {
     expect(result?.pattern, '🇳🇱');
     expect(result?.invert, isTrue);
   });
+
+  testWidgets('033 P11 — выключенные узлы называются «· N off», не голое 0 / 0',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: NodeFilterPickerScreen(
+        pattern: 'nl',
+        invert: false,
+        pool: [],
+        off: ['NL a', 'nl b', 'de c'],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 0 match · 2 off'), findsOneWidget);
+  });
 }

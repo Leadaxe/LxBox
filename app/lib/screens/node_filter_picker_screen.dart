@@ -27,6 +27,7 @@ class NodeFilterPickerScreen extends StatefulWidget {
     required this.pattern,
     required this.invert,
     required this.pool,
+    this.off = const [],
   });
 
   final String pattern;
@@ -34,6 +35,11 @@ class NodeFilterPickerScreen extends StatefulWidget {
 
   /// Пул кандидатов Направления (§674), уже посчитанный редактором.
   final List<String> pool;
+
+  /// 033 P11 — теги выключенных узлов (в пул не входят): строка счёта
+  /// называет совпавшие из них «· N off», как окно «Nodes from», иначе у
+  /// выключенного контейнера стояло бы «0 / 0» без причины.
+  final List<String> off;
 
   @override
   State<NodeFilterPickerScreen> createState() => _NodeFilterPickerScreenState();
@@ -102,6 +108,10 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
       (hit ? matched : rest).add(t);
     }
     final selected = _selected;
+    final offMatched = [
+      for (final t in widget.off)
+        if (re == null || re.hasMatch(t) != _invert) t,
+    ].length;
 
     return PopScope(
       canPop: false,
@@ -177,7 +187,10 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
               if (valid)
                 Text(
                   getLocalText.s("%1\$s / %2\$s match",
-                      '${matched.length}', '${widget.pool.length}'),
+                          '${matched.length}', '${widget.pool.length}') +
+                      (offMatched > 0
+                          ? ' ${getLocalText.s("· %s off", '$offMatched')}'
+                          : ''),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               const Divider(height: 12),

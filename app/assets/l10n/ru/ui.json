@@ -2728,7 +2728,7 @@
     "value": "Куда идёт несовпавший трафик (route.final)"
   },
   "fastest node": {
-    "value": "fastest node"
+    "value": "самый быстрый узел"
   },
   "fetching subscriptions…": {
     "value": "загрузка подписок…"
@@ -3030,10 +3030,10 @@
     "value": "Скрывает подходящие узлы из маршрутизации. Они остаются видимыми, зачёркнутыми."
   },
   "hold until failure": {
-    "value": "hold until failure"
+    "value": "держать до отказа"
   },
   "priority failover": {
-    "value": "priority failover"
+    "value": "резерв по приоритету"
   },
   "Home-screen shortcut": {
     "value": "Ярлык на главном экране"
@@ -3379,7 +3379,7 @@
     "value": "Загрузить"
   },
   "load balance pool": {
-    "value": "load balance pool"
+    "value": "пул балансировки"
   },
   "Load from file": {
     "value": "Загрузить из файла"

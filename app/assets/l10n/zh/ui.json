@@ -2485,7 +2485,7 @@
     "value": "未匹配流量的兜底出口（route.final）"
   },
   "fastest node": {
-    "value": "fastest node"
+    "value": "最快节点"
   },
   "fetching subscriptions…": {
     "value": "正在获取订阅…"
@@ -2784,10 +2784,10 @@
     "value": "让匹配的节点不参与路由。它们仍然可见，但会加删除线。"
   },
   "hold until failure": {
-    "value": "hold until failure"
+    "value": "保持直到失效"
   },
   "priority failover": {
-    "value": "priority failover"
+    "value": "按优先级故障转移"
   },
   "Home-screen shortcut": {
     "value": "主屏快捷方式"
@@ -3124,7 +3124,7 @@
     "value": "加载"
   },
   "load balance pool": {
-    "value": "load balance pool"
+    "value": "负载均衡池"
   },
   "Load from file": {
     "value": "从文件载入"

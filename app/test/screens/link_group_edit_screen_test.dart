@@ -289,6 +289,24 @@ void main() {
     );
   });
 
+  testWidgets('W6: у группы без участников плашки «none is live» нет',
+      (tester) async {
+    await _pump(
+      tester,
+      const LinkGroup(tag: 'g1'),
+      warnings: const [
+        RegistryWarning(
+            code: 'group_empty', params: {'tag': 'g1'}, ownerTag: 'g1'),
+      ],
+      act: () async {
+        expect(
+            find.text('Not in the last build: none of its members is live.'),
+            findsNothing);
+        expect(find.text('Add member'), findsOneWidget);
+      },
+    );
+  });
+
   testWidgets('занятое имя запирает сохранение', (tester) async {
     await _pump(tester, const LinkGroup(tag: 'g1'), act: () async {
       await _tab(tester, 'Settings');

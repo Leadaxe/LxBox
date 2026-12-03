@@ -88,6 +88,7 @@ class _GroupMemberFilterDialogState extends State<GroupMemberFilterDialog> {
           pattern: _ctrl.text,
           invert: _invert,
           pool: widget.pool ?? const [],
+          off: widget.off,
         ),
       ),
     );
