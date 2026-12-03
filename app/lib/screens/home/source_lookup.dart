@@ -88,10 +88,24 @@ class TagOwner {
 /// (bare-тег, легитимно кончающийся на `-2`, выигрывает), затем со снятым
 /// суффиксом.
 ///
-/// Tradeoff (как [sourcesOfTag] §091): prefix-collision → вернём соседа с тем
-/// же префиксом; неоднозначность суффикса → косметически не та строка. Оба
-/// приемлемы для affordance «открыть владельца».
-TagOwner? ownerOfTag(String culpritTag, List<SubscriptionEntry> entries) {
+/// Задача 791 ч. 4 — сперва [emittedTagMap] (обратная карта последней
+/// сборки, `SubscriptionController.lastEmittedTagMap`): узел тега → запись по
+/// идентичности ([ownerOfNode]). Два узла с одним именем (корень и член
+/// папки) сборка различает суффиксом, и каждый тег ведёт к своей записи.
+/// Поиск по имени — только запасной путь: сборки не было, тега нет в карте
+/// (служебная запись, отсеянный узел) или узел карты из записей уже ушёл.
+/// Там, как раньше: prefix-collision → сосед с тем же префиксом (§091),
+/// неоднозначность суффикса → первая запись с этим именем.
+TagOwner? ownerOfTag(
+  String culpritTag,
+  List<SubscriptionEntry> entries, {
+  Map<String, NodeSpec> emittedTagMap = const {},
+}) {
+  final mapped = emittedTagMap[culpritTag];
+  if (mapped != null) {
+    final byNode = ownerOfNode(mapped, entries);
+    if (byNode != null) return byNode;
+  }
   final candidates = <String>[culpritTag];
   final m = RegExp(r'^(.*)-\d+$').firstMatch(culpritTag);
   if (m != null) candidates.add(m.group(1)!);
@@ -135,8 +149,17 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
 /// §505 — узел в хранилище и вердикты страховки по финальному config-тегу.
 ({NodeSpec node, List<StoredWarning> stored})? storedNodeOfEmittedTag(
   String emittedTag,
-  List<SubscriptionEntry> entries,
-) {
+  List<SubscriptionEntry> entries, {
+  Map<String, NodeSpec> emittedTagMap = const {},
+}) {
+  // Задача 791 ч. 4 — узел из карты сборки: своя запись и свой узел подписки.
+  final mapped = emittedTagMap[emittedTag];
+  if (mapped != null) {
+    final owner = ownerOfNode(mapped, entries);
+    if (owner != null) {
+      return _storedOfOwnedNode(entries[owner.entryIndex].list, owner, mapped);
+    }
+  }
   final owner = ownerOfTag(emittedTag, entries);
   if (owner == null) return null;
   final list = entries[owner.entryIndex].list;
@@ -184,6 +207,39 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
   }
 }
 
+/// Задача 791 ч. 4 — хранимый узел и вердикты записи [list], которой по
+/// идентичности принадлежит узел карты сборки [mapped] (хоп цепочки → свой
+/// исходный узел).
+({NodeSpec node, List<StoredWarning> stored})? _storedOfOwnedNode(
+  ServerList list,
+  TagOwner owner,
+  NodeSpec mapped, {
+  Map<NodeSpec, String> Function()? identities,
+}) {
+  switch (list) {
+    case FolderServers f:
+      final mi = owner.memberIndex;
+      if (mi == null) return null;
+      final m = f.members[mi];
+      final n = m.node;
+      if (n == null) return null;
+      return (node: n, stored: m.warnings);
+    case SubscriptionServers sub:
+      final n = sourceNodeOf(mapped, sub);
+      if (n == null) return null;
+      final id = (identities?.call() ?? sourceNodeIdentities(sub.nodes))[n];
+      return (
+        node: n,
+        stored: id == null
+            ? const <StoredWarning>[]
+            : sub.nodeWarnings[id] ?? const <StoredWarning>[],
+      );
+    case UserServer us:
+      if (us.nodes.isEmpty) return null;
+      return (node: us.nodes.first, stored: us.warnings);
+  }
+}
+
 /// Задача 772 — [ownerOfTag] и [storedNodeOfEmittedTag] для многих тегов
 /// одного прохода. Поодиночке оба ищут линейно по всем узлам, а хранимый
 /// узел ещё и пересчитывает identity всего списка подписки — на каждый тег
@@ -196,10 +252,49 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
 /// внутри записи — первый узел, у которого голый тег совпал со своим тегом
 /// или с тегом звена цепочки (у папки — только тег члена). Записи и узлы
 /// внутри прохода не меняются: объект живёт один проход.
+///
+/// Задача 791 ч. 4 — с [emittedTagMap] тег сперва ищется по узлу карты
+/// сборки, как у одиночных функций; индекс «узел → запись» по идентичности
+/// тоже строится один раз на проход.
 final class EmittedTagLookup {
-  EmittedTagLookup(this.entries);
+  EmittedTagLookup(this.entries, {this.emittedTagMap = const {}});
 
   final List<SubscriptionEntry> entries;
+
+  /// Обратная карта последней сборки (`lastEmittedTagMap`).
+  final Map<String, NodeSpec> emittedTagMap;
+
+  Map<NodeSpec, TagOwner>? _byNode;
+
+  /// Владелец узла карты по идентичности — то же, что [ownerOfNode]: узел или
+  /// звено его цепочки, первая запись выигрывает.
+  TagOwner? _ownerOfMapped(NodeSpec node) {
+    final index = _byNode ??= () {
+      final out = Map<NodeSpec, TagOwner>.identity();
+      void put(NodeSpec n, TagOwner owner) {
+        out.putIfAbsent(n, () => owner);
+        for (var hop = n.chained; hop != null; hop = hop.chained) {
+          out.putIfAbsent(hop, () => owner);
+        }
+      }
+
+      for (var ei = 0; ei < entries.length; ei++) {
+        final list = entries[ei].list;
+        if (list is FolderServers) {
+          for (var mi = 0; mi < list.members.length; mi++) {
+            final n = list.members[mi].node;
+            if (n != null) put(n, TagOwner(ei, memberIndex: mi));
+          }
+        } else {
+          for (final n in list.nodes) {
+            put(n, TagOwner(ei));
+          }
+        }
+      }
+      return out;
+    }();
+    return index[node];
+  }
 
   final _byTag = <int, Map<String, int>>{};
   final _ids = <int, Map<NodeSpec, String>>{};
@@ -234,6 +329,11 @@ final class EmittedTagLookup {
 
   /// То же, что [ownerOfTag].
   TagOwner? ownerOf(String culpritTag) {
+    final mapped = emittedTagMap[culpritTag];
+    if (mapped != null) {
+      final byNode = _ownerOfMapped(mapped);
+      if (byNode != null) return byNode;
+    }
     for (final cand in _candidates(culpritTag)) {
       for (var ei = 0; ei < entries.length; ei++) {
         final list = entries[ei].list;
@@ -250,6 +350,18 @@ final class EmittedTagLookup {
   /// То же, что [storedNodeOfEmittedTag].
   ({NodeSpec node, List<StoredWarning> stored})? storedNodeOf(
       String emittedTag) {
+    final mapped = emittedTagMap[emittedTag];
+    if (mapped != null) {
+      final byNode = _ownerOfMapped(mapped);
+      if (byNode != null) {
+        final list = entries[byNode.entryIndex].list;
+        return _storedOfOwnedNode(list, byNode, mapped,
+            identities: list is SubscriptionServers
+                ? () => _ids[byNode.entryIndex] ??=
+                    sourceNodeIdentities(list.nodes)
+                : null);
+      }
+    }
     final owner = ownerOf(emittedTag);
     if (owner == null) return null;
     final list = entries[owner.entryIndex].list;

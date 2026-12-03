@@ -34,6 +34,8 @@
 1. **Единый источник** — [warningsForConfigTag] / [allWarningsForEmittedTag]:
    разбор + вердict из хранилища через [storedNodeOfEmittedTag] (тот же обход
    bare-тега, что [ownerOfTag]) + `lastBuildWarningsByTag` с сборки.
+   Позже (задача 791, ч. 4): запись тега сперва ищется по узлу карты
+   последней сборки, обход bare-тега — запасной путь.
 2. **Сборка** — [RegistryGateReport.warningsByEmittedTag] →
    [BuildResult.nodeBuildWarningsByEmittedTag] →
    [SubscriptionController.lastBuildWarningsByTag].

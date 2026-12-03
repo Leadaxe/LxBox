@@ -44,13 +44,17 @@
 - **The node screen shows the notes of its own server when a folder member and a root server share a name ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
   A server moved to a folder while its copy stays in the root no longer
   shows the other copy's warnings on its node screen or in its row on
-  Servers. The dot on the
+  Servers. The same holds for its row in the home node list and its
+  outbound screen, and opening the owner of the node leads to its own
+  entry. The dot on the
   Diagnostics tab of a node with only info-level notes is now the dimmed
   colour of the ⓘ mark, not the warning colour.
   (RU: Экран узла показывает пометки своего сервера, когда у члена папки и
   у сервера в корне одно имя: сервер, перенесённый в папку при оставшейся в
   корне копии, больше не показывает предупреждения копии ни на экране
-  узла, ни в своей строке на Servers. Точка на вкладке
+  узла, ни в своей строке на Servers. Так же в своей строке списка узлов
+  на главном экране и на своём экране исходящего, а переход к владельцу
+  узла ведёт к своей записи. Точка на вкладке
   Diagnostics у узла только с info-пометками теперь приглушённого цвета
   значка ⓘ, а не цвета предупреждения.)
 

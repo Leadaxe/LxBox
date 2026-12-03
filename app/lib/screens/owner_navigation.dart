@@ -86,7 +86,9 @@ Future<void> openTagOwner(
     return;
   }
 
-  final owner = ownerOfTag(tag, subController.entries);
+  // Задача 791 ч. 4 — запись по узлу последней сборки, имя — запасной путь.
+  final owner = ownerOfTag(tag, subController.entries,
+      emittedTagMap: subController.lastEmittedTagMap);
   if (owner == null) {
     onOwnerNotFound();
     return;

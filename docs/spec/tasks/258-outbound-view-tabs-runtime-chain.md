@@ -86,7 +86,9 @@ Future<void> openTagOwner(BuildContext context, String tag, {
 1. **канал** (`tag == c.tag || c.autoTag`, любой канал — вкл/выкл) →
    `RoutingScreen(focusChannelTag: c.tag)`;
 2. `ownerOfTag` (§255): папка → `FolderDetailScreen(focusMemberIndex)`;
-   одиночный → `NodeSettingsScreen`; подписка → `SubscriptionDetailScreen`;
+   одиночный → `NodeSettingsScreen`; подписка → `SubscriptionDetailScreen`.
+   Позже (задача 791, ч. 4): запись тега — по узлу карты последней сборки,
+   поиск по имени — запасной путь;
 3. не найден → `onOwnerNotFound` (детур-sheet: список Servers как раньше;
    View-экран: SnackBar).
 

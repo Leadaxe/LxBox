@@ -104,7 +104,8 @@ class TaildropDebugActions {
   Map<String, dynamic>? nodeBody(DebugContext ctx, String tag) {
     final sub = ctx.sub;
     if (sub == null) return null;
-    final target = exitNodeTargetForTag(tag, sub.entries);
+    final target = exitNodeTargetForTag(tag, sub.entries,
+        emittedTagMap: sub.lastEmittedTagMap);
     if (target != null) return target.node.body;
     for (final e in sub.entries) {
       for (final n in e.list.nodes) {
@@ -121,7 +122,8 @@ class TaildropDebugActions {
   /// вкладки Network. `null` — записано, иначе текст отказа.
   Future<String?> setAllow(DebugContext ctx, String tag, bool allow) async {
     final sub = ctx.requireSub();
-    final target = exitNodeTargetForTag(tag, sub.entries);
+    final target = exitNodeTargetForTag(tag, sub.entries,
+        emittedTagMap: sub.lastEmittedTagMap);
     if (target == null) {
       throw const Conflict('node body belongs to a subscription or the node '
           'has no own record; change it in the source');

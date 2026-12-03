@@ -47,7 +47,8 @@ List<NodeWarning> warningsForConfigTag(
   // Задача 772 — [lookup] для многих тегов одного прохода (строки главной).
   final stored = lookup != null
       ? lookup.storedNodeOf(emittedTag)
-      : storedNodeOfEmittedTag(emittedTag, entries);
+      : storedNodeOfEmittedTag(emittedTag, entries,
+          emittedTagMap: emittedTagMap);
   final parseAndVerdict = stored == null
       ? List<NodeWarning>.unmodifiable(
           emittedTagMap[emittedTag]?.warnings ?? const [],

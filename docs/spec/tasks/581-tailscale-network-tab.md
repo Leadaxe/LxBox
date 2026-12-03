@@ -270,6 +270,8 @@ API ядра апстримное, дельты нет. Приложение п�
   `storeExitNodeChoice`: `withExitNode` над источником (не JSON — тело
   модели), `prepareNodeDocumentForSave` с прежним тегом, `CheckConfig`,
   `updateMemberAt` / `updateConnectionAt` — JSON-ветка Save вкладки Source.
+  Позже (задача 791, ч. 4): запись тега — по узлу карты последней сборки,
+  префикс и суффикс — запасной путь.
   После записи вкладка берёт тело с новым `exit_node` (конфиг экрана —
   снимок). `viewOutboundJson(openNetwork:)` — строка NETWORKS открывает
   экран сразу на Network. Тест: `app/test/screens/

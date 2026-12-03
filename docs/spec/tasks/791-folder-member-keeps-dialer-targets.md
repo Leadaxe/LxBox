@@ -736,3 +736,79 @@ member, in both orders of the two: each of the four places resolves each of
 the two config tags to its own record. Emulator: the same pair — the home
 list shows each node with its own notes, the outbound screen of each shows
 its own, "open the owner" from each leads to its own record.
+
+#### State
+
+In the code since 03.12.2026; tests pass locally, CI and the emulator
+check are pending.
+
+**The lookup** (`app/lib/screens/home/source_lookup.dart`). `ownerOfTag`,
+`storedNodeOfEmittedTag` and the batch `EmittedTagLookup` take an optional
+`emittedTagMap` (`lastEmittedTagMap`) and try it first: the node of the tag
+→ the record that holds that node (identity, `ownerOfNode`); for a
+subscription the stored node is the node of the map itself, so two nodes
+with one name in one subscription are told apart too. The batch lookup
+builds the index «node or chain hop → record» once per pass (no return of
+tags × nodes).
+The lookup by name is the fallback, as before: no build yet in this
+session, the tag is not in the map, or the node of the map is no longer in
+the records (the record was replaced after the build). No second lookup
+function.
+
+**What the map holds** (`buildConfig` → `nodeByEmittedTag`, read only):
+the final tag of every emitted node of every subscription, folder member
+and own server → that node, the same object as in the records (the folder's
+nodes are its members' nodes); the tag of each hop of a node's own chain →
+the node that owns the chain; with a manual group choice of a subscription
+the build copies are mapped back to the stored nodes. Not put in by the
+build: nodes that are off or dropped by gates and the registry, auto
+groups (the build keeps them in a map of their own, `groupByEmittedTag`;
+after the build only the choice of a manual group member of a folder
+writes a group here), chains of the Chains screen, link groups (the link pool reports
+its nodes elsewhere), Directions and the app's service outbounds. The map
+lives in memory until the next build: after a start of the app it is empty
+until the first build, and then the lookup by name works as before.
+
+**The places.** The home node list (`node_list_presenter.dart`: the batch
+lookup gets the map) and the outbound screen (`outbound_view_screen.dart`:
+`warningsForConfigTag` already got the map and now passes it to the
+lookup) show the notes of the record behind the tag; the jump to the owner
+(`owner_navigation.dart`) passes the map; the exit node store
+(`exit_node_store.dart`: `exitNodeTargetForTag` takes the map, for an own
+server the node of the map) — callers: the Network tab of the outbound
+screen and the Debug API taildrop handler. `taildropRecordForTag` of the
+outbound screen already found its record by the map and is not changed.
+The node screen (`node_settings_screen.dart`) passes the map to
+`warningsForConfigTag` for other record kinds and gets the fix with it.
+Side effect: a tag of a chain hop of a folder member now leads to the
+member (the lookup by name never looked at the hops of folder members).
+
+**Not changed:** `sourcesOfTag` — the filter by source prefix, it does not
+pick a record.
+
+**Tests.** `test/screens/home/source_lookup_test.dart`: one name on a root
+server and a folder member, both orders — with the map each tag goes to its
+record and its stored notes (single and batch lookup agree); without the
+map — the first record with the name; a node of the map gone from the
+records — the lookup by name; two nodes with one name in a subscription —
+the stored node from the map; `exitNodeTargetForTag` — each tag its
+Tailscale record. `test/screens/home/home_node_warnings_test.dart`: the
+same pair, `warningsForConfigTag` (outbound screen) and the home rows —
+the root's tag shows the core verdict, the member's tag shows nothing.
+`test/screens/owner_navigation_chain_test.dart`: the jump from each tag of
+the pair opens its own record; and a real build (`generateConfig`) of the
+pair, both orders: the map holds the very node objects of the records,
+the two tags differ, each leads to its own record. The batch lookup with
+the map agrees with the single functions on every tag (the parity test of
+task 772, with nodes, a chain hop and a node gone from the records).
+Without the fix the four home/outbound tests and two of the four jump
+tests fail (the other two lead to the first record either way); the unit
+tests do not compile without the new parameter. Run locally:
+`source_lookup_test` (28), `home_node_warnings_test` (16),
+`owner_navigation_chain_test` (8), `folder_member_info_mark_test` (20),
+`selector_member_pick_test`, `outbound_view_route_live_test`,
+`taildrop_handler_test`, `path_mtu_island_test` — all pass; `flutter
+analyze` on the changed files — no issues. Not run: the emulator check.
+The jump test checks the pushed route and does not build the owner's
+screen: `FolderDetailScreen` with `focusMemberIndex` trips a debug assert
+of `ListTile` in a coloured `DecoratedBox` under the test harness.
