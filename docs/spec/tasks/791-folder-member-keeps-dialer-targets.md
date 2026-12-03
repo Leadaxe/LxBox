@@ -358,3 +358,19 @@ requested from the session that keeps the contract:
 ### State
 
 Waits for the contract rule. Nothing is changed in the app yet.
+
+Agreed with the launcher side on 03.12.2026:
+
+- the rule is accepted as described; the launcher writes it in a branch and
+  sends the commit, the app syncs the contract from that commit without
+  waiting for the merge;
+- the limits are fixed only after `sing-box check` on the current core;
+- the corpus gets one more body: a single `rand` item `"100"`
+  (`jmin` equal to `jmax`). If the core wants `jmin` strictly below `jmax`,
+  the junk trio is dropped with the note, the values are not adjusted;
+- the launcher checks whether a record made from a document loses the
+  entries its node dials through, as the app did in part 1.
+
+The app's own test (the generator's config as a root server and as a
+folder member) is written together with the parser change, after the sync:
+before it the test has no rule to run against.
