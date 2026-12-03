@@ -654,6 +654,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             val request = Libbox.newConnectionTestRequest().apply {
                 setLink(link)
                 if (packageName.isNotEmpty()) setPackageName(packageName)
+                // Вход как у настоящего трафика: иначе sniff шаблона (по
+                // inbound) не даёт домена и доменные правила мимо.
+                setInbound(ConnTestInbound.current(BoxApplication.application))
                 setAppDNS(true)
                 setDepth(depth)
                 setFresh(fresh)

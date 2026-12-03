@@ -215,10 +215,35 @@ previous dropdown.
 
 ## Unresolved / follow-up
 
-- URL Check (Diagnostics) for `ifconfig.me` with a rule on a single MASQUE
-  server showed `direction: vpn-1` while the real traffic went by the rule;
-  with a Tailscale node and a group it was right (QA 790, item 3). Not
-  analysed; probably not task 790.
+- None.
+
+## Found in QA: URL Check routed a domain rule by `route.final`
+
+QA item 3: with a domain rule on a single server, URL Check (Diagnostics)
+showed the route stage `rule: final`, `outbound: vpn-1`, `domain_origin: none`,
+while the real request went by the rule. The same for any domain rule.
+
+- **Cause (L×Box).** The test request (`StartConnectionTest`) had a package
+  name and `appDNS`, but no inbound. With `appDNS` the core connects to the IP
+  from the DNS answer; only sniff gives it the domain, and the template's
+  sniff rule is bound to an inbound (`tun-in` for vpn and vpn_proxy,
+  `mixed-in` for proxy, `wizard_template.json`). Without an inbound sniff did
+  not fire. The kernel session proved it with a test (`79c15701f`, `lx`).
+- **Fix.** The URL Check request (`BoxCommandClient.startConnectionTest`) and
+  the assistant's URL check (`AssistantCore.runUrlCheck`) set the inbound of
+  the current mode: `ConnTestInbound` (`app/android/.../vpn/ConnTestInbound.kt`),
+  from the Dart mirror `has_tun`. The domain is not substituted in the core:
+  with sniff off that would misreport the other way (AI PM).
+- **Other checks.** The node check (`getURLViaOutbound` / test with an
+  outbound tag) does not route. STUN and Network Quality "Core: routing rules"
+  enter the router with a domain destination (`started_service_nq_lx.go`,
+  STUN the same), so domain rules match without sniff; they have no inbound
+  parameter in the API — only rules bound to an inbound would differ.
+- **Tests.** `android/app/src/test/.../vpn/ConnTestInboundTest.kt` (mode →
+  inbound; CI does not run Kotlin unit tests);
+  `app/test/vpn/conn_test_inbound_template_test.dart` (the template's sniff
+  inbounds are exactly the tags `ConnTestInbound` uses).
+- **Emulator.** A domain rule on a server: URL Check shows that server.
 
 ## Docs to update
 

@@ -26,3 +26,19 @@ RU, раздел `## ✨ Новое`:
   Удаление сервера, цепочки или группы, на которые ссылаются правила или
   DNS-серверы, спрашивает, куда их перевести, по умолчанию `vpn-1`. Трафик по
   умолчанию по-прежнему идёт только в `direct`, Направление или `block`.
+
+---
+
+EN, раздел `## 🐛 Fixes`:
+
+- **URL Check shows the route of a domain rule.** The check entered the core
+  without the inbound real traffic uses, so the domain was not sniffed and a
+  rule on a domain was skipped: the check showed the default route while the
+  real traffic went by the rule.
+
+RU, раздел `## 🐛 Исправления`:
+
+- **URL Check показывает маршрут доменного правила.** Проверка входила в ядро
+  не через тот inbound, что настоящий трафик, домен не определялся, и правило
+  по домену пропускалось: проверка показывала маршрут по умолчанию, а
+  настоящий трафик шёл по правилу.
