@@ -190,4 +190,26 @@ void main() {
     expect(tagPrefixCascadeMessage(outcome),
         contains('Auto group member filters updated to the new prefix: g'));
   });
+
+  test('старый префикс с краевым пробелом (из импорта) — фильтры переписаны',
+      () async {
+    await seed(nodeFilter: '^TS:');
+    await SettingsStorage.addLinkGroup(LinkGroup(tag: 'g', members: [
+      GroupMember.subscription('S1', filter: '^TS:'),
+    ]));
+
+    final outcome = await applyTagPrefixCascade(
+      directions: await SettingsStorage.getDirections(),
+      oldPrefix: 'TS: ',
+      newPrefix: 'TT:',
+      containerId: 'S1',
+    );
+
+    expect(outcome.healed.map((d) => d.tag), ['vpn-1']);
+    expect(outcome.healedGroups, ['g']);
+    SettingsStorage.resetCacheForTesting();
+    expect((await vpn1()).nodeFilter, '^TT:');
+    expect((await SettingsStorage.getLinkGroups()).single.members,
+        [GroupMember.subscription('S1', filter: '^TT:')]);
+  });
 }

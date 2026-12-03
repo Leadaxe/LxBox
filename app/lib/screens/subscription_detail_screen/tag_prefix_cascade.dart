@@ -79,7 +79,7 @@ Future<TagPrefixCascadeOutcome> applyTagPrefixCascade({
   );
   final healedGroups = <String>[];
   final ambiguousGroups = <String>[];
-  if (containerId.isNotEmpty && oldPrefix.isNotEmpty && oldPrefix != newPrefix) {
+  if (containerId.isNotEmpty) {
     for (final g in await SettingsStorage.getLinkGroups()) {
       final r = rewriteGroupMemberFilterPrefix(g,
           containerId: containerId, oldPrefix: oldPrefix, newPrefix: newPrefix);

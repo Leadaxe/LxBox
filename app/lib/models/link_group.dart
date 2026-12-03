@@ -276,6 +276,9 @@ GroupFilterPrefixRewrite rewriteGroupMemberFilterPrefix(
   required String oldPrefix,
   required String newPrefix,
 }) {
+  // Краевые пробелы — как в [analyzeTagPrefixChange].
+  oldPrefix = oldPrefix.trim();
+  newPrefix = newPrefix.trim();
   if (containerId.isEmpty || oldPrefix.isEmpty || oldPrefix == newPrefix) {
     return (group: g, changed: false, ambiguous: false);
   }
