@@ -133,9 +133,11 @@ final class StopGuardRebuildFailed extends StopReason {
 
   @override
   String messageWith(GetLocalText t) {
-    final head = t.s("Couldn't rebuild the config after the core rejected it");
     final d = detail?.renderWith(t) ?? '';
-    return d.isEmpty ? head : '$head: $d';
+    return d.isEmpty
+        ? t.s("Couldn't rebuild the config after the core rejected it")
+        : t.s("Couldn't rebuild the config after the core rejected it: %s",
+            d);
   }
 }
 

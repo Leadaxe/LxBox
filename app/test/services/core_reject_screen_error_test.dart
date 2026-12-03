@@ -26,6 +26,8 @@ import 'package:lxbox/services/debug/handlers/state.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/haptic_service.dart';
+import 'package:lxbox/services/l10n/get_local_text.dart';
+import 'package:lxbox/services/l10n/plural_resolver.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
@@ -432,6 +434,74 @@ void main() {
     expect(screen.shown.first, contains('bad uuid'));
     expect(screen.shown.last, '$rebuildHead: $buildError');
     expect(home.state.lastStartError, '$rebuildHead: $buildError');
+  });
+
+  test('пересобрать нечем, в контроллере старая ошибка сборки → строка без '
+      'текста, старая ошибка на экран не идёт', () async {
+    final c = await controller();
+    final screen = _ScreenLike(home);
+    addTearDown(screen.dispose);
+    final e1 = await e1ForA(c);
+    starts = [() => e1, () => fail('финального старта нет')];
+    checks = [() => fail('круга checkConfig нет')];
+    // Первая пересборка удалась; после неё неудачная сборка (миксин, которому
+    // не на что лечь) оставляет в контроллере ошибку. Вторая (круг) упирается
+    // в lock §037 и выходит раньше, чем сборка чистит ошибку, — старая
+    // остаётся в контроллере, но она не этой пересборки.
+    var builds = 0;
+    String? oldError;
+    final run = await runCoreRejectGuard(
+      home: home,
+      sub: c,
+      rebuildAndSave: () async {
+        if (++builds == 1) {
+          final json = await c.generateConfig();
+          final mixins = await SettingsStorage.getMixins();
+          await SettingsStorage.setMixins([
+            Mixin(
+                name: 'Drop Ads rule',
+                target: 'route.rules[rule_set=Ads]',
+                op: 'remove',
+                value: true),
+          ]);
+          expect(await c.generateConfig(), isNull);
+          oldError = c.lastError!.renderEn();
+          await SettingsStorage.setMixins(mixins);
+          return json;
+        }
+        await SettingsStorage.setConfigLockedForDebug(true);
+        return c.generateConfig();
+      },
+    );
+
+    expect(run!.outcome, CoreRejectOutcome.failed);
+    expect(run.rebuildFailed, isTrue);
+    expect(builds, 2);
+    expect(oldError, contains('Drop Ads rule'));
+    expect(c.lastError!.renderEn(), oldError);
+    expect(startCalls, 1);
+    expect(checkCalls, 0);
+    expect(screen.shown, hasLength(2));
+    expect(screen.shown.first, contains('bad uuid'));
+    expect(screen.shown.last, rebuildHead);
+    expect(await debugLastStartError(c), rebuildHead);
+  });
+
+  test('строка с причиной — шаблон словаря: в zh полноширинное двоеточие',
+      () {
+    GetLocalText load(String lang, PluralResolver plural) => GetLocalText(
+        jsonDecode(File('assets/l10n/$lang/ui.json').readAsStringSync())
+            as Map<String, dynamic>,
+        plural);
+    const reason = StopGuardRebuildFailed(RawMsg('boom'));
+    expect(reason.renderEn(), '$rebuildHead: boom');
+    expect(reason.messageWith(load('ru', const RuPluralResolver())),
+        'Не удалось пересобрать конфиг после отказа ядра: boom');
+    expect(reason.messageWith(load('zh', const ZhPluralResolver())),
+        '内核拒绝配置后无法重建配置：boom');
+    expect(const StopGuardRebuildFailed().messageWith(
+            load('zh', const ZhPluralResolver())),
+        '内核拒绝配置后无法重建配置');
   });
 
   group('предел кругов', () {

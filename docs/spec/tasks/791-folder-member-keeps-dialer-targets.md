@@ -1165,6 +1165,14 @@ help text change `debug/help_json_test` and `assistant/assistant_gateway_test`
 `--strict`) — 0 failures, 0 warnings. Not run: the full suite (CI), the
 emulator.
 
+Follow-up (03.12.2026): the variant with the build's error is its own
+dictionary key with a parameter, "Couldn't rebuild the config after the core
+rejected it: %s" (ru «…: %s», zh «…：%s» with the full-width colon), no
+longer glued in the code; a test renders both in ru and zh. A new test in
+`core_reject_screen_error_test` covers an old build error left in the
+controller before the locked rebuild: the screen shows the line without
+it; it fails when `rebuild` drops the `identical(after, before)` check.
+
 By hand on the emulator (not done):
 
 - **Stop at the limit.** The limit is 10 rounds. The question comes after

@@ -1847,6 +1847,9 @@
   "Couldn't rebuild the config after the core rejected it": {
     "value": "内核拒绝配置后无法重建配置"
   },
+  "Couldn't rebuild the config after the core rejected it: %s": {
+    "value": "内核拒绝配置后无法重建配置：%s"
+  },
   "Couldn't stop the VPN — try again.": {
     "value": "无法停止 VPN——请重试。"
   },
