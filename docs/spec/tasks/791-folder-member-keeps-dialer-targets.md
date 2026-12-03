@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — part 1 (folder member) is done; part 2 (noise) is in the code (contract 1.1.202) and waits for the emulator check |
+| Status | In progress — both parts are in the code and pass the emulator; open: the core overwrites three bytes of the noise packets with `reserved` |
 | Start date | 2026-12-03 |
 | End date | |
 | Commits | see `git log --grep "(791)"` |
@@ -358,8 +358,8 @@ requested from the session that keeps the contract:
 
 ### State
 
-In the code since 03.12.2026; waits for the emulator check with real WARP
-keys.
+In the code since 03.12.2026; the emulator check is done, one open item is
+with the core (below).
 
 **Contract.** Synced to 1.1.202 (launcher commit `a9f0847c`, branch
 `feat/xray-noise-awg`; the first commit of the branch, `d47ea9c4`, did not
@@ -437,3 +437,40 @@ Agreed with the launcher side on 03.12.2026:
 The app's own test (the generator's config as a root server and as a
 folder member) is written together with the parser change, after the sync:
 before it the test has no rule to run against.
+
+### Emulator (2026-12-03, a develop build that includes the rule)
+
+1. Root server from the config with one `hex` and one `rand` item: the
+   built config has `i1 = <b 0xc0000000010811223344>`, `jc 1`, `jmin 23`,
+   `jmax 911`; the row has the info mark with "WireGuard: part of the Xray
+   noise not carried over". Passed.
+2. The same config pasted into a folder and moved there from the root: the
+   same four fields. Passed for the fields; the info mark is not shown —
+   see "Found" below.
+3. The config without `noises`: no AmneziaWG field, no mark. Passed.
+4. With real WARP keys the node connects and carries traffic (HTTP 200).
+   Passed. The capture shows the fixed packet and one junk packet before
+   the handshake — with bytes 1–3 replaced, see "Found" below.
+5. Servers added before the update got the fields after the new build was
+   installed, with no action. Passed.
+6. A `rand` item `"23-2000"`: no `jc` / `jmin` / `jmax`, the row shows
+   "WireGuard: Xray noise out of range dropped", the node stays. Passed.
+
+### Found
+
+- **The core writes `reserved` over bytes 1–3 of the noise packets.** With
+  a non-zero `reserved` (every WARP config of the generator has one) the
+  packet `c0 00 00 00 01 08 …` leaves as `c0 78 89 95 01 08 …`; the junk
+  packet is changed the same way. Cause: `ClientBind.Send`
+  (`transport/wireguard/client_bind.go` of the core) stamps `reserved` into
+  every outgoing datagram and does not tell WireGuard messages from
+  AmneziaWG special and junk packets. Xray sends the noise from the
+  `freedom` entry, outside WireGuard, so there the packet is intact. For a
+  QUIC mask bytes 1–4 are the version field, so the mask is damaged. It
+  concerns any AmneziaWG node with `reserved`, not only this rule. Passed
+  to the core side; nothing to change in the app.
+- **A folder row and the member's node screen do not show info-level
+  marks.** The info mark is drawn in the subscription node list, in the
+  Servers row and in the node row; the folder member row draws only
+  warnings that need action. This is older than this task and holds for
+  every info-level code. Left as is until the owner decides.
