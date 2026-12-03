@@ -58,6 +58,41 @@ List<NodeWarning> warningsForConfigTag(
   return _mergeBuildWarnings(parseAndVerdict, build);
 }
 
+/// Задача 791 ч. 4 — уведомления узла своей записи (член папки или одиночный
+/// сервер): разбор + хранимый вердикт [stored] + предупреждения сборки
+/// [build]. Без поиска владельца по тегу: при одном теге у корня и у члена
+/// папки каждый экран и строка берут свою запись.
+List<NodeWarning> recordNodeWarnings(
+  NodeSpec node,
+  List<StoredWarning> stored, {
+  List<NodeWarning> build = const [],
+}) {
+  final base = mergedNodeWarnings(node, stored);
+  if (build.isEmpty) return base;
+  return _mergeBuildWarnings(base, build);
+}
+
+/// Задача 791 ч. 4 — предупреждения последней сборки по узлу записи:
+/// config-тег из обратной карты сборки [emittedTagMap] по самому узлу
+/// (суффикс дедупа при одинаковых тегах), иначе display-тег с [tagPrefix].
+List<NodeWarning> buildWarningsOfRecordNode(
+  NodeSpec node,
+  String tagPrefix, {
+  required Map<String, NodeSpec> emittedTagMap,
+  required Map<String, List<NodeWarning>> buildWarningsByTag,
+}) {
+  if (buildWarningsByTag.isEmpty) return const [];
+  String? tag;
+  for (final e in emittedTagMap.entries) {
+    if (identical(e.value, node)) {
+      tag = e.key;
+      break;
+    }
+  }
+  tag ??= TagResolver.displayTag(tagPrefix, node.tag);
+  return buildWarningsByTag[tag] ?? const [];
+}
+
 List<NodeWarning> _mergeBuildWarnings(
   List<NodeWarning> base,
   List<NodeWarning> build,

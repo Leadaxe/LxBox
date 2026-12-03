@@ -651,7 +651,9 @@ class _NodeDiagnosticsTabState extends State<NodeDiagnosticsTab> {
 }
 
 /// §501 — подпись вкладки Diagnostics: текст + точка у правого верхнего края,
-/// если у узла есть уведомления (жёлтая, красная при error).
+/// если у узла есть уведомления. Цвет — по старшему уровню: красная при
+/// error, жёлтая при warning, при одних info — цвет значка ⓘ
+/// ([nodeInfoMarkColor], задача 791 ч. 4).
 class NodeDiagnosticsTabLabel extends StatelessWidget {
   const NodeDiagnosticsTabLabel({super.key, required this.warnings});
 
@@ -662,11 +664,12 @@ class NodeDiagnosticsTabLabel extends StatelessWidget {
     final label = getLocalText.s("Diagnostics");
     if (warnings.isEmpty) return Tab(text: label);
 
-    final hasError =
-        warnings.any((w) => w.severity == WarningSeverity.error);
-    final dotColor = hasError
-        ? warningSeverityColor(context, WarningSeverity.error)
-        : warningSeverityColor(context, WarningSeverity.warning);
+    final top = warnings
+        .map((w) => w.severity)
+        .reduce((a, b) => a.index > b.index ? a : b);
+    final dotColor = top == WarningSeverity.info
+        ? nodeInfoMarkColor(context)
+        : warningSeverityColor(context, top);
 
     return Tab(
       child: Stack(

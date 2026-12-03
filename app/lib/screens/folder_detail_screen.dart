@@ -9,7 +9,6 @@ import '../models/link_group.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/subscription_controller.dart';
-import '../controllers/subscription_controller/core_reject_ops.dart';
 import '../models/direction.dart';
 import '../models/node_warning.dart';
 import '../models/node_link.dart';
@@ -38,7 +37,6 @@ import '../widgets/probe_detour_note.dart';
 import 'subscription_detail_screen/widgets/node_warning_row.dart';
 import 'subscription_detail_screen/widgets/source_build_codes_row.dart';
 import 'subscriptions_screen/entry_warnings.dart';
-import '../services/tag_resolver.dart';
 import '../widgets/reorder_grab_strip.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/file_import.dart';
@@ -1263,17 +1261,12 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   List<NodeWarning> _buildWarningsOfMember(FolderMember m) {
     final node = m.node;
     if (node == null) return const [];
-    final byTag = widget.controller.lastBuildWarningsByTag;
-    if (byTag.isEmpty) return const [];
-    String? tag;
-    for (final e in widget.controller.lastEmittedTagMap.entries) {
-      if (identical(e.value, node)) {
-        tag = e.key;
-        break;
-      }
-    }
-    tag ??= TagResolver.displayTag(widget.entry.list.tagPrefix, node.tag);
-    return byTag[tag] ?? const [];
+    return buildWarningsOfRecordNode(
+      node,
+      widget.entry.list.tagPrefix,
+      emittedTagMap: widget.controller.lastEmittedTagMap,
+      buildWarningsByTag: widget.controller.lastBuildWarningsByTag,
+    );
   }
 
   Widget _memberTile(int i, FolderMember m, {required bool reorderable}) {
@@ -1747,21 +1740,6 @@ class _MemberTile extends StatelessWidget {
     return ProbeBadge(result: r, thresholds: thresholds, onTap: onProbeBadgeTap);
   }
 
-  static List<NodeWarning> _withBuild(
-      List<NodeWarning> base, List<NodeWarning> build) {
-    if (build.isEmpty) return base;
-    final out = [...base];
-    for (final w in build) {
-      final dup = out.any((x) =>
-          x is RegistryWarning &&
-          w is RegistryWarning &&
-          x.code == w.code &&
-          x.path == w.path);
-      if (!dup) out.add(w);
-    }
-    return out;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -1776,7 +1754,7 @@ class _MemberTile extends StatelessWidget {
     // без «:0».
     final warnings = node == null
         ? const <NodeWarning>[]
-        : _withBuild(mergedNodeWarnings(node, member.warnings), buildWarnings);
+        : recordNodeWarnings(node, member.warnings, build: buildWarnings);
     final hideProto = node != null && member.warnings.any((w) => w.isCoreRejected);
     final subtitle = node == null
         ? getLocalText.s("Tap to edit or delete")

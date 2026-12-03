@@ -131,6 +131,12 @@ Color bannerIconColor(BuildContext context, BannerSeverity severity) {
   };
 }
 
+/// Цвет значка ⓘ info-пометки узла в списках ([NodeInfoBadge]) и точки на
+/// вкладке Diagnostics при одних info (задача 791 ч. 4): приглушённый, не
+/// цвет уровня — info не требует действия.
+Color nodeInfoMarkColor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurfaceVariant;
+
 /// Цвет уровня без значка — для мест, где иконка своя (шапка подписки).
 Color warningSeverityColor(BuildContext context, WarningSeverity severity) =>
     warningSeverityStyle(context, severity).$1;

@@ -615,3 +615,61 @@ No new element or text.
   a folder under the same name — the member's node screen does not show the
   root's warning; the generator's config — the dot on Diagnostics is in the
   info colour.
+
+### State
+
+In the code since 03.12.2026; widget tests pass locally, CI and the
+emulator check are pending.
+
+**Notes of the node screen** (`app/lib/screens/node_settings_screen.dart`,
+`_load`). The screen takes the record it was opened from: a folder member
+(`memberIndex`) — that member's stored verdict; a root server
+(`UserServer`) — the server's own. The notes are parse + stored verdict +
+build warnings, put together by `recordNodeWarnings` in
+`app/lib/screens/subscriptions_screen/entry_warnings.dart`. Build warnings
+come from `buildWarningsOfRecordNode` (same file): the config tag is found
+in the build's tag map by the node itself, so two records with one display
+tag (the second gets a dedup suffix in the config) do not swap their build
+warnings; the display tag is only the fallback. Both helpers are the code
+the folder row already used (`_MemberTile`, `_buildWarningsOfMember` in
+`folder_detail_screen.dart`), moved out so the row and the node screen
+share one way of putting the notes together; the row's private copy of
+the merge is gone. Any other record kind falls back to
+`warningsForConfigTag`, unchanged. The lookup by tag (`ownerOfTag`) is
+walked in the order of the entries, not root first: with the folder above
+the root server, the root's node screen showed the member's notes, so the
+fix covers both screens. Other callers of the lookup are not changed.
+
+**The Diagnostics dot** (`NodeDiagnosticsTabLabel`,
+`app/lib/widgets/node_diagnostics_tab.dart`). The colour follows the
+highest severity: error — the error colour, warning — the warning colour,
+info only — `nodeInfoMarkColor` (new in `app/lib/widgets/banner_palette.dart`).
+The "info mark" is the dimmed ⓘ of `NodeInfoBadge`
+(`colorScheme.onSurfaceVariant`), not the blue info colour of
+`warningSeverityStyle`: the problem names the mark in the lists, and that
+mark is dimmed. `NodeInfoBadge` now takes its colour from the same
+function. The label is shared, so the same dot changes on the subscription
+node screen (`node_inspect_screen.dart`) and the config outbound screen
+(`outbound_view_screen.dart`). Task 501 described the dot as amber when
+there are notes and red with an error; it did not mention info-only notes.
+
+**Tests** (`app/test/screens/folder_member_info_mark_test.dart`). The same
+tag on a root server and a folder member (the member renamed to the
+root's name), the root with a stored core verdict, the member with the
+info note only; both orders of the entries: the member's screen shows the
+info note and not the verdict, its dot is the info colour; the root's
+screen shows the verdict, its dot is the error colour. A build warning
+(`detour_unavailable`, a warning) under the member's deduplicated config
+tag: the member's screen shows it with the warning-colour dot, the root's
+screen does not. Without the node screen fix three of these fail: the
+member's screen with the root above, the root's screen with the folder
+above, the member's screen with the build warning. The dot: info only —
+the info mark colour, a verdict — the error colour, a build warning — the
+warning colour, no notes — no dot, for a root server and for a member; the
+label alone — info + warning gives the warning colour. Run locally: this
+file (16 tests) and the neighbouring folder and node screen tests
+(`folder_detail_unsaved_changes_test`, `folder_member_build_warning_test`,
+`folder_member_menu_test`, `detour_path_removed_test`,
+`source_build_codes_row_test`, `node_notifications_*`, `node_settings*`,
+`core_reject_ui_test`) — all pass; `flutter analyze` on the changed files
+— no issues. Not run: the emulator check of Verification.
