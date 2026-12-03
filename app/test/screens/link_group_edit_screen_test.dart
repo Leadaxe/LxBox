@@ -53,6 +53,7 @@ Future<LinkGroupEditResult?> _pump(
   List<NodeWarning> warnings = const [],
   LinkGroupDeleteImpact? impact,
   Future<void> Function()? act,
+  Future<void> Function(SubscriptionEntry e)? hydrate,
 }) async {
   tester.view.physicalSize = const Size(900, 3000);
   tester.view.devicePixelRatio = 1.0;
@@ -80,6 +81,7 @@ Future<LinkGroupEditResult?> _pump(
                 buildWarnings: warnings,
                 takenTags: const ['vpn-1', 'home'],
                 deleteImpact: impact == null ? null : () async => impact,
+                hydrate: hydrate,
               ),
             ),
           );
@@ -287,6 +289,23 @@ void main() {
         expect(find.text(banner), findsOneWidget);
       },
     );
+  });
+
+  testWidgets('окно фильтра сначала догружает узлы своего контейнера',
+      (tester) async {
+    final hydrated = <String>[];
+    await _pump(
+      tester,
+      LinkGroup(tag: 'g1', members: [GroupMember.folder('F1')]),
+      hydrate: (e) async => hydrated.add(e.list.id),
+      act: () async {
+        await _tab(tester, 'Members · 1');
+        await tester.tap(find.text('Work'));
+        await tester.pumpAndSettle();
+        expect(find.text('Nodes from Work'), findsOneWidget);
+      },
+    );
+    expect(hydrated, ['F1']);
   });
 
   testWidgets('W6: у группы без участников плашки «none is live» нет',

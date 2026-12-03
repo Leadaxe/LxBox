@@ -519,6 +519,10 @@ DNS с detour `W All` → vpn-1, правило на `W Rule` не тронут�
 - Node filter называет совпавшие выключенные узлы тем же «· N off», что окно
   (`NodeFilterPickerScreen.off`). Владелец 03.12: выключенные узлы «показывать, но серыми» —
   и в полноэкранном выборе, и в списке окна они стоят серыми с пометкой «disabled».
+- Эмулятор (dev.59): у подписки, выключенной ДО запуска, окно показывало «No nodes match» без
+  off — на старте из кэша догружаются только включённые подписки (§652), у выключенной узлов в
+  памяти нет. Это и был случай владельца. Окно фильтра теперь сначала вызывает
+  `ensureHydrated` своего контейнера (`LinkGroupEditScreen.hydrate`).
 - Плашка «Not in the last build: none of its members is live» у группы без участников не
   показывается — пустое состояние на Members объясняет.
 - Подписи режимов (fastest node / load balance pool / hold until failure / priority failover)

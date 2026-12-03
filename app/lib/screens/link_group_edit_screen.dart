@@ -86,6 +86,7 @@ class LinkGroupEditScreen extends StatefulWidget {
     this.buildWarnings = const [],
     this.takenTags = const [],
     this.deleteImpact,
+    this.hydrate,
   });
 
   final LinkGroup initial;
@@ -115,6 +116,11 @@ class LinkGroupEditScreen extends StatefulWidget {
   /// выбранную цель (задача 783), detour сбрасывается в None — подтверждение
   /// называет это. null — нечего называть.
   final Future<LinkGroupDeleteImpact> Function()? deleteImpact;
+
+  /// Догрузка узлов подписки из кэша (`SubscriptionController.ensureHydrated`):
+  /// у выключенной до старта подписки узлов в памяти нет (§652), и окно
+  /// фильтра не показало бы её выключенные узлы. null — не догружать.
+  final Future<void> Function(SubscriptionEntry entry)? hydrate;
 
   @override
   State<LinkGroupEditScreen> createState() => _LinkGroupEditScreenState();
@@ -379,8 +385,15 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
 
   /// 033 P11 — окно «Nodes from <имя>» для члена-контейнера [m].
   Future<GroupMember?> _openFilterDialog(GroupMember m,
-      {required bool editing}) {
+      {required bool editing}) async {
     final id = m.link.folderId;
+    final hydrate = widget.hydrate;
+    if (hydrate != null) {
+      for (final e in widget.entries) {
+        if (e.list.id == id) await hydrate(e);
+      }
+      if (!mounted) return null;
+    }
     return showGroupMemberFilterDialog(
       context,
       member: m,
