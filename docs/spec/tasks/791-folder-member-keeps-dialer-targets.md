@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
+| Status | In progress — parts 1–3 are done; part 4 (two defects of the node screen) is in work. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
-| End date | 2026-12-03 |
+| End date | |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -567,7 +567,7 @@ pass; `flutter analyze` on the changed files — no issues.
    and the app refuses to create one. By the code such a member has no
    notes and so no mark.
 
-### Seen on the way, not changed
+### Seen on the way — fixed in part 4
 
 - When a folder member and a root server have the same tag, the member's
   node screen shows the warnings of the root server (the owner of a tag is
@@ -575,3 +575,43 @@ pass; `flutter analyze` on the changed files — no issues.
   while its copy stays in the root.
 - The dot on the Diagnostics tab of a node that has only info-level notes
   is drawn in the warning colour, for a root server and for a member alike.
+
+## Part 4 — the node screen of a folder member shows its own notes; the Diagnostics dot of info-only notes
+
+Two things seen while doing part 3. Decision of 03.12.2026: both show a
+wrong thing on the screen, both are fixed narrowly here.
+
+### Problem
+
+1. The node screen takes its notes by the node's tag, and the owner of a
+   tag is looked up from the root down. When a folder member and a root
+   server have the same tag — a server moved to a folder while its copy
+   stays in the root — the member's node screen shows the warnings of the
+   root server, not its own.
+2. The dot on the Diagnostics tab of the node screen is drawn in the
+   warning colour also when the node has only info-level notes. The info
+   mark of the same notes in the lists is dimmed.
+
+### Solution
+
+1. A node screen opened from a folder member takes the notes of that
+   member's record. A node screen opened from a root server takes the notes
+   of that server, also when a folder member has the same tag. Other callers
+   of the lookup by tag are not changed.
+2. The dot follows the highest severity among the node's notes: info-only —
+   the colour of the info mark; a warning or an error — as today. No dot
+   when there are no notes, as today.
+
+No new element or text.
+
+### Verification
+
+- A test with the same tag on a root server and on a folder member, the two
+  carrying different notes: each node screen shows its own.
+- A test of the dot: info-only notes — the info colour; with a warning — the
+  warning colour; no notes — no dot; the same for a root server and for a
+  member.
+- Emulator: a server with a warning in the root and its copy without it in
+  a folder under the same name — the member's node screen does not show the
+  root's warning; the generator's config — the dot on Diagnostics is in the
+  info colour.
