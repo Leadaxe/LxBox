@@ -38,7 +38,8 @@ class NodeFilterPickerScreen extends StatefulWidget {
 
   /// 033 P11 — теги выключенных узлов (в пул не входят): строка счёта
   /// называет совпавшие из них «· N off», как окно «Nodes from», иначе у
-  /// выключенного контейнера стояло бы «0 / 0» без причины.
+  /// выключенного контейнера стояло бы «0 / 0» без причины. В списке они
+  /// стоят серыми с пометкой «disabled» (решение владельца 03.12).
   final List<String> off;
 
   @override
@@ -49,8 +50,9 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
   late final TextEditingController _ctrl =
       TextEditingController(text: widget.pattern);
   late bool _invert = widget.invert;
+  // Эмодзи — и у выключенных узлов: по ним тоже собирают фильтр.
   late final List<MapEntry<String, int>> _emojis =
-      NodeFilter.emojiCounts(widget.pool);
+      NodeFilter.emojiCounts([...widget.pool, ...widget.off]);
 
   @override
   void dispose() {
@@ -108,10 +110,13 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
       (hit ? matched : rest).add(t);
     }
     final selected = _selected;
-    final offMatched = [
-      for (final t in widget.off)
-        if (re == null || re.hasMatch(t) != _invert) t,
-    ].length;
+    final offHit = <String>[];
+    final offRest = <String>[];
+    for (final t in widget.off) {
+      final hit = re == null || re.hasMatch(t) != _invert;
+      (hit ? offHit : offRest).add(t);
+    }
+    final offMatched = offHit.length;
 
     return PopScope(
       canPop: false,
@@ -201,7 +206,10 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
                         padding: EdgeInsets.zero.withSafeBottom(context),
                         children: [
                           for (final t in matched) _row(cs, t, true),
+                          for (final t in offHit) _row(cs, t, true, off: true),
                           for (final t in rest) _row(cs, t, false),
+                          for (final t in offRest)
+                            _row(cs, t, false, off: true),
                         ],
                       ),
               ),
@@ -212,9 +220,13 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
     );
   }
 
-  Widget _row(ColorScheme cs, String tag, bool hit) {
-    final color = hit ? Colors.green.shade600 : cs.onSurfaceVariant.withAlpha(150);
+  Widget _row(ColorScheme cs, String tag, bool hit, {bool off = false}) {
+    final base =
+        hit ? Colors.green.shade600 : cs.onSurfaceVariant.withAlpha(150);
+    // Выключенный узел — серый при любом совпадении, с пометкой справа.
+    final color = off ? cs.onSurfaceVariant.withAlpha(110) : base;
     return Padding(
+      key: off ? ValueKey('node-filter-off-$tag') : null,
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
@@ -229,6 +241,12 @@ class _NodeFilterPickerScreenState extends State<NodeFilterPickerScreen> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 13, color: color)),
           ),
+          if (off)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: Text(getLocalText.s("disabled"),
+                  style: TextStyle(fontSize: 11, color: color)),
+            ),
         ],
       ),
     );

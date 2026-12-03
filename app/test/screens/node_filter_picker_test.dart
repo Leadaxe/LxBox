@@ -69,5 +69,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('0 / 0 match · 2 off'), findsOneWidget);
+    // Выключенные видны серыми с пометкой: совпавшие и нет.
+    expect(find.byKey(const ValueKey('node-filter-off-NL a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-filter-off-de c')), findsOneWidget);
+    expect(find.text('disabled'), findsNWidgets(3));
   });
 }

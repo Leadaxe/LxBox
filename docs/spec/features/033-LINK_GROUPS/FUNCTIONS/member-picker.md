@@ -27,7 +27,8 @@ appear on adding").
 |---|---|
 | Filter field | `!` invert toggle on the left (as on a Direction), a regex text field with the hint "e.g. 🇳🇱\|NL — empty = all nodes", the `open_in_full` button opening the full-screen node filter picker narrowed to this container's nodes |
 | Count line | "matched: N / M nodes"; with invert "excluded → matched: N / M nodes"; "· K off" when K disabled nodes of the container also match; "No nodes match" at N = 0; a spinner while the pool is computed. M is the container's nodes in the last build pool, by final tag |
-| Matched list | the matched nodes in container order, below the count |
+| Matched list | the matched nodes in container order, below the count; matching disabled nodes follow, dimmed and marked "disabled" |
+| Full-screen picker | the node filter picker narrowed to the container: its count adds "· N off"; disabled nodes are listed dimmed with "disabled" (the owner, 2026-12-03: "show them, but grey"); their emoji count in the chips |
 | Hint | "Empty = all nodes. New matching nodes join on every rebuild." |
 | Invalid regex | the field shows "Invalid regex", Add is disabled |
 | Buttons | Cancel / Add; when the window is opened for an existing row — Cancel / Save |

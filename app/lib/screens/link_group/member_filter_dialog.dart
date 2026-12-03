@@ -106,7 +106,8 @@ class _GroupMemberFilterDialogState extends State<GroupMemberFilterDialog> {
     final pool = widget.pool;
     final matched = draft.filterTags(pool ?? const []);
     final valid = matched != null;
-    final offMatched = draft.filterTags(widget.off)?.length ?? 0;
+    final offList = draft.filterTags(widget.off) ?? const <String>[];
+    final offMatched = offList.length;
     final hint = TextStyle(fontSize: 11, color: cs.onSurfaceVariant);
 
     Widget countLine() {
@@ -188,7 +189,7 @@ class _GroupMemberFilterDialogState extends State<GroupMemberFilterDialog> {
             const SizedBox(height: 6),
             countLine(),
             const SizedBox(height: 6),
-            if (valid && matched.isNotEmpty)
+            if (valid && (matched.isNotEmpty || offList.isNotEmpty))
               Flexible(
                 child: ListView(
                   key: const ValueKey('member-filter-list'),
@@ -201,6 +202,30 @@ class _GroupMemberFilterDialogState extends State<GroupMemberFilterDialog> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 12)),
+                      ),
+                    // Выключенные — серые, с пометкой (решение владельца 03.12).
+                    for (final t in offList)
+                      Padding(
+                        key: ValueKey('member-filter-off-$t'),
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(t,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurfaceVariant
+                                          .withAlpha(110))),
+                            ),
+                            Text(getLocalText.s("disabled"),
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    color:
+                                        cs.onSurfaceVariant.withAlpha(110))),
+                          ],
+                        ),
                       ),
                   ],
                 ),

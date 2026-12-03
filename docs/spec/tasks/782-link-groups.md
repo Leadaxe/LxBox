@@ -517,7 +517,8 @@ DNS с detour `W All` → vpn-1, правило на `W Rule` не тронут�
 
 Правки по итогам (решения AI PM и координатора 03.12, ложный текст):
 - Node filter называет совпавшие выключенные узлы тем же «· N off», что окно
-  (`NodeFilterPickerScreen.off`). Показывать ли там сами выключенные узлы — вопрос владельцу.
+  (`NodeFilterPickerScreen.off`). Владелец 03.12: выключенные узлы «показывать, но серыми» —
+  и в полноэкранном выборе, и в списке окна они стоят серыми с пометкой «disabled».
 - Плашка «Not in the last build: none of its members is live» у группы без участников не
   показывается — пустое состояние на Members объясняет.
 - Подписи режимов (fastest node / load balance pool / hold until failure / priority failover)
