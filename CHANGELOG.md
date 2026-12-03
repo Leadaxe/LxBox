@@ -8,6 +8,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The noise of an Xray WireGuard config is carried into the node's AmneziaWG fields ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  A WireGuard entry that dials through a `freedom` with `settings.noises`
+  (the WARP generator's Xray config) now sends that noise: fixed `hex`
+  packets become `i1`…`i5`, random packets become `jc`/`jmin`/`jmax`. Delays
+  and text noise have no AmneziaWG counterpart; the node says so with a
+  note, and values outside the AmneziaWG limits are left out with a warning.
+  Root servers already stored from such a config pick it up without any
+  action.
+  (RU: Шум Xray-конфига WireGuard переносится в поля AmneziaWG узла:
+  фиксированные hex-пакеты — в `i1`…`i5`, случайные — в `jc`/`jmin`/`jmax`;
+  задержки и текстовый шум не переносятся, узел говорит об этом заметкой,
+  значения вне границ AmneziaWG снимаются с предупреждением. Уже
+  сохранённые в корне серверы из такого конфига подхватывают это сами.)
+
 ### Fixed
 
 - **A server that dials through another entry of its JSON config no longer turns into "Unreadable entry" in a folder ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**

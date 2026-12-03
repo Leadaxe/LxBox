@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — part 1 (folder member) is done; part 2 (noise) waits for the contract rule |
+| Status | In progress — part 1 (folder member) is done; part 2 (noise) is in the code (contract 1.1.202) and waits for the emulator check |
 | Start date | 2026-12-03 |
 | End date | |
 | Commits | see `git log --grep "(791)"` |
@@ -357,7 +357,63 @@ requested from the session that keeps the contract:
 
 ### State
 
-Waits for the contract rule. Nothing is changed in the app yet.
+In the code since 03.12.2026; waits for the emulator check with real WARP
+keys.
+
+**Contract.** Synced to 1.1.202 (launcher commit `d47ea9c4`, branch
+`feat/xray-noise-awg`). The rule is the record `noises_via_dialer` in the
+Xray mapper of `wireguard` (`deref` of `dialerProxy` to `ref.dialer`, `when`
+on `freedom` and an array `noises`) with a new general construct of the
+registry language, `fold` (`MAPPER_ENGINE.md` §4b): an array of objects
+folded into body fields. The limits are fixed by the launcher after
+`sing-box check` on the core lx.45: the core itself rejects only
+`jmin > jmax` and accepts `jmin == jmax`; `hex` up to 1280 bytes (2560
+characters), `1 ≤ jc ≤ 128`, `jmax ≤ 1280` are registry policy. Codes:
+`xray_noise_partial` (info) for what is not carried, `xray_noise_out_of_range`
+(warning) for what is outside the limits; their texts come from the
+registry (`warnings.json`, EN and RU), the app adds no strings.
+
+**Engine.** `fold` is a general construct of the Dart engine, with no names
+of the noise rule in the code:
+
+- `app/lib/services/parser/engine/section.dart` — `MapperParam.fold`;
+- `app/lib/services/parser/engine/interpreter.dart` — `_Run._applyFold`,
+  called from `_applyParam` right after `when`, before `flatten` and the
+  value of the record, and ending the record — the same place as in Go
+  (`core/config/linkmap/fold.go:applyFold`, called from `applyEntry` after
+  `whenHolds`).
+
+Decisions taken to match the Go reference where §4b is silent:
+
+- an item value is read like Go's `toString`: a string as is, a whole number
+  without a fraction, `true`/`false`; anything else is empty (lost);
+- `max_len` is compared with the length of the trimmed value in UTF-16 code
+  units (Go: bytes); the values that reach it have already matched the
+  `pattern` of hex digits, where the two are equal;
+- a number of `stats` is `[+-]?digits`, non-negative (as Go's `Atoi`);
+- the next free field of `spread` starts after the last field this record
+  took, and skips a field already in the body or taken by another record.
+
+**Tests.**
+
+- The contract corpus runner `test/contract/body_contract_test.dart`: all 11
+  `body/xray/wireguard_noises_*` bodies pass (the whole file: 232 passed,
+  4 skipped as before).
+- `test/parser/xray_noise_to_awg_test.dart`: the generator's config as a root
+  server and as a folder member — `i1`, `jc`, `jmin`, `jmax` equal those of
+  the corpus expectation; the same config without `noises` gives no
+  AmneziaWG field; `fold` on an artificial record — order, `carry`, unknown
+  kind, `spread` to the next free / occupied / no free field, `max_len`,
+  `stats` "N" and "A-B", A > B, `count_min` / `count_max` / `max_value`
+  bounds, the trio whole or not at all, one loss code and one bounds code
+  per node.
+- `test/subscription/folder_member_dialer_targets_test.dart` (part 1): a
+  member now repeats the document node's warnings instead of having none —
+  the generator's config carries `xray_noise_partial` for the `delay` of its
+  noise.
+- Also green locally: registry sync, invariant, load, dart refs, docs mirror,
+  warning text render, parse warnings, engine primitives, `when` plan.
+  The full suite and analyze of the whole project are CI's.
 
 Agreed with the launcher side on 03.12.2026:
 
