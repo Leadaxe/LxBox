@@ -9,7 +9,7 @@ way here.
 | Field | Value |
 |------|----------|
 | Feature | [033-LINK_GROUPS](../FEATURE.md) |
-| Promises | P10 |
+| Promises | P10 P11 |
 | State | ✍ draft, 2026-12-01; not implemented |
 
 ## What it does
@@ -24,6 +24,13 @@ way here.
   container nodes is rewritten together with the other links of the backup
   (corpus case `v10_root_group.pre`).
 - The auto node in a folder writes `type: node` on an explicit list.
+- A `folder` / `subscription` member carries `filter` (regex body) and
+  `invert` as is; `invert` is written only with a non-empty `filter`; on
+  `node` and `direction` the keys are not written. A filter invalid for this
+  client's regex engine is imported unchanged: the build drops the member
+  with "invalid filter", the row shows ⚠.
+- An older client without the keys reads such a member as the whole
+  container (unknown key note): wider, not broken.
 
 ## Reading a link
 
@@ -46,4 +53,4 @@ on reading and not written.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| — | — | — | the implementation task is opened after the spec is approved |
+| 1 | [782](../../../tasks/782-link-groups.md) | In progress | W5: `filter` / `invert` of a container member in the record, contract corpus `backup/v10_group_filter` |

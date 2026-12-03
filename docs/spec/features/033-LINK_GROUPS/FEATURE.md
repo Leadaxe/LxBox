@@ -73,9 +73,9 @@ planned check named.
 - **P3. The order of members is the order in the config.** Rows are reordered
   by dragging; the group's `outbounds` go in that order. "Whole folder" and
   "whole subscription" unfold in place into the enabled nodes of the
-  container, in its order; groups and chains of the container are not part of
-  the unfolding. A node that got into the group twice stays at its first
-  occurrence. **Witness:** `no witness`; unit "list order = outbounds order;
+  container, in its order, narrowed by the member's name filter (P11); groups
+  and chains of the container are not part of the unfolding. A node that got
+  into the group twice stays at its first occurrence. **Witness:** `no witness`; unit "list order = outbounds order;
   folder unfolded in place". **Mutation:** sorting, or unfolding the folder at
   the end of the list.
 - **P4. A link resolves only among entities of its own kind.** A `direction`
@@ -150,6 +150,33 @@ planned check named.
   `-auto`; `direct-out` without `type` reads as a node. **Witness:** `no witness`; contract
   corpus `backup/v10_root_group`. **Mutation:**
   `backup_source_kind_unsupported` on a root group.
+- **P11. A folder or subscription member can take only the nodes whose name
+  matches.** Picking a folder or a subscription in the member picker opens
+  the "Nodes from <name>" window: a regex field with the `!` invert toggle,
+  the live line "matched: N / M nodes" and the list of matched nodes; an
+  empty field means all nodes. The filter is matched against the final node
+  tag (with the source prefix), case-insensitively — as a Direction filter.
+  New subscription nodes that match join on the next build. One container
+  can be added several times with different filters (Dutch nodes in one row
+  above, the rest in another below); a fully identical member is not added
+  again, and a node already taken by a higher member stays there (P3). A
+  member that matches no node is left out of the build with
+  `group_member_dropped` "no nodes match the filter"; its row shows ⚠ "No
+  nodes match now", the group lives on. An invalid regex (for instance from
+  a backup of the other client, whose regex engine differs) leaves the
+  member out entirely with "invalid filter" — it never becomes "all nodes",
+  unlike a Direction: in a priority failover list a whole container in place
+  of a narrow block would reorder the reserve. A source prefix change
+  rewrites literal occurrences of the old prefix in the member's filter, as
+  for a Direction ([026 · P5](../026-DIRECTIONS/FEATURE.md#promises)).
+  **Witness:** units "the filter narrows the container in place", "invert
+  keeps the non-matching", "no match — member dropped, group lives",
+  "invalid filter — member dropped, not all nodes", "two members of one
+  container with different filters", "prefix change rewrites the member
+  filter"; widget "the window counts matches, Add is disabled on an invalid
+  regex"; contract corpus `backup/v10_group_filter`. **Mutation:** an invalid
+  filter read as all nodes; the filter matched against the raw tag; the
+  second member of the same container treated as a duplicate.
 
 ## Controlled parameters
 
@@ -170,7 +197,12 @@ Stored form of a member (contract 1.1.191):
 { "type": "direction",    "tag": "vpn-1" }
 { "type": "folder",       "folder_id": "01J…" }
 { "type": "subscription", "folder_id": "01K…" }
+{ "type": "subscription", "folder_id": "01K…", "filter": "🇳🇱|NL", "invert": true }
 ```
+
+`filter` is the body of a regex (no slashes or flags), only on `folder` and
+`subscription`; empty or absent means all nodes. `invert` is written only
+with a non-empty `filter`.
 
 `direct-out` as a member is written `type: node` (a built-in template target,
 as in the contract), although in the app's model it is a Direction. Otherwise
@@ -195,7 +227,7 @@ group in the Direction pool; a `kind: auto` record in the backup.
 ```
 member links ─► resolve by kind (node / Direction / folder / subscription)
    ▼
-"whole folder / whole subscription" unfolded in place, dedup by first occurrence
+"whole folder / whole subscription" unfolded in place, name filter, dedup by first occurrence
    ▼
 chains built ─► their tags are available to chain members
    ▼
@@ -211,7 +243,8 @@ urltest in the config ─► core ─► current selection and delays ─► gro
 
 - The group's tag is its name; it lives in the shared space of root tags with
   standalone servers, chains and Directions.
-- A group has no detour of its own and a member has no parameters of its own.
+- A group has no detour of its own; a member has no parameters of its own
+  except the name filter of a folder or subscription member (P11).
 - A group is a Direction pool candidate like a server (except the cycle case,
   P7); it does not enter the twin `<tag>-auto` or auto folds.
 - A group is a rule target directly (the "Servers" section of the target
@@ -225,8 +258,11 @@ urltest in the config ─► core ─► current selection and delays ─► gro
 
 ## Boundaries
 
-- Membership by a regex rule and the "all nodes of the container" mode stay
-  with the auto node in a folder (006 · balancing); a link group has neither.
+- Membership by a regex is a setting of a folder or subscription member
+  (P11), always within that one container: there is no "nodes matching X
+  across all sources" member (the owner's decision of 2026-12-03). The old
+  auto node in a folder with a Rule keeps working as it is; it is not
+  migrated, and "Add auto node…" does not come back.
 - There are no hidden "best of the folder" subgroups: such a step is a
   Direction with a filter and a twin, and its `<tag>-auto` is put as a member.
 - A link group is a legal detour target, as in the launcher (the owner's
@@ -300,10 +336,10 @@ this feature changes in it:
 | Function | What it does | Promises | File |
 |---|---|---|---|
 | Group creation and screen | Creates a group from the servers screen menu, gives it a name and a mode, shows the members as link rows with the kind and place of the target, ⚠ on broken ones; reordering by dragging. | P1 P3 P8 | [group-screen.md](FUNCTIONS/group-screen.md) |
-| Member picker | A pick tree: Directions; a branch per folder and subscription (the first row is "all nodes", then its nodes); standalone nodes; `direct-out` as a separate row. Already picked targets are marked, ones leading back are dimmed. | P2 P7 | [member-picker.md](FUNCTIONS/member-picker.md) |
+| Member picker | A pick tree: Directions; a branch per folder and subscription (the first row "Nodes of this folder…" opens the filter window, then its nodes); standalone nodes; `direct-out` as a separate row. Already picked targets are marked, ones leading back are dimmed. | P2 P7 P11 | [member-picker.md](FUNCTIONS/member-picker.md) |
 | Life of links | Rewrites links on rename and move, removes them on delete naming the groups, keeps them on a subscription update. | P4 P5 P6 | [link-lifecycle.md](FUNCTIONS/link-lifecycle.md) |
-| Group build | Resolve by kind, container unfolding, cycle cutting, removal of empty groups, writing the mode. | P3 P4 P7 P8 P9 | [group-build.md](FUNCTIONS/group-build.md) |
-| Group in the backup | Export and import of the root `kind: auto` record, merge by tag, tolerant reading of links without `type`. | P10 | [group-backup.md](FUNCTIONS/group-backup.md) |
+| Group build | Resolve by kind, container unfolding with the name filter, cycle cutting, removal of empty groups, writing the mode. | P3 P4 P7 P8 P9 P11 | [group-build.md](FUNCTIONS/group-build.md) |
+| Group in the backup | Export and import of the root `kind: auto` record, merge by tag, tolerant reading of links without `type`, the member's `filter` / `invert` carried as is. | P10 P11 | [group-backup.md](FUNCTIONS/group-backup.md) |
 
 ## Related features
 
