@@ -46,11 +46,16 @@ class AppCoreRejectHost implements CoreRejectHost {
   /// Показ вопроса человеку; `null` — пути без UI.
   final Future<CoreRejectPrompt> Function(int limit)? askPrompt;
 
+  /// Текст отказа последнего реального старта: его экран уже получил
+  /// обычным путём (задача 791 ч. 6).
+  String? lastStartError;
+
   @override
   Future<CoreAttempt> realStart() async {
     final error = headless
         ? await home.startAndAwaitVerdictHeadless()
         : await home.startAndAwaitVerdict();
+    lastStartError = error;
     if (error == null) return const CoreAttempt.accepted();
     if (error.isEmpty) return const CoreAttempt.unavailable();
     return CoreAttempt.rejected(error);

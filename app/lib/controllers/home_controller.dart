@@ -2048,6 +2048,15 @@ class HomeController extends ChangeNotifier
     }
   }
 
+  /// Задача 791 ч. 6 — страховка (фича 478) кончилась отказом `checkConfig`:
+  /// реального старта с этой ошибкой не было, событие натива её не принесёт,
+  /// и на экране осталась бы ошибка первого старта про уже выключенный узел.
+  void showGuardError(String coreError) {
+    final reason = StopError(coreError);
+    _emit(_state.copyWith(
+        lastError: StopReasonMsg(reason), stopReason: reason));
+  }
+
   /// §775 — окно в фоне: поток групп ядра погашен (§164), [state] держит
   /// выбор групп на момент сворачивания.
   bool _inBackground = false;

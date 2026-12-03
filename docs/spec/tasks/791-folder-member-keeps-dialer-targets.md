@@ -912,6 +912,8 @@ a `checkConfig` round, the silent rebuild does not replace `lastError`, so
 the screen still shows the first start's error (the server already
 disabled); the group's text goes to the log and to `GET /core_reject`
 (`error`). This holds for any error that ends the round, not only a group.
+Fixed in Part 6: the error that ends a `checkConfig` round now reaches the
+screen.
 
 **Does the core name a group in practice.** From the core's source
 (the local `sing-box-lx` checkout, not checked against the version the app
@@ -943,3 +945,69 @@ a way to store a verdict on a subscription's group (today only nodes carry
 **Run.** `core_reject_group_test` (10), `core_reject_guard_test`,
 `core_error_parse_test`, `selector_member_pick_build_test` — 66 in all,
 all pass; `flutter analyze` on the new file — no issues. Code not changed.
+
+## Part 6 — the screen shows the error the guard ended with
+
+### Problem
+
+The core-reject guard (feature 478) can end `failed` in a `checkConfig`
+round: the first real start names server A, A is switched off, the config
+is rebuilt and the check rejects it with an error the guard can't act on
+(no tag, a group, a node named twice). No real start carries that error,
+so no native event puts it into `HomeState.lastError`; the runner only
+wrote it to the log, `GET /core_reject` (`error`) and the guard state. The
+screen (`home_screen.dart`, `_onControllerChange`: every new `lastError`
+becomes a snackbar and is cleared) had shown the first start's error,
+about A, which by then was already switched off, and showed nothing for
+the error that actually stopped the start. Part 5 noted this from the
+code.
+
+### What the test showed
+
+`app/test/services/core_reject_screen_error_test.dart`: the real runner
+(`runCoreRejectGuard`), the real host (`startAndAwaitVerdict`,
+`checkConfig` through `BoxVpnClient.I`), a real build; only the native
+side is faked: `startVPN` and `checkConfig` on the method channel, the
+start's status events through `debugHandleStatusEvent` with `errorReason`
+and `coreError` as the native side sends them. A listener does what the
+screen does with `lastError` (records it, then `clearError()`).
+
+Two cases, E2 without a tag and E2 naming the group: the run ends
+`failed` with E2 after one round, A disabled, one real start. Before the
+fix the only error that reached `lastError` was E1
+(`Stopped: Failed to start service: … vless[F: A]: bad uuid`) — confirmed.
+
+### Solution
+
+In the runner, after the run: when it ended `failed` with an error that
+is not the one the last real start returned (`AppCoreRejectHost` keeps
+it as `lastStartError`), the error goes into `lastError` as
+`StopReasonMsg(StopError(…))` through `HomeController.showGuardError` —
+the same type and the same "Stopped: %s" text a native stop uses, no new
+string. Errors of the first or the final real start already reach the
+screen through the native event and are not shown twice. A rebuild that
+returns nothing ends `failed` with no text and shows nothing, as before.
+The switched-off server keeps its own path (stored `core_rejected`
+warning); the guard's banner is raised only on a start with disabled
+nodes and is not changed. E1 still flashes as a snackbar when the first
+start fails, before the loop; E2 then replaces it.
+
+### Verification
+
+Same file: both failure cases now end with E2 as the last error shown and
+not E1. Two tests pin that a real start's error is not shown twice: the
+first start failing with an untagged error (no loop) shows it once; the
+final start rejected after a clean check shows E1, then its own error,
+nothing more. A fifth test pins the successful outcome (A disabled, check
+accepted, the final start connects): exactly one error shown (E1, from
+the first start, as before), the guard's banner lists A — the same with
+and without the fix.
+
+### State
+
+In the code since 03.12.2026. Run locally: `core_reject_screen_error_test`
+(5), `core_reject_group_test` (10), `core_reject_guard_test` (18),
+`home_core_reject_test` (8), `core_reject_ui_test` (16),
+`debug/core_reject_review_test` (5) — all pass; `flutter analyze` on the
+changed files — no issues. Not run: the full suite (CI), the emulator.
+The native side is not changed.

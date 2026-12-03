@@ -100,6 +100,9 @@ Future<CoreRejectRun?> runCoreRejectGuard({
       // Ошибка показывается обычным путём (экран слушает контроллер): автомат её
       // не перехватывает, а лишь довёл до неё быстрее.
       AppLog.I.warning('core reject guard: ${run.error}');
+      // Задача 791 ч. 6 — кроме отказа `checkConfig`: его не принёс ни один
+      // старт, и экран показывал бы ошибку первого старта.
+      if (run.error != host.lastStartError) home.showGuardError(run.error);
     }
     runCompleter.complete(run);
     return run;

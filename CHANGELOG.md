@@ -66,6 +66,17 @@
   главном экране или на экране исходящего группы хранится у группы (папки
   или `selector` подписки) и переживает пересборку конфига и перезапуск.
   Раньше выбор жил только в запущенном ядре.)
+- **When Start fails after a server was switched off for a core error, the error shown is the one that stopped the start ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  The core rejected the config naming a server, the server was switched
+  off, and the next check of the config failed with another error. The
+  screen showed only the first error, about the server already switched
+  off; now the error the check ended with follows it.
+  (RU: Когда старт не удался после выключения сервера из-за ошибки ядра,
+  показывается ошибка, на которой старт остановился: ядро отвергло конфиг,
+  назвав сервер, сервер выключен, а следующая проверка конфига упала с
+  другой ошибкой. Экран показывал только первую ошибку, про уже
+  выключенный сервер; теперь за ней следует та, которой кончилась
+  проверка.)
 
 ## [2.26.2] — 2026-12-02
 
