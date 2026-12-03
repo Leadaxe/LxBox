@@ -10,6 +10,7 @@ import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
 import '../services/settings_storage.dart' show SettingsStorage, DirectionDeleteImpact;
+import '../widgets/adaptive_field_row.dart';
 import '../widgets/delete_retarget_dialog.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
@@ -728,11 +729,16 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                 style: const TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 8),
-              Row(
+              AdaptiveFieldRow(
                 // §279 — выравнивание по верху: у полей разная высота helper'а
                 // (у Interval он всегда есть, у Tolerance — только в round-robin),
                 // дефолтный center разносил сами инпуты по высоте.
-                crossAxisAlignment: CrossAxisAlignment.start,
+                // 782 — при крупном шрифте поля встают столбцом.
+                labels: [
+                  getLocalText.s("Interval"),
+                  if (_autoMode == UrltestMode.fastest)
+                    getLocalText.s("Tolerance (ms)"),
+                ],
                 children: [
                   Expanded(
                     child: TextField(
@@ -754,7 +760,6 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                   // §612/§773 — tolerance читает только fastest: у hold,
                   // balancer и failover поле скрыто, значение хранится.
                   if (_autoMode == UrltestMode.fastest) ...[
-                  const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       controller: _autoToleranceCtrl,
@@ -891,7 +896,12 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
       const SizedBox(height: 10),
       _previewLine(cs, '15m interval recommended for large pools'),
       const SizedBox(height: 8),
-      Row(
+      AdaptiveFieldRow(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        labels: [
+          getLocalText.s("Pool size"),
+          getLocalText.s("Pool tolerance (ms)"),
+        ],
         children: [
           Expanded(
             child: TextField(
@@ -909,7 +919,6 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               style: const TextStyle(fontSize: 13),
             ),
           ),
-          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: _autoPoolToleranceCtrl,

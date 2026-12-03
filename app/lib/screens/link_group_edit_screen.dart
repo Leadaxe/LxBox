@@ -38,6 +38,7 @@ import '../services/node_link_address.dart'
     show containerNodes, containerRawTags;
 import '../widgets/delete_retarget_dialog.dart';
 import 'link_group/member_filter_dialog.dart';
+import '../widgets/adaptive_field_row.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
@@ -820,25 +821,25 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     return [
       if (_mode == UrltestMode.balancer) ...[
         const SizedBox(height: 10),
-        Row(
+        AdaptiveFieldRow(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          labels: [
+            getLocalText.s("Pool size"),
+            getLocalText.s("Pool tolerance (ms)"),
+          ],
           children: [
-            Expanded(
-              child: TextField(
-                controller: _poolCtrl,
-                keyboardType: TextInputType.number,
-                decoration: deco(getLocalText.s("Pool size")),
-                style: style,
-              ),
+            TextField(
+              controller: _poolCtrl,
+              keyboardType: TextInputType.number,
+              decoration: deco(getLocalText.s("Pool size")),
+              style: style,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _poolToleranceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: deco(getLocalText.s("Pool tolerance (ms)"),
-                    helper: getLocalText.s("0 = keep pool full")),
-                style: style,
-              ),
+            TextField(
+              controller: _poolToleranceCtrl,
+              keyboardType: TextInputType.number,
+              decoration: deco(getLocalText.s("Pool tolerance (ms)"),
+                  helper: getLocalText.s("0 = keep pool full")),
+              style: style,
             ),
           ],
         ),
@@ -880,30 +881,27 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         style: style,
       ),
       const SizedBox(height: 8),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      AdaptiveFieldRow(
+        labels: [
+          getLocalText.s("Interval"),
+          if (_mode == UrltestMode.fastest) getLocalText.s("Tolerance (ms)"),
+        ],
         children: [
-          Expanded(
-            child: TextField(
-              controller: _intervalCtrl,
-              decoration: deco(getLocalText.s("Interval"),
-                  // l10n-exempt: duration literal, locale-independent
-                  hint: '15m',
-                  helper: getLocalText.s("Larger values save battery")),
+          TextField(
+            controller: _intervalCtrl,
+            decoration: deco(getLocalText.s("Interval"),
+                // l10n-exempt: duration literal, locale-independent
+                hint: '15m',
+                helper: getLocalText.s("Larger values save battery")),
+            style: style,
+          ),
+          if (_mode == UrltestMode.fastest)
+            TextField(
+              controller: _toleranceCtrl,
+              keyboardType: TextInputType.number,
+              decoration: deco(getLocalText.s("Tolerance (ms)")),
               style: style,
             ),
-          ),
-          if (_mode == UrltestMode.fastest) ...[
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _toleranceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: deco(getLocalText.s("Tolerance (ms)")),
-                style: style,
-              ),
-            ),
-          ],
         ],
       ),
       const SizedBox(height: 8),
