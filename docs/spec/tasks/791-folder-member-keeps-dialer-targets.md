@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — parts 1–6 are done; part 7 (five small things seen on the way) is in work. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
+| Status | Done — seven parts, all in develop, CI green, the emulator check passed. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
-| End date | |
+| End date | 2026-12-03 |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -1197,3 +1197,37 @@ By hand on the emulator (not done):
 - **The focused member**: "open the owner" from the node of a folder
   member — the row is highlighted; a tap during the highlight shows the
   ink.
+
+### Emulator, part 7 (2026-12-03, a develop build with part 7)
+
+- **The round limit**: eleven rejected servers and a working one. "Stop"
+  at the question — the screen shows "Stopped: …" with the core's error
+  about the eleventh server, the run's `error` and `last_start_error` hold
+  the same text, the VPN is down. "Keep checking" — connected, the eleven
+  are disabled, both fields are empty. Passed.
+- **Nothing to rebuild with** (a mixin that has nothing to apply to after
+  the server is disabled): the screen and `last_start_error` show
+  "Couldn't rebuild the config after the core rejected it: …" with the
+  build's error, in Russian on a Russian device; the VPN is down. Passed.
+- **The focused member row**: the highlight is visible, the ink of a tap
+  is drawn over it, the row opens. Passed.
+
+Two things the check asked about, both as intended:
+
+- The new line has no "Stopped:" prefix. Only the reasons passed through
+  from the core or the native side as raw text carry it ("Stopped: %s");
+  a reason the app words itself — the VPN slot taken, the start timeout,
+  this one — is shown as its own sentence.
+- A run cancelled by the Stop button in the middle of the loop (done
+  through the Debug API; by hand the window is under a second) ends with
+  no error on the screen and an empty `error` of the run, while
+  `last_start_error` keeps the error of the first start. The field is the
+  error of the last start or of the run's end; a cancel is not an error
+  and does not replace it.
+
+Decisions of 03.12.2026 on what part 7 itself turned up: the reason goes
+into the line through a dictionary template (done, the follow-up above);
+the "Stop" answer given automatically when the screen is already closed
+shows the error and fills `last_start_error` too — kept, the VPN did not
+come up and the reason is real; the branch with an old build error in the
+controller got its test.
