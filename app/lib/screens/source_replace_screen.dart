@@ -306,6 +306,7 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
           labelText: label,
           hintText: hint,
           helperText: helper,
+          helperMaxLines: 3,
           border: const OutlineInputBorder(),
           isDense: true,
         );

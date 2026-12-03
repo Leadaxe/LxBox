@@ -5969,7 +5969,7 @@
     "value": "превью сервера sing-box (только чтение)"
   },
   "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
-    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на tolerance."
+    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на значение «Допуск»."
   },
   "Selected server": {
     "value": "Выбранный сервер"

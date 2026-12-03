@@ -5684,7 +5684,7 @@
     "value": "sing-box 服务器预览（只读）"
   },
   "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
-    "value": "URL 测试延迟最低。其他节点快出 tolerance 以上时切换。"
+    "value": "URL 测试延迟最低。其他节点快出「容差」以上时切换。"
   },
   "Selected server": {
     "value": "已选服务器"

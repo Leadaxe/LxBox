@@ -362,7 +362,23 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         pool: widget.pool,
       );
 
+  /// Догрузка узлов подписок [entries] из кэша ([LinkGroupEditScreen.hydrate]):
+  /// одна точка для дерева выбора и окна фильтра. Выключенная до старта
+  /// подписка узлов в памяти не держит (§652) — без этого её ветка дерева и
+  /// окно пусты. Включённые уже догружены стартом: вызов для них — no-op.
+  Future<void> _hydrate(Iterable<SubscriptionEntry> entries) async {
+    final hydrate = widget.hydrate;
+    if (hydrate == null) return;
+    for (final e in entries) {
+      if (e.list is SubscriptionServers && e.list.nodes.isEmpty) {
+        await hydrate(e);
+      }
+    }
+  }
+
   Future<void> _addMember() async {
+    await _hydrate(widget.entries);
+    if (!mounted) return;
     final tree = buildLinkGroupPickTree(
       group: _snapshot().copyWith(tag: widget.initial.tag),
       entries: widget.entries,
@@ -387,13 +403,11 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
   Future<GroupMember?> _openFilterDialog(GroupMember m,
       {required bool editing}) async {
     final id = m.link.folderId;
-    final hydrate = widget.hydrate;
-    if (hydrate != null) {
-      for (final e in widget.entries) {
-        if (e.list.id == id) await hydrate(e);
-      }
-      if (!mounted) return null;
-    }
+    await _hydrate([
+      for (final e in widget.entries)
+        if (e.list.id == id) e,
+    ]);
+    if (!mounted) return null;
     return showGroupMemberFilterDialog(
       context,
       member: m,
@@ -794,6 +808,8 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
           labelText: label,
           hintText: hint,
           helperText: helper,
+          // Подсказка переносится, а не обрезается (крупный шрифт, узкое поле).
+          helperMaxLines: 3,
           helperStyle: const TextStyle(fontSize: 10),
           border: const OutlineInputBorder(),
           isDense: true,

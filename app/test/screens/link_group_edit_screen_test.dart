@@ -54,6 +54,7 @@ Future<LinkGroupEditResult?> _pump(
   LinkGroupDeleteImpact? impact,
   Future<void> Function()? act,
   Future<void> Function(SubscriptionEntry e)? hydrate,
+  List<SubscriptionEntry> extraEntries = const [],
 }) async {
   tester.view.physicalSize = const Size(900, 3000);
   tester.view.devicePixelRatio = 1.0;
@@ -72,6 +73,7 @@ Future<LinkGroupEditResult?> _pump(
                 entries: [
                   SubscriptionEntry(list: _server),
                   SubscriptionEntry(list: _folder),
+                  ...extraEntries,
                 ],
                 directions: _directions,
                 groups: groups,
@@ -291,21 +293,37 @@ void main() {
     );
   });
 
-  testWidgets('окно фильтра сначала догружает узлы своего контейнера',
+  testWidgets('окно фильтра и дерево догружают подписку без узлов',
       (tester) async {
     final hydrated = <String>[];
+    final off = SubscriptionServers(
+      id: 'S9',
+      name: 'Lib',
+      enabled: false,
+      tagPrefix: '',
+      detourPolicy: DetourPolicy.defaults,
+      url: 'https://example-9.com/sub',
+      nodes: const [],
+    );
     await _pump(
       tester,
-      LinkGroup(tag: 'g1', members: [GroupMember.folder('F1')]),
+      LinkGroup(tag: 'g1', members: [GroupMember.subscription('S9')]),
+      extraEntries: [SubscriptionEntry(list: off)],
       hydrate: (e) async => hydrated.add(e.list.id),
       act: () async {
         await _tab(tester, 'Members · 1');
-        await tester.tap(find.text('Work'));
+        await tester.tap(find.text('Lib').first);
         await tester.pumpAndSettle();
-        expect(find.text('Nodes from Work'), findsOneWidget);
+        expect(find.textContaining('Nodes from'), findsOneWidget);
+        expect(hydrated, ['S9']);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        // Дерево Add member — та же догрузка; папки и узлы с данными — нет.
+        await tester.tap(find.text('Add member'));
+        await tester.pumpAndSettle();
+        expect(hydrated, ['S9', 'S9']);
       },
     );
-    expect(hydrated, ['F1']);
   });
 
   testWidgets('W6: у группы без участников плашки «none is live» нет',
