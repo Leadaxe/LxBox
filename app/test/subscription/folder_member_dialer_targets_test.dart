@@ -290,12 +290,19 @@ void main() {
     return (c.entries.single.list as FolderServers).members;
   }
 
-  /// Член повторяет узел документа: тип, тело, цепочка, без предупреждений.
+  /// Член повторяет узел документа: тип, тело, цепочка и предупреждения
+  /// (у конфига генератора — `xray_noise_partial` за `delay` шума, часть 2).
   void expectSameNode(FolderMember m, NodeSpec fromDoc) {
     expect(m.node, isNotNull, reason: m.raw);
     expect(m.node!.tag, fromDoc.tag);
     expect(_shape(m.node!), _shape(fromDoc));
-    expect(m.node!.warnings, isEmpty);
+    expect(m.node!.warnings.map((w) => '$w').toList(),
+        fromDoc.warnings.map((w) => '$w').toList());
+    expect(
+        m.node!.warnings
+            .whereType<RegistryWarning>()
+            .every((w) => w.code == 'xray_noise_partial'),
+        isTrue);
   }
 
   /// Текст члена — только владелец и его цели: без чужих записей и секций.
