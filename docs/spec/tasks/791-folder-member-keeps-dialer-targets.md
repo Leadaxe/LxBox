@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — parts 1 and 2 are in the code and pass the emulator; part 3 (info mark of a folder member) is in the code, the emulator check of it is pending. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
+| Status | Done. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
-| End date | |
+| End date | 2026-12-03 |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -511,8 +511,8 @@ action are shown as before.
 
 ### State
 
-In the code since 03.12.2026; widget tests pass, the emulator check is
-not done yet.
+In the code since 03.12.2026; widget tests, CI and the emulator check
+pass.
 
 **Row of a folder member** (`app/lib/screens/folder_detail_screen.dart`,
 `_MemberTile`). The protocol line is a `Row` with `NodeInfoBadge` in front
@@ -549,3 +549,29 @@ title. Run locally: this file and the neighbouring folder screen tests
 (`folder_member_menu_test`, `folder_member_build_warning_test`,
 `folder_detail_unsaved_changes_test`, `detour_path_removed_test`) — all
 pass; `flutter analyze` on the changed files — no issues.
+
+### Emulator (2026-12-03, a develop build that includes the fix)
+
+1. The generator's config in a folder: the dimmed info mark at the start
+   of the protocol line, the sheet with "WireGuard: part of the Xray noise
+   not carried over" — as for the same config in the root. Passed.
+2. The config without `noises` in a folder: no mark. Passed.
+3. A member with a warning that needs action (`rand` `"23-2000"`): the
+   warning row with one info mark at its end, no second mark in the
+   protocol line. Passed.
+4. The node screen opened from the member and from the root server is the
+   same: the dot on the Diagnostics tab and the note in Notifications.
+   Passed. The earlier report "no mark on the node screen" came from
+   looking at the Node tab only.
+5. An unreadable member: not checked on the emulator — the bench has none
+   and the app refuses to create one. By the code such a member has no
+   notes and so no mark.
+
+### Seen on the way, not changed
+
+- When a folder member and a root server have the same tag, the member's
+  node screen shows the warnings of the root server (the owner of a tag is
+  looked up root first). It happens after a server is moved to a folder
+  while its copy stays in the root.
+- The dot on the Diagnostics tab of a node that has only info-level notes
+  is drawn in the warning colour, for a root server and for a member alike.
