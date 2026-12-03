@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done — six parts, all in develop, CI green, the emulator check passed. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
+| Status | In progress — parts 1–6 are done; part 7 (five small things seen on the way) is in work. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
-| End date | 2026-12-03 |
+| End date | |
 | Commits | see `git log --grep "(791)"` |
 | Related specs | tasks 234F (server folders), 454/456 (node source), 404 (relay chains), 488 (`freedom` dialer target) |
 
@@ -1056,3 +1056,43 @@ The native side is not changed.
    callers.
 8. Before the first build after the app starts, the lookups of part 4 go
    by name, as before — accepted as a limit on 03.12.2026.
+
+## Part 7 — five things from the list above
+
+Decision of 03.12.2026 on the list "Seen on the way, outside this task":
+items 1, 5 and 8 stay as limits; items 2, 3, 4, 6 and 7 are fixed narrowly
+here.
+
+### What changes
+
+1. **(item 2) The guard cannot rebuild the config.** Its failure carries no
+   text today, and the screen keeps the first start's error. The screen
+   shows "Couldn't rebuild the config after the core rejected it" and,
+   when there is one, the core's text after it. One new interface string,
+   with its `ru` and `zh` entries like the neighbouring strings; shown the
+   same way as the other errors of a stop.
+2. **(item 3) The guard stopped at the round limit by the "Stop" answer.**
+   Nothing is shown today. The screen shows the last error of the core, the
+   same way as the error the guard ended with (part 6). No new string.
+3. **(item 4) The Debug API field with the last start's error** holds the
+   first error after a `checkConfig` round. It holds the error the run
+   ended with.
+4. **(item 6) The focused member in `FolderDetailScreen`.** The row is a
+   `ListTile` inside a coloured `DecoratedBox`, which trips a Flutter debug
+   assert: the tile's background and ink may not be visible. The row is
+   wrapped as on the neighbouring screens (`Material` / `Ink`) so that the
+   highlight and the ink are visible; the look of the highlight stays.
+5. **(item 7) `userServerWarnings`** loses its unused parameter `entries`;
+   the callers are updated.
+
+No change of storage or of the model. If one of the five needs it, that
+one is left and named.
+
+### Verification
+
+- Tests with the real guard run for 1 and 2 (what reaches the screen), a
+  test of the Debug API field for 3, a widget test of the focused member
+  without the assert for 4; the existing tests of the Servers row for 5.
+- Emulator, where it can be done by hand: the round limit with "Stop"
+  (more rejected servers than the limit); the focused member row — the
+  highlight and the ink on tap.
