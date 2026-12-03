@@ -550,7 +550,9 @@ DNS с detour `W All` → vpn-1, правило на `W Rule` не тронут�
 - Попутно (эмулятор dev.66): в Направлении строки превью шли мимо каталога (`_previewLine`
   с литералом — `hardcoded_check` его не видит): «matched: … nodes», «no match → first option
   used», «15m interval recommended for large pools», «none selected → no stickiness…»,
-  «sessions stick to a server…» — теперь через `getLocalText`, переводы ru/zh.
+  «sessions stick to a server…» — теперь через `getLocalText`, переводы ru/zh. Эмулятор
+  dev.67 (2705ec5b7): ru и zh ✅; чипы sticky (process/domain/…) — ключи ядра, английские
+  намеренно (l10n-exempt).
 - Плашка «Not in the last build: none of its members is live» у группы без участников не
   показывается — пустое состояние на Members объясняет.
 - Подписи режимов (fastest node / load balance pool / hold until failure / priority failover)
