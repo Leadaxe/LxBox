@@ -264,8 +264,8 @@ The generator's Xray config sends noise before the WireGuard handshake: the
 lists one fixed packet (built from the QUIC mask the user picked on the
 site) and eight random ones. The app reads the WireGuard entry and drops
 the noise: no registry record reads `noises`, the node carries no warning.
-The same profile in the generator's AmneziaWG format works with the mask,
-in the Xray format it works as plain WireGuard.
+The same profile in the generator's AmneziaWG format works with the mask
+(`I1` is the same packet), in the Xray format it works as plain WireGuard.
 
 ### Solution
 
@@ -284,10 +284,28 @@ A registry rule in the Xray mapper of `wireguard`, of the same kind as
 | `type: "rand"`, `packet` is `"N"` or `"A-B"` | `jc` = the number of such items; `jmin` = the smallest lower bound; `jmax` = the largest upper bound |
 
 For the generator's config: `i1 = <b 0x…>` with its mask, `jc = 8`,
-`jmin = 23`, `jmax = 911` — what the same profile gives in the generator's
-AmneziaWG format.
+`jmin = 23`, `jmax = 911`. `i1` equals the `I1` of the same profile in the
+generator's AmneziaWG format; the junk does not (its AmneziaWG format
+writes `Jc 4`, `Jmin 40`, `Jmax 70` by default) — the rule carries what the
+Xray text says.
 
-**Not carried.** `delay` and `applyTo` (AmneziaWG has no counterpart); the
+**Bounds.** A body the core rejects takes the whole config down, and the
+core's AmneziaWG code has failed before on field combinations (`jmax`
+below `jmin`, oversized `i1` … `i5`). The registry checks only the type of
+`jc` / `jmin` / `jmax` today, so the rule sets its own limits, taken from
+the AmneziaWG documentation:
+
+- a `hex` packet longer than 1280 bytes is not carried;
+- a `rand` item with the lower bound above the upper one is not readable;
+- the junk trio is written only when `1 ≤ jc ≤ 128` and
+  `jmin ≤ jmax ≤ 1280`; otherwise none of the three is written.
+
+A value outside the limits drops the field with the note, never the node.
+The limits are not confirmed on the core; the contract session checks them
+with `sing-box check` on the current core before fixing the numbers.
+
+**Not carried.** `delay` and any other key of an item (AmneziaWG has no
+counterpart); the
 order between fixed and random packets (the core sends `i1` … `i5`, then
 the junk); items of type `str` and `base64`; a `hex` item after the fifth;
 an item whose `packet` is not readable. When something of the list is not
@@ -298,6 +316,12 @@ is carried, the node is as today.
 fields unchanged (`awg_header_invalid`, the MTU ceiling of a node with
 AmneziaWG fields). The rule works the same for a root server and for a
 folder member: since part 1 the member keeps the `freedom` entry.
+
+**Stored servers change on update.** A root server made from such a config
+before this rule already stores the document with the `freedom` entry. Once
+the rule is in, that server starts sending `i1` and the junk without any
+action by the user. That is the purpose of the rule; the launcher has the
+same stored documents.
 
 **Second form, not in scope.** Current Xray writes noise on the node
 itself: `streamSettings.finalmask.udp[] = {type: "noise", settings:
@@ -315,7 +339,9 @@ requested from the session that keeps the contract:
 2. A note-level warning code for the items not carried.
 3. Corpus bodies in `body/xray`: the generator's config (one `hex` + eight
    `rand`); `rand` only; six `hex` items; a `str` item; `noises` empty; a
-   non-WireGuard owner with the same target (no AmneziaWG fields).
+   non-WireGuard owner with the same target (no AmneziaWG fields); the
+   limits — a `rand` item `"23-2000"`, two hundred `rand` items, a `hex`
+   packet of 1281 bytes, a `rand` item `"900-100"`.
 4. If the registry language cannot express "count the items" or "smallest
    / largest bound", the new construct is described in the contract docs
    so that both engines implement it the same way.
