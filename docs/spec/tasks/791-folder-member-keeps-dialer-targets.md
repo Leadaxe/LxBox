@@ -673,3 +673,33 @@ file (16 tests) and the neighbouring folder and node screen tests
 `source_build_codes_row_test`, `node_notifications_*`, `node_settings*`,
 `core_reject_ui_test`) — all pass; `flutter analyze` on the changed files
 — no issues. Not run: the emulator check of Verification.
+
+**Row of a root server on Servers** (`userServerWarnings` in
+`app/lib/screens/subscriptions_screen/entry_warnings.dart`, called by
+`subscription_entry_subtitle.dart`). The same defect next door: the row
+looked its notes up by tag, so with the folder above the root server the
+root's row showed the member's notes while its node screen showed its own.
+The row now takes its own record through `recordNodeWarnings` and
+`buildWarningsOfRecordNode`; the subtitle passes the build's tag map for
+the lookup by node. The node is the record's first node, as before: the
+function never looked at the other nodes of the record, so there was no
+merge across nodes to keep. The warning counter of the entry
+(`entryWarningSummary`) calls the same function without build warnings,
+as before. Tests (same file): the same tag on the root and the member, the
+core verdict on the root or on the member, both orders of the entries —
+the root's row shows the verdict only when it is the root's. Without this
+change the two cases with the folder above fail. Run locally: this file
+(20 tests), `subscriptions_unified_list_test`,
+`subscriptions_new_entry_highlight_test`, `file_subscription_repick_test`,
+`parse_input_rejected_test`, `subscription_entry_warnings_test`,
+`detour_direction_gates_test`, `core_reject_ui_test`,
+`source_build_codes_row_test` — all pass; `flutter analyze` on the changed
+files — no issues.
+
+**Not changed: other lookups by tag.** These still find the owner of a tag
+by `ownerOfTag` / `warningsForConfigTag`, and with duplicate tags they take
+the first match in the order of the entries: the node rows of the home
+screen (`node_list_presenter.dart`), the outbound screen of the config
+(`outbound_view_screen.dart`), the navigation to the owner
+(`owner_navigation.dart`), the exit node store (`exit_node_store.dart`).
+Which record owns a tag when tags repeat is a separate question.

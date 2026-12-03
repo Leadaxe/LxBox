@@ -39,6 +39,7 @@ Widget? buildSubscriptionEntrySubtitle(
       user,
       subController.entries,
       buildWarningsByTag: subController.lastBuildWarningsByTag,
+      emittedTagMap: subController.lastEmittedTagMap,
     );
     hideUserProtocol = userServerHasCoreRejected(user);
   }

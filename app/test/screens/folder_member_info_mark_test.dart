@@ -9,6 +9,7 @@ import 'package:lxbox/models/core_reject_verdict.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/folder_detail_screen.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
+import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_subtitle.dart';
 import 'package:lxbox/screens/subscription_detail_screen/widgets/node_notifications_view.dart';
 import 'package:lxbox/screens/subscription_detail_screen/widgets/node_warning_row.dart';
 import 'package:lxbox/screens/subscription_detail_screen/widgets/node_warnings_sheet.dart';
@@ -205,7 +206,9 @@ void main() {
   // любом порядке корня и папки в списке источников.
   Future<SubscriptionController> sameTagEntries(
       WidgetTester tester,
-      {required bool folderFirst, bool rootRejected = true}) async {
+      {required bool folderFirst,
+      bool rootRejected = true,
+      bool memberRejected = false}) async {
     final c = await setUpEntries(tester);
     final root = c.entries.indexWhere((e) => e.list is UserServer);
     final fi = folderIndex(c);
@@ -219,7 +222,11 @@ void main() {
     final rootTag = us.nodes.first.tag;
     final folderEntry = SubscriptionEntry(
         list: f.copyWith(members: [
-      f.members.first.copyWith(nameHint: rootTag),
+      f.members.first.copyWith(
+          nameHint: rootTag,
+          warnings: [
+            if (memberRejected) StoredWarning.coreRejected('boom'),
+          ]),
       ...f.members.skip(1),
     ]));
     final rest = [
@@ -293,6 +300,40 @@ void main() {
       expect(dotColor(tester),
           warningSeverityColor(ctx, WarningSeverity.error));
     });
+  }
+
+  // Строка одиночного сервера на Servers при одном теге с членом папки:
+  // пометки своей записи, при любом порядке корня и папки.
+  for (final folderFirst in [false, true]) {
+    final order = folderFirst ? 'папка выше корня' : 'корень выше папки';
+    for (final rootHas in [true, false]) {
+      testWidgets(
+          'строка сервера, $order: вердикт ${rootHas ? 'у корня' : 'у члена'}'
+          ' — строка корня ${rootHas ? 'с ним' : 'без него'}', (tester) async {
+        final c = await sameTagEntries(tester,
+            folderFirst: folderFirst,
+            rootRejected: rootHas,
+            memberRejected: !rootHas);
+        final root = c.entries.firstWhere((e) => e.list is UserServer);
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  buildSubscriptionEntrySubtitle(context, root, c) ??
+                  const SizedBox.shrink(),
+            ),
+          ),
+        ));
+        await tester.pump();
+        final notes = tester
+            .widgetList<NodeWarningRow>(find.byType(NodeWarningRow))
+            .expand((r) => r.warnings);
+        expect(
+            notes.any((w) =>
+                w is RegistryWarning && w.code == kCoreRejectedCode),
+            rootHas);
+      });
+    }
   }
 
   // Предупреждение сборки при одном теге: в конфиге у второй записи суффикс

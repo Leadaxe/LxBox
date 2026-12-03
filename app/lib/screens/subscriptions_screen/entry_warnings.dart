@@ -148,17 +148,28 @@ String inlineWarningMessage(NodeWarning w) {
 }
 
 /// Все предупреждения одиночного сервера: разбор + вердикт + сборка.
+///
+/// Задача 791 ч. 4 — из собственной записи [list] (узел-владелец, как и
+/// прежде — первый узел), без поиска владельца по тегу: при члене папки с тем
+/// же тегом строка сервера иначе показала бы пометки члена. [entries] не
+/// используется — оставлен для вызывающих.
 List<NodeWarning> userServerWarnings(
   UserServer list,
   List<SubscriptionEntry> entries, {
   Map<String, List<NodeWarning>>? buildWarningsByTag,
+  Map<String, NodeSpec> emittedTagMap = const {},
 }) {
   if (list.nodes.isEmpty) return const [];
-  final tag = TagResolver.displayTag(list.tagPrefix, list.nodes.first.tag);
-  return warningsForConfigTag(
-    tag,
-    entries,
-    buildWarningsByTag: buildWarningsByTag,
+  final node = list.nodes.first;
+  return recordNodeWarnings(
+    node,
+    list.warnings,
+    build: buildWarningsOfRecordNode(
+      node,
+      list.tagPrefix,
+      emittedTagMap: emittedTagMap,
+      buildWarningsByTag: buildWarningsByTag ?? const {},
+    ),
   );
 }
 
