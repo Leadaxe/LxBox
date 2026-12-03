@@ -264,7 +264,11 @@ while the real request went by the rule. The same for any domain rule.
   inbound; CI does not run Kotlin unit tests);
   `app/test/vpn/conn_test_inbound_template_test.dart` (the template's sniff
   inbounds are exactly the tags `ConnTestInbound` uses).
-- **Emulator.** A domain rule on a server: URL Check shows that server.
+- **Emulator** (qa-emulator, dev.25, `55919f318`): vpn mode — "Any app"
+  example.com on Full and Connect → `final` → vpn-1 (no longer unknown-apps);
+  ifconfig.me on Full → `rule_set=Rule 790` → MASQUE, domain by sniff; on
+  Connect → `final` with the note; with Chrome the same. Proxy mode — inbound
+  `mixed-in`, the same routes. The assistant summary matches the root route.
 
 ## Docs to update
 
