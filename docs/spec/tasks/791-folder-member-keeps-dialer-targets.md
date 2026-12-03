@@ -703,3 +703,36 @@ screen (`node_list_presenter.dart`), the outbound screen of the config
 (`outbound_view_screen.dart`), the navigation to the owner
 (`owner_navigation.dart`), the exit node store (`exit_node_store.dart`).
 Which record owns a tag when tags repeat is a separate question.
+
+### Part 4, addition — the record behind a config tag comes from the build
+
+Decision of 03.12.2026: the remaining lookups by name are defects too — a
+wrong record on the screen, a jump to the wrong place — and are fixed here.
+
+**Problem.** `ownerOfTag` (`app/lib/screens/home/source_lookup.dart`) finds
+the record of a config tag by the node's name: it strips the dedup suffix
+`-N` and returns the first record with that name in list order. Two records
+with one name — a server in the root and its copy in a folder — are told
+apart in the built config (the second gets a suffix), but the lookup sends
+both tags to the first record. The comment of the function accepted that as
+a cosmetic trade-off; it is not accepted any more. Affected: the node list
+of the home screen (`node_list_presenter.dart`), the outbound screen
+(`outbound_view_screen.dart`), the jump to the owner of a node
+(`owner_navigation.dart`) and the exit node store (`exit_node_store.dart`).
+
+**Solution.** The last build already knows which node each config tag was
+made from (`SubscriptionController.lastEmittedTagMap`). A lookup that has a
+config tag takes the node from that map and finds the record by the node
+itself (identity, as the lookup by node next to `ownerOfTag` does). The
+lookup by name stays only as the fallback: no build yet, or the tag is not
+in the map. A place that has no config tag, only a name from a list row,
+uses the record of the row it came from.
+
+**Limit.** No new stored field, no change of the storage form or of the
+model. If a place cannot be fixed without that, it is left and named.
+
+**Verification.** Tests with one name on a root server and on a folder
+member, in both orders of the two: each of the four places resolves each of
+the two config tags to its own record. Emulator: the same pair — the home
+list shows each node with its own notes, the outbound screen of each shows
+its own, "open the owner" from each leads to its own record.
