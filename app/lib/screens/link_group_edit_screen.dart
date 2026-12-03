@@ -39,6 +39,7 @@ import '../services/node_link_address.dart'
 import '../widgets/delete_retarget_dialog.dart';
 import 'link_group/member_filter_dialog.dart';
 import '../widgets/emoji_picker_button.dart';
+import '../widgets/focus_safe_tab_bar_view.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 import '../widgets/link_group_member_picker.dart';
@@ -120,7 +121,10 @@ class LinkGroupEditScreen extends StatefulWidget {
 }
 
 class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
-    with SnackHelper {
+    with SnackHelper, SingleTickerProviderStateMixin {
+  /// W6 — вкладки Settings / Members · N (по образцу экрана узла).
+  late final TabController _tabs;
+
   late final TextEditingController _tagCtrl;
   late final TextEditingController _urlCtrl;
   late final TextEditingController _intervalCtrl;
@@ -154,6 +158,9 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     _mode = p.mode;
     _sticky = p.stickyHash.toSet();
     _members = [...g.members];
+    // Новая группа без участников открывается на Members.
+    _tabs = TabController(
+        length: 2, vsync: this, initialIndex: g.members.isEmpty ? 1 : 0);
     for (final c in _ctrls) {
       c.addListener(_onChange);
     }
@@ -172,6 +179,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
 
   @override
   void dispose() {
+    _tabs.dispose();
     for (final c in _ctrls) {
       c.dispose();
     }
@@ -628,73 +636,36 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
               ],
             ),
           ],
+          bottom: TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: getLocalText.s("Settings")),
+              Tab(
+                  key: const ValueKey('link-group-tab-members'),
+                  text: getLocalText.s("Members · %s", '${_members.length}')),
+            ],
+          ),
         ),
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(
-              16, 12, 16, MediaQuery.of(context).padding.bottom + 32),
+        // Плашка состояния — над вкладками, видна на обеих.
+        body: Column(
           children: [
-            TextField(
-              controller: _tagCtrl,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                labelText: getLocalText.s("Name"),
-                errorText: tagError,
-                errorMaxLines: 2,
-                isDense: true,
-                prefixIcon: const Icon(Icons.label_outline, size: 18),
-                suffixIcon: EmojiPickerButton(onPick: _insertEmoji),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(getLocalText.s("Enabled"),
-                  style: const TextStyle(fontSize: 14)),
-              subtitle: Text(
-                  getLocalText.s(
-                      "A disabled group is not built; links to it are treated as an unavailable target"),
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-              value: _enabled,
-              onChanged: (v) => setState(() => _enabled = v),
-            ),
             if (_builtEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: _banner(
                     cs,
                     getLocalText.s(
                         "Not in the last build: none of its members is live.")),
               ),
-            const SizedBox(height: 8),
-            Text(getLocalText.s("Mode"),
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 6),
-            ModeGrid<UrltestMode>(
-              options: urltestModeOptions(),
-              selected: _mode,
-              onSelected: (m) => setState(() => _mode = m),
-            ),
-            const SizedBox(height: 4),
-            _hint(cs, urltestModeHint(_mode)),
-            ..._paramsBlock(cs),
-            const Divider(height: 24),
-            Text(getLocalText.s("Members"),
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(
-                getLocalText.s(
-                    "Top to bottom. In priority failover the first live member is used."),
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 6),
-            _membersList(cs),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _addMember,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(getLocalText.s("Add member")),
+            Expanded(
+              child: FocusSafeTabBarView(
+                controller: _tabs,
+                children: [
+                  _tabList(context, _settingsTab(cs, tagError)),
+                  _tabList(context, _membersTab(cs)),
+                ],
               ),
             ),
           ],
@@ -702,6 +673,72 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       ),
     );
   }
+
+  Widget _tabList(BuildContext context, List<Widget> children) => ListView(
+        padding: EdgeInsets.fromLTRB(
+            16, 12, 16, MediaQuery.of(context).padding.bottom + 32),
+        children: children,
+      );
+
+  /// Вкладка Settings: имя, Enabled, режим и параметры автовыбора.
+  List<Widget> _settingsTab(ColorScheme cs, String? tagError) => [
+        TextField(
+          controller: _tagCtrl,
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            labelText: getLocalText.s("Name"),
+            errorText: tagError,
+            errorMaxLines: 2,
+            isDense: true,
+            prefixIcon: const Icon(Icons.label_outline, size: 18),
+            suffixIcon: EmojiPickerButton(onPick: _insertEmoji),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(getLocalText.s("Enabled"),
+              style: const TextStyle(fontSize: 14)),
+          subtitle: Text(
+              getLocalText.s(
+                  "A disabled group is not built; links to it are treated as an unavailable target"),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          value: _enabled,
+          onChanged: (v) => setState(() => _enabled = v),
+        ),
+        const SizedBox(height: 8),
+        Text(getLocalText.s("Mode"),
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        ModeGrid<UrltestMode>(
+          options: urltestModeOptions(),
+          selected: _mode,
+          onSelected: (m) => setState(() => _mode = m),
+        ),
+        const SizedBox(height: 4),
+        _hint(cs, urltestModeHint(_mode)),
+        ..._paramsBlock(cs),
+      ];
+
+  /// Вкладка Members: пояснение порядка, строки, пустое состояние, Add member.
+  List<Widget> _membersTab(ColorScheme cs) => [
+        Text(
+            getLocalText.s(
+                "Top to bottom. In priority failover the first live member is used."),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        _membersList(cs),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _addMember,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(getLocalText.s("Add member")),
+          ),
+        ),
+      ];
 
   void _insertEmoji(String emoji) {
     final text = _tagCtrl.text;

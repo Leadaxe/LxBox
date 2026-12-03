@@ -94,6 +94,12 @@ Future<LinkGroupEditResult?> _pump(
   return result;
 }
 
+/// W6 — переход на вкладку [label] («Settings» / «Members · N»).
+Future<void> _tab(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(Tab, label));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('строки-ссылки: место, ⚠ Not found и выпавший на сборке',
       (tester) async {
@@ -113,6 +119,9 @@ void main() {
       ],
     );
     expect(find.text('Auto group · g1'), findsOneWidget);
+    // W6 — группа с участниками открывается на Settings.
+    expect(find.widgetWithText(TextField, 'Name'), findsOneWidget);
+    await _tab(tester, 'Members · 4');
     expect(find.text('Direction'), findsOneWidget);
     expect(find.text('Folder · Work · ⚠ Left out of the last build'),
         findsOneWidget);
@@ -195,6 +204,7 @@ void main() {
           LinkGroup(tag: 'g1', members: [
             GroupMember.folder('F1', filter: '('),
           ]), act: () async {
+        await _tab(tester, 'Members · 1');
         expect(find.text('Folder · only ( · ⚠ Invalid filter'),
             findsOneWidget);
         await tester.tap(find.text('Work'));
@@ -222,7 +232,9 @@ void main() {
       await tester.tap(find.text('home').last);
       await tester.pumpAndSettle();
       expect(find.text('Server'), findsOneWidget);
+      expect(find.widgetWithText(Tab, 'Members · 1'), findsOneWidget);
       // Новая группа — priority failover; переключаем на fastest.
+      await _tab(tester, 'Settings');
       await tester.tap(find.text('fastest node'));
       await tester.pumpAndSettle();
       expect(find.text('Tolerance (ms)'), findsOneWidget);
@@ -233,8 +245,53 @@ void main() {
     expect(r?.saved?.params.mode, UrltestMode.fastest);
   });
 
+  testWidgets('W6: новая группа — Members; правки обеих вкладок сохраняет ✓',
+      (tester) async {
+    final r = await _pump(tester, const LinkGroup(tag: 'g1'), act: () async {
+      // Пустая группа открывается на Members.
+      expect(find.text('Add member'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Name'), findsNothing);
+      await _tab(tester, 'Settings');
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'grp');
+      await tester.pump();
+      await _tab(tester, 'Members · 0');
+      await tester.tap(find.text('Add member'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('member-branch-nodes')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('home').last);
+      await tester.pumpAndSettle();
+      // Правка имени пережила переход между вкладками.
+      await _tab(tester, 'Settings');
+      expect(find.widgetWithText(TextField, 'grp'), findsOneWidget);
+      await tester.tap(find.byTooltip('Save'));
+      await tester.pumpAndSettle();
+    });
+    expect(r?.saved?.tag, 'grp');
+    expect(r?.saved?.members, const [GroupMember.node(NodeLink(tag: 'home'))]);
+  });
+
+  testWidgets('W6: плашка «Not in the last build» видна на обеих вкладках',
+      (tester) async {
+    await _pump(
+      tester,
+      LinkGroup(tag: 'g1', members: [GroupMember.direction('vpn-1')]),
+      warnings: const [
+        RegistryWarning(
+            code: 'group_empty', params: {'tag': 'g1'}, ownerTag: 'g1'),
+      ],
+      act: () async {
+        const banner = 'Not in the last build: none of its members is live.';
+        expect(find.text(banner), findsOneWidget);
+        await _tab(tester, 'Members · 1');
+        expect(find.text(banner), findsOneWidget);
+      },
+    );
+  });
+
   testWidgets('занятое имя запирает сохранение', (tester) async {
     await _pump(tester, const LinkGroup(tag: 'g1'), act: () async {
+      await _tab(tester, 'Settings');
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'home');
       await tester.pump();
       expect(

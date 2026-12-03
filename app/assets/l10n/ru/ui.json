@@ -7909,5 +7909,8 @@
   },
   "Check the member filters of auto groups: %s — the old prefix is part of a regex construct there and was left as is.": {
     "value": "Проверьте фильтры членов авто-групп: %s — старый префикс там входит в конструкцию регулярного выражения и оставлен как есть."
+  },
+  "Members · %s": {
+    "value": "Члены · %s"
   }
 }

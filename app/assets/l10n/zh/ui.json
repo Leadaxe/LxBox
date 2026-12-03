@@ -7600,5 +7600,8 @@
   },
   "Check the member filters of auto groups: %s — the old prefix is part of a regex construct there and was left as is.": {
     "value": "请检查自动组的成员过滤器：%s — 旧前缀在其中是正则表达式结构的一部分，已保持不变。"
+  },
+  "Members · %s": {
+    "value": "成员 · %s"
   }
 }
