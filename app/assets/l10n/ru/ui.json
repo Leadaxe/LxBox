@@ -7912,5 +7912,17 @@
   },
   "Members · %s": {
     "value": "Члены · %s"
+  },
+  "no match → first option used": {
+    "value": "нет совпадений → берётся первый вариант"
+  },
+  "15m interval recommended for large pools": {
+    "value": "для больших пулов рекомендуется интервал 15m"
+  },
+  "none selected → no stickiness (pure rotation)": {
+    "value": "ничего не выбрано → без привязки (чистая ротация)"
+  },
+  "sessions stick to a server by the selected keys": {
+    "value": "сессии привязываются к серверу по выбранным ключам"
   }
 }

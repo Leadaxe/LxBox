@@ -674,8 +674,13 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                 cs,
                 matchedNodes.isEmpty
                     ? getLocalText.s("No nodes match")
-                    : '${_nodeFilterInvert ? "excluded → " : ""}matched: '
-                        '${matchedNodes.length} / ${pool.length} nodes',
+                    : (_nodeFilterInvert
+                        ? getLocalText.s(
+                            "excluded → matched: %1\$s / %2\$s nodes",
+                            '${matchedNodes.length}',
+                            '${pool.length}')
+                        : getLocalText.s("matched: %1\$s / %2\$s nodes",
+                            '${matchedNodes.length}', '${pool.length}')),
               ),
             const SizedBox(height: 16),
 
@@ -699,7 +704,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               _previewLine(
                 cs,
                 defaultPick == null
-                    ? 'no match → first option used'
+                    ? getLocalText.s("no match → first option used")
                     : '→ "$defaultPick"',
               ),
             const Divider(height: 24),
@@ -894,7 +899,8 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
     final nodeCount = _nodePool?.length ?? 0;
     return [
       const SizedBox(height: 10),
-      _previewLine(cs, '15m interval recommended for large pools'),
+      _previewLine(
+          cs, getLocalText.s("15m interval recommended for large pools")),
       const SizedBox(height: 8),
       AdaptiveFieldRow(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -971,8 +977,9 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
       _previewLine(
         cs,
         _autoSticky.isEmpty
-            ? 'none selected → no stickiness (pure rotation)'
-            : 'sessions stick to a server by the selected keys',
+            ? getLocalText.s("none selected → no stickiness (pure rotation)")
+            : getLocalText.s(
+                "sessions stick to a server by the selected keys"),
       ),
     ];
   }

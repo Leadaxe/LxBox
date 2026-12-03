@@ -7603,5 +7603,17 @@
   },
   "Members · %s": {
     "value": "成员 · %s"
+  },
+  "no match → first option used": {
+    "value": "无匹配 → 使用第一个选项"
+  },
+  "15m interval recommended for large pools": {
+    "value": "大型池建议间隔 15m"
+  },
+  "none selected → no stickiness (pure rotation)": {
+    "value": "未选择 → 不粘连（纯轮换）"
+  },
+  "sessions stick to a server by the selected keys": {
+    "value": "会话按所选键粘连到同一服务器"
   }
 }

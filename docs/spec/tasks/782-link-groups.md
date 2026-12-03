@@ -544,7 +544,13 @@ DNS с detour `W All` → vpn-1, правило на `W Rule` не тронут�
   (одобрено AI PM): пара полей встаёт столбцом во всю ширину, если плавающая подпись не
   помещается в свою долю — `AdaptiveFieldRow` на парах Pool size / Pool tolerance и Interval /
   Tolerance на экранах группы, Направления и свёртки. Тест `adaptive_field_row_test`
-  (решение ряд/столбец; ширину настоящего шрифта проверяет эмулятор).
+  (решение ряд/столбец; ширину настоящего шрифта проверяет эмулятор). Эмулятор dev.66
+  (c9e6bad04): матрица 1.0/1.5 × en/ru/zh на группе, Направлении и свёртке — подписи,
+  подсказки и сетка целиком ✅ (EN 1.5 — пара пула столбцом).
+- Попутно (эмулятор dev.66): в Направлении строки превью шли мимо каталога (`_previewLine`
+  с литералом — `hardcoded_check` его не видит): «matched: … nodes», «no match → first option
+  used», «15m interval recommended for large pools», «none selected → no stickiness…»,
+  «sessions stick to a server…» — теперь через `getLocalText`, переводы ru/zh.
 - Плашка «Not in the last build: none of its members is live» у группы без участников не
   показывается — пустое состояние на Members объясняет.
 - Подписи режимов (fastest node / load balance pool / hold until failure / priority failover)
