@@ -1290,7 +1290,12 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             : null,
         // §739 итер. 3 — ⚠ сборки (недоступный detour и др.) у строки члена;
         // ListenableBuilder — строка обновляется после пересборки.
-        child: ListenableBuilder(
+        // Задача 791 ч. 7 — фон подсветки лежит над ближайшей Material: без
+        // своей прозрачной Material фон и ink строки рисовались бы под ним
+        // (невидимы), а debug-сборка ловила assert ListTile.
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) => _MemberTile(
           member: m,
@@ -1336,6 +1341,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
           SnackBar(content: Text(r.message)),
         );
       },
+        ),
         ),
         ),
       ),

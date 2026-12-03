@@ -37,7 +37,6 @@ Widget? buildSubscriptionEntrySubtitle(
     final user = entry.list as UserServer;
     userWarnings = userServerWarnings(
       user,
-      subController.entries,
       buildWarningsByTag: subController.lastBuildWarningsByTag,
       emittedTagMap: subController.lastEmittedTagMap,
     );

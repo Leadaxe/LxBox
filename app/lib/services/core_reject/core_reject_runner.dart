@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../controllers/home_controller.dart';
 import '../../controllers/subscription_controller.dart';
+import '../../models/stop_reason.dart';
 import '../app_log.dart';
 import 'core_reject_guard.dart';
 import 'core_reject_host.dart';
@@ -102,7 +103,21 @@ Future<CoreRejectRun?> runCoreRejectGuard({
       AppLog.I.warning('core reject guard: ${run.error}');
       // Задача 791 ч. 6 — кроме отказа `checkConfig`: его не принёс ни один
       // старт, и экран показывал бы ошибку первого старта.
-      if (run.error != host.lastStartError) home.showGuardError(run.error);
+      if (run.error != host.lastStartError) {
+        home.showGuardError(StopError(run.error));
+      }
+    } else if (run.outcome == CoreRejectOutcome.failed && run.rebuildFailed) {
+      // Ч. 7 — пересобрать нечем: ни старт, ни круг ошибки не принесли.
+      // Ошибку сборки `generateConfig` уже записал в лог сам.
+      AppLog.I.warning('core reject guard: config rebuild failed');
+      home.showGuardError(StopGuardRebuildFailed(host.lastRebuildError));
+    } else if (run.outcome == CoreRejectOutcome.stoppedByUser &&
+        run.error.isNotEmpty) {
+      // Ч. 7 — Stop на пределе кругов: последний отказ ядра. Отмена кнопкой
+      // текста не несёт и ничего не показывает.
+      if (run.error != host.lastStartError) {
+        home.showGuardError(StopError(run.error));
+      }
     }
     runCompleter.complete(run);
     return run;

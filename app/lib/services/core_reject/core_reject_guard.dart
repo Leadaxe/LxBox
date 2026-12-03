@@ -121,6 +121,7 @@ final class CoreRejectRun {
     this.disabled = const [],
     this.error = '',
     this.rounds = 0,
+    this.rebuildFailed = false,
   });
 
   final CoreRejectOutcome outcome;
@@ -133,6 +134,11 @@ final class CoreRejectRun {
 
   /// Сколько кругов `checkConfig` отработано.
   final int rounds;
+
+  /// Задача 791 ч. 7 — круг `checkConfig` не начался: пересобрать конфиг
+  /// после выключения узла не удалось ([CoreRejectHost.rebuild] вернул
+  /// `null`). Тогда [outcome] — [CoreRejectOutcome.failed] без текста.
+  final bool rebuildFailed;
 
   bool get started =>
       outcome == CoreRejectOutcome.startedClean ||
@@ -228,6 +234,10 @@ final class CoreRejectGuard {
   var _unlimited = false;
   var _cancelled = false;
 
+  /// Последний текст отказа ядра этого прогона — сигнального старта или
+  /// круга `checkConfig` (задача 791 ч. 7: Stop на пределе кругов).
+  var _lastCoreError = '';
+
   CoreRejectPhase get phase => _phase;
   int get round => _round;
   List<DisabledNode> get disabled => List.unmodifiable(_disabled);
@@ -241,13 +251,18 @@ final class CoreRejectGuard {
     _host.onProgress(p, _round, disabledNodes: List.unmodifiable(_disabled));
   }
 
-  CoreRejectRun _finish(CoreRejectOutcome outcome, {String error = ''}) {
+  CoreRejectRun _finish(
+    CoreRejectOutcome outcome, {
+    String error = '',
+    bool rebuildFailed = false,
+  }) {
     _to(CoreRejectPhase.done);
     return CoreRejectRun(
       outcome: outcome,
       disabled: List.unmodifiable(_disabled),
       error: error,
       rounds: _round,
+      rebuildFailed: rebuildFailed,
     );
   }
 
@@ -258,6 +273,7 @@ final class CoreRejectGuard {
     if (first.ok) return _finish(CoreRejectOutcome.startedClean);
     if (first.bridgeDown) return _finish(CoreRejectOutcome.failed);
 
+    _lastCoreError = first.error;
     // Ошибка называет узел?
     final hit = await _consume(first.error);
     if (hit == null) {
@@ -278,7 +294,13 @@ final class CoreRejectGuard {
         // (на единицу больше — узел сигнального старта) их бы расходил.
         final answer = await _host.askKeepChecking(roundLimit);
         if (answer == CoreRejectPrompt.stop) {
-          return _finish(CoreRejectOutcome.stoppedByUser);
+          // Задача 791 ч. 7 — ответ Stop: человеку показывают последний
+          // отказ ядра. Отмена кнопкой (в т.ч. пока висит вопрос) — другое
+          // действие, без текста.
+          return _finish(
+            CoreRejectOutcome.stoppedByUser,
+            error: _cancelled ? '' : _lastCoreError,
+          );
         }
         _unlimited = true;
         _to(CoreRejectPhase.checking);
@@ -287,7 +309,7 @@ final class CoreRejectGuard {
       final built = await _host.rebuild();
       if (built == null) {
         // Пересобрать нечем — дальше проверять нечего.
-        return _finish(CoreRejectOutcome.failed);
+        return _finish(CoreRejectOutcome.failed, rebuildFailed: true);
       }
 
       _round++;
@@ -308,6 +330,7 @@ final class CoreRejectGuard {
         break;
       }
 
+      _lastCoreError = verdict.error;
       final next = await _consume(verdict.error, tags: built.configTags);
       if (next == null) {
         return _finish(CoreRejectOutcome.failed, error: verdict.error);

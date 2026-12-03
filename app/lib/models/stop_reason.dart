@@ -8,6 +8,7 @@
 library;
 
 import '../services/l10n/get_local_text.dart';
+import 'ui_msg.dart';
 import '../services/l10n/locale_controller.dart';
 
 sealed class StopReason {
@@ -117,6 +118,25 @@ final class StopStartTimeout extends StopReason {
       "Start timed out after %1\$d s (post-start did not finish, %2\$d endpoints)",
       seconds,
       endpoints);
+}
+
+/// Задача 791 ч. 7 — страховка «ядро отвергло конфиг» (фича 478) выключила
+/// узел, а пересобрать конфиг без него не смогла. Причину СИНТЕЗИРУЕТ
+/// приложение: ни один старт её не принёс. [detail] — ошибка сборки, если
+/// она её оставила; `null` — только сама строка.
+final class StopGuardRebuildFailed extends StopReason {
+  final UiMsg? detail;
+  const StopGuardRebuildFailed([this.detail]);
+
+  @override
+  List<Object?> get props => [detail];
+
+  @override
+  String messageWith(GetLocalText t) {
+    final head = t.s("Couldn't rebuild the config after the core rejected it");
+    final d = detail?.renderWith(t) ?? '';
+    return d.isEmpty ? head : '$head: $d';
+  }
 }
 
 /// Прочие причины стопа — диагностический passthrough native/kernel-строки.

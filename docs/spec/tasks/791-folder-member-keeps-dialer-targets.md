@@ -1096,3 +1096,96 @@ one is left and named.
 - Emulator, where it can be done by hand: the round limit with "Stop"
   (more rejected servers than the limit); the focused member row — the
   highlight and the ink on tap.
+
+### State
+
+In the code since 03.12.2026. No change of storage or of the model; none of
+the five needed one.
+
+1. **The guard cannot rebuild the config.** The automaton marks the run
+   (`CoreRejectRun.rebuildFailed`) when the rebuild of a `checkConfig`
+   round returns nothing; the rebuild before the loop (the tags of the
+   first start) keeps its old path, the first start's error. The host keeps
+   the build's own error only when this rebuild left it (`generateConfig`
+   returns early under the lock of `PUT /config` without clearing the old
+   one). The runner shows a new stop reason `StopGuardRebuildFailed`:
+   "Couldn't rebuild the config after the core rejected it", then ": " and
+   the build's error when there is one. ru «Не удалось пересобрать конфиг
+   после отказа ядра», zh «内核拒绝配置后无法重建配置». The core's text is not
+   appended: on this branch the last core text is always the rejection that
+   named the server just switched off, already shown when it came from the
+   first start. Files: `models/stop_reason.dart`,
+   `services/core_reject/core_reject_guard.dart`, `core_reject_host.dart`,
+   `core_reject_runner.dart`, `assets/l10n/{ru,zh}/ui.json`.
+2. **Stop at the round limit.** The automaton remembers the last core
+   rejection (the first start's or a round's) and returns it as the error
+   of `stopped_by_user` only on the "Stop" answer; a cancel (the Stop
+   button during the loop, also while the question is open — the cancel
+   sets the flag before it answers the question, and `POST
+   /core_reject/cancel`) returns no text. The runner shows it the way of
+   part 6 (`StopError`, "Stopped: %s"). `GET /core_reject` → `error` now
+   carries that text for `stopped_by_user` after "Stop". Files: the guard
+   and the runner.
+3. **Debug API `last_start_error`.** The field is `HomeState.lastStartError`
+   (`GET /state`); the "already shown" rule of part 6 is a different field,
+   `AppCoreRejectHost.lastStartError`, and is not changed.
+   `HomeController.showGuardError` (now taking a `StopReason`) also writes
+   `lastStartError`/`lastStartErrorAt`, so after a run that ended on a
+   check error, a failed rebuild or "Stop" at the limit the field holds that
+   error. `help.dart` and `docs/api/debug-api-reference.md` say so; the
+   reference also describes `error` of `GET /core_reject`.
+4. **The focused member row.** `folder_detail_screen.dart`, `_memberTile`:
+   a transparent `Material` between the highlighted `AnimatedContainer` and
+   the row, as on the Servers screen (`subscriptions_screen.dart`). The
+   look of the highlight is the same. Before, the background was visible,
+   the ink of a tap during the 2.2 s highlight was drawn under it.
+5. **`userServerWarnings`** has no `entries` parameter; callers:
+   `entry_warnings.dart`, `subscription_entry_subtitle.dart` (no test
+   called it directly).
+
+Tests: `core_reject_screen_error_test` 11 (5 of part 6 + 6 new: a failed
+rebuild without and with a build error — the build error from a mixin with
+no match, the lock of `PUT /config` for "without"; "Stop" at the limit
+shows the last rejection, "Keep going" and a cancel while the question is
+open or in the middle of the loop show nothing; `GET /state` →
+`last_start_error` through the real `/state` handler in four of them),
+`folder_member_focus_row_test` 1 (red before the fix: "ListTile background
+color or ink splashes may be invisible"). Run locally, all pass (138 tests
+in 16 files): the two above, `core_reject_guard_test`,
+`core_reject_group_test`, `home_core_reject_test`, `core_reject_ui_test`,
+`debug/core_reject_review_test`, `home_last_start_error_test`,
+`stop_reason_test`, `subscription_entry_warnings_test`,
+`folder_member_info_mark_test`, `home_node_warnings_test`,
+`owner_navigation_chain_test`, `folder_detail_unsaved_changes_test`,
+`folder_member_menu_test`, `folder_member_build_warning_test`; after the
+help text change `debug/help_json_test` and `assistant/assistant_gateway_test`
+(81) pass.
+`flutter analyze` on the changed files — no issues; l10n checkers
+(`template_check`, `ui_check`, `hardcoded_check`, `kotlin_check`,
+`--strict`) — 0 failures, 0 warnings. Not run: the full suite (CI), the
+emulator.
+
+By hand on the emulator (not done):
+
+- **Stop at the limit.** The limit is 10 rounds. The question comes after
+  11 rejected servers: one from the first start and one per round 1–10;
+  it is asked at the top of the next round. So 11 own servers the core
+  rejects plus one working one. Each is an own server as a bare sing-box
+  body, the same shadowsocks with its own tag:
+  `{"type":"shadowsocks","tag":"bad-ss-1","server":"a.example","server_port":8388,"method":"2022-blake3-aes-128-gcm","password":"not-base64!"}`
+  … `bad-ss-11`. Start → the question → Stop: the screen shows
+  "Stopped: …" with the core's text about the 11th server; `GET /state` →
+  `last_start_error` the same. "Keep going": the VPN comes up on the
+  working one, no error. The Stop button while the question is open: no
+  error.
+- **A failed rebuild with a build error.** One rejected server `bad-ss`
+  plus a working one and a mixin on it, e.g. target `outbounds[tag=bad-ss]`,
+  op `merge`, value `{"tcp_fast_open": false}`: the first build applies
+  it, the core rejects `bad-ss`, the guard switches it off, the rebuild
+  fails with `Mixin "…": outbounds[tag=bad-ss]: no match`. The screen
+  shows the new string with that text. The case without a build error (the
+  lock of `PUT /config`) is not reachable by hand: under the lock the
+  rebuild before the loop fails too, and the run ends on the first error.
+- **The focused member**: "open the owner" from the node of a folder
+  member — the row is highlighted; a tap during the highlight shows the
+  ink.

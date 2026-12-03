@@ -108,7 +108,7 @@ auth), а не факт, что за границей всё открыто.
 |---|---|
 | `GET /ping` | `{pong,server,uptime_seconds}` — **без auth** |
 | `GET /help` | `?format=text\|json` — самодокументируемая карта всей поверхности API. **Без auth** (второй no-auth endpoint). `json` — для auto-tooling, `text` (default) — human-readable cheatsheet. |
-| `GET /state` | full HomeState: tunnel/busy/config_length/**running_config_length** (null = снапшота ядра нет; вместе с `config_length` показывает расхождение running↔saved)/active_in_group/selected_group/last_delay/ping_busy/traffic/… `last_start_error` + `last_start_error_at` (ISO-8601 / null): last VPN start/stop failure reason; cleared only by a successful start; in-memory (empty after process restart). В отличие от `last_error` не затирается UI-consume (`clearError`) — живёт до следующего успешного старта. |
+| `GET /state` | full HomeState: tunnel/busy/config_length/**running_config_length** (null = снапшота ядра нет; вместе с `config_length` показывает расхождение running↔saved)/active_in_group/selected_group/last_delay/ping_busy/traffic/… `last_start_error` + `last_start_error_at` (ISO-8601 / null): last VPN start/stop failure reason; after a core-reject guard run — the error the run ended with (a `checkConfig` rejection, "Couldn't rebuild the config after the core rejected it", the last core rejection on Stop at the round limit), not the first start's; cleared only by a successful start; in-memory (empty after process restart). В отличие от `last_error` не затирается UI-consume (`clearError`) — живёт до следующего успешного старта. |
 | `GET /state` (поле `group_selected`) | `тег группы → выбранный узел` для **каждой** selector/urltest-группы (Направления и их `-auto`-двойники) из дерева групп ядра; `active_in_group` — то же, но только для `selected_group`. Пустой объект — туннель down или дерево групп ещё не пришло; группа без выбора не попадает. |
 | `GET /state` (поле `tailscale`) | узлы Tailscale: `тег → {backend_state, devices}` (состояние узла из `SubscribeTailscaleStatus` и число устройств сети). Имён устройств, адресов, имени сети, владельцев и ссылки входа нет (раздел 9 спеки 581). Пусто — VPN выключен или подписка не поднята (нет узла NETWORKS и не открыта вкладка Network). |
 | `GET /state` (поле `endpoint_states`) | карта `тег → состояние` WG/AWG-endpoint'ов: `never_built` / `building` / `up` / `asleep` / `torn_down` / `down`. Снимается unary-pull'ом `GetOutbounds` на heartbeat-тике (5 с) — единственный путь, где ядро эти поля заполняет (поток `SubscribeOutbounds` и дерево групп их не несут). Пусто = туннель down, ядро не отдало, либо endpoint'ов в конфиге нет. |
@@ -1221,7 +1221,7 @@ curl -X DELETE -H "$HDR" "$BASE/folders/$FID?keep_servers=true&rebuild=true"
 | `round_limit` | после этого числа кругов автомат спрашивает человека |
 | `disabled` | узлы, выключенные **этим прогоном**, в порядке отказов ядра |
 | `outcome` | `null` до конца прогона, затем `started_clean` \| `started_with_disabled` \| `failed` \| `stopped_by_user` |
-| `error` | текст ошибки прогона; пусто у успеха |
+| `error` | текст ошибки прогона; пусто у успеха и у `failed`, когда пересобрать конфиг не удалось; у `stopped_by_user` — последний отказ ядра, если прогон остановлен ответом Stop на пределе кругов, пусто при отмене |
 
 **Прогон vs хранение.** `/core_reject` живёт в памяти — после перезапуска
 процесса он пуст. Стоящие вердикты лежат рядом с узлами и перезапуск

@@ -70,13 +70,23 @@
   The core rejected the config naming a server, the server was switched
   off, and the next check of the config failed with another error. The
   screen showed only the first error, about the server already switched
-  off; now the error the check ended with follows it.
+  off; now the error the check ended with follows it. When the config
+  can't be rebuilt after a server is switched off, the screen says
+  "Couldn't rebuild the config after the core rejected it", with the
+  build's own error after it when there is one; before, the first error
+  stayed on the screen.
+  When the switch-offs reach the round limit and the answer is Stop, the
+  last error of the core is shown; before, nothing was.
   (RU: Когда старт не удался после выключения сервера из-за ошибки ядра,
   показывается ошибка, на которой старт остановился: ядро отвергло конфиг,
   назвав сервер, сервер выключен, а следующая проверка конфига упала с
   другой ошибкой. Экран показывал только первую ошибку, про уже
   выключенный сервер; теперь за ней следует та, которой кончилась
-  проверка.)
+  проверка. Если после выключения сервера конфиг не пересобрался, экран
+  пишет «Не удалось пересобрать конфиг после отказа ядра» и, если есть,
+  ошибку сборки; раньше на экране оставалась первая ошибка. На пределе кругов
+  выключения ответ Stop показывает последнюю ошибку ядра; раньше не
+  показывалось ничего.)
 
 ## [2.26.2] — 2026-12-02
 

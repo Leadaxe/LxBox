@@ -152,11 +152,9 @@ String inlineWarningMessage(NodeWarning w) {
 ///
 /// Задача 791 ч. 4 — из собственной записи [list] (узел-владелец, как и
 /// прежде — первый узел), без поиска владельца по тегу: при члене папки с тем
-/// же тегом строка сервера иначе показала бы пометки члена. [entries] не
-/// используется — оставлен для вызывающих.
+/// же тегом строка сервера иначе показала бы пометки члена.
 List<NodeWarning> userServerWarnings(
-  UserServer list,
-  List<SubscriptionEntry> entries, {
+  UserServer list, {
   Map<String, List<NodeWarning>>? buildWarningsByTag,
   Map<String, NodeSpec> emittedTagMap = const {},
 }) {
@@ -213,7 +211,7 @@ EntryWarningSummary? entryWarningSummary(
         consider(mergedNodeWarnings(n, m.warnings));
       }
     case UserServer us:
-      consider(userServerWarnings(us, [entry]));
+      consider(userServerWarnings(us));
   }
   for (final w in sourceBuildCodes[entry.id] ?? const <RegistryWarning>[]) {
     consider([w]);

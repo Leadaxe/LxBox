@@ -12,6 +12,7 @@ import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/auto_select.dart';
 import 'package:lxbox/models/home_state.dart';
+import 'package:lxbox/models/mixin.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
@@ -19,6 +20,11 @@ import 'package:lxbox/services/contract/group_genus.dart';
 import 'package:lxbox/services/core_reject/core_reject_guard.dart';
 import 'package:lxbox/services/core_reject/core_reject_runner.dart';
 import 'package:lxbox/services/core_reject/core_reject_state.dart';
+import 'package:lxbox/services/debug/context.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/state.dart';
+import 'package:lxbox/services/debug/transport/request.dart';
+import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
@@ -187,12 +193,13 @@ void main() {
         ],
       );
 
-  Future<SubscriptionController> controller() async {
+  Future<SubscriptionController> controller([FolderServers? list]) async {
     final c = SubscriptionController();
     await c.init();
-    c.debugSetEntries([SubscriptionEntry(list: folder())]);
+    c.debugSetEntries([SubscriptionEntry(list: list ?? folder())]);
     return c;
   }
+
 
   String nodeTag(SubscriptionController c, String raw) => c
       .lastEmittedTagMap.entries
@@ -211,6 +218,22 @@ void main() {
         .indexWhere((o) => (o as Map)['tag'] == a);
     return 'start or reload service: '
         'initialize outbound[$i] vless[$a]: bad uuid';
+  }
+
+  /// Задача 791 ч. 7 — `GET /state` Debug API: `last_start_error`.
+  Future<String?> debugLastStartError(SubscriptionController c) async {
+    DebugRegistry.I
+      ..home = home
+      ..sub = c;
+    addTearDown(() => DebugRegistry.I
+      ..home = null
+      ..sub = null);
+    final resp = await stateHandler(
+      DebugRequest.forTest(path: '/state', headers: const {}),
+      DebugContext(
+          registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026, 12, 3)),
+    );
+    return ((resp as JsonResponse).body as Map)['last_start_error'] as String?;
   }
 
   for (final (name, e2Of) in <(String, String Function(SubscriptionController))>[
@@ -250,6 +273,9 @@ void main() {
       expect(screen.shown, isNotEmpty);
       expect(screen.shown.last, contains(e2));
       expect(screen.shown.last, isNot(contains('bad uuid')));
+      // Ч. 7 — Debug API отдаёт ошибку, которой прогон кончился, а не
+      // первую.
+      expect(await debugLastStartError(c), 'Stopped: $e2');
       // Плашки страховки нет: VPN не поднят.
       expect(CoreRejectState.I.bannerVisible, isFalse);
     });
@@ -329,5 +355,198 @@ void main() {
     expect(screen.shown, hasLength(2));
     expect(screen.shown.first, contains('bad uuid'));
     expect(screen.shown.last, contains(e3));
+  });
+
+  // ── Задача 791 ч. 7 ─────────────────────────────────────────────────────
+
+  const rebuildHead = "Couldn't rebuild the config after the core rejected it";
+
+  test('пересобрать нечем, сборка текста не оставила → на экране строка '
+      'без текста, она же last_start_error', () async {
+    final c = await controller();
+    final screen = _ScreenLike(home);
+    addTearDown(screen.dispose);
+    final e1 = await e1ForA(c);
+    starts = [() => e1, () => fail('финального старта нет')];
+    checks = [() => fail('круга checkConfig нет')];
+    // Первая пересборка — теги сигнального старта; вторая (круг) упирается
+    // в lock §037: `generateConfig` отдаёт null, свою ошибку не пишет.
+    var builds = 0;
+    final run = await runCoreRejectGuard(
+      home: home,
+      sub: c,
+      rebuildAndSave: () async {
+        if (++builds == 2) {
+          await SettingsStorage.setConfigLockedForDebug(true);
+        }
+        return c.generateConfig();
+      },
+    );
+
+    expect(run!.outcome, CoreRejectOutcome.failed);
+    expect(run.rebuildFailed, isTrue);
+    expect(run.error, isEmpty);
+    expect(builds, 2);
+    expect(startCalls, 1);
+    expect(checkCalls, 0);
+    expect(screen.shown, hasLength(2));
+    expect(screen.shown.first, contains('bad uuid'));
+    expect(screen.shown.last, rebuildHead);
+    expect(await debugLastStartError(c), rebuildHead);
+  });
+
+  test('пересобрать нечем, сборка оставила ошибку → строка и текст сборки '
+      'после неё', () async {
+    final c = await controller();
+    final screen = _ScreenLike(home);
+    addTearDown(screen.dispose);
+    final e1 = await e1ForA(c);
+    starts = [() => e1, () => fail('финального старта нет')];
+    checks = [() => fail('круга checkConfig нет')];
+    // Вторая пересборка (круг) падает на fatal-валидации сборки: миксин,
+    // которому не на что лечь, — сборка оставляет свою ошибку.
+    var builds = 0;
+    final run = await runCoreRejectGuard(
+      home: home,
+      sub: c,
+      rebuildAndSave: () async {
+        if (++builds == 2) {
+          await SettingsStorage.setMixins([
+            Mixin(
+                name: 'Drop Ads rule',
+                target: 'route.rules[rule_set=Ads]',
+                op: 'remove',
+                value: true),
+          ]);
+        }
+        return c.generateConfig();
+      },
+    );
+
+    expect(run!.outcome, CoreRejectOutcome.failed);
+    expect(run.rebuildFailed, isTrue);
+    final buildError = c.lastError!.renderEn();
+    expect(buildError, contains('Drop Ads rule'));
+    expect(checkCalls, 0);
+    expect(screen.shown, hasLength(2));
+    expect(screen.shown.first, contains('bad uuid'));
+    expect(screen.shown.last, '$rebuildHead: $buildError');
+    expect(home.state.lastStartError, '$rebuildHead: $buildError');
+  });
+
+  group('предел кругов', () {
+    /// Папка из [n] серверов, каждый отвергается ядром по очереди; плюс
+    /// рабочий `OK`, чтобы сборке всегда было из чего собрать конфиг.
+    FolderServers manyBad(int n) => FolderServers(
+          id: 'f1',
+          name: 'F',
+          enabled: true,
+          tagPrefix: 'F:',
+          detourPolicy: const DetourPolicy(),
+          members: [
+            for (var i = 0; i < n; i++)
+              FolderMember(raw: _vless('u$i', '10.0.0.$i', 'S$i')),
+            FolderMember(raw: _vless('ok', '9.9.9.9', 'OK')),
+          ],
+        );
+
+    /// Отказ ядра, называющий сервер `S<i>` по тегу последней сборки.
+    String rejectS(SubscriptionController c, int i) {
+      final tag = nodeTag(c, 'S$i');
+      final json = c.lastGeneratedConfig!;
+      final idx = ((jsonDecode(json) as Map)['outbounds'] as List)
+          .indexWhere((o) => (o as Map)['tag'] == tag);
+      return 'initialize outbound[$idx] vless[$tag]: bad uuid S$i';
+    }
+
+    Future<(CoreRejectRun, _ScreenLike, List<String>, SubscriptionController)>
+        runToLimit(
+      Future<CoreRejectPrompt> Function(int limit) askPrompt,
+    ) async {
+      const limit = kCoreRejectRoundLimit;
+      final c = await controller(manyBad(limit + 2));
+      await c.generateConfig();
+      final screen = _ScreenLike(home);
+      addTearDown(screen.dispose);
+      final errors = <String>[];
+      starts = [
+        () => errors.last,
+        () => null,
+      ];
+      errors.add(rejectS(c, 0));
+      checks = [
+        for (var i = 1; i <= limit + 1; i++)
+          () => i == limit + 1 ? null : (errors..add(rejectS(c, i))).last,
+      ];
+      final run = await runCoreRejectGuard(
+        home: home,
+        sub: c,
+        rebuildAndSave: c.generateConfig,
+        askPrompt: askPrompt,
+      );
+      return (run!, screen, errors, c);
+    }
+
+    test('Stop → показан последний отказ ядра', () async {
+      final (run, screen, errors, c) =
+          await runToLimit((_) async => CoreRejectPrompt.stop);
+      expect(run.outcome, CoreRejectOutcome.stoppedByUser);
+      expect(run.rounds, kCoreRejectRoundLimit);
+      expect(run.disabled, hasLength(kCoreRejectRoundLimit + 1));
+      expect(startCalls, 1);
+      expect(run.error, errors.last);
+      expect(screen.shown, hasLength(2));
+      expect(screen.shown.first, contains('bad uuid S0'));
+      expect(screen.shown.last, contains(errors.last));
+      expect(screen.shown.last, contains('bad uuid S$kCoreRejectRoundLimit'));
+      expect(await debugLastStartError(c), 'Stopped: ${errors.last}');
+    });
+
+    test('Keep going → дальше без показа, VPN поднят', () async {
+      final (run, screen, _, _) =
+          await runToLimit((_) async => CoreRejectPrompt.keepChecking);
+      expect(run.outcome, CoreRejectOutcome.startedWithDisabled);
+      expect(startCalls, 2);
+      expect(screen.shown, hasLength(1));
+      expect(screen.shown.single, contains('bad uuid S0'));
+    });
+
+    test('отмена кнопкой, пока висит вопрос → ничего не показано', () async {
+      final (run, screen, _, _) = await runToLimit((_) async {
+        // Кнопка Stop во время цикла: отмена закрывает и висящий вопрос.
+        final answer = CoreRejectState.I.askPrompt(kCoreRejectRoundLimit);
+        expect(CoreRejectState.I.cancelRun(), isTrue);
+        return answer;
+      });
+      expect(run.outcome, CoreRejectOutcome.stoppedByUser);
+      expect(run.error, isEmpty);
+      expect(startCalls, 1);
+      expect(screen.shown, hasLength(1));
+      expect(screen.shown.single, contains('bad uuid S0'));
+    });
+
+    test('отмена кнопкой посреди цикла → ничего не показано', () async {
+      final c = await controller(manyBad(3));
+      await c.generateConfig();
+      final screen = _ScreenLike(home);
+      addTearDown(screen.dispose);
+      final e0 = rejectS(c, 0);
+      starts = [() => e0];
+      checks = [
+        () {
+          CoreRejectState.I.cancelRun();
+          return rejectS(c, 1);
+        },
+      ];
+      final run = await runCoreRejectGuard(
+        home: home,
+        sub: c,
+        rebuildAndSave: c.generateConfig,
+      );
+      expect(run!.outcome, CoreRejectOutcome.stoppedByUser);
+      expect(run.error, isEmpty);
+      expect(screen.shown, hasLength(1));
+      expect(screen.shown.single, contains('bad uuid S0'));
+    });
   });
 }

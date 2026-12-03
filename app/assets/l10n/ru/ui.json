@@ -2075,6 +2075,9 @@
   "Couldn't load new source — keeping current subscription": {
     "value": "Не удалось загрузить новый источник — текущая подписка сохранена"
   },
+  "Couldn't rebuild the config after the core rejected it": {
+    "value": "Не удалось пересобрать конфиг после отказа ядра"
+  },
   "Couldn't stop the VPN — try again.": {
     "value": "Не удалось остановить VPN — попробуйте ещё раз."
   },
