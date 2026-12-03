@@ -871,3 +871,75 @@ Other places that look up a config tag in the map of nodes
 (`disableNodeByCoreTag`, `enableNodeByCoreTag`, `source_lookup.dart`,
 `exit_node_store.dart`, `entry_warnings.dart`, the Debug API core reject
 handler) look for nodes, not groups, and are not changed.
+
+### Core reject of a group
+
+**Problem.** The core-reject guard (feature 478) takes the culprit's config
+tag from the core's error and calls `disableNodeByCoreTag`, which looks the
+tag up in the build's map of nodes. Groups (`selector` / `urltest`) are only
+in the build's map of groups, so a group named by the core can't be found
+there. The question was what the guard then does: stop with the error, or
+hang, loop or report a false start.
+
+**What the test showed.** `app/test/services/core_reject_group_test.dart`:
+a real build (`generateConfig`), the real `AppCoreRejectHost` (its
+`rebuild` and `disableNode` go into the controller); only the real start
+(scripted) and `checkConfig` (method channel) are faked. A folder with two
+servers and a group over them, for both a manual (`selector`) and an auto
+(`urltest`) group:
+
+- the `initialize outbound[i] <type>[<group tag>]: …` form on the first
+  start: the parser checks candidates against the tags of the node map
+  (`rebuild` passes `lastEmittedTagMap.keys`), the group's tag is not
+  there, so no tag is matched and `disableNode` is never called. The guard
+  ends `failed` with the core's text verbatim; one real start, no
+  `checkConfig`, nothing disabled, no stored warning, both servers still
+  in the next build;
+- the decode form `decode config: outbounds[i].x: …`: the index is resolved
+  from the config text, so it does turn into the group's tag and type.
+  `disableNodeByCoreTag(<group tag>)` returns `null`, nothing is changed,
+  the guard ends `failed` with the core's text;
+- a server named first, then the group named in the `checkConfig` round:
+  the server is disabled with its stored warning, the group ends the run
+  `failed` with the group's error, no final start.
+
+In every case the run is finite and the VPN is not started: outcome (B).
+
+What is on screen (read from the code, not run on a device): the screen
+shows `HomeState.lastError`, set by the real start. When the group is
+named on the first start, that is the core's own text. When it is named in
+a `checkConfig` round, the silent rebuild does not replace `lastError`, so
+the screen still shows the first start's error (the server already
+disabled); the group's text goes to the log and to `GET /core_reject`
+(`error`). This holds for any error that ends the round, not only a group.
+
+**Does the core name a group in practice.** From the core's source
+(the local `sing-box-lx` checkout, not checked against the version the app
+ships; `protocol/group/selector.go`, `urltest.go`, `box.go`,
+`adapter/outbound/manager.go`):
+
+- at creation, which `checkConfig` also sees:
+  `initialize outbound[i] selector|urltest[<tag>]: missing tags` (empty
+  member list) or `duplicate tag: <member>`;
+- at start only, which `checkConfig` does not see:
+  `start outbound/selector[<tag>]: outbound N not found: <member>` and
+  `dependency[<member>] not found for outbound[<tag>]`. Neither the
+  `initialize` grammar nor the decode grammar matches these: plain error.
+
+The build doesn't write an empty group or a link to an excluded server
+(the "in practice" tests of the same file): with one member of a folder's
+manual or auto group disabled the group holds only the other one and its
+`default` is not the disabled one; the same for a subscription's
+`selector` whose `default` was disabled; with both members disabled the
+group is left out of the build altogether and no group in the config
+refers to the disabled servers. A group named by the core therefore points to a bug in the
+build, not to a bad server, and the honest stop is the right answer.
+
+**Limitation.** The guard never disables a group. For (A) it would need
+the group tags in the parser's tag set, a lookup in the map of groups, and
+a way to store a verdict on a subscription's group (today only nodes carry
+`core_rejected`).
+
+**Run.** `core_reject_group_test` (10), `core_reject_guard_test`,
+`core_error_parse_test`, `selector_member_pick_build_test` — 66 in all,
+all pass; `flutter analyze` on the new file — no issues. Code not changed.
