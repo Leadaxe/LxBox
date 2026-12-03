@@ -87,8 +87,10 @@ void main() {
         nodeCount: 3,
       ),
     ]);
-    // Финальные теги сборки: префикса нет, совпадают с сырыми.
-    sub.debugSetLastEmittedTagMap({'G': g, 'a': a, 'b': b});
+    // Финальные теги сборки: префикса нет, совпадают с сырыми. Группа —
+    // в карте групп, как кладёт её сборка (задача 791 ч. 5).
+    sub.debugSetLastEmittedTagMap({'a': a, 'b': b});
+    sub.debugSetLastEmittedGroupMap({'G': g});
     return (sub, a, b, g);
   }
 

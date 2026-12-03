@@ -2088,7 +2088,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// из неё: выбор живёт только в ядре.
   Future<bool> rememberGroupMember(String groupTag, String memberTag,
       {required bool live}) async {
-    final group = _lastTagMap[groupTag];
+    // Группа — не узел: её итоговый тег знает карта групп сборки.
+    final group = _lastGroupTagMap[groupTag];
     final member = _lastTagMap[memberTag];
     if (group is! AutoSelectSpec || !group.isManual || member == null) {
       return false;
@@ -2116,10 +2117,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           members[i] = FolderMember.auto(chosen,
               enabled: m.enabled, warnings: m.warnings);
           next = list.copyWith(members: members);
-          // Узел группы сменился (равенство включает `manualDefault`):
-          // карта сборки ведёт к новому, иначе следующий выбор до
-          // пересборки его не нашёл бы.
-          _lastTagMap = {..._lastTagMap, groupTag: chosen};
+          // Узел группы сменился: карта групп сборки ведёт к новому, чтобы
+          // до пересборки она не отдавала устаревший `manualDefault`.
+          _lastGroupTagMap = {..._lastGroupTagMap, groupTag: chosen};
         case UserServer():
           continue;
       }

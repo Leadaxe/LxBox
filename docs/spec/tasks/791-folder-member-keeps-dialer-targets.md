@@ -762,9 +762,8 @@ nodes are its members' nodes); the tag of each hop of a node's own chain →
 the node that owns the chain; with a manual group choice of a subscription
 the build copies are mapped back to the stored nodes. Not put in by the
 build: nodes that are off or dropped by gates and the registry, auto
-groups (the build keeps them in a map of their own, `groupByEmittedTag`;
-after the build only the choice of a manual group member of a folder
-writes a group here), chains of the Chains screen, link groups (the link pool reports
+groups (the build keeps them in a map of their own, `groupByEmittedTag`),
+chains of the Chains screen, link groups (the link pool reports
 its nodes elsewhere), Directions and the app's service outbounds. The map
 lives in memory until the next build: after a start of the app it is empty
 until the first build, and then the lookup by name works as before.
@@ -812,3 +811,63 @@ analyze` on the changed files — no issues. Not run: the emulator check.
 The jump test checks the pushed route and does not build the owner's
 screen: `FolderDetailScreen` with `focusMemberIndex` trips a debug assert
 of `ListTile` in a coloured `DecoratedBox` under the test harness.
+
+## Part 5 — a manual pick in a group is remembered
+
+### Problem
+
+A member picked by hand in a group of the manual kind (`selector`) — on the
+home screen with the VPN on, or on the outbound screen of the group — should
+be stored with the group: a folder's group in its `manualDefault`, a
+subscription's group in `groupDefaults` of the source. The next build then
+writes it as the selector's `default`. `rememberGroupMember`
+(`app/lib/controllers/subscription_controller.dart`) looked the group up by
+its config tag in the build's map of nodes (`lastEmittedTagMap`). The build
+never puts groups there: since the feature that added the pick (task 570,
+26.09.2026) a group gets its tag from `allocateTag` without `noteEmitted`,
+and since task 675 (23.10.2026) it is reported in a map of its own,
+`groupByEmittedTag` (`lastEmittedGroupMap`). After a real build the lookup
+found nothing, the function returned `false`, and the pick lived only in the
+core: with the VPN on until the next restart or rebuild, without it not at
+all. The existing test put the group into the node map by hand and did not
+see this.
+
+### Solution
+
+`rememberGroupMember` takes the group from the build's map of groups, the
+member from the map of nodes, as before. After a folder's group gets the new
+member, the map of groups (not the map of nodes) points the group's config
+tag at the changed group. Nothing else changes: the build, the storage form
+and the model are as they were. A subscription's group is found in its
+source by equality, which is id and tag (`NodeSpec ==`), so the build copy
+of a group with a pick already applied still matches the stored group.
+
+### Verification
+
+`app/test/screens/selector_member_pick_build_test.dart`, a real build
+through `generateConfig`, tags taken from the build's maps:
+
+- a folder with two servers and a manual group over them: the pick returns
+  `true`, the group's `manualDefault` is the picked member, the next build
+  writes it as the selector's `default`, a second pick before a rebuild
+  works, a new controller reads the pick from storage;
+- a subscription whose sing-box body has a `selector` over two nodes: the
+  pick returns `true`, `groupDefaults` holds it, the next build writes it as
+  `default`, two more picks after that build work, a new controller reads
+  it from storage.
+
+Without the fix both tests fail at the first pick (`false`).
+`selector_member_pick_test.dart` now puts the group into the map of groups,
+as the build does.
+
+### State
+
+In the code since 03.12.2026. Run locally:
+`selector_member_pick_build_test` (2) and `selector_member_pick_test` (4) —
+all pass; `flutter analyze` on the changed files — no issues. Not run: the
+full suite (CI) and the emulator.
+
+Other places that look up a config tag in the map of nodes
+(`disableNodeByCoreTag`, `enableNodeByCoreTag`, `source_lookup.dart`,
+`exit_node_store.dart`, `entry_warnings.dart`, the Debug API core reject
+handler) look for nodes, not groups, and are not changed.

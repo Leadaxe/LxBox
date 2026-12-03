@@ -57,6 +57,15 @@
   узла ведёт к своей записи. Точка на вкладке
   Diagnostics у узла только с info-пометками теперь приглушённого цвета
   значка ⓘ, а не цвета предупреждения.)
+- **A member picked by hand in a manual group is remembered ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  Picking a member of a group of the manual kind, on the home screen or on
+  the group's outbound screen, is now stored with the group (a folder's
+  group or a subscription's `selector`) and stays after a rebuild of the
+  config or a restart. Before, the pick lived only in the running core.
+  (RU: Выбранный вручную член группы ручного рода запоминается: выбор на
+  главном экране или на экране исходящего группы хранится у группы (папки
+  или `selector` подписки) и переживает пересборку конфига и перезапуск.
+  Раньше выбор жил только в запущенном ядре.)
 
 ## [2.26.2] — 2026-12-02
 
