@@ -488,6 +488,21 @@ class _UrlCheckTabState extends State<UrlCheckTab>
               at: savedAt,
               padding: const EdgeInsets.only(left: 32, bottom: 4),
             ),
+          // QA задачи 790 — на Connect тест не шлёт данных: sniff не видит
+          // SNI, правило по домену не совпадает (решение AI PM, текст его).
+          if (_runDepth == ConnectionTestDepth.connect)
+            Padding(
+              key: const ValueKey('url-check-connect-domain-note'),
+              padding: const EdgeInsets.only(left: 32, bottom: 4),
+              child: Text(
+                getLocalText.s(
+                    "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule."),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ),
           for (final f in trace.result?.findings ?? const <TestFinding>[])
             _finding(context, f),
           const SizedBox(height: 8),

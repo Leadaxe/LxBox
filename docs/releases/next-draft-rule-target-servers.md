@@ -34,11 +34,14 @@ EN, раздел `## 🐛 Fixes`:
 - **URL Check shows the route of a domain rule.** The check entered the core
   without the inbound real traffic uses, so the domain was not sniffed and a
   rule on a domain was skipped: the check showed the default route while the
-  real traffic went by the rule.
+  real traffic went by the rule. On Connect, which sends no data, a note
+  says that rules by domain are not matched there.
 
 RU, раздел `## 🐛 Исправления`:
 
 - **URL Check показывает маршрут доменного правила.** Проверка входила в ядро
   не через тот inbound, что настоящий трафик, домен не определялся, и правило
   по домену пропускалось: проверка показывала маршрут по умолчанию, а
-  настоящий трафик шёл по правилу.
+  настоящий трафик шёл по правилу. На глубине Connect, которая не
+  отправляет данных, подсказка говорит, что правила по домену там не
+  срабатывают.

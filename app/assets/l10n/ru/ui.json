@@ -7861,5 +7861,8 @@
   },
   "DNS server \"%1$s\" was left out: its detour \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
     "value": "DNS-сервер «%1$s» не вошёл в конфиг: его detour «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
+  },
+  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
+    "value": "«Подключить» не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
   }
 }

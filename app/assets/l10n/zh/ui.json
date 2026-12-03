@@ -7552,5 +7552,8 @@
   },
   "DNS server \"%1$s\" was left out: its detour \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
     "value": "DNS 服务器「%1$s」未写入配置：其 detour「%2$s」是「%3$s」中的节点，而不是你的服务器。服务器可能已被重命名。"
+  },
+  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
+    "value": "「连接」不发送数据，因此按域名的规则不会匹配。要查看域名规则的路由，请选择「完整」。"
   }
 }

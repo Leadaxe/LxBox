@@ -245,7 +245,16 @@ while the real request went by the rule. The same for any domain rule.
   outside the list.
 - **Connect depth.** The test sends no payload at Connect, so sniff has no
   SNI and domain rules cannot match there; only HTTP (Full) shows the route of
-  a domain rule. Core behaviour, reported to the AI PM.
+  a domain rule. The core is not changed (AI PM). On Connect the result shows
+  one line under the summary, in the style of the neighbouring notes: "Connect
+  sends no data, so rules by domain are not matched. Use Full to see the route
+  of a domain rule." (text by the AI PM; ru, zh).
+- **Assistant summary** (`/assistant/check-url`, AppFunctions) took the first
+  `route` stage. A DNS server with a detour adds a nested `route` under
+  `app_dns` before the root one, so the summary named the DNS detour (MASQUE)
+  while the tree showed the request's own route. It now takes the root `route`
+  stage (`parent == 0`, as the core's findings), `AssistantLogic.routeFromStages`;
+  test `AssistantLogicTest.routeFromStagesTakesRootRouteNotNestedDns`.
 - **Other checks.** The node check (`getURLViaOutbound` / test with an
   outbound tag) does not route. STUN and Network Quality "Core: routing rules"
   enter the router with a domain destination (`started_service_nq_lx.go`,
