@@ -20,6 +20,24 @@ the same name dialog, the same row at the root of the list, the same screen
 with a list of draggable rows
 ([006 · chain editor](../../006-DETOUR_AND_BALANCE/FUNCTIONS/chain-editor.md)).
 
+## Layout: two tabs
+
+The owner, 2026-12-03: "I want settings and members on separate tabs". The
+tab bar follows the node screen (Node / Network / Diagnostics).
+
+| Place | Content |
+|---|---|
+| Above the tabs | the title "Auto group · <tag>", ✓ Save and ⋮; the state banner ("Not in the last build: …") — seen on both tabs |
+| Settings | Name, Enabled, Mode with its hint, the auto-select parameters (pool fields in load balance pool, Test URL, Interval, Tolerance in fastest node, Idle timeout, Interrupt connections on switch) — in this order |
+| Members · N | N is the member count; the order hint, the member rows, the empty state, Add member, the member filters |
+
+- The screen opens on Settings; a new group without members opens on
+  Members.
+- ✓ saves both tabs at once; unsaved edits survive switching tabs, and the
+  unsaved-changes dialog on leaving covers both.
+- Texts, logic and field order are those of the single-page screen; only the
+  layout changed.
+
 ## Parameters
 
 | Element | Behaviour |
@@ -61,5 +79,6 @@ servers screen; a row on the home screen.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
+| 3 | [782](../../../tasks/782-link-groups.md) | In progress | W6: Settings and Members · N tabs |
 | 2 | [782](../../../tasks/782-link-groups.md) | In progress | W5: container row shows the filter and node count, tap edits the filter; ⚠ "No nodes match now" / "Invalid filter" |
 | 1 | [782](../../../tasks/782-link-groups.md) | In progress | W3: menu item and name dialog, row in the Servers list, “Auto group · <tag>” screen (mode grid and auto-select parameters, member rows with place and ⚠, drag, ✕, delete from ⋮ naming Directions, chains and groups); not checked on the emulator (W4) |
