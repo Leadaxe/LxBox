@@ -53,6 +53,8 @@ servers screen; a row on the home screen.
 - A group has no detour; a member has no parameters of its own except the
   name filter of a folder or subscription member.
 - Row order on the screen = `members[]` order = `outbounds` order.
+- Editing a container row so that it becomes equal to another row merges the
+  two: the higher row stays, a fully identical member never stands twice.
 - UI strings are English only.
 
 ## Revisions

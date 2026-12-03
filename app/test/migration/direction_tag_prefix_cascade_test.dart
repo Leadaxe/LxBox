@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/link_group.dart';
 import 'package:lxbox/screens/subscription_detail_screen/tag_prefix_cascade.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
@@ -158,5 +159,35 @@ void main() {
 
     expect((await run('', 'DE:')).isEmpty, isTrue);
     expect((await vpn1()).nodeFilter, '^RU: ');
+  });
+
+  test('033 P11 — фильтры членов авто-групп своего контейнера переписаны',
+      () async {
+    await seed(nodeFilter: '');
+    await SettingsStorage.addLinkGroup(LinkGroup(tag: 'g', members: [
+      GroupMember.subscription('S1', filter: '^RU: nl', invert: true),
+      GroupMember.subscription('S2', filter: '^RU: x'),
+      GroupMember.subscription('S1', filter: 'RU:?'),
+    ]));
+
+    final outcome = await applyTagPrefixCascade(
+      directions: await SettingsStorage.getDirections(),
+      oldPrefix: 'RU:',
+      newPrefix: 'DE:',
+      containerId: 'S1',
+    );
+
+    expect(outcome.healed, isEmpty);
+    expect(outcome.healedGroups, ['g']);
+    expect(outcome.ambiguousGroups, ['g']);
+    SettingsStorage.resetCacheForTesting();
+    final g = (await SettingsStorage.getLinkGroups()).single;
+    expect(g.members, [
+      GroupMember.subscription('S1', filter: '^DE: nl', invert: true),
+      GroupMember.subscription('S2', filter: '^RU: x'),
+      GroupMember.subscription('S1', filter: 'RU:?'),
+    ]);
+    expect(tagPrefixCascadeMessage(outcome),
+        contains('Auto group member filters updated to the new prefix: g'));
   });
 }

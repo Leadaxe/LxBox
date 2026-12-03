@@ -30,10 +30,12 @@ import '../tag_resolver.dart';
 
 /// Финальные теги, на которые указывает член [m]: узел — его тег по пулу
 /// (не нашёлся — тег ссылки), Направление — его тег, контейнер — его узлы
-/// по пулу в порядке контейнера.
+/// по пулу в порядке контейнера после фильтра имени (невалидный — ни
+/// одного, как в сборке).
 List<String> linkGroupMemberTargets(GroupMember m, NodeLinkTargets? pool) {
   if (m.type.isContainer) {
-    return pool?.containerNodes(m.link.folderId) ?? const [];
+    return m.filterTags(pool?.containerNodes(m.link.folderId) ?? const []) ??
+        const [];
   }
   if (m.type == GroupMemberType.direction || m.link.isRoot) {
     return [m.link.tag];

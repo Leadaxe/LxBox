@@ -560,10 +560,13 @@ void _checkDetours(_State state, Map<String, dynamic> expected) {
 /// Контракт 1.1.191 — в карту входят и корневые группы из ссылок (фича
 /// 033); у ссылки ожидания необязательный `type` — вид члена: есть ключ —
 /// сверяется, нет — не проверяется. Член группы в папке — всегда `node`.
+/// Контракт 1.1.201 — так же необязательные `filter` / `invert` члена-
+/// контейнера (033 P11): есть ключ — сверяются дословно.
 void _checkGroups(_State state, Map<String, dynamic> expected) {
   final want = (expected['groups'] as Map?)?.cast<String, dynamic>();
   if (want == null) return;
-  final got = <String, List<({String type, String view})>>{
+  final got = <String,
+      List<({String type, String view, String filter, bool invert})>>{
     for (final l in state.lists)
       if (l is FolderServers)
         for (final m in l.members)
@@ -579,14 +582,26 @@ void _checkGroups(_State state, Map<String, dynamic> expected) {
                                   : link,
                               state.lists)
                           .view,
+                      filter: '',
+                      invert: false,
                     ),
                 ],
-              RuleMembers() => const <({String type, String view})>[],
+              RuleMembers() => const <({
+                  String type,
+                  String view,
+                  String filter,
+                  bool invert
+                })>[],
             },
     for (final g in state.groups)
       g.tag: [
         for (final m in g.members)
-          (type: m.type.wire, view: _resolveHop(m.link, state.lists).view),
+          (
+            type: m.type.wire,
+            view: _resolveHop(m.link, state.lists).view,
+            filter: m.filter,
+            invert: m.invert,
+          ),
       ],
   };
   final gotDefault = <String, String?>{
@@ -610,18 +625,26 @@ void _checkGroups(_State state, Map<String, dynamic> expected) {
     final gotMembers = got[entry.key]!;
     String typed(String? type, String view) =>
         type == null ? view : '$type $view';
+    bool has(int i, String k) =>
+        i < wantMembers.length && wantMembers[i].containsKey(k);
+    String filtered(String s, String? filter, bool? invert) => [
+          s,
+          if (filter != null) 'filter=${jsonEncode(filter)}',
+          if (invert != null) 'invert=$invert',
+        ].join(' ');
     expect(
       [
         for (var i = 0; i < gotMembers.length; i++)
-          typed(
-              i < wantMembers.length && wantMembers[i].containsKey('type')
-                  ? gotMembers[i].type
-                  : null,
-              gotMembers[i].view),
+          filtered(
+              typed(has(i, 'type') ? gotMembers[i].type : null,
+                  gotMembers[i].view),
+              has(i, 'filter') ? gotMembers[i].filter : null,
+              has(i, 'invert') ? gotMembers[i].invert : null),
       ],
       [
         for (final m in wantMembers)
-          typed(m['type'] as String?, _wantLinkView(m)),
+          filtered(typed(m['type'] as String?, _wantLinkView(m)),
+              m['filter'] as String?, m['invert'] as bool?),
       ],
       reason: '${entry.key}: члены группы',
     );

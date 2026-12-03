@@ -7665,12 +7665,6 @@
   "Add member": {
     "value": "Добавить члена"
   },
-  "All nodes of this folder": {
-    "value": "Все узлы этой папки"
-  },
-  "All nodes of this subscription": {
-    "value": "Все узлы этой подписки"
-  },
   "Auto group": {
     "value": "Авто-группа"
   },
@@ -7864,5 +7858,50 @@
   },
   "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
     "value": "«Подключить» не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  },
+  "Nodes of this folder…": {
+    "value": "Узлы этой папки…"
+  },
+  "Nodes of this subscription…": {
+    "value": "Узлы этой подписки…"
+  },
+  "Nodes from %s": {
+    "value": "Узлы из %s"
+  },
+  "e.g. 🇳🇱|NL — empty = all nodes": {
+    "value": "напр. 🇳🇱|NL — пусто = все узлы"
+  },
+  "Invalid regex": {
+    "value": "Неверное регулярное выражение"
+  },
+  "matched: %1$s / %2$s nodes": {
+    "value": "совпало: %1$s из %2$s"
+  },
+  "excluded → matched: %1$s / %2$s nodes": {
+    "value": "исключение → осталось: %1$s из %2$s"
+  },
+  "Empty = all nodes. New matching nodes join on every rebuild.": {
+    "value": "Пусто — все узлы. Новые подходящие узлы входят при каждой пересборке."
+  },
+  "all nodes": {
+    "value": "все узлы"
+  },
+  "only %s": {
+    "value": "только %s"
+  },
+  "except %s": {
+    "value": "кроме %s"
+  },
+  "No nodes match now": {
+    "value": "Сейчас нет подходящих узлов"
+  },
+  "Invalid filter": {
+    "value": "Неверный фильтр"
+  },
+  "Auto group member filters updated to the new prefix: %s": {
+    "value": "Фильтры членов авто-групп переведены на новый префикс: %s"
+  },
+  "Check the member filters of auto groups: %s — the old prefix is part of a regex construct there and was left as is.": {
+    "value": "Проверьте фильтры членов авто-групп: %s — старый префикс там входит в конструкцию регулярного выражения и оставлен как есть."
   }
 }

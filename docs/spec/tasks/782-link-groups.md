@@ -6,7 +6,7 @@
 | **Дата** | 2026-12-01 |
 | **Повод** | Владелец 01.12.2026: «автогруппа — это особый тип папки, в котором папка это группа, а все узлы в ней не настоящие, а ссылки на другие узлы и папки»; то же, что SPEC 201 лаунчера, в мобиле. Спека утверждена ai PM 01.12.2026. |
 | **Спека** | [033-LINK_GROUPS](../features/033-LINK_GROUPS/FEATURE.ru.md) и её функции |
-| **Контракт** | 1.1.191 (`TASKS_LXBOX.md` §194): корневой `kind: auto`, член `{type, folder_id?, tag?}`, код `group_cycle_through_direction`; 1.1.192 (§195): `direct-out` членом группы в корпусе |
+| **Контракт** | 1.1.191 (`TASKS_LXBOX.md` §194): корневой `kind: auto`, член `{type, folder_id?, tag?}`, код `group_cycle_through_direction`; 1.1.192 (§195): `direct-out` членом группы в корпусе; 1.1.201 (§204, W5): `filter`/`invert` у члена `folder`/`subscription`, корпус `backup/v10_group_filter` |
 | **Связанные** | 322, 686 (узел автовыбора в папке), 565 (род группы), 761 (цепочки), 773 (режимы lx.40); лаунчер SPEC 201 |
 
 ## Проблема
@@ -459,8 +459,23 @@ DNS с detour `W All` → vpn-1, правило на `W Rule` не тронут�
   контейнера тем же `rewriteLiteralPrefix`, что фильтры Направлений.
 - Старые авто-узлы «Rule» в папках не трогаются и не мигрируются; «Add auto node…» не
   возвращается.
-- Контракт (схема, корпус `backup/v10_group_filter`, бамп с 1.1.200) меняет сессия лаунчера;
-  L×Box синкает `app/tool/sync_contract.sh` одним коммитом.
+- Контракт 1.1.201 (§204) — схема `$defs/groupMember` (`invert` требует `filter`, у
+  `node`/`direction` поля запрещены), причины в тексте `group_member_dropped`, корпус
+  `backup/v10_group_filter`. Синк снят с ветки лаунчера `claude/group-member-filter-d751a3`
+  (6c0d8110) до её вливания в develop; после вливания — пересинк с sha develop.
+- Расхождение с лаунчером: перепись префикса в `filter` есть только в L×Box (у лаунчера её нет
+  и у Направлений). Утверждено дизайном 03.12, лаунчеру сообщено.
+
+### W5 — проверка
+
+- Юниты: `link_group_record_test` (круг записи, `invert` без `filter`, равенство, `filterTags`,
+  перепись префикса), `link_group_build_test` P11 (сужение на месте, инверсия, два члена одного
+  контейнера, ноль совпадений, невалидная регулярка), `direction_tag_prefix_cascade_test`
+  (перепись в хранении), `link_group_member_picker_test`, корпус `v10_group_filter`,
+  `lx_backup_roundtrip_test` (схема 1.1.201, валидатор знает `dependentRequired`).
+- Виджет: `link_group_edit_screen_test` — окно (счёт, «Invalid regex», Add неактивен, повтор не
+  добавляется, инверсия — вторая строка с ⚠), правка тапом, ⚠ «Invalid filter».
+- `flutter analyze` — 0; `hardcoded_check --strict`, `ui_check` — 0.
 
 ## Не решено / follow-up
 

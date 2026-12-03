@@ -241,6 +241,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       oldPrefix: oldPrefix,
       newPrefix: newPrefix,
       sub: widget.controller,
+      containerId: widget.entry.list.id,
     );
     if (!mounted || outcome.isEmpty) return;
     await _loadDirections(); // переписанные фильтры — в буфер экрана

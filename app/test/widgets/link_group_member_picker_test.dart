@@ -108,6 +108,19 @@ void main() {
     expect(back.selectable, isFalse);
   });
 
+  test('033 P11 — у строки контейнера галки нет: её можно взять ещё раз', () {
+    final g1 = LinkGroup(tag: 'g1', members: [
+      GroupMember.folder('F1'),
+      GroupMember.folder('F1', filter: 'de'),
+    ]);
+    final tree = _tree(g1, [g1]);
+    final row = tree.branches[1].rows.first;
+    expect(row.member, GroupMember.folder('F1'));
+    expect(row.title, 'Nodes of this folder…');
+    expect(row.chosen, isFalse);
+    expect(row.selectable, isTrue);
+  });
+
   testWidgets('direct-out — строка на уровне веток; тап кладёт ссылку',
       (tester) async {
     const self = LinkGroup(tag: 'g1');

@@ -82,6 +82,100 @@ void main() {
     });
   });
 
+  group('033 P11 — фильтр имени члена-контейнера', () {
+    test('filter и invert пишутся и переживают круг', () {
+      final g = LinkGroup(tag: 'g', members: [
+        GroupMember.subscription('S1', filter: '🇳🇱|NL', invert: true),
+        GroupMember.folder('F1', filter: 'de'),
+        GroupMember.folder('F1'),
+      ]);
+      final record = linkGroupToRecord(g);
+      expect((record['group'] as Map)['members'], [
+        {
+          'type': 'subscription',
+          'folder_id': 'S1',
+          'filter': '🇳🇱|NL',
+          'invert': true,
+        },
+        {'type': 'folder', 'folder_id': 'F1', 'filter': 'de'},
+        {'type': 'folder', 'folder_id': 'F1'},
+      ]);
+      final read = linkGroupFromRecord(record);
+      expect(read.value, g);
+      expect(read.unknownKeys, isEmpty);
+      final once = jsonEncode(record);
+      expect(jsonEncode(linkGroupToRecord(read.value!)), once);
+    });
+
+    test('invert без filter не читается и не пишется', () {
+      final m = groupMemberOf(
+          groupMemberReadFromRecord(
+              {'type': 'folder', 'folder_id': 'F1', 'invert': true})!,
+          const {});
+      expect(m, GroupMember.folder('F1'));
+      expect(m.invert, isFalse);
+      expect(groupMemberToRecord(GroupMember.folder('F1', invert: true)),
+          {'type': 'folder', 'folder_id': 'F1'});
+    });
+
+    test('у node и direction фильтра нет', () {
+      final m = groupMemberOf(
+          groupMemberReadFromRecord(
+              {'type': 'node', 'tag': 'x', 'filter': 'a', 'invert': true})!,
+          const {});
+      expect(m, const GroupMember.node(NodeLink(tag: 'x')));
+      expect(
+          GroupMember(GroupMemberType.direction, const NodeLink(tag: 'v'),
+                  filter: 'a')
+              .hasFilter,
+          isFalse);
+    });
+
+    test('равенство различает фильтр и инверсию', () {
+      expect(GroupMember.folder('F1', filter: 'a'),
+          GroupMember.folder('F1', filter: 'a'));
+      expect(GroupMember.folder('F1', filter: 'a'),
+          isNot(GroupMember.folder('F1', filter: 'a', invert: true)));
+      expect(GroupMember.folder('F1', filter: 'a'),
+          isNot(GroupMember.folder('F1')));
+      expect(
+          GroupMember.folder('F1', filter: 'a').toString(),
+          isNot(GroupMember.folder('F1', filter: 'a', invert: true)
+              .toString()));
+    });
+
+    test('filterTags: без регистра, инверсия, невалидная — null', () {
+      const tags = ['NL Amsterdam', 'de Berlin', 'nl Rotterdam'];
+      expect(GroupMember.folder('F').filterTags(tags), tags);
+      expect(GroupMember.folder('F', filter: 'nl').filterTags(tags),
+          ['NL Amsterdam', 'nl Rotterdam']);
+      expect(
+          GroupMember.folder('F', filter: 'nl', invert: true).filterTags(tags),
+          ['de Berlin']);
+      expect(GroupMember.folder('F', filter: '(').filterTags(tags), isNull);
+    });
+
+    test('перепись префикса — только члены своего контейнера', () {
+      final g = LinkGroup(tag: 'g', members: [
+        GroupMember.subscription('S1', filter: '^RU: nl', invert: true),
+        GroupMember.subscription('S2', filter: '^RU: nl'),
+        GroupMember.subscription('S1'),
+      ]);
+      final r = rewriteGroupMemberFilterPrefix(g,
+          containerId: 'S1', oldPrefix: 'RU:', newPrefix: 'NL:');
+      expect(r.changed, isTrue);
+      expect(r.group.members, [
+        GroupMember.subscription('S1', filter: '^NL: nl', invert: true),
+        GroupMember.subscription('S2', filter: '^RU: nl'),
+        GroupMember.subscription('S1'),
+      ]);
+      final none = rewriteGroupMemberFilterPrefix(g,
+          containerId: 'S3', oldPrefix: 'RU:', newPrefix: 'NL:');
+      expect(none.changed, isFalse);
+      expect(identical(none.group, g), isTrue);
+    });
+  });
+
   group('член без type (форма до 1.1.191)', () {
     const directions = {'vpn-main'};
     GroupMemberType read(Map<String, dynamic> raw,

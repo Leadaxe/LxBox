@@ -19,6 +19,7 @@ import '../models/auto_select.dart';
 import '../models/config_node.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
+import '../models/node_link.dart';
 import '../models/node_warning.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
@@ -33,7 +34,10 @@ import '../services/settings_storage.dart' show LinkGroupDeleteImpact;
 import '../services/link_groups/link_group_texts.dart';
 import '../services/tag_resolver.dart';
 import '../services/link_groups/link_group_graph.dart';
+import '../services/node_link_address.dart'
+    show containerNodes, containerRawTags;
 import '../widgets/delete_retarget_dialog.dart';
+import 'link_group/member_filter_dialog.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
@@ -354,9 +358,85 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       pool: widget.pool,
       graph: _graph(),
     );
-    final picked = await showLinkGroupMemberPicker(context, tree: tree);
-    if (picked == null || !mounted || _members.contains(picked)) return;
-    setState(() => _members = [..._members, picked]);
+    var picked = await showLinkGroupMemberPicker(context, tree: tree);
+    if (picked == null || !mounted) return;
+    // 033 P11 — контейнер добавляется через окно фильтра имени.
+    if (picked.type.isContainer) {
+      picked = await _openFilterDialog(picked, editing: false);
+      if (picked == null || !mounted) return;
+    }
+    if (_members.contains(picked)) return;
+    setState(() => _members = [..._members, picked!]);
+  }
+
+  /// 033 P11 — окно «Nodes from <имя>» для члена-контейнера [m].
+  Future<GroupMember?> _openFilterDialog(GroupMember m,
+      {required bool editing}) {
+    final id = m.link.folderId;
+    return showGroupMemberFilterDialog(
+      context,
+      member: m,
+      containerName: _containerName(id),
+      pool: widget.pool?.containerNodes(id),
+      off: _offTags(id),
+      editing: editing,
+    );
+  }
+
+  /// Тап по строке члена-контейнера: правка фильтра. Результат, равный
+  /// другой строке, сливается с ней: полностью одинаковый член дважды не
+  /// стоит (остаётся строка, что выше).
+  Future<void> _editMember(int i) async {
+    final m = _members[i];
+    final next = await _openFilterDialog(m, editing: true);
+    if (next == null || !mounted || next == m) return;
+    setState(() {
+      final list = [..._members];
+      final other = list.indexOf(next);
+      if (other < 0) {
+        list[i] = next;
+      } else if (other < i) {
+        list.removeAt(i);
+      } else {
+        list
+          ..[i] = next
+          ..removeAt(other);
+      }
+      _members = list;
+    });
+  }
+
+  /// Итоговые теги выключенных узлов контейнера [id] (в пул не входят):
+  /// строка окна «· K off».
+  List<String> _offTags(String id) {
+    final l = _container(id);
+    if (l == null || l is UserServer) return const [];
+    final raw = containerRawTags(l);
+    return [
+      for (final n in containerNodes(l))
+        if (raw[n] case final String r when r.isNotEmpty)
+          if (!l.enabled ||
+              widget.pool?.finalOf(NodeLink(folderId: id, tag: r)) == null)
+            if (!n.isGroup) TagResolver.displayTag(l.tagPrefix, n.tag),
+    ];
+  }
+
+  /// 033 P11 — узлы члена-контейнера после фильтра по пулу экрана; `null` —
+  /// регулярка невалидна.
+  List<String>? _containerMatched(GroupMember m) =>
+      m.filterTags(widget.pool?.containerNodes(m.link.folderId) ?? const []);
+
+  /// Вторая строка члена-контейнера: «only re» / «except re» / «all nodes»
+  /// и число узлов после фильтра.
+  String _containerDetail(GroupMember m) {
+    final what = !m.hasFilter
+        ? getLocalText.s("all nodes")
+        : (m.invert
+            ? getLocalText.s("except %s", m.filter)
+            : getLocalText.s("only %s", m.filter));
+    final matched = _containerMatched(m);
+    if (matched == null) return what;
+    return '$what · ${getLocalText.plural("%d nodes", matched.length)}';
   }
 
   void _removeMember(int i) =>
@@ -409,14 +489,14 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       case GroupMemberType.folder:
         return (
           Icons.folder_outlined,
-          getLocalText.s("All nodes of this folder"),
-          getLocalText.s("Folder · %s", _containerName(link.folderId))
+          _containerName(link.folderId),
+          getLocalText.s("Folder · %s", _containerDetail(m))
         );
       case GroupMemberType.subscription:
         return (
           Icons.cloud_outlined,
-          getLocalText.s("All nodes of this subscription"),
-          getLocalText.s("Subscription · %s", _containerName(link.folderId))
+          _containerName(link.folderId),
+          getLocalText.s("Subscription · %s", _containerDetail(m))
         );
       case GroupMemberType.node:
         if (link.isRoot) {
@@ -492,6 +572,11 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
   String? _memberIssue(GroupMember m, Map<String, List<String>> graph,
       Set<String> dropped) {
     if (!_resolves(m)) return getLocalText.s("Not found");
+    if (m.type.isContainer && m.hasFilter) {
+      final matched = _containerMatched(m);
+      if (matched == null) return getLocalText.s("Invalid filter");
+      if (matched.isEmpty) return getLocalText.s("No nodes match now");
+    }
     final targets = linkGroupMemberTargets(m, widget.pool);
     final name = linkGroupMemberName(m,
         containerName: m.type.isContainer
@@ -811,6 +896,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     final tile = ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
+      onTap: m.type.isContainer ? () => _editMember(i) : null,
       leading: Icon(icon, size: 20,
           color: issue != null ? cs.error : cs.onSurfaceVariant),
       title: Text(name,

@@ -115,9 +115,101 @@ void main() {
     expect(find.text('Auto group · g1'), findsOneWidget);
     expect(find.text('Direction'), findsOneWidget);
     expect(find.text('Folder · Work · ⚠ Left out of the last build'),
-        findsWidgets);
+        findsOneWidget);
     expect(find.text('Server · ⚠ Not found'), findsOneWidget);
-    expect(find.text('All nodes of this folder'), findsOneWidget);
+    // Строка контейнера: заголовок — имя, вторая строка — фильтр и счёт.
+    expect(find.text('Work'), findsOneWidget);
+    expect(
+        find.text(
+            'Folder · all nodes · 1 nodes · ⚠ Left out of the last build'),
+        findsOneWidget);
+  });
+
+  group('033 P11 — окно «Nodes from»', () {
+    Future<void> openFolderWindow(WidgetTester tester) async {
+      await tester.tap(find.text('Add member'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('member-branch-F1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nodes of this folder…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nodes from Work'), findsOneWidget);
+    }
+
+    Finder field() => find.byKey(const ValueKey('member-filter-field'));
+    FilledButton apply(WidgetTester tester) => tester
+        .widget<FilledButton>(find.byKey(const ValueKey('member-filter-apply')));
+
+    testWidgets('счёт, невалидная регулярка, Add; повтор не добавляется',
+        (tester) async {
+      final r =
+          await _pump(tester, const LinkGroup(tag: 'g1'), act: () async {
+        await openFolderWindow(tester);
+        expect(find.text('matched: 1 / 1 nodes'), findsOneWidget);
+        await tester.enterText(field(), '(');
+        await tester.pump();
+        expect(find.text('Invalid regex'), findsOneWidget);
+        expect(apply(tester).onPressed, isNull);
+        await tester.enterText(field(), 'zz');
+        await tester.pump();
+        expect(find.text('No nodes match'), findsOneWidget);
+        await tester.enterText(field(), 'DE');
+        await tester.pump();
+        expect(find.text('matched: 1 / 1 nodes'), findsOneWidget);
+        expect(apply(tester).onPressed, isNotNull);
+        await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
+        await tester.pumpAndSettle();
+        expect(find.text('Folder · only DE · 1 nodes'), findsOneWidget);
+
+        // Тот же член ещё раз — строка не дублируется.
+        await openFolderWindow(tester);
+        await tester.enterText(field(), 'DE');
+        await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
+        await tester.pumpAndSettle();
+        expect(find.text('Folder · only DE · 1 nodes'), findsOneWidget);
+
+        // Тот же контейнер с инверсией — вторая строка, ⚠ нет совпадений.
+        await openFolderWindow(tester);
+        await tester.enterText(field(), 'DE');
+        await tester.tap(find.byKey(const ValueKey('member-filter-invert')));
+        await tester.pump();
+        expect(find.text('No nodes match'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
+        await tester.pumpAndSettle();
+        expect(
+            find.text('Folder · except DE · 0 nodes · ⚠ No nodes match now'),
+            findsOneWidget);
+        await tester.tap(find.byTooltip('Save'));
+        await tester.pumpAndSettle();
+      });
+      expect(r?.saved?.members, [
+        GroupMember.folder('F1', filter: 'DE'),
+        GroupMember.folder('F1', filter: 'DE', invert: true),
+      ]);
+    });
+
+    testWidgets('тап по строке правит фильтр; ⚠ Invalid filter',
+        (tester) async {
+      final r = await _pump(
+          tester,
+          LinkGroup(tag: 'g1', members: [
+            GroupMember.folder('F1', filter: '('),
+          ]), act: () async {
+        expect(find.text('Folder · only ( · ⚠ Invalid filter'),
+            findsOneWidget);
+        await tester.tap(find.text('Work'));
+        await tester.pumpAndSettle();
+        expect(find.text('Save'), findsOneWidget);
+        await tester.enterText(field(), '');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
+        await tester.pumpAndSettle();
+        expect(find.text('Folder · all nodes · 1 nodes'), findsOneWidget);
+        await tester.tap(find.byTooltip('Save'));
+        await tester.pumpAndSettle();
+      });
+      expect(r?.saved?.members, [GroupMember.folder('F1')]);
+    });
   });
 
   testWidgets('Add member кладёт ссылку в конец; Save возвращает группу',

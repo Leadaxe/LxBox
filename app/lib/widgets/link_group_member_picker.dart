@@ -4,7 +4,8 @@
 ///
 /// Ветки: Directions (подпись Направления и «<подпись> · auto» у
 /// Направления с автовыбором); по ветке на каждую папку и подписку (первая
-/// строка — «весь контейнер», дальше его узлы, в т. ч. узлы автовыбора
+/// строка — «узлы контейнера…»: открывает окно фильтра имени (033 P11),
+/// галки у неё нет никогда; дальше его узлы, в т. ч. узлы автовыбора
 /// папки и узлы свёрнутой подписки); Nodes — одиночные серверы, цепочки,
 /// другие группы. `direct-out` — отдельной строкой под ветками на их уровне.
 ///
@@ -93,13 +94,16 @@ LinkGroupPickTree buildLinkGroupPickTree({
   final chosen = group.members.toSet();
   LinkGroupPickRow row(GroupMember m, String title,
       {String subtitle = '', bool muted = false}) {
-    final back = !chosen.contains(m) &&
+    // Строка контейнера открывает окно фильтра: один контейнер можно
+    // добавить несколько раз с разными фильтрами — галки у неё нет.
+    final isChosen = !m.type.isContainer && chosen.contains(m);
+    final back = !isChosen &&
         linkLeadsBack(linkGroupMemberTargets(m, pool), group.tag, graph);
     return LinkGroupPickRow(
       member: m,
       title: title,
       subtitle: back ? getLocalText.s("Leads back to this group") : subtitle,
-      chosen: chosen.contains(m),
+      chosen: isChosen,
       leadsBack: back,
       muted: muted,
     );
@@ -144,8 +148,8 @@ LinkGroupPickTree buildLinkGroupPickTree({
       row(
           isFolder ? GroupMember.folder(l.id) : GroupMember.subscription(l.id),
           isFolder
-              ? getLocalText.s("All nodes of this folder")
-              : getLocalText.s("All nodes of this subscription"),
+              ? getLocalText.s("Nodes of this folder…")
+              : getLocalText.s("Nodes of this subscription…"),
           muted: !l.enabled),
     ];
     for (final n in containerNodes(l)) {
