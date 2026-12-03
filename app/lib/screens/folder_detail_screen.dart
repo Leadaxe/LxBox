@@ -1818,10 +1818,23 @@ class _MemberTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (subtitle != null)
-            Text(subtitle,
-                style: TextStyle(fontSize: 12, color: muted),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            Row(
+              children: [
+                // Задача 791 ч. 3 — `ⓘ` в начале строки протокола, как в
+                // списке узлов подписки (§479): только у узла без
+                // warning/error; при них значок стоит в конце строки
+                // предупреждения (сам `NodeWarningRow`).
+                if (warnings.isNotEmpty &&
+                    !nodeHasActionableWarnings(warnings))
+                  NodeInfoBadge(warnings),
+                Flexible(
+                  child: Text(subtitle,
+                      style: TextStyle(fontSize: 12, color: muted),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
           if (nodeHasActionableWarnings(warnings)) NodeWarningRow(warnings),
         ],
       ),

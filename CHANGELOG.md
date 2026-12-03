@@ -33,6 +33,14 @@
   (RU: Сервер, который звонит через другую запись своего JSON-конфига, в
   папке больше не становится «Unreadable entry»: вставка, импорт по ссылке и
   перенос в папку сохраняют записи, через которые он звонит.)
+- **A folder member shows its info mark ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
+  A server in a folder with an info-level note (for example "WireGuard: part
+  of the Xray noise not carried over") now has the dimmed ⓘ in its protocol
+  line, as in the subscription node list; a tap opens the node's
+  notifications.
+  (RU: Член папки показывает свою info-пометку: у сервера в папке со
+  сведениями уровня info теперь есть приглушённый ⓘ в строке протокола, как
+  в списке узлов подписки; тап открывает уведомления узла.)
 
 ## [2.26.2] — 2026-12-02
 

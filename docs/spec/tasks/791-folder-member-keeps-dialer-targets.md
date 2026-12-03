@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — parts 1 and 2 are in the code and pass the emulator; part 3 (info mark of a folder member) is in work. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
+| Status | In progress — parts 1 and 2 are in the code and pass the emulator; part 3 (info mark of a folder member) is in the code, the emulator check of it is pending. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
 | End date | |
 | Commits | see `git log --grep "(791)"` |
@@ -508,3 +508,44 @@ action are shown as before.
 - Emulator: the generator's config in a folder — the mark and the text
   "WireGuard: part of the Xray noise not carried over" in the row and on
   the node screen, as for the same config in the root.
+
+### State
+
+In the code since 03.12.2026; widget tests pass, the emulator check is
+not done yet.
+
+**Row of a folder member** (`app/lib/screens/folder_detail_screen.dart`,
+`_MemberTile`). The protocol line is a `Row` with `NodeInfoBadge` in front
+of the text, exactly as in the subscription node list
+(`subscription_node_list.dart`): the mark is drawn when the member has
+notes and none of them is a warning or an error. With a warning or an
+error, `NodeWarningRow` draws the mark at the end of its line as before,
+so a member never gets two marks. An unreadable member (`node == null`)
+has no notes and no mark; a member rejected by the core has no protocol
+line, and its mark sits in the warning row. The notes are the same list
+the row already used for the warning line (parse, stored verdict, build
+warnings). Of the three existing rows the subscription node list was
+taken as the model: its row has the same layout (protocol line, warning
+line below), the Servers row draws a mark of the top level instead.
+
+**Node screen.** The same `NodeSettingsScreen` opens from a folder member
+(`memberIndex`) and from a root server. Both get their notes by
+`warningsForConfigTag`, which finds a folder member by its config tag, so
+the member's info note already reached the screen: the dot on the
+Diagnostics tab and the Notifications section at its bottom, the same as
+for a root server. Neither screen draws the ⓘ mark itself; nothing was
+changed on the node screen.
+
+**Tests.** `app/test/screens/folder_member_info_mark_test.dart`: the
+generator's config (`contract/corpus/body/xray/wireguard_noises_generator.body`)
+as a root server and as a folder member, a member without notes and a copy
+of the generator member with a stored core verdict. The row: the member
+with the note has the mark and no warning row, the member without notes
+has none, the member with the verdict has its warning row with the mark
+inside it and no second one; a tap on the mark opens `NodeWarningsSheet`
+with the registry title of `xray_noise_partial`. The node screen of the
+root server and of the member: the Notifications section holds the same
+title. Run locally: this file and the neighbouring folder screen tests
+(`folder_member_menu_test`, `folder_member_build_warning_test`,
+`folder_detail_unsaved_changes_test`, `detour_path_removed_test`) — all
+pass; `flutter analyze` on the changed files — no issues.
