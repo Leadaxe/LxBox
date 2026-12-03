@@ -809,7 +809,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
           hintText: hint,
           helperText: helper,
           // Подсказка переносится, а не обрезается (крупный шрифт, узкое поле).
-          helperMaxLines: 3,
+          helperMaxLines: 5,
           helperStyle: const TextStyle(fontSize: 10),
           border: const OutlineInputBorder(),
           isDense: true,

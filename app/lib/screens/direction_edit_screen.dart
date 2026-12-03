@@ -744,7 +744,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                         // §272 — каждый цикл дайлит серверы (будит спящие
                         // туннели): большие значения экономят батарею.
                         helperText: getLocalText.s("Larger values save battery"),
-                        helperMaxLines: 3,
+                        helperMaxLines: 5,
                         border: const OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -919,7 +919,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
                 border: const OutlineInputBorder(),
                 isDense: true,
                 helperText: getLocalText.s("0 = keep pool full"),
-                helperMaxLines: 3,
+                helperMaxLines: 5,
                 helperStyle: const TextStyle(fontSize: 10),
               ),
               style: const TextStyle(fontSize: 13),
