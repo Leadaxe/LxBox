@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress — both parts are in the code and pass the emulator; open: the core overwrites three bytes of the noise packets with `reserved` |
+| Status | In progress — parts 1 and 2 are in the code and pass the emulator; part 3 (info mark of a folder member) is in work. The core overwriting three bytes of the noise packets with `reserved` is tracked by the core, not here |
 | Start date | 2026-12-03 |
 | End date | |
 | Commits | see `git log --grep "(791)"` |
@@ -473,4 +473,38 @@ before it the test has no rule to run against.
   marks.** The info mark is drawn in the subscription node list, in the
   Servers row and in the node row; the folder member row draws only
   warnings that need action. This is older than this task and holds for
-  every info-level code. Left as is until the owner decides.
+  every info-level code. Fixed in part 3 below.
+
+## Part 3 — a folder member shows info-level marks
+
+Found by the emulator check of part 2. Decision of 03.12.2026: a defect,
+fixed narrowly.
+
+### Problem
+
+A node may carry info-level notes (for example "part of the Xray noise not
+carried over"). The Servers row, the subscription node list and the node
+row show them as the info mark in the protocol line; a tap opens the text.
+The row of a folder member and the node screen opened from it show nothing
+for the same node: the member row draws only the warnings that need
+action. A server from the generator's config has the mark in the root and
+loses it when moved to a folder.
+
+### Solution
+
+The folder member row and the node screen of a member show the info mark
+the same way the Servers row and the subscription node list do: the same
+widget, the same place in the protocol line, the same sheet on tap, for
+every info-level code. No new element, text or setting. Warnings that need
+action are shown as before.
+
+### Verification
+
+- A widget test: a folder member whose node has an info-level note shows
+  the mark in its row, a tap opens the same sheet as in the Servers row; a
+  member without notes shows no mark; a member with a warning that needs
+  action still shows its warning row.
+- The same for the node screen opened from the member.
+- Emulator: the generator's config in a folder — the mark and the text
+  "WireGuard: part of the Xray noise not carried over" in the row and on
+  the node screen, as for the same config in the root.
