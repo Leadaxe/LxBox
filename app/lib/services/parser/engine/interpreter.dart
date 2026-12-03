@@ -1528,6 +1528,8 @@ final class _SectionPlan {
 
   static bool _absentNoop(MapperParam p) {
     if (p.deref != null || p.flatten.isNotEmpty) return false;
+    // `fold` читает свой массив `from`, а не источник записи (§4b).
+    if (p.fold != null) return false;
     if (p.emptyCode != null) return false;
     if (p.absentDefault) return false;
     if (p.sets.containsKey('') || p.emptySignificant) return false;

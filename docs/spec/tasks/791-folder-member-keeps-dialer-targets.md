@@ -301,8 +301,9 @@ the AmneziaWG documentation:
   `jmin ≤ jmax ≤ 1280`; otherwise none of the three is written.
 
 A value outside the limits drops the field with the note, never the node.
-The limits are not confirmed on the core; the contract session checks them
-with `sing-box check` on the current core before fixing the numbers.
+The contract session checked them with `sing-box check` on the core lx.45:
+the core itself rejects only `jmin > jmax` (and accepts `jmin == jmax`); the
+other limits are registry policy, stricter than the core.
 
 **Not carried.** `delay` and any other key of an item (AmneziaWG has no
 counterpart); the
@@ -382,6 +383,9 @@ of the noise rule in the code:
   value of the record, and ending the record — the same place as in Go
   (`core/config/linkmap/fold.go:applyFold`, called from `applyEntry` after
   `whenHolds`).
+  A record with `fold` is excluded from the "all sources absent" skip of
+  the engine (`_SectionPlan._absentNoop`): it reads its own array `from`,
+  not the record's source, and Go has no such skip.
 
 Decisions taken to match the Go reference where §4b is silent:
 
@@ -406,13 +410,15 @@ Decisions taken to match the Go reference where §4b is silent:
   kind, `spread` to the next free / occupied / no free field, `max_len`,
   `stats` "N" and "A-B", A > B, `count_min` / `count_max` / `max_value`
   bounds, the trio whole or not at all, one loss code and one bounds code
-  per node.
+  per node; a `fold` record whose own source is absent still runs.
 - `test/subscription/folder_member_dialer_targets_test.dart` (part 1): a
   member now repeats the document node's warnings instead of having none —
   the generator's config carries `xray_noise_partial` for the `delay` of its
   noise.
 - Also green locally: registry sync, invariant, load, dart refs, docs mirror,
-  warning text render, parse warnings, engine primitives, `when` plan.
+  warning text render, parse warnings, engine primitives, `when` plan,
+  mapper sections, engine without scheme names, body fields round trip;
+  `tool/check_contract_lock.dart` — the copy and both mirrors match the lock.
   The full suite and analyze of the whole project are CI's.
 
 Agreed with the launcher side on 03.12.2026:

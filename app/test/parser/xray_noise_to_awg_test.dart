@@ -298,6 +298,25 @@ void main() {
       expect(got.where((c) => c == invalidCode), hasLength(1));
     });
 
+    test('the record source absent, the array present — fold still runs',
+        () {
+      // Источник записи (`query.absent`) пуст: пропуск «нет источников»
+      // (§772) не должен глотать запись с `fold` — у неё свой массив `from`.
+      final r = runSectionOnJson(
+          MapperSection.fromJson('xray', 'probe', {
+            'body_source': 'xray',
+            'params': {
+              'folded': {...foldRecord(), 'source': 'query.absent'},
+            },
+          }),
+          {
+            'arr': [
+              {'kind': 'fix', 'v': 'ab'},
+            ],
+          })!;
+      expect(r.body['a1'], '[ab]');
+    });
+
     test('empty or missing array — nothing written, no code', () {
       for (final arr in <List<Object?>>[[]]) {
         final r = run(arr);
