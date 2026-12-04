@@ -2,8 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done |
 | Start date | 2026-12-04 |
+| End date | 2026-12-05 |
 | Commits | see `git log --grep "(792)"` |
 | Related specs | [KERNEL.md](../../KERNEL.md), task [785](785-core-lx44.md) (previous bump), [791](791-folder-member-keeps-dialer-targets.md) (Xray noise → AmneziaWG `i1`…`i5`), core SPEC 174 (rule-set inspection), core SPEC 026 (AWG decoys vs `reserved`) |
 
@@ -73,3 +74,11 @@ Core numbers (SPEC 174 §7, macOS): the call peaks at the level of a plain load 
 
 - Unit tests: the marker transform (scalar, nested logical, AdGuard, no `_total`, rules list), the summary lines, the verdict lines.
 - Emulator (session qa-emulator): smoke of the bump; WARP node with `reserved` and `i1` — tcpdump on a root AVD, bytes 1–3 of the decoy equal the configured ones, the handshake passes; the window on ads-all, ru-blocked-all (time, PSS), an AdGuard set, a `.json` set, both verdicts, a rule with several sets, a preset.
+
+## Result (emulator, 05.12.2026, dev.71, core 1.14.7-lx.48)
+
+- Smoke: clean start, URL Check 200.
+- WARP with `reserved` and `i1` (tcpdump): the 16-byte decoy leaves byte for byte as configured (bytes 1–3 are the `i1` bytes, not `reserved`); the handshake initiation carries `reserved`, the handshake completes, URL Check 200.
+- Window: ads-all (`… 59 more`, `… 650 more`, no `_total`), AdGuard lines with the cut, source JSON v3, the compound verdict with `Rule 1: destination address + destination port`, the list of two sets with `Not downloaded` greyed, a broken file — `Cannot read the rule set` and the core's text, a preset (2 sets), Russian.
+- Memory, `geosite-ru-blocked-all` (1,675,002 suffixes, data after about 4.5 s), VPN up: PSS of `:bg` 122 → 211 MB with the limit Auto, 121 → 179 MB with the limit 200 MB; no core reset, the tunnel stays up. A second opening adds about 20 MB; 30 s later PSS does not go down (Go keeps the freed memory).
+- Known, not changed here: English counters have no singular (`1 domains`), as everywhere in the app; numbers have no group separators.
