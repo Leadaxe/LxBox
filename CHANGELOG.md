@@ -23,6 +23,57 @@
   задержки и текстовый шум не переносятся, узел говорит об этом заметкой,
   значения вне границ AmneziaWG снимаются с предупреждением. Уже
   сохранённые в корне серверы из такого конфига подхватывают это сами.)
+- **A rule or a DNS server can go straight to a server ([details](docs/spec/tasks/790-rule-target-servers.md)).**
+  The target of an own rule, a preset rule's outbound and the detour of a DNS
+  server can now be a single root server, a Tailscale node, an auto group or
+  a root hop chain. The picker has three groups: System, Directions and
+  Servers; Servers is collapsed until tapped, and a server row shows its
+  protocol or kind on the right. Subscription and folder nodes are not
+  offered as a target, because their tags change on refresh. A rule that
+  points at a target missing from the build is left out with a warning.
+  (RU: Целью собственного правила, переменной outbound правила из пресета и
+  detour DNS-сервера теперь может быть одиночный корневой сервер, узел
+  Tailscale, авто-группа или корневая цепочка. В пикере три группы: System,
+  Directions и Servers; Servers свёрнута, пока не нажмёшь, у строки сервера
+  справа протокол или вид. Узлы подписок и папок целью не предлагаются: их
+  теги меняются при обновлении. Правило, чья цель отсутствует в сборке,
+  пропускается с предупреждением.)
+- **Home filters are kept between launches ([details](docs/spec/tasks/083-per-channel-filter-memory.md)).**
+  The node filters on Home (regex, protocols, transports, sources, ping) and
+  the detour and non-matching toggles are stored for each Direction and no
+  longer reset on launch. On the collapsed filter panel a dot shows that a
+  filter is active.
+  (RU: Фильтры узлов на главной (регулярка, протоколы, транспорт, источники,
+  пинг) и переключатели detour и non-matching запоминаются для каждого
+  Направления и не сбрасываются при запуске. На свёрнутой панели фильтров
+  точка показывает, что фильтр включён.)
+- **Updating subscriptions by hand (⟳) runs in parallel ([details](docs/spec/tasks/027F-subscription-auto-update/spec.md)).**
+  Subscriptions download up to 10 at a time and up to 4 from one host, with
+  no pause between them; the config is rebuilt once at the end. Automatic
+  updates still go one by one with the pause.
+  (RU: Ручное обновление подписок (⟳) идёт параллельно: до 10 одновременно
+  и до 4 с одного хоста, без пауз между ними; конфиг пересобирается один раз
+  в конце. Автообновление по-прежнему идёт по одной подписке с паузой.)
+- **A folder or subscription member of a manual auto group can be filtered by node name ([details](docs/spec/tasks/782-link-groups.md)).**
+  "Nodes of this folder/subscription…" opens a window with a regex, an
+  invert switch, a full-screen node picker and a live count of matches. Only
+  matching nodes join the group; a filter that matches nothing or is invalid
+  drops the member instead of taking all nodes. Changing the source prefix
+  rewrites the prefix inside such filters. The auto group screen is split
+  into two tabs, Settings and Members · N. Disabled nodes are listed dimmed
+  in the filter window and the full-screen filter, including those of a
+  subscription disabled before the app started; they still do not join the
+  group.
+  (RU: У участника «папка/подписка» ручной авто-группы можно задать фильтр
+  по имени узла: «Nodes of this folder/subscription…» открывает окно с
+  регуляркой, переключателем invert, полноэкранным выбором узлов и живым
+  счётчиком совпадений. В группу попадают только подходящие узлы;
+  фильтр без совпадений или с ошибкой убирает участника, а не берёт все
+  узлы. Смена префикса источника переписывает префикс внутри таких
+  фильтров. Окно авто-группы разделено на две вкладки: Settings и Members ·
+  N. Выключенные узлы показаны в окне фильтра и в полноэкранном фильтре
+  серыми, в том числе у подписки, выключенной до запуска; в группу они по-
+  прежнему не входят.)
 
 ### Fixed
 
@@ -87,6 +138,32 @@
   ошибку сборки; раньше на экране оставалась первая ошибка. На пределе кругов
   выключения ответ Stop показывает последнюю ошибку ядра; раньше не
   показывалось ничего.)
+- **URL Check follows the real route of a domain rule ([details](docs/spec/tasks/790-rule-target-servers.md)).**
+  The test now enters the core through the mode's inbound (tun-in or
+  mixed-in), so rules by domain match as they do for real traffic. "Any app"
+  no longer falls into the Unknown traffic preset and shows a path past the
+  VPN. On Connect a line under the result says that rules by domain are not
+  matched, because Connect sends no data. The assistant's URL check names
+  the root route, not the route of a DNS detour.
+  (RU: URL Check входит в ядро через inbound режима (tun-in или mixed-in),
+  поэтому правила по домену срабатывают как для настоящего трафика. «Any
+  app» больше не попадает в пресет Unknown traffic и не показывает путь
+  мимо VPN. На Connect под результатом строка: правила по домену не
+  проверяются, потому что Connect не передаёт данных. Проверка URL
+  ассистентом называет корневой маршрут, а не маршрут DNS-detour.)
+- **The auto group screens read correctly at a large font ([details](docs/spec/tasks/782-link-groups.md)).**
+  The "· N off" count is shown in the full-screen node filter too, and a
+  group without members no longer shows the "none of its members is live"
+  banner. The auto-select modes and their hints are translated into Russian
+  and Chinese, the preview lines of a Direction go through the translation
+  catalog, and mode labels and paired fields wrap or stack instead of being
+  cut at font scale 1.5.
+  (RU: В полноэкранном фильтре узлов тоже показывается «· N off»; у группы
+  без участников нет плашки «none of its members is live». Режимы
+  авто-выбора и их подсказки переведены на русский и китайский, строки
+  предпросмотра Направления идут через каталог переводов, подписи режимов и
+  парные поля переносятся или встают столбцом, а не обрезаются при
+  масштабе шрифта 1.5.)
 
 ## [2.26.2] — 2026-12-02
 
