@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done |
+| Status | In progress (follow-up before the release) |
 | Start date | 2026-12-04 |
 | End date | 2026-12-05 |
 | Commits | see `git log --grep "(792)"` |
@@ -91,6 +91,10 @@ Core numbers (SPEC 174 §7, macOS): the call peaks at the level of a plain load 
 4. Memory on repeated openings: 5 openings of `geosite-ru-blocked-all` with the VPN up — PSS of `:bg` 112 → 182, 196, 197, 202, 202 MB, 202 MB a minute later. The growth stops: the Go heap keeps the freed memory and reuses it; not a leak.
 5. The `… N more` marker is English, so its digit groups are English in every language (`… 1,674,902 more`).
 
-Seen on the emulator, not part of this task: an inline rule in the Routing list still shows `1 domains — tap to edit`; with Routing open, files the Debug API downloads for rules created after the screen opened are taken by `pruneOrphans` by the screen's old list; the Routing screen merges two copies of one preset and drops one.
+Seen on the emulator and fixed here as well (AI PM, 05.12.2026):
+
+6. The Routing list summary of a rule takes the English singular at 1 (`1 domain — tap to edit`), through the same counter as the window (`countLabel`, `lib/services/l10n/count_label.dart`).
+7. The orphan cleanup of the Routing screen (`pruneOrphans`, it existed before this task) took the files of rules the Debug API created after the screen opened: the screen's list was old. Now a file is an orphan only when neither the screen's rules nor the list read from storage right before the cleanup use it.
+8. Two copies of one preset: the Routing screen keeping one is the owner's decision (§398, one rule per preset; the catalog gives no second copy). The second copy came only from `POST /rules` of the Debug API; it now answers 409 for a preset already in the rules. The screen is not changed.
 
 Emulator, dev.75–dev.76 (05.12.2026): `1 rule · 1 domain · 1 port`; `1,675,002 suffixes` (EN), `1 675 002 суффикса` (RU), `1,675,002 个后缀` (ZH), the marker `… 1,674,902 more` in every language; deleting a rule in the UI and by `DELETE /rules/{id}?rebuild=true` removes its files, without `rebuild` the files stay and the app starts after a restart; the shared preset file stays while another copy is left.

@@ -7,6 +7,7 @@ import '../services/builder/rule_tree_tags.dart' show ruleRefHash;
 import '../services/contract/registry.dart' show ContractRegistry;
 import '../services/contract/rule_conditions.dart';
 import '../services/parser/uri_utils.dart' show newUuidV4;
+import '../services/l10n/count_label.dart';
 import '../services/l10n/locale_controller.dart';
 import 'rule_tree.dart';
 
@@ -854,19 +855,19 @@ class CustomRuleTree extends CustomRule {
       if (n > 0) parts.add(text);
     }
 
-    add(count(kRuleKeyDomain), getLocalText.plural("%d domains", count(kRuleKeyDomain)));
-    add(count(kRuleKeyDomainSuffix), getLocalText.plural("%d suffixes", count(kRuleKeyDomainSuffix)));
-    add(count(kRuleKeyDomainKeyword), getLocalText.plural("%d keywords", count(kRuleKeyDomainKeyword)));
+    add(count(kRuleKeyDomain), countLabel(count(kRuleKeyDomain), getLocalText.plural("%d domains", count(kRuleKeyDomain)), getLocalText.s("1 domain")));
+    add(count(kRuleKeyDomainSuffix), countLabel(count(kRuleKeyDomainSuffix), getLocalText.plural("%d suffixes", count(kRuleKeyDomainSuffix)), getLocalText.s("1 suffix")));
+    add(count(kRuleKeyDomainKeyword), countLabel(count(kRuleKeyDomainKeyword), getLocalText.plural("%d keywords", count(kRuleKeyDomainKeyword)), getLocalText.s("1 keyword")));
     add(count(kRuleKeyDomainRegex), getLocalText.plural("%d domain regex", count(kRuleKeyDomainRegex)));
-    add(count(kRuleKeyIpCidr), getLocalText.plural("%d cidrs", count(kRuleKeyIpCidr)));
+    add(count(kRuleKeyIpCidr), countLabel(count(kRuleKeyIpCidr), getLocalText.plural("%d cidrs", count(kRuleKeyIpCidr)), getLocalText.s("1 cidr")));
     if (flag(kRuleKeyIpIsPrivate)) parts.add(getLocalText.s("private ip"));
     add(count(kRuleKeySourceIpCidr), getLocalText.plural("%d src", count(kRuleKeySourceIpCidr)));
     if (flag(kRuleKeySourceIpIsPrivate)) {
       parts.add(getLocalText.s("private src"));
     }
     final totalPorts = count(kRuleKeyPort) + count(kRuleKeyPortRange);
-    if (totalPorts > 0) parts.add(getLocalText.plural("%d ports", totalPorts));
-    add(count(kRuleKeyPackageName), getLocalText.plural("%d apps", count(kRuleKeyPackageName)));
+    if (totalPorts > 0) parts.add(countLabel(totalPorts, getLocalText.plural("%d ports", totalPorts), getLocalText.s("1 port")));
+    add(count(kRuleKeyPackageName), countLabel(count(kRuleKeyPackageName), getLocalText.plural("%d apps", count(kRuleKeyPackageName)), getLocalText.s("1 app")));
     add(count(kRuleKeyPackageNameRegex), getLocalText.plural("%d package regex", count(kRuleKeyPackageNameRegex)));
     add(count(kRuleKeyProtocol), getLocalText.plural("%d proto", count(kRuleKeyProtocol)));
     add(count(kRuleKeyNetwork), getLocalText.plural("%d net", count(kRuleKeyNetwork)));

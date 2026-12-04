@@ -217,6 +217,7 @@ POST /warp/quick                               WARP quick start headless (the Au
 GET    /rules                                  alias /state/rules
 GET    /rules/{id}                             Single rule
 POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, kind=inline|srs|preset
+                                                 (409 for a preset already in the rules: one rule per preset)
 PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields)
 DELETE /rules/{id}[?rebuild=true]              Delete. Rule-set files of the rule go only with rebuild=true
                                                  (the saved config uses them until rebuilt)

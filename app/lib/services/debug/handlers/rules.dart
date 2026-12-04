@@ -100,6 +100,14 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   final stripped = Map<String, dynamic>.from(body)..remove('id');
   final rule = _ruleFromJsonStrict(stripped);
   final rules = await SettingsStorage.getCustomRules();
+  // §398 — пресет в списке один (экран Routing схлопывает повторы и молча
+  // теряет лишнюю копию); каталог в UI второй копии не даёт, API — тоже.
+  if (rule.kind == CustomRuleKind.preset &&
+      rules.any((r) =>
+          r.kind == CustomRuleKind.preset && r.presetId == rule.presetId)) {
+    throw Conflict('preset "${rule.presetId}" is already in the rules: '
+        'one rule per preset; PATCH the existing one');
+  }
   // §370 — тот же путь, что UI (`_addCustomRule`): пресет садится на свой
   // шаблонный `num`, пользовательское правило — в конец занятой части зоны.
   // Явный `num` в body уважаем: он нужен, чтобы гонять раскладку из тестов.

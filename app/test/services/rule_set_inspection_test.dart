@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/custom_rule.dart' show CustomRuleTree;
 import 'package:lxbox/services/rule_set_inspection.dart';
 
 /// Задача 792 — подача ответа `inspectRuleSet` (ядро SPEC 174 §3): маркер
@@ -163,5 +164,15 @@ void main() {
     test('not an object is a FormatException', () {
       expect(() => RuleSetInspection.parse('[]'), throwsFormatException);
     });
+  });
+
+  // Сводка правила в списке Routing — тот же счётчик, что в окне.
+  test('rule summary: English singular at 1', () {
+    final one = CustomRuleTree.flat(
+        name: 'r', domains: const ['a.com'], ports: const ['443']);
+    expect(one.summary(), '1 domain · 1 port');
+    final two = CustomRuleTree.flat(
+        name: 'r', domains: const ['a.com', 'b.com'], packages: const ['x']);
+    expect(two.summary(), '2 domains · 1 app');
   });
 }

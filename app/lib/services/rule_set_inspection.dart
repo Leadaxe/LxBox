@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart' show NumberFormat;
 
 import '../vpn/box_vpn_client.dart';
+import 'l10n/count_label.dart' as cl;
 import 'l10n/locale_controller.dart';
 
 export '../vpn/box_vpn_client.dart' show RuleSetInspectResult;
@@ -129,15 +130,10 @@ class RuleSetInspection {
     return parts.join(' · ');
   }
 
-  /// Число окна с разделителями разрядов по языку интерфейса.
-  static String groupDigits(int n) =>
-      NumberFormat.decimalPattern(LocaleController.I.effectiveTag).format(n);
+  static String groupDigits(int n) => cl.groupDigits(n);
 
-  /// Счётчик окна: [plural] — форма словаря; у английского ключа форм нет,
-  /// поэтому при 1 берётся [one]. Число — с разделителями разрядов.
   static String counted(int n, String plural, String one) =>
-      (n == 1 && LocaleController.I.effectiveTag == 'en' ? one : plural)
-          .replaceFirst('$n', groupDigits(n));
+      cl.countLabel(n, plural, one);
 
   // Ключи словаря — литералами в вызовах `getLocalText`: по ним ui_check
   // находит использование строки.

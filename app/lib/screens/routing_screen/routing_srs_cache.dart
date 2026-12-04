@@ -133,7 +133,18 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
       ..addAll(scan.cached);
     // Fire-and-forget: удалить orphan'ов (файлы без соответствующего правила).
     // Не критично по времени, не влияет на UI — unawaited'им.
-    unawaited(RuleSetDownloader.pruneOrphans(scan.activeDiskIds));
+    // Задача 792 — список экрана мог устареть (правило добавлено Debug API
+    // после открытия экрана, его файл только что скачан): сирота — файл,
+    // на который не ссылаются ни правила экрана, ни свежий список из
+    // хранилища, прочитанный прямо перед удалением.
+    final screenIds = scan.activeDiskIds;
+    unawaited(() async {
+      final stored = await SettingsStorage.getCustomRules();
+      final storedScan = await RoutingHelpers.scanSrsCache(stored,
+          presetFor: _presetFor, globalVars: _userVars);
+      await RuleSetDownloader.pruneOrphans(
+          {...screenIds, ...storedScan.activeDiskIds});
+    }());
   }
 
   /// §264 — совпадают ли два списка правил по порядку и составу (по `id`).
