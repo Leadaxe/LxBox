@@ -112,8 +112,10 @@ class RuleSetInspection {
   }
 
   /// Данные внутри JSON, не строка словаря: поле показывает набор как есть.
+  // Маркер английский — и разряды в нём английские, не по языку интерфейса.
   // l10n-exempt: marker inside the rule-set JSON, not UI text
-  static String moreMarker(int n) => '… ${groupDigits(n)} more';
+  static String moreMarker(int n) =>
+      '… ${NumberFormat.decimalPattern('en').format(n)} more';
 
   /// Строка счётчиков: «1 rule · 99 domains · 840 suffixes · 2 domain regex».
   String countsLine() {

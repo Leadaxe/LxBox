@@ -10,6 +10,8 @@ import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/rules.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/models/custom_rule.dart' show CustomRuleTree;
+import 'package:lxbox/services/rule_set_downloader.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -50,6 +52,7 @@ void main() {
     await Directory('${tempDir.path}/support').create(recursive: true);
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
     SettingsStorage.resetCacheForTesting();
+    RuleSetDownloader.resetCacheForTesting();
     ctx = DebugContext(
       registry: DebugRegistry.I,
       appStartedAt: DateTime.utc(2026, 11, 23),
@@ -180,5 +183,38 @@ void main() {
     final r = (await SettingsStorage.getCustomRules()).single;
     expect(r.allRefs, [_a]);
     expect(r.conditionValues('domain'), ['example-5.com']);
+  });
+
+  // Задача 792 — DELETE без пересборки: сохранённый конфиг ещё ссылается
+  // на файлы наборов, удалять их нельзя (старт после перезапуска упадёт).
+  test('DELETE без rebuild оставляет файлы наборов', () async {
+    mainFile().writeAsStringSync(jsonEncode({
+      'storage_version': 1,
+      'rules': [
+        {
+          'kind': 'srs',
+          'id': 'r1',
+          'name': 'S',
+          'enabled': true,
+          'num': 1000,
+          'body': {
+            'refs': [_a],
+            'outbound': 'direct-out',
+          },
+        },
+      ],
+    }));
+    final cache = Directory('${tempDir.path}/docs/rule_sets')
+      ..createSync(recursive: true);
+    final file = File(
+        '${cache.path}/${CustomRuleTree.cacheIdFor('r1', _a)}.srs')
+      ..writeAsStringSync('x');
+
+    final res = await call('DELETE', '/rules/r1');
+
+    expect(res['ok'], isTrue);
+    expect(res['rule_set_files_deleted'], isFalse);
+    expect(file.existsSync(), isTrue);
+    expect(await SettingsStorage.getCustomRules(), isEmpty);
   });
 }

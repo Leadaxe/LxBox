@@ -341,20 +341,28 @@ Future<DebugResponse> _delete(
   if (idx < 0) throw NotFound('rule: $id');
   final removed = rules.removeAt(idx);
   await SettingsStorage.saveCustomRules(rules);
-  // Задача 792 — файлы наборов, как при удалении на экране Routing.
-  SelectableRule? preset;
-  if (removed is CustomRulePreset) {
-    final template = await TemplateLoader.load();
-    for (final sr in template.selectableRules) {
-      if (sr.presetId == removed.presetId) preset = sr;
-    }
-  }
-  await deleteRuleSetFilesOfRemovedRule(removed, rules, preset);
   final extras = await maybeRebuild(req, ctx);
+  // Задача 792 — файлы наборов, как при удалении на экране Routing, но только
+  // после пересборки: сохранённый конфиг ссылается на них, пока его не
+  // пересобрали (`config_dirty` не переживает перезапуск, старт с прежним
+  // конфигом без файла падает). Без `rebuild` файлы остаются сиротами до
+  // ближайшей чистки.
+  final filesDeleted = extras['rebuilt'] == true;
+  if (filesDeleted) {
+    SelectableRule? preset;
+    if (removed is CustomRulePreset) {
+      final template = await TemplateLoader.load();
+      for (final sr in template.selectableRules) {
+        if (sr.presetId == removed.presetId) preset = sr;
+      }
+    }
+    await deleteRuleSetFilesOfRemovedRule(removed, rules, preset);
+  }
   return JsonResponse({
     'ok': true,
     'action': 'rules-delete',
     'id': id,
+    'rule_set_files_deleted': filesDeleted,
     ...extras,
   });
 }

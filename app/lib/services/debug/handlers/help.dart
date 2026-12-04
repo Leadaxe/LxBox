@@ -218,7 +218,8 @@ GET    /rules                                  alias /state/rules
 GET    /rules/{id}                             Single rule
 POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, kind=inline|srs|preset
 PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields)
-DELETE /rules/{id}[?rebuild=true]              Delete
+DELETE /rules/{id}[?rebuild=true]              Delete. Rule-set files of the rule go only with rebuild=true
+                                                 (the saved config uses them until rebuilt)
 POST   /rules/reorder                          Body: {"order":[id1,id2,...]} — all ids required; renumbers the num axis
 POST   /rules/move                             Body: {"id":"<uuid>","after":"<uuid>"|null} — §370 mirror of the UI drag:
                                                  rule takes target.num+1, neighbours shift only if that number is taken
