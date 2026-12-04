@@ -1,6 +1,13 @@
 import 'dart:convert';
 
+import '../vpn/box_vpn_client.dart';
 import 'l10n/locale_controller.dart';
+
+export '../vpn/box_vpn_client.dart' show RuleSetInspectResult;
+
+/// Задача 792 — вызов ядра для окна просмотра: экран не ходит в мост сам.
+Future<RuleSetInspectResult> inspectRuleSetFile(String path) =>
+    BoxVpnClient.I.inspectRuleSet(path);
 
 /// Задача 792 — сводка набора правил от ядра (`Libbox.inspectRuleSet`, ядро
 /// SPEC 174 §3) и её подача в окне просмотра. Разбора самого набора здесь

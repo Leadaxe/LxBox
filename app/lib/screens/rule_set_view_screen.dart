@@ -6,7 +6,6 @@ import '../services/format_utils.dart' show formatBytes;
 import '../services/l10n/locale_controller.dart';
 import '../services/rule_set_downloader.dart';
 import '../services/rule_set_inspection.dart';
-import '../vpn/box_vpn_client.dart';
 import '../widgets/lx_code_editor.dart';
 
 /// Задача 792 — набор правила для окна просмотра: имя для пользователя и
@@ -125,7 +124,7 @@ class _RuleSetViewScreenState extends State<RuleSetViewScreen> {
       _size = null;
     }
     final r = await (widget.inspect?.call(widget.path) ??
-        BoxVpnClient.I.inspectRuleSet(widget.path));
+        inspectRuleSetFile(widget.path));
     if (!mounted) return;
     final json = r.json;
     if (json == null) {
