@@ -10,6 +10,18 @@
 
 ### Added
 
+- **A downloaded rule set can be looked into ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
+  The eye next to the cloud in the Rule sets block of a rule (and of a preset
+  rule) opens the set read by the core: the number of rules and entries of each
+  kind, whether the set is a flat list (any entry matches) or has rules that
+  need several conditions at once, and the set as JSON with every long list cut
+  to 100 entries and `… N more`. `.srs` and source `.json` sets; with several
+  sets in a rule, pick one by name first.
+  (RU: Скачанный набор правил можно посмотреть: глаз рядом с облаком в блоке
+  Rule sets правила и правила из пресета открывает набор, прочитанный ядром, —
+  число правил и записей по видам, плоский это список или в нём есть правила
+  с несколькими условиями сразу, и сам набор JSON-ом, где длинные списки
+  обрезаны до 100 записей с `… N more`.)
 - **The noise of an Xray WireGuard config is carried into the node's AmneziaWG fields ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
   A WireGuard entry that dials through a `freedom` with `settings.noises`
   (the WARP generator's Xray config) now sends that noise: fixed `hex`

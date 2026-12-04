@@ -7924,5 +7924,86 @@
   },
   "sessions stick to a server by the selected keys": {
     "value": "сессии привязываются к серверу по выбранным ключам"
+  },
+  "1 rule": {
+    "value": "1 правило"
+  },
+  "Compound — some rules need several conditions at once (AND)": {
+    "value": "Составной — некоторым правилам нужно несколько условий сразу (И)"
+  },
+  "Flat list — any entry matches (OR)": {
+    "value": "Плоский список — совпадает любая запись (ИЛИ)"
+  },
+  "Rule %d: %s": {
+    "value": "Правило %d: %s"
+  },
+  "inverted": {
+    "value": "инвертировано"
+  },
+  "logical AND": {
+    "value": "логическое И"
+  },
+  "compound rule inside logical OR": {
+    "value": "составное правило внутри логического ИЛИ"
+  },
+  "destination address": {
+    "value": "адрес назначения"
+  },
+  "source address": {
+    "value": "адрес источника"
+  },
+  "destination port": {
+    "value": "порт назначения"
+  },
+  "source port": {
+    "value": "порт источника"
+  },
+  "Download the rule sets first": {
+    "value": "Сначала скачайте наборы правил"
+  },
+  "Not downloaded": {
+    "value": "Не скачан"
+  },
+  "Cannot read the rule set": {
+    "value": "Не удалось прочитать набор правил"
+  },
+  "Reading the rule set…": {
+    "value": "Чтение набора правил…"
+  },
+  "source JSON v%d": {
+    "value": "исходный JSON v%d"
+  },
+  "format v%d": {
+    "value": "формат v%d"
+  },
+  "View rule set": {
+    "value": "Просмотр набора правил"
+  },
+  "Rule-set files of this preset. Tap the eye to see what is inside.": {
+    "value": "Файлы наборов этого пресета. Нажмите на глаз, чтобы посмотреть содержимое."
+  },
+  "%d rules": {
+    "value": {
+      "one": "%d правило",
+      "few": "%d правила",
+      "many": "%d правил",
+      "other": "%d правила"
+    }
+  },
+  "%d AdGuard rules": {
+    "value": {
+      "one": "%d правило AdGuard",
+      "few": "%d правила AdGuard",
+      "many": "%d правил AdGuard",
+      "other": "%d правила AdGuard"
+    }
+  },
+  "and %d more rules": {
+    "value": {
+      "one": "и ещё %d правило",
+      "few": "и ещё %d правила",
+      "many": "и ещё %d правил",
+      "other": "и ещё %d правила"
+    }
   }
 }

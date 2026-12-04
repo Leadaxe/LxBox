@@ -61,3 +61,13 @@ final class CoreCheck {
   final bool ok;
   final String error;
 }
+
+/// Задача 792 — ответ `Libbox.inspectRuleSet()`: [json] — сводка набора
+/// (ядро SPEC 174 §3); иначе [error] — текст ядра (не читается, не набор,
+/// повреждён) или моста.
+final class RuleSetInspectResult {
+  const RuleSetInspectResult.ok(String this.json) : error = null;
+  const RuleSetInspectResult.failed(String this.error) : json = null;
+  final String? json;
+  final String? error;
+}

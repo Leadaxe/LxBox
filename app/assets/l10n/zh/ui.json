@@ -7615,5 +7615,77 @@
   },
   "sessions stick to a server by the selected keys": {
     "value": "会话按所选键粘连到同一服务器"
+  },
+  "1 rule": {
+    "value": "1 条规则"
+  },
+  "Compound — some rules need several conditions at once (AND)": {
+    "value": "复合 — 部分规则需要同时满足多个条件（与）"
+  },
+  "Flat list — any entry matches (OR)": {
+    "value": "平铺列表 — 任一条目匹配即可（或）"
+  },
+  "Rule %d: %s": {
+    "value": "规则 %d：%s"
+  },
+  "inverted": {
+    "value": "取反"
+  },
+  "logical AND": {
+    "value": "逻辑与"
+  },
+  "compound rule inside logical OR": {
+    "value": "逻辑或中的复合规则"
+  },
+  "destination address": {
+    "value": "目标地址"
+  },
+  "source address": {
+    "value": "源地址"
+  },
+  "destination port": {
+    "value": "目标端口"
+  },
+  "source port": {
+    "value": "源端口"
+  },
+  "Download the rule sets first": {
+    "value": "请先下载规则集"
+  },
+  "Not downloaded": {
+    "value": "未下载"
+  },
+  "Cannot read the rule set": {
+    "value": "无法读取规则集"
+  },
+  "Reading the rule set…": {
+    "value": "正在读取规则集…"
+  },
+  "source JSON v%d": {
+    "value": "源 JSON v%d"
+  },
+  "format v%d": {
+    "value": "格式 v%d"
+  },
+  "View rule set": {
+    "value": "查看规则集"
+  },
+  "Rule-set files of this preset. Tap the eye to see what is inside.": {
+    "value": "此预设的规则集文件。点击眼睛图标查看内容。"
+  },
+  "%d rules": {
+    "value": {
+      "other": "%d 条规则"
+    }
+  },
+  "%d AdGuard rules": {
+    "value": {
+      "other": "%d 条 AdGuard 规则"
+    }
+  },
+  "and %d more rules": {
+    "value": {
+      "other": "以及另外 %d 条规则"
+    }
   }
 }

@@ -876,6 +876,13 @@ Besides domains, an `.srs` file can carry its own conditions. A list of
 "YouTube domains on port 443" matches only connections to port 443. A Port
 condition in the rule itself applies to both the domains and the lists.
 
+To see what a downloaded list holds, tap the eye next to the cloud in the
+rule's Rule sets block (a preset rule has the same row). The window shows the
+number of rules and entries of each kind, whether the list is flat (any entry
+matches) or has rules that need several conditions at once, and the list
+itself with every long list cut to its first 100 entries. With several lists
+in a rule, pick one by name first.
+
 Three more facts decide whether a rule catches the traffic you expect:
 
 - Domain suffix `youtube.com` covers `youtube.com` and all its subdomains;

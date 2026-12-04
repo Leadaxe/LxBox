@@ -4,7 +4,11 @@ import '../../../models/parser_config.dart' show WizardVar;
 import '../../../widgets/outbound_picker.dart';
 import '../../../widgets/template_var_list.dart'
     show VarMultiSelect, VarTextField;
+import '../../../services/rule_set_downloader.dart';
+import '../../rule_set_view_screen.dart';
 import '../edit_controller.dart';
+import '../sections/srs_section.dart' show RuleSetViewButton;
+import '../widgets/section_header.dart';
 import 'params_tab.dart' show ParamsTabActions;
 import '../../../services/l10n/locale_controller.dart';
 
@@ -105,6 +109,13 @@ class PresetParamsTab extends StatelessWidget {
         visibleVars.add(v);
       }
     }
+
+    // Задача 792 — скачиваемые наборы пресета (у локальных файла нет).
+    final remoteTags = <String>[
+      for (final rs in preset.ruleSets)
+        if (rs['type'] == 'remote' && rs['tag'] is String && rs['tag'] != '')
+          rs['tag'] as String,
+    ];
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -237,6 +248,36 @@ class PresetParamsTab extends StatelessWidget {
               targetServers: targetServers,
               onBoolVarFailed: actions.onBoolVarFailed,
             ),
+        ],
+        // Задача 792 — наборы пресета: строка с «глазом», как у своего
+        // правила; скачивание остаётся за переменными пресета.
+        if (remoteTags.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          SectionHeader(
+            title: getLocalText.s("Rule sets"),
+            hint: getLocalText.s(
+                "Rule-set files of this preset. Tap the eye to see what is inside."),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  getLocalText.s("Rule sets in this rule: %d", remoteTags.length),
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ),
+              RuleSetViewButton(
+                onPressed: () => openRuleSetView(context, () async => [
+                  for (final tag in remoteTags)
+                    RuleSetViewRef(
+                      name: tag,
+                      path: await RuleSetDownloader.cachedPathForPreset(
+                          c.initial.presetId, tag),
+                    ),
+                ]),
+              ),
+            ],
+          ),
         ],
         const SizedBox(height: 24),
         const Divider(),
