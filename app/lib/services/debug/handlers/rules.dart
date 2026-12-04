@@ -1,7 +1,9 @@
 import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../models/custom_rule.dart';
-import '../../../models/parser_config.dart' show kUserRuleNumStart;
+import '../../../models/parser_config.dart'
+    show SelectableRule, kUserRuleNumStart;
 import '../../builder/rule_order.dart';
+import '../../rule_set_files.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
 import '../context.dart';
@@ -337,8 +339,17 @@ Future<DebugResponse> _delete(
   final rules = await SettingsStorage.getCustomRules();
   final idx = rules.indexWhere((r) => r.id == id);
   if (idx < 0) throw NotFound('rule: $id');
-  rules.removeAt(idx);
+  final removed = rules.removeAt(idx);
   await SettingsStorage.saveCustomRules(rules);
+  // Задача 792 — файлы наборов, как при удалении на экране Routing.
+  SelectableRule? preset;
+  if (removed is CustomRulePreset) {
+    final template = await TemplateLoader.load();
+    for (final sr in template.selectableRules) {
+      if (sr.presetId == removed.presetId) preset = sr;
+    }
+  }
+  await deleteRuleSetFilesOfRemovedRule(removed, rules, preset);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,

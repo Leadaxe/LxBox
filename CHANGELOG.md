@@ -96,6 +96,12 @@
   (RU: Ядро sing-box-lx `v1.14.7-lx.48`: приманки AmneziaWG у узла WARP
   уходят как записаны — ядро больше не заменяет байты 1–3 каждой приманки
   значением `reserved`.)
+- **Deleting one copy of a preset rule no longer deletes the rule-set files the other copy uses ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
+  The files go when no rule uses them; the Debug API deletes them the same
+  way.
+  (RU: Удаление одной копии правила из пресета больше не стирает файлы
+  наборов, которыми пользуется другая копия; файлы удаляются, когда ими не
+  пользуется ни одно правило, Debug API удаляет их так же.)
 - **A server that dials through another entry of its JSON config no longer turns into "Unreadable entry" in a folder ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
   Pasting, importing by URL or moving such a server into a folder keeps the
   entries it dials through (Xray `dialerProxy`, sing-box `detour`), for

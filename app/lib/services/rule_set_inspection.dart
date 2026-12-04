@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:intl/intl.dart' show NumberFormat;
+
 import '../vpn/box_vpn_client.dart';
 import 'l10n/locale_controller.dart';
 
@@ -111,15 +113,13 @@ class RuleSetInspection {
 
   /// Данные внутри JSON, не строка словаря: поле показывает набор как есть.
   // l10n-exempt: marker inside the rule-set JSON, not UI text
-  static String moreMarker(int n) => '… $n more';
+  static String moreMarker(int n) => '… ${groupDigits(n)} more';
 
   /// Строка счётчиков: «1 rule · 99 domains · 840 suffixes · 2 domain regex».
   String countsLine() {
     final parts = <String>[
-      if (rulesTotal == 1)
-        getLocalText.s('1 rule')
-      else
-        getLocalText.plural('%d rules', rulesTotal),
+      counted(rulesTotal, getLocalText.plural('%d rules', rulesTotal),
+          getLocalText.s('1 rule')),
     ];
     for (final e in counts.entries) {
       parts.add(_countLabel(e.key, e.value));
@@ -127,20 +127,43 @@ class RuleSetInspection {
     return parts.join(' · ');
   }
 
-  // Ключи словаря — литералами в вызове `getLocalText.plural`: по ним
-  // ui_check находит использование строки.
+  /// Число окна с разделителями разрядов по языку интерфейса.
+  static String groupDigits(int n) =>
+      NumberFormat.decimalPattern(LocaleController.I.effectiveTag).format(n);
+
+  /// Счётчик окна: [plural] — форма словаря; у английского ключа форм нет,
+  /// поэтому при 1 берётся [one]. Число — с разделителями разрядов.
+  static String counted(int n, String plural, String one) =>
+      (n == 1 && LocaleController.I.effectiveTag == 'en' ? one : plural)
+          .replaceFirst('$n', groupDigits(n));
+
+  // Ключи словаря — литералами в вызовах `getLocalText`: по ним ui_check
+  // находит использование строки.
   static String _countLabel(String kind, int n) => switch (kind) {
-        'domain' => getLocalText.plural('%d domains', n),
-        'domain_suffix' => getLocalText.plural('%d suffixes', n),
-        'domain_keyword' => getLocalText.plural('%d keywords', n),
-        'domain_regex' => getLocalText.plural('%d domain regex', n),
-        'ip_cidr' => getLocalText.plural('%d cidrs', n),
-        'port' => getLocalText.plural('%d ports', n),
-        'package_name' => getLocalText.plural('%d apps', n),
-        'package_name_regex' => getLocalText.plural('%d package regex', n),
-        'adguard_domain' => getLocalText.plural('%d AdGuard rules', n),
+        'domain' => counted(n, getLocalText.plural('%d domains', n),
+            getLocalText.s('1 domain')),
+        'domain_suffix' => counted(n, getLocalText.plural('%d suffixes', n),
+            getLocalText.s('1 suffix')),
+        'domain_keyword' => counted(n, getLocalText.plural('%d keywords', n),
+            getLocalText.s('1 keyword')),
+        'domain_regex' => counted(n, getLocalText.plural('%d domain regex', n),
+            getLocalText.plural('%d domain regex', n)),
+        'ip_cidr' => counted(
+            n, getLocalText.plural('%d cidrs', n), getLocalText.s('1 cidr')),
+        'port' => counted(
+            n, getLocalText.plural('%d ports', n), getLocalText.s('1 port')),
+        'package_name' => counted(
+            n, getLocalText.plural('%d apps', n), getLocalText.s('1 app')),
+        'package_name_regex' => counted(
+            n,
+            getLocalText.plural('%d package regex', n),
+            getLocalText.plural('%d package regex', n)),
+        'adguard_domain' => counted(
+            n,
+            getLocalText.plural('%d AdGuard rules', n),
+            getLocalText.s('1 AdGuard rule')),
         // Имя поля набора — слово ядра, не текст UI (как типы сети).
-        _ => '$kind: $n',
+        _ => '$kind: ${groupDigits(n)}',
       };
 
   /// Вердикт одной строкой.
@@ -157,7 +180,10 @@ class RuleSetInspection {
         getLocalText.s('Rule %d: %s', r.rule + 1, r.describe()),
     ];
     final rest = compoundTotal - compoundRules.length;
-    if (rest > 0) lines.add(getLocalText.plural('and %d more rules', rest));
+    if (rest > 0) {
+      lines.add(counted(rest, getLocalText.plural('and %d more rules', rest),
+          getLocalText.s('and 1 more rule')));
+    }
     return lines;
   }
 }

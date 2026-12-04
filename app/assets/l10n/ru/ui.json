@@ -8005,5 +8005,29 @@
       "many": "и ещё %d правил",
       "other": "и ещё %d правила"
     }
+  },
+  "1 domain": {
+    "value": "1 домен"
+  },
+  "1 suffix": {
+    "value": "1 суффикс"
+  },
+  "1 keyword": {
+    "value": "1 ключевое слово"
+  },
+  "1 cidr": {
+    "value": "1 CIDR"
+  },
+  "1 port": {
+    "value": "1 порт"
+  },
+  "1 app": {
+    "value": "1 приложение"
+  },
+  "1 AdGuard rule": {
+    "value": "1 правило AdGuard"
+  },
+  "and 1 more rule": {
+    "value": "и ещё 1 правило"
   }
 }

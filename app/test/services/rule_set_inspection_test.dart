@@ -134,6 +134,32 @@ void main() {
       ]);
     });
 
+    test('English singular and digit groups', () {
+      final d = RuleSetInspection.parse(jsonEncode({
+        'format': 'binary',
+        'version': 3,
+        'rules_total': 2,
+        'counts': {'domain': 1, 'port': 1, 'domain_suffix': 1675002},
+        'verdict': 'compound',
+        'compound_rules': [
+          {'rule': 0, 'reason': 'invert'},
+        ],
+        'compound_total': 2,
+        'tree': {
+          'version': 3,
+          'rules': [
+            {
+              'domain_suffix': ['.a'],
+              'domain_suffix_total': 1675002,
+            },
+          ],
+        },
+      }));
+      expect(d.countsLine(), '2 rules · 1 domain · 1 port · 1,675,002 suffixes');
+      expect(d.compoundLines(), ['Rule 1: inverted', 'and 1 more rule']);
+      expect(d.treeText(), contains('"… 1,675,001 more"'));
+    });
+
     test('not an object is a FormatException', () {
       expect(() => RuleSetInspection.parse('[]'), throwsFormatException);
     });

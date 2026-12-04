@@ -28,6 +28,7 @@ import '../services/preset_nodes_view.dart';
 import '../services/preset_on_change.dart';
 import '../services/rule_display_names.dart';
 import '../services/rule_set_downloader.dart';
+import '../services/rule_set_files.dart';
 import '../services/storage_migration/rule_set_cache_ids.dart';
 import '../services/rule_transfer.dart';
 import '../services/selectable_to_custom.dart';
@@ -1370,22 +1371,19 @@ class _RoutingScreenState extends State<RoutingScreen>
       _srsCached.remove(rule.id);
       _markDirty();
     });
-    // Подчищаем cached-файлы: SRS — один файл по `id`, preset — по каждому
-    // remote rule_set'у пресета + убираем composite-ключи из _srsCached.
-    if (rule.allRefs.isNotEmpty) {
-      // ## 12 / §757 — файл на каждый набор дерева.
-      for (final cacheId in rule.cacheIds) {
-        unawaited(RuleSetDownloader.delete(cacheId));
+    // Подчищаем cached-файлы, на которые больше никто не ссылается
+    // (задача 792): свои — всегда, общие файлы пресета — когда не осталось
+    // другой копии того же пресета. Composite-ключи — из _srsCached.
+    final preset =
+        rule is CustomRulePreset ? _presetFor(rule.presetId) : null;
+    final removedTags = await deleteRuleSetFilesOfRemovedRule(
+        rule, _customRules, preset);
+    if (!mounted || rule is! CustomRulePreset) return;
+    setState(() {
+      for (final tag in removedTags) {
+        _srsCached.remove(_presetSrsKey(rule, tag));
       }
-    } else if (rule is CustomRulePreset) {
-      final preset = _presetFor(rule.presetId);
-      if (preset != null) {
-        for (final rs in _remoteRuleSetsOf(preset)) {
-          unawaited(RuleSetDownloader.deleteForPreset(rule.presetId, rs.tag));
-          _srsCached.remove(_presetSrsKey(rule, rs.tag));
-        }
-      }
-    }
+    });
   }
 
   void _addCustomRule() async {

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done |
+| Status | In progress (follow-up before the release) |
 | Start date | 2026-12-04 |
 | End date | 2026-12-05 |
 | Commits | see `git log --grep "(792)"` |
@@ -81,4 +81,10 @@ Core numbers (SPEC 174 §7, macOS): the call peaks at the level of a plain load 
 - WARP with `reserved` and `i1` (tcpdump): the 16-byte decoy leaves byte for byte as configured (bytes 1–3 are the `i1` bytes, not `reserved`); the handshake initiation carries `reserved`, the handshake completes, URL Check 200.
 - Window: ads-all (`… 59 more`, `… 650 more`, no `_total`), AdGuard lines with the cut, source JSON v3, the compound verdict with `Rule 1: destination address + destination port`, the list of two sets with `Not downloaded` greyed, a broken file — `Cannot read the rule set` and the core's text, a preset (2 sets), Russian.
 - Memory, `geosite-ru-blocked-all` (1,675,002 suffixes, data after about 4.5 s), VPN up: PSS of `:bg` 122 → 211 MB with the limit Auto, 121 → 179 MB with the limit 200 MB; no core reset, the tunnel stays up. A second opening adds about 20 MB; 30 s later PSS does not go down (Go keeps the freed memory).
-- Known, not changed here: English counters have no singular (`1 domains`), as everywhere in the app; numbers have no group separators.
+
+## Follow-up before the release (AI PM, 05.12.2026)
+
+1. Counters of the window in English take the singular at 1 (`1 domain`, `1 port`, `and 1 more rule`): the English key has no plural forms, so the window passes a singular string for n = 1. The rest of the app is not changed.
+2. Numbers of the window (counters, `… N more`) have digit groups by the interface language (`NumberFormat.decimalPattern`): `1,675,002` in English.
+3. Rule-set files of a deleted rule: the Routing screen deleted them already, `DELETE /rules/{id}` of the Debug API left them (12 MB for ru-blocked-all). Both now go through one function: the files of the rule's own sets are deleted; the shared files of a preset (`<presetId>|<tag>`) are deleted only when no other copy of the same preset is left — before, deleting one copy on the Routing screen also took the file from the other copy.
+4. Memory on repeated openings — see the emulator run below.

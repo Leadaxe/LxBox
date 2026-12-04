@@ -7687,5 +7687,29 @@
     "value": {
       "other": "以及另外 %d 条规则"
     }
+  },
+  "1 domain": {
+    "value": "1 个域名"
+  },
+  "1 suffix": {
+    "value": "1 个后缀"
+  },
+  "1 keyword": {
+    "value": "1 个关键词"
+  },
+  "1 cidr": {
+    "value": "1 个 CIDR"
+  },
+  "1 port": {
+    "value": "1 个端口"
+  },
+  "1 app": {
+    "value": "1 个应用"
+  },
+  "1 AdGuard rule": {
+    "value": "1 条 AdGuard 规则"
+  },
+  "and 1 more rule": {
+    "value": "以及另外 1 条规则"
   }
 }
