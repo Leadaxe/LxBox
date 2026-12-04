@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress (follow-up before the release) |
+| Status | Done |
 | Start date | 2026-12-04 |
 | End date | 2026-12-05 |
 | Commits | see `git log --grep "(792)"` |
@@ -92,3 +92,5 @@ Core numbers (SPEC 174 §7, macOS): the call peaks at the level of a plain load 
 5. The `… N more` marker is English, so its digit groups are English in every language (`… 1,674,902 more`).
 
 Seen on the emulator, not part of this task: an inline rule in the Routing list still shows `1 domains — tap to edit`; with Routing open, files the Debug API downloads for rules created after the screen opened are taken by `pruneOrphans` by the screen's old list; the Routing screen merges two copies of one preset and drops one.
+
+Emulator, dev.75–dev.76 (05.12.2026): `1 rule · 1 domain · 1 port`; `1,675,002 suffixes` (EN), `1 675 002 суффикса` (RU), `1,675,002 个后缀` (ZH), the marker `… 1,674,902 more` in every language; deleting a rule in the UI and by `DELETE /rules/{id}?rebuild=true` removes its files, without `rebuild` the files stay and the app starts after a restart; the shared preset file stays while another copy is left.
