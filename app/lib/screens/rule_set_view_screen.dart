@@ -6,6 +6,7 @@ import '../services/format_utils.dart' show formatBytes;
 import '../services/l10n/locale_controller.dart';
 import '../services/rule_set_downloader.dart';
 import '../services/rule_set_inspection.dart';
+import '../widgets/app_bottom_sheet.dart';
 import '../widgets/lx_code_editor.dart';
 
 /// Задача 792 — набор правила для окна просмотра: имя для пользователя и
@@ -51,7 +52,7 @@ Future<void> openRuleSetView(
   if (refs.length == 1) {
     pick = refs.single;
   } else {
-    pick = await showModalBottomSheet<RuleSetViewRef>(
+    pick = await showAppBottomSheet<RuleSetViewRef>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
