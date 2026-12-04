@@ -77,6 +77,13 @@
 
 ### Fixed
 
+- **Core sing-box-lx `v1.14.7-lx.48`: AmneziaWG decoys of a WARP node are sent as written ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
+  On a WireGuard node with both `reserved` and AmneziaWG fields (`i1`…`i5`,
+  junk packets) the core no longer overwrites bytes 1–3 of each decoy with
+  `reserved`; a QUIC-like decoy keeps its version bytes.
+  (RU: Ядро sing-box-lx `v1.14.7-lx.48`: приманки AmneziaWG у узла WARP
+  уходят как записаны — ядро больше не заменяет байты 1–3 каждой приманки
+  значением `reserved`.)
 - **A server that dials through another entry of its JSON config no longer turns into "Unreadable entry" in a folder ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
   Pasting, importing by URL or moving such a server into a folder keeps the
   entries it dials through (Xray `dialerProxy`, sing-box `detour`), for
