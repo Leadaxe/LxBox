@@ -30,6 +30,7 @@ import '../services/link_groups/link_group_graph.dart';
 import '../services/node_link_address.dart';
 import '../services/tag_resolver.dart';
 import 'app_bottom_sheet.dart';
+import 'picker_search.dart';
 
 /// Строка-кандидат дерева.
 class LinkGroupPickRow {
@@ -215,40 +216,48 @@ class _MemberPickerSheet extends StatelessWidget {
 
   final LinkGroupPickTree tree;
 
+  /// Строка ветки для поиска: заголовок, подпись и — у ветки папки или
+  /// подписки — имя источника (набрал имя подписки — видны её узлы).
+  PickerItem _item(LinkGroupPickRow r, LinkGroupPickBranch? b,
+          {required bool indent, IconData? leading}) =>
+      PickerItem(
+        search: [
+          r.title,
+          r.subtitle,
+          if (b != null && b.key != 'directions' && b.key != 'nodes') b.title,
+        ],
+        build: (ctx) => _rowTile(ctx, r, indent: indent, leading: leading),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.75,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(getLocalText.s("Add member"),
-                  style: theme.textTheme.titleMedium),
-            ),
-            for (final b in tree.branches)
-              ExpansionTile(
-                key: ValueKey('member-branch-${b.key}'),
-                leading: Icon(b.icon, size: 20),
-                title: Text(b.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                initiallyExpanded: b.key == 'directions',
-                children: [
-                  for (final r in b.rows) _rowTile(context, r, indent: true),
-                ],
-              ),
-            // `direct-out` — на уровне веток, не листом последней.
-            _rowTile(context, tree.directOut,
-                indent: false, leading: Icons.north_east),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+    final items = {
+      for (final b in tree.branches)
+        b.key: [for (final r in b.rows) _item(r, b, indent: true)],
+    };
+    final directOut =
+        _item(tree.directOut, null, indent: false, leading: Icons.north_east);
+    return SearchablePickerSheet(
+      title: getLocalText.s("Add member"),
+      maxHeightFactor: 0.75,
+      sections: [
+        for (final b in tree.branches)
+          PickerSection(title: b.title, items: items[b.key]!),
+        PickerSection(items: [directOut]),
+      ],
+      idle: [
+        for (final b in tree.branches)
+          ExpansionTile(
+            key: ValueKey('member-branch-${b.key}'),
+            leading: Icon(b.icon, size: 20),
+            title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            initiallyExpanded: b.key == 'directions',
+            children: [for (final i in items[b.key]!) i.build(context)],
+          ),
+        // `direct-out` — на уровне веток, не листом последней.
+        directOut.build(context),
+        const SizedBox(height: 8),
+      ],
     );
   }
 

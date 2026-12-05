@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../services/l10n/locale_controller.dart';
+import 'app_bottom_sheet.dart';
+import 'picker_search.dart';
 import '../services/rule_target_servers.dart';
 import '../models/direction.dart' show urltestModeEmoji;
 import '../models/direction.dart' show UrltestMode;
@@ -99,10 +101,16 @@ const double kDenseMaxWidth = 200;
 /// Пункт меню пикера цели: значение и то, как его нарисовать в меню и в
 /// закрытом поле.
 class PickerEntry {
-  const PickerEntry({required this.value, required this.child});
+  const PickerEntry({required this.value, required this.child, this.search = ''});
   final String value;
   final Widget child;
+
+  /// Текст пункта для поиска (подпись; пусто — ищем по [value]).
+  final String search;
 }
+
+/// Служебный ответ меню цели: 🔍 в строке «Servers (N)» — открыть поиск.
+const String _kSearchTargets = '\u0000search';
 
 /// Поле цели правила или detour DNS с двухуровневым меню (решение владельца
 /// 03.12.2026, паритет с лаунчером SPEC 205 §10): группы **System** (direct,
@@ -202,6 +210,66 @@ class ServerAwareTargetField extends StatelessWidget {
           ),
         ],
       ],
+    );
+    if (picked == _kSearchTargets) {
+      if (!context.mounted) return;
+      return _search(context);
+    }
+    if (picked != null && picked != value) onChanged(picked);
+  }
+
+  /// Поиск по всем целям меню — общий лист выбора узла с открытым полем:
+  /// разделы System / Directions / Servers те же, что в меню.
+  Future<void> _search(BuildContext context) async {
+    PickerItem entryItem(PickerEntry e) => PickerItem(
+          search: [e.search.isNotEmpty ? e.search : e.value],
+          build: (ctx) => ListTile(
+            dense: true,
+            selected: e.value == value,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            title: DefaultTextStyle.merge(
+                style: TextStyle(fontSize: fontSize), child: e.child),
+            onTap: () => Navigator.pop(ctx, e.value),
+          ),
+        );
+    PickerItem serverItem(RuleTargetServer s) => PickerItem(
+          search: [s.tag, ruleTargetKindText(s)],
+          build: (ctx) => ListTile(
+            dense: true,
+            selected: s.tag == value,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(s.tag,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: fontSize)),
+                ),
+                const SizedBox(width: 12),
+                RuleTargetKindLabel(s, fontSize: fontSize),
+              ],
+            ),
+            onTap: () => Navigator.pop(ctx, s.tag),
+          ),
+        );
+    final picked = await showAppBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SearchablePickerSheet(
+        title: getLocalText.s("Target"),
+        startSearching: true,
+        sections: [
+          PickerSection(
+              title: getLocalText.s("System"),
+              items: [for (final e in system) entryItem(e)]),
+          PickerSection(
+              title: getLocalText.s("Directions"),
+              items: [for (final e in directions) entryItem(e)]),
+          PickerSection(
+              title: getLocalText.s("Servers"),
+              items: [for (final s in servers) serverItem(s)]),
+        ],
+      ),
     );
     if (picked != null && picked != value) onChanged(picked);
   }
@@ -323,12 +391,23 @@ class _ServersMenuSectionState extends State<ServersMenuSection> {
                 color: cs.onSurfaceVariant,
               ),
               const SizedBox(width: 4),
-              Text(
-                getLocalText.s("Servers (%s)", '${widget.servers.length}'),
-                style: TextStyle(
-                  fontSize: widget.fontSize,
-                  color: cs.onSurfaceVariant,
+              Expanded(
+                child: Text(
+                  getLocalText.s("Servers (%s)", '${widget.servers.length}'),
+                  style: TextStyle(
+                    fontSize: widget.fontSize,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
+              ),
+              // Поиск по всем целям: меню закрывается, открывается лист
+              // выбора с полем поиска (общий для окон выбора узла).
+              IconButton(
+                key: const ValueKey('target-servers-search'),
+                tooltip: getLocalText.s("Search"),
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.search, size: 20, color: cs.onSurfaceVariant),
+                onPressed: () => Navigator.of(context).pop(_kSearchTargets),
               ),
             ],
           ),

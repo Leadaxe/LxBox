@@ -1807,6 +1807,9 @@
   "Clipboard is empty": {
     "value": "Буфер обмена пуст"
   },
+  "Close search": {
+    "value": "Закрыть поиск"
+  },
   "Close": {
     "value": "Закрыть"
   },
@@ -3660,6 +3663,9 @@
   "No file manager on this device. Paste from the clipboard or add by URL instead.": {
     "value": "На этом устройстве нет файлового менеджера. Вставьте из буфера обмена или добавьте по ссылке."
   },
+  "No matches": {
+    "value": "Ничего не найдено"
+  },
   "No matches for \"%s\"": {
     "value": "Нет совпадений для «%s»"
   },
@@ -4728,6 +4734,9 @@
   },
   "Scan QR code": {
     "value": "Сканировать QR-код"
+  },
+  "Search": {
+    "value": "Поиск"
   },
   "Search apps...": {
     "value": "Поиск приложений…"

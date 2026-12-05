@@ -43,6 +43,7 @@ import '../services/chains/chain_trouble_state.dart' show chainBodiesOfParsed;
 import '../services/chains/chain_hop_candidate.dart';
 import '../services/chains/chain_hop_targets.dart';
 import '../widgets/app_bottom_sheet.dart';
+import '../widgets/picker_search.dart';
 import '../services/link_groups/link_group_refs.dart';
 import 'target_delete_confirm.dart';
 
@@ -580,7 +581,8 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
 }
 
 /// Пикер позиции: список существующих целей с видом. Уже занятые исключены —
-/// ядро отвергает цепочку с дублем.
+/// ядро отвергает цепочку с дублем. 🔍 в шапке фильтрует по тегу, имени и
+/// подписи ([SearchablePickerSheet]).
 class _HopPickerSheet extends StatelessWidget {
   const _HopPickerSheet({required this.options});
 
@@ -588,116 +590,109 @@ class _HopPickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(getLocalText.s("Add position"),
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w600)),
-            ),
-          ),
-          Flexible(
-            // Секции как в detour-пикере (директива оператора 25.08):
-            // Направления / встроенные / цепочки / группы / серверы, у каждой
-            // строки человеческая подпись + сабстрока с данными.
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final section in _sections(context))
-                  ...section,
-              ],
-            ),
-          ),
+    final sections = _sections();
+    return SearchablePickerSheet(
+      title: getLocalText.s("Add position"),
+      titleStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      maxHeightFactor: 0.75,
+      sections: sections,
+      // Секции как в detour-пикере (директива оператора 25.08):
+      // Направления / группы / серверы, у каждой строки человеческая подпись
+      // + сабстрока с данными. Пустые не рисуются вовсе.
+      idle: [
+        for (final s in sections) ...[
+          if (s.title != null) pickerSectionHeader(context, s.title!),
+          for (final i in s.items) i.build(context),
         ],
+      ],
+    );
+  }
+
+  // Типографика — байт-в-байт как у detour-пикера (§239/§248): секция
+  // titleSmall+primary, строки стандартного ListTile (не dense), сабстрока
+  // 12/muted — директива оператора 25.08 «как в detour».
+  String _subline(ChainHopCandidate c) => c.kind == ChainHopKind.chain
+      ? getLocalText.plural('%d hops', int.tryParse(c.subline) ?? 0)
+      : c.subline;
+
+  PickerItem _plain(ChainHopCandidate c) {
+    final title = c.displayLabel.isNotEmpty ? c.displayLabel : c.tag;
+    final sub = c.subline.isEmpty ? '' : _subline(c);
+    return PickerItem(
+      search: [title, c.tag, sub],
+      build: (ctx) => ListTile(
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: sub.isEmpty
+            ? null
+            : Text(sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+        onTap: () => Navigator.pop(ctx, c.tag),
       ),
+    );
+  }
+
+  // Фича 033 — группы из ссылок секцией Auto groups, как в пикере detour.
+  PickerItem _group(ChainHopCandidate c) {
+    final sub = c.loops
+        ? getLocalText.s("leads back here")
+        : getLocalText.plural(
+            "Auto group · %2\$s %3\$s · %1\$d members",
+            c.linkGroup!.members.length,
+            urltestModeEmoji(c.linkGroup!.params.mode),
+            urltestModeLabel(c.linkGroup!.params.mode));
+    return PickerItem(
+      search: [c.tag, sub],
+      build: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return ListTile(
+          key: ValueKey('hop-group-${c.tag}'),
+          enabled: !c.loops,
+          title: Text(c.tag, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 12,
+                  color: c.loops ? cs.error : cs.onSurfaceVariant)),
+          onTap: c.loops ? null : () => Navigator.pop(ctx, c.tag),
+        );
+      },
     );
   }
 
   /// Секции в порядке пикера. Пустые не рисуются вовсе (ни заголовка, ни
   /// отступа) — как подсекция Направлений в форме.
-  List<List<Widget>> _sections(BuildContext context) {
-    // Типографика — байт-в-байт как у detour-пикера (§239/§248): секция
-    // titleSmall+primary, строки стандартного ListTile (не dense), сабстрока
-    // 12/muted — директива оператора 25.08 «как в detour».
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    List<Widget> group(String title, List<ChainHopCandidate> items) {
-      if (items.isEmpty) return const [];
-      return [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Text(title,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(color: theme.colorScheme.primary)),
-        ),
-        for (final c in items)
-          ListTile(
-            title: Text(c.displayLabel.isNotEmpty ? c.displayLabel : c.tag,
-                maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: c.subline.isEmpty
-                ? null
-                : Text(
-                    c.kind == ChainHopKind.chain
-                        ? getLocalText.plural('%d hops', int.tryParse(c.subline) ?? 0)
-                        : c.subline,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: muted)),
-            onTap: () => Navigator.pop(context, c.tag),
-          ),
-      ];
-    }
-
+  List<PickerSection> _sections() {
     List<ChainHopCandidate> of(ChainHopKind k) =>
         [for (final c in options) if (c.kind == k) c];
     // Директива оператора 25.08: в предложениях только detour-Направления и
     // серверы; direct-out, группы подписок и цепочки отфильтрованы
     // offered-флагом ещё в targets — секции им не нужны. Группы из ссылок
-    // (фича 033) — своей секцией ниже.
-    // Фича 033 — группы из ссылок секцией Auto groups, как в пикере detour.
+    // (фича 033) — своей секцией.
     final linkGroups = [for (final c in options) if (c.linkGroup != null) c];
+    final servers = [
+      ...of(ChainHopKind.node),
+      ...of(ChainHopKind.unknown),
+      ...of(ChainHopKind.pending),
+    ];
+    final directions = of(ChainHopKind.direction);
     return [
-      group(getLocalText.s("Directions"), of(ChainHopKind.direction)),
+      if (directions.isNotEmpty)
+        PickerSection(
+            title: getLocalText.s("Directions"),
+            items: [for (final c in directions) _plain(c)]),
       if (linkGroups.isNotEmpty)
-        [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Text(getLocalText.s("Auto groups"),
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(color: theme.colorScheme.primary)),
-          ),
-          for (final c in linkGroups)
-            ListTile(
-              key: ValueKey('hop-group-${c.tag}'),
-              enabled: !c.loops,
-              title: Text(c.tag, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                c.loops
-                    ? getLocalText.s("leads back here")
-                    : getLocalText.plural(
-                        "Auto group · %2\$s %3\$s · %1\$d members",
-                        c.linkGroup!.members.length,
-                        urltestModeEmoji(c.linkGroup!.params.mode),
-                        urltestModeLabel(c.linkGroup!.params.mode)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: c.loops ? theme.colorScheme.error : muted),
-              ),
-              onTap: c.loops ? null : () => Navigator.pop(context, c.tag),
-            ),
-        ],
-      group(getLocalText.s("Servers"), [
-        ...of(ChainHopKind.node),
-        ...of(ChainHopKind.unknown),
-        ...of(ChainHopKind.pending),
-      ]),
+        PickerSection(
+            title: getLocalText.s("Auto groups"),
+            items: [for (final c in linkGroups) _group(c)]),
+      if (servers.isNotEmpty)
+        PickerSection(
+            title: getLocalText.s("Servers"),
+            items: [for (final c in servers) _plain(c)]),
     ];
   }
 }

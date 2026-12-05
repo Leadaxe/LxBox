@@ -24,6 +24,18 @@
   число правил и записей по видам, плоский это список или в нём есть правила
   с несколькими условиями сразу, и сам набор JSON-ом, где длинные списки
   обрезаны до 100 записей с `… N more`.)
+- **Search in the node pickers ([details](docs/spec/tasks/793-node-picker-search.md)).**
+  A magnifier in the header of every window that picks a node from a long
+  list: a chain position, a detour, an auto group member, the target of a
+  rule or of a DNS server (on the Servers row of its menu), `Through` in the
+  STUN and Network quality diagnostics. The list is filtered by the name and
+  the line under it, ignoring case; sections without a match are hidden;
+  `No matches` when nothing is found.
+  (RU: Поиск в окнах выбора узла: лупа в заголовке у позиции цепочки, detour,
+  участника авто-группы, цели правила или DNS-сервера (в строке Servers её
+  меню), `Through` в диагностике STUN и Network quality. Фильтр по имени и
+  строке под ним без учёта регистра; разделы без совпадений скрываются, если
+  ничего нет — `No matches`.)
 - **The noise of an Xray WireGuard config is carried into the node's AmneziaWG fields ([details](docs/spec/tasks/791-folder-member-keeps-dialer-targets.md)).**
   A WireGuard entry that dials through a `freedom` with `settings.noises`
   (the WARP generator's Xray config) now sends that noise: fixed `hex`

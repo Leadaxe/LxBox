@@ -129,8 +129,14 @@ class OutboundPicker extends StatelessWidget {
     // outbound на vpn-1 при удалении Направления.
     final targetServers = servers;
     if (targetServers != null) {
-      PickerEntry entry(DropdownMenuItem<String> i) =>
-          PickerEntry(value: i.value!, child: i.child);
+      // Подпись пункта для поиска в листе целей.
+      final labels = {
+        for (final o in options) o.value: o.label,
+        kOutboundReject: getLocalText.s("Reject"),
+        kResolveOnlyAction: getLocalText.s("Resolve only"),
+      };
+      PickerEntry entry(DropdownMenuItem<String> i) => PickerEntry(
+          value: i.value!, child: i.child, search: labels[i.value!] ?? '');
       // System — direct, block, затем Reject и Resolve only (как у лаунчера:
       // прямой выход, блокировка, отказ); остальное — Направления.
       bool isSystem(String v) =>

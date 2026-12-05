@@ -1600,6 +1600,9 @@
   "Clipboard is empty": {
     "value": "剪贴板为空"
   },
+  "Close search": {
+    "value": "关闭搜索"
+  },
   "Close": {
     "value": "关闭"
   },
@@ -3405,6 +3408,9 @@
   "No file manager on this device. Paste from the clipboard or add by URL instead.": {
     "value": "本机没有文件管理器。请改为从剪贴板粘贴或按链接添加。"
   },
+  "No matches": {
+    "value": "无匹配项"
+  },
   "No matches for \"%s\"": {
     "value": "「%s」没有匹配项"
   },
@@ -4452,6 +4458,9 @@
   },
   "Scan QR code": {
     "value": "扫描二维码"
+  },
+  "Search": {
+    "value": "搜索"
   },
   "Search apps...": {
     "value": "搜索应用…"

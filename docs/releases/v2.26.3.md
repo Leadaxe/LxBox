@@ -39,6 +39,15 @@ member can be filtered by node name.
   list cut to 100 entries and `… N more`. Works for `.srs` and source `.json`
   sets; with several sets in a rule, pick one by name first.
 
+- **Search in the node pickers.**
+  Every window that picks a node from a long list has a magnifier in its
+  header: a chain position, the detour of a node, a folder or a subscription,
+  an auto group member, the target of a rule or of a DNS server (the
+  magnifier on the Servers row of its menu), and `Through` in the STUN and
+  Network quality diagnostics. The list is filtered by the name and the line
+  under it (protocol, address, kind, source), ignoring case; sections without
+  a match are hidden, and `No matches` says when nothing is found.
+
 - **A rule or a DNS server can go straight to a server.**
   The target of your own rule, a preset rule's outbound and the detour of a DNS
   server can now be a single root server, a Tailscale node, an auto group or a
@@ -137,6 +146,15 @@ member can be filtered by node name.
   с несколькими условиями сразу, и сам набор JSON-ом, где длинные списки
   обрезаны до 100 записей с `… N more`. Работает для `.srs` и исходных `.json`;
   если наборов в правиле несколько, сначала выбирается нужный по имени.
+
+- **Поиск в окнах выбора узла.**
+  У каждого окна, где узел выбирают из длинного списка, в заголовке есть
+  лупа: позиция цепочки, detour узла, папки или подписки, участник
+  авто-группы, цель правила или DNS-сервера (лупа в строке Servers её меню)
+  и `Through` в диагностике STUN и Network quality. Список фильтруется по
+  имени и строке под ним (протокол, адрес, вид, источник) без учёта
+  регистра; разделы без совпадений скрываются, а если ничего не нашлось,
+  окно пишет `No matches`.
 
 - **Правило или DNS-сервер можно направить прямо на сервер.**
   Целью собственного правила, переменной outbound правила из пресета и detour
