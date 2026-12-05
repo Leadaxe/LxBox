@@ -204,28 +204,41 @@ class _SearchablePickerSheetState extends State<SearchablePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final maxH = MediaQuery.sizeOf(context).height * widget.maxHeightFactor;
+    // Модальная шторка убирает верхний отступ из MediaQuery, и SafeArea его
+    // не видит: с клавиатурой лист, держащий максимум, вставал под строку
+    // состояния (поле и ✕ под часами, нажатия не доходили). Высоту строки
+    // состояния берём у окна и не даём листу подняться выше неё.
+    final view = View.of(context);
+    final statusBar = view.padding.top / view.devicePixelRatio;
     return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxH),
-        // С поиском высота не скачет при каждой букве: окно держит максимум
-        // (над клавиатурой — сколько осталось).
-        child: Column(
-          mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _header(context),
-            if (_searching)
-              Expanded(child: _results(context))
-            else
-              Flexible(
-                child: switch (widget.idle) {
-                  final idle? => ListView(shrinkWrap: true, children: idle),
-                  null => _flat(widget.sections, shrinkWrap: true),
-                },
-              ),
-          ],
-        ),
-      ),
+      child: LayoutBuilder(builder: (context, box) {
+        var cap = maxH;
+        if (box.maxHeight.isFinite) {
+          final room = box.maxHeight - statusBar - 8;
+          if (room > 0 && room < cap) cap = room;
+        }
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: cap),
+          // С поиском высота не скачет при каждой букве: окно держит максимум
+          // (над клавиатурой — сколько осталось).
+          child: Column(
+            mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _header(context),
+              if (_searching)
+                Expanded(child: _results(context))
+              else
+                Flexible(
+                  child: switch (widget.idle) {
+                    final idle? => ListView(shrinkWrap: true, children: idle),
+                    null => _flat(widget.sections, shrinkWrap: true),
+                  },
+                ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }
