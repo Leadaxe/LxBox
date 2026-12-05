@@ -30,7 +30,7 @@ class OutboundPicker extends StatelessWidget {
     this.allowReject = true,
     this.allowResolveOnly = false,
     this.dense = true,
-    this.label = 'Action',
+    this.label,
     this.width,
     this.servers,
   });
@@ -50,7 +50,8 @@ class OutboundPicker extends StatelessWidget {
   final bool dense;
 
   /// Label для form-field варианта (`dense: false`). Игнорируется при dense.
-  final String label;
+  /// null — переведённое «Action».
+  final String? label;
 
   /// Фиксированная ширина для compact варианта. Для non-dense — Expanded рядом.
   final double? width;
@@ -156,7 +157,7 @@ class OutboundPicker extends StatelessWidget {
         servers: targetServers,
         onChanged: onChanged,
         dense: dense,
-        label: label,
+        label: label ?? getLocalText.s("Action"),
         fontSize: fontSize,
         width: width,
       );
@@ -171,7 +172,7 @@ class OutboundPicker extends StatelessWidget {
         initialValue: effectiveValue,
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: label,
+          labelText: label ?? getLocalText.s("Action"),
           border: const OutlineInputBorder(),
           isDense: false,
         ),

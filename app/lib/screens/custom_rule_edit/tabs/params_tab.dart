@@ -90,7 +90,6 @@ class ParamsTab extends StatelessWidget {
             },
             allowResolveOnly: c.resolveEligible,
             dense: false,
-            label: 'Action',
           ),
           const SizedBox(height: 8),
         ],
