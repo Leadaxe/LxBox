@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.26.3] — 2026-12-05
+
 ### Added
 
 - **A downloaded rule set can be looked into ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
