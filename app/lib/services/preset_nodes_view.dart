@@ -101,7 +101,7 @@ List<PresetNode> presetNodesForView(
         }
       case SubscriptionServers s:
         final identities =
-            s.disabledHashes.isEmpty ? null : sourceNodeIdentities(s.nodes);
+            s.disabledHashes.isEmpty ? null : sourceDisableKeys(s.nodes);
         for (final n in s.nodes) {
           final id = identities?[n];
           if (id != null && s.disabledHashes.containsKey(id)) continue;

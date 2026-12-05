@@ -587,8 +587,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final list = entry.list;
     if (list is! SubscriptionServers) return;
     // §400 — идентичность берём из карты источника: она зависит от соседей
-    // (тёзки нумеруются `X`, `X-2`). Узла без идентичности выключить нельзя.
-    final hash = sourceNodeIdentities(list.nodes)[node];
+    // (тёзки нумеруются `X`, `X-2`). Группа из тела (§322) — по сырому тегу
+    // (sourceDisableKeys); безымянного узла выключить нельзя.
+    final hash = sourceDisableKeys(list.nodes)[node];
     if (hash == null) return;
     final next = Map<String, DateTime>.from(list.disabledHashes);
     final enabling = next.containsKey(hash);
@@ -638,9 +639,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final now = DateTime.now();
       next = {
         ...list.disabledHashes,
-        // Узлы без идентичности (группы §322, безымянные) отметки не
-        // получают — их в карте попросту нет.
-        for (final id in sourceNodeIdentities(list.nodes).values) id: now,
+        // Узлы и группы из тела (§322); безымянные отметки не получают —
+        // их в карте попросту нет.
+        for (final id in sourceDisableKeys(list.nodes).values) id: now,
       };
     }
     entry._replaceList(list.copyWith(disabledHashes: next));
@@ -662,7 +663,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §400 — идентичности от ПОЛНОГО списка источника, а не от переданной
     // пачки: уникализация тёзок считается по соседям, и подмножество дало бы
     // другие номера.
-    final identities = sourceNodeIdentities(list.nodes);
+    final identities = sourceDisableKeys(list.nodes);
     final hashes = {for (final n in nodes) ?identities[n]};
     if (hashes.isEmpty) return;
     final Map<String, DateTime> next;

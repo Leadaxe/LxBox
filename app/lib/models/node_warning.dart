@@ -544,8 +544,11 @@ final class GroupMemberMissingWarning extends NodeWarning {
   List<Object?> get props => [count];
 
   @override
-  String messageWith(GetLocalText t) =>
-      t.plural("%d group members could not be imported and were left out.", count);
+  String messageWith(GetLocalText t) => count == 1
+      // У английского ключа форм нет — единственное число отдельной строкой.
+      ? t.s("1 group member could not be imported and was left out.")
+      : t.plural(
+          "%d group members could not be imported and were left out.", count);
 
   @override
   WarningSeverity get severity => WarningSeverity.warning;

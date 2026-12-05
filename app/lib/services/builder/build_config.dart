@@ -600,7 +600,7 @@ Future<BuildResult?> _buildConfig({
     // §400 — та же карта идентичностей от полного списка, что и в билдере:
     // иначе фильтры warnings и эмиссии разошлись бы на узлах-тёзках.
     final identities =
-        disabledHashes == null ? null : sourceNodeIdentities(list.nodes);
+        disabledHashes == null ? null : sourceDisableKeys(list.nodes);
     for (final node in list.nodes) {
       final identity = identities?[node];
       if (identity != null && disabledHashes!.containsKey(identity)) {

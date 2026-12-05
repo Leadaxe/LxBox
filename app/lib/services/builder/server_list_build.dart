@@ -76,7 +76,7 @@ extension ServerListBuild on ServerList {
       _ => null,
     };
     final identities =
-        disabledHashes == null ? null : sourceNodeIdentities(nodes);
+        disabledHashes == null ? null : sourceDisableKeys(nodes);
 
     // Фича 565 фаза B (§74) — свёрнутый источник отдаёт узлы не в пул
     // Направлений, а плану свёртки; члены копятся с позицией узла в модели,
@@ -118,7 +118,8 @@ extension ServerListBuild on ServerList {
 
     for (var i = 0; i < nodes.length; i++) {
       final server = nodes[i];
-      // Узел без идентичности (группа §322, безымянный) в карте отсутствует —
+      // Группа §322 — по сырому тегу (sourceDisableKeys): выключенная не
+      // эмитится, члены остаются. Безымянный узел в карте отсутствует —
       // отметки у него быть не может, и пустой ключ на него не натягиваем.
       final identity = identities?[server];
       if (identity != null && disabledHashes!.containsKey(identity)) {

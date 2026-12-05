@@ -2887,7 +2887,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // регидрация из кэша состав не проясняют; §603 — повторный разбор
       // снапшота file:-подписки тоже, GC для неё пропускаем). Хеш свежих нод
       // считаем лишь когда есть что чистить.
-      final freshIdentities = sourceNodeIdentities(result.nodes).values.toSet();
+      final freshIdentities = sourceDisableKeys(result.nodes).values.toSet();
       final baseDisabled =
           isFile || (migrated.isEmpty && ruleMarks.disable.isEmpty)
           ? migrated

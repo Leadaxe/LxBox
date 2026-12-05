@@ -8021,6 +8021,9 @@
   "1 port": {
     "value": "1 порт"
   },
+  "1 group member could not be imported and was left out.": {
+    "value": "Не удалось импортировать 1 участника группы — он не вошёл в состав."
+  },
   "1 app": {
     "value": "1 приложение"
   },

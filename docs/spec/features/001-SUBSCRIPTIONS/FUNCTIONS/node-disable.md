@@ -41,7 +41,10 @@ the "M off" counter in the subscription header.
   Changing the address, ports, keys under the same name does not clear the mark;
   a rename by the provider does (the orphaned mark goes away by TTL).
 - The subscription tag prefix does not affect the key.
-- Groups and nodes without a name have no marks and are not disabled one by one.
+- A group that came in the subscription body (urltest / selector) is disabled the same way: its key
+  is its name within the source (groups are numbered after all nodes, so a group never takes a
+  node's key). A disabled group is not emitted; its members stay as they are.
+- A node without a name has no mark and is not disabled one by one.
 - A disabled node is not emitted; its build warnings are not shown;
   references of other nodes to it as a detour are removed with a warning.
 - **TTL cleanup — only on a successful network update:** a node in the fresh
@@ -74,3 +77,4 @@ the "M off" counter in the subscription header.
 | 4 | [400](../../../tasks/400-identity-tag-mirror.md) | Implemented, DEVICE-PENDING | Mark key = node name instead of a hash, migration of old keys |
 | 5 | [538](../../../tasks/538-subscription-dedup-by-identity.md) | Done | Dedup of subscription nodes by signature, not by identity |
 | 6 | [478F](../../../tasks/478F-core-rejected-node-auto-disable/spec.md) | — | The core verdict is stored next to the mark and cleared by enabling |
+| 7 | [283F](../../../tasks/283F-subscription-node-disable/spec.md) | Done | Groups from the subscription body are disabled by the toggle |

@@ -161,7 +161,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   void _rebuildRowsFromEntry() {
     final nodes = widget.entry.list.nodes;
     if (!identical(nodes, _hashedNodesList)) {
-      _identityCache = sourceNodeIdentities(nodes);
+      _identityCache = sourceDisableKeys(nodes);
       _hashedNodesList = nodes;
     }
     // §404 — цепочка разворачивается РЕКУРСИВНО: у Xray-`dialerProxy` релей
@@ -184,9 +184,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     _recomputeDisabled();
   }
 
-  /// Derived-set выключенных нод от `disabledHashes` подписки. Узел без
-  /// идентичности (группа §322, безымянный) отметки иметь не может —
-  /// состояние строки считается отсюда.
+  /// Derived-set выключенных нод от `disabledHashes` подписки. Ключи —
+  /// [sourceDisableKeys]: у группы §322 — сырой тег; безымянный узел отметки
+  /// иметь не может — состояние строки считается отсюда.
   void _recomputeDisabled() {
     final list = widget.entry.list;
     final next = Set<NodeSpec>.identity();

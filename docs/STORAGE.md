@@ -574,8 +574,10 @@ the whole array (`reorderSources`).
                                               // per-source and shared with the source's groups,
                                               // which take their names after all nodes; the tag
                                               // is taken BEFORE tag_policy). A group node (§322)
-                                              // and a node with an empty tag have no identity and
-                                              // cannot be disabled per-node. Node content (server,
+                                              // is keyed by its raw tag (made unique by the same
+                                              // counter, after all nodes); a node with an empty
+                                              // tag has no key and cannot be disabled per-node.
+                                              // Node content (server,
                                               // port, credentials, SNI, transport) is NOT part of
                                               // it: a provider rotating the address under the same
                                               // name keeps the mark, renaming the node loses it.
