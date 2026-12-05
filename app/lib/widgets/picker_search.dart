@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/l10n/locale_controller.dart';
+import 'app_bottom_sheet.dart';
 
 /// Поиск в окнах выбора узла: одна шапка, одно поле, один фильтр на все
 /// окна (цепочка, detour, участник авто-группы, цель правила или DNS,
@@ -10,6 +11,24 @@ import '../services/l10n/locale_controller.dart';
 /// ветки, свёрнутые разделы, заглушки остаются как были. С запросом — плоский
 /// список: заголовок раздела и совпавшие строки; раздел без совпадений
 /// скрыт целиком, ничего не нашлось — строка «No matches».
+
+/// Шторка окна выбора узла — механика листа цепочки (`Add position`):
+/// потолок 3/4 экрана задан самой шторке, внутри — собственный скролл.
+/// Клавиатура поднимает контент внутри этой высоты, и верх листа не уходит
+/// под строку состояния (модальная шторка убирает верхний отступ из
+/// MediaQuery, SafeArea внутри его не видит).
+Future<T?> showPickerSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) =>
+    showAppBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+      ),
+      builder: builder,
+    );
 
 /// Строка окна для поиска: текст, по которому ищем (имя, подпись, источник),
 /// и построитель плитки — та же плитка, что окно рисует без поиска.
@@ -204,41 +223,28 @@ class _SearchablePickerSheetState extends State<SearchablePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final maxH = MediaQuery.sizeOf(context).height * widget.maxHeightFactor;
-    // Модальная шторка убирает верхний отступ из MediaQuery, и SafeArea его
-    // не видит: с клавиатурой лист, держащий максимум, вставал под строку
-    // состояния (поле и ✕ под часами, нажатия не доходили). Высоту строки
-    // состояния берём у окна и не даём листу подняться выше неё.
-    final view = View.of(context);
-    final statusBar = view.padding.top / view.devicePixelRatio;
     return SafeArea(
-      child: LayoutBuilder(builder: (context, box) {
-        var cap = maxH;
-        if (box.maxHeight.isFinite) {
-          final room = box.maxHeight - statusBar - 8;
-          if (room > 0 && room < cap) cap = room;
-        }
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: cap),
-          // С поиском высота не скачет при каждой букве: окно держит максимум
-          // (над клавиатурой — сколько осталось).
-          child: Column(
-            mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(context),
-              if (_searching)
-                Expanded(child: _results(context))
-              else
-                Flexible(
-                  child: switch (widget.idle) {
-                    final idle? => ListView(shrinkWrap: true, children: idle),
-                    null => _flat(widget.sections, shrinkWrap: true),
-                  },
-                ),
-            ],
-          ),
-        );
-      }),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        // С поиском высота не скачет при каждой букве: окно держит максимум
+        // (над клавиатурой — сколько осталось).
+        child: Column(
+          mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(context),
+            if (_searching)
+              Expanded(child: _results(context))
+            else
+              Flexible(
+                child: switch (widget.idle) {
+                  final idle? => ListView(shrinkWrap: true, children: idle),
+                  null => _flat(widget.sections, shrinkWrap: true),
+                },
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

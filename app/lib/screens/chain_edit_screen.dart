@@ -42,7 +42,6 @@ import '../services/chains/chain_takeover.dart' show ChainBodies;
 import '../services/chains/chain_trouble_state.dart' show chainBodiesOfParsed;
 import '../services/chains/chain_hop_candidate.dart';
 import '../services/chains/chain_hop_targets.dart';
-import '../widgets/app_bottom_sheet.dart';
 import '../widgets/picker_search.dart';
 import '../services/link_groups/link_group_refs.dart';
 import 'target_delete_confirm.dart';
@@ -322,15 +321,10 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
           "Nothing left to add: every available target is already in the chain."));
       return;
     }
-    final picked = await showAppBottomSheet<String>(
+    final picked = await showPickerSheet<String>(
       context: context,
-      isScrollControlled: true,
-      // Кандидатов у живого профиля сотни (все узлы подписок) — без потолка
-      // лист накрывал весь экран. Директива оператора 24.08: не выше 3/4;
-      // внутри — собственный скролл листа.
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
+      // Кандидатов у живого профиля сотни (все узлы подписок) — директива
+      // оператора 24.08: не выше 3/4 ([showPickerSheet]).
       builder: (ctx) => _HopPickerSheet(options: options),
     );
     if (picked == null || !mounted) return;

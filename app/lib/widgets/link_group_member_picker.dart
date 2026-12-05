@@ -29,7 +29,6 @@ import '../services/l10n/locale_controller.dart';
 import '../services/link_groups/link_group_graph.dart';
 import '../services/node_link_address.dart';
 import '../services/tag_resolver.dart';
-import 'app_bottom_sheet.dart';
 import 'picker_search.dart';
 
 /// Строка-кандидат дерева.
@@ -205,9 +204,8 @@ Future<GroupMember?> showLinkGroupMemberPicker(
   BuildContext context, {
   required LinkGroupPickTree tree,
 }) =>
-    showAppBottomSheet<GroupMember>(
+    showPickerSheet<GroupMember>(
       context: context,
-      isScrollControlled: true,
       builder: (ctx) => _MemberPickerSheet(tree: tree),
     );
 

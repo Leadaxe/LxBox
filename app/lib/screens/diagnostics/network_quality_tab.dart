@@ -8,7 +8,6 @@ import '../../services/diagnostics/network_quality.dart';
 import '../../services/diagnostics/network_quality_checker.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/diagnostics/diagnostics_history.dart';
-import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/picker_search.dart';
 import '../../widgets/diagnostics_history_view.dart';
 import '../../widgets/safe_bottom.dart';
@@ -196,9 +195,8 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
             onTap: () => Navigator.of(ctx).pop(tag),
           ),
         );
-    final picked = await showAppBottomSheet<String>(
+    final picked = await showPickerSheet<String>(
       context: context,
-      isScrollControlled: true,
       builder: (ctx) => SearchablePickerSheet(
         title: getLocalText.s("Through"),
         // Первый пункт — по правилам маршрутизации (пустой тег).

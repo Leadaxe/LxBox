@@ -14,7 +14,6 @@ import '../services/node_link_address.dart';
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
-import 'app_bottom_sheet.dart';
 import 'picker_search.dart';
 import 'urltest_mode_picker.dart' show urltestModeLabel;
 
@@ -483,9 +482,8 @@ Future<DetourTarget?> showDetourTargetPicker(
       ? null
       : getLocalText.s("This folder (%d)", members.length);
 
-  return showAppBottomSheet<DetourTarget>(
+  return showPickerSheet<DetourTarget>(
     context: context,
-    isScrollControlled: true,
     builder: (ctx) {
       final muted = Theme.of(ctx).colorScheme.onSurfaceVariant;
       return SearchablePickerSheet(

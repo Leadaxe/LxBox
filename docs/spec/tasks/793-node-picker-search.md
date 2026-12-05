@@ -60,8 +60,8 @@ New: `Search`, `No matches`, `Close search` (ru, zh). Reused: `Clear`, `Target`,
 
 - Thousands of nodes: the lower-cased text of a row is computed once; the results list is lazy. The idle list of the chain, detour and member windows is drawn as before (eager), as it was.
 - The search is a substring, not a regex: `.` and `*` are literal.
-- The chain sheet height stays 3/4 of the screen (the existing constraint); with the keyboard the list takes what is left above it.
-- A modal sheet removes the top padding from `MediaQuery`, so `SafeArea` inside it does not see the status bar. With the keyboard open, a sheet that keeps its maximum height rose under the status bar (emulator, dev.84: the field and both ✕ under the clock, taps lost) in every window except the chain, which has its own height cap. The sheet takes the status bar height from the window (`View.padding.top`) and stays below it.
+- Every picker sheet is capped at 3/4 of the screen (the chain's existing constraint, `showPickerSheet`); with the keyboard the list takes what is left above it.
+- A modal sheet removes the top padding from `MediaQuery`, so `SafeArea` inside it does not see the status bar. With the keyboard open, a sheet that kept its maximum height rose under the status bar (emulator, dev.84: the field and both ✕ under the clock, taps lost) in every window except the chain, which caps the sheet itself at 3/4 of the screen. All six windows now open through `showPickerSheet` with the chain's cap; the keyboard lifts the content inside that height.
 
 ## Verification
 

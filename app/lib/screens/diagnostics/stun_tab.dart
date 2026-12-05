@@ -8,7 +8,6 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/stun_checker.dart';
 import '../../services/diagnostics/stun_test.dart';
 import '../../services/l10n/locale_controller.dart';
-import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/picker_search.dart';
 import '../../widgets/connection_test_stages.dart';
 import '../../widgets/diagnostics_history_view.dart';
@@ -166,9 +165,8 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
             onTap: () => Navigator.of(ctx).pop(tag),
           ),
         );
-    final picked = await showAppBottomSheet<String>(
+    final picked = await showPickerSheet<String>(
       context: context,
-      isScrollControlled: true,
       builder: (ctx) => SearchablePickerSheet(
         title: getLocalText.s("Through"),
         // Первый пункт — по правилам маршрутизации (пустой тег).

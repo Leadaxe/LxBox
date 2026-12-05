@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../services/l10n/locale_controller.dart';
-import 'app_bottom_sheet.dart';
 import 'picker_search.dart';
 import '../services/rule_target_servers.dart';
 import '../models/direction.dart' show urltestModeEmoji;
@@ -252,9 +251,8 @@ class ServerAwareTargetField extends StatelessWidget {
             onTap: () => Navigator.pop(ctx, s.tag),
           ),
         );
-    final picked = await showAppBottomSheet<String>(
+    final picked = await showPickerSheet<String>(
       context: context,
-      isScrollControlled: true,
       builder: (ctx) => SearchablePickerSheet(
         title: getLocalText.s("Target"),
         startSearching: true,
