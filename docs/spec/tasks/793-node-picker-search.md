@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done |
 | Start date | 2026-12-05 |
-| End date | — |
+| End date | 2026-12-06 |
 | Commits | see `git log --grep "(793)"` |
 | Related specs | task [790](790-rule-target-servers.md) (rule target menu System / Directions / Servers), feature 033 (auto groups), task [782](782-link-groups.md) (member tree) |
 
@@ -67,7 +67,7 @@ New: `Search`, `No matches`, `Close search` (ru, zh). Reused: `Clear`, `Target`,
 
 - `app/test/widgets/picker_search_test.dart`: the filter (case, subline, untitled rows, empty sections dropped, nothing found, blank query) and the sheet at text scale 1.0 and 1.5 (🔍 → focused field → filter → `No matches` → clear → close).
 - Existing picker tests unchanged (keys and idle layout kept).
-- Emulator (qa-emulator session): every window above, at font 1.0 and 1.5, en and ru.
+- Emulator, dev.84 and dev.86 (`18b1dbeda`): every window above at font 1.0 and 1.5, en and ru. On dev.84 the field went under the status bar in all windows but the chain (see Risks). On dev.86 it sits below the status bar in every window, the ✕ buttons take a tap in the middle, and the list scrolls above the keyboard.
 
 ## Unresolved / follow-up
 
