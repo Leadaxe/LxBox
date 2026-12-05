@@ -243,6 +243,10 @@ GET    /subs/{id}[?reveal=true][?warnings=true]  Single entry. reveal=true also 
 POST   /subs[?rebuild=true]                    Create. Body {"input":"<url|URI|WG-conf|JSON-outbounds>"}.
                                                  input runs through the parser pipeline (same as UI paste);
                                                  JSON with multiple outbounds may create several entries.
+                                                 A subscription URL that is already added → 409 (the
+                                                 message names the existing id). A URL whose first update
+                                                 runs past the request budget → 202 with id, `pending`
+                                                 and empty tags; the update keeps running.
                                                  Rejected input → 400, nothing created; top-level dropped[]
                                                  lists the parse reasons ({code, path, value, title_en}).
                                                  → 201 {id, kind, tags} (one entry) or {ids, count, tags}; tags = final
