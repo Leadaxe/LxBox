@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress (follow-up before the release) |
+| Status | Done |
 | Start date | 2026-12-04 |
 | End date | 2026-12-05 |
 | Commits | see `git log --grep "(792)"` |
@@ -98,3 +98,5 @@ Seen on the emulator and fixed here as well (AI PM, 05.12.2026):
 8. Two copies of one preset: the Routing screen keeping one is the owner's decision (§398, one rule per preset; the catalog gives no second copy). The second copy came only from `POST /rules` of the Debug API; it now answers 409 for a preset already in the rules. The screen is not changed.
 
 Emulator, dev.75–dev.76 (05.12.2026): `1 rule · 1 domain · 1 port`; `1,675,002 suffixes` (EN), `1 675 002 суффикса` (RU), `1,675,002 个后缀` (ZH), the marker `… 1,674,902 more` in every language; deleting a rule in the UI and by `DELETE /rules/{id}?rebuild=true` removes its files, without `rebuild` the files stay and the app starts after a restart; the shared preset file stays while another copy is left.
+
+Emulator, dev.78 (05.12.2026): the Routing summary reads `1 domain`, `1 port`, `1 app`, `2 domains` (EN) and `1 домен`, `1 порт`, `1 приложение`, `2 домена` (RU); with Routing open, a file the Debug API downloads for a new rule stays through tab switches, background and reopening; a second `POST /rules` of a preset already in the rules answers 409.
