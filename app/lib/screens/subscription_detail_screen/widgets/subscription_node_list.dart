@@ -10,6 +10,7 @@ import '../../../widgets/banner_palette.dart';
 import '../../../widgets/probe_badge.dart';
 import 'node_warning_row.dart';
 import '../node_inspect_screen.dart';
+import '../../../services/l10n/count_label.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../widgets/app_bottom_sheet.dart';
 
@@ -203,7 +204,14 @@ class SubscriptionNodeList extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    getLocalText.plural("%d nodes with warnings (XHTTP fallback etc.)", actionableCount),
+                    countLabel(
+                      actionableCount,
+                      getLocalText.plural(
+                          "%d nodes with warnings (XHTTP fallback etc.)",
+                          actionableCount),
+                      getLocalText
+                          .s("1 node with warnings (XHTTP fallback etc.)"),
+                    ),
                     style: TextStyle(fontSize: 12, color: warnColor),
                   ),
                 ),

@@ -8024,6 +8024,9 @@
   "1 group member could not be imported and was left out.": {
     "value": "Не удалось импортировать 1 участника группы — он не вошёл в состав."
   },
+  "1 node with warnings (XHTTP fallback etc.)": {
+    "value": "1 узел с предупреждениями (XHTTP-фоллбэк и др.)"
+  },
   "1 app": {
     "value": "1 приложение"
   },
