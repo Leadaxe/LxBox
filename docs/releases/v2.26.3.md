@@ -92,6 +92,11 @@ member can be filtered by node name.
   is stored with the group (a folder's group or a subscription's `selector`).
   Before, the choice lived only in the running core.
 
+- **Groups of a subscription can be switched off.**
+  The toggle of a group from the subscription body (`urltest`, `selector`)
+  now switches it off like an ordinary node, and the group stays off after a
+  subscription refresh and an app restart. Before, the toggle did nothing.
+
 - **Xray WARP and other servers that dial through another entry of their JSON config work in a folder.**
   Pasting, importing by URL or moving such a server into a folder keeps the
   entries it dials through (Xray `dialerProxy`, sing-box `detour`), for example
@@ -199,6 +204,11 @@ member can be filtered by node name.
   Выбор участника ручной группы на главной или на экране исходящего группы
   хранится у группы (у группы папки или у `selector` подписки). Раньше выбор
   жил только в запущенном ядре.
+
+- **Группы подписки выключаются тоглом.**
+  Тогл группы из тела подписки (`urltest`, `selector`) теперь выключает её,
+  как обычный узел, и группа остаётся выключенной после обновления подписки и
+  перезапуска приложения. Раньше тогл ничего не делал.
 
 - **Xray WARP и другие серверы, которые звонят через другую запись своего JSON-конфига, работают в папке.**
   Вставка, импорт по ссылке и перенос такого сервера в папку сохраняют записи,

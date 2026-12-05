@@ -110,6 +110,17 @@
   (RU: Ядро sing-box-lx `v1.14.7-lx.48`: приманки AmneziaWG у узла WARP
   уходят как записаны — ядро больше не заменяет байты 1–3 каждой приманки
   значением `reserved`.)
+- **Groups of a subscription can be switched off ([details](docs/spec/tasks/283F-subscription-node-disable/spec.md)).**
+  The toggle of a group from the subscription body (`urltest`, `selector`)
+  now switches it off like a node, and so do Disable all and the off
+  counter; the group stays off after a refresh and a restart. Its members
+  are ordinary nodes with their own toggles.
+  (RU: Группы подписки выключаются: тогл группы из тела подписки (`urltest`,
+  `selector`) теперь выключает её, как обычный узел, — так же «выключить
+  все» и счётчик off; группа остаётся выключенной после обновления и
+  перезапуска. Её члены — обычные узлы со своими тоглами.)
+- **The Action field of the rule editor is translated.**
+  (RU: Поле Action в редакторе правила переведено.)
 - **Deleting one copy of a preset rule no longer deletes the rule-set files the other copy uses ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
   The files go when no rule uses them; the Debug API deletes them the same
   way.
