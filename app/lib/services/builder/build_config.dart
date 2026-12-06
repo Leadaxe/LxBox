@@ -1582,6 +1582,7 @@ class _BuildCtx implements EmitContext {
     final tags = {for (final e in dropped) e.tag};
     emittedTagByNode.removeWhere((_, tag) => tags.contains(tag));
     emittedTagAliases.removeWhere((tag, _) => tags.contains(tag));
+    emittedTagByHop.removeWhere((_, tag) => tags.contains(tag));
   }
   final TemplateVars _vars;
   final RuleSetRegistry _ruleSets;

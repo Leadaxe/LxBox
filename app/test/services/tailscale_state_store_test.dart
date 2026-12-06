@@ -655,6 +655,48 @@ void main() {
       expect(stateDir('hop').existsSync(), isFalse);
     });
 
+    // Сценарий из PR #243 (Alex01d): звенья в подписке, тёзки-звенья у
+    // разных владельцев, явный state_directory у звена, правка владельца.
+    test('подписка: тёзки-звенья — разные каталоги, правка владельца и явный '
+        'путь сохраняют каталоги, удаление владельца снимает только его',
+        () async {
+      final a = ts('tailnet');
+      final b = ts('tailnet');
+      final explicit = ts('manual', body: {
+        'state_directory': stateDir('manual').path,
+      });
+      final first = http('a', a);
+      final second = http('b', b);
+      final third = http('c', explicit);
+      final before = subscription('S', [first, second, third]);
+
+      expect(hasTailscaleNodes([before]), isTrue);
+      final scan = scanTailscaleStateNodes([before]);
+      expect(scan.nodes, hasLength(2));
+      expect(scan.explicitDirs, {stateDir('manual').path});
+      final dirs = await build([before]);
+      expect(dirs[a], isNot(dirs[b]));
+      expect(dirs[explicit], isNull);
+      await putState(dirs[a]!);
+      await putState(dirs[b]!);
+      await putState('manual');
+
+      final edited = ts('tailnet');
+      final renamed = http('a-renamed', edited);
+      final after = subscription('S', [renamed, second, third]);
+      await relink([before], [after], renamed: {first: renamed});
+      final rebuilt = await build([after]);
+      expect(rebuilt[edited], dirs[a]);
+      expect(rebuilt[b], dirs[b]);
+      expect(stateDir(dirs[a]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
+
+      await build([subscription('S', [second, third])]);
+      expect(stateDir(dirs[a]!).existsSync(), isFalse);
+      expect(stateDir(dirs[b]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
+    });
+
     test('обновление: каталог звена по финальному тегу без записи забирается',
         () async {
       // Индекс уже есть (сборка 2.26.2 с отдельным узлом), каталог звена

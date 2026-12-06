@@ -6,7 +6,7 @@
 | Start date | 2026-12-07 |
 | End date | 2026-12-07 |
 | Commits | see `git log --grep "(794)"` |
-| Related specs | feature 030 Tailscale → [device identity and state](../features/030-TAILSCALE/FUNCTIONS/device-identity-and-state.md); task [445](445-tailscale-state-dir-lifecycle.md); issue [#242](https://github.com/Leadaxe/LxBox/issues/242) |
+| Related specs | feature 030 Tailscale → [device identity and state](../features/030-TAILSCALE/FUNCTIONS/device-identity-and-state.md); task [445](445-tailscale-state-dir-lifecycle.md); issue [#242](https://github.com/Leadaxe/LxBox/issues/242); PR [#243](https://github.com/Leadaxe/LxBox/pull/243) |
 
 ## Problem
 
@@ -68,6 +68,14 @@ One index lifecycle for top-level nodes and chain links.
   tag exists, and is referenced by no slot, takes that directory. Without this,
   users already on 2.26.2 with a live enrollment in the fallback directory
   would lose it on the first stopped build after the update.
+
+The reporter, Alex01d, found the root cause in the issue and sent the same
+fix independently in PR #243. Two of its parts were taken into this task: the
+hop map drops tags the core rejects (`dropped`) together with the other tag
+maps, and its state-store scenario (namesake hops in a subscription, an
+explicit `state_directory` on a hop, editing the owner, removing one owner) is
+in the test suite. The PR is closed in favour of this task. Its one gap is
+that it does not adopt the directory left on 2.26.2.
 
 ## Risks and edge cases
 
