@@ -100,8 +100,18 @@ that it does not adopt the directory left on 2.26.2.
   through `addFromInput` → build → sentinel → stopped rebuild → app restart →
   prefix change; a standalone endpoint gets its own directory; removing the
   source removes only its directory.
-- Emulator: Debug API `POST /subs` with the issue's JSON and
-  `POST /action/rebuild-config`, no Headscale.
+- Emulator, 2026-12-07, CI build 2.26.2-dev.90 (`05f481de6`), Debug API
+  (`POST /subs` with the issue's JSON, `POST /action/rebuild-config`), no
+  Headscale. All steps pass:
+  - no `has no state record` line; `state_directory` is
+    `files/tailscale/State-Record-Probe`, and the index has the hop's key;
+  - the directory and a sentinel survive two rebuilds with the VPN off and a
+    force-stop with restart;
+  - a standalone endpoint gets its own directory, and the hop keeps its own;
+  - deleting the source removes the hop's directory and record only;
+  - update from 2.26.2 with the VPN on: the log says the detour node's state is
+    kept, the record appears, and the core's own `tailscaled.state` is
+    unchanged (md5) after the next rebuild.
 
 ## Unresolved / follow-up
 
