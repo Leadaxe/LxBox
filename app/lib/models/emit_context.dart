@@ -54,6 +54,11 @@ abstract class EmitContext {
   /// узла побеждает [noteEmitted].
   void noteEmittedAlias(String finalTag, NodeSpec owner) {}
 
+  /// Задача 794 — финальный тег звена родной цепочки: [hop] — объект звена
+  /// (`owner.chained…`). По нему сборка находит каталог состояния звена
+  /// Tailscale (§445); для обратных карт «тег → узел» не используется.
+  void noteEmittedHop(NodeSpec hop, String finalTag) {}
+
   /// §675 — итоговый тег узла автовыбора (§322) после префикса и
   /// `allocateTag`. Отдельно от [noteEmitted]: группа — не узел для обхода
   /// пресетов (§578) и не цель выключения по отказу ядра.

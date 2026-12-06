@@ -561,4 +561,120 @@ void main() {
       expect(stateDir(name).existsSync(), isTrue);
     });
   });
+
+  // Задача 794 (issue #242) — endpoint Tailscale как звено detour-цепочки
+  // (`chained`): своя запись индекса, ключ через якорь владельца.
+  group('звенья detour-цепочки', () {
+    HttpSpec http(String tag, NodeSpec? hop) => HttpSpec(
+          id: 'h${seq++}',
+          tag: tag,
+          label: tag,
+          server: '100.64.0.10',
+          port: 3128,
+          rawSource: '',
+          chained: hop,
+        );
+
+    UserServer many(String id, List<NodeSpec> nodes, {String prefix = ''}) =>
+        UserServer(
+          id: id,
+          name: '',
+          enabled: true,
+          tagPrefix: prefix,
+          detourPolicy: DetourPolicy.defaults,
+          nodes: nodes,
+        );
+
+    test('ключи: якорь владельца, ключи верхнего уровня прежние, тёзки — #2',
+        () {
+      final scan = scanTailscaleStateNodes([
+        many('U', [
+          http('p1', ts('hop')),
+          ts('top'),
+          http('p2', ts('hop')),
+          http('p3', http('mid', ts('deep'))),
+        ], prefix: 'pr'),
+        subscription('S', [http('owner', ts('hop'))]),
+      ]);
+      expect(scan.nodes.map((n) => n.key), [
+        'U>hop',
+        'U',
+        'U>hop#2',
+        'U>mid>deep',
+        'S/owner>hop',
+      ]);
+      expect(scan.nodes.first.baseName, 'pr_hop');
+      expect(scan.nodes.first.nested, isTrue);
+      expect(scan.nodes[1].nested, isFalse);
+      expect(tailscaleKeyInContainer('U>hop', 'U'), isTrue);
+      expect(hasTailscaleNodes([many('U', [http('p', ts('hop'))])]), isTrue);
+    });
+
+    test('diff: правка тела владельца с новым объектом звена — запись та же; '
+        'звено с другим тегом — снято', () {
+      final before = many('U', [http('p', ts('hop'))]);
+      final edited = http('p-renamed', ts('hop'));
+      final same = diffTailscaleStateKeys(
+        [before],
+        [many('U', [edited])],
+        renamed: {before.nodes.single: edited},
+      );
+      expect(same.moves, isEmpty);
+      expect(same.gone, isEmpty);
+
+      final other = http('p', ts('other'));
+      final changed = diffTailscaleStateKeys(
+        [before],
+        [many('U', [other])],
+        renamed: {before.nodes.single: other},
+      );
+      expect(changed.gone, {'U>hop'});
+    });
+
+    test('пересборка при остановленном ядре и переименование владельца — '
+        'каталог и файл на месте; удаление — каталог снят', () async {
+      final v1 = many('U', [http('p', ts('hop'))]);
+      final out1 = await build([v1]);
+      final hop1 = v1.nodes.single.chained!;
+      expect(out1[hop1], 'hop');
+      await putState('hop');
+
+      // Пересборка заново разобранного источника: объекты новые.
+      final v2 = many('U', [http('p', ts('hop'))]);
+      expect((await build([v2]))[v2.nodes.single.chained!], 'hop');
+      expect(File('${stateDir('hop').path}/tailscaled.state').existsSync(),
+          isTrue);
+
+      final v3 = many('U', [http('p2', ts('hop'))], prefix: 'pr');
+      await relink([v2], [v3], renamed: {v2.nodes.single: v3.nodes.single});
+      expect((await build([v3]))[v3.nodes.single.chained!], 'hop');
+      expect(stateDir('hop').existsSync(), isTrue);
+
+      await relink([v3], const []);
+      await build(const []);
+      expect(stateDir('hop').existsSync(), isFalse);
+    });
+
+    test('обновление: каталог звена по финальному тегу без записи забирается',
+        () async {
+      // Индекс уже есть (сборка 2.26.2 с отдельным узлом), каталог звена
+      // создан запасным именем.
+      await build([server('A', ts('solo'))]);
+      await putState('pr_hop');
+      final v = many('U', [http('p', ts('hop'))], prefix: 'pr');
+      final out = await build([server('A', ts('solo')), v]);
+      expect(out[v.nodes.single.chained!], 'pr_hop');
+      expect(File('${stateDir('pr_hop').path}/tailscaled.state').existsSync(),
+          isTrue);
+    });
+
+    test('обновление: каталог с тем же именем за другой записью не '
+        'забирается', () async {
+      await build([server('A', ts('hop'))]);
+      await putState('hop');
+      final v = many('U', [http('p', ts('hop'))]);
+      final out = await build([server('A', ts('hop')), v]);
+      expect(out[v.nodes.single.chained!], 'hop-1');
+    });
+  });
 }

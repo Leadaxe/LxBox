@@ -1,0 +1,100 @@
+# 794 — Tailscale endpoint inside a detour chain loses its state directory
+
+| Field | Value |
+|-------|-------|
+| Status | Done |
+| Start date | 2026-12-07 |
+| End date | 2026-12-07 |
+| Commits | see `git log --grep "(794)"` |
+| Related specs | feature 030 Tailscale → [device identity and state](../features/030-TAILSCALE/FUNCTIONS/device-identity-and-state.md); task [445](445-tailscale-state-dir-lifecycle.md); issue [#242](https://github.com/Leadaxe/LxBox/issues/242) |
+
+## Problem
+
+A Tailscale endpoint imported in one JSON document together with an HTTP
+outbound whose `detour` points to it lost its enrollment after a stop and
+rebuild. With a one-time Headscale key the node stayed in `NeedsLogin`. This is
+data loss.
+
+Log of 2.26.2 on such an import:
+
+```
+Tailscale node "State-Record-Probe" has no state record, directory named by its final tag
+Tailscale state of a removed node deleted: tailscale/<endpoint-tag>
+```
+
+## Diagnosis
+
+The reporter's reading was checked against the code. All of it holds.
+
+- The parser turns `detour: "<tag>"` into a nested `chained` link of the owner
+  node (`singbox_config.dart`, `_buildChain`). The endpoint is not a top-level
+  node of the stored source.
+- Splitting a multi-node paste into one server per Tailscale node
+  (`subscription_controller.dart`, §437) looks only at top-level
+  `TailscaleSpec`. Here the only top-level node is the HTTP outbound, so the
+  endpoint stays a link.
+- `scanTailscaleStateNodes()` (`state_keys.dart`) walked top-level nodes only.
+  The link got no key and no record.
+- The builder emits the link as its own endpoint (`getEntries` → `detours`).
+  With no record it falls back to the final tag and logs the warning
+  (`build_config.dart`).
+- `prepareForBuild()` (`state_store.dart`) with the core stopped deletes every
+  directory on disk that no record references. The fallback directory is one
+  of them.
+
+The same two copies apply to two owners with `detour` on one endpoint: the
+parser builds a separate chain per owner, the build emits two endpoints (tag,
+tag-1). Each gets its own record.
+
+## Solution
+
+One index lifecycle for top-level nodes and chain links.
+
+- `state_keys.dart`: the scan walks `chained` of every stored node. Each
+  Tailscale link is a node of the index with key `<anchor>>tag1>…>tagN`. The
+  anchor is the server id, or the container id + the owner's raw tag. `#2` is
+  added for namesakes. Keys of top-level nodes are unchanged.
+  `hasTailscaleNodes` sees links, and `tailscaleKeyInContainer` accepts the
+  `<id>>` form, so removing a source drops the link's record.
+- `diffTailscaleStateKeys`: a link is matched through its owner and depth.
+  Editing the owner re-parses the chain and `renamed` knows owners only. A link
+  with another tag is a different device: its record goes, the identity is not
+  inherited.
+- `EmitContext.noteEmittedHop` (`server_list_build.dart`, `build_config.dart`):
+  the final tag of each link, kept by object identity. The builder takes the
+  link's directory from the index. Links are not added to `emittedTagByNode`,
+  because the tag → node maps are built from it.
+- `prepareForBuild`: a link without a record whose directory named by the final
+  tag exists, and is referenced by no slot, takes that directory. Without this,
+  users already on 2.26.2 with a live enrollment in the fallback directory
+  would lose it on the first stopped build after the update.
+
+## Risks and edge cases
+
+- Adoption of the fallback directory: an orphan of a deleted top-level node
+  with the same final tag, not yet removed (deleted under a running core),
+  would pass its identity to the link. This happens only once, for a link with
+  no record, and only when the names match. Not adopting would delete live
+  enrollments on the update.
+- A link reached with "Register detour servers" off or in replace mode is not
+  emitted, but it keeps its record, like a disabled node.
+- Not covered: the §437 bundle (tailnet route + DNS server of the node) still
+  exists only for a top-level Tailscale node. A link carries traffic of its
+  owner only.
+
+## Verification
+
+- `test/services/tailscale_state_store_test.dart`, group «звенья
+  detour-цепочки»: keys, diff on owner edit and on hop tag change, rebuild with
+  new objects, owner rename and prefix change, deletion, adoption on update and
+  no adoption of a directory held by another record.
+- `test/subscription/tailscale_state_lifecycle_test.dart`: the issue's JSON
+  through `addFromInput` → build → sentinel → stopped rebuild → app restart →
+  prefix change; a standalone endpoint gets its own directory; removing the
+  source removes only its directory.
+- Emulator: Debug API `POST /subs` with the issue's JSON and
+  `POST /action/rebuild-config`, no Headscale.
+
+## Unresolved / follow-up
+
+None.

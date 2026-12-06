@@ -103,6 +103,20 @@ class TailscaleStateStore {
                   '$dirName/$name');
             }
           }
+          // Звено detour-цепочки до записи в индекс жило в каталоге по
+          // финальному тегу (запасное имя сборки): его регистрация там.
+          // Каталог без ссылок слотов забирается, иначе сборка выдала бы
+          // новое имя, а прежний каталог снят бы как сирота.
+          if (name == null &&
+              n.nested &&
+              onDisk.dirs.contains(n.baseName) &&
+              !taken.contains(n.baseName) &&
+              !anySlotRefs.contains(n.baseName) &&
+              !records.values.contains(n.baseName)) {
+            name = n.baseName;
+            AppLog.I.info('Tailscale state of detour node "${n.node.tag}" '
+                'kept: $dirName/$name');
+          }
           name ??= _allocate(
               n.baseName, taken, onDisk.all, {...anySlotRefs, ...records.values});
           records[n.key] = name;

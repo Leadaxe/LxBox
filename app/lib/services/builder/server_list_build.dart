@@ -162,11 +162,18 @@ extension ServerListBuild on ServerList {
 
       // Allocate tags (детуры первыми — чтобы main мог сослаться на tag).
       final detourBases = <String>[];
+      // `detours[k]` — эмиссия k-го звена `server.chained…` (getEntries).
+      NodeSpec? chainHop = detours.isEmpty ? null : server.chained;
       for (final d in detours) {
         detourBases.add(d.tag);
         d.map['tag'] = ctx.allocateTag(TagResolver.displayTag(tagPrefix, d.tag));
         // Фича 478 — хоп цепочки ведёт к исходному узлу (PARSING_PRINCIPLES §9.3).
         ctx.noteEmittedAlias(d.map['tag'] as String, server);
+        // Задача 794 — звено → его тег (каталог состояния Tailscale, §445).
+        if (chainHop != null) {
+          ctx.noteEmittedHop(chainHop, d.map['tag'] as String);
+          chainHop = chainHop.chained;
+        }
       }
       final mainBase = main.tag;
       main.map['tag'] =

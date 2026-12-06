@@ -193,6 +193,9 @@ class _PoolCtx implements EmitContext {
   void noteEmittedAlias(String finalTag, node) {}
 
   @override
+  void noteEmittedHop(NodeSpec hop, String finalTag) {}
+
+  @override
   void noteGroupEmitted(group, String finalTag) {}
 
   @override

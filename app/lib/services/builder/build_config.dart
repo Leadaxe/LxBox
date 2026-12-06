@@ -774,10 +774,14 @@ Future<BuildResult?> _buildConfig({
   final stateRoot = settings.tailscaleStateRoot.trim();
   if (stateRoot.isNotEmpty) {
     final stateDirs = settings.tailscaleStateDirs;
+    // Задача 794 — и звенья detour-цепочек: у каждого свой каталог.
     final dirByTag = <String, String>{
-      if (stateDirs != null)
+      if (stateDirs != null) ...{
+        for (final e in ctx.emittedTagByHop.entries)
+          if (stateDirs[e.key] case final String name) e.value: name,
         for (final e in ctx.emittedTagByNode.entries)
           if (stateDirs[e.key] case final String name) e.value: name,
+      },
     };
     for (final ep in ctx.endpoints) {
       if (ep.map['type'] != 'tailscale') continue;
@@ -1629,6 +1633,15 @@ class _BuildCtx implements EmitContext {
   @override
   void noteEmittedAlias(String finalTag, NodeSpec owner) {
     emittedTagAliases[finalTag] = owner;
+  }
+
+  /// Задача 794 — звено родной цепочки → финальный тег (по ссылке объекта:
+  /// `NodeSpec ==` сравнивает тип, id и тег, а у звеньев они могут совпасть).
+  final emittedTagByHop = Map<NodeSpec, String>.identity();
+
+  @override
+  void noteEmittedHop(NodeSpec hop, String finalTag) {
+    emittedTagByHop[hop] = finalTag;
   }
 
   /// §675 — итоговый тег → узел автовыбора (§322).
