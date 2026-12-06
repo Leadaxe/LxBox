@@ -9,6 +9,9 @@
 ///   тег, что в адресе NodeLink, `node_link_address.dart`); тёзка с тем же
 ///   тегом в папке — `…#2`.
 ///
+/// - вложенный detour — отдельный ключ с id источника, адресом носителя
+///   и сырым тегом хопа; старые ключи корневых узлов не меняются.
+///
 /// Ключи считаются по ВСЕМ хранимым узлам: выключенный узел, член, папка или
 /// источник ключ сохраняет. Функции чистые; файлы — `state_store.dart`.
 library;
@@ -71,15 +74,42 @@ final class TailscaleStateScan {
   Set<String> get keys => {for (final n in nodes) n.key};
 }
 
+/// Tailscale hops of a native detour chain, excluding its carrier.
+Iterable<TailscaleSpec> _tailscaleHops(NodeSpec carrier) sync* {
+  for (var hop = carrier.chained; hop != null; hop = hop.chained) {
+    if (hop is TailscaleSpec) yield hop;
+  }
+}
+
 /// Обход всех хранимых узлов Tailscale [lists].
 TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
   final nodes = <TailscaleStateNode>[];
   final unresolved = <String>{};
   final explicit = <String>{};
 
-  String? explicitDir(TailscaleSpec node) {
-    final v = node.body['state_directory'];
-    return v is String && v.trim().isNotEmpty ? v.trim() : null;
+  void add(TailscaleSpec node, String key, String prefix) {
+    final path = node.body['state_directory'];
+    if (path is String && path.trim().isNotEmpty) {
+      explicit.add(path.trim());
+      return;
+    }
+    nodes.add(TailscaleStateNode(
+      node: node,
+      key: key,
+      baseName: tailscaleStateDirName(TagResolver.displayTag(prefix, node.tag)),
+    ));
+  }
+
+  // The namespace is disjoint from the existing id and id/raw-tag keys.
+  // Encode the raw tags so slashes and namesake suffixes cannot collide.
+  void addHops(ServerList list, NodeSpec carrier, String carrierKey) {
+    if (carrier.chained == null) return;
+    final counts = <String, int>{};
+    for (final hop in _tailscaleHops(carrier)) {
+      final tag = Uri.encodeComponent(hop.tag);
+      final n = counts[tag] = (counts[tag] ?? 0) + 1;
+      add(hop, '${list.id}#detour/$carrierKey/$tag/$n', list.tagPrefix);
+    }
   }
 
   for (final l in lists) {
@@ -87,20 +117,12 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
       case UserServer u:
         if (u.nodes.isEmpty) unresolved.add(u.id);
         var n = 0;
-        for (final node in u.nodes) {
+        for (var i = 0; i < u.nodes.length; i++) {
+          final node = u.nodes[i];
+          addHops(u, node, '${i + 1}');
           if (node is! TailscaleSpec) continue;
           n++;
-          final own = explicitDir(node);
-          if (own != null) {
-            explicit.add(own);
-            continue;
-          }
-          nodes.add(TailscaleStateNode(
-            node: node,
-            key: n == 1 ? u.id : '${u.id}#$n',
-            baseName: tailscaleStateDirName(
-                TagResolver.displayTag(u.tagPrefix, node.tag)),
-          ));
+          add(node, n == 1 ? u.id : '${u.id}#$n', u.tagPrefix);
         }
       case FolderServers():
       case SubscriptionServers():
@@ -110,25 +132,23 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
         }
         final raw = containerRawTags(l);
         final counts = <String, int>{};
+        final carrierCounts = <String, int>{};
         for (final node in containerNodes(l)) {
-          if (node is! TailscaleSpec) continue;
           final tag = raw[node];
           if (tag == null || tag.isEmpty) {
-            unresolved.add(l.id);
+            if (node is TailscaleSpec ||
+                (node.chained != null && _tailscaleHops(node).isNotEmpty)) {
+              unresolved.add(l.id);
+            }
             continue;
           }
+          if (node.chained != null && _tailscaleHops(node).isNotEmpty) {
+            final carrier = carrierCounts[tag] = (carrierCounts[tag] ?? 0) + 1;
+            addHops(l, node, '${Uri.encodeComponent(tag)}/$carrier');
+          }
+          if (node is! TailscaleSpec) continue;
           final c = counts[tag] = (counts[tag] ?? 0) + 1;
-          final own = explicitDir(node);
-          if (own != null) {
-            explicit.add(own);
-            continue;
-          }
-          nodes.add(TailscaleStateNode(
-            node: node,
-            key: c == 1 ? '${l.id}/$tag' : '${l.id}/$tag#$c',
-            baseName: tailscaleStateDirName(
-                TagResolver.displayTag(l.tagPrefix, node.tag)),
-          ));
+          add(node, c == 1 ? '${l.id}/$tag' : '${l.id}/$tag#$c', l.tagPrefix);
         }
     }
   }
@@ -143,7 +163,10 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
 bool hasTailscaleNodes(List<ServerList> lists) {
   for (final l in lists) {
     for (final n in containerNodes(l)) {
-      if (n is TailscaleSpec) return true;
+      if (n is TailscaleSpec ||
+          (n.chained != null && _tailscaleHops(n).isNotEmpty)) {
+        return true;
+      }
     }
   }
   return false;
@@ -179,10 +202,20 @@ bool tailscaleKeyInContainer(String key, String id) =>
 
   final was = keysOf(before);
   final now = keysOf(after);
+  // A carrier can be re-parsed when a member is edited or moved. Re-link
+  // its unchanged nested hop tags as well, rather than deleting their state.
+  final hopRenames = Map<NodeSpec, NodeSpec>.identity();
+  for (final e in renamed.entries) {
+    final remaining = _tailscaleHops(e.value).toList();
+    for (final old in _tailscaleHops(e.key)) {
+      final i = remaining.indexWhere((hop) => hop.tag == old.tag);
+      if (i != -1) hopRenames[old] = remaining.removeAt(i);
+    }
+  }
   final moves = <String, String>{};
   final gone = <String>{};
   was.forEach((node, key) {
-    final next = now[renamed[node] ?? node];
+    final next = now[renamed[node] ?? hopRenames[node] ?? node];
     if (next == null) {
       gone.add(key);
     } else if (next != key) {

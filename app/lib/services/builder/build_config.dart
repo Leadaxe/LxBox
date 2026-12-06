@@ -5,7 +5,7 @@ import '../../models/mixin.dart';
 import '../../models/custom_rule.dart';
 import '../../models/dns_ref.dart';
 import '../../models/emit_context.dart';
-import '../../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
+import '../../models/node_spec.dart' show AutoSelectSpec, NodeSpec, TailscaleSpec;
 import '../../models/node_warning.dart';
 import '../../models/parser_config.dart';
 import '../../models/server_list.dart';
@@ -778,6 +778,9 @@ Future<BuildResult?> _buildConfig({
       if (stateDirs != null)
         for (final e in ctx.emittedTagByNode.entries)
           if (stateDirs[e.key] case final String name) e.value: name,
+      if (stateDirs != null)
+        for (final e in ctx.tailscaleDetoursByTag.entries)
+          if (stateDirs[e.value] case final String name) e.key: name,
     };
     for (final ep in ctx.endpoints) {
       if (ep.map['type'] != 'tailscale') continue;
@@ -1578,6 +1581,7 @@ class _BuildCtx implements EmitContext {
     final tags = {for (final e in dropped) e.tag};
     emittedTagByNode.removeWhere((_, tag) => tags.contains(tag));
     emittedTagAliases.removeWhere((tag, _) => tags.contains(tag));
+    tailscaleDetoursByTag.removeWhere((tag, _) => tags.contains(tag));
   }
   final TemplateVars _vars;
   final RuleSetRegistry _ruleSets;
@@ -1600,6 +1604,9 @@ class _BuildCtx implements EmitContext {
 
   /// Фича 478 — финальный тег хопа цепочки → владелец узла (main outbound).
   final emittedTagAliases = <String, NodeSpec>{};
+
+  /// Enrollment state belongs to the actual Tailscale hop, not its carrier.
+  final tailscaleDetoursByTag = <String, TailscaleSpec>{};
 
   /// §435 — строки отчёта из `ServerList.build` (гейт ядра).
   final warnings = <String>[];
@@ -1627,8 +1634,9 @@ class _BuildCtx implements EmitContext {
   }
 
   @override
-  void noteEmittedAlias(String finalTag, NodeSpec owner) {
+  void noteEmittedAlias(String finalTag, NodeSpec owner, {NodeSpec? hop}) {
     emittedTagAliases[finalTag] = owner;
+    if (hop is TailscaleSpec) tailscaleDetoursByTag[finalTag] = hop;
   }
 
   /// §675 — итоговый тег → узел автовыбора (§322).

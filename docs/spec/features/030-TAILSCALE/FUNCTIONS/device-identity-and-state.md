@@ -47,7 +47,10 @@ warnings when the index is unreadable or a target key is already taken.
   change, member rename, moves between folders or into a server and back,
   swaps of namesakes rewrite the key of the record; the files stay. Disabling
   a node, member, folder or source keeps the record — keys are computed over
-  all stored nodes.
+  all stored nodes. Native detour chains are included: a Tailscale hop is
+  indexed under its carrier and raw hop tag, and its own emitted tag gets
+  its indexed directory (not the carrier's directory). Changing only the
+  carrier tag or prefix does not replace the hop's enrollment.
 - **The path is written at emission only** (P7): with a known root the entry
   gets `<root>/tailscale/<name>`; the stored body never carries a path.
   Without an index the name falls back to the final tag with a warning.

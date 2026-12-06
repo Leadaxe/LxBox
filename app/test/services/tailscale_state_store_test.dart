@@ -19,6 +19,16 @@ void main() {
   TailscaleSpec ts(String tag, {Map<String, dynamic> body = const {}}) =>
       TailscaleSpec(id: 'n${seq++}', tag: tag, label: tag, body: body);
 
+  HttpSpec carrier(String tag, NodeSpec hop) => HttpSpec(
+        id: 'n${seq++}',
+        tag: tag,
+        label: tag,
+        server: '100.64.0.10',
+        port: 3128,
+        rawSource: '',
+        chained: hop,
+      );
+
   UserServer server(String id, NodeSpec node, {String prefix = ''}) =>
       UserServer(
         id: id,
@@ -200,6 +210,48 @@ void main() {
       final out = await build(const []);
       expect(out, isEmpty);
       expect(indexFile().existsSync(), isFalse);
+    });
+
+    test('native detours: distinct state, re-link and explicit paths', () async {
+      final a = ts('tailnet');
+      final b = ts('tailnet');
+      final explicit = ts('manual', body: {
+        'state_directory': stateDir('manual').path,
+      });
+      final first = carrier('a', a);
+      final second = carrier('b', b);
+      final third = carrier('c', explicit);
+      final before = subscription('S', [first, second, third]);
+
+      expect(hasTailscaleNodes([before]), isTrue);
+      expect(scanTailscaleStateNodes([before]).nodes.length, 2);
+      expect(scanTailscaleStateNodes([before]).explicitDirs,
+          {stateDir('manual').path});
+      final dirs = await build([before]);
+      expect(dirs[a], isNot(dirs[b]));
+      expect(dirs[explicit], isNull);
+      await putState(dirs[a]!);
+      await putState(dirs[b]!);
+      await putState('manual');
+
+      // Editing the carrier re-parses its hop; the same raw hop tag keeps
+      // the record while the carrier's raw tag (the index key) changes.
+      final edited = ts('tailnet');
+      final renamed = carrier('a-renamed', edited);
+      final after = subscription('S', [renamed, second, third]);
+      await relink([before], [after], renamed: {first: renamed});
+      final rebuilt = await build([after]);
+      expect(rebuilt[edited], dirs[a]);
+      expect(rebuilt[b], dirs[b]);
+      expect(stateDir(dirs[a]!).existsSync(), isTrue);
+      expect(stateDir(dirs[b]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
+
+      // A genuine removal still releases only that hop's directory.
+      await build([subscription('S', [second, third])]);
+      expect(stateDir(dirs[a]!).existsSync(), isFalse);
+      expect(stateDir(dirs[b]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
     });
 
     test('новый узел: имя по финальной форме, запись в индексе, каталог не '

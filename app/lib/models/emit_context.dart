@@ -51,8 +51,9 @@ abstract class EmitContext {
 
   /// Фича 478 / PARSING_PRINCIPLES §9.3 — дополнительный outbound (хоп родной цепочки)
   /// ведёт к [owner], а не к своему звену. При коллизии с main-тегом того же
-  /// узла побеждает [noteEmitted].
-  void noteEmittedAlias(String finalTag, NodeSpec owner) {}
+  /// узла побеждает [noteEmitted]. [hop] identifies the actual chained node
+  /// for state-directory lookup without changing alias ownership.
+  void noteEmittedAlias(String finalTag, NodeSpec owner, {NodeSpec? hop}) {}
 
   /// §675 — итоговый тег узла автовыбора (§322) после префикса и
   /// `allocateTag`. Отдельно от [noteEmitted]: группа — не узел для обхода

@@ -102,4 +102,96 @@ void main() {
     await c.generateConfig();
     expect(Directory(dirA).existsSync(), isFalse);
   });
+
+  test(
+    'issue #242: native Tailscale detour keeps its state across rebuilds',
+    () async {
+      final c = SubscriptionController();
+      await c.init();
+      addTearDown(c.dispose);
+      await c.addFromInput(tsRaw('standalone'));
+      await c.addFromInput(
+        jsonEncode({
+          'endpoints': [
+            {
+              'type': 'tailscale',
+              'tag': 'nested-tailnet',
+              'auth_key': 'dummy-key',
+              'hostname': 'nested',
+            },
+          ],
+          'outbounds': [
+            {
+              'type': 'http',
+              'tag': 'proxy',
+              'server': '100.64.0.10',
+              'server_port': 3128,
+              'detour': 'nested-tailnet',
+            },
+          ],
+        }),
+      );
+
+      Future<({String control, String nested})> dirs() async {
+        final config = jsonDecode((await c.generateConfig())!) as Map;
+        final endpoints = (config['endpoints'] as List)
+            .cast<Map<String, dynamic>>()
+            .where((e) => e['type'] == 'tailscale');
+        final nested = endpoints.singleWhere((e) => e['hostname'] == 'nested');
+        final control = endpoints.singleWhere((e) => e['hostname'] != 'nested');
+        final proxy = (config['outbounds'] as List)
+            .cast<Map<String, dynamic>>()
+            .singleWhere(
+              (e) => e['type'] == 'http' && e['server'] == '100.64.0.10',
+            );
+        expect(proxy['detour'], nested['tag']);
+        return (
+          control: control['state_directory'] as String,
+          nested: nested['state_directory'] as String,
+        );
+      }
+
+      final original = await dirs();
+      expect(original.nested, isNot(original.control));
+      final standalone = File('${original.control}/tailscaled.state');
+      final nested = File('${original.nested}/tailscaled.state');
+      for (final f in [standalone, nested]) {
+        await f.parent.create(recursive: true);
+        await f.writeAsString('synthetic state');
+      }
+      final index = File('$root/tailscale_state.json');
+      expect(await index.exists(), isTrue);
+      final records = (jsonDecode(await index.readAsString()) as Map)['slots'];
+      expect(jsonEncode(records), contains(original.nested.split('/').last));
+
+      coreStopped = false;
+      expect(await dirs(), original);
+      expect(await nested.readAsString(), 'synthetic state');
+
+      // The nested endpoint is still in the config after a stopped-core build.
+      // The old implementation deleted it here as an unreferenced directory.
+      coreStopped = true;
+      expect(await dirs(), original);
+      expect(await nested.readAsString(), 'synthetic state');
+      expect(await standalone.readAsString(), 'synthetic state');
+
+      // Tag prefixes change the emitted tag, not the enrollment directory.
+      final entry = c.entries.last;
+      await c.replaceList(
+        c.entries.length - 1,
+        (entry.list as dynamic).copyWith(tagPrefix: 'renamed'),
+      );
+      expect(await dirs(), original);
+      expect(await nested.readAsString(), 'synthetic state');
+
+      // Real removal retains the old stopped/running cleanup semantics.
+      coreStopped = false;
+      await c.removeAt(c.entries.length - 1);
+      expect(await nested.exists(), isTrue);
+      coreStopped = true;
+      await c.generateConfig();
+      expect(await nested.exists(), isFalse);
+      expect(await standalone.readAsString(), 'synthetic state');
+    },
+  );
 }
