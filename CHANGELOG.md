@@ -119,6 +119,17 @@
   `selector`) теперь выключает её, как обычный узел, — так же «выключить
   все» и счётчик off; группа остаётся выключенной после обновления и
   перезапуска. Её члены — обычные узлы со своими тоглами.)
+- **A Tailscale node that another server dials through keeps its login ([details](docs/spec/tasks/794-tailscale-detour-endpoint-state.md)).**
+  When a Tailscale endpoint and a server with `detour` to it came in one JSON
+  config, a rebuild with the VPN off deleted the endpoint's state, and a
+  one-time key could not log it in again. The state now stays while the
+  server is kept and goes when the server is deleted; a login made on 2.26.2
+  that is still on the device is kept after the update.
+  (RU: Узел Tailscale, через который звонит другой сервер, не теряет вход:
+  если endpoint и сервер с `detour` на него пришли одним JSON-конфигом,
+  пересборка при выключенном VPN удаляла состояние endpoint'а. Теперь оно
+  живёт, пока есть сервер; вход, сделанный на 2.26.2 и ещё не удалённый,
+  после обновления сохраняется.)
 - **The Action field of the rule editor is translated.**
   (RU: Поле Action в редакторе правила переведено.)
 - **Deleting one copy of a preset rule no longer deletes the rule-set files the other copy uses ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**

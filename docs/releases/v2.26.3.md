@@ -97,6 +97,13 @@ member can be filtered by node name.
   now switches it off like an ordinary node, and the group stays off after a
   subscription refresh and an app restart. Before, the toggle did nothing.
 
+- **A Tailscale node that another server dials through keeps its login.**
+  When a Tailscale endpoint and a server with `detour` to it came in one JSON
+  config, a rebuild with the VPN off deleted the endpoint's state, and a
+  one-time key could not log it in again. The state now stays while the server
+  is kept and goes when the server is deleted. A login made on 2.26.2 that is
+  still on the device is kept after the update.
+
 - **Xray WARP and other servers that dial through another entry of their JSON config work in a folder.**
   Pasting, importing by URL or moving such a server into a folder keeps the
   entries it dials through (Xray `dialerProxy`, sing-box `detour`), for example
@@ -209,6 +216,13 @@ member can be filtered by node name.
   Тогл группы из тела подписки (`urltest`, `selector`) теперь выключает её,
   как обычный узел, и группа остаётся выключенной после обновления подписки и
   перезапуска приложения. Раньше тогл ничего не делал.
+
+- **Узел Tailscale, через который звонит другой сервер, не теряет вход.**
+  Если endpoint Tailscale и сервер с `detour` на него пришли одним
+  JSON-конфигом, пересборка при выключенном VPN удаляла состояние endpoint'а,
+  а одноразовым ключом войти заново было нельзя. Теперь состояние живёт, пока
+  есть сервер, и удаляется вместе с ним. Вход, сделанный на 2.26.2 и ещё не
+  удалённый, после обновления сохраняется.
 
 - **Xray WARP и другие серверы, которые звонят через другую запись своего JSON-конфига, работают в папке.**
   Вставка, импорт по ссылке и перенос такого сервера в папку сохраняют записи,
