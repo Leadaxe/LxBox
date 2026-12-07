@@ -7764,8 +7764,5 @@
     "value": {
       "other": "%d 次惩罚"
     }
-  },
-  "timeout": {
-    "value": "超时"
   }
 }

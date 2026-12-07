@@ -14,6 +14,7 @@ mixin _NodeSelectionMixin on ChangeNotifier {
   void _addDebug(DebugSource source, String message);
   void _applyGroups(List<CcGroup> ccGroups);
   Future<void> _pushNotificationLabels();
+  bool get _isDisposed;
 
   /// §122/SPEC015 — ручной pull-to-refresh (свайп вниз на списке нод). Тянет
   /// свежий снапшот групп через unary `getGroups` (детерминированно, не
@@ -27,7 +28,7 @@ mixin _NodeSelectionMixin on ChangeNotifier {
       _applyGroups(_state.ccGroups);
       return;
     }
-    _groupMembers.clear();
+    _resetGroupMembers();
     final groups = await _cc.getGroups();
     if (!_state.tunnelUp) return;
     if (groups != null) {
@@ -49,21 +50,35 @@ mixin _NodeSelectionMixin on ChangeNotifier {
   final Map<String, Future<({int total, List<String> tags})?>> _membersInFlight =
       {};
 
-  /// Сбросить состав (новый старт туннеля): прежний мог устареть.
-  void _resetGroupMembers() => _groupMembers.clear();
+  /// Поколение кэша: ответ, запрошенный до сброса, в кэш не пишется.
+  int _membersGen = 0;
 
-  Future<({int total, List<String> tags})?> _fetchMembers(String tag) =>
-      _membersInFlight[tag] ??= () async {
-        try {
-          final g = await _cc.getGroup(tag);
-          if (g == null) return null;
-          final m = (total: g.itemsTotal, tags: [for (final o in g.items) o.tag]);
-          _groupMembers[tag] = m;
-          return m;
-        } finally {
-          _membersInFlight.remove(tag);
-        }
-      }();
+  /// Сбросить состав (новый старт туннеля, pull-to-refresh): прежний мог
+  /// устареть.
+  void _resetGroupMembers() {
+    _groupMembers.clear();
+    _membersInFlight.clear();
+    _membersGen++;
+  }
+
+  Future<({int total, List<String> tags})?> _fetchMembers(String tag) {
+    final gen = _membersGen;
+    final pending = _membersInFlight[tag];
+    if (pending != null) return pending;
+    final f = () async {
+      try {
+        final g = await _cc.getGroup(tag);
+        if (g == null || gen != _membersGen) return null;
+        final m = (total: g.itemsTotal, tags: [for (final o in g.items) o.tag]);
+        _groupMembers[tag] = m;
+        return m;
+      } finally {
+        if (gen == _membersGen) _membersInFlight.remove(tag);
+      }
+    }();
+    _membersInFlight[tag] = f;
+    return f;
+  }
 
   /// Состав группы [group] для списков: из самой группы, когда ядро отдало
   /// её целиком; иначе из `getGroup` (кэш, пока число узлов то же); если ядро
@@ -101,9 +116,17 @@ mixin _NodeSelectionMixin on ChangeNotifier {
     }
     final first = _state.groupOf(tag);
     if (first == null) return;
-    final nodes = _membersKnown(first) ?? await _membersOf(first);
-    // за await могли сменить Направление или прийти новый кадр
-    if (_state.selectedGroup != tag) return;
+    final known = _membersKnown(first);
+    final nodes = known ?? await _membersOf(first);
+    // за await могли закрыть контроллер, опустить туннель, сменить
+    // Направление или прислать новый кадр (§219)
+    if (known == null &&
+        (_isDisposed ||
+            !_state.tunnelUp ||
+            _state.selectedGroup != tag ||
+            _state.groupOf(tag) == null)) {
+      return;
+    }
     final group = _state.groupOf(tag) ?? first;
     final now = group.selected.isEmpty ? null : group.selected;
     _emit(

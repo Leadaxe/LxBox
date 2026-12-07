@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -90,6 +91,7 @@ void main() {
   test('обрезанный список — состав из getGroup, все 12 узлов', () async {
     final c = HomeController();
     addTearDown(c.dispose);
+    c.debugSeedNodeState(group: 'vpn-1', activeNode: 'node-1');
     c.debugApplyGroups([lean()]);
     await settle();
     expect(c.state.selectedGroup, 'vpn-1');
@@ -102,6 +104,7 @@ void main() {
       () async {
     final c = HomeController();
     addTearDown(c.dispose);
+    c.debugSeedNodeState(group: 'vpn-1', activeNode: 'node-1');
     c.debugApplyGroups([lean()]);
     await settle();
     c.debugApplyGroups([lean(selected: 'node-2')]);
@@ -114,6 +117,7 @@ void main() {
   test('число узлов изменилось — состав перечитывается', () async {
     final c = HomeController();
     addTearDown(c.dispose);
+    c.debugSeedNodeState(group: 'vpn-1', activeNode: 'node-1');
     c.debugApplyGroups([lean()]);
     await settle();
     fullAnswer = {
@@ -130,9 +134,31 @@ void main() {
   test('полная группа (не длиннее лимита) — без getGroup', () async {
     final c = HomeController();
     addTearDown(c.dispose);
+    c.debugSeedNodeState(group: 'vpn-1', activeNode: 'node-1');
     c.debugApplyGroups([lean(total: 10)]);
     await settle();
     expect(c.state.nodes, all.take(10).toList());
     expect(getGroupCalls, isEmpty);
+  });
+
+  test('туннель опустили, пока шёл getGroup, — state не трогается', () async {
+    final c = HomeController();
+    addTearDown(c.dispose);
+    c.debugSeedNodeState(group: 'vpn-1', activeNode: 'node-1');
+    final gate = Completer<void>();
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      if (call.method == 'ccGetGroup') {
+        await gate.future;
+        return fullAnswer;
+      }
+      return null;
+    });
+    c.debugApplyGroups([lean()]);
+    await settle();
+    c.debugSeedNodeState(
+        group: 'vpn-1', activeNode: 'node-1', tunnelUp: false);
+    gate.complete();
+    await settle();
+    expect(c.state.nodes, isNot(hasLength(12)));
   });
 }

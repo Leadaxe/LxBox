@@ -950,8 +950,12 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: poolDelayColor(context, live.urlTestDelay)))
-                    : Text(getLocalText.s("timeout"),
-                        style: TextStyle(fontSize: 12, color: cs.error)),
+                    // l10n-exempt: the failed-test mark of the main list
+                    : Text('ERR',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: cs.error)),
               ),
             ] else if (inPool != null && inPool.delay > 0) ...[
               const SizedBox(width: 8),

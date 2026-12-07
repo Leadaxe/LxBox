@@ -127,6 +127,9 @@ class HomeController extends ChangeNotifier
   /// быстрой навигации.
   bool _disposed = false;
 
+  @override
+  bool get _isDisposed => _disposed;
+
   /// §515 — поколение Workspaces, в котором создан контроллер.
   final int _bornGeneration = WorkspaceController.I.generation;
 
