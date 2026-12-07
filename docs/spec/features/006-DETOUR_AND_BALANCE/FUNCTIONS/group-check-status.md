@@ -47,7 +47,7 @@ no such flag, so an overdue check reads as "Paused, group idle".
 | Element | Rule |
 |---|---|
 | ● | the core's current selection (`selected`); fastest, hold and failover. Balancer keeps its ✓ "in the pool" mark, manual groups keep the radio |
-| Ping | the core's last test of the member: "N ms" in the usual latency colours; "timeout" when the core tested it and got no answer; nothing when never tested. A test older than two intervals is dimmed (in hold only the held node is tested) |
+| Ping | the core's last test of the member: "N ms" in the usual latency colours; "ERR" in the error colour when the core tested it and got no answer (as in the main list); nothing when never tested. A test older than two intervals is dimmed (in hold only the held node is tested) |
 | Penalties | "1 penalty" / "N penalties", only when above 0; from 3 the node is bad: "⚠" before the count and the row in the error colour |
 
 Penalties exist only in fastest and hold; failover and balancer show pings
