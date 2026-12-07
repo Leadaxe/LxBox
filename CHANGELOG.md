@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **QR scanner searches the entire camera frame ([details](docs/spec/tasks/795-qr-scan-full-frame.md)).**
+  Dense or off-center QR codes are no longer clipped by the central square
+  before decoding.
+
 ## [2.26.3] — 2026-12-05
 
 ### Added
