@@ -77,6 +77,17 @@ explicit `state_directory` on a hop, editing the owner, removing one owner) is
 in the test suite. The PR is closed in favour of this task. Its one gap is
 that it does not adopt the directory left on 2.26.2.
 
+- Own `state_directory` (found on the emulator, dev.95, before the release).
+  A node with its own `state_directory` under `tailscale/` has no record. The
+  orphan cleanup protected such directories only while a current node named
+  them, so removing the node, or the owner of a link that has one, deleted the
+  directory, against feature 030 ("never touched"). Not caused by this task,
+  fixed here before the release. The index keeps `explicit`: every directory
+  under `tailscale/` that a node's body has ever named, collected by each
+  build and by each node operation (from the sources before and after it).
+  No cleanup deletes these directories, and a new node is never given such a
+  name. The list only grows; the user owns these directories.
+
 ## Risks and edge cases
 
 - Adoption of the fallback directory: an orphan of a deleted top-level node
@@ -93,11 +104,19 @@ that it does not adopt the directory left on 2.26.2.
   (container id + raw tag) behaves the same when the provider renames it.
   Renames made in the app (folder, raw body, prefix) keep the directory
   (emulator, 07.12).
+- `explicit` is learned from a build or a node operation. A directory created
+  by hand for a node that is added and removed without either of them stays
+  unknown; that node never ran, so nothing of it is in the directory.
 - Not covered: the §437 bundle (tailnet route + DNS server of the node) still
   exists only for a top-level Tailscale node. A link carries traffic of its
   owner only.
 
 ## Verification
+
+- `test/services/tailscale_state_store_test.dart`: an own `state_directory`
+  under `tailscale/` survives removing the node (top-level node, and a link
+  whose owner is removed), also when the node is removed before any build
+  with it; a new node with the same final tag gets another directory.
 
 - `test/services/tailscale_state_store_test.dart`, group «звенья
   detour-цепочки»: keys, diff on owner edit and on hop tag change, rebuild with

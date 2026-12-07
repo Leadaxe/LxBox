@@ -422,6 +422,35 @@ void main() {
       expect(stateDir('mine').existsSync(), isTrue);
     });
 
+    test('явный state_directory внутри tailscale/ переживает удаление узла',
+        () async {
+      final own = ts('own', body: {'state_directory': stateDir('mine').path});
+      final before = [server('U', ts('a')), server('O', own)];
+      await build(before);
+      await putState('mine');
+      await relink(before, [before.first]);
+      await build([before.first]);
+      await build([before.first]);
+      expect(stateDir('mine').existsSync(), isTrue);
+      expect(jsonDecode(indexFile().readAsStringSync())['explicit'], ['mine']);
+      // Новый узел с тем же финальным тегом каталог не получает.
+      final again = await build([before.first, server('N', ts('mine'))]);
+      expect(again.values, isNot(contains('mine')));
+    });
+
+    test('явный каталог запоминается и без сборки: узел удалён до первой '
+        'сборки с ним', () async {
+      final base = server('U', ts('a'));
+      await build([base]);
+      await putState('mine');
+      final own = server('O',
+          ts('own', body: {'state_directory': 'tailscale/mine'}));
+      await relink([base], [base, own]);
+      await relink([base, own], [base]);
+      await build([base]);
+      expect(stateDir('mine').existsSync(), isTrue);
+    });
+
     test('статус ядра не запрашивается, когда снимать нечего', () async {
       final lists = [server('U', ts('a'))];
       await build(lists);
@@ -694,6 +723,21 @@ void main() {
       await build([subscription('S', [second, third])]);
       expect(stateDir(dirs[a]!).existsSync(), isFalse);
       expect(stateDir(dirs[b]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
+    });
+
+    test('явный state_directory звена переживает удаление владельца',
+        () async {
+      final hop = ts('hop', body: {'state_directory': stateDir('manual').path});
+      final before = subscription('S', [http('a', hop), http('b', ts('x'))]);
+      await build([before]);
+      await putState('manual');
+      final after = subscription('S', [http('b', ts('x'))]);
+      await relink([before], [after]);
+      await build([after]);
+      expect(stateDir('manual').existsSync(), isTrue);
+      await relink([after], const []);
+      await build(const []);
       expect(stateDir('manual').existsSync(), isTrue);
     });
 

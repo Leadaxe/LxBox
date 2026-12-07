@@ -75,6 +75,7 @@ class TailscaleStateStore {
         }
         final index = read ?? _Index.created(onDisk.dirs);
         var changed = read == null;
+        if (_noteExplicit(index, root, scan.explicitDirs)) changed = true;
         final names = {...slotNames, slot};
 
         final firstBuild = !index.slots.containsKey(slot);
@@ -117,8 +118,8 @@ class TailscaleStateStore {
             AppLog.I.info('Tailscale state of detour node "${n.node.tag}" '
                 'kept: $dirName/$name');
           }
-          name ??= _allocate(
-              n.baseName, taken, onDisk.all, {...anySlotRefs, ...records.values});
+          name ??= _allocate(n.baseName, taken, onDisk.all,
+              {...anySlotRefs, ...records.values, ...index.explicit});
           records[n.key] = name;
           taken.add(name);
           out[n.node] = name;
@@ -138,7 +139,6 @@ class TailscaleStateStore {
           for (final s in index.slots.keys)
             if (s != slot && !names.contains(s)) s,
         ];
-        final protectedDirs = _explicitNames(root, scan.explicitDirs);
         Set<String> orphansAfter(Map<String, String> current) {
           final refs = <String>{
             ...current.values,
@@ -151,7 +151,7 @@ class TailscaleStateStore {
           return {
             for (final d in onDisk.dirs)
               if (!refs.contains(d) &&
-                  !protectedDirs.contains(d) &&
+                  !index.explicit.contains(d) &&
                   !guard.contains(d))
                 d,
           };
@@ -248,10 +248,17 @@ class TailscaleStateStore {
         final index = await _read(root);
         final records = index?.slots[slot];
         if (index == null || records == null) return;
+        // Каталог, заданный узлу явно, запоминается до удаления узла: иначе
+        // сборка после удаления не узнала бы, что каталог не её.
+        final noted = _noteExplicit(index, root, {
+          ...scanTailscaleStateNodes(before).explicitDirs,
+          ...scanTailscaleStateNodes(after).explicitDirs,
+        });
         final diff = diffTailscaleStateKeys(before, after, renamed: renamed);
         if (diff.moves.isEmpty &&
             diff.gone.isEmpty &&
             diff.goneContainers.isEmpty) {
+          if (noted) await _write(root, index);
           return;
         }
 
@@ -277,7 +284,10 @@ class TailscaleStateStore {
           }
           next[to] = d;
         });
-        if (_sameMap(records, next)) return;
+        if (_sameMap(records, next)) {
+          if (noted) await _write(root, index);
+          return;
+        }
         index.slots[slot] = next;
         await _write(root, index);
 
@@ -368,7 +378,10 @@ class TailscaleStateStore {
         _hasUnindexed(index, names) ? index.legacy : const <String>{};
     return {
       for (final d in dirs)
-        if (!refs.contains(d) && !guard.contains(d)) d,
+        if (!refs.contains(d) &&
+            !guard.contains(d) &&
+            !index.explicit.contains(d))
+          d,
     };
   }
 
@@ -394,6 +407,14 @@ class TailscaleStateStore {
         AppLog.I.warning('Tailscale state $dirName/$name not deleted: $e');
       }
     }
+  }
+
+  /// Добавляет в [_Index.explicit] каталоги `tailscale/`, заданные узлам явно.
+  /// `true` — список вырос.
+  bool _noteExplicit(_Index index, String root, Set<String> explicit) {
+    final before = index.explicit.length;
+    index.explicit.addAll(_explicitNames(root, explicit));
+    return index.explicit.length != before;
   }
 
   /// Имена каталогов в `tailscale/`, заданных узлам явно (абсолютный путь под
@@ -477,7 +498,8 @@ class TailscaleStateStore {
 
 /// Индекс `tailscale_state.json`.
 class _Index {
-  _Index(this.slots, this.legacy);
+  _Index(this.slots, this.legacy, [Set<String>? explicit])
+      : explicit = explicit ?? <String>{};
 
   /// Индекс создаётся впервые: каталоги на диске — имена 2.24.0.
   factory _Index.created(Set<String> onDisk) =>
@@ -501,7 +523,12 @@ class _Index {
         for (final v in j['legacy'] as List)
           if (v is String) v,
     };
-    return _Index(slots, legacy);
+    final explicit = <String>{
+      if (j['explicit'] is List)
+        for (final v in j['explicit'] as List)
+          if (v is String && v.isNotEmpty) v,
+    };
+    return _Index(slots, legacy, explicit);
   }
 
   /// Имя слота → ключ узла → имя каталога.
@@ -511,9 +538,15 @@ class _Index {
   /// справочнике есть слот без набора записей; потом очищаются.
   final Set<String> legacy;
 
+  /// Каталоги `tailscale/`, которые когда-либо были заданы узлу явно
+  /// (`state_directory` в теле). Владелец каталога — пользователь: очистка их
+  /// не удаляет никогда, в том числе после удаления узла, и не выдаёт другим.
+  final Set<String> explicit;
+
   Map<String, dynamic> toJson() => {
         'version': TailscaleStateStore.indexVersion,
         'slots': slots,
         if (legacy.isNotEmpty) 'legacy': (legacy.toList()..sort()),
+        if (explicit.isNotEmpty) 'explicit': (explicit.toList()..sort()),
       };
 }

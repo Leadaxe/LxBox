@@ -27,10 +27,10 @@ new one after every rename.
 | What | Value |
 |------|-------|
 | Directory | `tailscale/<name>/` in the app's files directory; the name is the final tag sanitized to `[A-Za-z0-9._-]`, then `-1`, `-2`… when taken |
-| Index | `tailscale_state.json`: `slots` (slot → node key → directory name), `legacy` (directories found when the index was created) |
+| Index | `tailscale_state.json`: `slots` (slot → node key → directory name), `legacy` (directories found when the index was created), `explicit` (directories under `tailscale/` ever set by a node's own `state_directory`) |
 | Node key | own server: server id, `#2`, `#3` for further Tailscale nodes of it; folder member and subscription node: container id + raw tag, `#2` for namesakes |
 | Endpoint in a detour chain | an endpoint that a node reaches through `detour` (one JSON document with both) is a link of that node's chain, emitted as its own endpoint; key: the owner's anchor (server id, or container id + the owner's raw tag) + `>` + the tags of the links down to the endpoint, `#2` for namesakes. Renaming the owner in the app or changing the prefix keeps the record; a link with another tag is another device. In a subscription the anchor holds the owner's raw tag, so a provider that renames the owner gives the link a new record and a new device — as a subscription that renames a top-level Tailscale node does |
-| Own `state_directory` in the body | no record, the directory is never touched |
+| Own `state_directory` in the body | no record, the directory is never touched, also after the node or its owner is removed: a directory under `tailscale/` is remembered in `explicit` and is never deleted or given to another node |
 | "Core stopped" | the tunnel status `disconnected` or `revoked`; a channel error counts as running |
 
 ## Inputs / Outputs
@@ -111,4 +111,4 @@ warnings when the index is unreadable or a target key is already taken.
 | 2 | [445](../../../tasks/445-tailscale-state-dir-lifecycle.md) | Implemented, no device-verify | Stable node keys, the index, orphans, adoption, per-slot records |
 | 3 | [449](../../../tasks/449-tailscale-default-hostname.md) | Implemented, no device-verify | The identity keeps the tailnet name; the hostname is an initial form value only |
 | 4 | [575](../../../tasks/575-remove-node-sections.md) | Implemented (phases 1–3) | The lifecycle stays while node sections go |
-| 5 | [794](../../../tasks/794-tailscale-detour-endpoint-state.md) | Implemented | An endpoint inside a detour chain gets its own record; its directory named by the final tag before the fix is kept |
+| 5 | [794](../../../tasks/794-tailscale-detour-endpoint-state.md) | Implemented | An endpoint inside a detour chain gets its own record; its directory named by the final tag before the fix is kept; an own `state_directory` under `tailscale/` survives removing the node |
