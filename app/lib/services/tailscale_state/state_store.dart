@@ -70,7 +70,10 @@ class TailscaleStateStore {
         final tsDir = _dir(root);
         final read = await _read(root);
         final onDisk = await _entryNames(tsDir);
-        if (read == null && scan.nodes.isEmpty && onDisk.all.isEmpty) {
+        if (read == null &&
+            scan.nodes.isEmpty &&
+            scan.explicitDirs.isEmpty &&
+            onDisk.all.isEmpty) {
           return Map<NodeSpec, String>.identity();
         }
         final index = read ?? _Index.created(onDisk.dirs);
@@ -99,6 +102,8 @@ class TailscaleStateStore {
           String? name;
           if (firstBuild) {
             name = _adopt(n.baseName, taken, index.legacy, otherSlotsRefs);
+            // Явный каталог принадлежит пользователю, не узлу по имени.
+            if (index.explicit.contains(name)) name = null;
             if (name != null) {
               AppLog.I.info('Tailscale state of node "${n.node.tag}" kept: '
                   '$dirName/$name');
@@ -111,6 +116,7 @@ class TailscaleStateStore {
           if (name == null &&
               n.nested &&
               onDisk.dirs.contains(n.baseName) &&
+              !index.explicit.contains(n.baseName) &&
               !taken.contains(n.baseName) &&
               !anySlotRefs.contains(n.baseName) &&
               !records.values.contains(n.baseName)) {

@@ -741,6 +741,21 @@ void main() {
       expect(stateDir('manual').existsSync(), isTrue);
     });
 
+    test('новое звено с тегом явного каталога удалённого звена его не '
+        'забирает', () async {
+      final hop = ts('mine2', body: {'state_directory': 'tailscale/mine2'});
+      final before = many('U', [http('p', hop)]);
+      await build([before]);
+      await putState('mine2');
+      await relink([before], const []);
+      await build(const []);
+      final next = many('V', [http('q', ts('mine2'))]);
+      final out = await build([next]);
+      expect(out[next.nodes.single.chained!], isNot('mine2'));
+      expect(File('${stateDir('mine2').path}/tailscaled.state')
+          .readAsStringSync(), 'key-mine2');
+    });
+
     test('обновление: каталог звена по финальному тегу без записи забирается',
         () async {
       // Индекс уже есть (сборка 2.26.2 с отдельным узлом), каталог звена

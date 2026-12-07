@@ -86,7 +86,10 @@ that it does not adopt the directory left on 2.26.2.
   under `tailscale/` that a node's body has ever named, collected by each
   build and by each node operation (from the sources before and after it).
   No cleanup deletes these directories, and a new node is never given such a
-  name. The list only grows; the user owns these directories.
+  name, neither by allocation nor by adoption (the 2.24.0 directory on the
+  first build of a slot, or a link's directory named by the final tag): a new
+  link with the tag of a removed link's own directory gets another directory
+  (emulator, dev.98). The list only grows; the user owns these directories.
 
 ## Risks and edge cases
 
@@ -116,7 +119,8 @@ that it does not adopt the directory left on 2.26.2.
 - `test/services/tailscale_state_store_test.dart`: an own `state_directory`
   under `tailscale/` survives removing the node (top-level node, and a link
   whose owner is removed), also when the node is removed before any build
-  with it; a new node with the same final tag gets another directory.
+  with it; a new node or link with the same final tag gets another
+  directory.
 
 - `test/services/tailscale_state_store_test.dart`, group «звенья
   detour-цепочки»: keys, diff on owner edit and on hop tag change, rebuild with
