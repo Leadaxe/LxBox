@@ -103,6 +103,19 @@
 
 ### Fixed
 
+- **Core sing-box-lx `v1.14.7-lx.49`: a fastest auto group leaves a dead node within seconds.**
+  The group no longer waits for the end of the whole check to leave a dead
+  selected node: on a group of 983 nodes it used to stay on it for 7–12
+  minutes. A failed connection no longer marks a node dead: it is retried
+  once through another node, and a node through which connections keep
+  failing gets penalties and drops below the others for one to three
+  intervals.
+  (RU: Ядро sing-box-lx `v1.14.7-lx.49`: авто-группа fastest уходит с
+  мёртвого узла за секунды, не дожидаясь конца всей проверки, — на группе
+  из 983 узлов она держалась на нём 7–12 минут. Ошибка соединения больше
+  не объявляет узел мёртвым: соединение один раз повторяется через другой
+  узел, а узел, через который соединения раз за разом не открываются,
+  получает штрафы и на один–три интервала опускается ниже остальных.)
 - **Core sing-box-lx `v1.14.7-lx.48`: AmneziaWG decoys of a WARP node are sent as written ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**
   On a WireGuard node with both `reserved` and AmneziaWG fields (`i1`…`i5`,
   junk packets) the core no longer overwrites bytes 1–3 of each decoy with

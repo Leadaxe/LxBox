@@ -2,7 +2,9 @@
 
 **A stable release on top of [v2.26.2](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.2).**
 
-**Core `v1.14.7-lx.48`**: AmneziaWG decoys go out exactly as written.
+**Core `v1.14.7-lx.49`**: a fastest auto group leaves a dead node in seconds,
+and AmneziaWG decoys go out exactly as written. **A Tailscale node used as a
+detour keeps its login.**
 **A downloaded rule set can be looked into** (`.srs` and `.json`).
 **Servers as the target** of rules and DNS servers. **Xray WARP configs work in a
 folder**, and their noise becomes AmneziaWG fields. **A manual node choice in a
@@ -12,7 +14,9 @@ member can be filtered by node name.
 
 **Стабильный релиз поверх [v2.26.2](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.2).**
 
-**Ядро `v1.14.7-lx.48`**: приманки AmneziaWG уходят ровно как записаны.
+**Ядро `v1.14.7-lx.49`**: авто-группа fastest уходит с мёртвого узла за
+секунды, а приманки AmneziaWG уходят ровно как записаны. **Узел Tailscale в
+роли detour не теряет вход.**
 **Скачанный набор правил можно посмотреть** (`.srs` и `.json`). **Серверы как
 цель** правил и DNS-серверов. **Xray-конфиги WARP работают в папке**, а их шум
 переводится в поля AmneziaWG. **Ручной выбор узла в группе переживает
@@ -24,7 +28,14 @@ member can be filtered by node name.
 
 ## ✨ New
 
-- **Core sing-box-lx `v1.14.7-lx.48`.**
+- **Core sing-box-lx `v1.14.7-lx.49`.**
+  A fastest auto group leaves a dead node within seconds instead of waiting
+  for the end of the whole check, also in a group of hundreds of nodes and
+  right after the VPN is switched on. Before, a large group could stay on a
+  dead node for minutes. A failed connection no longer marks a node dead: it
+  is retried once through another node, and a node through which connections
+  keep failing gets penalties and drops below the others for a while.
+
   AmneziaWG decoys (`i1`…`i5`) and junk packets (`jc`) are sent exactly as
   written; `reserved` is set only on WireGuard packets. Before, on a node with
   both `reserved` and AmneziaWG fields (such as a WARP node) the core
@@ -144,7 +155,14 @@ member can be filtered by node name.
 
 ## ✨ Новое
 
-- **Ядро sing-box-lx `v1.14.7-lx.48`.**
+- **Ядро sing-box-lx `v1.14.7-lx.49`.**
+  Авто-группа fastest уходит с мёртвого узла за секунды, не дожидаясь конца
+  всей проверки, — и в группе из сотен узлов, и сразу после включения VPN.
+  Раньше большая группа могла минутами держаться на мёртвом узле. Ошибка
+  соединения больше не объявляет узел мёртвым: соединение один раз
+  повторяется через другой узел, а узел, через который соединения раз за
+  разом не открываются, получает штрафы и на время опускается ниже остальных.
+
   Приманки AmneziaWG (`i1`…`i5`) и мусорные пакеты (`jc`) уходят ровно как
   записаны; `reserved` ставится только на пакеты WireGuard. Раньше у узла, где
   есть и `reserved`, и поля AmneziaWG (например, узла WARP), ядро затирало
