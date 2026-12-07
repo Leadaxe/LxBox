@@ -272,6 +272,7 @@ core ─► group selections + measurements ─► dependency graph ─► ⚠ /
 | Chain editor | Edits a hop chain in a form with a position picker and save-blocking checks, and measures each hop with a per-layer probe. | P11 P16 | [chain-editor.md](FUNCTIONS/chain-editor.md) |
 | Detour dependency graph | Repairs loops and dangling references before start, cancels the start with named culprits when a loop cannot be broken, and flags dead nodes that others route through. | P6 P15 | [detour-graph.md](FUNCTIONS/detour-graph.md) |
 | Auto-select and balancing | Adds auto-select groups (`<tag>-auto`, an auto-select node, "Replace with a group") that keep the fastest node or balance load across a pool. | P13 P14 | [balancing.md](FUNCTIONS/balancing.md) |
+| Group check status | Shows on the auto node screen the ping and penalties of each member, the node in use, when the group was last checked and when the next check comes, polling the core while the screen is open. | P13 | [group-check-status.md](FUNCTIONS/group-check-status.md) |
 
 Direction as a detour layer moved to [026-DIRECTIONS](../026-DIRECTIONS/FEATURE.md) (as "Direction as a detour layer").
 
