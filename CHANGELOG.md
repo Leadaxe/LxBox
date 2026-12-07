@@ -137,12 +137,14 @@
   config, a rebuild with the VPN off deleted the endpoint's state, and a
   one-time key could not log it in again. The state now stays while the
   server is kept and goes when the server is deleted; a login made on 2.26.2
-  that is still on the device is kept after the update.
+  that is still on the device is kept after the update. A directory set by
+  the node's own `state_directory` is never deleted, even after the node is.
   (RU: Узел Tailscale, через который звонит другой сервер, не теряет вход:
   если endpoint и сервер с `detour` на него пришли одним JSON-конфигом,
   пересборка при выключенном VPN удаляла состояние endpoint'а. Теперь оно
   живёт, пока есть сервер; вход, сделанный на 2.26.2 и ещё не удалённый,
-  после обновления сохраняется.)
+  после обновления сохраняется; каталог из своего `state_directory` узла
+  не удаляется никогда, даже после удаления узла.)
 - **The Action field of the rule editor is translated.**
   (RU: Поле Action в редакторе правила переведено.)
 - **Deleting one copy of a preset rule no longer deletes the rule-set files the other copy uses ([details](docs/spec/tasks/792-core-lx48-rule-set-view.md)).**

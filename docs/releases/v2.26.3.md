@@ -113,7 +113,8 @@ member can be filtered by node name.
   config, a rebuild with the VPN off deleted the endpoint's state, and a
   one-time key could not log it in again. The state now stays while the server
   is kept and goes when the server is deleted. A login made on 2.26.2 that is
-  still on the device is kept after the update.
+  still on the device is kept after the update. A directory set by the node's
+  own `state_directory` is never deleted, even after the node is.
 
 - **Xray WARP and other servers that dial through another entry of their JSON config work in a folder.**
   Pasting, importing by URL or moving such a server into a folder keeps the
@@ -240,7 +241,8 @@ member can be filtered by node name.
   JSON-конфигом, пересборка при выключенном VPN удаляла состояние endpoint'а,
   а одноразовым ключом войти заново было нельзя. Теперь состояние живёт, пока
   есть сервер, и удаляется вместе с ним. Вход, сделанный на 2.26.2 и ещё не
-  удалённый, после обновления сохраняется.
+  удалённый, после обновления сохраняется. Каталог, заданный узлу своим
+  `state_directory`, не удаляется никогда, даже после удаления узла.
 
 - **Xray WARP и другие серверы, которые звонят через другую запись своего JSON-конфига, работают в папке.**
   Вставка, импорт по ссылке и перенос такого сервера в папку сохраняют записи,
