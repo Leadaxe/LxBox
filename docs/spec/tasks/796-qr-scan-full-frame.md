@@ -1,4 +1,4 @@
-# 795 — Scan QR codes across the full camera frame
+# 796 — Scan QR codes across the full camera frame
 
 | Field | Value |
 |---|---|

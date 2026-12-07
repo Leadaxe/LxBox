@@ -24,7 +24,7 @@
 | Детект: лучше QR v1 и несколько мелких кодов в кадре, +10–40% скорости на ARM | Профит без правок |
 | `DecodeParams.maxNumberOfSymbols` клампится 1–255 | Не используем |
 
-Дефолты §382 (`cropPercent 0.9`, `tryHarder`, `tryDownscale`, `scanDelay 300`)
+Дефолты §382 (`cropPercent 0.9` — с [796](796-qr-scan-full-frame.md) 0, весь кадр; `tryHarder`, `tryDownscale`, `scanDelay 300`)
 остаются — они про площадь кадра и частоту попыток, не про версию движка.
 
 ## Что НЕ делается
