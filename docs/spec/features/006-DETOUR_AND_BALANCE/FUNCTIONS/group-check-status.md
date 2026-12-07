@@ -34,7 +34,7 @@ Members     5  ▸            (collapsed, as before)
 
 | Row | Value | Shown |
 |---|---|---|
-| Last check | "Never" before the first check; "just now" under 5 s; "N s ago" under a minute; "N min ago" under an hour; "N h ago" | tunnel up, core gave the status |
+| Last check | "Never" before the first check; "just now" under 5 s; "N s ago" under a minute; "N min ago" under an hour; "Nh ago" | tunnel up, core gave the status |
 | Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; "Paused, group idle" when the due time passed more than 30 s ago and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
 | Members | as before: count, collapsed; expanding lists the members | always |
 
@@ -55,9 +55,11 @@ and the check times only.
 
 ## Live updates
 
-- The screen polls `GetGroup(tag)` every 2 s while it is open on Overview and
-  the tunnel is up; the times tick every second between polls.
-- Leaving the screen or the tab, or stopping the tunnel, stops the polling.
+- The screen polls `GetGroup(tag)` every 2 s while it is open (any tab), the
+  tunnel is up and the app is in the foreground; the times tick every second
+  between polls.
+- Leaving the screen, sending the app to the background or stopping the
+  tunnel stops the polling.
 - No status (tunnel down, the group is not in the running core, a core
   without the fields): the check rows and penalties are hidden, the members
   come from the config, no pings.
