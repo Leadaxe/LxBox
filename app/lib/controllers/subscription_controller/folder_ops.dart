@@ -30,6 +30,25 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// источника (у группы — пусто, её запись пишется отдельно).
   static String memberNameHintFor(NodeSpec n) => n.isGroup ? '' : n.tag;
 
+  /// 791 — текст члена папки из узла [n]. Запись узла не ссылается на
+  /// соседей по документу — `rawSource` байт в байт. Ссылается (Xray
+  /// `streamSettings.sockopt.dialerProxy`, sing-box `detour`) — маленький
+  /// документ того же диалекта: владелец первым, за ним записи, через
+  /// которые он звонит, по цепочке, каждая как есть в источнике. Иначе член
+  /// при перечитывании не находит цель и узел снимается
+  /// (`dialer_proxy_unusable`). Источник — `sourceExtended` узла, иначе
+  /// [document] (тело корневого сервера при переносе). Документа нет, цель
+  /// не найдена, цель — группа sing-box — `rawSource`, как прежде.
+  static String memberRawFor(NodeSpec n, {String? document}) {
+    final raw = n.rawSource;
+    if (n.isGroup) return raw;
+    try {
+      return _memberDocument(raw, n.sourceExtended ?? document) ?? raw;
+    } catch (_) {
+      return raw;
+    }
+  }
+
   /// §439 — члены-группы разобранного входа (sing-box-конфиг с
   /// `urltest`/`selector`) → члены `kind: auto` папки [folderId]. [added]
   /// выровнен с [nodes] 1:1. Ссылка группы на сырой тег члена входа
@@ -478,7 +497,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
       // §456 — источник члена = источник узла как есть (§454); INI несёт имя
       // через `nameHint`, JSON — в теле. Фолбэк имени файла — только ссылке
       // без своего фрагмента. §439 — группе имя не раздаётся (`kind: auto`).
-      var raw = n.rawSource;
+      // 791 — запись со ссылкой на соседа едет с целями дозвона.
+      var raw = memberRawFor(n, document: input);
       var name = memberNameHintFor(n);
       if (!n.isGroup &&
           nameFallback != null &&
@@ -535,7 +555,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final added = _bindAutoMembers(
           result.nodes
               .map((n) => FolderMember(
-                  raw: n.rawSource,
+                  raw: memberRawFor(n),
                   nameHint: memberNameHintFor(n)))
               .toList(),
           result.nodes,
@@ -567,8 +587,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final list = entry.list;
     if (list is! SubscriptionServers) return;
     // §400 — идентичность берём из карты источника: она зависит от соседей
-    // (тёзки нумеруются `X`, `X-2`). Узла без идентичности выключить нельзя.
-    final hash = sourceNodeIdentities(list.nodes)[node];
+    // (тёзки нумеруются `X`, `X-2`). Группа из тела (§322) — по сырому тегу
+    // (sourceDisableKeys); безымянного узла выключить нельзя.
+    final hash = sourceDisableKeys(list.nodes)[node];
     if (hash == null) return;
     final next = Map<String, DateTime>.from(list.disabledHashes);
     final enabling = next.containsKey(hash);
@@ -618,9 +639,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final now = DateTime.now();
       next = {
         ...list.disabledHashes,
-        // Узлы без идентичности (группы §322, безымянные) отметки не
-        // получают — их в карте попросту нет.
-        for (final id in sourceNodeIdentities(list.nodes).values) id: now,
+        // Узлы и группы из тела (§322); безымянные отметки не получают —
+        // их в карте попросту нет.
+        for (final id in sourceDisableKeys(list.nodes).values) id: now,
       };
     }
     entry._replaceList(list.copyWith(disabledHashes: next));
@@ -642,7 +663,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §400 — идентичности от ПОЛНОГО списка источника, а не от переданной
     // пачки: уникализация тёзок считается по соседям, и подмножество дало бы
     // другие номера.
-    final identities = sourceNodeIdentities(list.nodes);
+    final identities = sourceDisableKeys(list.nodes);
     final hashes = {for (final n in nodes) ?identities[n]};
     if (hashes.isEmpty) return;
     final Map<String, DateTime> next;
@@ -1091,7 +1112,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         : _bindAutoMembers([
             for (final (i, n) in server.nodes.indexed)
               FolderMember(
-                  raw: n.rawSource,
+                  raw: memberRawFor(n, document: server.rawBody),
                   nameHint: memberNameHintFor(n),
                   enabled: server.enabled,
                   detour: personalDetour,
@@ -1125,4 +1146,96 @@ mixin _FolderOpsMixin on ChangeNotifier {
         'Server moved to folder "${folder.name}" (+${added.length})');
     return null;
   }
+}
+
+/// 791 — ссылка записи на соседа по документу: Xray
+/// `streamSettings.sockopt.dialerProxy`, sing-box `detour`. `null` — нет.
+String? _memberDialRef(Map entry, SourceDialect dialect) {
+  final Object? ref;
+  if (dialect == SourceDialect.xray) {
+    final stream = entry['streamSettings'];
+    final sockopt = stream is Map ? stream['sockopt'] : null;
+    ref = sockopt is Map ? sockopt['dialerProxy'] : null;
+  } else {
+    ref = entry['detour'];
+  }
+  return ref is String && ref.isNotEmpty ? ref : null;
+}
+
+/// 791 — документ члена: владелец [raw] и записи его цепочки дозвона из
+/// [source]. `null` — оставить `rawSource` (ссылки нет, документа нет,
+/// владелец или цель в нём не найдены, цель — группа sing-box).
+String? _memberDocument(String raw, String? source) {
+  if (source == null || source.trim().isEmpty) return null;
+  // Ссылка и INI ссылок на соседей не несут — без классификации.
+  if (!raw.trimLeft().startsWith('{')) return null;
+  final dialect = sourceDialectOf(raw);
+  final List<String> containers;
+  switch (dialect) {
+    case SourceDialect.xray:
+      containers = const ['outbounds'];
+    case SourceDialect.singbox:
+      containers = const ['outbounds', 'endpoints'];
+    default:
+      return null;
+  }
+  final owner = jsonDecode(jsonSourceText(raw));
+  if (owner is! Map || _memberDialRef(owner, dialect) == null) return null;
+  const pretty = JsonEncoder.withIndent('  ');
+  final ownerText = pretty.convert(owner);
+
+  final decoded = jsonDecode(jsonSourceText(source));
+  // Массив конфигов (тело корневого сервера) — элемент, где лежит владелец.
+  for (final doc in decoded is List ? decoded : [decoded]) {
+    if (doc is! Map) continue;
+    // Первый с таким тегом побеждает — как у парсера и у ядра.
+    final byTag = <String, (String, Map)>{};
+    (String, Map)? ownerAt;
+    for (final c in containers) {
+      final list = doc[c];
+      if (list is! List) continue;
+      for (final e in list) {
+        if (e is! Map) continue;
+        final tag = e['tag'];
+        if (tag is String && tag.isNotEmpty) {
+          byTag.putIfAbsent(tag, () => (c, e));
+        }
+        if (ownerAt == null && pretty.convert(e) == ownerText) {
+          ownerAt = (c, e);
+        }
+      }
+    }
+    if (ownerAt == null) continue;
+    final ownerContainer = ownerAt.$1;
+
+    final picked = <(String, Map)>[ownerAt];
+    final ownerTag = ownerAt.$2['tag'];
+    final seen = <String>{
+      if (ownerTag is String && ownerTag.isNotEmpty) ownerTag,
+    };
+    var ref = _memberDialRef(ownerAt.$2, dialect);
+    // Кольцо (a → b → a): обход стоит на повторном теге.
+    while (ref != null && seen.add(ref)) {
+      final target = byTag[ref];
+      if (target == null) return null;
+      // Группа sing-box целью detour — вне задачи: текст как прежде.
+      if (dialect == SourceDialect.singbox &&
+          const {'selector', 'urltest'}.contains(target.$2['type'])) {
+        return null;
+      }
+      picked.add(target);
+      ref = _memberDialRef(target.$2, dialect);
+    }
+    // Контейнер владельца первым; записи — в порядке дозвона.
+    final order = [
+      ownerContainer,
+      ...containers.where((c) => c != ownerContainer),
+    ];
+    return pretty.convert({
+      for (final c in order)
+        if (picked.any((p) => p.$1 == c))
+          c: [for (final p in picked) if (p.$1 == c) p.$2],
+    });
+  }
+  return null;
 }

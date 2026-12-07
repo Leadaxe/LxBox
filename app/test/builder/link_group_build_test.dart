@@ -527,6 +527,73 @@ void main() {
           ['g']);
     });
   });
+
+  group('P11 — фильтр имени члена-контейнера', () {
+    test('фильтр сужает контейнер на месте, итоговый тег, без регистра',
+        () async {
+      final r = await _build(groups: [
+        LinkGroup(tag: 'g', members: [
+          const GroupMember.node(NodeLink(tag: 'R1')),
+          GroupMember.subscription('s1', filter: '^s: y'),
+          const GroupMember.node(NodeLink(tag: 'R2')),
+        ]),
+      ]);
+      expect(_byTag(r, 'g')!['outbounds'], ['R1', 'S: Y', 'R2']);
+      expect(_codes(r, kGroupMemberDroppedCode), isEmpty);
+    });
+
+    test('инверсия оставляет несовпавшие', () async {
+      final r = await _build(groups: [
+        LinkGroup(tag: 'g', members: [
+          GroupMember.subscription('s1', filter: 'X', invert: true),
+        ]),
+      ]);
+      expect(_byTag(r, 'g')!['outbounds'], ['S: Y']);
+    });
+
+    test('два члена одного контейнера с разными фильтрами', () async {
+      final r = await _build(groups: [
+        LinkGroup(tag: 'g', members: [
+          GroupMember.subscription('s1', filter: 'Y'),
+          const GroupMember.node(NodeLink(tag: 'R1')),
+          GroupMember.subscription('s1', filter: 'Y', invert: true),
+          // Без фильтра: оба узла уже взяты выше — первое вхождение.
+          GroupMember.subscription('s1'),
+        ]),
+      ]);
+      expect(_byTag(r, 'g')!['outbounds'], ['S: Y', 'R1', 'S: X']);
+      expect(_codes(r, kGroupMemberDroppedCode), isEmpty);
+    });
+
+    test('нет совпадений — член выпал с фильтром в имени, группа живёт',
+        () async {
+      final r = await _build(groups: [
+        LinkGroup(tag: 'g', members: [
+          GroupMember.subscription('s1', filter: 'zzz'),
+          const GroupMember.node(NodeLink(tag: 'R1')),
+        ]),
+      ]);
+      expect(_byTag(r, 'g')!['outbounds'], ['R1']);
+      final member = _codes(r, kGroupMemberDroppedCode)
+          .single
+          .params['member'] as String;
+      expect(member, startsWith('subscription "'));
+      expect(member, endsWith('~ "zzz"'));
+    });
+
+    test('невалидный фильтр — член выпал целиком, не все узлы', () async {
+      final r = await _build(groups: [
+        LinkGroup(tag: 'g', members: [
+          GroupMember.subscription('s1', filter: '(', invert: true),
+          const GroupMember.node(NodeLink(tag: 'R1')),
+        ]),
+      ]);
+      expect(_byTag(r, 'g')!['outbounds'], ['R1']);
+      expect(
+          _codes(r, kGroupMemberDroppedCode).single.params['member'] as String,
+          endsWith('!~ "("'));
+    });
+  });
 }
 
 Future<BuildResult> _build({

@@ -15,7 +15,9 @@ import 'package:flutter/material.dart';
 import '../../controllers/subscription_controller.dart';
 import '../../models/direction.dart';
 import '../../models/direction_tag_prefix.dart';
+import '../../models/link_group.dart';
 import '../../services/direction_mutations.dart';
+import '../../services/settings_storage.dart';
 import '../../services/l10n/locale_controller.dart';
 
 /// Итог каскада — для тестов и для строки уведомления.
@@ -23,6 +25,8 @@ class TagPrefixCascadeOutcome {
   const TagPrefixCascadeOutcome({
     required this.healed,
     required this.ambiguous,
+    this.healedGroups = const [],
+    this.ambiguousGroups = const [],
   });
 
   static const none = TagPrefixCascadeOutcome(healed: [], ambiguous: []);
@@ -34,7 +38,19 @@ class TagPrefixCascadeOutcome {
   /// НЕ тронуты, пользователь правит руками.
   final List<Direction> ambiguous;
 
-  bool get isEmpty => healed.isEmpty && ambiguous.isEmpty;
+  /// 033 P11 — теги авто-групп, где переписан фильтр члена этого
+  /// контейнера (уже записаны в storage).
+  final List<String> healedGroups;
+
+  /// 033 P11 — теги авто-групп, где старый префикс внутри конструкции
+  /// регулярки фильтра члена — не тронуты.
+  final List<String> ambiguousGroups;
+
+  bool get isEmpty =>
+      healed.isEmpty &&
+      ambiguous.isEmpty &&
+      healedGroups.isEmpty &&
+      ambiguousGroups.isEmpty;
 }
 
 /// Пересчитать Направления под смену префикса [oldPrefix] → [newPrefix].
@@ -44,19 +60,45 @@ class TagPrefixCascadeOutcome {
 /// возвращаются вызывающему. [sub] — контроллер для зеркального ресинка
 /// (§275), может быть null в тестах/до готовности UI.
 ///
+/// [containerId] — `id` контейнера, чей префикс сменился: фильтры членов
+/// авто-групп с этим контейнером переписываются так же (033 P11) и пишутся
+/// через [SettingsStorage.updateLinkGroup]. Пусто — группы не трогаются.
+///
 /// Возвращает [TagPrefixCascadeOutcome.none], когда трогать нечего.
 Future<TagPrefixCascadeOutcome> applyTagPrefixCascade({
   required List<Direction> directions,
   required String oldPrefix,
   required String newPrefix,
   SubscriptionController? sub,
+  String containerId = '',
 }) async {
   final cascade = analyzeTagPrefixChange(
     directions: directions,
     oldPrefix: oldPrefix,
     newPrefix: newPrefix,
   );
-  if (cascade.isEmpty) return TagPrefixCascadeOutcome.none;
+  final healedGroups = <String>[];
+  final ambiguousGroups = <String>[];
+  if (containerId.isNotEmpty) {
+    for (final g in await SettingsStorage.getLinkGroups()) {
+      final r = rewriteGroupMemberFilterPrefix(g,
+          containerId: containerId, oldPrefix: oldPrefix, newPrefix: newPrefix);
+      if (r.changed) {
+        await SettingsStorage.updateLinkGroup(r.group);
+        healedGroups.add(g.tag);
+      }
+      if (r.ambiguous) ambiguousGroups.add(g.tag);
+    }
+  }
+  if (cascade.isEmpty) {
+    return healedGroups.isEmpty && ambiguousGroups.isEmpty
+        ? TagPrefixCascadeOutcome.none
+        : TagPrefixCascadeOutcome(
+            healed: const [],
+            ambiguous: const [],
+            healedGroups: healedGroups,
+            ambiguousGroups: ambiguousGroups);
+  }
 
   final healed = <Direction>[];
   final ambiguous = <Direction>[];
@@ -70,7 +112,11 @@ Future<TagPrefixCascadeOutcome> applyTagPrefixCascade({
     // литералом, второй остался конструкцией — обе половины правды нужны.
     if (impact.ambiguous) ambiguous.add(impact.direction);
   }
-  return TagPrefixCascadeOutcome(healed: healed, ambiguous: ambiguous);
+  return TagPrefixCascadeOutcome(
+      healed: healed,
+      ambiguous: ambiguous,
+      healedGroups: healedGroups,
+      ambiguousGroups: ambiguousGroups);
 }
 
 /// EN-текст уведомления (AGENTS.md L8 — UI только на английском; строки
@@ -88,6 +134,14 @@ String? tagPrefixCascadeMessage(TagPrefixCascadeOutcome outcome) {
           'Check the filter of: %s — the old prefix is part of a regex '
           'construct there and was left as is.',
           names(outcome.ambiguous)),
+    if (outcome.healedGroups.isNotEmpty)
+      getLocalText.s('Auto group member filters updated to the new prefix: %s',
+          outcome.healedGroups.join(', ')),
+    if (outcome.ambiguousGroups.isNotEmpty)
+      getLocalText.s(
+          'Check the member filters of auto groups: %s — the old prefix is '
+          'part of a regex construct there and was left as is.',
+          outcome.ambiguousGroups.join(', ')),
   ];
   return parts.join(' ');
 }

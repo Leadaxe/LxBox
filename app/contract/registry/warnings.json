@@ -572,9 +572,57 @@
       "fix_ru": [
         "Откройте правило и выберите другую цель."
       ],
-      "desc": "Цель правила маршрута (route.rules[].outbound) — тег, которого в собираемом конфиге нет (Направление удалено или выключено, узел удалён, тег из чужого бэкапа). Ядро отвергло бы весь конфиг. L×Box (задача 784, решение AI PM 02.12.2026): правило снимается всегда, запись с этим кодом на правило. Лаунчер кодом не ставит: правило уводится на route.final, если тот есть в конфиге, и снимается только без него (WARN лога). Удаление Направления или группы с целью замены (SPEC 203 лаунчера, контракт 1.1.194) такой случай в обычной работе не создаёт.",
+      "desc": "Цель правила маршрута (route.rules[].outbound) — тег, которого в собираемом конфиге нет (Направление удалено или выключено, узел удалён, тег из чужого бэкапа). Ядро отвергло бы весь конфиг. Обе стороны (L×Box задача 784, решение AI PM 02.12.2026; лаунчер SPEC 204, решение владельца 02.12.2026 «как в lxbox»): правило снимается всегда, даже когда route.final есть, запись с этим кодом на правило; хранилище не трогается. Исключение у обеих: цель — группа, которую сборка собиралась выпустить, но не написала (опустела, выключена), — правило уводится на route.final. Удаление Направления или группы с целью замены (SPEC 203 лаунчера, контракт 1.1.194) такой случай в обычной работе не создаёт.",
       "dart": "задача LxBox 784 (develop 7818b52bb, 771910fa4)",
-      "go": "в Go кодом не ставится: висячую цель правила уводит на route.final или снимает core/build/preset_outbounds.go:CleanDanglingOutboundsInRouteRules (вызов — core/build/build.go:buildSection)"
+      "go": "ставит core/build/preset_outbounds.go:CleanDanglingOutboundsInRouteRules (вызов — core/build/build.go:buildSection); запись отчёта сборки — core/build_report_feed.go:FeedBuildReportFromRouteLosses"
+    },
+    "rule_target_not_root": {
+      "severity": "warning",
+      "params": [
+        "rule",
+        "target"
+      ],
+      "title_en": "Rule {rule} dropped: target {target} is a subscription node",
+      "title_ru": "Правило {rule} снято: цель {target} — узел подписки",
+      "text_en": "{rule} goes to {target}, which in this config is a node of a subscription or folder, not a Direction or a server of your own. Such a tag can move to another node when the subscription updates, so the rule was left out of the config; its traffic goes by the remaining rules and the default route. The rule stays in your settings.",
+      "text_ru": "{rule} ведёт в {target}, а в этом конфиге это узел подписки или папки, а не Направление и не ваш собственный сервер. Такой тег при обновлении подписки может перейти к другому узлу, поэтому правило не вошло в конфиг; его трафик идёт по остальным правилам и маршруту по умолчанию. В настройках правило осталось.",
+      "cause_en": "A source above your server released a node with the same tag, so your server got a numbered tag; or the target came from a backup.",
+      "cause_ru": "Источник выше вашего сервера выпустил узел с тем же тегом, и сервер получил тег с номером; либо цель пришла из бэкапа.",
+      "fix_en": [
+        "Rename your server so its tag is unique and pick it in the rule again.",
+        "Or point the rule at a Direction."
+      ],
+      "fix_ru": [
+        "Переименуйте свой сервер, чтобы тег был уникальным, и выберите его в правиле заново.",
+        "Или направьте правило в Направление."
+      ],
+      "desc": "SPEC 205 лаунчера / задача L×Box 790 (контракт 1.1.198; решение владельца 03.12.2026 «вообще узлы подписки под запретом»). Цель правила маршрута (route.rules[].outbound) — финальный тег узла подписки или папки, а не Направления и не корневого узла (detour DNS-сервера — свой код dns_detour_not_root с 1.1.200). Пикер такие цели не предлагает, поэтому это перехват тега (источник выше выпустил узел с тем же тегом, корневой сервер получил суффикс коллизии) или импорт. Обе стороны: правило снимается из конфига — как при пропавшей цели (rule_target_missing); запись с этим кодом на каждое. Хранилище не трогается. Резервирования тегов нет.",
+      "dart": "app/lib/services/builder/build_config.dart (ruleTargetNotRootWarning), app/lib/services/builder/post_steps/drop_dangling_rule_targets.dart (findCapturedTargets); задача LxBox 790, bd542ee83",
+      "go": "ставит core/build/target_not_root.go:dropRouteTargetsNotRoot (правила) и core/build/dns_detour_sanitize.go:sanitizeDNSSectionWith (DNS-серверы; вызовы — core/build/build.go); запись отчёта сборки — core/build_report_feed.go:FeedBuildReportFromRouteLosses"
+    },
+    "dns_detour_not_root": {
+      "severity": "warning",
+      "params": [
+        "server",
+        "target"
+      ],
+      "title_en": "DNS server {server} dropped: detour {target} is a subscription node",
+      "title_ru": "DNS-сервер {server} снят: detour {target} — узел подписки",
+      "text_en": "DNS server {server} goes through {target}, which in this config is a node of a subscription or folder, not a Direction or a server of your own. Such a tag can move to another node when the subscription updates, so the server was left out of the config; DNS rules that used it now reject their queries. The server stays in your settings.",
+      "text_ru": "DNS-сервер {server} идёт через {target}, а в этом конфиге это узел подписки или папки, а не Направление и не ваш собственный сервер. Такой тег при обновлении подписки может перейти к другому узлу, поэтому сервер не вошёл в конфиг; DNS-правила, которые на него ссылались, теперь отклоняют запросы. В настройках сервер остался.",
+      "cause_en": "A source above your server released a node with the same tag, so your server got a numbered tag; or the detour came from a backup.",
+      "cause_ru": "Источник выше вашего сервера выпустил узел с тем же тегом, и сервер получил тег с номером; либо detour пришёл из бэкапа.",
+      "fix_en": [
+        "Rename your server so its tag is unique and pick it as the DNS server's detour again.",
+        "Or route the DNS server through a Direction."
+      ],
+      "fix_ru": [
+        "Переименуйте свой сервер, чтобы тег был уникальным, и выберите его в detour DNS-сервера заново.",
+        "Или пустите DNS-сервер через Направление."
+      ],
+      "desc": "Пара к rule_target_not_root для DNS-серверов (контракт 1.1.200; находка L×Box, решение AI PM 03.12.2026): detour DNS-сервера — финальный тег узла подписки или папки. Сервер выпадает из конфига (как при пропавшей цели), запись с этим кодом на каждый; хранилище не трогается. Свой код, а не rule_target_not_root: заголовок «Rule {rule}» с тегом DNS-сервера читался бы неверно.",
+      "dart": "app/lib/services/builder/build_config.dart (ruleTargetNotRootWarning, ветка c.dns), app/lib/services/builder/post_steps/drop_dangling_rule_targets.dart (findCapturedTargets); выпадение сервера — app/lib/services/builder/post_steps/heal_detour_dropped_dns.dart (healLateDanglingDnsDetours); LxBox ca88f66e5",
+      "go": "ставит core/build/dns_detour_sanitize.go:sanitizeDNSSectionWith (вызов — core/build/build.go); запись отчёта сборки — core/build_report_feed.go:FeedBuildReportFromRouteLosses"
     },
     "detour_to_group": {
       "severity": "error",
@@ -679,17 +727,19 @@
       "title_ru": "Группа {tag}: {member} выбыл из состава",
       "text_en": "Member {member} of group {tag} did not resolve to a node when the config was built: the node is gone, disabled, or was excluded from the config itself. The group was kept without it; the other members work as before.",
       "text_ru": "Член {member} группы {tag} при сборке конфига не разрешился в узел: узла нет, он выключен или сам исключён из конфига. Группа сохранена без него, остальные члены работают как прежде.",
-      "cause_en": "The group lists its members by reference, and this reference found no live node at build time: the node disappeared from its subscription after an update, was renamed or deleted, was turned off by you or by the application, or was itself dropped from the config because of a problem of its own.",
-      "cause_ru": "Группа перечисляет членов ссылками, и эта ссылка при сборке не нашла живого узла: узел пропал из подписки после обновления, был переименован или удалён, выключен вами или приложением, либо сам исключён из конфига из-за собственной проблемы.",
+      "cause_en": "The group lists its members by reference, and this reference found no live node at build time: the node disappeared from its subscription after an update, was renamed or deleted, was turned off by you or by the application, or was itself dropped from the config because of a problem of its own. A folder or subscription member with a name filter also leaves the group when no node matches the filter now (no nodes match the filter) or when the filter is not a valid regular expression (invalid filter): then the member is dropped whole, not replaced with all nodes.",
+      "cause_ru": "Группа перечисляет членов ссылками, и эта ссылка при сборке не нашла живого узла: узел пропал из подписки после обновления, был переименован или удалён, выключен вами или приложением, либо сам исключён из конфига из-за собственной проблемы. Член «папка» или «подписка» с фильтром по имени тоже выбывает, когда под фильтр сейчас не подходит ни один узел (no nodes match the filter) или фильтр — невалидная регулярка (invalid filter): тогда член выпадает целиком, а не заменяется всеми узлами.",
       "fix_en": [
         "Nothing to do if the group still has the servers you need.",
-        "If you need this member, turn the node back on or fix the problem that excluded it; after a subscription update, check that the node still exists."
+        "If you need this member, turn the node back on or fix the problem that excluded it; after a subscription update, check that the node still exists.",
+        "For a folder or subscription member with a filter, open the member and fix the regular expression or clear it to take all nodes."
       ],
       "fix_ru": [
         "Если нужные серверы в группе остались, делать ничего не нужно.",
-        "Если этот член нужен, включите узел обратно или устраните проблему, из-за которой он исключён; после обновления подписки проверьте, что узел ещё существует."
+        "Если этот член нужен, включите узел обратно или устраните проблему, из-за которой он исключён; после обновления подписки проверьте, что узел ещё существует.",
+        "У члена «папка» или «подписка» с фильтром откройте члена и исправьте регулярку или очистите её, чтобы брать все узлы."
       ],
-      "desc": "Контракт 1.1.67. Член Auto-группы (kind=auto) не разрешился на СБОРКЕ — ссылки нет, цель выключена или отброшена сборкой; группа живёт без него (prune). Запись отчёта сборки, одна на потерянного члена; не путать с group_member_missing (потеря при разборе, код на узле-группе с count). Опустевшая группа — group_empty.",
+      "desc": "Контракт 1.1.67. Член Auto-группы (kind=auto) не разрешился на СБОРКЕ — ссылки нет, цель выключена или отброшена сборкой; группа живёт без него (prune). Запись отчёта сборки, одна на потерянного члена; не путать с group_member_missing (потеря при разборе, код на узле-группе с count). Опустевшая группа — group_empty. С контракта 1.1.201 ещё две причины у члена folder/subscription с filter: «no nodes match the filter» (после фильтра 0 узлов) и «invalid filter» (регулярка не компилируется; член выпадает целиком).",
       "dart": null,
       "go": "запись отчёта сборки (EmissionWarning.Code): core/config/nodelink_resolve.go:resolveCanonicalGroup → core/config/nodelink_resolve.go:ApplyCanonicalNodeLinks"
     },
@@ -2694,6 +2744,44 @@
       "desc": "Строка состава со схемой, которую не ведёт ни одна секция реестра (последний отказ ParseNode). Прежде причина ехала только текстом Go «unsupported scheme» без машинного кода, и мобильная сторона не могла сверить отбраковку. Отличается от protocol_unsupported: там ядро не умеет ТИП outbound'а из JSON-тела, здесь реестр не знает СХЕМУ ссылки. От service_record_ignored — тем, что про эту схему мы не знаем ничего, а про служебную знаем, что она узлом не является. Граница с form_unrecognized (PARSING_PRINCIPLES §4.1): этот код ставится только строке формы xxx://; текст без схемы, а также строка с опознанной схемой и непрочитанным пейлоадом — form_unrecognized.",
       "dart": null,
       "go": "core/config/subscription/node_parser_core.go:ParseNode"
+    },
+    "xray_noise_partial": {
+      "severity": "info",
+      "params": [],
+      "title_en": "WireGuard: part of the Xray noise not carried over",
+      "title_ru": "WireGuard: часть шума Xray не перенесена",
+      "text_en": "The node's Xray noise was turned into AmneziaWG junk packets, but not all of it: delays, str and base64 noise, more than five hex packets and unreadable packet sizes have no equivalent and were left out.",
+      "text_ru": "Шум Xray этого узла переведён в мусорные пакеты AmneziaWG, но не весь: задержки, шум str и base64, больше пяти hex-пакетов и нечитаемые размеры пакетов эквивалента не имеют и не перенесены.",
+      "cause_en": "The config sends noise through a freedom outbound (dialerProxy) with settings.noises; the core has AmneziaWG fields for it instead.",
+      "cause_ru": "Конфиг шлёт шум через freedom (dialerProxy) с settings.noises; у ядра вместо этого поля AmneziaWG.",
+      "fix_en": [
+        "Nothing to do: the node works; check the AmneziaWG fields in the node if the server needs exact noise."
+      ],
+      "fix_ru": [
+        "Делать ничего не нужно: узел работает; если серверу нужен точный шум, проверьте поля AmneziaWG узла."
+      ],
+      "desc": "Контракт 1.1.202, задача L×Box 791. Свёртка fold записи wireguard xray `noises_via_dialer` (MAPPER_ENGINE §4b): потеря — элемент без случая (str, base64), ключ вне carry (delay и прочие), нечитаемый packet, hex сверх i1…i5. Один код на узел.",
+      "dart": "app/lib/services/parser/engine/interpreter.dart:_Run._applyFold",
+      "go": "core/config/linkmap/fold.go:applyFold (on_lost)"
+    },
+    "xray_noise_out_of_range": {
+      "severity": "warning",
+      "params": [],
+      "title_en": "WireGuard: Xray noise out of range dropped",
+      "title_ru": "WireGuard: шум Xray вне границ снят",
+      "text_en": "Part of the node's Xray noise is outside the AmneziaWG limits (a hex packet over 1280 bytes, more than 128 random packets, a size over 1280 or a minimum above the maximum) and was not written. The node works without it.",
+      "text_ru": "Часть шума Xray этого узла вне границ AmneziaWG (hex-пакет больше 1280 байт, больше 128 случайных пакетов, размер больше 1280 или минимум больше максимума) и не записана. Узел работает без неё.",
+      "cause_en": "The noise settings of the config's freedom outbound exceed what a junk packet can be.",
+      "cause_ru": "Настройки шума у freedom в конфиге выходят за то, каким может быть мусорный пакет.",
+      "fix_en": [
+        "Set the AmneziaWG fields of the node by hand if the server needs them."
+      ],
+      "fix_ru": [
+        "Задайте поля AmneziaWG узла вручную, если они нужны серверу."
+      ],
+      "desc": "Контракт 1.1.202, задача L×Box 791. Свёртка fold записи wireguard xray `noises_via_dialer`: hex длиннее 2560 знаков — поле iN не пишется; тройка jc/jmin/jmax вне 1 ≤ jc ≤ 128, jmin ≤ jmax ≤ 1280 — не пишется целиком. Ядро lx.45 само отвергает только jmin > jmax (проверено sing-box check); остальные границы — политика реестра.",
+      "dart": "app/lib/services/parser/engine/interpreter.dart:_Run._applyFold",
+      "go": "core/config/linkmap/fold.go:applyFold (on_invalid)"
     },
     "xray_domain_strategy_ignored": {
       "severity": "info",

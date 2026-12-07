@@ -24,7 +24,11 @@ class SrsSection extends StatelessWidget {
     required this.ttlHours,
     required this.onTtlChanged,
     this.lastUpdatedText,
+    this.onView,
   });
+
+  /// Задача 792 — «глаз»: окно просмотра набора (несколько — список имён).
+  final VoidCallback? onView;
 
   /// §757 — все ссылки наборов дерева правила.
   final List<String> urls;
@@ -115,6 +119,7 @@ class SrsSection extends StatelessWidget {
                 style: const TextStyle(fontSize: 13),
               ),
             ),
+            if (onView != null) RuleSetViewButton(onPressed: onView!),
             cloud,
           ],
         ),
@@ -182,4 +187,19 @@ class SrsSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Задача 792 — кнопка просмотра набора в строке «Rule sets in this rule»:
+/// той же площади, что ☁ рядом.
+class RuleSetViewButton extends StatelessWidget {
+  const RuleSetViewButton({super.key, required this.onPressed});
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        icon: Icon(Icons.visibility_outlined,
+            size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        tooltip: getLocalText.s('View rule set'),
+        onPressed: onPressed,
+      );
 }

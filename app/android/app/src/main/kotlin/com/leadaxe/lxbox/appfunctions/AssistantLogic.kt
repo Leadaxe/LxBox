@@ -340,7 +340,11 @@ object AssistantLogic {
     /// `selected`). Если групп по пути нет — выход = subject первой `dial`
     /// (ядро само проходит селекторы, `route/conntest_lx.go`).
     fun routeFromStages(stages: List<TraceStage>): RouteSummary {
-        val route = stages.firstOrNull { it.kind == "route" }
+        // Решение маршрута самой проверки — корневая стадия route (как в
+        // находках ядра: `Kind == route && Parent == 0`); вложенные route —
+        // соединения detour и DNS по пути, не итог (QA задачи 790).
+        val route = stages.firstOrNull { it.kind == "route" && (it.parent == 0 || it.parent == it.id) }
+            ?: stages.firstOrNull { it.kind == "route" }
             ?: return RouteSummary("", "", direct = false, blocked = false)
         val action = route.attr("action")
         val outbound = route.attr("outbound")

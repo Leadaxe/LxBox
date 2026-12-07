@@ -2,8 +2,8 @@
 ///
 /// Pure data: `home_screen` делает capture (поля → snapshot) при уходе с
 /// Направления и restore (snapshot → поля) при возврате. Хранится в
-/// `Map<String /*direction*/, DirectionFilters>` в памяти (per-session, без
-/// записи на диск — см. spec §083).
+/// `Map<String /*direction*/, DirectionFilters>`; с 03.12.2026 map пишется на
+/// диск (`home_filters.directions`, см. spec 083 «Изменение 03.12.2026»).
 ///
 /// Содержит **только match-фильтры** (regex/protocol/variants §103/
 /// subscription +их §096 invert, ping). Detour tri-state
@@ -71,4 +71,40 @@ class DirectionFilters {
       !subscriptionsInvert &&
       pingText.isEmpty &&
       !pingEnabled;
+
+  /// Форма записи на диск (spec 083, «Изменение 03.12.2026»). Множества —
+  /// отсортированными списками, чтобы одинаковый набор давал одинаковый JSON.
+  Map<String, dynamic> toJson() => {
+        'regex': regexPattern,
+        'regex_invert': regexInvert,
+        'protocols': protocols.toList()..sort(),
+        'protocols_invert': protocolsInvert,
+        'variants': variants.toList()..sort(),
+        'variants_invert': variantsInvert,
+        'subscriptions': subscriptions.toList()..sort(),
+        'subscriptions_invert': subscriptionsInvert,
+        'ping': pingText,
+        'ping_enabled': pingEnabled,
+      };
+
+  /// Чтение с диска. Поле не того типа → значение по умолчанию: битая
+  /// запись не роняет главную, а даёт пустой фильтр.
+  factory DirectionFilters.fromJson(Map<dynamic, dynamic> j) {
+    String str(String k) => j[k] is String ? j[k] as String : '';
+    bool flag(String k) => j[k] == true;
+    Set<String> set(String k) =>
+        j[k] is List ? (j[k] as List).whereType<String>().toSet() : <String>{};
+    return DirectionFilters(
+      regexPattern: str('regex'),
+      regexInvert: flag('regex_invert'),
+      protocols: set('protocols'),
+      protocolsInvert: flag('protocols_invert'),
+      variants: set('variants'),
+      variantsInvert: flag('variants_invert'),
+      subscriptions: set('subscriptions'),
+      subscriptionsInvert: flag('subscriptions_invert'),
+      pingText: str('ping'),
+      pingEnabled: flag('ping_enabled'),
+    );
+  }
 }

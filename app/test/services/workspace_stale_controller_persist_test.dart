@@ -204,7 +204,8 @@ void main() {
     test('РЕГРЕСС (в): halt прерывает идущий проход между подписками',
         () async {
       // Две подписки: между ними `perSubscriptionDelay`. halt приходит во
-      // время первого фетча — вторая в сеть не уходит.
+      // время первого фетча — вторая в сеть не уходит. Автотриггер: ручной ⟳
+      // грузит параллельно, его halt — в auto_updater_pass_test.
       await SettingsStorage.saveServerLists([sub(urlWifi), sub(urlCell)]);
       final c = SubscriptionController();
       await c.init();
@@ -219,7 +220,7 @@ void main() {
         return http.Response(bodyWifi, 200);
       });
 
-      final run = updater.maybeUpdateAll(UpdateTrigger.manual, force: true);
+      final run = updater.maybeUpdateAll(UpdateTrigger.periodic, force: true);
       await firstStarted.future;
       updater.halt();
       await run;

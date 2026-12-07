@@ -19,6 +19,7 @@
 | Wiring: `HomeController._handleStatusEvent` дёргает `onVpnConnected`/`onVpnStopped` на tunnel transitions | ✅ |
 | Manual refresh ("Update all" на Servers) через `AutoUpdater.maybeUpdateAll(manual, force:true)` | ✅ |
 | Per-entry refresh: `SubscriptionController.updateAt` делает `autoUpdater.resetFailCount` + прямой fetch (inProgress guard) | ✅ |
+| Ручной «Update all» параллельно: без паузы, 10 загрузок всего, 4 с хоста (2026-12-03, жалоба 4PDA) | ✅ |
 
 ---
 
@@ -59,7 +60,8 @@ Sing-box клиент потребляет URL-подписки, список у
 | `updateIntervalHours` | 24ч default, override из `profile-update-interval` header или UI | ✅ JSON | Основной «пора ли»: `now - lastUpdated >= interval`. |
 | `minRetryInterval` | 15 мин | ✅ JSON (через `lastUpdateAttempt`) | Не дёргать ту же подписку чаще раз в 15 мин. Спасает при fail-шторме на каждом триггере. |
 | `maxFailsPerSession` | 5 | ❌ (in-memory) | После 5 фейлов подряд подписка заморожена **до рестарта app**. Спек-решение: не переживать рестарт, чтобы юзер с «поправленной подпиской» не ждал сброса. |
-| `perSubscriptionDelay` | 10 сек ± 2 сек jitter | n/a | Между подписками внутри прохода. Не нагружает провайдеров. |
+| `perSubscriptionDelay` | 10 сек ± 2 сек jitter | n/a | Между подписками внутри прохода **автотриггера**. Не нагружает провайдеров. Ручной проход (`manual`) паузы не делает — см. ниже. |
+| `manualMaxParallel` / `manualMaxPerHost` | 10 / 4 | n/a | Только ручной проход (`manual`): одновременно не больше 10 загрузок всего и не больше 4 с одного хоста (host из URL без порта и пути, в нижнем регистре). Решение владельца 2026-12-03. |
 | `_running` flag | — | n/a | `maybeUpdateAll` не запускается параллельно сам в себе. |
 | `_inFlight` Set | URL-level | n/a | Внутри одного прохода дедуп по URL (на случай если один URL в двух entries). |
 | `lastUpdateStatus == inProgress` guard | per-entry | ✅ JSON | **`_fetchEntryByRef` возвращается сразу, если попытка уже в процессе.** Закрывает: ручная кнопка ⟳ нажата 2 раза подряд; триггер + manual совпали в миллисекунде. |
@@ -128,6 +130,16 @@ maybeUpdateAll(trigger, force):
     _running = false
 ```
 
+**Ручной проход (`trigger == manual`) — параллельный** (решение владельца 2026-12-03; жалоба 4PDA: 10 подписок по ~2 с загрузки и 10 с паузы между ними — около двух минут). Касается кнопки «Update all» на Servers, а также путей, которые идут как `manual`: первый проход после восстановления бэкапа (`start(forceFirstPass)`) и Debug API `refresh-subs`. Автотриггеры (appStart, vpnConnected, periodic, vpnStopped, resumed) не меняются: по одной, с паузой 10 с ± 2 с.
+
+- **Загрузки** стартуют сразу, без `perSubscriptionDelay`, через одну очередь с двумя лимитами: не больше 10 одновременно всего и не больше 4 с одного хоста. Освободившийся слот берёт первая в очереди загрузка, чей хост не упёрся в лимит: десяток подписок одного провайдера не держит общие слоты, пока подписки других хостов ждут.
+- **Один URL — одна загрузка** (§603): ответ первой записи отдаётся остальным записям того же URL; неудача — остальные записи этого URL пропускаются. Файловые подписки в сеть не ходят, разбирают свой снапшот.
+- **Применение — по одной, в порядке подписок**, а не в порядке прихода ответов: префиксы тегов, бюджет узлов и запись источников зависят от соседних записей, итог не должен зависеть от скорости хостов.
+- **§515 halt**: загрузки из очереди после halt не стартуют, перед каждой записью проход проверяет флаг и выходит; ни одна запись после halt не применяется, реакция не вызывается. Барьер поколения в `_persist` остаётся второй линией.
+- **Реакция** `onUpdateAction` (§323/§331) — один раз в конце прохода, для любого триггера. Внутри прохода `refreshEntry` её не вызывает (раньше ручной проход вызывал её на каждой подписке и ещё раз в конце).
+- **Строка подписки** показывает «загрузка» с момента, когда её запрос ушёл в сеть; если запись так и не применилась (halt, ответ не понадобился), прежний статус возвращается.
+- `_inFlight`, счётчики неудач (`_failCounts`) и `minRetryInterval` работают как раньше.
+
 Каждый `refreshEntry` внутри:
 1. Guard: `lastUpdateStatus == inProgress` → return (dedup).
 2. Mark `inProgress` + persist (crash-safe: даже если процесс убит, следующий fetch будет через 15 мин).
@@ -172,11 +184,11 @@ Subscription detail → Settings.
 2. `_fetchEntry(index, trigger: UpdateTrigger.manual)` — прямой fetch через `_fetchEntryByRef`.
 3. `inProgress` guard защищает от двойных кликов.
 
-Не роутим через `maybeUpdateAll(manual)` потому что per-entry ⟳ по смыслу — "обнови ЭТУ подписку", не всю пачку. 10-секундные задержки между подписками здесь не нужны.
+Не роутим через `maybeUpdateAll(manual)` потому что per-entry ⟳ по смыслу — "обнови ЭТУ подписку", не всю пачку. Паузы здесь нет.
 
 **Global "Update all"** (кнопка на Servers screen) → `_updateAll`:
 1. `autoUpdater.resetAllFailCounts()` — снимаем session-cap со всех.
-2. `autoUpdater.maybeUpdateAll(UpdateTrigger.manual, force: true)` — батч-fetch с `_running` dedup и 10с между подписками.
+2. `autoUpdater.maybeUpdateAll(UpdateTrigger.manual, force: true)` — батч-fetch с `_running` dedup; загрузки параллельно (10 всего, 4 с хоста, без паузы), применение по одной — см. «Поток `maybeUpdateAll`».
 3. `subController.generateConfig()` — локальная сборка.
 4. `homeController.saveParsedConfig(config)` — запись в tunnel (триггерит `configStaleSinceStart` warning если tunnelUp).
 
@@ -248,7 +260,8 @@ if (tunnel == TunnelStatus.connected) {
 
 - [x] Подписка с `lastUpdated=6h ago`, `interval=24h` не fetch'ится на триггере periodic.
 - [x] Подписка с `lastUpdated=null` fetch'ится на appStart.
-- [x] Две подписки во время прохода — между ними ≥ 8 сек (10 ± 2).
+- [x] Две подписки во время прохода автотриггера — между ними ≥ 8 сек (10 ± 2).
+- [x] Ручной «Update all»: загрузки без паузы, одновременно ≤ 10 всего и ≤ 4 с хоста; halt посреди прохода — загрузки из очереди не стартуют, записей нет; реакция одна на проход (`test/subscription/auto_updater_pass_test.dart`).
 - [x] Одновременный клик по ⟳ и срабатывание триггера не запускают 2 параллельных HTTP (guard inProgress).
 - [x] 5 фейлов подряд → следующий автоматический триггер skip'ается, manual force=true проходит.
 - [x] Рестарт app с подпиской `status=inProgress` на диске → статус сбрасывается в `failed`, fetch возможен через 15 мин.

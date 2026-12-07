@@ -41,12 +41,14 @@ class ExitNodeTarget {
   });
 }
 
-/// Запись источника по тегу собранного конфига ([ownerOfTag]: префикс
-/// записи, суффикс дедупликации). `null` — владелец не найден, это подписка
-/// или найденный узел не Tailscale.
+/// Запись источника по тегу собранного конфига ([ownerOfTag]: узел из
+/// [emittedTagMap] последней сборки, иначе префикс записи и суффикс
+/// дедупликации). `null` — владелец не найден, это подписка или найденный
+/// узел не Tailscale.
 ExitNodeTarget? exitNodeTargetForTag(
-    String tag, List<SubscriptionEntry> entries) {
-  final owner = ownerOfTag(tag, entries);
+    String tag, List<SubscriptionEntry> entries,
+    {Map<String, NodeSpec> emittedTagMap = const {}}) {
+  final owner = ownerOfTag(tag, entries, emittedTagMap: emittedTagMap);
   if (owner == null) return null;
   final list = entries[owner.entryIndex].list;
   final mi = owner.memberIndex;
@@ -62,6 +64,17 @@ ExitNodeTarget? exitNodeTargetForTag(
         node: node);
   }
   if (list is UserServer) {
+    // Задача 791 ч. 4 — узел карты сборки, если он в этой записи.
+    final mapped = emittedTagMap[tag];
+    final own = mapped == null ? null : sourceNodeOf(mapped, list);
+    if (own is TailscaleSpec) {
+      return ExitNodeTarget(
+          entryIndex: owner.entryIndex,
+          memberIndex: null,
+          raw: list.rawBody,
+          dialect: list.dialect,
+          node: own);
+    }
     final candidates = <String>{tag};
     final m = RegExp(r'^(.*)-\d+$').firstMatch(tag);
     if (m != null) candidates.add(m.group(1)!);

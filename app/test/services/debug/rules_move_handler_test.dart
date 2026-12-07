@@ -215,6 +215,24 @@ void main() {
         reason: 'пресет 990 встаёт ВЫШЕ пользовательского 1000');
   });
 
+  // Задача 792 / §398 — второй копии пресета API не создаёт: экран Routing
+  // схлопнул бы её и молча потерял.
+  test('POST /rules второй копии пресета — 409', () async {
+    Future<DebugResponse> create() => rulesHandler(
+          DebugRequest.forTest(
+              method: 'POST',
+              path: '/rules',
+              query: const {},
+              body: utf8.encode(jsonEncode(
+                  {'name': 'VoWiFi', 'kind': 'preset', 'preset_id': 'vowifi'}))),
+          ctx,
+        );
+
+    await create();
+    await expectLater(create(), throwsA(isA<Conflict>()));
+    expect((await axis()).where((e) => e['preset'] == 'vowifi'), hasLength(1));
+  });
+
   test('GET /rules отдаёт num — API виден снаружи', () async {
     await seed([CustomRuleTree.flat(name: 'a')..orderNum = 1042]);
 

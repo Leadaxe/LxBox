@@ -45,7 +45,8 @@ import 'sniff_guard.dart';
 import 'taildrop_emit.dart';
 import 'validator.dart';
 
-export 'post_steps.dart' show DroppedDnsDetour, DroppedRuleTarget;
+export 'post_steps.dart'
+    show CapturedTarget, DroppedDnsDetour, DroppedRuleTarget;
 
 /// Результат сборки — готовый JSON + валидация + warnings + generated-vars
 /// которые контроллеру надо записать обратно в storage (Clash API port/secret
@@ -77,6 +78,12 @@ class BuildResult {
   /// в конфиге нет (на DNS-шаге и повторно после санитайзера). Показываются
   /// тем же SnackBar, что и [droppedRuleTargets].
   final List<DroppedDnsDetour> droppedDnsDetours;
+
+  /// Задача 790 — цели правил и detour DNS, выбранные сервером, под чьим
+  /// тегом в конфиге теперь узел подписки или папки ([findCapturedTargets]).
+  /// Правило не снимается; Home показывает тем же SnackBar, что и
+  /// [droppedRuleTargets].
+  final List<CapturedTarget> capturedTargets;
 
   /// Фича 478 / PARSING_PRINCIPLES §9.3 — обратное отображение «финальный тег собранного
   /// конфига → исходный узел». Строит его та же сборка, которая теги и
@@ -134,6 +141,7 @@ class BuildResult {
     this.droppedRuleTargets = const [],
     this.routeFinalMissing,
     this.droppedDnsDetours = const [],
+    this.capturedTargets = const [],
     this.nodeByEmittedTag = const {},
     this.nodeBuildWarningsByEmittedTag = const {},
     this.templateWarnings = const [],
@@ -592,7 +600,7 @@ Future<BuildResult?> _buildConfig({
     // §400 — та же карта идентичностей от полного списка, что и в билдере:
     // иначе фильтры warnings и эмиссии разошлись бы на узлах-тёзках.
     final identities =
-        disabledHashes == null ? null : sourceNodeIdentities(list.nodes);
+        disabledHashes == null ? null : sourceDisableKeys(list.nodes);
     for (final node in list.nodes) {
       final identity = identities?[node];
       if (identity != null && disabledHashes!.containsKey(identity)) {
@@ -722,6 +730,7 @@ Future<BuildResult?> _buildConfig({
 
   final directionsWithoutNodes = <String>[]; // §274 — для SnackBar на Home
   final droppedRuleTargets = <DroppedRuleTarget>[]; // §784 — SnackBar на Home
+  final capturedTargets = <CapturedTarget>[]; // задача 790 — SnackBar на Home
   String? routeFinalMissing; // §784 — SnackBar на Home
   final droppedDnsDetours = <DroppedDnsDetour>[]; // §784 — SnackBar на Home
   final presetOutbounds = _buildDirectionGroups(
@@ -765,10 +774,14 @@ Future<BuildResult?> _buildConfig({
   final stateRoot = settings.tailscaleStateRoot.trim();
   if (stateRoot.isNotEmpty) {
     final stateDirs = settings.tailscaleStateDirs;
+    // Задача 794 — и звенья detour-цепочек: у каждого свой каталог.
     final dirByTag = <String, String>{
-      if (stateDirs != null)
+      if (stateDirs != null) ...{
+        for (final e in ctx.emittedTagByHop.entries)
+          if (stateDirs[e.key] case final String name) e.value: name,
         for (final e in ctx.emittedTagByNode.entries)
           if (stateDirs[e.key] case final String name) e.value: name,
+      },
     };
     for (final ep in ctx.endpoints) {
       if (ep.map['type'] != 'tailscale') continue;
@@ -1205,11 +1218,33 @@ Future<BuildResult?> _buildConfig({
       routeFinalMissing ??= fin;
       route['final'] = 'vpn-1';
     }
+    // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки:
+    // правило снимается, DNS-сервер выпадает (узлы подписок под запретом).
+    capturedTargets.addAll(findCapturedTargets(
+      config,
+      nodeSourceByTag: {
+        for (final list in lists)
+          if (list is! UserServer)
+            for (final n in list.nodes) ?ctx.emittedTagByNode[n]: list.name,
+      },
+      storedRuleTargetById: {
+        for (final cr in customRules)
+          cr.id: cr is CustomRulePreset
+              ? (cr.varsValues['outbound'] ?? '')
+              : cr.outbound,
+      },
+      ruleNameById: {for (final cr in customRules) cr.id: cr.name.trim()},
+      presetDnsTags: unifiedApply.dnsServerPresetIdByTag.keys.toSet(),
+    ));
     // DNS-сервер с `detour` на тег, снятый санитайзером или цепочками уже
     // после DNS-шага, — та же вторая линия fail-closed, что и в DNS-шаге.
-    emitWarnings.addAll(
-        healLateDanglingDnsDetours(config,
-            defaults: resolverDefaults, droppedOut: droppedDnsDetours));
+    emitWarnings.addAll(healLateDanglingDnsDetours(config,
+        defaults: resolverDefaults,
+        droppedOut: droppedDnsDetours,
+        deadServerTags: {
+          for (final c in capturedTargets)
+            if (c.dns) c.owner,
+        }));
     // Цель, которую допишет миксин, — живая: пробный прогон миксинов по
     // копии, только если висячая цель нашлась и миксины включены.
     Set<String> mixinTags() => settings.mixins.any((m) => m.enabled)
@@ -1284,6 +1319,13 @@ Future<BuildResult?> _buildConfig({
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
   }
+  // Контракт 1.1.198/1.1.200 — запись `rule_target_not_root` на правило,
+  // `dns_detour_not_root` на DNS-сервер.
+  for (final c in capturedTargets) {
+    final w = ruleTargetNotRootWarning(c);
+    buildCodes.add(w);
+    emitWarnings.add(_buildCodeLine(w));
+  }
   for (final (w, targets) in addressed) {
     for (final t in targets) {
       if (t.isEmpty) continue;
@@ -1321,6 +1363,7 @@ Future<BuildResult?> _buildConfig({
     droppedRuleTargets: droppedRuleTargets,
     routeFinalMissing: routeFinalMissing,
     droppedDnsDetours: droppedDnsDetours,
+    capturedTargets: capturedTargets,
     nodeByEmittedTag: {
       for (final e in ctx.emittedTagAliases.entries) e.key: e.value,
       for (final e in ctx.emittedTagByNode.entries) e.value: e.key,
@@ -1395,6 +1438,26 @@ const kDetourUnavailableCode = 'detour_unavailable';
 
 /// Контракт 1.1.194 — правило снято сборкой: его цели нет в конфиге.
 const kRuleTargetMissingCode = 'rule_target_missing';
+
+/// Задача 790 (контракт 1.1.198) — цель правила или detour DNS — тег узла
+/// подписки или папки, а не Направления и не корневого узла.
+const kRuleTargetNotRootCode = 'rule_target_not_root';
+
+/// Задача 790 (контракт 1.1.200) — DNS-сервер выпал: его detour — тег узла
+/// подписки или папки.
+const kDnsDetourNotRootCode = 'dns_detour_not_root';
+
+/// Запись реестра на перехваченную цель: правило — `rule_target_not_root`
+/// {rule, target}, DNS-сервер — `dns_detour_not_root` {server, target}.
+RegistryWarning ruleTargetNotRootWarning(CapturedTarget c) => c.dns
+    ? RegistryWarning(
+        code: kDnsDetourNotRootCode,
+        params: {'server': c.owner, 'target': c.target},
+      )
+    : RegistryWarning(
+        code: kRuleTargetNotRootCode,
+        params: {'rule': c.owner, 'target': c.target},
+      );
 
 /// Запись `rule_target_missing` для снятого правила [d].
 RegistryWarning ruleTargetMissingWarning(DroppedRuleTarget d) =>
@@ -1519,6 +1582,7 @@ class _BuildCtx implements EmitContext {
     final tags = {for (final e in dropped) e.tag};
     emittedTagByNode.removeWhere((_, tag) => tags.contains(tag));
     emittedTagAliases.removeWhere((tag, _) => tags.contains(tag));
+    emittedTagByHop.removeWhere((_, tag) => tags.contains(tag));
   }
   final TemplateVars _vars;
   final RuleSetRegistry _ruleSets;
@@ -1570,6 +1634,15 @@ class _BuildCtx implements EmitContext {
   @override
   void noteEmittedAlias(String finalTag, NodeSpec owner) {
     emittedTagAliases[finalTag] = owner;
+  }
+
+  /// Задача 794 — звено родной цепочки → финальный тег (по ссылке объекта:
+  /// `NodeSpec ==` сравнивает тип, id и тег, а у звеньев они могут совпасть).
+  final emittedTagByHop = Map<NodeSpec, String>.identity();
+
+  @override
+  void noteEmittedHop(NodeSpec hop, String finalTag) {
+    emittedTagByHop[hop] = finalTag;
   }
 
   /// §675 — итоговый тег → узел автовыбора (§322).

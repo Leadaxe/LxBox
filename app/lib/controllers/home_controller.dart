@@ -2048,6 +2048,22 @@ class HomeController extends ChangeNotifier
     }
   }
 
+  /// Задача 791 ч. 6 — страховка (фича 478) кончилась отказом `checkConfig`:
+  /// реального старта с этой ошибкой не было, событие натива её не принесёт,
+  /// и на экране осталась бы ошибка первого старта про уже выключенный узел.
+  /// Ч. 7 — тем же путём: пересобрать конфиг не удалось
+  /// ([StopGuardRebuildFailed]) и Stop на пределе кругов. Ошибка прогона —
+  /// она же `lastStartError` (Debug API `last_start_error`): иначе там
+  /// оставалась бы ошибка первого старта.
+  void showGuardError(StopReason reason) {
+    _emit(_state.copyWith(
+      lastError: StopReasonMsg(reason),
+      stopReason: reason,
+      lastStartError: reason.renderEn(),
+      lastStartErrorAt: DateTime.now(),
+    ));
+  }
+
   /// §775 — окно в фоне: поток групп ядра погашен (§164), [state] держит
   /// выбор групп на момент сворачивания.
   bool _inBackground = false;

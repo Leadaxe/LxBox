@@ -82,7 +82,12 @@ class ModeGrid<T> extends StatelessWidget {
             for (final o in chunk)
               ButtonSegment(
                 value: o.value,
-                label: Text(o.label),
+                // Отступ — у самой подписи: сегмент меряет высоту по
+                // содержимому и `padding` стиля по вертикали не учитывает.
+                label: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(o.label, textAlign: TextAlign.center),
+                ),
                 icon: Icon(o.icon, size: 16),
               ),
           ],
@@ -92,9 +97,15 @@ class ModeGrid<T> extends StatelessWidget {
           },
           emptySelectionAllowed: true,
           showSelectedIcon: false,
+          // Крупный шрифт переносит подпись на две строки: вертикальный
+          // отступ и скругление постоянного радиуса (а не стадион) не дают
+          // кнопке срезать текст сверху и снизу. При обычном шрифте высоту
+          // держит минимальный размер кнопки — вид прежний.
           style: const ButtonStyle(
             visualDensity: VisualDensity.compact,
             textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 12)),
+            shape: WidgetStatePropertyAll(RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(18)))),
           ),
           onSelectionChanged: (s) {
             if (s.isNotEmpty) onSelected(s.first);

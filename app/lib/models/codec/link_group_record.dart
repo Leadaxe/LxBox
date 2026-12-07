@@ -39,22 +39,39 @@ const String kLinkGroupType = 'urltest';
 const Set<String> _groupRecordKeys = {'kind', 'tag', 'enabled', 'group'};
 const Set<String> _groupBodyKeys = {'group_type', 'members', 'strategy'};
 
-/// Ключи члена группы (`$defs/groupMember`).
-const Set<String> kGroupMemberKeys = {'type', 'folder_id', 'tag'};
+/// Ключи члена группы (`$defs/groupMember`). `filter` / `invert` — фильтр
+/// имени члена-контейнера (033 P11).
+const Set<String> kGroupMemberKeys = {
+  'type',
+  'folder_id',
+  'tag',
+  'filter',
+  'invert',
+};
 
 // ─── член ───────────────────────────────────────────────────────────────────
 
-/// Член → `{type, folder_id?, tag?}`. Пустой `folder_id` не пишется, у члена
-/// «весь контейнер» не пишется тег.
+/// Член → `{type, folder_id?, tag?, filter?, invert?}`. Пустой `folder_id`
+/// не пишется, у члена «весь контейнер» не пишется тег; `filter` — только
+/// непустой, `invert` — только при нём и только `true`.
 Map<String, dynamic> groupMemberToRecord(GroupMember m) => {
       'type': m.type.wire,
       if (m.link.folderId.isNotEmpty) 'folder_id': m.link.folderId,
       if (!m.type.isContainer) 'tag': m.link.tag,
+      if (m.hasFilter) 'filter': m.filter,
+      if (m.hasFilter && m.invert) 'invert': true,
     };
 
 /// Член как прочитан: [type] `null` — в записи `type` не было (форма до
 /// 1.1.191), вид решает [classifyUntypedMember] по Направлениям приёмника.
-typedef GroupMemberRead = ({GroupMemberType? type, NodeLink link});
+/// [filter] / [invert] — фильтр имени члена-контейнера (033 P11), у прочих
+/// видов пуст.
+typedef GroupMemberRead = ({
+  GroupMemberType? type,
+  NodeLink link,
+  String filter,
+  bool invert,
+});
 
 /// Запись члена → [GroupMemberRead]; не член — `null` с причиной в [why].
 ///
@@ -72,7 +89,7 @@ GroupMemberRead? groupMemberReadFromRecord(Object? raw, {List<String>? why}) {
       why?.add('no tag');
       return null;
     }
-    return (type: null, link: link);
+    return (type: null, link: link, filter: '', invert: false);
   }
   final type = GroupMemberType.fromWire(rawType is String ? rawType : null);
   if (type == null) {
@@ -85,20 +102,32 @@ GroupMemberRead? groupMemberReadFromRecord(Object? raw, {List<String>? why}) {
         why?.add('${type.wire} without folder_id');
         return null;
       }
-      return (type: type, link: NodeLink(folderId: link.folderId, tag: ''));
+      final rawFilter = raw['filter'];
+      final filter = rawFilter is String ? rawFilter : '';
+      return (
+        type: type,
+        link: NodeLink(folderId: link.folderId, tag: ''),
+        filter: filter,
+        invert: filter.isNotEmpty && raw['invert'] == true,
+      );
     case GroupMemberType.direction:
       if (link.isEmpty) {
         why?.add('direction without tag');
         return null;
       }
       // Направление — корневое имя: адреса контейнера у него нет.
-      return (type: type, link: NodeLink(tag: link.tag));
+      return (
+        type: type,
+        link: NodeLink(tag: link.tag),
+        filter: '',
+        invert: false,
+      );
     case GroupMemberType.node:
       if (link.isEmpty) {
         why?.add('node without tag');
         return null;
       }
-      return (type: type, link: link);
+      return (type: type, link: link, filter: '', invert: false);
   }
 }
 
@@ -124,7 +153,9 @@ GroupMemberType classifyUntypedMember(
 GroupMember groupMemberOf(GroupMemberRead read, Set<String> directionTags) =>
     GroupMember(
         read.type ?? classifyUntypedMember(read.link, directionTags),
-        read.link);
+        read.link,
+        filter: read.filter,
+        invert: read.invert);
 
 // ─── группа ─────────────────────────────────────────────────────────────────
 

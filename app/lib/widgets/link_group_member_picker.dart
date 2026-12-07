@@ -4,7 +4,8 @@
 ///
 /// Ветки: Directions (подпись Направления и «<подпись> · auto» у
 /// Направления с автовыбором); по ветке на каждую папку и подписку (первая
-/// строка — «весь контейнер», дальше его узлы, в т. ч. узлы автовыбора
+/// строка — «узлы контейнера…»: открывает окно фильтра имени (033 P11),
+/// галки у неё нет никогда; дальше его узлы, в т. ч. узлы автовыбора
 /// папки и узлы свёрнутой подписки); Nodes — одиночные серверы, цепочки,
 /// другие группы. `direct-out` — отдельной строкой под ветками на их уровне.
 ///
@@ -28,7 +29,7 @@ import '../services/l10n/locale_controller.dart';
 import '../services/link_groups/link_group_graph.dart';
 import '../services/node_link_address.dart';
 import '../services/tag_resolver.dart';
-import 'app_bottom_sheet.dart';
+import 'picker_search.dart';
 
 /// Строка-кандидат дерева.
 class LinkGroupPickRow {
@@ -93,13 +94,16 @@ LinkGroupPickTree buildLinkGroupPickTree({
   final chosen = group.members.toSet();
   LinkGroupPickRow row(GroupMember m, String title,
       {String subtitle = '', bool muted = false}) {
-    final back = !chosen.contains(m) &&
+    // Строка контейнера открывает окно фильтра: один контейнер можно
+    // добавить несколько раз с разными фильтрами — галки у неё нет.
+    final isChosen = !m.type.isContainer && chosen.contains(m);
+    final back = !isChosen &&
         linkLeadsBack(linkGroupMemberTargets(m, pool), group.tag, graph);
     return LinkGroupPickRow(
       member: m,
       title: title,
       subtitle: back ? getLocalText.s("Leads back to this group") : subtitle,
-      chosen: chosen.contains(m),
+      chosen: isChosen,
       leadsBack: back,
       muted: muted,
     );
@@ -144,8 +148,8 @@ LinkGroupPickTree buildLinkGroupPickTree({
       row(
           isFolder ? GroupMember.folder(l.id) : GroupMember.subscription(l.id),
           isFolder
-              ? getLocalText.s("All nodes of this folder")
-              : getLocalText.s("All nodes of this subscription"),
+              ? getLocalText.s("Nodes of this folder…")
+              : getLocalText.s("Nodes of this subscription…"),
           muted: !l.enabled),
     ];
     for (final n in containerNodes(l)) {
@@ -200,9 +204,8 @@ Future<GroupMember?> showLinkGroupMemberPicker(
   BuildContext context, {
   required LinkGroupPickTree tree,
 }) =>
-    showAppBottomSheet<GroupMember>(
+    showPickerSheet<GroupMember>(
       context: context,
-      isScrollControlled: true,
       builder: (ctx) => _MemberPickerSheet(tree: tree),
     );
 
@@ -211,40 +214,48 @@ class _MemberPickerSheet extends StatelessWidget {
 
   final LinkGroupPickTree tree;
 
+  /// Строка ветки для поиска: заголовок, подпись и — у ветки папки или
+  /// подписки — имя источника (набрал имя подписки — видны её узлы).
+  PickerItem _item(LinkGroupPickRow r, LinkGroupPickBranch? b,
+          {required bool indent, IconData? leading}) =>
+      PickerItem(
+        search: [
+          r.title,
+          r.subtitle,
+          if (b != null && b.key != 'directions' && b.key != 'nodes') b.title,
+        ],
+        build: (ctx) => _rowTile(ctx, r, indent: indent, leading: leading),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.75,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(getLocalText.s("Add member"),
-                  style: theme.textTheme.titleMedium),
-            ),
-            for (final b in tree.branches)
-              ExpansionTile(
-                key: ValueKey('member-branch-${b.key}'),
-                leading: Icon(b.icon, size: 20),
-                title: Text(b.title,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
-                initiallyExpanded: b.key == 'directions',
-                children: [
-                  for (final r in b.rows) _rowTile(context, r, indent: true),
-                ],
-              ),
-            // `direct-out` — на уровне веток, не листом последней.
-            _rowTile(context, tree.directOut,
-                indent: false, leading: Icons.north_east),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+    final items = {
+      for (final b in tree.branches)
+        b.key: [for (final r in b.rows) _item(r, b, indent: true)],
+    };
+    final directOut =
+        _item(tree.directOut, null, indent: false, leading: Icons.north_east);
+    return SearchablePickerSheet(
+      title: getLocalText.s("Add member"),
+      maxHeightFactor: 0.75,
+      sections: [
+        for (final b in tree.branches)
+          PickerSection(title: b.title, items: items[b.key]!),
+        PickerSection(items: [directOut]),
+      ],
+      idle: [
+        for (final b in tree.branches)
+          ExpansionTile(
+            key: ValueKey('member-branch-${b.key}'),
+            leading: Icon(b.icon, size: 20),
+            title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            initiallyExpanded: b.key == 'directions',
+            children: [for (final i in items[b.key]!) i.build(context)],
+          ),
+        // `direct-out` — на уровне веток, не листом последней.
+        directOut.build(context),
+        const SizedBox(height: 8),
+      ],
     );
   }
 

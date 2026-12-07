@@ -341,4 +341,88 @@ void main() {
       filter.dispose();
     });
   });
+
+  // Задача 791 ч. 4 — одно имя у корневого сервера (вердикт страховки) и у
+  // члена папки (без пометок). Строки главной и экран исходящего
+  // (`warningsForConfigTag`) берут запись тега из карты сборки: второй тег
+  // (с суффиксом дедупа) — свой, а не первой записи с этим именем.
+  group('Задача 791 ч. 4 — одно имя у корня и у члена папки', () {
+    ({List<SubscriptionEntry> entries, Map<String, NodeSpec> map}) pair(
+        {required bool folderFirst}) {
+      final root = parseUri(
+          'vless://u0@h0.example:443?type=ws&security=tls#Srv')!;
+      final rootEntry = SubscriptionEntry(
+        list: UserServer(
+          id: 'root',
+          name: 'root',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          rawBody: root.rawSource,
+          origin: UserSource.manual,
+          nodes: [root],
+          warnings: [StoredWarning.coreRejected('boom')],
+        ),
+        nodeCount: 1,
+      );
+      final folder = FolderServers(
+        id: 'F',
+        name: 'F',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        members: [
+          FolderMember(
+              raw: 'vless://u1@h1.example:443?type=ws&security=tls#Srv'),
+        ],
+      );
+      final member = folder.members.first.node!;
+      expect(member.tag, 'Srv');
+      expect(member.warnings, isEmpty);
+      final folderEntry = SubscriptionEntry(list: folder, nodeCount: 1);
+      return (
+        entries:
+            folderFirst ? [folderEntry, rootEntry] : [rootEntry, folderEntry],
+        map: {
+          'Srv': folderFirst ? member : root,
+          'Srv-2': folderFirst ? root : member,
+        },
+      );
+    }
+
+    for (final folderFirst in [false, true]) {
+      final order = folderFirst ? 'папка выше корня' : 'корень выше папки';
+      final rootTag = folderFirst ? 'Srv-2' : 'Srv';
+      final memberTag = folderFirst ? 'Srv' : 'Srv-2';
+
+      test('$order: warningsForConfigTag (экран исходящего)', () {
+        final p = pair(folderFirst: folderFirst);
+        expect(
+            topWarningSeverity(warningsForConfigTag(rootTag, p.entries,
+                emittedTagMap: p.map)),
+            WarningSeverity.error);
+        expect(
+            warningsForConfigTag(memberTag, p.entries, emittedTagMap: p.map),
+            isEmpty);
+      });
+
+      test('$order: строки главной', () {
+        final p = pair(folderFirst: folderFirst);
+        final subController = SubscriptionController();
+        subController.debugSetEntries(p.entries);
+        subController.debugSetLastEmittedTagMap(p.map);
+        final filter = NodeFilterViewModel();
+        final presenter = NodeListPresenter(
+          controller: HomeController(),
+          subController: subController,
+          filter: filter,
+        );
+        final data = presenter.computeListData(
+            HomeState(configRaw: '{}', nodes: const ['Srv', 'Srv-2']));
+        expect(data.topWarningSeverityOf(rootTag), WarningSeverity.error);
+        expect(data.topWarningSeverityOf(memberTag), isNull);
+        filter.dispose();
+      });
+    }
+  });
 }

@@ -3,6 +3,7 @@ package com.leadaxe.lxbox.appfunctions
 import android.content.Context
 import android.util.Log
 import com.leadaxe.lxbox.vpn.ConfigManager
+import com.leadaxe.lxbox.vpn.ConnTestInbound
 import com.leadaxe.lxbox.vpn.CoreSession
 import com.leadaxe.lxbox.vpn.ServiceCommandClient
 import com.leadaxe.lxbox.vpn.TunnelState
@@ -323,7 +324,9 @@ object AssistantCore {
             // §750 — runInterruptible: отмена корутины прерывает ожидание
             // итога (latch), клиент и сессия освобождаются сразу, а не через
             // 20 с; до правки флаг «идёт проверка» держался всё это время.
-            return runInterruptible(Dispatchers.IO) { runUrlCheck(cc, link, appPackage?.trim().orEmpty()) }
+            return runInterruptible(Dispatchers.IO) {
+                runUrlCheck(cc, link, appPackage?.trim().orEmpty(), ConnTestInbound.current(ctx))
+            }
         } finally {
             checkRunning.set(false)
         }
@@ -332,7 +335,12 @@ object AssistantCore {
     /// Один прогон: свой `CommandClient`, стадии собираются по id (стадия с
     /// тем же id приходит повторно при завершении), итог — первый `onResult`
     /// или `onError`; ждём не дольше [CHECK_URL_TIMEOUT_MS].
-    private fun runUrlCheck(cc: ServiceCommandClient, link: String, pkg: String): Map<String, Any?> {
+    private fun runUrlCheck(
+        cc: ServiceCommandClient,
+        link: String,
+        pkg: String,
+        inbound: String,
+    ): Map<String, Any?> {
         val client: CommandClient = cc.newCallClient()
             ?: throw AssistantError(AssistantError.CORE_ERROR, AssistantLogic.MSG_CORE_DOWN)
         val collector = UrlCheckCollector()
@@ -340,7 +348,9 @@ object AssistantCore {
         try {
             val request = Libbox.newConnectionTestRequest().apply {
                 setLink(link)
-                if (pkg.isNotEmpty()) setPackageName(pkg)
+                setPackageName(ConnTestInbound.packageFor(pkg))
+                // Вход как у настоящего трафика (sniff шаблона — по inbound).
+                setInbound(inbound)
                 setAppDNS(true)
                 setDepth(DEPTH_HTTP)
                 setFresh(true)

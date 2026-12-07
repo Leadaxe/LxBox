@@ -8,7 +8,7 @@ writes the mode by the same rule as the Direction twin.
 | Field | Value |
 |------|----------|
 | Feature | [033-LINK_GROUPS](../FEATURE.md) |
-| Promises | P3 P4 P7 P8 P9 |
+| Promises | P3 P4 P7 P8 P9 P11 |
 | State | ✍ draft, 2026-12-01; not implemented |
 
 ## Steps
@@ -21,8 +21,15 @@ writes the mode by the same rule as the Direction twin.
    and their `-auto`; `folder` / `subscription` — among containers of that
    kind. Not resolved — `group_member_dropped`.
 3. "Whole container" unfolds in place into enabled nodes, in container order;
-   the container's groups and chains are not included. A repeated node keeps
-   its first occurrence.
+   the container's groups and chains are not included. Then the member's
+   name filter: the final tag is matched case-insensitively, a node is kept
+   when `match != invert`. No node left — `group_member_dropped` with the
+   reason "no nodes match the filter"; the regex does not compile — the whole
+   member is dropped with "invalid filter" (never "all nodes"). A repeated
+   node keeps its first occurrence.
+   The `member` parameter names a filtered member with its filter
+   (`subscription "Name" ~ "🇳🇱|NL"`, `!~` when inverted), so two members of
+   one container get ⚠ on their own rows.
 4. Cycles over the shared edge graph (group members, chain hops, node
    detours, Direction pools):
    - a member from which a path returns into the group is removed with
@@ -58,4 +65,5 @@ writes the mode by the same rule as the Direction twin.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
+| 2 | [782](../../../tasks/782-link-groups.md) | In progress | W5: member name filter after unfolding; no match and invalid filter drop the member |
 | 1 | [782](../../../tasks/782-link-groups.md) | In progress | W2: build — resolve by kind, in-place expansion, cycles, empty groups to a fixpoint, mode via `buildAutoGroup`; detour onto a group |

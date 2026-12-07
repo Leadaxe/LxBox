@@ -1,0 +1,281 @@
+# 790 — A rule or a DNS server can go straight to a server, a Tailscale node, a chain or an auto group
+
+| Field | Value |
+|-------|-------|
+| Status | Done |
+| Start date | 2026-12-03 |
+| End date | 2026-12-03 |
+| Commits | see `git log --grep "(790)"` |
+| Related specs | [004-ROUTING](../features/004-ROUTING/FEATURE.md) · [005-DNS](../features/005-DNS/FEATURE.md) · [026-DIRECTIONS](../features/026-DIRECTIONS/FEATURE.md) · [033-LINK_GROUPS](../features/033-LINK_GROUPS/FEATURE.md) · tasks 782, 783, 784 · launcher SPEC 205 |
+
+## Problem
+
+Users want a rule to go to one particular server without creating a Direction
+for it. Rule targets and DNS detours offered only `direct`, Directions,
+`block` and Reject. Targets other than Directions were not offered because
+subscription node tags change on every refresh. Since 2.26.2 the build drops a
+rule whose target is missing and shows a warning (task 784). Deleting a
+Direction or a group asks for a replacement target (task 783). With these two
+safeguards, a rule can point at targets whose tags do not change on their own.
+
+## Allowed targets ("Servers")
+
+- **Server**: a single root server (`UserServer` record, not in a folder or a
+  subscription) without a record tag prefix. Hop nodes inside the record are
+  not offered. The launcher does not apply a tag prefix to a root node, so a
+  prefixed server would have different final tags on the two sides (AI PM,
+  03.12.2026: tag parity with the launcher). Setting a prefix on a server that
+  is already a target takes it out of Servers: its rules are left out by the
+  build with the task 784 warning, DNS servers drop out; references are not
+  moved to the prefixed tag.
+- **Tailscale node**: a root Tailscale record.
+- **Hop chain**: a root chain.
+- **Auto group**: a link group (feature 033), including one whose members are
+  folders or subscriptions.
+
+Only enabled targets are offered: an enabled record with an enabled main node,
+an enabled chain, an enabled group. Subscription and folder nodes are not
+offered: their tags change on refresh.
+
+A server or Tailscale node whose final tag got a collision suffix (`-1`, `-2`,
+because another source has the same tag) is not offered. Its tag depends on
+the order of sources and would change without the user doing anything.
+
+A rule that already points at a target outside this list (from a backup, a
+raw-JSON body, a disabled server) is shown with its tag, as before (task 782).
+
+## Where the choice is offered
+
+- the Action of an own rule, in the editor and in the row picker on the Rules tab;
+- the outbound variable of a preset rule;
+- the detour of an own DNS server;
+- the outbound variable of a template DNS server.
+
+Default traffic (`route.final`), the delete replacement choice, and the
+Direction and group editors are unchanged. They still offer only `direct`,
+Directions and `block`.
+
+## UI (approved by the owner, do not change)
+
+The Action field (`app/lib/widgets/outbound_picker.dart`). The list is
+two-level, three groups with headers (owner decision 03.12.2026, accepted live
+in the launcher, SPEC 205 §10):
+
+- **System**: `direct`, `block`, Reject and, for a rule, Resolve only (what
+  the field has; a DNS detour has only `direct`). Always open, not collapsible.
+- **Directions**: all Directions (and a current target that is in no group,
+  shown by its tag). Always open, not collapsible.
+- **Servers (N)**: collapsed by default.
+
+Within Servers:
+
+- A tap on it expands the list of servers in place. The menu stays open.
+- A server row has the name on the left and the kind on the right: the protocol
+  in its usual spelling, the same set as the launcher (VLESS, VMess, Hysteria2,
+  OpenConnect, MASQUE, WireGuard, AmneziaWG…; unknown — upper case; owner,
+  03.12.2026),
+  "Tailscale", the group mode emoji (as on the Servers screen) and the mode
+  name as in the launcher, Latin in every language, with "· N" (for example
+  "🎯 fastest · 3", "🔻 failover · 4"; N is the member count), or "chain · N"
+  (N is the position count).
+- With no such servers the item is absent.
+- When the current target is in Servers, the section opens already expanded.
+- The closed field shows "name · kind".
+- Texts are English only.
+- The target of a disabled rule or preset, or of one waiting for its rule
+  sets, can be picked; picking it does not enable the rule (owner, 03.12.2026,
+  as in the launcher). The row picker on the Rules tab was never greyed out by
+  these states, and the choice only rewrites the target.
+
+The standard `DropdownButton` cannot expand a section. The picker opens its own
+menu (`showMenu`) with the group headers and the collapsible section. Places
+outside rule targets and DNS detours (the delete replacement choice) keep the
+previous dropdown.
+
+## Behaviour
+
+- **Build.** The rule `outbound` and the DNS `detour` hold the final tag:
+  the tag the server, Tailscale node, chain or group has in the config. The build
+  needs no change: the target is in `outbounds[]`/`endpoints[]`.
+- **Missing target.** The existing mechanisms apply. A rule whose target
+  is not in the config is left out with the warning on Home (task 784). A DNS
+  server whose detour is not in the config is not emitted (005 · P2). A rule
+  on a disabled or empty group goes to `route.final` (033, as today).
+- **Delete.** Deleting a root server, a Tailscale node, a chain or a group
+  that rules or DNS servers point at shows the task 783 confirmation. It lists
+  the references and offers one replacement target, `vpn-1` by default. The
+  replacement choice is the same as for a Direction (`deleteReplacementTags`):
+  `direct`, enabled Directions, `vpn-1`. Without such references the
+  confirmation stays as it was.
+- **Rename.** Renaming a server or Tailscale node, or renaming a chain or
+  group, moves the rules and DNS servers to the new final tag (a prefix
+  change does not: see Allowed targets). Groups and chains already do this. Servers do it in this task.
+- **Backup.** The target is the final tag in `body.outbound` of a rule and in
+  `detour` / the `outbound` variable of a DNS server. The import already counts
+  root node, group and chain tags as known targets (`lxImportKnownTargets`,
+  contract BACKUP.md §3, D-117). The contract form is unchanged. Confirm with
+  the launcher session.
+- **Rule exchange file.** The import of `lxbox-rules-*.json` accepts a target
+  from Servers as is; before, it moved the rule to `vpn-1` and disabled it.
+
+## Solution
+
+1. `app/lib/services/rule_target_servers.dart`: `RuleTargetServer {tag, kind,
+   detail, count, mode}` and `collectRuleTargetServers(lists, chains, groups,
+   directions)`. Final tags come from `computeNodeLinkPool(...).finalOf`. The
+   result keeps enabled root servers whose final tag equals the display tag,
+   enabled root chains and enabled groups.
+2. `OutboundPicker` gets `servers` (default empty). When non-empty: an
+   `InputDecorator` field showing "name · kind", and its own popup menu with
+   the collapsible section (expanded when the value is among the servers).
+3. Wiring: Routing screen (row picker, editor, preset variables), DNS tab
+   (own server detour, template server variable).
+4. Storage:
+   - node rename and prefix change call `_retargetOutboundRefs` with the map of
+     final tags before → after;
+   - `nodeDeleteImpact` and the replacement for root server deletion (`removeAt`);
+   - `chainDeleteImpact` and `_deleteChain(tag, {to})`.
+5. Delete dialogs: the root server list menu, the server screen and the chain
+   editor use `showDeleteRetargetDialog` (`app/lib/screens/target_delete_confirm.dart`).
+   Without references the previous confirmation stays.
+6. Rule exchange import: the valid targets add the Servers tags.
+7. Debug API: `DELETE /chains/{tag}?target=T` and `DELETE /subs/{id}?target=T`
+   (single server), default `vpn-1`, other targets → 400; `healed.target` in
+   the response.
+8. Build: `findCapturedTargets` and the `rule_target_not_root` code;
+   `BuildResult.capturedTargets` → `SubscriptionController.capturedTargets` →
+   the Home SnackBar (`rule_targets_snack.dart`).
+9. Contract synced to 1.1.200 (launcher `a99d99a1`; 1.1.199 — `rule_target_not_root` drops the rule; 1.1.200 — `dns_detour_not_root` for a DNS server): BACKUP.md §3
+   and NODE_LINK.md §9.2 allow a root node as a rule target; the code
+   `rule_target_not_root`. The backup form is unchanged: the target is the
+   final tag string in `body.outbound`, DNS `detour` and `vars.outbound`.
+
+## Risks and edge cases
+
+- A DNS detour to a Tailscale endpoint or a chain: the build lets it through,
+  and the core must accept it. Checked on the emulator.
+- A group with no members is not emitted. A rule on it goes to `route.final` (033).
+- Tag capture. Tags are allocated in source order. If a source ABOVE the
+  server later emits a node with the same tag (a subscription refresh, a new
+  server, a reorder), that node takes the tag and the server becomes `NL-1`.
+  A rule on `NL` would then go to the other node. Tags are not reserved (that
+  would change allocation for everyone, AI PM 03.12.2026). Subscription nodes
+  are not allowed as targets (owner, 03.12.2026), so the build treats this
+  like a missing target: a rule whose stored target, or a non-preset DNS
+  server whose detour, is the final tag of a subscription or folder node is
+  left out of the config (the DNS server drops out with its rules, as in
+  005 · P2), storage is untouched. A rule gets the registry code
+  `rule_target_not_root` {rule, target} (contract 1.1.198), a DNS server
+  `dns_detour_not_root` {server, target} (contract 1.1.200; the same as the
+  launcher), a line in the build report and the Home SnackBar ("Rule "X" was
+  left out: its target "NL" is a node of "Work", not your server. The server
+  may have been renamed.", Show opens the registry entry).
+  Rules that a preset spreads over nodes (§578) have no stored target and are
+  not checked (`findCapturedTargets`,
+  `app/lib/services/builder/post_steps/drop_dangling_rule_targets.dart`).
+- A chain the build cannot emit for static reasons (fewer than two
+  positions, a repeat, a self reference — `chainEmitError`) is not offered. A
+  chain dropped by the build for a dynamic reason (chain takeover: a node used
+  in two chains) is still offered; a rule on it is left out with the task 784
+  warning (QA 790, `chok731`).
+- Deleting a server that is a chain position: the confirmation lists the
+  chain under "These lose the link" (QA 790); a chain left with one position
+  is not emitted (§393 D2).
+- Moving a server into a folder or disabling it takes it out of Servers
+  without a question; its rules are left out by the build with the task 784
+  warning, DNS servers drop out (005 · P2).
+
+## Verification
+
+- Unit: `test/services/rule_target_servers_test.dart` (root only, enabled
+  only, suffixed node skipped, kinds and counts, rename and prefix map, every
+  target is a known backup import target);
+  `test/services/delete_retarget_storage_test.dart` (chain impact, delete to
+  the chosen target, invalid target, retarget by map);
+  `test/subscription/server_target_retarget_test.dart` (controller: rename via
+  `updateConnectionAt`, `removeAt(to:)`, invalid target);
+  `test/builder/captured_rule_targets_test.dart` (tag capture: a folder above
+  the server takes its tag — the rule and the DNS server are not in the
+  config, `rule_target_not_root` for both; the server above the folder — the
+  rule stays, no warning);
+  `test/screens/home/rule_targets_snack_test.dart` (the capture line and Show).
+- Widget: `test/widgets/outbound_picker_servers_test.dart` — `servers: null`
+  keeps the dropdown; System and Directions headers, System above Directions,
+  a header is not selectable, no Servers group without servers; collapsed, expands in place without closing; a server row
+  selects; expanded for a server value; the closed field shows "name · kind";
+  a long name in a row without width does not break the layout.
+- Emulator (qa-emulator session):
+  1. A rule to a single server, to a Tailscale node, to a group, to a chain:
+     the traffic goes there (connections show the outbound).
+  2. A DNS server detour to a server, a Tailscale node and a chain: the
+     VPN starts and the queries go through it.
+  3. Delete a server with a rule on it: the confirmation lists it, `vpn-1`
+     preselected; after Delete the rule is on `vpn-1`.
+  4. Screenshots of the closed field and the expanded list.
+
+## Unresolved / follow-up
+
+- None.
+
+## Found in QA: URL Check routed a domain rule by `route.final`
+
+QA item 3: with a domain rule on a single server, URL Check (Diagnostics)
+showed the route stage `rule: final`, `outbound: vpn-1`, `domain_origin: none`,
+while the real request went by the rule. The same for any domain rule.
+
+- **Cause (L×Box).** The test request (`StartConnectionTest`) had a package
+  name and `appDNS`, but no inbound. With `appDNS` the core connects to the IP
+  from the DNS answer; only sniff gives it the domain, and the template's
+  sniff rule is bound to an inbound (`tun-in` for vpn and vpn_proxy,
+  `mixed-in` for proxy, `wizard_template.json`). Without an inbound sniff did
+  not fire. The kernel session proved it with a test (`79c15701f`, `lx`).
+- **Fix.** The URL Check request (`BoxCommandClient.startConnectionTest`) and
+  the assistant's URL check (`AssistantCore.runUrlCheck`) set the inbound of
+  the current mode: `ConnTestInbound` (`app/android/.../vpn/ConnTestInbound.kt`),
+  from the Dart mirror `has_tun`. The domain is not substituted in the core:
+  with sniff off that would misreport the other way (AI PM).
+- **"Any app" (no app chosen).** Entering through `tun-in` without a package,
+  the test was caught by the Unknown traffic preset (`inbound: tun-in`,
+  `invert package_name_regex "^"` → `direct-out`) and showed a path past the
+  VPN that no real app has (QA, dev.23). Real traffic in the TUN always has an
+  owner, so "Any app" now carries a synthetic package
+  `lxbox.connection-test.any-app` (`ConnTestInbound.packageFor`): it matches
+  "some package" and no per-app rule names it. In the "only selected apps"
+  VPN mode the core marks it `excluded_from_vpn`, which is true for an app
+  outside the list.
+- **Connect depth.** The test sends no payload at Connect, so sniff has no
+  SNI and domain rules cannot match there; only HTTP (Full) shows the route of
+  a domain rule. The core is not changed (AI PM). On Connect the result shows
+  one line under the summary, in the style of the neighbouring notes: "Connect
+  sends no data, so rules by domain are not matched. Use Full to see the route
+  of a domain rule." (text by the AI PM; ru, zh).
+- **Assistant summary** (`/assistant/check-url`, AppFunctions) took the first
+  `route` stage. A DNS server with a detour adds a nested `route` under
+  `app_dns` before the root one, so the summary named the DNS detour (MASQUE)
+  while the tree showed the request's own route. It now takes the root `route`
+  stage (`parent == 0`, as the core's findings), `AssistantLogic.routeFromStages`;
+  test `AssistantLogicTest.routeFromStagesTakesRootRouteNotNestedDns`.
+- **Other checks.** The node check (`getURLViaOutbound` / test with an
+  outbound tag) does not route. STUN and Network Quality "Core: routing rules"
+  enter the router with a domain destination (`started_service_nq_lx.go`,
+  STUN the same), so domain rules match without sniff; they have no inbound
+  parameter in the API — only rules bound to an inbound would differ.
+- **Tests.** `android/app/src/test/.../vpn/ConnTestInboundTest.kt` (mode →
+  inbound; CI does not run Kotlin unit tests);
+  `app/test/vpn/conn_test_inbound_template_test.dart` (the template's sniff
+  inbounds are exactly the tags `ConnTestInbound` uses).
+- **Emulator** (qa-emulator, dev.25, `55919f318`): vpn mode — "Any app"
+  example.com on Full and Connect → `final` → vpn-1 (no longer unknown-apps);
+  ifconfig.me on Full → `rule_set=Rule 790` → MASQUE, domain by sniff; on
+  Connect → `final` with the note; with Chrome the same. Proxy mode — inbound
+  `mixed-in`, the same routes. The assistant summary matches the root route.
+
+## Docs to update
+
+- `docs/spec/features/004-ROUTING/FEATURE.md` (+ ru): P21, the Rule target row.
+- `docs/spec/features/004-ROUTING/FUNCTIONS/rule-actions.md`, `rule-transfer.md` (+ ru).
+- `docs/spec/features/005-DNS/FEATURE.md` (+ ru): `detour` choice, P2 heal on delete.
+- `docs/spec/features/033-LINK_GROUPS/FEATURE.md` (+ ru): a group is a direct rule target.
+- `docs/api/debug-api-reference.md`: `DELETE /chains/{tag}?target=`, `DELETE /subs/{id}?target=`.
+- Release notes draft: `docs/releases/next-draft-rule-target-servers.md`.
+- `CHANGELOG.md`, `ARCHITECTURE.md`: none (the draft goes into the release notes at release time).

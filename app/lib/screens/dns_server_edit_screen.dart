@@ -36,6 +36,7 @@ class DnsServerEditScreen extends StatefulWidget {
     this.templateWrapper,
     this.canonicalDescription = '',
     this.outboundOptions = const [],
+    this.targetServers = const [],
     this.dnsServerTags = const [],
     this.dnsMemberOptions = const [],
     this.dnsHostsOptions = const [],
@@ -56,6 +57,9 @@ class DnsServerEditScreen extends StatefulWidget {
   final String canonicalDescription;
 
   final List<OutboundOption> outboundOptions;
+
+  /// Задача 790 — цели раздела Servers пикера detour.
+  final List<RuleTargetServer> targetServers;
   final List<String> dnsServerTags;
 
   /// §312 — опции пикера членов DNS-группы (все серверы кроме self и
@@ -87,6 +91,7 @@ class _DnsServerEditScreenState extends State<DnsServerEditScreen> {
       templateWrapper: widget.templateWrapper,
       canonicalDescription: widget.canonicalDescription,
       outboundOptions: widget.outboundOptions,
+      targetServers: widget.targetServers,
       dnsServerTags: widget.dnsServerTags,
       dnsMemberOptions: widget.dnsMemberOptions,
       dnsHostsOptions: widget.dnsHostsOptions,
@@ -475,6 +480,7 @@ Future<DnsServerEditResult?> openDnsServerEditor(
   Map<String, dynamic>? templateWrapper,
   String canonicalDescription = '',
   List<OutboundOption> outboundOptions = const [],
+  List<RuleTargetServer> targetServers = const [],
   List<String> dnsServerTags = const [],
   List<DnsMemberOption> dnsMemberOptions = const [],
   List<DnsMemberOption> dnsHostsOptions = const [],
@@ -490,6 +496,7 @@ Future<DnsServerEditResult?> openDnsServerEditor(
         templateWrapper: templateWrapper,
         canonicalDescription: canonicalDescription,
         outboundOptions: outboundOptions,
+        targetServers: targetServers,
         dnsServerTags: dnsServerTags,
         dnsMemberOptions: dnsMemberOptions,
         dnsHostsOptions: dnsHostsOptions,

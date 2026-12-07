@@ -230,6 +230,9 @@ _State _source() {
         const GroupMember.node(NodeLink(folderId: 'fold-a', tag: 'de-1')),
         GroupMember.folder('fold-b'),
         GroupMember.subscription('sub-1'),
+        // Контракт 1.1.201 — фильтр имени члена-контейнера (033 P11).
+        GroupMember.subscription('sub-1', filter: '🇳🇱|NL', invert: true),
+        GroupMember.folder('fold-b', filter: 'de'),
         GroupMember.direction('vpn-1'),
         const GroupMember.node(NodeLink(tag: 'root-jp')),
         const GroupMember.node(NodeLink(tag: 'direct-out')),

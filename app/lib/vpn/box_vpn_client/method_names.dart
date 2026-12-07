@@ -118,6 +118,10 @@ class _Methods {
   /// узла с JSON-источником, уходящего в конфиг дословно.
   static const checkConfig = 'checkConfig';
 
+  /// Задача 792 — сводка файла набора правил (`Libbox.inspectRuleSet()`,
+  /// ядро SPEC 174): статический метод, живой сервис не нужен.
+  static const inspectRuleSet = 'inspectRuleSet';
+
   // Recovery actions (specs 030, 031)
   static const reloadVPN = 'reloadVPN';
   static const resetNetwork = 'resetNetwork';

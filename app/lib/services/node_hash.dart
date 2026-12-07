@@ -19,7 +19,8 @@ import '../models/template_vars.dart';
 /// - узлы-группы (§322 `AutoSelectSpec`) и узлы без имени идентичности НЕ
 ///   имеют — пустая строка это «идентичности нет», а не общий ключ. Сырой
 ///   тег у группы есть ([sourceNodeRawTags]): по нему её адресует ссылка
-///   (NODE_LINK §5.2), а уникализируется он общим счётчиком с узлами.
+///   (NODE_LINK §5.2), а уникализируется он общим счётчиком с узлами. Он же
+///   ключ отметки выключения группы ([sourceDisableKeys]).
 ///
 /// Содержимое узла (server, port, креды, SNI, транспорт, mtu) в
 /// идентичность не входит: провайдер вправе ротировать адрес под тем же
@@ -66,12 +67,25 @@ Duration disabledHashTtl(int updateIntervalHours) {
 Map<NodeSpec, String> sourceNodeIdentities(List<NodeSpec> nodes) =>
     _sourceRawTags(nodes, withGroups: false);
 
+/// §283 — ключи отметок выключения (`disabled_hashes`) для ОДНОГО источника:
+/// узлы — их идентичность ([sourceNodeIdentities], значения совпадают), группы
+/// из тела (§322) — сырой тег ([sourceNodeRawTags]). Группы занимают имена
+/// после всех узлов общим счётчиком, так что ключ группы не совпадает с ключом
+/// узла того же снимка, а отметки узлов от появления групп не сдвигаются.
+///
+/// Все, кто читает или пишет `disabledHashes`, берут ключи отсюда: тогл,
+/// «выключить все», фильтр сборки, GC на refresh, счётчики. Вердикты ядра,
+/// дедуп и миграция legacy-ключей остаются на [sourceNodeIdentities] — у
+/// группы их нет.
+Map<NodeSpec, String> sourceDisableKeys(List<NodeSpec> nodes) =>
+    sourceNodeRawTags(nodes);
+
 /// §603 — сколько узлов ТЕКУЩЕГО списка выключено отметками [disabled].
 /// Не `disabled.length`: карта с TTL (§283) держит и отметки узлов, которых в
 /// источнике уже нет.
 int disabledNodeCount(List<NodeSpec> nodes, Map<String, DateTime> disabled) {
   if (disabled.isEmpty) return 0;
-  return sourceNodeIdentities(nodes)
+  return sourceDisableKeys(nodes)
       .values
       .where(disabled.containsKey)
       .length;

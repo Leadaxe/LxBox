@@ -32,7 +32,7 @@ code — about the logic and the order in which to set things up.
 - [2. Directions sets the exits](#2-directions-sets-the-exits)
   - [Interrupt connections on switch — two checkboxes for two events](#interrupt-connections-on-switch--two-checkboxes-for-two-events)
 - [3. Rules sets exceptions and the default exit](#3-rules-sets-exceptions-and-the-default-exit)
-  - [Conditions in different sections must all match](#conditions-in-different-sections-must-all-match)
+  - [A rule fires when all its conditions match](#a-rule-fires-when-all-its-conditions-match)
   - [Presets — a catalog of ready-made rules to copy into Rules](#presets--a-catalog-of-ready-made-rules-to-copy-into-rules)
   - [DNS & Resolve decides how a rule's domains resolve](#dns--resolve-decides-how-a-rules-domains-resolve)
   - [Raw JSON and the View tab cover fields the form lacks](ADVANCED_USER_GUIDE.md#raw-json-and-the-view-tab-cover-fields-the-form-lacks)
@@ -817,22 +817,28 @@ or Reject. For a rule with domains the list also has **Resolve only**: the
 rule only resolves the domain, and later rules or Default traffic pick the
 route. Resolve only is for advanced setups.
 
-The **Source** switch sets where the conditions come from: Inline — form
-fields, Remote (.srs) — an external list, Raw JSON — a config fragment. The
-form groups its conditions into sections:
+The **Conditions / Raw JSON** switch picks how the rule is set: with form
+fields or with a config fragment. In Conditions mode the **+ Condition**
+button adds a condition from a list:
 
-| Section | What it checks |
+| Condition | What it checks |
 |---|---|
-| APPS | Specific apps, and Package name regex — a pattern on the package name, one per line: `^com\.oplus\.` catches every app of that vendor. |
-| MATCH | Domains (exact name, suffix, substring, Domain regex), IP subnets (CIDR), Private IP — destination on the local network, Private source IP — source with a local address. Shown when Source = Inline. |
-| RULE-SET URL | An external list of domains and IPs in `.srs` format. The app downloads it and checks for updates at the interval in Check for updates; matching runs locally. Shown when Source = Remote (.srs). |
-| PORT | Ports and port ranges. |
-| NETWORK & PROTOCOL | Traffic type TCP, UDP or ICMP and the application protocol recognised from the first packets: tls, quic, bittorrent, dns and others. |
-| NETWORK | The type of the current network: Any, Wi-Fi, Cellular or Ethernet. With Wi-Fi you can list networks by name (SSID) or BSSID: "at home → direct". **Metered networks only** limits the rule to mobile data and Wi-Fi marked as metered in Android settings. |
-| INBOUND | The entrance through which the packet reached L×Box: the VPN tunnel or the local proxy. The proxy option appears in the Proxy and VPN + Proxy modes. |
+| Destination / Rule sets | Where the connection goes: domains (exact name, suffix, substring, Domain regex), IP subnets (CIDR), local network addresses (Private addresses), links to `.srs` lists (Rule sets). The app downloads the lists itself and updates them at the interval in Check for updates. |
+| Apps | Apps and a package name pattern (Package regex), one per line: `^com\.oplus\.` catches every app of that vendor. |
+| Port | Ports and port ranges. |
+| Source | Where the connection comes from: IP subnets and local network addresses (Private source addresses). |
+| Network | TCP, UDP or ICMP. |
+| Protocol | The protocol the app recognised from the first packets: tls, quic, bittorrent, dns and others. |
+| Network type | Wi-Fi, cellular or Ethernet. With Metered network checked — only networks marked as metered in Android. |
+| Wi-Fi | Network name (SSID) or BSSID: "at home → direct". |
+| Inbound | The entrance through which the packet reached L×Box: the VPN tunnel or the local proxy. The proxy exists in the Proxy and VPN + Proxy modes. |
 
-Below the conditions sits the **DNS & Resolve** section: it sets how the
-rule's domains resolve, see [DNS & Resolve](#dns--resolve-decides-how-a-rules-domains-resolve).
+The **Rule group** item in the same list adds a group of conditions. In all
+of mode the group matches when all its conditions match; in any of mode one
+is enough. With Not checked the rule fires when the group does not match.
+
+The **DNS** tab sets how the rule's domains resolve, see
+[DNS & Resolve](#dns--resolve-decides-how-a-rules-domains-resolve).
 
 Typical rules:
 
@@ -853,12 +859,29 @@ install `vpn-1` is selected.
 > enters L×Box; Default traffic decides where it goes next. To send traffic
 > through the tunnel, choose a direction in Default traffic.
 
-### Conditions in different sections must all match
+### A rule fires when all its conditions match
 
-A rule fires only when every filled-in section matches; inside MATCH one
-matching field is enough. A rule with an app and a domain list catches only
-that app's connections to those domains. To send an app through a direction
-**or** send domains through it, make two rules with the same action.
+The conditions of a rule join with "and"; the values inside one condition
+join with "or". A rule with Apps and Destination / Rule sets conditions
+catches only the chosen app's connections to the listed domains. To send an
+app or domains through a direction, create two rules with the same action
+or add a Rule group in any of mode.
+
+Domains and `.srs` links sit in one condition, so one match is enough. A
+rule with the domain `sponsor.ajay.app` and the list `youtube.srs` catches
+both that domain and everything in the list; a separate rule for the list is
+not needed.
+
+Besides domains, an `.srs` file can carry its own conditions. A list of
+"YouTube domains on port 443" matches only connections to port 443. A Port
+condition in the rule itself applies to both the domains and the lists.
+
+To see what a downloaded list holds, tap the eye next to the cloud in the
+rule's Rule sets block (a preset rule has the same row). The window shows the
+number of rules and entries of each kind, whether the list is flat (any entry
+matches) or has rules that need several conditions at once, and the list
+itself with every long list cut to its first 100 entries. With several lists
+in a rule, pick one by name first.
 
 Three more facts decide whether a rule catches the traffic you expect:
 
@@ -2407,7 +2430,7 @@ slot.
 **The VPN does not start: `validate dns rule[N]: Legacy Address Filter Fields in DNS rules is deprecated`.**
 A DNS rule points at a rule-set of IP ranges only, and with FakeIP or Force
 IPv4 in the config the core refuses such a rule. Form rules of bare IPs get
-no DNS section, so the error comes from a Remote (.srs) rule whose list holds
+no DNS section, so the error comes from a rule with an `.srs` list that holds
 only IPs (GeoIP) with Dedicated server, Fixed IP or Force IPv4, or from a user
 rule on the DNS tab that points at such a list. In that rule set Answer =
 Default and clear Force IPv4, or delete the DNS rule.
@@ -2797,8 +2820,9 @@ server in a country where they work; the rest keeps its usual route.
 
 1. Routing → Directions → Add direction, for example `ai`. On the home screen
    pick a server in a suitable country for it.
-2. Routing → Rules → Add rule: Action = `ai`, MATCH → Domain suffix — the
-   service's domains, one per line: `gemini.google.com`,
+2. Routing → Rules → Add rule: Action = `ai`, + Condition → Destination /
+   Rule sets → Domain suffixes — the service's domains, one per line:
+   `gemini.google.com`,
    `aistudio.google.com`, `generativelanguage.googleapis.com` for Google;
    `chatgpt.com`, `openai.com` for ChatGPT; `claude.ai`, `anthropic.com` for
    Claude.

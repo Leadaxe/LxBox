@@ -13,6 +13,7 @@ import '../../config/consts.dart';
 import '../../models/direction.dart';
 import '../../models/emit_context.dart';
 import '../../models/node_link.dart';
+import '../../models/node_spec.dart' show NodeSpec;
 import '../../models/node_warning.dart' show RegistryWarning;
 import '../../models/server_list.dart';
 import '../../models/singbox_entry.dart';
@@ -32,6 +33,7 @@ NodeLinkTargets computeNodeLinkPool(
   List<ServerList> lists, {
   List<Direction> directions = const [],
   Iterable<String> linkGroupTags = const [],
+  void Function(NodeSpec node, String finalTag)? onNodeEmitted,
 }) {
   final targets = NodeLinkTargets()
     ..addRootNames([
@@ -50,7 +52,7 @@ NodeLinkTargets computeNodeLinkPool(
   final ctx = _PoolCtx(targets, [
     for (final d in directions) ...[d.tag, d.autoTag],
     ...sourceReplaceNames(lists),
-  ]);
+  ], onNodeEmitted: onNodeEmitted);
   for (final l in lists) {
     try {
       l.build(ctx);
@@ -135,9 +137,12 @@ String nodeLinkDisplay(
 }
 
 class _PoolCtx implements EmitContext {
-  _PoolCtx(this.linkTargets, Iterable<String> reserved) {
+  _PoolCtx(this.linkTargets, Iterable<String> reserved, {this.onNodeEmitted}) {
     _taken.addAll(reserved);
   }
+
+  /// Задача 790 — финальный тег каждого эмитированного узла (цели Servers).
+  final void Function(NodeSpec node, String finalTag)? onNodeEmitted;
 
   @override
   final NodeLinkTargets linkTargets;
@@ -181,10 +186,14 @@ class _PoolCtx implements EmitContext {
   bool isReplaceBlocked(String listId) => false;
 
   @override
-  void noteEmitted(node, String finalTag) {}
+  void noteEmitted(node, String finalTag) =>
+      onNodeEmitted?.call(node, finalTag);
 
   @override
   void noteEmittedAlias(String finalTag, node) {}
+
+  @override
+  void noteEmittedHop(NodeSpec hop, String finalTag) {}
 
   @override
   void noteGroupEmitted(group, String finalTag) {}

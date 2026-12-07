@@ -19,6 +19,7 @@ import '../models/auto_select.dart';
 import '../models/config_node.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
+import '../models/node_link.dart';
 import '../models/node_warning.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
@@ -33,8 +34,13 @@ import '../services/settings_storage.dart' show LinkGroupDeleteImpact;
 import '../services/link_groups/link_group_texts.dart';
 import '../services/tag_resolver.dart';
 import '../services/link_groups/link_group_graph.dart';
+import '../services/node_link_address.dart'
+    show containerNodes, containerRawTags;
 import '../widgets/delete_retarget_dialog.dart';
+import 'link_group/member_filter_dialog.dart';
+import '../widgets/adaptive_field_row.dart';
 import '../widgets/emoji_picker_button.dart';
+import '../widgets/focus_safe_tab_bar_view.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 import '../widgets/link_group_member_picker.dart';
@@ -81,6 +87,7 @@ class LinkGroupEditScreen extends StatefulWidget {
     this.buildWarnings = const [],
     this.takenTags = const [],
     this.deleteImpact,
+    this.hydrate,
   });
 
   final LinkGroup initial;
@@ -111,12 +118,20 @@ class LinkGroupEditScreen extends StatefulWidget {
   /// называет это. null — нечего называть.
   final Future<LinkGroupDeleteImpact> Function()? deleteImpact;
 
+  /// Догрузка узлов подписки из кэша (`SubscriptionController.ensureHydrated`):
+  /// у выключенной до старта подписки узлов в памяти нет (§652), и окно
+  /// фильтра не показало бы её выключенные узлы. null — не догружать.
+  final Future<void> Function(SubscriptionEntry entry)? hydrate;
+
   @override
   State<LinkGroupEditScreen> createState() => _LinkGroupEditScreenState();
 }
 
 class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
-    with SnackHelper {
+    with SnackHelper, SingleTickerProviderStateMixin {
+  /// W6 — вкладки Settings / Members · N (по образцу экрана узла).
+  late final TabController _tabs;
+
   late final TextEditingController _tagCtrl;
   late final TextEditingController _urlCtrl;
   late final TextEditingController _intervalCtrl;
@@ -150,6 +165,9 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     _mode = p.mode;
     _sticky = p.stickyHash.toSet();
     _members = [...g.members];
+    // Новая группа без участников открывается на Members.
+    _tabs = TabController(
+        length: 2, vsync: this, initialIndex: g.members.isEmpty ? 1 : 0);
     for (final c in _ctrls) {
       c.addListener(_onChange);
     }
@@ -168,6 +186,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
 
   @override
   void dispose() {
+    _tabs.dispose();
     for (final c in _ctrls) {
       c.dispose();
     }
@@ -344,7 +363,23 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         pool: widget.pool,
       );
 
+  /// Догрузка узлов подписок [entries] из кэша ([LinkGroupEditScreen.hydrate]):
+  /// одна точка для дерева выбора и окна фильтра. Выключенная до старта
+  /// подписка узлов в памяти не держит (§652) — без этого её ветка дерева и
+  /// окно пусты. Включённые уже догружены стартом: вызов для них — no-op.
+  Future<void> _hydrate(Iterable<SubscriptionEntry> entries) async {
+    final hydrate = widget.hydrate;
+    if (hydrate == null) return;
+    for (final e in entries) {
+      if (e.list is SubscriptionServers && e.list.nodes.isEmpty) {
+        await hydrate(e);
+      }
+    }
+  }
+
   Future<void> _addMember() async {
+    await _hydrate(widget.entries);
+    if (!mounted) return;
     final tree = buildLinkGroupPickTree(
       group: _snapshot().copyWith(tag: widget.initial.tag),
       entries: widget.entries,
@@ -354,9 +389,90 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       pool: widget.pool,
       graph: _graph(),
     );
-    final picked = await showLinkGroupMemberPicker(context, tree: tree);
-    if (picked == null || !mounted || _members.contains(picked)) return;
-    setState(() => _members = [..._members, picked]);
+    var picked = await showLinkGroupMemberPicker(context, tree: tree);
+    if (picked == null || !mounted) return;
+    // 033 P11 — контейнер добавляется через окно фильтра имени.
+    if (picked.type.isContainer) {
+      picked = await _openFilterDialog(picked, editing: false);
+      if (picked == null || !mounted) return;
+    }
+    if (_members.contains(picked)) return;
+    setState(() => _members = [..._members, picked!]);
+  }
+
+  /// 033 P11 — окно «Nodes from <имя>» для члена-контейнера [m].
+  Future<GroupMember?> _openFilterDialog(GroupMember m,
+      {required bool editing}) async {
+    final id = m.link.folderId;
+    await _hydrate([
+      for (final e in widget.entries)
+        if (e.list.id == id) e,
+    ]);
+    if (!mounted) return null;
+    return showGroupMemberFilterDialog(
+      context,
+      member: m,
+      containerName: _containerName(id),
+      pool: widget.pool?.containerNodes(id),
+      off: _offTags(id),
+      editing: editing,
+    );
+  }
+
+  /// Тап по строке члена-контейнера: правка фильтра. Результат, равный
+  /// другой строке, сливается с ней: полностью одинаковый член дважды не
+  /// стоит (остаётся строка, что выше).
+  Future<void> _editMember(int i) async {
+    final m = _members[i];
+    final next = await _openFilterDialog(m, editing: true);
+    if (next == null || !mounted || next == m) return;
+    setState(() {
+      final list = [..._members];
+      final other = list.indexOf(next);
+      if (other < 0) {
+        list[i] = next;
+      } else if (other < i) {
+        list.removeAt(i);
+      } else {
+        list
+          ..[i] = next
+          ..removeAt(other);
+      }
+      _members = list;
+    });
+  }
+
+  /// Итоговые теги выключенных узлов контейнера [id] (в пул не входят):
+  /// строка окна «· K off».
+  List<String> _offTags(String id) {
+    final l = _container(id);
+    if (l == null || l is UserServer) return const [];
+    final raw = containerRawTags(l);
+    return [
+      for (final n in containerNodes(l))
+        if (raw[n] case final String r when r.isNotEmpty)
+          if (!l.enabled ||
+              widget.pool?.finalOf(NodeLink(folderId: id, tag: r)) == null)
+            if (!n.isGroup) TagResolver.displayTag(l.tagPrefix, n.tag),
+    ];
+  }
+
+  /// 033 P11 — узлы члена-контейнера после фильтра по пулу экрана; `null` —
+  /// регулярка невалидна.
+  List<String>? _containerMatched(GroupMember m) =>
+      m.filterTags(widget.pool?.containerNodes(m.link.folderId) ?? const []);
+
+  /// Вторая строка члена-контейнера: «only re» / «except re» / «all nodes»
+  /// и число узлов после фильтра.
+  String _containerDetail(GroupMember m) {
+    final what = !m.hasFilter
+        ? getLocalText.s("all nodes")
+        : (m.invert
+            ? getLocalText.s("except %s", m.filter)
+            : getLocalText.s("only %s", m.filter));
+    final matched = _containerMatched(m);
+    if (matched == null) return what;
+    return '$what · ${getLocalText.plural("%d nodes", matched.length)}';
   }
 
   void _removeMember(int i) =>
@@ -409,14 +525,14 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       case GroupMemberType.folder:
         return (
           Icons.folder_outlined,
-          getLocalText.s("All nodes of this folder"),
-          getLocalText.s("Folder · %s", _containerName(link.folderId))
+          _containerName(link.folderId),
+          getLocalText.s("Folder · %s", _containerDetail(m))
         );
       case GroupMemberType.subscription:
         return (
           Icons.cloud_outlined,
-          getLocalText.s("All nodes of this subscription"),
-          getLocalText.s("Subscription · %s", _containerName(link.folderId))
+          _containerName(link.folderId),
+          getLocalText.s("Subscription · %s", _containerDetail(m))
         );
       case GroupMemberType.node:
         if (link.isRoot) {
@@ -492,6 +608,11 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
   String? _memberIssue(GroupMember m, Map<String, List<String>> graph,
       Set<String> dropped) {
     if (!_resolves(m)) return getLocalText.s("Not found");
+    if (m.type.isContainer && m.hasFilter) {
+      final matched = _containerMatched(m);
+      if (matched == null) return getLocalText.s("Invalid filter");
+      if (matched.isEmpty) return getLocalText.s("No nodes match now");
+    }
     final targets = linkGroupMemberTargets(m, widget.pool);
     final name = linkGroupMemberName(m,
         containerName: m.type.isContainer
@@ -543,73 +664,38 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
               ],
             ),
           ],
+          bottom: TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: getLocalText.s("Settings")),
+              Tab(
+                  key: const ValueKey('link-group-tab-members'),
+                  text: getLocalText.s("Members · %s", '${_members.length}')),
+            ],
+          ),
         ),
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(
-              16, 12, 16, MediaQuery.of(context).padding.bottom + 32),
+        // Плашка состояния — над вкладками, видна на обеих.
+        body: Column(
           children: [
-            TextField(
-              controller: _tagCtrl,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                labelText: getLocalText.s("Name"),
-                errorText: tagError,
-                errorMaxLines: 2,
-                isDense: true,
-                prefixIcon: const Icon(Icons.label_outline, size: 18),
-                suffixIcon: EmojiPickerButton(onPick: _insertEmoji),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text(getLocalText.s("Enabled"),
-                  style: const TextStyle(fontSize: 14)),
-              subtitle: Text(
-                  getLocalText.s(
-                      "A disabled group is not built; links to it are treated as an unavailable target"),
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-              value: _enabled,
-              onChanged: (v) => setState(() => _enabled = v),
-            ),
-            if (_builtEmpty)
+            // Без участников «ни один не жив» неверно: пустое состояние на
+            // Members объясняет сам.
+            if (_builtEmpty && _members.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: _banner(
                     cs,
                     getLocalText.s(
                         "Not in the last build: none of its members is live.")),
               ),
-            const SizedBox(height: 8),
-            Text(getLocalText.s("Mode"),
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 6),
-            ModeGrid<UrltestMode>(
-              options: urltestModeOptions(),
-              selected: _mode,
-              onSelected: (m) => setState(() => _mode = m),
-            ),
-            const SizedBox(height: 4),
-            _hint(cs, urltestModeHint(_mode)),
-            ..._paramsBlock(cs),
-            const Divider(height: 24),
-            Text(getLocalText.s("Members"),
-                style:
-                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            Text(
-                getLocalText.s(
-                    "Top to bottom. In priority failover the first live member is used."),
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 6),
-            _membersList(cs),
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _addMember,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(getLocalText.s("Add member")),
+            Expanded(
+              child: FocusSafeTabBarView(
+                controller: _tabs,
+                children: [
+                  _tabList(context, _settingsTab(cs, tagError)),
+                  _tabList(context, _membersTab(cs)),
+                ],
               ),
             ),
           ],
@@ -617,6 +703,72 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       ),
     );
   }
+
+  Widget _tabList(BuildContext context, List<Widget> children) => ListView(
+        padding: EdgeInsets.fromLTRB(
+            16, 12, 16, MediaQuery.of(context).padding.bottom + 32),
+        children: children,
+      );
+
+  /// Вкладка Settings: имя, Enabled, режим и параметры автовыбора.
+  List<Widget> _settingsTab(ColorScheme cs, String? tagError) => [
+        TextField(
+          controller: _tagCtrl,
+          decoration: InputDecoration(
+            border: const OutlineInputBorder(),
+            labelText: getLocalText.s("Name"),
+            errorText: tagError,
+            errorMaxLines: 2,
+            isDense: true,
+            prefixIcon: const Icon(Icons.label_outline, size: 18),
+            suffixIcon: EmojiPickerButton(onPick: _insertEmoji),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: Text(getLocalText.s("Enabled"),
+              style: const TextStyle(fontSize: 14)),
+          subtitle: Text(
+              getLocalText.s(
+                  "A disabled group is not built; links to it are treated as an unavailable target"),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          value: _enabled,
+          onChanged: (v) => setState(() => _enabled = v),
+        ),
+        const SizedBox(height: 8),
+        Text(getLocalText.s("Mode"),
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        ModeGrid<UrltestMode>(
+          options: urltestModeOptions(),
+          selected: _mode,
+          onSelected: (m) => setState(() => _mode = m),
+        ),
+        const SizedBox(height: 4),
+        _hint(cs, urltestModeHint(_mode)),
+        ..._paramsBlock(cs),
+      ];
+
+  /// Вкладка Members: пояснение порядка, строки, пустое состояние, Add member.
+  List<Widget> _membersTab(ColorScheme cs) => [
+        Text(
+            getLocalText.s(
+                "Top to bottom. In priority failover the first live member is used."),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        _membersList(cs),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _addMember,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(getLocalText.s("Add member")),
+          ),
+        ),
+      ];
 
   void _insertEmoji(String emoji) {
     final text = _tagCtrl.text;
@@ -657,6 +809,8 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
           labelText: label,
           hintText: hint,
           helperText: helper,
+          // Подсказка переносится, а не обрезается (крупный шрифт, узкое поле).
+          helperMaxLines: 5,
           helperStyle: const TextStyle(fontSize: 10),
           border: const OutlineInputBorder(),
           isDense: true,
@@ -667,25 +821,25 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     return [
       if (_mode == UrltestMode.balancer) ...[
         const SizedBox(height: 10),
-        Row(
+        AdaptiveFieldRow(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          labels: [
+            getLocalText.s("Pool size"),
+            getLocalText.s("Pool tolerance (ms)"),
+          ],
           children: [
-            Expanded(
-              child: TextField(
-                controller: _poolCtrl,
-                keyboardType: TextInputType.number,
-                decoration: deco(getLocalText.s("Pool size")),
-                style: style,
-              ),
+            TextField(
+              controller: _poolCtrl,
+              keyboardType: TextInputType.number,
+              decoration: deco(getLocalText.s("Pool size")),
+              style: style,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _poolToleranceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: deco(getLocalText.s("Pool tolerance (ms)"),
-                    helper: getLocalText.s("0 = keep pool full")),
-                style: style,
-              ),
+            TextField(
+              controller: _poolToleranceCtrl,
+              keyboardType: TextInputType.number,
+              decoration: deco(getLocalText.s("Pool tolerance (ms)"),
+                  helper: getLocalText.s("0 = keep pool full")),
+              style: style,
             ),
           ],
         ),
@@ -727,30 +881,27 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         style: style,
       ),
       const SizedBox(height: 8),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      AdaptiveFieldRow(
+        labels: [
+          getLocalText.s("Interval"),
+          if (_mode == UrltestMode.fastest) getLocalText.s("Tolerance (ms)"),
+        ],
         children: [
-          Expanded(
-            child: TextField(
-              controller: _intervalCtrl,
-              decoration: deco(getLocalText.s("Interval"),
-                  // l10n-exempt: duration literal, locale-independent
-                  hint: '15m',
-                  helper: getLocalText.s("Larger values save battery")),
+          TextField(
+            controller: _intervalCtrl,
+            decoration: deco(getLocalText.s("Interval"),
+                // l10n-exempt: duration literal, locale-independent
+                hint: '15m',
+                helper: getLocalText.s("Larger values save battery")),
+            style: style,
+          ),
+          if (_mode == UrltestMode.fastest)
+            TextField(
+              controller: _toleranceCtrl,
+              keyboardType: TextInputType.number,
+              decoration: deco(getLocalText.s("Tolerance (ms)")),
               style: style,
             ),
-          ),
-          if (_mode == UrltestMode.fastest) ...[
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                controller: _toleranceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: deco(getLocalText.s("Tolerance (ms)")),
-                style: style,
-              ),
-            ),
-          ],
         ],
       ),
       const SizedBox(height: 8),
@@ -811,6 +962,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     final tile = ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
+      onTap: m.type.isContainer ? () => _editMember(i) : null,
       leading: Icon(icon, size: 20,
           color: issue != null ? cs.error : cs.onSurfaceVariant),
       title: Text(name,

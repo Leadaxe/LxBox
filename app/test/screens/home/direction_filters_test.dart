@@ -48,4 +48,44 @@ void main() {
       expect(const DirectionFilters(pingEnabled: true).isEmpty, false);
     });
   });
+
+  group('083 — JSON для записи на диск', () {
+    test('round-trip всех полей', () {
+      const f = DirectionFilters(
+        regexPattern: 'de|nl',
+        regexInvert: true,
+        protocols: {'vless', 'trojan'},
+        protocolsInvert: true,
+        variants: {'xhttp'},
+        variantsInvert: true,
+        subscriptions: {'sub-1'},
+        subscriptionsInvert: true,
+        pingText: '300',
+        pingEnabled: true,
+      );
+      final j = f.toJson();
+      expect(j['protocols'], ['trojan', 'vless'], reason: 'отсортировано');
+      final back = DirectionFilters.fromJson(j);
+      expect(back.toJson(), j);
+    });
+
+    test('поле не того типа → значение по умолчанию', () {
+      final f = DirectionFilters.fromJson({
+        'regex': 5,
+        'regex_invert': 'yes',
+        'protocols': 'vless',
+        'subscriptions': ['ok', 7],
+        'ping': null,
+      });
+      expect(f.regexPattern, '');
+      expect(f.regexInvert, false);
+      expect(f.protocols, isEmpty);
+      expect(f.subscriptions, {'ok'});
+      expect(f.pingText, '');
+    });
+
+    test('пустой объект → пустой набор', () {
+      expect(DirectionFilters.fromJson(const {}).isEmpty, true);
+    });
+  });
 }

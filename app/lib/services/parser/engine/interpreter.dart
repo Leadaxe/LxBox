@@ -23,6 +23,7 @@
 /// отсутствие ключа неотличимо от «не задано».
 library;
 
+import 'dart:collection' show HashMap, LinkedHashMap;
 import 'dart:convert' show Base64Codec, jsonDecode;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -1527,6 +1528,8 @@ final class _SectionPlan {
 
   static bool _absentNoop(MapperParam p) {
     if (p.deref != null || p.flatten.isNotEmpty) return false;
+    // `fold` читает свой массив `from`, а не источник записи (§4b).
+    if (p.fold != null) return false;
     if (p.emptyCode != null) return false;
     if (p.absentDefault) return false;
     if (p.sets.containsKey('') || p.emptySignificant) return false;
@@ -2774,6 +2777,13 @@ final class _Run {
       return;
     }
 
+    // Контракт 1.1.202 (MAPPER_ENGINE §4b) — `fold`: своя ветка после `when`,
+    // завершает запись. Значение записи лишь ведёт к массиву (через `deref`).
+    if (p.fold != null) {
+      _applyFold(p);
+      return;
+    }
+
     // `flatten` (FROZEN, P15) — члены названных вложенных объектов
     // поднимаются на уровень объекта-хозяина, и дальше их читают ОБЫЧНЫЕ
     // записи своим `source`. Исполняется до чтения значения самой записи:
@@ -3957,6 +3967,184 @@ final class _Run {
     }
   }
 
+  /// `fold` (контракт 1.1.202, MAPPER_ENGINE §4b): свёртка МАССИВА объектов
+  /// `from` в поля тела. Схем движок не знает: вид элемента, куда его
+  /// положить и границы — данные записи. Порядок нормативен и совпадает с
+  /// Go (`core/config/linkmap/fold.go:applyFold`):
+  ///  1. элементы — по порядку массива; не объект — потеря;
+  ///  2. ключ элемента вне `carry` — потеря (элемент при этом разбирается);
+  ///  3. вид — значение ключа `key` без учёта регистра; нет в `cases` — потеря;
+  ///  4. значение — ключ `item`, обрезанный: `spread` — в следующее свободное
+  ///     поле `to` по `template` (не совпало с `pattern` — потеря, длиннее
+  ///     `max_len` — флаг границ, слот не занят; свободного нет — потеря);
+  ///     `stats` — «N» / «A-B» копятся, тройка пишется после обхода целиком
+  ///     или не пишется (флаг границ);
+  ///  5. на узел один код `on_lost` и один код `on_invalid`; узел остаётся.
+  void _applyFold(MapperParam p) {
+    final f = p.fold!;
+    final from = f['from'];
+    if (from is! String) return;
+    final items = _readSourceBare(from);
+    if (items is! List || items.isEmpty) return;
+    final key = '${f['key'] ?? ''}';
+    final item = '${f['item'] ?? ''}';
+    final carry = <String>{
+      for (final k in (f['carry'] as List?) ?? const []) '$k'.toLowerCase(),
+    };
+    final cases = (f['cases'] as Map?)?.cast<String, dynamic>() ?? const {};
+    var lost = false;
+    var invalid = false;
+    // Сводка `stats` — по объявлению случая (тождество карты), в порядке
+    // первой встречи; следующий свободный слот `spread` — так же.
+    final stats = LinkedHashMap<Map, _FoldStat>.identity();
+    final slotsUsed = HashMap<Map, int>.identity();
+
+    for (final it in items) {
+      if (it is! Map) {
+        lost = true;
+        continue;
+      }
+      for (final k in it.keys) {
+        if (!carry.contains('$k'.toLowerCase())) lost = true;
+      }
+      final kind = _foldScalar(it[key]).trim().toLowerCase();
+      Map? c;
+      for (final e in cases.entries) {
+        if (e.key.toLowerCase() == kind && e.value is Map) {
+          c = e.value as Map;
+          break;
+        }
+      }
+      if (c == null) {
+        lost = true;
+        continue;
+      }
+      final val = _foldScalar(it[item]).trim();
+      final spread = c['spread'];
+      final stat = c['stats'];
+      if (spread is Map) {
+        final pattern = spread['pattern'];
+        if (val.isEmpty ||
+            (pattern is String &&
+                pattern.isNotEmpty &&
+                !_foldPattern(pattern).hasMatch(val))) {
+          lost = true;
+          continue;
+        }
+        final maxLen = (spread['max_len'] as num?)?.toInt() ?? 0;
+        // §4b — длина в символах (code point), не в единицах UTF-16.
+        if (maxLen > 0 && val.runes.length > maxLen) {
+          invalid = true;
+          continue;
+        }
+        final to = [for (final t in (spread['to'] as List?) ?? const []) '$t'];
+        final start = slotsUsed[spread] ?? 0;
+        var slot = -1;
+        for (var i = start; i < to.length; i++) {
+          if (_writtenBy.containsKey(to[i]) || _read(to[i]) != null) continue;
+          slot = i;
+          break;
+        }
+        if (slot < 0) {
+          lost = true;
+          continue;
+        }
+        slotsUsed[spread] = slot + 1;
+        final template = '${spread['template'] ?? '{}'}';
+        _write(to[slot], template.replaceAll('{}', val), p);
+      } else if (stat is Map) {
+        final r = _foldRange(val);
+        if (r == null) {
+          lost = true;
+          continue;
+        }
+        final s = stats.putIfAbsent(stat, _FoldStat.new);
+        if (!s.seen || r.lo < s.lo) s.lo = r.lo;
+        if (!s.seen || r.hi > s.hi) s.hi = r.hi;
+        s.n++;
+        s.seen = true;
+      } else {
+        lost = true;
+      }
+    }
+
+    for (final e in stats.entries) {
+      final spec = e.key;
+      final s = e.value;
+      if (!s.seen) continue;
+      final countMin = (spec['count_min'] as num?)?.toInt() ?? 0;
+      final countMax = (spec['count_max'] as num?)?.toInt() ?? 0;
+      final maxValue = (spec['max_value'] as num?)?.toInt() ?? 0;
+      if ((countMin > 0 && s.n < countMin) ||
+          (countMax > 0 && s.n > countMax) ||
+          s.lo > s.hi ||
+          (maxValue > 0 && s.hi > maxValue)) {
+        invalid = true;
+        continue;
+      }
+      for (final w in [
+        (spec['count'], s.n),
+        (spec['min'], s.lo),
+        (spec['max'], s.hi),
+      ]) {
+        final path = w.$1;
+        if (path is String && path.isNotEmpty) _write(path, w.$2, p);
+      }
+    }
+
+    void note(Object? decl) {
+      if (decl is! Map) return;
+      final code = decl['code'];
+      if (code is! String || code.isEmpty) return;
+      warnings.add(_declaredNote(decl.cast<String, dynamic>(), code,
+          path: p.name, value: ''));
+    }
+
+    if (lost) note(f['on_lost']);
+    if (invalid) note(f['on_invalid']);
+  }
+
+  /// Скаляр элемента `fold` строкой, как `toString` Go-движка: строка как
+  /// есть, число (целое — без дробной части), `true`/`false`; иное — пусто.
+  static String _foldScalar(Object? v) {
+    if (v is String) return v;
+    if (v is bool) return '$v';
+    if (v is int) return '$v';
+    if (v is double) {
+      return v == v.truncateToDouble() && v.isFinite ? '${v.toInt()}' : '$v';
+    }
+    return '';
+  }
+
+  static final Map<String, RegExp> _foldPatterns = {};
+
+  static RegExp _foldPattern(String src) =>
+      _foldPatterns.putIfAbsent(src, () => RegExp(src));
+
+  static final RegExp _foldInt = RegExp(r'^[+-]?[0-9]+$');
+
+  static int? _foldNonNegInt(String s) {
+    if (!_foldInt.hasMatch(s)) return null;
+    final n = int.tryParse(s);
+    return n == null || n < 0 ? null : n;
+  }
+
+  /// «N» или «A-B» в неотрицательных целых; «A-B» с A > B читается как есть
+  /// (границы судит `stats`, не разбор). `null` — не читается.
+  static ({int lo, int hi})? _foldRange(String s) {
+    s = s.trim();
+    if (s.isEmpty) return null;
+    final dash = s.indexOf('-');
+    if (dash > 0) {
+      final a = _foldNonNegInt(s.substring(0, dash).trim());
+      final b = _foldNonNegInt(s.substring(dash + 1).trim());
+      if (a == null || b == null) return null;
+      return (lo: a, hi: b);
+    }
+    final n = _foldNonNegInt(s);
+    return n == null ? null : (lo: n, hi: n);
+  }
+
   /// `substitute {sep, join, tokens}` (контракт 1.1.63): значение режется по
   /// `sep`, элемент, дословно равный плейсхолдеру из `tokens`, заменяется
   /// значением своего источника, неразрешённый снимается, остаток склеивается
@@ -4944,3 +5132,12 @@ final class _Run {
 }
 
 const _b64 = Base64Codec();
+
+/// Сводка случая `stats` записи `fold` (MAPPER_ENGINE §4b): число прочитанных
+/// элементов, наименьшая нижняя и наибольшая верхняя граница.
+class _FoldStat {
+  int n = 0;
+  int lo = 0;
+  int hi = 0;
+  bool seen = false;
+}

@@ -8,7 +8,7 @@ import '../../services/diagnostics/network_quality.dart';
 import '../../services/diagnostics/network_quality_checker.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/diagnostics/diagnostics_history.dart';
-import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/picker_search.dart';
 import '../../widgets/diagnostics_history_view.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/template_var_list.dart';
@@ -184,27 +184,25 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
       tag.isEmpty ? getLocalText.s("Core: routing rules") : tag;
 
   Future<void> _pickThrough(List<String> nodes, String current) async {
-    final picked = await showAppBottomSheet<String>(
+    // 🔍 в шапке — поиск по имени узла ([SearchablePickerSheet]).
+    PickerItem item(String tag) => PickerItem(
+          search: [_throughLabel(tag)],
+          build: (ctx) => ListTile(
+            dense: true,
+            selected: tag.isEmpty ? _byRules : !_byRules && tag == current,
+            title: Text(_throughLabel(tag),
+                overflow: TextOverflow.ellipsis, maxLines: 1),
+            onTap: () => Navigator.of(ctx).pop(tag),
+          ),
+        );
+    final picked = await showPickerSheet<String>(
       context: context,
-      isScrollControlled: true,
-      builder: (ctx) => ConstrainedBox(
-        constraints:
-            BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: nodes.length + 1,
-          itemBuilder: (ctx, i) {
-            // Первый пункт — по правилам маршрутизации (пустой тег), как у STUN.
-            final tag = i == 0 ? '' : nodes[i - 1];
-            return ListTile(
-              dense: true,
-              selected: i == 0 ? _byRules : !_byRules && tag == current,
-              title: Text(_throughLabel(tag),
-                  overflow: TextOverflow.ellipsis, maxLines: 1),
-              onTap: () => Navigator.of(ctx).pop(tag),
-            );
-          },
-        ),
+      builder: (ctx) => SearchablePickerSheet(
+        title: getLocalText.s("Through"),
+        // Первый пункт — по правилам маршрутизации (пустой тег).
+        sections: [
+          PickerSection(items: [item(''), for (final n in nodes) item(n)]),
+        ],
       ),
     );
     if (picked == null || !mounted) return;

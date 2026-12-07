@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../controllers/subscription_controller.dart';
+import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/import_rule.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
@@ -8,8 +9,11 @@ import '../../../models/codec/node_link_record.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_entry.dart';
 import '../../node_link_address.dart';
+import '../../subscription/input_helpers.dart'
+    show isSubscriptionUrl, subscriptionUrlOfLink;
 import '../../tag_resolver.dart';
 import '../context.dart';
+import '../../settings_storage.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
@@ -159,6 +163,9 @@ Future<DebugResponse> _single(String id, DebugContext ctx, DebugRequest req) asy
   throw NotFound('sub: $id');
 }
 
+/// Запас до таймаута запроса Debug API: ответ `POST /subs` уходит раньше.
+const _kCreateReplyMargin = Duration(seconds: 5);
+
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   final body = req.jsonBodyAsMap();
   final input = fieldString(body, 'input') ?? '';
@@ -166,8 +173,44 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     throw const BadRequest('field "input" required (url|URI|WG|JSON)');
   }
   final sub = ctx.requireSub();
+  // Подписка с тем же адресом уже есть — второй не заводим (повтор запроса
+  // после таймаута давал дубль). Как у правил: 409 и id существующей.
+  final trimmed = input.trim();
+  final url = subscriptionUrlOfLink(trimmed) ?? trimmed;
+  if (isSubscriptionUrl(url)) {
+    for (final e in sub.entries) {
+      final l = e.list;
+      if (l is SubscriptionServers && l.url.trim() == url) {
+        throw Conflict('subscription with this url already exists: '
+            'id ${e.id}; refresh it with POST /subs/${e.id}/refresh');
+      }
+    }
+  }
   final before = sub.entries.map((e) => e.id).toSet();
-  await sub.addFromInput(input);
+  // Подписка по URL ждёт первого скачивания. Медленный источник упирался в
+  // таймаут запроса (504), хотя запись уже создана. Ждём не дольше бюджета;
+  // не уложились — отвечаем 202 с id, скачивание идёт дальше само.
+  final adding = sub.addFromInput(input);
+  final budget = ctx.config.requestTimeout - _kCreateReplyMargin;
+  final done = await Future.any([
+    adding.then((_) => true),
+    Future<bool>.delayed(budget.isNegative ? Duration.zero : budget, () => false),
+  ]);
+  if (!done) {
+    unawaited(adding);
+    final pending = sub.entries.where((e) => !before.contains(e.id)).toList();
+    if (pending.length == 1) {
+      return JsonResponse({
+        'ok': true,
+        'action': 'subs-add',
+        'id': pending.first.id,
+        'kind': 'SubscriptionServers',
+        'pending': 'first update is still running; tags appear after it',
+        'tags': const <String>[],
+      }, status: 202);
+    }
+    await adding;
+  }
   // Если controller записал lastError — input отвергнут целиком, ничего не добавилось.
   if (sub.lastError != null &&
       sub.entries.map((e) => e.id).toSet().length == before.length) {
@@ -385,12 +428,25 @@ Future<DebugResponse> _delete(
   final sub = ctx.requireSub();
   final idx = sub.entries.indexWhere((e) => e.id == id);
   if (idx < 0) throw NotFound('sub: $id');
-  await sub.removeAt(idx);
+  // Задача 790 — правила, route_final и DNS на узлах одиночного сервера
+  // переходят на одну цель замены (как DELETE /directions); без параметра —
+  // vpn-1.
+  final target = req.q('target') ?? 'vpn-1';
+  final allowed =
+      deleteReplacementTags(await SettingsStorage.getDirections(), '');
+  if (!allowed.contains(target)) {
+    throw BadRequest('target "$target" is not a replacement target; '
+        'allowed: ${allowed.join(', ')}');
+  }
+  final retargeted = await sub.serverTargetTagsAt(idx);
+  await sub.removeAt(idx, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
     'action': 'subs-delete',
     'id': id,
+    if (retargeted.isNotEmpty)
+      'healed': {'target': target, 'tags': retargeted},
     ...extras,
   });
 }

@@ -9,13 +9,12 @@ import '../../models/server_list.dart';
 import '../../models/ui_msg.dart';
 import '../../services/subscription/auto_updater.dart';
 import '../../services/subscription/input_helpers.dart';
-import 'entry_delete_title.dart';
 import 'folder_picker.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/file_import.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
-import '../../services/link_groups/link_group_refs.dart';
+import '../target_delete_confirm.dart';
 
 /// Long-press bottom-sheet для записи подписки/сервера. Поведение 1:1 с
 /// прежним `_showContextMenu` — копировать URL, share, update,
@@ -145,29 +144,14 @@ void showEntryContextMenu(
             title: Text(getLocalText.s("Delete"), style: TextStyle(color: Theme.of(context).colorScheme.error)),
             onTap: () async {
               Navigator.pop(ctx);
-              // Фича 033 — группы из ссылок, теряющие член.
-              final message = await withLinkGroupLoss(
-                  getLocalText.s("Remove \"%s\"?", entry.displayName),
-                  linkGroupHitsSource(entry.list));
-              if (!context.mounted) return;
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (dCtx) => AlertDialog(
-                  title: Text(deleteEntryTitle(entry.list)), // §603
-                  content: Text(message),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text(getLocalText.s("Cancel"))),
-                    TextButton(
-                      onPressed: () => Navigator.pop(dCtx, true),
-                      style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-                      child: Text(getLocalText.s("Delete")),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true) {
-                await subController.removeAt(index);
-                          }
+              // Задача 790 — на одиночный сервер указывают правила или DNS:
+              // выбор цели замены, как у Направления и группы.
+              final target =
+                  await confirmSourceDelete(context, subController, entry);
+              if (target != null) {
+                final i = subController.entries.indexOf(entry);
+                if (i >= 0) await subController.removeAt(i, to: target);
+              }
             },
           ),
         ],

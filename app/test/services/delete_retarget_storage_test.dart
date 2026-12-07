@@ -217,4 +217,59 @@ void main() {
       expect((await SettingsStorage.getLinkGroups()).single.tag, 'g1');
     });
   });
+
+  // Задача 790 — цепочка и одиночный сервер как цель правила и DNS.
+  group('цепочка (задача 790)', () {
+    Future<void> seedChain() async {
+      // ignore: invalid_use_of_visible_for_testing_member
+      await SettingsStorage.setDirections([
+        const Direction(tag: 'vpn-1', label: 'Main'),
+        const Direction(tag: 'vpn-2', label: 'Aux'),
+      ]);
+      await SettingsStorage.saveSourceEntries([
+        ChainEntry(SourceChain(
+            tag: 'c1',
+            hops: const [NodeLink(tag: 'a'), NodeLink(tag: 'b')])),
+      ]);
+      await SettingsStorage.saveCustomRules([
+        CustomRuleTree.flat(name: 'r1', domains: const ['a.com'], outbound: 'c1'),
+        CustomRuleTree.flat(
+            name: 'r2', domains: const ['b.com'], outbound: 'vpn-1'),
+      ]);
+      await SettingsStorage.saveDnsServers([dns('doh', 'c1')]);
+    }
+
+    test('impact называет правила и DNS на цепочке', () async {
+      await seedChain();
+      final i = await SettingsStorage.outboundRefImpact(['c1']);
+      expect(i.rules, ['r1']);
+      expect(i.routeFinal, isFalse);
+      expect(i.dnsServers, ['doh']);
+    });
+
+    test('удаление переводит правила и DNS на выбранную цель', () async {
+      await seedChain();
+      await SettingsStorage.deleteChain('c1', to: 'vpn-2');
+      expect(await SettingsStorage.getChains(), isEmpty);
+      expect(await outbounds(), ['vpn-2', 'vpn-1']);
+      expect(await dnsDetours(), ['vpn-2']);
+    });
+
+    test('без выбора — vpn-1; недопустимая цель — ничего не записано',
+        () async {
+      await seedChain();
+      await expectLater(SettingsStorage.deleteChain('c1', to: 'block'),
+          throwsArgumentError);
+      expect((await SettingsStorage.getChains()).single.tag, 'c1');
+      await SettingsStorage.deleteChain('c1');
+      expect(await outbounds(), ['vpn-1', 'vpn-1']);
+    });
+
+    test('retargetOutboundRefs — переименование сервера', () async {
+      await seedChain();
+      await SettingsStorage.retargetOutboundRefs({'c1': 'NL'});
+      expect(await outbounds(), ['NL', 'vpn-1']);
+      expect(await dnsDetours(), ['NL']);
+    });
+  });
 }

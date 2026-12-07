@@ -1807,6 +1807,9 @@
   "Clipboard is empty": {
     "value": "Буфер обмена пуст"
   },
+  "Close search": {
+    "value": "Закрыть поиск"
+  },
   "Close": {
     "value": "Закрыть"
   },
@@ -2074,6 +2077,12 @@
   },
   "Couldn't load new source — keeping current subscription": {
     "value": "Не удалось загрузить новый источник — текущая подписка сохранена"
+  },
+  "Couldn't rebuild the config after the core rejected it": {
+    "value": "Не удалось пересобрать конфиг после отказа ядра"
+  },
+  "Couldn't rebuild the config after the core rejected it: %s": {
+    "value": "Не удалось пересобрать конфиг после отказа ядра: %s"
   },
   "Couldn't stop the VPN — try again.": {
     "value": "Не удалось остановить VPN — попробуйте ещё раз."
@@ -2722,7 +2731,7 @@
     "value": "Куда идёт несовпавший трафик (route.final)"
   },
   "fastest node": {
-    "value": "fastest node"
+    "value": "самый быстрый узел"
   },
   "fetching subscriptions…": {
     "value": "загрузка подписок…"
@@ -3024,10 +3033,10 @@
     "value": "Скрывает подходящие узлы из маршрутизации. Они остаются видимыми, зачёркнутыми."
   },
   "hold until failure": {
-    "value": "hold until failure"
+    "value": "держать до отказа"
   },
   "priority failover": {
-    "value": "priority failover"
+    "value": "резерв по приоритету"
   },
   "Home-screen shortcut": {
     "value": "Ярлык на главном экране"
@@ -3373,7 +3382,7 @@
     "value": "Загрузить"
   },
   "load balance pool": {
-    "value": "load balance pool"
+    "value": "пул балансировки"
   },
   "Load from file": {
     "value": "Загрузить из файла"
@@ -3653,6 +3662,9 @@
   },
   "No file manager on this device. Paste from the clipboard or add by URL instead.": {
     "value": "На этом устройстве нет файлового менеджера. Вставьте из буфера обмена или добавьте по ссылке."
+  },
+  "No matches": {
+    "value": "Ничего не найдено"
   },
   "No matches for \"%s\"": {
     "value": "Нет совпадений для «%s»"
@@ -4722,6 +4734,9 @@
   },
   "Scan QR code": {
     "value": "Сканировать QR-код"
+  },
+  "Search": {
+    "value": "Поиск"
   },
   "Search apps...": {
     "value": "Поиск приложений…"
@@ -5963,7 +5978,7 @@
     "value": "превью сервера sing-box (только чтение)"
   },
   "Lowest URL-test delay. Switches when another node is faster by more than tolerance.": {
-    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на tolerance."
+    "value": "Минимальная задержка URL-теста. Переключается, когда другой узел быстрее больше чем на значение «Допуск»."
   },
   "Selected server": {
     "value": "Выбранный сервер"
@@ -7665,12 +7680,6 @@
   "Add member": {
     "value": "Добавить члена"
   },
-  "All nodes of this folder": {
-    "value": "Все узлы этой папки"
-  },
-  "All nodes of this subscription": {
-    "value": "Все узлы этой подписки"
-  },
   "Auto group": {
     "value": "Авто-группа"
   },
@@ -7852,5 +7861,188 @@
   },
   "This core version cannot clear the DNS cache.": {
     "value": "Эта версия ядра не умеет очищать кэш DNS."
+  },
+  "Servers (%s)": {
+    "value": "Серверы (%s)"
+  },
+  "Rule \"%1$s\" was left out: its target \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
+    "value": "Правило «%1$s» не вошло в конфиг: его цель «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
+  },
+  "DNS server \"%1$s\" was left out: its detour \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
+    "value": "DNS-сервер «%1$s» не вошёл в конфиг: его detour «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
+  },
+  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
+    "value": "«Подключить» не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  },
+  "Nodes of this folder…": {
+    "value": "Узлы этой папки…"
+  },
+  "Nodes of this subscription…": {
+    "value": "Узлы этой подписки…"
+  },
+  "Nodes from %s": {
+    "value": "Узлы из %s"
+  },
+  "e.g. 🇳🇱|NL — empty = all nodes": {
+    "value": "напр. 🇳🇱|NL — пусто = все узлы"
+  },
+  "Invalid regex": {
+    "value": "Неверное регулярное выражение"
+  },
+  "matched: %1$s / %2$s nodes": {
+    "value": "совпало: %1$s из %2$s"
+  },
+  "excluded → matched: %1$s / %2$s nodes": {
+    "value": "исключение → осталось: %1$s из %2$s"
+  },
+  "Empty = all nodes. New matching nodes join on every rebuild.": {
+    "value": "Пусто — все узлы. Новые подходящие узлы входят при каждой пересборке."
+  },
+  "all nodes": {
+    "value": "все узлы"
+  },
+  "only %s": {
+    "value": "только %s"
+  },
+  "except %s": {
+    "value": "кроме %s"
+  },
+  "No nodes match now": {
+    "value": "Сейчас нет подходящих узлов"
+  },
+  "Invalid filter": {
+    "value": "Неверный фильтр"
+  },
+  "Auto group member filters updated to the new prefix: %s": {
+    "value": "Фильтры членов авто-групп переведены на новый префикс: %s"
+  },
+  "Check the member filters of auto groups: %s — the old prefix is part of a regex construct there and was left as is.": {
+    "value": "Проверьте фильтры членов авто-групп: %s — старый префикс там входит в конструкцию регулярного выражения и оставлен как есть."
+  },
+  "Members · %s": {
+    "value": "Члены · %s"
+  },
+  "no match → first option used": {
+    "value": "нет совпадений → берётся первый вариант"
+  },
+  "15m interval recommended for large pools": {
+    "value": "для больших пулов рекомендуется интервал 15m"
+  },
+  "none selected → no stickiness (pure rotation)": {
+    "value": "ничего не выбрано → без привязки (чистая ротация)"
+  },
+  "sessions stick to a server by the selected keys": {
+    "value": "сессии привязываются к серверу по выбранным ключам"
+  },
+  "1 rule": {
+    "value": "1 правило"
+  },
+  "Compound — some rules need several conditions at once (AND)": {
+    "value": "Составной — некоторым правилам нужно несколько условий сразу (И)"
+  },
+  "Flat list — any entry matches (OR)": {
+    "value": "Плоский список — совпадает любая запись (ИЛИ)"
+  },
+  "Rule %d: %s": {
+    "value": "Правило %d: %s"
+  },
+  "inverted": {
+    "value": "инвертировано"
+  },
+  "logical AND": {
+    "value": "логическое И"
+  },
+  "compound rule inside logical OR": {
+    "value": "составное правило внутри логического ИЛИ"
+  },
+  "destination address": {
+    "value": "адрес назначения"
+  },
+  "source address": {
+    "value": "адрес источника"
+  },
+  "destination port": {
+    "value": "порт назначения"
+  },
+  "source port": {
+    "value": "порт источника"
+  },
+  "Download the rule sets first": {
+    "value": "Сначала скачайте наборы правил"
+  },
+  "Not downloaded": {
+    "value": "Не скачан"
+  },
+  "Cannot read the rule set": {
+    "value": "Не удалось прочитать набор правил"
+  },
+  "Reading the rule set…": {
+    "value": "Чтение набора правил…"
+  },
+  "source JSON v%d": {
+    "value": "исходный JSON v%d"
+  },
+  "format v%d": {
+    "value": "формат v%d"
+  },
+  "View rule set": {
+    "value": "Просмотр набора правил"
+  },
+  "Rule-set files of this preset. Tap the eye to see what is inside.": {
+    "value": "Файлы наборов этого пресета. Нажмите на глаз, чтобы посмотреть содержимое."
+  },
+  "%d rules": {
+    "value": {
+      "one": "%d правило",
+      "few": "%d правила",
+      "many": "%d правил",
+      "other": "%d правила"
+    }
+  },
+  "%d AdGuard rules": {
+    "value": {
+      "one": "%d правило AdGuard",
+      "few": "%d правила AdGuard",
+      "many": "%d правил AdGuard",
+      "other": "%d правила AdGuard"
+    }
+  },
+  "and %d more rules": {
+    "value": {
+      "one": "и ещё %d правило",
+      "few": "и ещё %d правила",
+      "many": "и ещё %d правил",
+      "other": "и ещё %d правила"
+    }
+  },
+  "1 domain": {
+    "value": "1 домен"
+  },
+  "1 suffix": {
+    "value": "1 суффикс"
+  },
+  "1 keyword": {
+    "value": "1 ключевое слово"
+  },
+  "1 cidr": {
+    "value": "1 CIDR"
+  },
+  "1 port": {
+    "value": "1 порт"
+  },
+  "1 group member could not be imported and was left out.": {
+    "value": "Не удалось импортировать 1 участника группы — он не вошёл в состав."
+  },
+  "1 node with warnings (XHTTP fallback etc.)": {
+    "value": "1 узел с предупреждениями (XHTTP-фоллбэк и др.)"
+  },
+  "1 app": {
+    "value": "1 приложение"
+  },
+  "1 AdGuard rule": {
+    "value": "1 правило AdGuard"
+  },
+  "and 1 more rule": {
+    "value": "и ещё 1 правило"
   }
 }

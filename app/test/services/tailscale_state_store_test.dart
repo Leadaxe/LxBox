@@ -422,6 +422,35 @@ void main() {
       expect(stateDir('mine').existsSync(), isTrue);
     });
 
+    test('явный state_directory внутри tailscale/ переживает удаление узла',
+        () async {
+      final own = ts('own', body: {'state_directory': stateDir('mine').path});
+      final before = [server('U', ts('a')), server('O', own)];
+      await build(before);
+      await putState('mine');
+      await relink(before, [before.first]);
+      await build([before.first]);
+      await build([before.first]);
+      expect(stateDir('mine').existsSync(), isTrue);
+      expect(jsonDecode(indexFile().readAsStringSync())['explicit'], ['mine']);
+      // Новый узел с тем же финальным тегом каталог не получает.
+      final again = await build([before.first, server('N', ts('mine'))]);
+      expect(again.values, isNot(contains('mine')));
+    });
+
+    test('явный каталог запоминается и без сборки: узел удалён до первой '
+        'сборки с ним', () async {
+      final base = server('U', ts('a'));
+      await build([base]);
+      await putState('mine');
+      final own = server('O',
+          ts('own', body: {'state_directory': 'tailscale/mine'}));
+      await relink([base], [base, own]);
+      await relink([base, own], [base]);
+      await build([base]);
+      expect(stateDir('mine').existsSync(), isTrue);
+    });
+
     test('статус ядра не запрашивается, когда снимать нечего', () async {
       final lists = [server('U', ts('a'))];
       await build(lists);
@@ -559,6 +588,194 @@ void main() {
       expect(out[srv.nodes.single], name);
       expect(((await index())['slots'] as Map).keys, ['Home']);
       expect(stateDir(name).existsSync(), isTrue);
+    });
+  });
+
+  // Задача 794 (issue #242) — endpoint Tailscale как звено detour-цепочки
+  // (`chained`): своя запись индекса, ключ через якорь владельца.
+  group('звенья detour-цепочки', () {
+    HttpSpec http(String tag, NodeSpec? hop) => HttpSpec(
+          id: 'h${seq++}',
+          tag: tag,
+          label: tag,
+          server: '100.64.0.10',
+          port: 3128,
+          rawSource: '',
+          chained: hop,
+        );
+
+    UserServer many(String id, List<NodeSpec> nodes, {String prefix = ''}) =>
+        UserServer(
+          id: id,
+          name: '',
+          enabled: true,
+          tagPrefix: prefix,
+          detourPolicy: DetourPolicy.defaults,
+          nodes: nodes,
+        );
+
+    test('ключи: якорь владельца, ключи верхнего уровня прежние, тёзки — #2',
+        () {
+      final scan = scanTailscaleStateNodes([
+        many('U', [
+          http('p1', ts('hop')),
+          ts('top'),
+          http('p2', ts('hop')),
+          http('p3', http('mid', ts('deep'))),
+        ], prefix: 'pr'),
+        subscription('S', [http('owner', ts('hop'))]),
+      ]);
+      expect(scan.nodes.map((n) => n.key), [
+        'U>hop',
+        'U',
+        'U>hop#2',
+        'U>mid>deep',
+        'S/owner>hop',
+      ]);
+      expect(scan.nodes.first.baseName, 'pr_hop');
+      expect(scan.nodes.first.nested, isTrue);
+      expect(scan.nodes[1].nested, isFalse);
+      expect(tailscaleKeyInContainer('U>hop', 'U'), isTrue);
+      expect(hasTailscaleNodes([many('U', [http('p', ts('hop'))])]), isTrue);
+    });
+
+    test('diff: правка тела владельца с новым объектом звена — запись та же; '
+        'звено с другим тегом — снято', () {
+      final before = many('U', [http('p', ts('hop'))]);
+      final edited = http('p-renamed', ts('hop'));
+      final same = diffTailscaleStateKeys(
+        [before],
+        [many('U', [edited])],
+        renamed: {before.nodes.single: edited},
+      );
+      expect(same.moves, isEmpty);
+      expect(same.gone, isEmpty);
+
+      final other = http('p', ts('other'));
+      final changed = diffTailscaleStateKeys(
+        [before],
+        [many('U', [other])],
+        renamed: {before.nodes.single: other},
+      );
+      expect(changed.gone, {'U>hop'});
+    });
+
+    test('пересборка при остановленном ядре и переименование владельца — '
+        'каталог и файл на месте; удаление — каталог снят', () async {
+      final v1 = many('U', [http('p', ts('hop'))]);
+      final out1 = await build([v1]);
+      final hop1 = v1.nodes.single.chained!;
+      expect(out1[hop1], 'hop');
+      await putState('hop');
+
+      // Пересборка заново разобранного источника: объекты новые.
+      final v2 = many('U', [http('p', ts('hop'))]);
+      expect((await build([v2]))[v2.nodes.single.chained!], 'hop');
+      expect(File('${stateDir('hop').path}/tailscaled.state').existsSync(),
+          isTrue);
+
+      final v3 = many('U', [http('p2', ts('hop'))], prefix: 'pr');
+      await relink([v2], [v3], renamed: {v2.nodes.single: v3.nodes.single});
+      expect((await build([v3]))[v3.nodes.single.chained!], 'hop');
+      expect(stateDir('hop').existsSync(), isTrue);
+
+      await relink([v3], const []);
+      await build(const []);
+      expect(stateDir('hop').existsSync(), isFalse);
+    });
+
+    // Сценарий из PR #243 (Alex01d): звенья в подписке, тёзки-звенья у
+    // разных владельцев, явный state_directory у звена, правка владельца.
+    test('подписка: тёзки-звенья — разные каталоги, правка владельца и явный '
+        'путь сохраняют каталоги, удаление владельца снимает только его',
+        () async {
+      final a = ts('tailnet');
+      final b = ts('tailnet');
+      final explicit = ts('manual', body: {
+        'state_directory': stateDir('manual').path,
+      });
+      final first = http('a', a);
+      final second = http('b', b);
+      final third = http('c', explicit);
+      final before = subscription('S', [first, second, third]);
+
+      expect(hasTailscaleNodes([before]), isTrue);
+      final scan = scanTailscaleStateNodes([before]);
+      expect(scan.nodes, hasLength(2));
+      expect(scan.explicitDirs, {stateDir('manual').path});
+      final dirs = await build([before]);
+      expect(dirs[a], isNot(dirs[b]));
+      expect(dirs[explicit], isNull);
+      await putState(dirs[a]!);
+      await putState(dirs[b]!);
+      await putState('manual');
+
+      final edited = ts('tailnet');
+      final renamed = http('a-renamed', edited);
+      final after = subscription('S', [renamed, second, third]);
+      await relink([before], [after], renamed: {first: renamed});
+      final rebuilt = await build([after]);
+      expect(rebuilt[edited], dirs[a]);
+      expect(rebuilt[b], dirs[b]);
+      expect(stateDir(dirs[a]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
+
+      await build([subscription('S', [second, third])]);
+      expect(stateDir(dirs[a]!).existsSync(), isFalse);
+      expect(stateDir(dirs[b]!).existsSync(), isTrue);
+      expect(stateDir('manual').existsSync(), isTrue);
+    });
+
+    test('явный state_directory звена переживает удаление владельца',
+        () async {
+      final hop = ts('hop', body: {'state_directory': stateDir('manual').path});
+      final before = subscription('S', [http('a', hop), http('b', ts('x'))]);
+      await build([before]);
+      await putState('manual');
+      final after = subscription('S', [http('b', ts('x'))]);
+      await relink([before], [after]);
+      await build([after]);
+      expect(stateDir('manual').existsSync(), isTrue);
+      await relink([after], const []);
+      await build(const []);
+      expect(stateDir('manual').existsSync(), isTrue);
+    });
+
+    test('новое звено с тегом явного каталога удалённого звена его не '
+        'забирает', () async {
+      final hop = ts('mine2', body: {'state_directory': 'tailscale/mine2'});
+      final before = many('U', [http('p', hop)]);
+      await build([before]);
+      await putState('mine2');
+      await relink([before], const []);
+      await build(const []);
+      final next = many('V', [http('q', ts('mine2'))]);
+      final out = await build([next]);
+      expect(out[next.nodes.single.chained!], isNot('mine2'));
+      expect(File('${stateDir('mine2').path}/tailscaled.state')
+          .readAsStringSync(), 'key-mine2');
+    });
+
+    test('обновление: каталог звена по финальному тегу без записи забирается',
+        () async {
+      // Индекс уже есть (сборка 2.26.2 с отдельным узлом), каталог звена
+      // создан запасным именем.
+      await build([server('A', ts('solo'))]);
+      await putState('pr_hop');
+      final v = many('U', [http('p', ts('hop'))], prefix: 'pr');
+      final out = await build([server('A', ts('solo')), v]);
+      expect(out[v.nodes.single.chained!], 'pr_hop');
+      expect(File('${stateDir('pr_hop').path}/tailscaled.state').existsSync(),
+          isTrue);
+    });
+
+    test('обновление: каталог с тем же именем за другой записью не '
+        'забирается', () async {
+      await build([server('A', ts('hop'))]);
+      await putState('hop');
+      final v = many('U', [http('p', ts('hop'))]);
+      final out = await build([server('A', ts('hop')), v]);
+      expect(out[v.nodes.single.chained!], 'hop-1');
     });
   });
 }

@@ -56,4 +56,22 @@ void main() {
     expect(result?.pattern, '🇳🇱');
     expect(result?.invert, isTrue);
   });
+
+  testWidgets('033 P11 — выключенные узлы называются «· N off», не голое 0 / 0',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: NodeFilterPickerScreen(
+        pattern: 'nl',
+        invert: false,
+        pool: [],
+        off: ['NL a', 'nl b', 'de c'],
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 0 match · 2 off'), findsOneWidget);
+    // Выключенные видны серыми с пометкой: совпавшие и нет.
+    expect(find.byKey(const ValueKey('node-filter-off-NL a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('node-filter-off-de c')), findsOneWidget);
+    expect(find.text('disabled'), findsNWidgets(3));
+  });
 }

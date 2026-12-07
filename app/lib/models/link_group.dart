@@ -12,8 +12,10 @@ library;
 
 import 'package:collection/collection.dart';
 
+import '../services/safe_regex.dart';
 import 'auto_select.dart';
 import 'direction.dart' show UrltestMode;
+import 'direction_tag_prefix.dart' show rewriteLiteralPrefix;
 import 'node_link.dart';
 
 /// Вид цели члена группы (`$defs/groupMember.type`). Ссылка разрешается
@@ -54,39 +56,92 @@ enum GroupMemberType {
 /// * `node` — [link] как у detour: корневой тег или пара `{id контейнера,
 ///   сырой тег}`;
 /// * `direction` — корневой тег Направления или его `-auto`;
-/// * `folder` / `subscription` — [link] с `id` контейнера и пустым тегом.
+/// * `folder` / `subscription` — [link] с `id` контейнера и пустым тегом;
+///   необязательный фильтр имени [filter] / [invert] (033 P11).
+///
+/// Фильтр есть только у контейнера: у `node` / `direction` он всегда пуст.
+/// [invert] без [filter] не бывает — нормализует конструктор, иначе
+/// равенство и «одинаковый член второй раз не добавляется» разошлись бы.
 final class GroupMember {
-  const GroupMember(this.type, this.link);
+  const GroupMember._(this.type, this.link, this.filter, this.invert);
 
-  const GroupMember.node(this.link) : type = GroupMemberType.node;
+  factory GroupMember(GroupMemberType type, NodeLink link,
+      {String filter = '', bool invert = false}) {
+    final f = type.isContainer ? filter : '';
+    return GroupMember._(type, link, f, f.isNotEmpty && invert);
+  }
+
+  const GroupMember.node(this.link)
+      : type = GroupMemberType.node,
+        filter = '',
+        invert = false;
 
   GroupMember.direction(String tag)
       : type = GroupMemberType.direction,
-        link = NodeLink(tag: tag);
+        link = NodeLink(tag: tag),
+        filter = '',
+        invert = false;
 
-  GroupMember.folder(String folderId)
-      : type = GroupMemberType.folder,
-        link = NodeLink(folderId: folderId, tag: '');
+  factory GroupMember.folder(String folderId,
+          {String filter = '', bool invert = false}) =>
+      GroupMember(GroupMemberType.folder, NodeLink(folderId: folderId, tag: ''),
+          filter: filter, invert: invert);
 
-  GroupMember.subscription(String folderId)
-      : type = GroupMemberType.subscription,
-        link = NodeLink(folderId: folderId, tag: '');
+  factory GroupMember.subscription(String folderId,
+          {String filter = '', bool invert = false}) =>
+      GroupMember(
+          GroupMemberType.subscription, NodeLink(folderId: folderId, tag: ''),
+          filter: filter, invert: invert);
 
   final GroupMemberType type;
   final NodeLink link;
 
-  GroupMember withLink(NodeLink link) => GroupMember(type, link);
+  /// Тело регулярки фильтра имени (без слешей и флагов); пусто — все узлы.
+  final String filter;
+
+  /// «Кроме совпавших».
+  final bool invert;
+
+  bool get hasFilter => filter.isNotEmpty;
+
+  GroupMember withLink(NodeLink link) =>
+      GroupMember(type, link, filter: filter, invert: invert);
+
+  GroupMember withFilter(String filter, {bool invert = false}) =>
+      GroupMember(type, link, filter: filter, invert: invert);
+
+  /// 033 P11 — узлы контейнера [tags] (итоговые теги) после фильтра: без
+  /// учёта регистра, остаётся `совпал != invert`, как
+  /// `Direction.filterNodeTags`. Пустой фильтр — все [tags]. Невалидная
+  /// регулярка — `null`: член выкидывается целиком, «все узлы» НЕ
+  /// подставляются (в отличие от Направления). Одна функция на сборку,
+  /// граф экранов, окно и строку члена.
+  List<String>? filterTags(List<String> tags) {
+    if (filter.isEmpty) return tags;
+    final re = tryCompileRegex(filter, caseSensitive: false);
+    if (re == null) return null;
+    return [
+      for (final t in tags)
+        if (re.hasMatch(t) != invert) t,
+    ];
+  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is GroupMember && type == other.type && link == other.link);
+      (other is GroupMember &&
+          type == other.type &&
+          link == other.link &&
+          filter == other.filter &&
+          invert == other.invert);
 
   @override
-  int get hashCode => Object.hash(type, link);
+  int get hashCode => Object.hash(type, link, filter, invert);
 
   @override
-  String toString() => 'GroupMember(${type.wire} $link)';
+  String toString() => filter.isEmpty
+      ? 'GroupMember(${type.wire} $link)'
+      : 'GroupMember(${type.wire} $link ${invert ? '!~' : '~'} $filter)';
 }
 
 /// Режим новой группы — priority failover (033 P8).
@@ -199,4 +254,56 @@ LinkGroup dropGroupDirectionMembers(LinkGroup g, String directionTag) {
     for (final m in g.members)
       if (!hit(m)) m,
   ]);
+}
+
+/// Итог переписи фильтров членов группы под смену префикса источника.
+typedef GroupFilterPrefixRewrite = ({
+  LinkGroup group,
+  bool changed,
+  bool ambiguous,
+});
+
+/// Фича 033 (P11) — префикс контейнера [containerId] сменился
+/// [oldPrefix] → [newPrefix]: литеральные вхождения старого префикса в
+/// фильтрах членов этого контейнера переписываются тем же
+/// [rewriteLiteralPrefix], что фильтры Направлений (026 P5). Вхождение
+/// внутри конструкции регулярки не трогается — `ambiguous`. Члены других
+/// контейнеров не трогаются: их узлы этот префикс не несут. Без изменений —
+/// тот же объект.
+GroupFilterPrefixRewrite rewriteGroupMemberFilterPrefix(
+  LinkGroup g, {
+  required String containerId,
+  required String oldPrefix,
+  required String newPrefix,
+}) {
+  // Краевые пробелы — как в [analyzeTagPrefixChange].
+  oldPrefix = oldPrefix.trim();
+  newPrefix = newPrefix.trim();
+  if (containerId.isEmpty || oldPrefix.isEmpty || oldPrefix == newPrefix) {
+    return (group: g, changed: false, ambiguous: false);
+  }
+  var changed = false;
+  var ambiguous = false;
+  final members = <GroupMember>[];
+  for (final m in g.members) {
+    if (!m.type.isContainer ||
+        !m.hasFilter ||
+        m.link.folderId != containerId) {
+      members.add(m);
+      continue;
+    }
+    final r = rewriteLiteralPrefix(m.filter, oldPrefix, newPrefix);
+    ambiguous = ambiguous || r.ambiguous;
+    if (r.changed) {
+      changed = true;
+      members.add(m.withFilter(r.pattern, invert: m.invert));
+    } else {
+      members.add(m);
+    }
+  }
+  return (
+    group: changed ? g.copyWith(members: members) : g,
+    changed: changed,
+    ambiguous: ambiguous,
+  );
 }

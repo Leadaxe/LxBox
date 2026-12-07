@@ -12,6 +12,7 @@ library;
 import '../../controllers/home_controller.dart';
 import '../../controllers/subscription_controller.dart';
 import '../../models/core_reject_verdict.dart';
+import '../../models/ui_msg.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../app_log.dart';
 import 'core_error_parse.dart';
@@ -46,20 +47,37 @@ class AppCoreRejectHost implements CoreRejectHost {
   /// Показ вопроса человеку; `null` — пути без UI.
   final Future<CoreRejectPrompt> Function(int limit)? askPrompt;
 
+  /// Текст отказа последнего реального старта: его экран уже получил
+  /// обычным путём (задача 791 ч. 6).
+  String? lastStartError;
+
   @override
   Future<CoreAttempt> realStart() async {
     final error = headless
         ? await home.startAndAwaitVerdictHeadless()
         : await home.startAndAwaitVerdict();
+    lastStartError = error;
     if (error == null) return const CoreAttempt.accepted();
     if (error.isEmpty) return const CoreAttempt.unavailable();
     return CoreAttempt.rejected(error);
   }
 
+  /// Ошибка сборки последней неудачной пересборки — только если её оставила
+  /// ЭТА пересборка (задача 791 ч. 7). `null` — сборка ошибки не оставила
+  /// (lock §037, конфиг не записался).
+  UiMsg? lastRebuildError;
+
   @override
   Future<RebuiltConfig?> rebuild() async {
+    final before = sub.lastError;
     final json = await rebuildAndSave();
-    if (json == null || json.isEmpty) return null;
+    if (json == null || json.isEmpty) {
+      // `generateConfig` чистит ошибку в начале сборки, но ветка lock §037
+      // выходит раньше — тогда в контроллере осталась чужая, старая.
+      final after = sub.lastError;
+      lastRebuildError = identical(after, before) ? null : after;
+      return null;
+    }
     // Теги — из обратной карты той же сборки (PARSING_PRINCIPLES §9.3): против них
     // проверяются кандидаты разбора строки ошибки. Порядок массивов — из
     // самого текста конфига, который уходит ядру (§653: индекс → тег).

@@ -117,6 +117,8 @@ Future<({Map<String, dynamic> filtered, List<String> dropped})>
     // §607 — зеркало тумблеров VPN не применяется из снимка и неизвестным
     // не считается.
     if (key == SettingsStorage.nativePrefsKey) continue;
+    // Задача 083 — фильтры главной: свойство экрана, из снимка не берутся.
+    if (key == SettingsStorage.homeFiltersKey) continue;
     // §611 — снятый ключ старого бэкапа: молча мимо, без предупреждения.
     if (SettingsStorage.retiredTopLevelKeys.contains(key)) continue;
     if (!SettingsStorage.allowedTopLevelKeys.contains(key)) {
@@ -196,6 +198,11 @@ Future<void> _applyReplace(
   final nativePrefs = current[SettingsStorage.nativePrefsKey];
   if (nativePrefs != null) {
     filtered[SettingsStorage.nativePrefsKey] = nativePrefs;
+  }
+  // Задача 083 — фильтры главной получателя переживают замену.
+  final homeFilters = current[SettingsStorage.homeFiltersKey];
+  if (homeFilters != null) {
+    filtered[SettingsStorage.homeFiltersKey] = homeFilters;
   }
   // §611 — снятые ключи получателя переживают замену (их читает §612).
   for (final k in SettingsStorage.retiredTopLevelKeys) {

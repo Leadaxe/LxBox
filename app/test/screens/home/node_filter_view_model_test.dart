@@ -249,4 +249,132 @@ void main() {
       expect(vm.variantsInvert, true);
     });
   });
+
+  group('083 — запись на диск', () {
+    late List<Map<String, dynamic>> writes;
+    late NodeFilterViewModel pvm;
+
+    setUp(() {
+      writes = [];
+      pvm = NodeFilterViewModel(persist: (j) async => writes.add(j));
+    });
+    tearDown(() => pvm.dispose());
+
+    Map<String, dynamic> dirsOf(Map<String, dynamic> j) =>
+        j['directions'] as Map<String, dynamic>;
+
+    test('до hydrate не пишет ничего', () {
+      pvm.syncDirection('A');
+      pvm.toggleProtocol('vless');
+      pvm.flushPersist();
+      expect(writes, isEmpty);
+    });
+
+    test('пишет наборы Направлений и живые поля активного', () {
+      pvm.hydrate(const {});
+      pvm.syncDirection('A');
+      pvm.toggleProtocol('vless');
+      pvm.syncDirection('B');
+      pvm.toggleSubscription('sub-1');
+      pvm.flushPersist();
+      final d = dirsOf(writes.single);
+      expect(d.keys, ['A', 'B']);
+      expect(d['A']['protocols'], ['vless']);
+      expect(d['B']['subscriptions'], ['sub-1']);
+    });
+
+    test('одинаковый снимок второй раз не пишется', () {
+      pvm.hydrate(const {});
+      pvm.syncDirection('A');
+      pvm.toggleProtocol('vless');
+      pvm.flushPersist();
+      pvm.togglePanel();
+      pvm.flushPersist();
+      expect(writes, hasLength(1));
+    });
+
+    test('debounce: запись после паузы', () async {
+      pvm.hydrate(const {});
+      pvm.syncDirection('A');
+      pvm.toggleProtocol('vless');
+      pvm.toggleProtocol('trojan');
+      expect(writes, isEmpty);
+      await Future<void>.delayed(
+          NodeFilterViewModel.persistDebounce + const Duration(milliseconds: 50));
+      expect(writes, hasLength(1));
+      expect(dirsOf(writes.single)['A']['protocols'], ['trojan', 'vless']);
+    });
+
+    test('hydrate после первого syncDirection восстанавливает активное', () {
+      pvm.syncDirection('A');
+      pvm.hydrate({
+        'directions': {
+          'A': {'protocols': ['vless'], 'ping': '300', 'ping_enabled': true},
+          'B': {'regex': 'de'},
+        },
+        'detour_enabled': true,
+        'detour_hide': false,
+        'show_non_matching': false,
+      });
+      expect(pvm.enabledProtocols, {'vless'});
+      expect(pvm.activeMaxPingMs, 300);
+      expect(pvm.detourEnabled, true);
+      expect(pvm.detourHide, false);
+      expect(pvm.showNonMatching, false);
+      expect(pvm.hasActiveFilters, true);
+      pvm.syncDirection('B');
+      expect(pvm.regexController.text, 'de');
+      expect(pvm.regexActive, true);
+    });
+
+    test('hydrate не перетирает то, что уже настроено в сеансе', () {
+      pvm.syncDirection('A');
+      pvm.toggleProtocol('trojan');
+      pvm.setShowNonMatching(false);
+      pvm.hydrate({
+        'directions': {
+          'A': {'protocols': ['vless']},
+        },
+        'detour_enabled': true,
+      });
+      expect(pvm.enabledProtocols, {'trojan'});
+      expect(pvm.detourEnabled, false, reason: 'тоглы уже не по умолчанию');
+    });
+
+    test('невалидная регулярка восстанавливается как при вводе', () {
+      pvm.hydrate({
+        'directions': {
+          'A': {'regex': '(unclosed'},
+        },
+      });
+      pvm.syncDirection('A');
+      expect(pvm.regexController.text, '(unclosed');
+      expect(pvm.regexValid, false);
+      expect(pvm.activeRegex, isNull);
+    });
+
+    test('forgetDirection: набор удалённого не возвращается на диск', () {
+      pvm.hydrate({
+        'directions': {
+          'A': {'protocols': ['vless']},
+          'B': {'regex': 'de'},
+        },
+      });
+      pvm.syncDirection('A');
+      pvm.forgetDirection('A');
+      pvm.forgetDirection('B');
+      pvm.flushPersist();
+      expect(dirsOf(writes.last), isEmpty);
+    });
+
+    test('dispose пишет несохранённое', () {
+      final local = <Map<String, dynamic>>[];
+      final v = NodeFilterViewModel(persist: (j) async => local.add(j))
+        ..hydrate(const {})
+        ..syncDirection('A')
+        ..toggleProtocol('vless');
+      v.dispose();
+      expect(dirsOf(local.single)['A']['protocols'], ['vless']);
+    });
+  });
 }

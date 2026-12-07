@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../controllers/subscription_controller.dart';
 import '../../models/server_list.dart';
+import '../../models/ui_msg.dart' show UiMsg;
 import '../app_log.dart';
 import '../settings_storage.dart';
+import 'input_helpers.dart' show isFileSubscription;
 import 'sources.dart' show FetchResult, effectiveUpdateIntervalHours;
 
 /// Триггеры, по которым зовётся `maybeUpdateAll`. Нужны только для
@@ -37,7 +39,10 @@ enum UpdateTrigger {
 /// - `maxFailsPerSession` = 5 — после 5 фейлов подряд подписка «парится»
 ///   до следующего app start.
 /// - `perSubscriptionDelay` = 10 сек — между fetch'ами подписок внутри
-///   одного прохода (чтобы не нагружать провайдеров).
+///   одного прохода автотриггера (чтобы не нагружать провайдеров).
+/// - Ручной ⟳ всех подписок (`manual`) идёт без паузы, параллельно:
+///   `manualMaxParallel` = 10 загрузок всего, `manualMaxPerHost` = 4 с одного
+///   хоста (§027F).
 class AutoUpdater {
   AutoUpdater(this._subController);
   final SubscriptionController _subController;
@@ -60,6 +65,11 @@ class AutoUpdater {
   static const Duration minRetryInterval = Duration(minutes: 15);
   static const int maxFailsPerSession = 5;
   static const Duration perSubscriptionDelay = Duration(seconds: 10);
+
+  /// Ручной ⟳ всех подписок: одновременных загрузок не больше 10 всего и не
+  /// больше 4 с одного хоста (решение владельца, §027F).
+  static const int manualMaxParallel = 10;
+  static const int manualMaxPerHost = 4;
   static const Duration postVpnConnectedDelay = Duration(minutes: 2);
   static const Duration periodicInterval = Duration(hours: 1);
 
@@ -151,7 +161,8 @@ class AutoUpdater {
   void resetAllFailCounts() => _failCounts.clear();
 
   /// Пройтись по всем подпискам и обновить те, которым пора.
-  /// Последовательно, с задержкой 10с между подписками.
+  /// Автотриггеры — последовательно, с задержкой 10 с между подписками;
+  /// ручной ⟳ (`manual`) — параллельно, см. [_runParallel].
   ///
   /// §603 — `true`: проход состоялся (в том числе без кандидатов); `false`:
   /// пропущен (уже идёт другой проход, апдейтер остановлен, автообновление
@@ -208,8 +219,7 @@ class AutoUpdater {
       // reload'ов) подряд, каждый со своим 3-секундным разрывом туннеля.
       // `reload` побеждает `rebuild`: если хотя бы одна подписка просит
       // применить немедленно, применяем — она всё равно уже в общем конфиге.
-      var needRebuild = false;
-      var needReload = false;
+      final reaction = _PassReaction();
 
       // §603 (§027F) — один URL за проход запрашивается один раз. Ответ
       // первого успешного фетча отдаём остальным записям того же URL (разбор
@@ -218,17 +228,144 @@ class AutoUpdater {
       final fetchedThisPass = <String, FetchResult>{};
       final attemptedThisPass = <String>{};
 
+      final completed = trigger == UpdateTrigger.manual
+          ? await _runParallel(candidates,
+              trigger: trigger,
+              autoReload: autoReload,
+              reaction: reaction,
+              fetchedThisPass: fetchedThisPass,
+              attemptedThisPass: attemptedThisPass)
+          : await _runSequential(candidates,
+              trigger: trigger,
+              autoReload: autoReload,
+              reaction: reaction,
+              fetchedThisPass: fetchedThisPass,
+              attemptedThisPass: attemptedThisPass);
+      if (!completed) return false;
+
+      // §331 — ручной ⟳ больше НЕ исключён. Прежняя логика («юзер сам на
+      // экране, сам применит») на практике читалась как сломанная настройка:
+      // выбрал «пересобрать и перезагрузить», нажал ⟳ — ничего. Настройка
+      // называется «При обновлении», а не «При автообновлении».
+      if (reaction.rebuild) await applyReaction(reload: reaction.reload);
+      return true;
+    } finally {
+      _running = false;
+    }
+  }
+
+  /// Автотриггеры: подписки по одной, между загрузками пауза
+  /// [perSubscriptionDelay] (10 с ± 2 с), чтобы не нагружать провайдеров.
+  /// `false` — проход прерван [halt].
+  Future<bool> _runSequential(
+    List<SubscriptionEntry> candidates, {
+    required UpdateTrigger trigger,
+    required bool autoReload,
+    required _PassReaction reaction,
+    required Map<String, FetchResult> fetchedThisPass,
+    required Set<String> attemptedThisPass,
+  }) async {
+    for (var i = 0; i < candidates.length; i++) {
+      // §515 — проверка ПЕРЕД подпиской: `halt` мог прийти во время фетча
+      // предыдущей или во время паузы между ними. Реакцию (пересборку) при
+      // отмене тоже не применяем — конфиг собирал бы уже чужой экран.
+      if (_halted) {
+        AppLog.I.info('AutoUpdater: run halted after $i of '
+            '${candidates.length} subscriptions');
+        return false;
+      }
+      final entry = candidates[i];
+      final url = (entry.list as SubscriptionServers).url;
+      final reuse = fetchedThisPass[url];
+      if (reuse == null && attemptedThisPass.contains(url)) {
+        AppLog.I.debug('AutoUpdater: skip ${entry.displayName} — '
+            'same URL failed earlier in this pass');
+        continue;
+      }
+      if (_inFlight.contains(url)) continue;
+      attemptedThisPass.add(url);
+      await _refreshOne(entry, url,
+          trigger: trigger,
+          autoReload: autoReload,
+          reaction: reaction,
+          prefetched: reuse,
+          onFetched: (f) => fetchedThisPass[url] = f);
+
+      // §603 — перед записью, которая возьмёт готовый ответ того же URL (или
+      // будет пропущена), пауза не нужна: к провайдеру она не идёт.
+      final nextUrl = i < candidates.length - 1
+          ? (candidates[i + 1].list as SubscriptionServers).url
+          : null;
+      if (nextUrl != null && !attemptedThisPass.contains(nextUrl)) {
+        // 10с ± джиттер ±2с — чтобы два app'а не стучали в одну миллисекунду.
+        final jitter = Random().nextInt(4000) - 2000;
+        await _sleepInterruptibly(
+            perSubscriptionDelay + Duration(milliseconds: jitter));
+      }
+    }
+    return true;
+  }
+
+  /// Ручной ⟳ всех подписок (`UpdateTrigger.manual`): загрузки параллельно,
+  /// без паузы, не больше [manualMaxParallel] одновременно и не больше
+  /// [manualMaxPerHost] с одного хоста. Каждый URL грузится один раз
+  /// (§603). Применение — по одной, в порядке подписок: запись источников,
+  /// префиксы тегов и бюджет узлов зависят от соседних записей, порядок
+  /// результата от скорости хостов зависеть не должен.
+  ///
+  /// §515 — [halt] останавливает проход: загрузки из очереди не стартуют,
+  /// ни одна запись после halt не применяется. `false` — проход прерван.
+  Future<bool> _runParallel(
+    List<SubscriptionEntry> candidates, {
+    required UpdateTrigger trigger,
+    required bool autoReload,
+    required _PassReaction reaction,
+    required Map<String, FetchResult> fetchedThisPass,
+    required Set<String> attemptedThisPass,
+  }) async {
+    final limiter = _FetchLimiter(
+        maxTotal: manualMaxParallel, maxPerHost: manualMaxPerHost);
+    // Загрузка на URL (первая запись этого URL) и пометки строк «загрузка».
+    final downloads = <String, Future<FetchResult>>{};
+    final marked = <SubscriptionEntry, UiMsg?>{};
+    for (final entry in candidates) {
+      final list = entry.list as SubscriptionServers;
+      final url = list.url;
+      // §129 — файловая подписка в сеть не ходит: разбирает свой снапшот.
+      if (downloads.containsKey(url) ||
+          isFileSubscription(url) ||
+          _inFlight.contains(url)) {
+        continue;
+      }
+      final download = limiter.run(subscriptionHostKey(url), () {
+        if (_halted) throw const _PassHalted();
+        marked[entry] = _subController.markFetching(entry);
+        return _subController.fetchSubscriptionBody(list);
+      });
+      // Ответ может так и не понадобиться (halt, ранний выход записи): без
+      // слушателя его ошибка ушла бы в необработанные.
+      download.ignore();
+      downloads[url] = download;
+    }
+
+    try {
       for (var i = 0; i < candidates.length; i++) {
-        // §515 — проверка ПЕРЕД подпиской: `halt` мог прийти во время фетча
-        // предыдущей или во время паузы между ними. Реакцию (пересборку) при
-        // отмене тоже не применяем — конфиг собирал бы уже чужой экран.
+        final entry = candidates[i];
+        final url = (entry.list as SubscriptionServers).url;
+        final download = attemptedThisPass.contains(url) ? null : downloads[url];
+        if (download != null) {
+          // Ждём ответ этой записи до применения; ошибка загрузки — дело
+          // обычного пути неудачи внутри refreshEntry.
+          try {
+            await download;
+          } catch (_) {}
+        }
+        // §515 — перед каждой записью.
         if (_halted) {
           AppLog.I.info('AutoUpdater: run halted after $i of '
               '${candidates.length} subscriptions');
           return false;
         }
-        final entry = candidates[i];
-        final url = (entry.list as SubscriptionServers).url;
         final reuse = fetchedThisPass[url];
         if (reuse == null && attemptedThisPass.contains(url)) {
           AppLog.I.debug('AutoUpdater: skip ${entry.displayName} — '
@@ -237,65 +374,72 @@ class AutoUpdater {
         }
         if (_inFlight.contains(url)) continue;
         attemptedThisPass.add(url);
-        _inFlight.add(url);
-        try {
-          final compositionChanged = await _subController.refreshEntry(entry,
-              trigger: trigger,
-              prefetched: reuse,
-              onFetched: (f) => fetchedThisPass[url] = f);
-          final fresh = entry.list;
-          if (fresh is SubscriptionServers &&
-              fresh.lastUpdateStatus == UpdateStatus.ok) {
-            _failCounts.remove(url);
-            // §331 (ревью) — реакция ТОЛЬКО при изменившемся составе, как на
-            // ручном пути. Без гейта подписка, отдающая тот же список раз в
-            // час, гоняла бы пересборку (а в режиме reload — и reload-попытку)
-            // на каждом тике впустую.
-            // §337 — реакцию берём только с ВКЛЮЧЁННЫХ подписок. Выключенная
-            // в конфиг не попадает: её новый состав итоговый конфиг не меняет,
-            // пересобирать и (в режиме reload) рвать туннель незачем.
-            if (compositionChanged && fresh.enabled) {
-              switch (effectiveOnUpdateAction(fresh, autoReload: autoReload)) {
-                case SubscriptionOnUpdateAction.reload:
-                  needReload = true;
-                  needRebuild = true;
-                case SubscriptionOnUpdateAction.rebuild:
-                  needRebuild = true;
-                case SubscriptionOnUpdateAction.none:
-                  break;
-              }
-            }
-          } else {
-            _failCounts[url] = (_failCounts[url] ?? 0) + 1;
-          }
-        } catch (e) {
-          _failCounts[url] = (_failCounts[url] ?? 0) + 1;
-          AppLog.I.warning('AutoUpdater: ${entry.displayName} fail: $e');
-        } finally {
-          _inFlight.remove(url);
-        }
-
-        // §603 — перед записью, которая возьмёт готовый ответ того же URL (или
-        // будет пропущена), пауза не нужна: к провайдеру она не идёт.
-        final nextUrl = i < candidates.length - 1
-            ? (candidates[i + 1].list as SubscriptionServers).url
-            : null;
-        if (nextUrl != null && !attemptedThisPass.contains(nextUrl)) {
-          // 10с ± джиттер ±2с — чтобы два app'а не стучали в одну миллисекунду.
-          final jitter = Random().nextInt(4000) - 2000;
-          await _sleepInterruptibly(
-              perSubscriptionDelay + Duration(milliseconds: jitter));
-        }
+        await _refreshOne(entry, url,
+            trigger: trigger,
+            autoReload: autoReload,
+            reaction: reaction,
+            prefetched: reuse,
+            pending: reuse == null ? download : null,
+            onFetched: (f) => fetchedThisPass[url] = f);
       }
-
-      // §331 — ручной ⟳ больше НЕ исключён. Прежняя логика («юзер сам на
-      // экране, сам применит») на практике читалась как сломанная настройка:
-      // выбрал «пересобрать и перезагрузить», нажал ⟳ — ничего. Настройка
-      // называется «При обновлении», а не «При автообновлении».
-      if (needRebuild) await applyReaction(reload: needReload);
       return true;
     } finally {
-      _running = false;
+      for (final m in marked.entries) {
+        _subController.restoreFetchingStatus(m.key, m.value);
+      }
+    }
+  }
+
+  /// Одна запись прохода: обновить, посчитать неудачу, накопить реакцию.
+  Future<void> _refreshOne(
+    SubscriptionEntry entry,
+    String url, {
+    required UpdateTrigger trigger,
+    required bool autoReload,
+    required _PassReaction reaction,
+    FetchResult? prefetched,
+    Future<FetchResult>? pending,
+    required void Function(FetchResult) onFetched,
+  }) async {
+    _inFlight.add(url);
+    try {
+      final compositionChanged = await _subController.refreshEntry(entry,
+          trigger: trigger,
+          prefetched: prefetched,
+          pending: pending,
+          // §323 — реакцию применяет проход, один раз в конце.
+          reactHere: false,
+          onFetched: onFetched);
+      final fresh = entry.list;
+      if (fresh is SubscriptionServers &&
+          fresh.lastUpdateStatus == UpdateStatus.ok) {
+        _failCounts.remove(url);
+        // §331 (ревью) — реакция ТОЛЬКО при изменившемся составе, как на
+        // ручном пути. Без гейта подписка, отдающая тот же список раз в
+        // час, гоняла бы пересборку (а в режиме reload — и reload-попытку)
+        // на каждом тике впустую.
+        // §337 — реакцию берём только с ВКЛЮЧЁННЫХ подписок. Выключенная
+        // в конфиг не попадает: её новый состав итоговый конфиг не меняет,
+        // пересобирать и (в режиме reload) рвать туннель незачем.
+        if (compositionChanged && fresh.enabled) {
+          switch (effectiveOnUpdateAction(fresh, autoReload: autoReload)) {
+            case SubscriptionOnUpdateAction.reload:
+              reaction.reload = true;
+              reaction.rebuild = true;
+            case SubscriptionOnUpdateAction.rebuild:
+              reaction.rebuild = true;
+            case SubscriptionOnUpdateAction.none:
+              break;
+          }
+        }
+      } else {
+        _failCounts[url] = (_failCounts[url] ?? 0) + 1;
+      }
+    } catch (e) {
+      _failCounts[url] = (_failCounts[url] ?? 0) + 1;
+      AppLog.I.warning('AutoUpdater: ${entry.displayName} fail: $e');
+    } finally {
+      _inFlight.remove(url);
     }
   }
 
@@ -403,5 +547,71 @@ class AutoUpdater {
     if (lastOk == null) return true;
     final interval = Duration(hours: hours);
     return now.difference(lastOk) >= interval;
+  }
+}
+
+/// Реакция `onUpdateAction`, накопленная за проход (§323): применяется один
+/// раз в конце. `reload` побеждает `rebuild`.
+class _PassReaction {
+  bool rebuild = false;
+  bool reload = false;
+}
+
+/// Загрузка из очереди не стартовала: проход остановлен [AutoUpdater.halt].
+class _PassHalted implements Exception {
+  const _PassHalted();
+  @override
+  String toString() => 'subscription update pass halted';
+}
+
+/// Хост подписки для лимита одновременных загрузок: host из URL без порта и
+/// пути, в нижнем регистре. Без хоста — сам URL (такой источник ни с кем
+/// лимит не делит).
+@visibleForTesting
+String subscriptionHostKey(String url) {
+  final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+  return host.isEmpty ? url : host;
+}
+
+/// Одна очередь с двумя лимитами: всего [maxTotal] и [maxPerHost] на хост.
+/// Освободившийся слот берёт первая в очереди загрузка, чей хост ещё не
+/// упёрся в лимит: десять подписок одного хоста не держат общие слоты, пока
+/// подписки других хостов ждут.
+class _FetchLimiter {
+  _FetchLimiter({required this.maxTotal, required this.maxPerHost});
+
+  final int maxTotal;
+  final int maxPerHost;
+  int _active = 0;
+  final Map<String, int> _perHost = {};
+  final List<({String host, Completer<void> start})> _queue = [];
+
+  Future<T> run<T>(String host, Future<T> Function() task) async {
+    final start = Completer<void>();
+    _queue.add((host: host, start: start));
+    _pump();
+    await start.future;
+    try {
+      return await task();
+    } finally {
+      _active--;
+      _perHost[host] = _perHost[host]! - 1;
+      _pump();
+    }
+  }
+
+  void _pump() {
+    var i = 0;
+    while (_active < maxTotal && i < _queue.length) {
+      final next = _queue[i];
+      if ((_perHost[next.host] ?? 0) >= maxPerHost) {
+        i++;
+        continue;
+      }
+      _queue.removeAt(i);
+      _active++;
+      _perHost[next.host] = (_perHost[next.host] ?? 0) + 1;
+      next.start.complete();
+    }
   }
 }

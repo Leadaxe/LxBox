@@ -56,6 +56,7 @@ part 'settings_storage/backup_tun.dart';
 part 'settings_storage/vpn_mode.dart';
 part 'settings_storage/warp.dart';
 part 'settings_storage/native_prefs.dart';
+part 'settings_storage/home_filters.dart';
 
 /// Persistent storage for user settings: vars, proxy sources, enabled rules.
 ///
@@ -681,7 +682,28 @@ class SettingsStorage {
 
   /// Удалить цепочку. §393 D2 — позиции с её тегом вычищаются из ОСТАЛЬНЫХ
   /// цепочек (сами они остаются); счётчик снятого — в [ChainHealResult].
-  static Future<ChainHealResult> deleteChain(String tag) => _deleteChain(tag);
+  /// Задача 790 — правила, `route_final` и DNS на цепочке переходят на [to]
+  /// (по умолчанию vpn-1; недопустимая цель — [ArgumentError]).
+  static Future<ChainHealResult> deleteChain(String tag,
+          {String to = 'vpn-1'}) =>
+      _deleteChain(tag, to: to);
+
+  /// Задача 790 — что удаление цели [tags] (цепочка, одиночный сервер)
+  /// переведёт на цель замены: правила, `route_final`, DNS-серверы. Ничего
+  /// не пишет.
+  static Future<OutboundRefImpact> outboundRefImpact(Iterable<String> tags) =>
+      _outboundRefImpact({for (final t in tags) t: 'vpn-1'});
+
+  /// Задача 790 — перевести правила, `route_final` и DNS-серверы по карте
+  /// [retarget] (старый тег → новый) одной записью: переименование или
+  /// удаление одиночного сервера.
+  static Future<({int rules, int dnsServers})> retargetOutboundRefs(
+      Map<String, String> retarget) async {
+    if (retarget.isEmpty) return (rules: 0, dnsServers: 0);
+    final r = await _retargetOutboundRefs(retarget);
+    await _save();
+    return r;
+  }
 
   /// §393 D2 — вычистить позиции-корневые ссылки на [tag] из всех цепочек.
   /// Зовётся при удалении Направления; ссылки на узлы (сервер, член папки,
@@ -837,6 +859,25 @@ class SettingsStorage {
     c['node_manual_order'] = List<String>.from(order);
     await _save();
   }
+
+  /// Задача 083 (03.12.2026) — фильтры списка узлов главной: набор на
+  /// каждое Направление + общие тоглы. Свойство экрана на устройстве, как
+  /// [nativePrefsKey]: в [allowedTopLevelKeys] нет (там только то, что
+  /// переносит бэкап), в экспорт не идёт, замена из снимка оставляет
+  /// значение получателя. Форма — spec/tasks/083, «Изменение 03.12.2026».
+  static const String homeFiltersKey = 'home_filters';
+
+  static Future<Map<String, dynamic>> getHomeFilters() => _getHomeFilters();
+
+  static Future<void> setHomeFilters(Map<String, dynamic> value) =>
+      _setHomeFilters(value);
+
+  static final StreamController<String> _directionDeleted =
+      StreamController<String>.broadcast();
+
+  /// Тег удалённого Направления — сразу после записи удаления. Главная
+  /// забывает его набор фильтров, иначе следующая запись вернула бы его.
+  static Stream<String> get directionDeleted => _directionDeleted.stream;
 
   /// §143 §9 — разовый перенос снятого тумблера «Interrupt connections on
   /// switch» (`interrupt_connections_on_switch`) в галки Направлений. При

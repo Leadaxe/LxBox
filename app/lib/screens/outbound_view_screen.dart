@@ -174,6 +174,11 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// Задача 581 — тело узла для вкладки Network после записи с этого экрана.
   Map<String, dynamic>? _tailscaleBody;
 
+  /// Задача 791 ч. 4 — запись узла по тегу через карту последней сборки.
+  ExitNodeTarget? get _exitNodeTarget => exitNodeTargetForTag(
+      widget.tag, widget.subController.entries,
+      emittedTagMap: widget.subController.lastEmittedTagMap);
+
   /// §581 (28.11) — тело вкладки Network: у своего сервера и члена папки —
   /// из записи узла, как на экране узла (конфиг экрана — то, с чем работает
   /// ядро; `disable_taildrop` / `advertise_exit_node` оно берёт только при
@@ -181,9 +186,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// Узел подписки — из конфига экрана.
   Map<String, dynamic> get _networkBody =>
       _tailscaleBody ??
-      exitNodeTargetForTag(widget.tag, widget.subController.entries)
-          ?.node
-          .body ??
+      _exitNodeTarget?.node.body ??
       widget.config[widget.tag]?.raw ??
       const {};
 
@@ -191,8 +194,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// сервера или члена папки ([exitNodeTargetForTag]); подписка и узел без
   /// записи — `null`, кнопки нет.
   Future<void> Function(String?)? get _saveExitNode {
-    if (exitNodeTargetForTag(widget.tag, widget.subController.entries) ==
-        null) {
+    if (_exitNodeTarget == null) {
       return null;
     }
     return _storeExitNode;
@@ -207,8 +209,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       _saveExitNode == null ? null : _storeTailscaleFields;
 
   Future<bool> _storeTailscaleFields(Map<String, Object?> fields) async {
-    final target =
-        exitNodeTargetForTag(widget.tag, widget.subController.entries);
+    final target = _exitNodeTarget;
     if (target == null) return false;
     final err =
         await storeTailscaleFields(widget.subController, target, fields);

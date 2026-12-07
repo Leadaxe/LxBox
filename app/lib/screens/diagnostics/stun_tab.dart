@@ -8,7 +8,7 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/stun_checker.dart';
 import '../../services/diagnostics/stun_test.dart';
 import '../../services/l10n/locale_controller.dart';
-import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/picker_search.dart';
 import '../../widgets/connection_test_stages.dart';
 import '../../widgets/diagnostics_history_view.dart';
 import '../../widgets/safe_bottom.dart';
@@ -154,30 +154,26 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> _pickThrough(List<String> nodes) async {
-    final picked = await showAppBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => ConstrainedBox(
-          constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.7),
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: nodes.length + 1,
-            itemBuilder: (ctx, i) {
-              final tag = i == 0 ? '' : nodes[i - 1];
-              return ListTile(
-                dense: true,
-                selected: tag == _through,
-                title: Text(
-                  i == 0 ? getLocalText.s("Core: routing rules") : tag,
-                  overflow: TextOverflow.ellipsis,
-                  maxLines: 1,
-                ),
-                onTap: () => Navigator.of(ctx).pop(tag),
-              );
-            },
+    // 🔍 в шапке — поиск по имени узла ([SearchablePickerSheet]).
+    PickerItem item(String tag) => PickerItem(
+          search: [tag.isEmpty ? getLocalText.s("Core: routing rules") : tag],
+          build: (ctx) => ListTile(
+            dense: true,
+            selected: tag == _through,
+            title: Text(tag.isEmpty ? getLocalText.s("Core: routing rules") : tag,
+                overflow: TextOverflow.ellipsis, maxLines: 1),
+            onTap: () => Navigator.of(ctx).pop(tag),
           ),
-        ),
+        );
+    final picked = await showPickerSheet<String>(
+      context: context,
+      builder: (ctx) => SearchablePickerSheet(
+        title: getLocalText.s("Through"),
+        // Первый пункт — по правилам маршрутизации (пустой тег).
+        sections: [
+          PickerSection(items: [item(''), for (final n in nodes) item(n)]),
+        ],
+      ),
     );
     if (picked == null || !mounted) return;
     setState(() {

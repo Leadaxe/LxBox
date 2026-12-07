@@ -43,6 +43,7 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 - [`detour_with_tls_fragment`](#detour_with_tls_fragment) · `info` — {tag}: TLS fragmentation removed for the hop
 - [`dialer_proxy_unusable`](#dialer_proxy_unusable) · `error` — Preceding proxy {target} is unusable
 - [`direction_filter_matched_nothing`](#direction_filter_matched_nothing) · `warning` — Direction {direction}: filter matched no nodes
+- [`dns_detour_not_root`](#dns_detour_not_root) · `warning` — DNS server {server} dropped: detour {target} is a subscription node
 - [`duplicates_collapsed`](#duplicates_collapsed) · `info` — Repeats of this server in the subscription: {count}
 - [`ech_ignored`](#ech_ignored) · `info` — ECH from the link removed
 - [`field_conflict`](#field_conflict) · `warning` — Field {path} removed: conflicts with {with}
@@ -92,6 +93,7 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 - [`replace_group_empty`](#replace_group_empty) · `warning` — Swap group {tag} is not built
 - [`replace_tag_conflict`](#replace_tag_conflict) · `error` — Swap group {tag}: the tag is already declared
 - [`rule_target_missing`](#rule_target_missing) · `warning` — Rule {rule} dropped: target {target} not found
+- [`rule_target_not_root`](#rule_target_not_root) · `warning` — Rule {rule} dropped: target {target} is a subscription node
 - [`scheme_unsupported`](#scheme_unsupported) · `error` — Link: scheme {scheme} is not supported
 - [`service_record_ignored`](#service_record_ignored) · `info` — Subscription: service record {scheme} skipped
 - [`source_detour_cycle`](#source_detour_cycle) · `error` — Node {tag} excluded: hops form a loop
@@ -140,6 +142,8 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 - [`xray_domain_strategy_ignored`](#xray_domain_strategy_ignored) · `info` — WireGuard: address family preference not applied
 - [`xray_extra_entries_dropped`](#xray_extra_entries_dropped) · `warning` — Configuration: extra entries dropped
 - [`xray_mux_unsupported`](#xray_mux_unsupported) · `info` — Xray mux not applied
+- [`xray_noise_out_of_range`](#xray_noise_out_of_range) · `warning` — WireGuard: Xray noise out of range dropped
+- [`xray_noise_partial`](#xray_noise_partial) · `info` — WireGuard: part of the Xray noise not carried over
 - [`xray_reserved_base64_unsupported`](#xray_reserved_base64_unsupported) · `warning` — WireGuard: reserved bytes written as text not applied
 
 <a id="alias_shadowed"></a>
@@ -732,6 +736,23 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 
 - Node or subscription level: no field in the registry points at this code, so it is raised while the entry as a whole is being read.
 
+<a id="dns_detour_not_root"></a>
+### dns_detour_not_root
+
+**severity:** `warning` · **params:** `server`, `target`
+
+**DNS server {server} dropped: detour {target} is a subscription node**
+
+- **What happened:** DNS server {server} goes through {target}, which in this config is a node of a subscription or folder, not a Direction or a server of your own. Such a tag can move to another node when the subscription updates, so the server was left out of the config; DNS rules that used it now reject their queries. The server stays in your settings.
+- **Why it happens:** A source above your server released a node with the same tag, so your server got a numbered tag; or the detour came from a backup.
+- **What you can do:**
+  - Rename your server so its tag is unique and pick it as the DNS server's detour again.
+  - Or route the DNS server through a Direction.
+
+**Where it comes from:**
+
+- Node or subscription level: no field in the registry points at this code, so it is raised while the entry as a whole is being read.
+
 <a id="duplicates_collapsed"></a>
 ### duplicates_collapsed
 
@@ -1022,10 +1043,11 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 **Group {tag}: {member} left the group**
 
 - **What happened:** Member {member} of group {tag} did not resolve to a node when the config was built: the node is gone, disabled, or was excluded from the config itself. The group was kept without it; the other members work as before.
-- **Why it happens:** The group lists its members by reference, and this reference found no live node at build time: the node disappeared from its subscription after an update, was renamed or deleted, was turned off by you or by the application, or was itself dropped from the config because of a problem of its own.
+- **Why it happens:** The group lists its members by reference, and this reference found no live node at build time: the node disappeared from its subscription after an update, was renamed or deleted, was turned off by you or by the application, or was itself dropped from the config because of a problem of its own. A folder or subscription member with a name filter also leaves the group when no node matches the filter now (no nodes match the filter) or when the filter is not a valid regular expression (invalid filter): then the member is dropped whole, not replaced with all nodes.
 - **What you can do:**
   - Nothing to do if the group still has the servers you need.
   - If you need this member, turn the node back on or fix the problem that excluded it; after a subscription update, check that the node still exists.
+  - For a folder or subscription member with a filter, open the member and fix the regular expression or clear it to take all nodes.
 
 **Where it comes from:**
 
@@ -1683,6 +1705,23 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 - **Why it happens:** The target was deleted, switched off or renamed after the rule was set up, or it came from a backup or preset that does not have it.
 - **What you can do:**
   - Open the rule and pick another target.
+
+**Where it comes from:**
+
+- Node or subscription level: no field in the registry points at this code, so it is raised while the entry as a whole is being read.
+
+<a id="rule_target_not_root"></a>
+### rule_target_not_root
+
+**severity:** `warning` · **params:** `rule`, `target`
+
+**Rule {rule} dropped: target {target} is a subscription node**
+
+- **What happened:** {rule} goes to {target}, which in this config is a node of a subscription or folder, not a Direction or a server of your own. Such a tag can move to another node when the subscription updates, so the rule was left out of the config; its traffic goes by the remaining rules and the default route. The rule stays in your settings.
+- **Why it happens:** A source above your server released a node with the same tag, so your server got a numbered tag; or the target came from a backup.
+- **What you can do:**
+  - Rename your server so its tag is unique and pick it in the rule again.
+  - Or point the rule at a Direction.
 
 **Where it comes from:**
 
@@ -2629,6 +2668,38 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 - **Why it happens:** Xray mux is the Mux.Cool protocol, while sing-box multiplexing is h2mux, smux or yamux. They are different protocols on the wire: an Xray server does not understand sing-box multiplexing and would refuse every connection. An Xray server always accepts plain connections too, so the node works without mux.
 - **What you can do:**
   - Nothing needs doing: the node works without mux.
+
+**Where it comes from:**
+
+- Node or subscription level: no field in the registry points at this code, so it is raised while the entry as a whole is being read.
+
+<a id="xray_noise_out_of_range"></a>
+### xray_noise_out_of_range
+
+**severity:** `warning`
+
+**WireGuard: Xray noise out of range dropped**
+
+- **What happened:** Part of the node's Xray noise is outside the AmneziaWG limits (a hex packet over 1280 bytes, more than 128 random packets, a size over 1280 or a minimum above the maximum) and was not written. The node works without it.
+- **Why it happens:** The noise settings of the config's freedom outbound exceed what a junk packet can be.
+- **What you can do:**
+  - Set the AmneziaWG fields of the node by hand if the server needs them.
+
+**Where it comes from:**
+
+- Node or subscription level: no field in the registry points at this code, so it is raised while the entry as a whole is being read.
+
+<a id="xray_noise_partial"></a>
+### xray_noise_partial
+
+**severity:** `info`
+
+**WireGuard: part of the Xray noise not carried over**
+
+- **What happened:** The node's Xray noise was turned into AmneziaWG junk packets, but not all of it: delays, str and base64 noise, more than five hex packets and unreadable packet sizes have no equivalent and were left out.
+- **Why it happens:** The config sends noise through a freedom outbound (dialerProxy) with settings.noises; the core has AmneziaWG fields for it instead.
+- **What you can do:**
+  - Nothing to do: the node works; check the AmneziaWG fields in the node if the server needs exact noise.
 
 **Where it comes from:**
 

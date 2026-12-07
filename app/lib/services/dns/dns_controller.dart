@@ -26,6 +26,7 @@ import '../builder/post_steps.dart';
 import '../builder/preset_expand.dart';
 import '../builder/rule_set_registry.dart';
 import '../settings_storage.dart';
+import '../rule_target_servers.dart';
 import '../template_loader.dart';
 
 /// §300 — типизированный снимок всего, что нужно экрану DNS-настроек. Заменяет
@@ -42,6 +43,7 @@ class DnsSettingsSnapshot {
     required this.presetLabelByPresetId,
     required this.presetDnsEnable,
     required this.outboundOptions,
+    this.targetServers = const [],
     required this.customRules,
     required this.dnsMirrorsByRuleId,
     required this.strategy,
@@ -64,6 +66,10 @@ class DnsSettingsSnapshot {
   final Map<String, String> presetLabelByPresetId;
   final Map<String, bool> presetDnsEnable;
   final List<OutboundOption> outboundOptions;
+
+  /// Задача 790 — цели раздела Servers пикера detour (сервер, Tailscale,
+  /// цепочка, группа).
+  final List<RuleTargetServer> targetServers;
   final List<CustomRule> customRules;
   final Map<String, List<DnsMirrorEntry>> dnsMirrorsByRuleId;
   final String strategy;
@@ -130,6 +136,12 @@ class DnsController {
         if (c.enabled || c.isRequired)
           OutboundOption(value: c.tag, label: c.displayLabel),
     ];
+    final targetServers = collectRuleTargetServers(
+      lists: await SettingsStorage.getServerLists(),
+      chains: await SettingsStorage.getChains(),
+      groups: await SettingsStorage.getLinkGroups(),
+      directions: directions,
+    );
 
     // §033: build template rules map by name
     final templateRulesByName = <String, Map<String, dynamic>>{
@@ -326,6 +338,7 @@ class DnsController {
       presetLabelByPresetId: presetLabelByPresetId,
       presetDnsEnable: presetDnsEnable,
       outboundOptions: outboundOptions,
+      targetServers: targetServers,
       customRules: activeRules,
       dnsMirrorsByRuleId: dnsMirrorsByRuleId,
       // §327 — fallback берётся из шаблона, не из литерала-копии.

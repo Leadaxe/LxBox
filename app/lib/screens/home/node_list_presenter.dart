@@ -390,7 +390,8 @@ class NodeListPresenter {
     _warningsNodes = state.nodes;
     // Задача 772 — поиск владельца и identity один раз на проход, а не на
     // каждый тег (на 6 тыс. узлов — секунды главного потока).
-    final lookup = EmittedTagLookup(entries);
+    // Задача 791 ч. 4 — тег → узел карты сборки → своя запись.
+    final lookup = EmittedTagLookup(entries, emittedTagMap: emittedTagMap);
     return _warningsByTag = <String, List<NodeWarning>>{
       for (final tag in tags)
         tag: warningsForConfigTag(

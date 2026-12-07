@@ -89,6 +89,11 @@ DirectionPrefixCascade analyzeTagPrefixChange({
   required String oldPrefix,
   required String newPrefix,
 }) {
+  // Краевые пробелы не часть литерала: экран пишет префикс обрезанным, а
+  // импорт бэкапа может оставить `TS: ` — сравнение и перепись по одной
+  // форме, иначе фильтр `^TS:` остался бы на старом префиксе.
+  oldPrefix = oldPrefix.trim();
+  newPrefix = newPrefix.trim();
   if (oldPrefix.isEmpty || oldPrefix == newPrefix) {
     return DirectionPrefixCascade.empty;
   }

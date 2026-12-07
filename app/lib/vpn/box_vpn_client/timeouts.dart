@@ -69,6 +69,10 @@ class _Timeouts {
   /// создаются без сети, но с большим PEM/ECH — секунды.
   static const checkConfig = Duration(seconds: 10);
 
+  /// Задача 792 — `inspectRuleSet`: 1,4 с на 1,67 млн суффиксов на Apple M1;
+  /// телефон медленнее, а вызовы в `:bg` идут по одному.
+  static const inspectRuleSet = Duration(seconds: 60);
+
   /// §207 goroutine/heap/block/mutex снимки — мгновенные текстовые pprof-дампы
   /// (без блокирующего ожидания). 5s — щедрый запас на поднятие сервера, GET и
   /// маршалинг дампа через MethodChannel.

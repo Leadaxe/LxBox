@@ -121,6 +121,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 ├─ editor_magnifier              bool          §660 — the code editor's selection magnifier, default true; NOT config-significant
 ├─ editor_text_size              int           §767 — the code editor's text size correction, -4..+8 logical px, default 0; NOT config-significant
 ├─ mixin_target_suggestions      bool          §704 — the mixin form's Target autocomplete suggestions, default true; NOT config-significant
+├─ home_filters                  object        083 — the Home node-list filters per Direction + shared toggles; device-local, NOT in the backup
 ├─ node_budget                   int           §714 — the app-wide node budget, default 1000 (absent key), min 1, no upper limit
 ├─ warp_account                  object?       §025 — the cached WARP account (see the section below)
 ├─ masque_account                object?       §130 — the cached MASQUE-WARP account (see the section below)
@@ -197,7 +198,7 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 | `lxbox_settings.json.v0.bak` | `SettingsStorage` (Dart) | §439 — the bytes of the 2.23.2-form file as they were before the storage migration. Written once (never overwritten), kept while the app is installed, not part of a workspace or a backup. `GET /backup/export?include=storage&from=v0_bak` returns it for downgrade tests. | [§439] |
 | `singbox_config.json` | `ConfigManager` (Kotlin) | The final sing-box JSON fed to libbox. Regenerated on every `buildConfig`. Not part of a backup. Lives in native `Context.filesDir` (`files/`), not in the documents dir — Dart reaches it via `BoxVpnClient.getFilesDir()` (§316/§414). | [§414] |
 | `tailscale/<name>/` | the core (tsnet) | The state directory of one Tailscale node: `tailscaled.state` (machine and node keys, login), logs. Created by the core on the node's first start; the path comes from `state_directory`, which the build sets from `tailscale_state.json`. Deleted with the node (while the core is stopped) and when no workspace references it. Not part of a workspace copy or a backup. | [§435], [§445] |
-| `tailscale_state.json` | `TailscaleStateStore` (Dart) | The index of Tailscale state directories: `slots` (workspace name → node key → directory name; the key is the server `id`, or the folder/subscription `id` + the raw tag), `legacy` (directories found when the index was created, kept while a workspace has no records). Renaming or moving a node rewrites the key, the directory name never changes. Save as copies a workspace's records, Delete drops them. Not part of a workspace copy or a backup. | [§445] |
+| `tailscale_state.json` | `TailscaleStateStore` (Dart) | The index of Tailscale state directories: `slots` (workspace name → node key → directory name; the key is the server `id`, or the folder/subscription `id` + the raw tag; an endpoint reached through a node's `detour` adds `>` + the link tags), `legacy` (directories found when the index was created, kept while a workspace has no records), `explicit` (directories under `tailscale/` ever set by a node's own `state_directory`; never deleted, also after the node is removed). Renaming or moving a node rewrites the key, the directory name never changes. Save as copies a workspace's records, Delete drops them. Not part of a workspace copy or a backup. | [§445] |
 | `sub_cache/<url.hashCode>` + `.headers` | `HttpCache` (Dart) | The raw body and headers of a subscription, for the offline rehydrate at startup. **The only persisted source of subscription nodes** — `nodes` is not stored, it is re-parsed from here on every launch. Lives in native `files/` (Dart App Support), not in the documents dir. | [§027], [§129] |
 | `rule_sets/<ruleId>.srs` + `.meta.json` | `RuleSetDownloader` (Dart) | A cache of binary `.srs` rule-set files plus the §366 sidecar (`lastUpdated`, `etag`, `lastError`). The config references them by absolute path; the core never downloads them itself. | [§011] |
 | `applog.txt` | `AppLog` (Dart) | The app-side warn/error log, JSON lines, a ring buffer of 200 lines / 64 KB. | [§038], [§043][043-applog] |
@@ -573,8 +574,10 @@ the whole array (`reorderSources`).
                                               // per-source and shared with the source's groups,
                                               // which take their names after all nodes; the tag
                                               // is taken BEFORE tag_policy). A group node (§322)
-                                              // and a node with an empty tag have no identity and
-                                              // cannot be disabled per-node. Node content (server,
+                                              // is keyed by its raw tag (made unique by the same
+                                              // counter, after all nodes); a node with an empty
+                                              // tag has no key and cannot be disabled per-node.
+                                              // Node content (server,
                                               // port, credentials, SNI, transport) is NOT part of
                                               // it: a provider rotating the address under the same
                                               // name keeps the mark, renaming the node loses it.
@@ -710,18 +713,18 @@ imported backup is ignored and the node is re-parsed from `origin.raw`
 source with a JSON object (the editor's "Edit JSON" button) is what switches
 the mode, and pasting a link back switches it off.
 
-**The source of an own server and a folder member is the node only (§576).**
-The allowed source kinds of such a record are `singbox_outbound` (a bare body),
-`uri_lines` (a link), `wireguard_conf` (INI) and `amnezia_link`. A sing-box
-document or array is an input form, not a storage form: the node editor keeps
-the first node that is neither a service outbound (`direct`, `block`, `dns`)
-nor a group (`selector`, `urltest`), or the first element of an array; the
-import of an own node keeps that node's body. A record written earlier with
-`singbox_config`, `singbox_config_array` or `singbox_outbound_array` gets the
-body of its node on read (`bareNodeSourceOf`, `codec/source_record.dart`) and
-is written in the new form on the next save; the storage form version does not
-change. The node's body, tag and identity stay as they were. Only a bare body
-goes to the core verbatim (the §455 build mode above).
+**The source of an own server and a folder member is stored in its own dialect.**
+A bare body (a sing-box outbound or endpoint, an Xray outbound), a link, an INI
+and an Amnezia link are stored as typed. A document (a sing-box object with
+`outbounds` / `endpoints`, an Xray object with `outbounds`) is stored trimmed to
+its node arrays: `route`, `dns`, `routing`, `log`, `inbounds` and the rest are
+not kept. An array of bodies or of documents is an input form, not a storage
+form: on input it is cut into records. On read the record derives its nodes from
+the text: one node from a bare body; from a document — the owner (the first
+entry that is neither a service outbound `direct` / `block` / `dns` nor a group
+`selector` / `urltest`) and the entries it dials through (sing-box `detour`,
+Xray `streamSettings.sockopt.dialerProxy`) as its chain. Only a bare sing-box
+body goes to the core verbatim (the build mode above).
 
 **Node record flags (§578, §656, contract 1.1.126).** Four bool fields of a
 server and of a folder member, visible to a preset's node loop as
@@ -855,7 +858,12 @@ the global value is used. The “WARP GENERATOR” folder puts an IP URL here
 (`1.1.1.1/cdn-cgi/trace`) — a test by IP, with no DNS.
 
 A member's `origin.raw` is a self-contained parseable fragment (a URI, a WG INI or an
-outbound JSON); the nodes are reconstructed by re-parsing each text on load, as for a
+outbound JSON). A member made from a JSON node that dials through other entries of
+its document (Xray `streamSettings.sockopt.dialerProxy`, sing-box `detour`) holds a
+small document of the same dialect instead: the owner entry first, then every entry
+it dials through, in dial order, each as in the source; a sing-box entry stays in its
+own container (`outbounds` / `endpoints`), no other key of the source document is
+kept. The nodes are reconstructed by re-parsing each text on load, as for a
 server. On read the member `kind` does not decide anything (`server` and `unsupported`
 read the same way); a member's non-empty `tag` names its node. In memory `nodes` holds only the enabled members, so
 the builder needs no folder-specific branching.
@@ -1822,13 +1830,14 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 | `editor_magnifier` | `bool` | §660 — the selection magnifier of the code editor (sora), one setting for the whole app; the ⋮ menu of any editor toggles it. Default `true` (a missing key reads as `true`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getEditorMagnifier` / `setEditorMagnifier`. |
 | `editor_text_size` | `int` | §767 — text size correction of the code editor (sora) in logical pixels, from −4 to +8, added to the size each screen sets (the result is at least 8); one setting for the whole app, the Text size row in the ⋮ menu of any editor changes it. Default `0` (a missing key reads as `0`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getEditorTextSize` / `setEditorTextSize`. |
 | `node_budget` | `int` | §714 — the app-wide node budget: manual servers, enabled folder members and the nodes of enabled subscriptions together. Manual nodes are taken first and never cut; the rest is shared between enabled subscriptions equally with redistribution, and a subscription above its share keeps its first nodes (referenced nodes first) — the cut happens in the parse worker. Absent key = `1000`; a value below `1` reads as `1`; no upper limit. Changing it re-cuts subscriptions from the body cache. Travels in the backup with the app settings; not in LX Backup (its schema has no app-settings slot). CRUD: `getNodeBudget` / `setNodeBudget(null)` removes the key. |
+| `home_filters` | `object` | Task 083 (changed 2026-12-03) — the filters of the Home node list, kept across restarts. `directions` maps a Direction tag to its match filters: `regex`, `regex_invert`, `protocols`, `protocols_invert`, `variants`, `variants_invert`, `subscriptions`, `subscriptions_invert`, `ping` (the raw text), `ping_enabled`; a Direction with nothing set is absent. `detour_enabled`, `detour_hide` and `show_non_matching` are the shared toggles. Written 500 ms after the last change, and at once when the app goes to the background. Deleting a Direction removes its entry. **NOT** config-significant. A device-local screen state like `native_prefs`: in no backup category, so never exported; skipped silently on import and kept by a replace. For the same reason it is not in `allowedTopLevelKeys`. CRUD: `getHomeFilters` / `setHomeFilters`. |
 | `mixin_target_suggestions` | `bool` | §704 — the autocomplete suggestions under the Target field of the mixin form; the icon at the right of the field toggles them. Default `true` (a missing key reads as `true`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getMixinTargetSuggestions` / `setMixinTargetSuggestions`. |
 | `urltest_passive_check` | `bool` | **Retired (§611)** — was §272 passive health checking (`urltest.passive_check`); core lx.12 removed the key. No longer written, emitted or exported to a backup; an old backup's value is skipped silently on import (`retiredTopLevelKeys`). Read once by the §612 migration (`SettingsStorage.migrateUrltestModeIfNeeded`, before the first build), which then deletes it. |
 | `urltest_mode_migrated` | `bool` | §612 — the guard for the one-shot migration from `passive_check` to the `failover` mode. The raw `urltest_passive_check` `true` or absent (the old default) → the Directions' `auto`, the folds' `replace.auto` and the folders' `kind: auto` members (`group.strategy`, not `group_type: selector`) with `least_test` or no `mode` become `failover`; `false` → nothing changes; `round_robin` is never touched. Then `urltest_passive_check` is deleted and this key set to `true`. Exported with Routing (as `directions_migrated`): a backup made before §612 restores without it, and the next start migrates its groups. |
 | `rule_set_tags_migrated` | `bool` | §757 (contract 1.1.182, TASKS_LXBOX §185) — the guard for the one-shot rewrite of hand-written `rule_set` references to the old tags of own rules' sets: in the bodies of route rules (`rules[]`, tree nodes and verbatim JSON) and in own DNS rules (`dns.rules[]`, `user` and `srs`). The first ref of a rule `name` and `name-N` (before §757), `name:<h8>` / `name:inline` (1.1.179–1.1.181) become the tags of contract 1.1.182 (`name:<stem>`; the root inline set is `name`); a bare `name` stays when the rule has its own root inline set. Runs before the first build, after a backup restore and a workspace switch; then this key is set to `true`. Exported with Routing: a backup made before §757 restores without it, and the rewrite runs again. |
 | `folder_all_auto_nodes_removed` | `bool` | Task 782 (feature 033, owner's decision 2026-12-01) — the guard for the one-shot removal of folder auto nodes in the "all nodes" mode: a `kind: auto` member of a folder record without `members[]` whose `members_rule` has empty `include` and `exclude` (in `group` or, dev form before 1.0.1, at node level). Each removed node is an app log line with its tag. In the same write every single target by name that pointed at a removed node (its bare tag or its final tag with the folder prefix, unless that form still names a live target) moves to `vpn-1` through the same retarget core as a Direction deletion: rule targets and preset `outbound` variables, `route_final`, DNS servers (`body.detour`, template `outbound` variables); the log line says how many moved and from which tag. Node links (detour, chain positions, group members) stay and are resolved by the build as links to a gone node. When something was removed, the same write sets `vars.folder_auto_nodes_notice_v1` for the one-time notice on Home. Rule nodes with a non-empty regex, explicit `members[]` and subscription groups are kept. Runs once before the first build; a backup restore and the Debug API import set the key without running it, so restored nodes stay. Not exported. |
 
-> The structural keys have their own sections above: [`tun_apps`](#tun_apps--046), [`vpn_mode`](#vpn_mode--119), [`warp_account`](#warp_account--025), [`masque_account`](#masque_account--130). Together with this table that is the exhaustive list of current top-level keys in `lxbox_settings.json`. The registry that must match it is `SettingsStorage.allowedTopLevelKeys` (§159 — the allowlist filter for backup import): **a new key belongs in both**, or it survives an export and is silently dropped on restore.
+> The structural keys have their own sections above: [`tun_apps`](#tun_apps--046), [`vpn_mode`](#vpn_mode--119), [`warp_account`](#warp_account--025), [`masque_account`](#masque_account--130). Together with this table that is the exhaustive list of current top-level keys in `lxbox_settings.json`. The registry that must match it is `SettingsStorage.allowedTopLevelKeys` (§159 — the allowlist filter for backup import): **a new key belongs in both**, or it survives an export and is silently dropped on restore. The exceptions are the device-local `native_prefs` and `home_filters`: a backup does not carry them.
 
 ---
 

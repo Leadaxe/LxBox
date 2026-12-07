@@ -655,6 +655,12 @@ final class MapperParam {
   late final Map<String, dynamic>? deref =
       (raw['deref'] as Map?)?.cast<String, dynamic>();
 
+  /// Контракт 1.1.202 — `fold {from, key, item, carry, cases, on_lost,
+  /// on_invalid}`: свёртка массива объектов в поля тела (MAPPER_ENGINE §4b,
+  /// исполняет движок, см. `_applyFold`).
+  late final Map<String, dynamic>? fold =
+      (raw['fold'] as Map?)?.cast<String, dynamic>();
+
   /// Контракт 1.1.63 — `substitute {sep, join, tokens}`: подстановка
   /// плейсхолдеров значения из источников.
   late final Map<String, dynamic>? substitute =

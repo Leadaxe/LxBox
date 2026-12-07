@@ -20,7 +20,7 @@ import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
 import '../../models/tls_policy.dart';
 import '../builder/server_list_build.dart' show FolderDetourPlan;
-import '../node_hash.dart' show sourceNodeIdentities;
+import '../node_hash.dart' show sourceDisableKeys;
 import '../node_link_address.dart' show containerRawTags;
 import '../tag_resolver.dart';
 
@@ -258,7 +258,7 @@ bool _targetEnabled(ServerList source, NodeSpec target, int index) {
   if (!source.enabled) return false;
   return switch (source) {
     SubscriptionServers(:final disabledHashes, :final nodes) =>
-      !disabledHashes.containsKey(sourceNodeIdentities(nodes)[target]),
+      !disabledHashes.containsKey(sourceDisableKeys(nodes)[target]),
     FolderServers f => _memberAt(f, index)?.enabled ?? false,
     _ => true,
   };

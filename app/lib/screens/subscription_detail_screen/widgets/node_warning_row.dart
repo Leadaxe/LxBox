@@ -119,7 +119,7 @@ class NodeInfoBadge extends StatelessWidget {
       severity = top.severity;
       semanticsLabel = top.message();
       if (severity == WarningSeverity.info) {
-        color = Theme.of(context).colorScheme.onSurfaceVariant;
+        color = nodeInfoMarkColor(context);
         icon = Icons.info_outline;
       } else {
         final styled = warningSeverityStyle(context, severity);
@@ -132,7 +132,7 @@ class NodeInfoBadge extends StatelessWidget {
       if (infos.isEmpty) return const SizedBox.shrink();
       severity = WarningSeverity.info;
       semanticsLabel = infos.first.message();
-      color = Theme.of(context).colorScheme.onSurfaceVariant;
+      color = nodeInfoMarkColor(context);
       icon = Icons.info_outline;
     }
 

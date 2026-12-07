@@ -34,6 +34,8 @@
 1. **Единый источник** — [warningsForConfigTag] / [allWarningsForEmittedTag]:
    разбор + вердict из хранилища через [storedNodeOfEmittedTag] (тот же обход
    bare-тега, что [ownerOfTag]) + `lastBuildWarningsByTag` с сборки.
+   Позже (задача 791, ч. 4): запись тега сперва ищется по узлу карты
+   последней сборки, обход bare-тега — запасной путь.
 2. **Сборка** — [RegistryGateReport.warningsByEmittedTag] →
    [BuildResult.nodeBuildWarningsByEmittedTag] →
    [SubscriptionController.lastBuildWarningsByTag].
@@ -47,6 +49,8 @@
 4. **Servers** — подпись одиночного сервера через тот же API + controller.
 5. **Детали узла** — вкладка Diagnostics ([NodeSettingsScreen]) через
    [warningsForConfigTag] с emitted-тегом.
+   Позже (задача 791, ч. 4): у члена папки и у одиночного сервера экран
+   берёт пометки своей записи, без поиска владельца по тегу.
 
 ## Критерии приёмки
 

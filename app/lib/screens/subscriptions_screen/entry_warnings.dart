@@ -47,7 +47,8 @@ List<NodeWarning> warningsForConfigTag(
   // Задача 772 — [lookup] для многих тегов одного прохода (строки главной).
   final stored = lookup != null
       ? lookup.storedNodeOf(emittedTag)
-      : storedNodeOfEmittedTag(emittedTag, entries);
+      : storedNodeOfEmittedTag(emittedTag, entries,
+          emittedTagMap: emittedTagMap);
   final parseAndVerdict = stored == null
       ? List<NodeWarning>.unmodifiable(
           emittedTagMap[emittedTag]?.warnings ?? const [],
@@ -56,6 +57,41 @@ List<NodeWarning> warningsForConfigTag(
   final build = buildWarningsByTag?[emittedTag];
   if (build == null || build.isEmpty) return parseAndVerdict;
   return _mergeBuildWarnings(parseAndVerdict, build);
+}
+
+/// Задача 791 ч. 4 — уведомления узла своей записи (член папки или одиночный
+/// сервер): разбор + хранимый вердикт [stored] + предупреждения сборки
+/// [build]. Без поиска владельца по тегу: при одном теге у корня и у члена
+/// папки каждый экран и строка берут свою запись.
+List<NodeWarning> recordNodeWarnings(
+  NodeSpec node,
+  List<StoredWarning> stored, {
+  List<NodeWarning> build = const [],
+}) {
+  final base = mergedNodeWarnings(node, stored);
+  if (build.isEmpty) return base;
+  return _mergeBuildWarnings(base, build);
+}
+
+/// Задача 791 ч. 4 — предупреждения последней сборки по узлу записи:
+/// config-тег из обратной карты сборки [emittedTagMap] по самому узлу
+/// (суффикс дедупа при одинаковых тегах), иначе display-тег с [tagPrefix].
+List<NodeWarning> buildWarningsOfRecordNode(
+  NodeSpec node,
+  String tagPrefix, {
+  required Map<String, NodeSpec> emittedTagMap,
+  required Map<String, List<NodeWarning>> buildWarningsByTag,
+}) {
+  if (buildWarningsByTag.isEmpty) return const [];
+  String? tag;
+  for (final e in emittedTagMap.entries) {
+    if (identical(e.value, node)) {
+      tag = e.key;
+      break;
+    }
+  }
+  tag ??= TagResolver.displayTag(tagPrefix, node.tag);
+  return buildWarningsByTag[tag] ?? const [];
 }
 
 List<NodeWarning> _mergeBuildWarnings(
@@ -113,17 +149,26 @@ String inlineWarningMessage(NodeWarning w) {
 }
 
 /// Все предупреждения одиночного сервера: разбор + вердикт + сборка.
+///
+/// Задача 791 ч. 4 — из собственной записи [list] (узел-владелец, как и
+/// прежде — первый узел), без поиска владельца по тегу: при члене папки с тем
+/// же тегом строка сервера иначе показала бы пометки члена.
 List<NodeWarning> userServerWarnings(
-  UserServer list,
-  List<SubscriptionEntry> entries, {
+  UserServer list, {
   Map<String, List<NodeWarning>>? buildWarningsByTag,
+  Map<String, NodeSpec> emittedTagMap = const {},
 }) {
   if (list.nodes.isEmpty) return const [];
-  final tag = TagResolver.displayTag(list.tagPrefix, list.nodes.first.tag);
-  return warningsForConfigTag(
-    tag,
-    entries,
-    buildWarningsByTag: buildWarningsByTag,
+  final node = list.nodes.first;
+  return recordNodeWarnings(
+    node,
+    list.warnings,
+    build: buildWarningsOfRecordNode(
+      node,
+      list.tagPrefix,
+      emittedTagMap: emittedTagMap,
+      buildWarningsByTag: buildWarningsByTag ?? const {},
+    ),
   );
 }
 
@@ -166,7 +211,7 @@ EntryWarningSummary? entryWarningSummary(
         consider(mergedNodeWarnings(n, m.warnings));
       }
     case UserServer us:
-      consider(userServerWarnings(us, [entry]));
+      consider(userServerWarnings(us));
   }
   for (final w in sourceBuildCodes[entry.id] ?? const <RegistryWarning>[]) {
     consider([w]);

@@ -14,7 +14,7 @@ import '../services/node_link_address.dart';
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
-import 'app_bottom_sheet.dart';
+import 'picker_search.dart';
 import 'urltest_mode_picker.dart' show urltestModeLabel;
 
 /// §239 — выбранная цель detour-пикера.
@@ -370,186 +370,181 @@ Future<DetourTarget?> showDetourTargetPicker(
     selfSourceId: selfSourceId.isNotEmpty ? selfSourceId : (folder?.id ?? ''),
   );
 
-  return showAppBottomSheet<DetourTarget>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) {
-      final theme = Theme.of(ctx);
-      final muted = theme.colorScheme.onSurfaceVariant;
-      return SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(ctx).size.height * 0.7,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(getLocalText.s("Detour server"),
-                    style: theme.textTheme.titleMedium),
-              ),
-              ListTile(
-                leading: const Icon(Icons.block_flipped, size: 20),
-                title: Text(getLocalText.s("None (direct)")),
-                onTap: () => Navigator.pop(ctx, DetourTarget.none),
-              ),
-              if (folder != null)
-                ExpansionTile(
-                  leading: const Icon(Icons.folder_outlined, size: 20),
-                  title: Text(getLocalText.s("This folder (%d)", members.length)),
-                  subtitle: Text(
-                    getLocalText.s("Chains inside the folder get the folder detour appended"),
-                    style: TextStyle(fontSize: 12, color: muted),
-                  ),
-                  children: members.isEmpty
-                      ? [
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Text(getLocalText.s("No other servers in this folder"),
-                                style: TextStyle(color: muted)),
-                          ),
-                        ]
-                      : [
-                          for (final (bare, link, n) in members)
-                            ListTile(
-                              contentPadding:
-                                  const EdgeInsets.only(left: 32, right: 16),
-                              title: Text(bare,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
-                              subtitle: Text(
-                                detourNodeSubline(n),
-                                style:
-                                    TextStyle(fontSize: 12, color: muted),
-                              ),
-                              onTap: () => Navigator.pop(
-                                  ctx,
-                                  DetourTarget(link: link, display: bare)),
-                            ),
-                        ],
-                ),
-              // §248 — переключаемые прослойки; секция выше Standalone,
-              // пустая (нет подходящих Направлений) — не показывается.
-              if (detourDirections.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(getLocalText.s("Directions"),
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(color: theme.colorScheme.primary)),
-                ),
-                for (final c in detourDirections)
-                  ListTile(
-                    // §251 — текущий выбор Направления в скобках (когда туннель up
-                    // и группы известны): видно, куда СЕЙЧАС поедет трафик.
-                    title: Text(_directionTitle(c),
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                      getLocalText.s("Switchable detour direction"),
-                      style: TextStyle(fontSize: 12, color: muted),
-                    ),
-                    onTap: () => Navigator.pop(
-                        ctx,
-                        DetourTarget(
-                            link: NodeLink(tag: c.tag),
-                            display: c.displayLabel)),
-                  ),
-              ],
-              if (replaceGroups.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(getLocalText.s("Replace groups"),
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(color: theme.colorScheme.primary)),
-                ),
-                for (final g in replaceGroups)
-                  ListTile(
-                    title: Text(g.tag,
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                      [
-                        switch (g.mode) {
-                          ReplaceMode.manual => getLocalText.s("Manual"),
-                          ReplaceMode.auto => getLocalText.s("Auto"),
-                          ReplaceMode.both => getLocalText.s("Both"),
-                        },
-                        if (g.source.isNotEmpty && g.source != g.tag) g.source,
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: muted),
-                    ),
-                    onTap: () => Navigator.pop(
-                        ctx,
-                        DetourTarget(
-                            link: NodeLink(tag: g.tag), display: g.tag)),
-                  ),
-              ],
-              if (groupRows.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(getLocalText.s("Auto groups"),
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(color: theme.colorScheme.primary)),
-                ),
-                for (final (:group, :loops) in groupRows)
-                  ListTile(
-                    key: ValueKey('detour-group-${group.tag}'),
-                    enabled: !loops,
-                    title: Text(group.tag,
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                      loops
-                          ? getLocalText.s("leads back here")
-                          : getLocalText.plural(
-                              "Auto group · %2\$s %3\$s · %1\$d members",
-                              group.members.length,
-                              urltestModeEmoji(group.params.mode),
-                              urltestModeLabel(group.params.mode)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: loops ? theme.colorScheme.error : muted),
-                    ),
-                    onTap: loops
-                        ? null
-                        : () => Navigator.pop(
-                            ctx,
-                            DetourTarget(
-                                link: NodeLink(tag: group.tag),
-                                display: group.tag)),
-                  ),
-              ],
-              if (free.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(getLocalText.s("Standalone servers"),
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(color: theme.colorScheme.primary)),
-                ),
-                for (final (display, n) in free)
-                  ListTile(
-                    title: Text(display,
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
-                    subtitle: Text(
-                      detourNodeSubline(n),
-                      style: TextStyle(fontSize: 12, color: muted),
-                    ),
-                    onTap: () => Navigator.pop(ctx,
-                        DetourTarget(
-                            link: NodeLink(tag: display), display: display)),
-                  ),
-              ] else
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(getLocalText.s("No standalone servers available"),
-                      style: TextStyle(color: muted)),
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
+  // Строки пикера: одна плитка на строку и без поиска, и в результатах
+  // поиска (🔍 в шапке, [SearchablePickerSheet]).
+  TextStyle sub(BuildContext ctx) => TextStyle(
+      fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant);
+  final noneItem = PickerItem(
+    search: [getLocalText.s("None (direct)")],
+    build: (ctx) => ListTile(
+      leading: const Icon(Icons.block_flipped, size: 20),
+      title: Text(getLocalText.s("None (direct)")),
+      onTap: () => Navigator.pop(ctx, DetourTarget.none),
+    ),
+  );
+  final memberItems = [
+    for (final (bare, link, n) in members)
+      PickerItem(
+        search: [bare, detourNodeSubline(n)],
+        build: (ctx) => ListTile(
+          contentPadding: const EdgeInsets.only(left: 32, right: 16),
+          title: Text(bare, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(detourNodeSubline(n), style: sub(ctx)),
+          onTap: () =>
+              Navigator.pop(ctx, DetourTarget(link: link, display: bare)),
         ),
+      ),
+  ];
+  final directionItems = [
+    for (final c in detourDirections)
+      PickerItem(
+        search: [_directionTitle(c), c.tag, getLocalText.s("Switchable detour direction")],
+        build: (ctx) => ListTile(
+          // §251 — текущий выбор Направления в скобках (когда туннель up
+          // и группы известны): видно, куда СЕЙЧАС поедет трафик.
+          title: Text(_directionTitle(c),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(getLocalText.s("Switchable detour direction"),
+              style: sub(ctx)),
+          onTap: () => Navigator.pop(ctx,
+              DetourTarget(link: NodeLink(tag: c.tag), display: c.displayLabel)),
+        ),
+      ),
+  ];
+  String replaceSub(ReplaceGroupTarget g) => [
+        switch (g.mode) {
+          ReplaceMode.manual => getLocalText.s("Manual"),
+          ReplaceMode.auto => getLocalText.s("Auto"),
+          ReplaceMode.both => getLocalText.s("Both"),
+        },
+        if (g.source.isNotEmpty && g.source != g.tag) g.source,
+      ].join(' · ');
+  final replaceItems = [
+    for (final g in replaceGroups)
+      PickerItem(
+        search: [g.tag, replaceSub(g)],
+        build: (ctx) => ListTile(
+          title: Text(g.tag, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(replaceSub(g),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: sub(ctx)),
+          onTap: () => Navigator.pop(
+              ctx, DetourTarget(link: NodeLink(tag: g.tag), display: g.tag)),
+        ),
+      ),
+  ];
+  String groupSub(LinkGroup group, bool loops) => loops
+      ? getLocalText.s("leads back here")
+      : getLocalText.plural(
+          "Auto group · %2\$s %3\$s · %1\$d members",
+          group.members.length,
+          urltestModeEmoji(group.params.mode),
+          urltestModeLabel(group.params.mode));
+  final groupItems = [
+    for (final (:group, :loops) in groupRows)
+      PickerItem(
+        search: [group.tag, groupSub(group, loops)],
+        build: (ctx) {
+          final cs = Theme.of(ctx).colorScheme;
+          return ListTile(
+            key: ValueKey('detour-group-${group.tag}'),
+            enabled: !loops,
+            title: Text(group.tag,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(groupSub(group, loops),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: loops ? cs.error : cs.onSurfaceVariant)),
+            onTap: loops
+                ? null
+                : () => Navigator.pop(
+                    ctx,
+                    DetourTarget(
+                        link: NodeLink(tag: group.tag), display: group.tag)),
+          );
+        },
+      ),
+  ];
+  final freeItems = [
+    for (final (display, n) in free)
+      PickerItem(
+        search: [display, detourNodeSubline(n)],
+        build: (ctx) => ListTile(
+          title: Text(display, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(detourNodeSubline(n), style: sub(ctx)),
+          onTap: () => Navigator.pop(ctx,
+              DetourTarget(link: NodeLink(tag: display), display: display)),
+        ),
+      ),
+  ];
+  final thisFolder = folder == null
+      ? null
+      : getLocalText.s("This folder (%d)", members.length);
+
+  return showPickerSheet<DetourTarget>(
+    context: context,
+    builder: (ctx) {
+      final muted = Theme.of(ctx).colorScheme.onSurfaceVariant;
+      return SearchablePickerSheet(
+        title: getLocalText.s("Detour server"),
+        sections: [
+          PickerSection(items: [noneItem]),
+          if (thisFolder != null)
+            PickerSection(title: thisFolder, items: memberItems),
+          PickerSection(
+              title: getLocalText.s("Directions"), items: directionItems),
+          PickerSection(
+              title: getLocalText.s("Replace groups"), items: replaceItems),
+          PickerSection(title: getLocalText.s("Auto groups"), items: groupItems),
+          PickerSection(
+              title: getLocalText.s("Standalone servers"), items: freeItems),
+        ],
+        idle: [
+          noneItem.build(ctx),
+          if (thisFolder != null)
+            ExpansionTile(
+              leading: const Icon(Icons.folder_outlined, size: 20),
+              title: Text(thisFolder),
+              subtitle: Text(
+                getLocalText.s("Chains inside the folder get the folder detour appended"),
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+              children: memberItems.isEmpty
+                  ? [
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(getLocalText.s("No other servers in this folder"),
+                            style: TextStyle(color: muted)),
+                      ),
+                    ]
+                  : [for (final i in memberItems) i.build(ctx)],
+            ),
+          // §248 — переключаемые прослойки; секция выше Standalone,
+          // пустая (нет подходящих Направлений) — не показывается.
+          if (directionItems.isNotEmpty) ...[
+            pickerSectionHeader(ctx, getLocalText.s("Directions")),
+            for (final i in directionItems) i.build(ctx),
+          ],
+          if (replaceItems.isNotEmpty) ...[
+            pickerSectionHeader(ctx, getLocalText.s("Replace groups")),
+            for (final i in replaceItems) i.build(ctx),
+          ],
+          if (groupItems.isNotEmpty) ...[
+            pickerSectionHeader(ctx, getLocalText.s("Auto groups")),
+            for (final i in groupItems) i.build(ctx),
+          ],
+          if (freeItems.isNotEmpty) ...[
+            pickerSectionHeader(ctx, getLocalText.s("Standalone servers")),
+            for (final i in freeItems) i.build(ctx),
+          ] else
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(getLocalText.s("No standalone servers available"),
+                  style: TextStyle(color: muted)),
+            ),
+          const SizedBox(height: 8),
+        ],
       );
     },
   );

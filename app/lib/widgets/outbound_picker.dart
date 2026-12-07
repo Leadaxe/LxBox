@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../config/consts.dart' show kBlockOutboundTag, kDirectOutboundTag;
 import '../models/custom_rule.dart' show kOutboundReject;
 import '../models/outbound_option.dart';
 import '../services/l10n/locale_controller.dart';
+import 'outbound_picker_servers.dart';
 
 export '../models/outbound_option.dart';
+export 'outbound_picker_servers.dart'
+    show RuleTargetServer, RuleTargetKind, kDenseMaxWidth;
 
 /// §683 — служебное значение пункта «Resolve only» в [OutboundPicker]
 /// (не тег outbound; редактор правила переводит его в `resolve.only`).
@@ -26,8 +30,9 @@ class OutboundPicker extends StatelessWidget {
     this.allowReject = true,
     this.allowResolveOnly = false,
     this.dense = true,
-    this.label = 'Action',
+    this.label,
     this.width,
+    this.servers,
   });
 
   final String value;
@@ -45,10 +50,17 @@ class OutboundPicker extends StatelessWidget {
   final bool dense;
 
   /// Label для form-field варианта (`dense: false`). Игнорируется при dense.
-  final String label;
+  /// null — переведённое «Action».
+  final String? label;
 
   /// Фиксированная ширина для compact варианта. Для non-dense — Expanded рядом.
   final double? width;
+
+  /// Задача 790 — пикер цели правила или detour DNS: не null — меню групп
+  /// System / Directions / Servers (N) (цели сервер, Tailscale, цепочка,
+  /// группа; пусто — без группы Servers). null — прежний dropdown (цель
+  /// замены при удалении и прочие места вне правил и DNS).
+  final List<RuleTargetServer>? servers;
 
   @override
   Widget build(BuildContext context) {
@@ -70,12 +82,14 @@ class OutboundPicker extends StatelessWidget {
     if (value.isNotEmpty &&
         value != kOutboundReject &&
         value != kResolveOnlyAction &&
-        !options.any((o) => o.value == value)) {
+        !options.any((o) => o.value == value) &&
+        !(servers ?? const []).any((s) => s.tag == value)) {
       items.add(DropdownMenuItem(
         value: value,
         child: Text(value, style: TextStyle(fontSize: fontSize)),
       ));
     }
+    final headCount = items.length;
     if (allowReject) {
       items.add(DropdownMenuItem(
         value: kOutboundReject,
@@ -114,6 +128,41 @@ class OutboundPicker extends StatelessWidget {
     // висячих ссылок на удалённое Направление обеспечивается проактивно на
     // storage-уровне: `_healDirectionRefs` (§202) переводит route_final / custom-rule
     // outbound на vpn-1 при удалении Направления.
+    final targetServers = servers;
+    if (targetServers != null) {
+      // Подпись пункта для поиска в листе целей.
+      final labels = {
+        for (final o in options) o.value: o.label,
+        kOutboundReject: getLocalText.s("Reject"),
+        kResolveOnlyAction: getLocalText.s("Resolve only"),
+      };
+      PickerEntry entry(DropdownMenuItem<String> i) => PickerEntry(
+          value: i.value!, child: i.child, search: labels[i.value!] ?? '');
+      // System — direct, block, затем Reject и Resolve only (как у лаунчера:
+      // прямой выход, блокировка, отказ); остальное — Направления.
+      bool isSystem(String v) =>
+          v == kDirectOutboundTag || v == kBlockOutboundTag;
+      final head = items.take(headCount).map(entry).toList();
+      return ServerAwareTargetField(
+        value: value,
+        system: [
+          ...head.where((e) => e.value == kDirectOutboundTag),
+          ...head.where((e) => e.value == kBlockOutboundTag),
+          for (final i in items.skip(headCount)) entry(i),
+        ],
+        directions: [
+          for (final e in head)
+            if (!isSystem(e.value)) e,
+        ],
+        servers: targetServers,
+        onChanged: onChanged,
+        dense: dense,
+        label: label ?? getLocalText.s("Action"),
+        fontSize: fontSize,
+        width: width,
+      );
+    }
+
     final effectiveValue = items.any((i) => i.value == value)
         ? value
         : (options.isNotEmpty ? options.first.value : kOutboundReject);
@@ -123,7 +172,7 @@ class OutboundPicker extends StatelessWidget {
         initialValue: effectiveValue,
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: label,
+          labelText: label ?? getLocalText.s("Action"),
           border: const OutlineInputBorder(),
           isDense: false,
         ),

@@ -13,6 +13,7 @@ import '../models/server_list.dart';
 import '../models/source_replace.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
+import '../widgets/adaptive_field_row.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
@@ -306,6 +307,7 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
           labelText: label,
           hintText: hint,
           helperText: helper,
+          helperMaxLines: 5,
           border: const OutlineInputBorder(),
           isDense: true,
         );
@@ -315,8 +317,12 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
       const SizedBox(height: 16),
       TextField(controller: _urlCtrl, decoration: deco(getLocalText.s("Test URL"))),
       const SizedBox(height: 8),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      // 782 — при крупном шрифте поля встают столбцом.
+      AdaptiveFieldRow(
+        labels: [
+          getLocalText.s("Interval"),
+          if (_autoMode == UrltestMode.fastest) getLocalText.s("Tolerance (ms)"),
+        ],
         children: [
           Expanded(
             child: TextField(
@@ -330,7 +336,6 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
           // §612/§773 — tolerance читает только fastest: у hold, balancer
           // и failover поле скрыто, значение хранится.
           if (_autoMode == UrltestMode.fastest) ...[
-            const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _toleranceCtrl,
@@ -366,7 +371,12 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
           style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
       if (_autoMode == UrltestMode.balancer) ...[
         const SizedBox(height: 10),
-        Row(
+        AdaptiveFieldRow(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          labels: [
+            getLocalText.s("Pool size"),
+            getLocalText.s("Pool tolerance (ms)"),
+          ],
           children: [
             Expanded(
               child: TextField(
@@ -375,7 +385,6 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
                 decoration: deco(getLocalText.s("Pool size")),
               ),
             ),
-            const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _poolToleranceCtrl,

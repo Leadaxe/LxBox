@@ -118,6 +118,7 @@ class DnsServerEditController extends ChangeNotifier {
     this.templateWrapper,
     this.canonicalDescription = '',
     this.outboundOptions = const [],
+    this.targetServers = const [],
     this.dnsServerTags = const [],
     this.dnsMemberOptions = const [],
     this.dnsHostsOptions = const [],
@@ -144,6 +145,9 @@ class DnsServerEditController extends ChangeNotifier {
   /// Направления для `type: outbound` vars и inline-detour пикера
   /// (Direct + активные Направления, решение №2).
   final List<OutboundOption> outboundOptions;
+
+  /// Задача 790 — цели раздела Servers пикера detour.
+  final List<RuleTargetServer> targetServers;
 
   /// Теги DNS-серверов для `type: dns_servers` vars (без самого себя).
   final List<String> dnsServerTags;

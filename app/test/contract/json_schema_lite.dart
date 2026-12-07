@@ -4,7 +4,8 @@
 // `allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`, `minimum`/`maximum`,
 // `minLength`, `minItems`, `pattern`, булева схема свойства (`false` —
 // ключа быть не может) (контракт 1.1.158: `native_prefs.memory_limit`;
-// 1.1.179, §757: `rules[].body` — `oneOf` простого правила и `logical`). `format`,
+// 1.1.179, §757: `rules[].body` — `oneOf` простого правила и `logical`;
+// 1.1.201: `dependentRequired` — `invert` члена группы только при `filter`). `format`,
 // `default`, `title`, `description` проверки не несут.
 //
 // Библиотеки валидатора в зависимостях проекта нет, а тянуть её ради одного
@@ -24,6 +25,7 @@ const Set<String> _known = {
   'type',
   'properties',
   'required',
+  'dependentRequired',
   'additionalProperties',
   'enum',
   'const',
@@ -121,6 +123,17 @@ void _validate(
         (schema['properties'] as Map?)?.cast<String, dynamic>() ?? const {};
     for (final req in (schema['required'] as List? ?? const [])) {
       if (!value.containsKey(req)) errors.add('$at: missing required "$req"');
+    }
+    final dependent =
+        (schema['dependentRequired'] as Map?)?.cast<String, dynamic>() ??
+            const {};
+    for (final d in dependent.entries) {
+      if (!value.containsKey(d.key)) continue;
+      for (final req in (d.value as List)) {
+        if (!value.containsKey(req)) {
+          errors.add('$at: "${d.key}" requires "$req"');
+        }
+      }
     }
     final additional = schema['additionalProperties'];
     for (final entry in value.entries) {

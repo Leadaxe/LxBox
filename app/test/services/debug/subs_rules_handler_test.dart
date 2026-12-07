@@ -129,6 +129,24 @@ void main() {
     }
   });
 
+  // ───────────────────── POST /subs: повтор адреса ─────────────────────
+
+  test('POST /subs с адресом уже добавленной подписки → 409, дубля нет',
+      () async {
+    final id = await createSub();
+    final idx = controller.entries.indexWhere((e) => e.id == id);
+    await controller.replaceList(
+        idx, listOf(id).copyWith(url: 'https://sub.example/s'));
+    final count = controller.entries.length;
+    await expectLater(
+      subsHandler(
+          req('POST', '/subs', body: {'input': ' https://sub.example/s '}),
+          ctx()),
+      throwsA(isA<Conflict>()),
+    );
+    expect(controller.entries.length, count);
+  });
+
   // ─────────────────────────── identity (§289) ───────────────────────────
 
   test('identity: объект включает Custom, патчит поверх снапшота глобальных',

@@ -11,6 +11,7 @@ import '../sections/conditions_section.dart';
 import 'preset_params_tab.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../widgets/dpad_radio_group.dart';
+import '../../rule_set_view_screen.dart';
 
 /// §053 Stage 3 — Params tab для inline/srs ветки.
 ///
@@ -22,10 +23,14 @@ class ParamsTab extends StatelessWidget {
     super.key,
     required this.outboundOptions,
     required this.actions,
+    this.targetServers = const [],
   });
 
   final List<OutboundOption> outboundOptions;
   final ParamsTabActions actions;
+
+  /// Задача 790 — цели раздела Servers пикера Action.
+  final List<RuleTargetServer> targetServers;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +38,7 @@ class ParamsTab extends StatelessWidget {
     if (c.kind == CustomRuleKind.preset) {
       return PresetParamsTab(
         outboundOptions: outboundOptions,
+        targetServers: targetServers,
         actions: actions,
       );
     }
@@ -73,6 +79,7 @@ class ParamsTab extends StatelessWidget {
           OutboundPicker(
             value: c.resolveOnly ? kResolveOnlyAction : c.outbound,
             options: outboundOptions,
+            servers: targetServers,
             onChanged: (v) {
               if (v == kResolveOnlyAction) {
                 c.setResolveOnly(true);
@@ -83,7 +90,6 @@ class ParamsTab extends StatelessWidget {
             },
             allowResolveOnly: c.resolveEligible,
             dense: false,
-            label: 'Action',
           ),
           const SizedBox(height: 8),
         ],
@@ -144,6 +150,14 @@ class ParamsTab extends StatelessWidget {
               ttlHours: c.srsTtlHours,
               onTtlChanged: (v) => c.srsTtlHours = v,
               lastUpdatedText: c.srsLastUpdatedText,
+              // Задача 792 — просмотр скачанных наборов ядром.
+              onView: () => openRuleSetView(
+                context,
+                () => RuleSetViewRef.forCacheIds([
+                  for (final u in c.allRefs)
+                    (u, CustomRuleTree.cacheIdFor(c.initial.id, u)),
+                ]),
+              ),
             ),
           ],
           // §757 — DNS & Resolve — на своей вкладке DNS (DnsTab).

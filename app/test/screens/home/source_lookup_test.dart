@@ -4,6 +4,7 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/core_reject_verdict.dart';
 import 'package:lxbox/screens/home/source_lookup.dart';
+import 'package:lxbox/screens/node_settings/exit_node_store.dart';
 
 import '../../parser/engine_test_setup.dart';
 
@@ -298,6 +299,241 @@ void main() {
             sa?.stored.map((w) => w.code).toList(),
             reason: 'stored warnings of "$t"');
       }
+
+      // Задача 791 ч. 4 — то же с картой сборки: узлы, звено цепочки и
+      // узел, которого в записях уже нет.
+      final hop = subA.nodes[3].chained!;
+      final map = <String, NodeSpec>{
+        for (final (ei, e) in entries.indexed)
+          for (final (k, n) in e.list.nodes.indexed) 'm$ei-$k': n,
+        'P HOP-9': hop,
+        'nobody': _node('nobody'),
+        'P M1': subA.nodes[1],
+      };
+      final mapped = EmittedTagLookup(entries, emittedTagMap: map);
+      for (final t in [...tags, ...map.keys]) {
+        final a = ownerOfTag(t, entries, emittedTagMap: map);
+        final b = mapped.ownerOf(t);
+        expect((b?.entryIndex, b?.memberIndex),
+            (a?.entryIndex, a?.memberIndex),
+            reason: 'owner of "$t" (map)');
+        final sa = storedNodeOfEmittedTag(t, entries, emittedTagMap: map);
+        final sb = mapped.storedNodeOf(t);
+        expect(identical(sb?.node, sa?.node), isTrue,
+            reason: 'stored node of "$t" (map)');
+        expect(sb?.stored.map((w) => w.code).toList(),
+            sa?.stored.map((w) => w.code).toList(),
+            reason: 'stored warnings of "$t" (map)');
+      }
+      expect(identical(mapped.storedNodeOf('P HOP-9')?.node, subA.nodes[3]),
+          isTrue);
+      expect(identical(mapped.storedNodeOf('P M1')?.node, subA.nodes[1]),
+          isTrue);
     });
+  });
+
+  // Задача 791 ч. 4 — одно имя у корневого сервера и у члена папки (сервер
+  // перенесли в папку, копия осталась в корне). Сборка различает их тегом
+  // (второй — с суффиксом дедупа), и с её картой каждый тег ведёт к своей
+  // записи; без карты — прежнее поведение: первая запись с этим именем.
+  group('Задача 791 ч. 4 — запись тега по карте сборки', () {
+    const memberRaw = 'vless://u1@h1.example:443?type=ws&security=tls#Srv';
+
+    ({
+      List<SubscriptionEntry> entries,
+      NodeSpec root,
+      NodeSpec member,
+      int rootIndex,
+      int folderIndex,
+    }) pair({required bool folderFirst}) {
+      final root = _node('Srv');
+      final rootEntry = SubscriptionEntry(
+        list: UserServer(
+          id: 'root',
+          name: 'root',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          rawBody: '',
+          origin: UserSource.manual,
+          nodes: [root],
+          warnings: const [StoredWarning(code: 'root_w')],
+        ),
+      );
+      final folderEntry = SubscriptionEntry(
+        list: FolderServers(
+          id: 'F',
+          name: 'F',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          members: [
+            FolderMember(
+              raw: memberRaw,
+              warnings: const [StoredWarning(code: 'member_w')],
+            ),
+          ],
+        ),
+      );
+      final member = (folderEntry.list as FolderServers).members.first.node!;
+      expect(member.tag, 'Srv');
+      return (
+        entries: folderFirst
+            ? [folderEntry, rootEntry]
+            : [rootEntry, folderEntry],
+        root: root,
+        member: member,
+        rootIndex: folderFirst ? 1 : 0,
+        folderIndex: folderFirst ? 0 : 1,
+      );
+    }
+
+    for (final folderFirst in [false, true]) {
+      final order = folderFirst ? 'папка выше корня' : 'корень выше папки';
+
+      test('$order: каждый тег сборки — своя запись', () {
+        final p = pair(folderFirst: folderFirst);
+        // Сборка идёт по порядку записей: первая получает тег как есть.
+        final first = folderFirst ? p.member : p.root;
+        final second = folderFirst ? p.root : p.member;
+        final map = <String, NodeSpec>{'Srv': first, 'Srv-2': second};
+
+        TagOwner? owner(String t) =>
+            ownerOfTag(t, p.entries, emittedTagMap: map);
+        final rootTag = folderFirst ? 'Srv-2' : 'Srv';
+        final memberTag = folderFirst ? 'Srv' : 'Srv-2';
+        expect((owner(rootTag)?.entryIndex, owner(rootTag)?.memberIndex),
+            (p.rootIndex, null));
+        expect((owner(memberTag)?.entryIndex, owner(memberTag)?.memberIndex),
+            (p.folderIndex, 0));
+
+        final lookup = EmittedTagLookup(p.entries, emittedTagMap: map);
+        for (final (tag, node, code) in [
+          (rootTag, p.root, 'root_w'),
+          (memberTag, p.member, 'member_w'),
+        ]) {
+          final single =
+              storedNodeOfEmittedTag(tag, p.entries, emittedTagMap: map);
+          final batch = lookup.storedNodeOf(tag);
+          for (final s in [single, batch]) {
+            expect(identical(s?.node, node), isTrue, reason: tag);
+            expect(s?.stored.map((w) => w.code), [code], reason: tag);
+          }
+          final o = lookup.ownerOf(tag);
+          final a = owner(tag);
+          expect((o?.entryIndex, o?.memberIndex),
+              (a?.entryIndex, a?.memberIndex),
+              reason: tag);
+        }
+      });
+
+      test('$order: без карты — первая запись с этим именем', () {
+        final p = pair(folderFirst: folderFirst);
+        final firstIndex = folderFirst ? p.folderIndex : p.rootIndex;
+        for (final t in ['Srv', 'Srv-2']) {
+          expect(ownerOfTag(t, p.entries)?.entryIndex, firstIndex);
+          expect(EmittedTagLookup(p.entries).ownerOf(t)?.entryIndex,
+              firstIndex);
+        }
+      });
+    }
+
+    test('узел карты ушёл из записей (запись заменена) — поиск по имени', () {
+      final p = pair(folderFirst: false);
+      final gone = _node('Srv');
+      final map = <String, NodeSpec>{'Srv-2': gone};
+      expect(ownerOfTag('Srv-2', p.entries, emittedTagMap: map)?.entryIndex,
+          p.rootIndex);
+      expect(
+          EmittedTagLookup(p.entries, emittedTagMap: map)
+              .ownerOf('Srv-2')
+              ?.entryIndex,
+          p.rootIndex);
+      expect(
+          identical(
+              storedNodeOfEmittedTag('Srv-2', p.entries, emittedTagMap: map)
+                  ?.node,
+              p.root),
+          isTrue);
+    });
+
+    test('два узла одного имени в подписке: хранимый узел — из карты', () {
+      final a = _node('M1');
+      final b = _node('M1');
+      final entries = [
+        SubscriptionEntry(
+          list: SubscriptionServers(
+            id: 'S',
+            name: 'S',
+            enabled: true,
+            tagPrefix: 'P',
+            detourPolicy: DetourPolicy.defaults,
+            url: 'https://example.com/S',
+            nodes: [a, b],
+          ),
+        ),
+      ];
+      final map = <String, NodeSpec>{'P M1': a, 'P M1-2': b};
+      expect(
+          identical(
+              storedNodeOfEmittedTag('P M1-2', entries, emittedTagMap: map)
+                  ?.node,
+              b),
+          isTrue);
+      expect(
+          identical(
+              EmittedTagLookup(entries, emittedTagMap: map)
+                  .storedNodeOf('P M1-2')
+                  ?.node,
+              b),
+          isTrue);
+    });
+
+    // Вкладка Network экрана исходящего: запись, куда пишется `exit_node`.
+    for (final folderFirst in [false, true]) {
+      final order = folderFirst ? 'папка выше корня' : 'корень выше папки';
+      test('$order: exitNodeTargetForTag — своя запись Tailscale', () {
+        TailscaleSpec ts() => TailscaleSpec(id: 'ts', tag: 'ts', label: 'ts');
+        final root = ts();
+        final member = ts();
+        final rootEntry = SubscriptionEntry(
+          list: UserServer(
+            id: 'root',
+            name: 'root',
+            enabled: true,
+            tagPrefix: '',
+            detourPolicy: DetourPolicy.defaults,
+            rawBody: '',
+            origin: UserSource.manual,
+            nodes: [root],
+          ),
+        );
+        final folderEntry = SubscriptionEntry(
+          list: FolderServers(
+            id: 'F',
+            name: 'F',
+            enabled: true,
+            tagPrefix: '',
+            detourPolicy: DetourPolicy.defaults,
+            members: [FolderMember(raw: '{"type":"tailscale"}', node: member)],
+          ),
+        );
+        final entries =
+            folderFirst ? [folderEntry, rootEntry] : [rootEntry, folderEntry];
+        final map = <String, NodeSpec>{
+          'ts': folderFirst ? member : root,
+          'ts-2': folderFirst ? root : member,
+        };
+        final rootTag = folderFirst ? 'ts-2' : 'ts';
+        final memberTag = folderFirst ? 'ts' : 'ts-2';
+        final r = exitNodeTargetForTag(rootTag, entries, emittedTagMap: map)!;
+        expect((r.entryIndex, r.memberIndex), (folderFirst ? 1 : 0, null));
+        expect(identical(r.node, root), isTrue);
+        final m =
+            exitNodeTargetForTag(memberTag, entries, emittedTagMap: map)!;
+        expect((m.entryIndex, m.memberIndex), (folderFirst ? 0 : 1, 0));
+        expect(identical(m.node, member), isTrue);
+      });
+    }
   });
 }

@@ -1,7 +1,9 @@
 import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../models/custom_rule.dart';
-import '../../../models/parser_config.dart' show kUserRuleNumStart;
+import '../../../models/parser_config.dart'
+    show SelectableRule, kUserRuleNumStart;
 import '../../builder/rule_order.dart';
+import '../../rule_set_files.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
 import '../context.dart';
@@ -98,6 +100,14 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   final stripped = Map<String, dynamic>.from(body)..remove('id');
   final rule = _ruleFromJsonStrict(stripped);
   final rules = await SettingsStorage.getCustomRules();
+  // §398 — пресет в списке один (экран Routing схлопывает повторы и молча
+  // теряет лишнюю копию); каталог в UI второй копии не даёт, API — тоже.
+  if (rule.kind == CustomRuleKind.preset &&
+      rules.any((r) =>
+          r.kind == CustomRuleKind.preset && r.presetId == rule.presetId)) {
+    throw Conflict('preset "${rule.presetId}" is already in the rules: '
+        'one rule per preset; PATCH the existing one');
+  }
   // §370 — тот же путь, что UI (`_addCustomRule`): пресет садится на свой
   // шаблонный `num`, пользовательское правило — в конец занятой части зоны.
   // Явный `num` в body уважаем: он нужен, чтобы гонять раскладку из тестов.
@@ -337,13 +347,30 @@ Future<DebugResponse> _delete(
   final rules = await SettingsStorage.getCustomRules();
   final idx = rules.indexWhere((r) => r.id == id);
   if (idx < 0) throw NotFound('rule: $id');
-  rules.removeAt(idx);
+  final removed = rules.removeAt(idx);
   await SettingsStorage.saveCustomRules(rules);
   final extras = await maybeRebuild(req, ctx);
+  // Задача 792 — файлы наборов, как при удалении на экране Routing, но только
+  // после пересборки: сохранённый конфиг ссылается на них, пока его не
+  // пересобрали (`config_dirty` не переживает перезапуск, старт с прежним
+  // конфигом без файла падает). Без `rebuild` файлы остаются сиротами до
+  // ближайшей чистки.
+  final filesDeleted = extras['rebuilt'] == true;
+  if (filesDeleted) {
+    SelectableRule? preset;
+    if (removed is CustomRulePreset) {
+      final template = await TemplateLoader.load();
+      for (final sr in template.selectableRules) {
+        if (sr.presetId == removed.presetId) preset = sr;
+      }
+    }
+    await deleteRuleSetFilesOfRemovedRule(removed, rules, preset);
+  }
   return JsonResponse({
     'ok': true,
     'action': 'rules-delete',
     'id': id,
+    'rule_set_files_deleted': filesDeleted,
     ...extras,
   });
 }

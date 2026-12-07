@@ -293,6 +293,22 @@ class AssistantLogicTest {
             AssistantLogic.routeFromStages(stages))
     }
 
+    /// QA задачи 790: DNS-сервер с detour на сервер даёт вложенную стадию
+    /// route (под app_dns) раньше корневой — сводка берёт корневую, как дерево.
+    @Test
+    fun routeFromStagesTakesRootRouteNotNestedDns() {
+        val stages = listOf(
+            stage(1, "app_dns", "ifconfig.me"),
+            TraceStage(2, 1, "route", "1.1.1.1:443", 1, "",
+                listOf("outbound" to "🔥🎭 WARP (MASQUE)", "outbound_type" to "masque")),
+            stage(3, "route", "ifconfig.me:443",
+                "action" to "route(direct-out)", "outbound" to "direct-out", "outbound_type" to "direct"),
+        )
+        val r = AssistantLogic.routeFromStages(stages)
+        assertTrue(r.direct)
+        assertEquals("", r.direction)
+    }
+
     @Test
     fun routeFromStagesFallsBackToDial() {
         val stages = listOf(
