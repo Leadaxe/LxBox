@@ -7726,5 +7726,46 @@
   },
   "and 1 more rule": {
     "value": "以及另外 1 条规则"
+  },
+  "Last check": {
+    "value": "上次检测"
+  },
+  "Next check": {
+    "value": "下次检测"
+  },
+  "%d s ago": {
+    "value": {
+      "other": "%d 秒前"
+    }
+  },
+  "in %d s": {
+    "value": {
+      "other": "%d 秒后"
+    }
+  },
+  "in %d min": {
+    "value": {
+      "other": "%d 分钟后"
+    }
+  },
+  "Checking… · forced": {
+    "value": "正在检测… · 强制"
+  },
+  "Checking… · urgent switch": {
+    "value": "正在检测… · 紧急切换"
+  },
+  "Paused, group idle": {
+    "value": "已暂停：组内无流量"
+  },
+  "1 penalty": {
+    "value": "1 次惩罚"
+  },
+  "%d penalties": {
+    "value": {
+      "other": "%d 次惩罚"
+    }
+  },
+  "timeout": {
+    "value": "超时"
   }
 }

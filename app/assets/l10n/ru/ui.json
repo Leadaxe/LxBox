@@ -8044,5 +8044,58 @@
   },
   "and 1 more rule": {
     "value": "и ещё 1 правило"
+  },
+  "Last check": {
+    "value": "Последняя проверка"
+  },
+  "Next check": {
+    "value": "Следующая проверка"
+  },
+  "%d s ago": {
+    "value": {
+      "one": "%d с назад",
+      "few": "%d с назад",
+      "many": "%d с назад",
+      "other": "%d с назад"
+    }
+  },
+  "in %d s": {
+    "value": {
+      "one": "через %d с",
+      "few": "через %d с",
+      "many": "через %d с",
+      "other": "через %d с"
+    }
+  },
+  "in %d min": {
+    "value": {
+      "one": "через %d мин",
+      "few": "через %d мин",
+      "many": "через %d мин",
+      "other": "через %d мин"
+    }
+  },
+  "Checking… · forced": {
+    "value": "Проверка… · принудительная"
+  },
+  "Checking… · urgent switch": {
+    "value": "Проверка… · срочное переключение"
+  },
+  "Paused, group idle": {
+    "value": "Пауза: группа без трафика"
+  },
+  "1 penalty": {
+    "value": "1 штраф"
+  },
+  "%d penalties": {
+    "value": {
+      "one": "%d штраф",
+      "few": "%d штрафа",
+      "many": "%d штрафов",
+      "other": "%d штрафа"
+    }
+  },
+  "timeout": {
+    "value": "таймаут"
   }
 }

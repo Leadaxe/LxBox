@@ -242,6 +242,8 @@ internal fun serializeGroup(g: OutboundGroup): Map<String, Any> {
             "type" to item.type,
             "urlTestDelay" to item.urlTestDelay,
             "urlTestTime" to item.urlTestTime,
+            // §795 (ядро SPEC 168 §6.1) — штрафы узла: только в ответе getGroup.
+            "penalties" to item.penalties,
         ))
     }
     return mapOf(
@@ -251,6 +253,19 @@ internal fun serializeGroup(g: OutboundGroup): Map<String, Any> {
         "selected" to g.getSelected(),
         "isExpand" to g.getIsExpand(),
         "items" to items,
+        // §795 (ядро lx.51, SPEC 168 §6.1) — список групп и кадры подписки
+        // несут не больше 10 узлов; сколько их всего — itemsTotal. Настройки,
+        // состояние проверки и штрафы заполняет только getGroup(tag), в
+        // списке они нули.
+        "itemsTotal" to g.itemsTotal,
+        "poolSize" to g.poolSize,
+        "tolerance" to g.tolerance,
+        "hold" to g.hold,
+        "intervalSeconds" to g.intervalSeconds,
+        "checkRunning" to g.checkRunning,
+        "checkForced" to g.checkForced,
+        "checkUrgent" to g.checkUrgent,
+        "lastCheckTime" to g.lastCheckTime,
     )
 }
 
@@ -278,6 +293,20 @@ internal fun getGroupsVia(client: CommandClient?): List<Map<String, Any>>? {
         Log.d(TAG, "getGroups unavailable: ${it.message}")
         null
     }
+}
+
+/// §795 (ядро lx.51, SPEC 168 §6.1) — одна группа полностью: все узлы,
+/// штрафы, состояние проверки, настройки. Формат Map тот же, что у
+/// [getGroupsVia]. `null` = не смогли прочитать (нет клиента, ядро не
+/// STARTED, нет такой группы — NotFound): caller не трогает state.
+internal fun getGroupVia(client: CommandClient?, tag: String): Map<String, Any>? {
+    client ?: return null
+    if (tag.isEmpty()) return null
+    return runCatching { serializeGroup(client.getGroup(tag)) }
+        .getOrElse {
+            Log.d(TAG, "getGroup unavailable: ${it.message}")
+            null
+        }
 }
 
 /// Удалить принятый файл. `null` = успех, иначе текст ошибки ядра.

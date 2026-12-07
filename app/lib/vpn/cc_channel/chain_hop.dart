@@ -22,14 +22,7 @@ List<CcGroup> groupsWithoutChainHops(List<CcGroup> groups) => [
       for (final g in groups)
         if (!isChainHopType(g.type))
           g.items.any((o) => isChainHopType(o.type))
-              ? CcGroup(
-                  tag: g.tag,
-                  type: g.type,
-                  selectable: g.selectable,
-                  selected: g.selected,
-                  isExpand: g.isExpand,
-                  items: withoutChainHops(g.items),
-                )
+              ? g.withItems(withoutChainHops(g.items))
               : g,
     ];
 

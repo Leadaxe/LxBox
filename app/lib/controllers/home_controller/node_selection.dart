@@ -19,11 +19,15 @@ mixin _NodeSelectionMixin on ChangeNotifier {
   /// свежий снапшот групп через unary `getGroups` (детерминированно, не
   /// пересоздавая screenClient как раньше). `null` (ядро не STARTED) → оставляем
   /// текущее; непустой → применяем. Закрывает остаточную гонку push'а.
+  ///
+  /// §795 — состав выбранного Направления перечитывается `getGroup` и
+  /// дожидается: после reload по `_state.nodes` сразу планируется автопинг.
   Future<void> pullToRefresh() async {
     if (!_state.tunnelUp) {
       _applyGroups(_state.ccGroups);
       return;
     }
+    _groupMembers.clear();
     final groups = await _cc.getGroups();
     if (!_state.tunnelUp) return;
     if (groups != null) {
@@ -31,6 +35,57 @@ mixin _NodeSelectionMixin on ChangeNotifier {
     } else {
       _applyGroups(_state.ccGroups);
     }
+    await applyGroup(_state.selectedGroup);
+  }
+
+  // ─────────── §795 — полный состав группы из getGroup ───────────
+  // Ядро lx.51 (SPEC 168 §6.1) отдаёт в списке групп и кадрах подписки не
+  // больше 10 узлов на группу и `itemsTotal`. Состав Направления (главный
+  // список, массовый пинг, автопинг, список для автоматизации) берётся из
+  // `getGroup(tag)`: один запрос, пока число узлов группы не изменилось.
+
+  /// Тег группы → состав по последнему `getGroup` и число узлов по счёту ядра.
+  final Map<String, ({int total, List<String> tags})> _groupMembers = {};
+  final Map<String, Future<({int total, List<String> tags})?>> _membersInFlight =
+      {};
+
+  /// Сбросить состав (новый старт туннеля): прежний мог устареть.
+  void _resetGroupMembers() => _groupMembers.clear();
+
+  Future<({int total, List<String> tags})?> _fetchMembers(String tag) =>
+      _membersInFlight[tag] ??= () async {
+        try {
+          final g = await _cc.getGroup(tag);
+          if (g == null) return null;
+          final m = (total: g.itemsTotal, tags: [for (final o in g.items) o.tag]);
+          _groupMembers[tag] = m;
+          return m;
+        } finally {
+          _membersInFlight.remove(tag);
+        }
+      }();
+
+  /// Состав группы [group] для списков: из самой группы, когда ядро отдало
+  /// её целиком; иначе из `getGroup` (кэш, пока число узлов то же); если ядро
+  /// не ответило — из работающего конфига. Обрезанный список не отдаётся.
+  Future<List<String>> _membersOf(CcGroup group) async {
+    final m = await _fetchMembers(group.tag) ?? _groupMembers[group.tag];
+    return m?.tags ?? _configMembers(group.tag) ?? [for (final o in group.items) o.tag];
+  }
+
+  /// Состав без запроса к ядру: группа целиком или кэш с тем же числом узлов;
+  /// `null` — нужен `getGroup`. Синхронно: применение кадра не откладывается.
+  List<String>? _membersKnown(CcGroup group) {
+    if (group.itemsComplete) return [for (final o in group.items) o.tag];
+    final m = _groupMembers[group.tag];
+    return m != null && m.total == group.itemsTotal ? m.tags : null;
+  }
+
+  /// Состав группы по работающему конфигу (`outbounds` её тела).
+  List<String>? _configMembers(String tag) {
+    final raw = _state.activeModel[tag]?.raw['outbounds'];
+    if (raw is! List || raw.isEmpty) return null;
+    return [for (final t in raw) '$t'];
   }
 
   Future<void> applyGroup(String? tag) async {
@@ -44,9 +99,12 @@ mixin _NodeSelectionMixin on ChangeNotifier {
       );
       return;
     }
-    final group = _state.groupOf(tag);
-    if (group == null) return;
-    final nodes = group.items.map((e) => e.tag).toList();
+    final first = _state.groupOf(tag);
+    if (first == null) return;
+    final nodes = _membersKnown(first) ?? await _membersOf(first);
+    // за await могли сменить Направление или прийти новый кадр
+    if (_state.selectedGroup != tag) return;
+    final group = _state.groupOf(tag) ?? first;
     final now = group.selected.isEmpty ? null : group.selected;
     _emit(
       _state.copyWith(

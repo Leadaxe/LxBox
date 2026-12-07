@@ -163,6 +163,9 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     /// Дерево групп (форма `serializeGroup`). null — не прочитали.
     fun groups(): List<Map<String, Any>>? = getGroupsVia(ensurePingClient())
 
+    /// §795 — одна группа полностью (все узлы; в [groups] не больше 10).
+    fun group(tag: String): Map<String, Any>? = getGroupVia(ensurePingClient(), tag)
+
     /// Тег → `endpointState` (ядро SPEC 097: заполнено только у WG/AWG).
     /// Тот же RPC `GetOutbounds`, что у клиента UI (§535). null — не прочитали.
     fun endpointStates(): Map<String, String>? {

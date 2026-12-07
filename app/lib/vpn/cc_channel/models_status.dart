@@ -55,6 +55,7 @@ class CcOutbound {
     required this.urlTestTime,
     this.endpointState = '',
     this.idleSinceSeconds = 0,
+    this.penalties = 0,
   });
 
   final String tag;
@@ -77,6 +78,10 @@ class CcOutbound {
   /// §535 — секунд с последнего дайла через endpoint (0 вне `getOutbounds()`).
   final int idleSinceSeconds;
 
+  /// §795 (ядро SPEC 168 §6.1) — штрафы узла в его группе (fastest), с
+  /// учётом половинения; с 3 узел плохой. Только в ответе `getGroup`.
+  final int penalties;
+
   factory CcOutbound.fromMap(Map<String, dynamic> m) => CcOutbound(
     tag: m['tag']?.toString() ?? '',
     type: m['type']?.toString() ?? '',
@@ -85,6 +90,7 @@ class CcOutbound {
     // no-throw: старое ядро/поток без ключей → '' и 0 (состояние неизвестно).
     endpointState: m['endpointState']?.toString() ?? '',
     idleSinceSeconds: _int(m['idleSinceSeconds']),
+    penalties: _int(m['penalties']),
   );
 }
 

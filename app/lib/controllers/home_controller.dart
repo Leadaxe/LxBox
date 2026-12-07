@@ -1609,6 +1609,7 @@ class HomeController extends ChangeNotifier
   static const _groupsPullMaxAttempts = 12; // ~5с суммарно — щедрый STARTED- window
 
   void _startGroupsPull([int attempt = 0]) {
+    if (attempt == 0) _resetGroupMembers(); // §795 — новый старт, новый состав
     _groupsPullTimer?.cancel();
     _groupsPullTimer = Timer(_groupsPullStep, () async {
       if (!_state.tunnelUp) return; // ушли из connected — pull неактуален
