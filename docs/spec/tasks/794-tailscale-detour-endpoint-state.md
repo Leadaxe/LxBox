@@ -86,6 +86,13 @@ that it does not adopt the directory left on 2.26.2.
   enrollments on the update.
 - A link reached with "Register detour servers" off or in replace mode is not
   emitted, but it keeps its record, like a disabled node.
+- A provider that renames the owner in a subscription body: the anchor holds
+  the owner's raw tag, so after ⟳ the link gets a new record and a new
+  directory, and the old enrollment goes as an orphan. This is the boundary of
+  the key model, not a defect: a top-level Tailscale node of a subscription
+  (container id + raw tag) behaves the same when the provider renames it.
+  Renames made in the app (folder, raw body, prefix) keep the directory
+  (emulator, 07.12).
 - Not covered: the §437 bundle (tailnet route + DNS server of the node) still
   exists only for a top-level Tailscale node. A link carries traffic of its
   owner only.
