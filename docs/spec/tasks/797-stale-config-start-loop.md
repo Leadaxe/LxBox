@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented — emulator check pending |
+| Status | Done — emulator verified |
 | Date | 2026-12-08 |
 | Related tasks | [768](768-rebuild-config-after-app-update.md), [107](107-lazy-persist-stale-read-race.md), 037 (config lock, Debug API) |
 | Issue | [#246](https://github.com/Leadaxe/LxBox/issues/246) |
@@ -100,6 +100,15 @@ the service and keeps the current behavior.
   or edit `singbox_config.version`), cold start, Start → loop reproduced.
 - Emulator, after the fix: the same steps → VPN starts with the pinned config,
   WARNING in the log, snackbar shown; unlock → config rebuilt, stamp current.
+- Emulator after the fix (build-fast of e1531a518 = 05ad5928e + docs, stale
+  stamp written by hand): locked cold start → one WARNING about the lock;
+  Start → the snackbar, WARNING "stamp updated", VPN connected, stamp
+  current, repeated Start without the update text. Locked, start from the
+  tile with the window closed → the service refuses (correct), the window
+  opened afterwards starts the VPN itself. Unlock in the UI → the config is
+  rebuilt on return home, the banner goes. No lock, stale stamp → rebuilt on
+  cold start, Start works. Both WARNING lines reach `applog.txt` and survive
+  a process restart.
 - Unit test `test/controllers/stale_config_start_gate_test.dart`: stale +
   not locked → no `startVPN`, the reason set; stale + locked → the same text
   re-saved, start goes on; current stamp → the gate stays out; unlocking
