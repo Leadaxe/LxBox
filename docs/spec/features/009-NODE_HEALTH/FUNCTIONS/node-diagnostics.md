@@ -18,7 +18,9 @@ Answers the questions ping cannot: "ping works but sites don't open",
 "services think I'm in another country", "WARP is connected but
 `warp=off`". The Diagnostics tab in the node details sends one HTTP request
 through this node to the chosen service and shows the reply as is — without
-switching the active node and without touching live connections.
+switching the active node and without touching live connections. The same
+tab has a STUN [UDP] block: a STUN request over UDP through the node, described
+in [stun-check](../../013-DIAGNOSTICS/FUNCTIONS/stun-check.md).
 
 ## Parameters
 

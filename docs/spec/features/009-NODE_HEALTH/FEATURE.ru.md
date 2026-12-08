@@ -153,7 +153,7 @@ VPN не стартует после обновления подписки. Фи
 | Passive health check | вкл / выкл | вкл | все URLTest-группы Направлений |
 | ✨auto: Test URL / interval / tolerance | URL; `30s`…`30m`; 10…200 мс | `cp.cloudflare.com/generate_204` / `15m` / 30 | шаблонная группа ✨auto |
 | URLTest Направления и узла автовыбора | см. [urltest-group](FUNCTIONS/urltest-group.ru.md) | interval `15m`, tolerance 50, idle `30m`, `least_test` | свои группы |
-| Спидтест: сервер / потоки | 10 серверов шаблона; 1 / 4 / 10 | Cloudflare / 4 | экран Speed Test |
+| Спидтест: сервер / потоки | 10 серверов шаблона; 1 / 4 / 10 | Cloudflare / 4 | Diagnostics → Speed Test |
 
 ### Ключи конфига ядра (группа `urltest`)
 

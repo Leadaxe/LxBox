@@ -25,7 +25,7 @@ several servers, and all of them become nodes.
 | `vless`, `vmess`, `trojan`, `shadowsocks` | the same type | `vnext[]` / `servers[]`, `streamSettings` → `tls`/`transport` |
 | `hysteria` with `version: 2` | `hysteria2` | the fork's form; `finalmask.quicParams` does not go into the body |
 | `hysteria` with `version: 1` or without `version` | — | no node: `protocol_extension_unsupported`, hint `hysteria2` |
-| `wireguard` | endpoint `wireguard` | |
+| `wireguard` | endpoint `wireguard` | the noise of a `freedom` dial target becomes AmneziaWG fields (rule below) |
 | `http` | `http` | |
 | `socks` | — does not become a standalone node | only as a link |
 | `freedom`, `blackhole`, `dns`, `loopback` | — service ones | |
@@ -55,6 +55,25 @@ with neighbouring sections.
   Target is `freedom` with `settings.fragment`: the node gets `tls.fragment`, not
   a chain. An unreachable target — the node is rejected with code
   `dialer_proxy_unusable`.
+- **Noise of the dial target → AmneziaWG fields.** Applies when a
+  `wireguard` entry's `dialerProxy` points at a `freedom` entry whose
+  `settings.noises` is a non-empty array; the `freedom` entry does not
+  become a hop. The items are read in order:
+  - `type: hex` with a packet of whole hex bytes → the next free field of
+    `i1`…`i5` as `<b 0x…>`; a packet over 1280 bytes is not written;
+  - `type: rand` with `packet` `"N"` or `"A-B"` → `jc` = the number of such
+    items, `jmin` = the smallest lower bound, `jmax` = the largest upper
+    bound; the three are written only together and only when
+    `1 ≤ jc ≤ 128` and `jmin ≤ jmax ≤ 1280`;
+  - not carried: `delay` and any other key of an item, types `str` and
+    `base64`, a sixth and further `hex` item, an unreadable `packet`.
+
+  Something not carried gives the node one info code
+  `xray_noise_partial`. A value outside the limits drops its field (the
+  `jc`/`jmin`/`jmax` trio as a whole) with the warning
+  `xray_noise_out_of_range`; the node stays. The rule is the same for a
+  root server and a folder member. Another protocol with the same dial
+  target gets no AmneziaWG fields.
 - **`finalmask.tcp` with `type: fragment`** → `tls.fragment`.
 - **Rejecting an entry:** an unsupported `protocol` → `protocol_unsupported`
   in the rejects (neighbouring elements are unaffected); a `network` the core does not have, and
@@ -86,3 +105,4 @@ with neighbouring sections.
 | 10 | [561](../../../tasks/561-dropped-only-in-source-summary.md) | Done | Rejects only in `dropped[]`, not on the first node |
 | 11 | [573](../../../tasks/573-xray-finalmask-tcp-fragment.md) | Released v2.25.7 | `finalmask.tcp` fragment → `tls.fragment` |
 | 12 | [642](../../../tasks/642-contract-1-1-118-sync.md) | Done | `hysteria` v1 — an explicit reject with a hint |
+| 13 | [791](../../../tasks/791-folder-member-keeps-dialer-targets.md) | Released v2.26.3 | `dialerProxy` → `freedom` with `settings.noises` gives the `wireguard` node AmneziaWG fields `i1`…`i5`, `jc`/`jmin`/`jmax` |

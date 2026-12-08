@@ -158,7 +158,7 @@ The feature protects five principles:
 | Passive health check | on / off | on | all URLTest groups of Directions |
 | ✨auto: Test URL / interval / tolerance | URL; `30s`…`30m`; 10…200 ms | `cp.cloudflare.com/generate_204` / `15m` / 30 | template group ✨auto |
 | URLTest of a Direction and of an auto-select node | see [urltest-group](FUNCTIONS/urltest-group.md) | interval `15m`, tolerance 50, idle `30m`, `least_test` | their own groups |
-| Speed test: server / streams | 10 template servers; 1 / 4 / 10 | Cloudflare / 4 | Speed Test screen |
+| Speed test: server / streams | 10 template servers; 1 / 4 / 10 | Cloudflare / 4 | Diagnostics → Speed Test |
 
 ### Core config keys (group `urltest`)
 
