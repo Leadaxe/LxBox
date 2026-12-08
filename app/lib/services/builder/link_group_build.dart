@@ -153,7 +153,8 @@ LinkGroupBuild buildLinkGroups(
   // Шаги 1–2: резолв по виду, раскрытие контейнеров на месте, дедуп.
   final resolved = <String, List<String>>{};
   for (final g in enabled) {
-    final tags = <String>[];
+    // Множество в порядке вставки: дедуп без прохода по списку.
+    final tags = <String>{};
     for (final m in g.members) {
       final List<String> got;
       if (m.type.isContainer) {
@@ -186,10 +187,10 @@ LinkGroupBuild buildLinkGroups(
           memberDropped(g.tag, t); // группа сама себе член
           continue;
         }
-        if (!tags.contains(t)) tags.add(t);
+        tags.add(t);
       }
     }
-    resolved[g.tag] = tags;
+    resolved[g.tag] = tags.toList();
   }
 
   // Шаг 3: кольца по общему графу (члены групп, позиции цепочек, detour).
