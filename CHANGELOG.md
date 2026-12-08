@@ -29,6 +29,15 @@
   (RU: Экран авто-группы показывает последнюю и следующую проверку, пинг,
   узел в работе и штрафы участников; опрос, пока экран открыт.)
 
+- **Current speed on the home screen and in Statistics ([details](docs/spec/tasks/800-current-speed-home-stats.md)).**
+  A tap on the home traffic bar switches volume / speed; a long press opens
+  Statistics, which shows the speed with the session volume under it.
+  (RU: Тап по панели трафика переключает объём и скорость, долгое нажатие
+  открывает Statistics со скоростью и объёмом под ней.)
+- **Clear a folder: delete all its servers and keep the folder ([details](docs/spec/tasks/799-clear-folder.md)).**
+  The folder keeps its name, settings, auto nodes and place in Directions.
+  (RU: Очистка папки — удалить все её серверы, папку оставить.)
+
 ### Fixed
 
 - **Start no longer loops after an update with Lock config (debug) on ([details](docs/spec/tasks/797-stale-config-start-loop.md)).**
