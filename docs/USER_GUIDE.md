@@ -297,6 +297,14 @@ schemes are rejected with a note on the entry. A uTLS fingerprint like
 `hellochrome_120` is shortened to `chrome`; an unknown one becomes `chrome`
 with a warning.
 
+A WireGuard entry of an Xray config that dials through a `freedom` entry with
+`settings.noises` (the config of the WARP generator, for example) becomes a
+node with AmneziaWG fields: fixed `hex` packets become `i1`…`i5`, random
+packets become `jc`, `jmin` and `jmax`. Delays and text noise have no
+AmneziaWG counterpart, and the node says so in a note; values outside the
+AmneziaWG limits are left out with a warning. Such a server keeps the entries
+it dials through, so it also works in a folder.
+
 In versions up to 2.26.0 an Amnezia link with a name, `vpn://<base64>#name`,
 gives no node, and **Save** in the editor of a node added from `vpn://`
 answers `Could not parse server config`. The next version reads the name
@@ -819,6 +827,13 @@ or Reject. For a rule with domains the list also has **Resolve only**: the
 rule only resolves the domain, and later rules or Default traffic pick the
 route. Resolve only is for advanced setups.
 
+The Action list can also send traffic to one server. It has three groups:
+System (direct, Reject, Resolve only), Directions and Servers. Servers stays
+collapsed until tapped and offers standalone servers, Tailscale nodes, auto
+groups and hop chains, with the protocol or kind on the right of each row.
+Servers of subscriptions and folders are not offered: their tags change on
+refresh. The exit of a preset rule offers the same groups.
+
 The **Conditions / Raw JSON** switch picks how the rule is set: with form
 fields or with a config fragment. In Conditions mode the **+ Condition**
 button adds a condition from a list:
@@ -1059,7 +1074,9 @@ The DNS server catalog includes Google, Cloudflare, OpenDNS, Quad9 and Yandex
 over UDP, DoT and DoH. Each server has an IP or profile and a direction it
 travels through — the **Outbound (detour)** field. To send DNS queries through
 the tunnel so the resolver sees the server's IP rather than your ISP's,
-set the server's Outbound to your VPN direction.
+set the server's Outbound to your VPN direction. The Outbound field has the
+same System, Directions and Servers groups as a rule's Action, so a DNS
+server can also travel through one server.
 
 ### The server list is yours: delete, add back from the catalog
 
@@ -1217,6 +1234,13 @@ The window has five sections:
   exist. The group of the source you are assigning the detour to is not
   shown;
 - **Standalone servers** — standalone servers.
+
+This window and every other window that picks a node from a list have a
+magnifier in the header: a hop chain position, an auto group member, the
+Servers row of a rule's or DNS server's target, and Through in the STUN [UDP]
+and Network Quality tabs of Diagnostics. The search matches the name and the
+line under it (protocol, address, kind, source) and ignores case; sections
+without a match are hidden, and `No matches` shows when nothing is found.
 
 The window does not offer servers of a subscription, members of another
 folder or auto nodes. A subscription's servers change with every
@@ -1390,6 +1414,11 @@ If the node has notifications, the Diagnostics tab ends with a Notifications
 section, and the tab name carries a dot: yellow, or red on an error. The
 layer-by-layer probe of a hop chain is in
 [The Diagnostics tab shows which hop breaks the chain](#the-diagnostics-tab-shows-which-hop-breaks-the-chain).
+
+The **STUN [UDP]** block of the same tab sends a STUN request over UDP
+through the node and shows the external address, the latency and, with the
+servers marked (NAT type), the NAT type. For a group the request goes
+through the group's current selection.
 
 ### Path MTU on the direct node tells which MTU to set on a tunnel
 
@@ -2560,6 +2589,8 @@ Diagnostic tools, from simple to detailed:
 | Stats | Statistics, while the VPN is on | Traffic per direction: where the bytes go. |
 | Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. |
 | URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. |
+| STUN [UDP] | ≡ → Diagnostics, with the VPN on | A STUN request over UDP: the external address, latency and, with the servers marked (NAT type), the NAT type. Through picks a node or `Core: routing rules`; by the routing rules the tab also shows the route stages. A test that does not finish in 30 seconds keeps what it got and names what is missing. History keeps the last 20 checks until the app restarts. |
+| Network Quality | ≡ → Diagnostics, with the VPN on | The core's network quality test: download and upload speed, responsiveness under load (Download RPM, Upload RPM) and idle latency; `low accuracy` marks a value the core is unsure of. Through defaults to `Core: routing rules`, the way your traffic goes; a node or group in Through tests through it. RPM by the routing rules is lower than through a node and is not comparable with it. Config offers the Apple and Cloudflare test servers or your own address. The test runs up to 20 seconds; Stop ends it earlier. History keeps the last 20 checks until the app restarts. |
 | Profiler | Statistics | A real-time recording of connections and DNS resolves, with filters by app, domain and IP: which domain fails to resolve, which direction a request took, where an app connects. For DNS groups you see which members answered and which stayed silent. |
 | Log | Debug (side menu) | The app and core log. **Verbose (TRACE/DEBUG)** in App Settings → Diagnostics turns on the detailed log; the switch is inactive until Forward sing-box logs is on, and the lines appear after the app restarts. The Log tab links there. |
 | Crashes, OOM, Profiling | Debug | Core crash reports, core memory snapshots on low memory, pprof profiles for the developer. |
@@ -2859,6 +2890,15 @@ as a server. The phone generates the private key, and the key never leaves it.
 Where: Servers → ⋮ → Get WARP. Two transports are available: WireGuard and
 MASQUE (Cloudflare QUIC/CONNECT-IP). MASQUE gets through more often on networks
 that cut plain WireGuard.
+
+The wizard opens on the **Auto** tab; the rest of this section describes the
+**Manual** tab. **Get WARP** on the Auto tab registers the device with
+Cloudflare, tests up to 10 candidates per transport and keeps one working
+AmneziaWG node and one working MASQUE node in a new `WARP` folder with
+auto-select. The test needs the VPN off. The empty home screen and the
+empty Servers screen have a **Get free WARP servers** button that opens the
+wizard and starts this run. Both tabs show the line `By using WARP you agree
+to the Cloudflare terms.` with a link.
 
 If the standard WARP address is unreachable directly on your network or loses
 packets, set the endpoint by hand or search for one:
