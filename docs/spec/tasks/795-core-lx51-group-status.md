@@ -77,3 +77,20 @@ Code (L×Box):
   all of them; Tasker list complete; the auto node screen shows pings,
   penalties, last / next check, "Checking…" during a manual test; ru / zh.
 - Launcher: the node window of an auto group on lx.51.
+
+### Emulator run, 2026-12-08 (develop 2f01e27ca, core lx.51)
+
+- Passed: a 280-node subscription keeps all 269 members on the main list and
+  in mass ping; Last / Next check tick, `Checking… · forced` then `just now`;
+  polling resumes after the background; stopping the tunnel hides the rows
+  without a crash; a manual pick far past the first ten works; Tailscale with a
+  `null` `tailscaled.state` comes back up, the other nodes keep working; no
+  crashes or ANR.
+- Fixed after the run: in hold the core moves `last_check_time` only on an
+  urgent switch (`holdCheck` returns before `urgentEnd` while the held node
+  answers), so a held group under traffic read "Paused, group idle". The client
+  now takes the later of `last_check_time` and the held node's test time
+  (`groupCheckStatus`; the launcher `groupLastCheck`).
+- Dropped from the spec: `ERR`. The core erases the history of a failed test, so
+  a failed member has no result at all; the screen shows nothing.
+- Not seen: penalties (no failing connections on the bench).

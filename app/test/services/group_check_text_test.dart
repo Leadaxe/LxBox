@@ -119,4 +119,42 @@ void main() {
       expect(g.itemsTotal, 1);
     });
   });
+
+  group('hold: время проверки', () {
+    CcGroup grp({required bool hold, int last = 1000, int heldTest = 1500}) =>
+        CcGroup(
+          tag: 'auto',
+          type: 'urltest',
+          selectable: false,
+          selected: 'a',
+          isExpand: true,
+          items: [
+            CcOutbound(
+                tag: 'a', type: 'vless', urlTestDelay: 90, urlTestTime: heldTest),
+            const CcOutbound(
+                tag: 'b', type: 'vless', urlTestDelay: 80, urlTestTime: 2000),
+          ],
+          status: CcGroupCheckStatus(
+            tolerance: 0,
+            hold: hold,
+            intervalSeconds: 60,
+            checkRunning: false,
+            checkForced: false,
+            checkUrgent: false,
+            lastCheckTime: last,
+          ),
+        );
+
+    test('hold — замер удерживаемого узла сдвигает Last check', () {
+      expect(groupCheckStatus(grp(hold: true))!.lastCheckTime, 1500);
+      // замер другого узла не считается
+      expect(groupCheckStatus(grp(hold: true, heldTest: 900))!.lastCheckTime,
+          1000);
+    });
+
+    test('не hold — время ядра как есть', () {
+      expect(groupCheckStatus(grp(hold: false))!.lastCheckTime, 1000);
+      expect(groupCheckStatus(null), isNull);
+    });
+  });
 }

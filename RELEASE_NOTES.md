@@ -55,8 +55,7 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   `Last check` (`2 min ago`) and `Next check` (`in 1 min`, `Checking…` while
   a check runs, `Paused, group idle` when the core stopped checking a group
   without traffic). The times tick while the screen is open. In the Members
-  list each member shows its last ping (`ERR` when the check got no answer,
-  dimmed when the ping is old), the node in use is marked with a dot, and a
+  list each member shows its last ping (dimmed when it is old), the node in use is marked with a dot, and a
   member with penalties shows them; from 3 penalties the row turns red.
 
 ## 🩹 Fixed
@@ -105,8 +104,7 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   (`2 min ago`) и `Next check` (`in 1 min`, `Checking…` во время проверки,
   `Paused, group idle`, когда ядро перестало проверять группу без трафика).
   Время тикает, пока экран открыт. В списке Members у каждого участника
-  последний пинг (`ERR`, если проверка не получила ответа, бледный, если
-  пинг старый), узел в работе отмечен точкой, а у участника со штрафами они
+  последний пинг (бледный, если он старый), узел в работе отмечен точкой, а у участника со штрафами они
   показаны; с 3 штрафов строка красная.
 
 ## 🩹 Исправлено

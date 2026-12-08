@@ -114,6 +114,16 @@ class CcGroupCheckStatus {
 
   /// Конец последней проверки; 0 — проверки ещё не было.
   final int lastCheckTime;
+
+  CcGroupCheckStatus withLastCheckTime(int t) => CcGroupCheckStatus(
+        tolerance: tolerance,
+        hold: hold,
+        intervalSeconds: intervalSeconds,
+        checkRunning: checkRunning,
+        checkForced: checkForced,
+        checkUrgent: checkUrgent,
+        lastCheckTime: t,
+      );
 }
 
 /// §3.1/§3.2 — соединение из аккумулятора. `closedAt`>0 = закрытое (closed-история).

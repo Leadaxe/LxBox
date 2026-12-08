@@ -16,6 +16,20 @@ const int kGroupCheckOverdueSeconds = 30;
 /// С какого числа штрафов узел плохой (SPEC 168 §2).
 const int kBadNodePenalties = 3;
 
+/// Состояние проверки группы для строк «Last check» / «Next check». В hold
+/// ядро (lx.51) двигает `last_check_time` только на срочном переключении:
+/// плановая проверка удерживаемого узла, который ответил, видна лишь в его
+/// `urlTestTime`. Поэтому в hold время проверки — позднее из двух.
+CcGroupCheckStatus? groupCheckStatus(CcGroup? g) {
+  final s = g?.status;
+  if (g == null || s == null || !s.hold) return s;
+  var last = s.lastCheckTime;
+  for (final o in g.items) {
+    if (o.tag == g.selected && o.urlTestTime > last) last = o.urlTestTime;
+  }
+  return last == s.lastCheckTime ? s : s.withLastCheckTime(last);
+}
+
 /// «Last check»: «Never» до первой проверки; «just now» до 5 с; «N s ago» до
 /// минуты; дальше «N min ago» / «Nh ago». Время в будущем (часы ядра впереди)
 /// — «just now».

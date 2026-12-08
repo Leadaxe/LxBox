@@ -717,7 +717,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       if (_statusPoller case final poller?)
         ListenableBuilder(
           listenable: poller,
-          builder: (context, _) => _checkRows(context, poller.group?.status),
+          builder: (context, _) => _checkRows(context, groupCheckStatus(poller.group)),
         ),
       // Галка выбранного участника — живой выбор ядра, как Route.
       if (members is List)
