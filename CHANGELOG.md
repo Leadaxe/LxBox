@@ -8,6 +8,27 @@
 
 ## [Unreleased]
 
+## [2.26.4] — 2026-12-08
+
+### Added
+
+- **Core sing-box-lx `v1.14.8-lx.51` on upstream sing-box 1.14.8 ([details](docs/spec/tasks/795-core-lx51-group-status.md)).**
+  A corrupt `tailscaled.state` or a Tailscale node that fails to start no
+  longer stops the core; an unanswered UDP DNS query is resent after 1 s;
+  uTLS handshake fixes (ALPS, ECH retry); a MASQUE node with unused `tls`
+  keys loads. The group list from the core is short, and the app reads the
+  full membership of a group with `GetGroup`, so groups of any size keep
+  every node.
+  (RU: Ядро lx.51 на sing-box 1.14.8: битое состояние Tailscale и упавший
+  узел Tailscale не останавливают ядро, DNS по UDP повторяется через 1 с,
+  исправления рукопожатия uTLS, MASQUE с лишними ключами `tls` грузится;
+  полный состав группы читается через `GetGroup`.)
+- **The screen of an auto group shows its check ([details](docs/spec/features/006-DETOUR_AND_BALANCE/FUNCTIONS/group-check-status.md)).**
+  `Last check` and `Next check` rows under Mode; each member shows its last
+  ping, the node in use and its penalties. Polled while the screen is open.
+  (RU: Экран авто-группы показывает последнюю и следующую проверку, пинг,
+  узел в работе и штрафы участников; опрос, пока экран открыт.)
+
 ### Fixed
 
 - **QR scanner searches the entire camera frame ([details](docs/spec/tasks/796-qr-scan-full-frame.md)).**
