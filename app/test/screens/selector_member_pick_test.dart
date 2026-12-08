@@ -162,4 +162,88 @@ void main() {
         of: pickB, matching: find.byType(Icon)));
     expect(icon.icon, Icons.radio_button_checked);
   });
+
+  // Задача 772 — длинная ручная группа: полный список участников — отдельный
+  // экран, кружок на нём выбирает члена и сразу показывает выбор.
+  testWidgets('длинная ручная группа: кружок на полном списке выбирает',
+      (tester) async {
+    final nodes = [for (var i = 0; i < 60; i++) _node('m$i')];
+    final g = AutoSelectSpec(
+      id: 'g',
+      tag: 'G',
+      label: 'G',
+      genus: GroupGenus.manual,
+      manualDefault: 'm0',
+    );
+    final sub = SubscriptionController();
+    sub.debugSetEntries([
+      SubscriptionEntry(
+        list: SubscriptionServers(
+          id: 's1',
+          name: 'sub',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          url: 'https://example.com/sub',
+          nodes: [...nodes, g],
+        ),
+        nodeCount: nodes.length + 1,
+      ),
+    ]);
+    sub.debugSetLastEmittedTagMap({for (final n in nodes) n.tag: n});
+    sub.debugSetLastEmittedGroupMap({'G': g});
+    final home = HomeController();
+    addTearDown(home.dispose);
+    final tags = [for (final n in nodes) n.tag];
+    final config = ParsedConfig.parse(jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'G', 'outbounds': tags, 'default': 'm0'},
+        for (final t in tags)
+          {'type': 'vless', 'tag': t, 'server': '$t.example', 'server_port': 443},
+      ],
+    }));
+    await tester.pumpWidget(MaterialApp(
+      home: OutboundViewScreen(
+        tag: 'G',
+        kind: 'selector',
+        json: '{}',
+        detourCount: 0,
+        onCopy: (_) {},
+        config: config,
+        subController: sub,
+        homeController: home,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    // 60 участников: в блоке первые 50, m59 там нет.
+    expect(find.byKey(const ValueKey('member-select-m59'), skipOffstage: false),
+        findsNothing);
+    final open = find.byKey(const ValueKey('members-view-all'));
+    await tester.ensureVisible(open);
+    await tester.pumpAndSettle();
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+
+    final screen = find.byType(Scaffold).last;
+    final pick = find.byKey(const ValueKey('member-select-m59'));
+    await tester.scrollUntilVisible(pick, 300,
+        scrollable: find
+            .descendant(of: screen, matching: find.byType(Scrollable))
+            .first);
+    await tester.runAsync(() async {
+      await tester.tap(pick);
+      // ждём записи выбора, а не фиксированное время
+      while ((sub.entries.single.list as SubscriptionServers)
+              .groupDefaults['G'] !=
+          'm59') {
+        await Future<void>(() {});
+      }
+    });
+    await tester.pumpAndSettle();
+    expect((sub.entries.single.list as SubscriptionServers).groupDefaults,
+        {'G': 'm59'});
+    final icon = tester.widget<Icon>(
+        find.descendant(of: pick, matching: find.byType(Icon)));
+    expect(icon.icon, Icons.radio_button_checked);
+  });
 }

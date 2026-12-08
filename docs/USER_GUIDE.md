@@ -422,7 +422,11 @@ subscriptions or Directions, top to bottom. A new group starts in priority
 failover: the first live member is used, `direct-out` as the last row is the
 reserve. Tapping the row opens the group: name, mode, members (drag to
 reorder, ✕ to remove, **Add member** opens a tree of targets). A member that
-is gone or leads back into the group is marked ⚠.
+is gone or leads back into the group is marked ⚠. A folder or subscription
+with more than 50 rows opens in the tree with the first 50 and **Show all
+N…**, which searches the tree by its name; in View details of a group with
+more than 50 members, Members shows the members in use first, 50 in all,
+and **View all N…** opens the full list.
 
 Auto nodes made inside a folder by earlier versions keep working and are
 edited in their card; new ones are not created there any more. Their

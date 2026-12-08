@@ -5360,6 +5360,9 @@
       }
     }
   },
+  "View all %d…": {
+    "value": "查看全部 %d 项…"
+  },
   "View details": {
     "value": "查看详情"
   },
