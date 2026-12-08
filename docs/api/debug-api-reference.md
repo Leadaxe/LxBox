@@ -979,8 +979,8 @@ tag: <сырой тег, до префикса>}`; одиночный серве
 финальные теги; не разрешившаяся позиция роняет цепочку целиком.
 
 Ответ `GET /chains`, `GET /chains/{tag}` и мутаций: `tag`, `enabled` +
-канон `source_chain.schema.json` (`idle_timeout`, `strip_evasion`, `strip`,
-`rewrite`, `hops` ссылками). Поля `order` нет: место цепочки — её индекс в
+канон `source_chain.schema.json` (`rewrite`, `hops` ссылками). Поля `idle_timeout`,
+`strip_evasion`, `strip` сняты с 2.26.0: в теле не читаются, в ответе их нет. Поля `order` нет: место цепочки — её индекс в
 списке. Поля `label` нет: имя цепочки — её тег; `label` в теле
 POST/PATCH не читается, как любое неизвестное поле.
 
@@ -989,7 +989,7 @@ POST/PATCH не читается, как любое неизвестное по�
 | `/chains` | GET | — |
 | `/chains/{tag}` | GET | 404, если тега нет |
 | `/chains` | POST | опц. `{"tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `chain-N`, 201 |
-| `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,idle_timeout,strip_evasion,strip,rewrite`; `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
+| `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,rewrite`; `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
 | `/chains/{tag}` | DELETE | `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на цепочке: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed.target` в ответе |
 | `/chains/{tag}/probe` | GET | `?url=&timeout_ms=` — послойная проба |
 
@@ -1060,10 +1060,6 @@ curl -s -H "$HDR" "$BASE/chains/chain-1/probe" | jq '.layers'
 
 **Quirks:**
 - `tag` immutable → передан в PATCH → 400.
-- `strip_evasion` — **тристейт**: поле опущено = оставить как есть, `null` =
-  дефолт ядра, bool = явное значение.
-- `strip` **заменяет** карту целиком; ключи только
-  `tls.fragment` | `multiplex.padding` | `xhttp.padding` | `tls.utls`.
 - `rewrite` — merge-patch по RFC 7396, по одному на тип outbound'а, хранится
   дословно.
 - **DELETE не чистит чужие позиции**: позиции других цепочек, указывающие на
@@ -1341,6 +1337,26 @@ ok, stages: [{stage: DNS|TCP|TLS|HTTP|Response, ms, error?}]}`. Та же зап
 ```bash
 curl -X POST -H "$HDR" -d '{"forceNew":true}' "$BASE/warp"   # → registration: {...}
 curl -H "$HDR" "$BASE/warp/last-attempt"
+```
+
+### Быстрый старт — `/warp/quick`
+
+То же, что вкладка `Auto` мастера Get WARP: регистрации (сначала кеш), по 10 кандидатов на
+транспорт (AmneziaWG и MASQUE) проверяются по очереди, ответившие узлы ложатся в новую папку
+`WARP` (` 2`, ` 3`…, если имя занято). VPN не запускает. Синхронный: отвечает итогом, лимит
+запроса 180 с.
+
+| Endpoint | Метод | Body |
+|---|---|---|
+| `/warp/quick` | POST | все поля опциональны: `retry` (`awg` \| `masque` — повторить один транспорт и добавить в папку прошлого запуска), `url` (URL проверки), `timeout_ms` (на кандидата, > 0) |
+
+Ответ: `ok`, `steps[]` (`id`, `label`, `state`, `from_cache?`, `bypassed?`, `error?`,
+`diagnosis?`, `attempt?`), `transports[]`, `outcome`, `folder?`. При включённом VPN — `409`,
+`outcome` = `vpn_running`, ничего не добавлено.
+
+```bash
+curl -X POST -H "$HDR" -d '{}' "$BASE/warp/quick"
+curl -X POST -H "$HDR" -d '{"retry":"masque"}' "$BASE/warp/quick"
 ```
 
 ---
@@ -1859,8 +1875,7 @@ Taildrop узлов Tailscale без тапов по экрану. Маршру�
 | `/taildrop/inbox/save` | POST | `{tag, index}` или `{tag, name}` — как Save (Downloads, Android 10+); имя записи в Downloads — с `reveal` |
 | `/taildrop/inbox/delete` | POST | `{tag, index}` или `{tag, name}` — как Delete |
 | `/taildrop/inbox/cancel` | POST | `{tag, index}` — индекс в `receiving`, как Cancel приёма |
-| `/taildrop/settings` | PUT | `{tag, autosave?, allow?}`; `?rebuild=true` |
-| `/taildrop/permissions` | PUT | `{tag, peer, kind, enabled}` — вид из `kinds` реестра `service_files.json` |
+| `/taildrop/settings` | PUT | `{tag, autosave?, commands?, allow?}` — хотя бы одно поле; `commands` — приём служебных файлов; `?rebuild=true` |
 | `/taildrop/service-files` | GET | счётчики разбора служебных файлов с начала процесса |
 
 ```bash

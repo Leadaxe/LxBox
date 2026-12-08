@@ -272,7 +272,7 @@ Block ads, route Russian domains directly, send BitTorrent through a chosen dire
 
 A direction's **auto** group can do more than pick the single fastest node. Switch it to **Load balance** and it spreads new connections across a **pool** of N servers (round-robin), while keeping sessions sticky to their server so TLS/auth don't bounce between IPs.
 
-- **Two modes** in the direction editor → *Include auto*: **Fastest** (`least_test`) — one best node by latency; **Load balance** (`round_robin`) — connections rotate across a fixed-size pool of live nodes
+- **Four modes** in the direction editor → *Include auto*: **Fastest** (`least_test`) — one best node by latency; **Load balance** (`round_robin`) — connections rotate across a fixed-size pool of live nodes; **Hold until failure** — the current node stays until it fails; **Priority failover** — the first live node in list order, back to a higher one once it recovers
 - **Pool size** — how many nodes sit in the pool; **Pool tolerance** — `0` keeps the pool full (speed-agnostic), `>0` evicts slower nodes in favour of faster ones
 - **Sticky session by** — chip row (`process` / `domain` / `source ip` / `dest ip` / `dest port`); a key like `process + domain` lands every connection of one app to one site on the **same** pool server. Clear all chips → pure rotation
 - **View pool** — long-press the auto node → the live pool: `slot · node · delay`
@@ -307,7 +307,7 @@ A chain is a **third kind of source**, next to subscriptions and servers: an exp
 - **Layered diagnostics** — a chain's node → Diagnostics: every hop with cumulative latency and its own price (`67 ms → 91 ms (+24) → 96 ms (+5)`). A hop's price is the difference between neighbouring layers, never a measurement of its own. A dead layer shows the core's error text and marks everything behind it "not reached"
 - **Deleting a source cleans its positions** out of chains, with a visible counter; a chain that drops below two positions stops being emitted until repaired. A subscription refresh never touches positions
 - **Field notes** — MASQUE placed after a TCP hop needs `vhttp: auto`; WireGuard behind a TCP hop requires a server that actually proxies UDP
-- Requires core **sing-box-lx v1.14.0-lx.27** or newer (pinned at `v1.14.0-lx.28-rc.1`)
+- Requires core **sing-box-lx v1.14.0-lx.27** or newer (pinned at `v1.14.8-lx.51`)
 </details>
 
 <details>

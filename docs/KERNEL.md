@@ -824,7 +824,7 @@ ranged timings `rekey_after_time` / `rekey_timeout` / `reject_after_time` /
 fields; `lx.33` fixes receiving data packets under `random_trailers`. A core up
 to `lx.31` rejects a config with any of these keys as a whole, which is why the
 pin and the parser moved in one commit. Field reference:
-`sing-box-lx/docs-lx/lx-protocols-transports.ru.md` §2.1, §2.7, §2.9, §2.10.
+`sing-box-lx/docs-lx/protocols-transports.ru.md` §2.1, §2.7, §2.9, §2.10.
 
 **`v1.14.0-lx.30` — SPEC 076/059 plus the XHTTP detour DNS fix**: DNS servers of type `udp`,
 `tcp` and `tls` now work behind a `detour` through an XHTTP node. Every such

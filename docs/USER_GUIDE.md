@@ -635,8 +635,8 @@ one choice in the direction.
 | Replace with a group | Turns folding on. | Off |
 | Group name | The group's name; directions show it under this name. | Subscription or folder name |
 | Manual / Auto / Both | Manual — you pick the server in the group. Auto — the group picks a server by latency. Both — you pick, and the first option `<name>-auto` picks by latency. | Both |
-| Test URL, Interval, Tolerance (ms), Idle timeout | Latency test parameters; visible in Auto and Both modes. Tolerance (ms) is editable in the Fastest auto-select mode, inactive in Load balance and hidden in Hold until failure. | `https://cp.cloudflare.com/generate_204`, `15m`, `50`, `30m` |
-| Mode | Auto-selection method: Fastest, Load balance or Hold until failure — as in a direction's auto twin. | Hold until failure |
+| Test URL, Interval, Tolerance (ms), Idle timeout | Latency test parameters; visible in Auto and Both modes. Tolerance (ms) is shown only in the Fastest auto-select mode, the only mode that uses it. | `https://cp.cloudflare.com/generate_204`, `15m`, `50`, `30m` |
+| Mode | Auto-selection method: Fastest, Load balance, Hold until failure or Priority failover — as in a direction's auto twin. | Hold until failure |
 | Pool size, Pool tolerance (ms), Sticky session by | Load balance mode parameters. | `3`, `0`, `process` and `domain` |
 | Interrupt connections on switch | Visible in Auto and Both modes. Drops connections when the auto group switches server. Picking a server in the group by hand always drops connections. | Off |
 
@@ -718,7 +718,7 @@ An auto twin picks a node of the direction by itself and gets the tag
 controls it. On `vpn-1` and `vpn-2` the box is ticked out of the box; on a
 direction you add, you tick it yourself. The **Mode** switch sets how the node
 is chosen: `vpn-1` and `vpn-2` ship with Fastest, and when you turn on Include
-auto on your own direction, the form sets Hold until failure. There are three
+auto on your own direction, the form sets Hold until failure. There are four
 options:
 
 | Mode | How the node is chosen |
@@ -726,6 +726,7 @@ options:
 | **Fastest** | All traffic goes to the single node with the lowest measured latency. |
 | **Load balance** | Connections spread across a pool of several live nodes. A session stays on one node by the keys in Sticky session by, by default by app and domain, so rotation does not break connections. With no keys ticked, nodes alternate freely. Only the pool is health-checked; the other nodes in the list show latencies from Auto-ping after connect or the core's own measurements, marked `~`. **View pool** in the auto node's long-press menu lists the pool's slots with their nodes and latencies. When the pool repairs itself, the same list shows it: `quarantine` on a node taken out of rotation for dropping connections, the slot's connections and confirmed failures, and above the slots — how many sticky keys were moved to another slot, how many addresses were marked as the problem, and a freeze with the seconds left — for 15 s after the device wakes, the network changes or the clock jumps the group draws no conclusions. |
 | **Hold until failure** | The current node stays while it works; after a failure the choice moves to the next live one. Auto-ping after connect does not move it. |
+| **Priority failover** | The first live node in list order is used. When a node higher in the list recovers, the choice returns to it; the last node is the reserve. Under the switch the editor shows the order the nodes will be tried in. |
 
 Which mode suits which case:
 
@@ -734,6 +735,7 @@ Which mode suits which case:
 | One server at a time is enough, and it should be the fastest of the list | **Fastest** |
 | Many similar servers and many connections at once: several apps, downloads | **Load balance** |
 | The exit IP should not change while the server works: accounts, payments, sites that sign you out on a new IP | **Hold until failure** |
+| One preferred server, and the others only while it is down | **Priority failover** |
 
 How Load balance fills its pool depends on Pool tolerance (ms):
 
