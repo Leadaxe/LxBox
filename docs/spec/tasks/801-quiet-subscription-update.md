@@ -28,6 +28,11 @@ change anything; the owner wants the update to be silent.
 - With the tunnel up the default «rebuild» mode writes a config that differs
   from the running one, and the restart banner appears.
 - An update that returns the same node list raises nothing.
+- Confirmed on the emulator (2.26.3-dev.34, three file subscriptions with a
+  changed body): automatic pass on app start — the flag stayed 20.7 s (two
+  10 s pauses) and went out after the end-of-pass rebuild; manual ⟳ all —
+  under 0.5 s, then the restart banner with the tunnel up; «do nothing» — the
+  banner stayed until a rebuild.
 
 ## Solution (owner decisions 2026-12-09)
 
