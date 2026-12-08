@@ -747,10 +747,6 @@ class SettingsStorage {
   /// Группы в их взаимном порядке (порядок записей `sources[]`).
   static Future<List<LinkGroup>> getLinkGroups() => _getLinkGroups();
 
-  /// Группы документа хранения [doc] (снимок, блок `storage` бэкапа).
-  static List<LinkGroup> linkGroupsOf(Map<String, dynamic> doc) =>
-      _linkGroupsOf(doc);
-
   /// Записать группы в порядке [groups], не двигая места прочих источников.
   static Future<void> setLinkGroups(List<LinkGroup> groups,
           {bool flush = true}) =>

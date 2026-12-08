@@ -359,9 +359,6 @@ class NodeFilterViewModel extends ChangeNotifier {
   Timer? _persistTimer;
   String? _lastWritten;
 
-  /// Сохранённое прочитано ([hydrate] вызван).
-  bool get hydrated => _hydrated;
-
   /// Снимок для записи: наборы Направлений + живые поля активного (в map они
   /// попадают только при переключении) + общие тоглы.
   Map<String, dynamic> toPersisted() {
