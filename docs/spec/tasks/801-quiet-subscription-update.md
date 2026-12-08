@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress |
+| Status | Done — emulator-verified 2026-12-09 (2.26.3-dev.39) |
 | Date | 2026-12-09 |
 | Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
 
@@ -78,7 +78,8 @@ change anything; the owner wants the update to be silent.
      the failed rows show their own status;
    - a file subscription whose file is gone keeps its «choose the file again»
      message instead.
-   N counts the servers of enabled subscriptions (one subscription: its own).
+   N is the server count of all enabled sources, as in the config (one
+   subscription: its own).
    The «Config generated: N nodes» snackbar of ⟳-all and «Fail count reset,
    retrying…» are replaced by this.
 8. Automatic updates (schedule, app start, VPN connected/stopped, resume, the
