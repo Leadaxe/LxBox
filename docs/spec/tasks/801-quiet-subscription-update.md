@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Subscriptions: done, emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: in progress |
+| Status | Subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): in progress |
 | Date | 2026-12-09 |
 | Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
 
@@ -97,6 +97,12 @@ change anything; the owner wants the update to be silent.
     the «Downloaded …» snackbar stays. Turning a rule on after its download
     is the person's change and shows the banner as before; the download in
     the rule editor belongs to editing the rule and is unchanged.
+
+11. A rebuild started only by such quiet raises (return to the home screen,
+    retry when idle, Start) shows no «Config rebuilt: N nodes» snackbar and
+    no «— restart VPN to apply» in it; the emulator showed that snackbar after
+    a rule-set download with the tunnel up. A failed build stays visible
+    through the banner.
 
 ## Conditions and exceptions
 

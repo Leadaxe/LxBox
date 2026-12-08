@@ -1434,6 +1434,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Тогда — своя пересборка, один раз: если к этому моменту уже летит
   /// следующая, присоединяемся к ней без дальнейших повторов.
   Future<void> _rebuildAndClearDirty({bool silent = false}) async {
+    // 801 — флаг поднят только обновлением подписки или набора правил:
+    // пересборка молчит (снек «Config rebuilt … restart VPN» был бы той же
+    // просьбой перезапуска, что и убранная плашка). Сбой сборки виден
+    // плашкой (`revealConfigDirty`).
+    silent = silent ||
+        (_subController.configDirty && !_subController.configDirtyVisible);
     final inFlight = _rebuildInFlight;
     if (inFlight != null) {
       await inFlight;
