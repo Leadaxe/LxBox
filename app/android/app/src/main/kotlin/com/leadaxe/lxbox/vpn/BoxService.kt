@@ -24,6 +24,7 @@ import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SystemProxyStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -564,6 +565,14 @@ class BoxService(
                 BoxApplication.ensureLibbox()
                 startCommandServer()
                 startSingbox()
+            } catch (e: CancellationException) {
+                // 797 — отказ старта (`stopAndAlert`) сам останавливает сервис:
+                // `stopSelf` → `onDestroy` → `serviceScope.cancel()`, и эта
+                // корутина получает отмену на выходе из `withContext`. Это не
+                // сбой старта: второй `stopAndAlert("Job was cancelled")` был
+                // лишней ошибкой в логе.
+                Log.d(TAG, "[vpn] start coroutine cancelled: ${e.message}")
+                throw e
             } catch (t: Throwable) {
                 Log.e(TAG, "Start failed", t)
                 // Payload (t.message) — OS/kernel passthrough, не переводится.

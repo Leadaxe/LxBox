@@ -114,15 +114,20 @@ the service and keeps the current behavior.
   re-saved, start goes on; current stamp → the gate stays out; unlocking
   raises `configDirty`. Passes locally.
 
-## Open after the 2.26.4 tag
+## Tile refusal: notification and a second error (after 2.26.4)
 
 Found on the emulator while checking a start from the tile with a stale
-config; not taken into 2.26.4 (no data loss, crash, wrong result or false
-text). To be handled within this task:
+config.
 
 - The refusal notification (id 2) goes through `boxvpn_vpn_channel` with LOW
   importance: it lands in the Silent section, without sound or a heads-up
-  banner, and a user who tapped the tile may miss it.
-- Right after `stopAndAlert` with the update text, logcat shows a second
-  `stopAndAlert: Job was cancelled` (`Start failed: Job was cancelled`). It
-  does not replace the notification text; the source is not known.
+  banner. Owner (2026-12-08): this is fine, no change.
+- Right after `stopAndAlert` with the update text, logcat showed a second
+  `Start failed` / `stopAndAlert: Job was cancelled`. Cause: `stopAndAlert`
+  stops the service (`stopSelf` → `onDestroy` → `serviceScope.cancel()`),
+  and the start coroutine gets the cancellation when it leaves
+  `withContext(Main)`; the generic `catch (Throwable)` around the start took
+  it for a start failure. The second call threw at its own `withContext` and
+  did not replace the notification. Fix: the start coroutine rethrows
+  `CancellationException` without an alert (`BoxService.onStartCommand`).
+  This applies to every refusal through `stopAndAlert` during start.
