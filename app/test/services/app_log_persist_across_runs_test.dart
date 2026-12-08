@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/debug_entry.dart';
 import 'package:lxbox/services/app_log.dart';
@@ -91,6 +92,16 @@ void main() {
     expect(msgs, hasLength(200));
     expect(msgs.first, 'w5');
     expect(msgs, isNot(contains('old run A')));
+  });
+
+  test('запись, зависшая в fakeAsync чужого теста, не блокирует следующие',
+      () async {
+    fakeAsync((_) => AppLog.I.warning('stuck in fake zone'));
+    AppLog.I.resetForTesting();
+    await AppLog.I.initPersistent();
+    AppLog.I.warning('new run');
+    final msgs = await messagesWhen((m) => m.contains('new run'));
+    expect(msgs, ['old run A', 'old run B', 'new run']);
   });
 
   test('clear стирает и прошлые строки', () async {

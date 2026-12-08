@@ -443,6 +443,9 @@ class AppLog extends ChangeNotifier {
       list.clear();
     }
     _persistDirty.clear();
+    // Задача 798 — запись, начатая в зоне fakeAsync прошлого теста, не
+    // доходит до `finally` и держала бы флаг: записи файла больше не было бы.
+    _persistWriting = false;
     for (final prev in _persistedPrev.values) {
       prev.clear();
     }
