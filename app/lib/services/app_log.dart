@@ -97,6 +97,16 @@ class AppLog extends ChangeNotifier {
   }
 
   bool _persistInitialized = false;
+
+  /// Задача 798 — строки файла, прочитанные на старте (прошлые запуски),
+  /// в том виде, как лежали: newest-first. Файл — кольцевой буфер через
+  /// запуски: запись дописывает их после строк этого запуска до лимитов.
+  /// Отдельно от `_entriesBySource`: оттуда записи прошлых запусков
+  /// вытесняет шум этого запуска (debug/info), и раньше файл держал только
+  /// последний запуск, писавший предупреждения.
+  final Map<DebugSource, List<String>> _persistedPrev = {
+    for (final s in DebugSource.values) s: <String>[],
+  };
   // Per-source dirty flags для persist write. Если только app-level warn —
   // не нужно перепаковывать corelog.txt и наоборот.
   final Set<DebugSource> _persistDirty = <DebugSource>{};
@@ -144,6 +154,7 @@ class AppLog extends ChangeNotifier {
     if (!await f.exists()) return;
     final raw = await f.readAsString();
     final loaded = <DebugEntry>[];
+    final kept = <String>[];
     for (final line in const LineSplitter().convert(raw)) {
       if (line.isEmpty) continue;
       try {
@@ -158,8 +169,10 @@ class AppLog extends ChangeNotifier {
           message: j['message'] as String,
           fromPreviousSession: true,
         ));
+        kept.add(line);
       } catch (_) {/* skip malformed line */}
     }
+    _persistedPrev[source] = kept.reversed.toList();
     // File chronologically (oldest first), in-memory newest-first.
     final queue = _entriesBySource[source]!;
     queue.addAll(loaded.reversed);
@@ -296,6 +309,9 @@ class AppLog extends ChangeNotifier {
     for (final list in _entriesBySource.values) {
       list.clear();
     }
+    for (final prev in _persistedPrev.values) {
+      prev.clear();
+    }
     _persistDirty.addAll(DebugSource.values);
     _schedulePersistWrite();
     notifyListeners();
@@ -307,6 +323,7 @@ class AppLog extends ChangeNotifier {
     final list = _entriesBySource[source];
     if (list == null) return;
     list.clear();
+    _persistedPrev[source]!.clear();
     _persistDirty.add(source);
     _schedulePersistWrite();
     notifyListeners();
@@ -343,22 +360,25 @@ class AppLog extends ChangeNotifier {
     try {
       final f = await _persistFile(source);
       final list = _entriesBySource[source]!;
-      // list newest-first. Идём с верха, накапливаем warn/error до cap'а.
-      // Потом reverse для chronological-file-order.
+      // list newest-first. Строки этого запуска (warn/error), за ними —
+      // строки прошлых запусков из файла (задача 798), до лимитов. Потом
+      // reverse для chronological-file-order.
+      final lines = <String>[
+        for (final e in list)
+          if (!e.fromPreviousSession &&
+              (e.level == DebugLevel.warning || e.level == DebugLevel.error))
+            jsonEncode({
+              'time': e.time.toIso8601String(),
+              'source': e.source.name,
+              'level': e.level.name,
+              'message': e.message,
+            }),
+        ..._persistedPrev[source]!,
+      ];
       final out = <String>[];
       var bytes = 0;
       final lineCap = _persistMaxLinesPerSource[source]!;
-      for (final e in list) {
-        if (e.fromPreviousSession) continue;
-        if (e.level != DebugLevel.warning && e.level != DebugLevel.error) {
-          continue;
-        }
-        final encoded = jsonEncode({
-          'time': e.time.toIso8601String(),
-          'source': e.source.name,
-          'level': e.level.name,
-          'message': e.message,
-        });
+      for (final encoded in lines) {
         final lineBytes = utf8.encode(encoded).length + 1; // +\n
         // §219 — `out.isNotEmpty` намеренно: если ПЕРВАЯ строка сама больше
         // лимита, всё равно пишем её (пустой файл-лог хуже, чем чуть-превышенный
@@ -423,6 +443,9 @@ class AppLog extends ChangeNotifier {
       list.clear();
     }
     _persistDirty.clear();
+    for (final prev in _persistedPrev.values) {
+      prev.clear();
+    }
     _persistInitialized = false;
     _coreTeardown = false;
     // Окно троттлинга тоже: таймер прошлого теста (в т.ч. fake-таймер из
