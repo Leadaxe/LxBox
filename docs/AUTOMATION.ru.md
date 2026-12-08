@@ -1,7 +1,7 @@
 # L×Box Automation API
 
-Управление L×Box из **Tasker / MacroDroid / Llama / Automate** (§047 Public
-Intent API) — двумя способами:
+Управление L×Box из **Tasker / MacroDroid / Llama / Automate** ([Public
+Intent API](spec/tasks/047F-public-intent-api/spec.md)) — двумя способами:
 
 - **Plugin** (рекомендуется) — L×Box виден в списке плагинов host'а, выбираешь
   команду мышкой (Locale/Tasker-стандарт);
@@ -28,7 +28,7 @@ Intent API) — двумя способами:
 1. **L×Box → App Settings → Automation** → включить «Принимать команды
    автоматизации» (подтвердить explainer). Пока этот toggle OFF, receiver'ы
    `enabled=false` — команды не принимаются вообще. Это и есть барьер приёма
-   (отдельного per-app пропуска нет — см. §157).
+   (отдельного per-app пропуска нет — [почему](spec/tasks/157-automation-drop-require-permission.md)).
 2. Включить нужные **Emit**-категории, если хотите получать события L×Box
    наружу (Lifecycle / State / Subscription).
 3. В host-приложении выбрать L×Box:
@@ -121,7 +121,7 @@ Profile активируется, пока условие истинно. Host �
 | `TOGGLE_VPN` | — | Toggle относительно текущего статуса |
 | `SWITCH_NODE` | `tag` (String) | Переключить активную ноду в текущей группе |
 | `SET_GROUP` | `group` (String) | Сменить активную группу |
-| `REBUILD_CONFIG` | — | Пересобрать config из подписок (respects §037 lock) |
+| `REBUILD_CONFIG` | — | Пересобрать config из подписок (учитывает Lock config) |
 | `REFRESH_SUBS` | `force` (Bool) | Обновить подписки |
 | `RESET_NETWORK` | — | closeAll + DNS flush + dialer rebind (нужен tunnel up) |
 | `URLTEST_GROUP` | `group` (String) | Форсировать URLTest группы (нужен tunnel up) |
@@ -208,7 +208,7 @@ Task "Switch to Russia with confirmation":
 - **Default OFF.** Без мастер-toggle receiver disabled — никакая app не может
   слать команды. **Это единственный барьер приёма.** Когда toggle ON, команды
   принимаются от любого приложения на устройстве.
-- **Per-app пропуска нет** (§157). Прежняя галка «Требовать пропуск» удалена:
+- **Per-app пропуска нет** ([спека](spec/tasks/157-automation-drop-require-permission.md)). Прежняя галка «Требовать пропуск» удалена:
   `checkCallingPermission` в broadcast-`onReceive` недетерминирован (broadcast
   не несёт caller-identity), поэтому никакой реальной защиты не давал. Если
   нужна модель «только доверенным приложениям» — это отдельная задача
@@ -381,7 +381,7 @@ adb shell cmd app_function execute-app-function --package com.leadaxe.lxbox \
 
 ## Ссылки
 
-- [§047 — Public Intent API spec](spec/tasks/047F-public-intent-api/spec.md)
+- [Спека Public Intent API](spec/tasks/047F-public-intent-api/spec.md)
 - [Android BroadcastReceiver guide](https://developer.android.com/develop/background-work/background-tasks/broadcasts)
 - [Tasker — Send Intent](https://tasker.joaoapps.com/userguide/en/help/ah_send_intent.html)
 - [Locale plugin API (twofortyfouram)](https://github.com/twofortyfouram/android-plugin-api-for-locale) — стандарт plugin-способа (FIRE_SETTING / QUERY_CONDITION)

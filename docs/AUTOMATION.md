@@ -1,7 +1,7 @@
 # L×Box Automation API
 
-Controlling L×Box from **Tasker / MacroDroid / Llama / Automate** (§047 Public
-Intent API) — in two ways:
+Controlling L×Box from **Tasker / MacroDroid / Llama / Automate** ([Public
+Intent API](spec/tasks/047F-public-intent-api/spec.md)) — in two ways:
 
 - **Plugin** (recommended) — L×Box appears in the host's plugin list and you pick
   a command by hand (the Locale/Tasker standard);
@@ -30,7 +30,7 @@ sent out. Turn it on in **App Settings → Automation**.
 1. **L×Box → App Settings → Automation** → enable “Accept automation commands”
    (confirm the explainer). While that toggle is OFF the receivers are
    `enabled=false` and no command is accepted at all. That toggle is the
-   admission barrier — there is no separate per-app pass (see §157).
+   admission barrier — there is no separate per-app pass ([why](spec/tasks/157-automation-drop-require-permission.md)).
 2. Enable the **Emit** categories you want if you would like L×Box to send events
    out (Lifecycle / State / Subscription).
 3. In the host application, pick L×Box:
@@ -127,7 +127,7 @@ All of them are broadcast intents. The prefix is `com.leadaxe.lxbox.`.
 | `TOGGLE_VPN` | — | Toggle relative to the current status |
 | `SWITCH_NODE` | `tag` (String) | Switch the active node inside the current group |
 | `SET_GROUP` | `group` (String) | Change the active group |
-| `REBUILD_CONFIG` | — | Rebuild the config from subscriptions (respects the §037 lock) |
+| `REBUILD_CONFIG` | — | Rebuild the config from subscriptions (respects Lock config) |
 | `REFRESH_SUBS` | `force` (Bool) | Refresh subscriptions |
 | `RESET_NETWORK` | — | closeAll + DNS flush + dialer rebind (requires the tunnel up) |
 | `URLTEST_GROUP` | `group` (String) | Force a URL test of the group (requires the tunnel up) |
@@ -141,7 +141,7 @@ All of them are broadcast intents. The prefix is `com.leadaxe.lxbox.`.
 > Every other command, and every outgoing event, needs the app window process
 > with its UI engine up: the app is open, or was sent to the background with
 > Home. Once the window is closed (the task swiped away, the app finished) its
-> process ends (§747), and such a command is skipped silently, with no
+> process ends ([UI and background processes](spec/tasks/747-two-processes-ui-bg.md)), and such a command is skipped silently, with no
 > `VPN_ERROR`, until the app is opened again.
 
 ---
@@ -216,7 +216,7 @@ Wait Event.
 - **Off by default.** Without the master toggle the receiver is disabled and no
   app can send commands. **That is the only admission barrier.** Once the toggle
   is ON, commands are accepted from any application on the device.
-- **There is no per-app pass** (§157). The former “Require a pass” checkbox was
+- **There is no per-app pass** ([spec](spec/tasks/157-automation-drop-require-permission.md)). The former “Require a pass” checkbox was
   removed: `checkCallingPermission` inside a broadcast `onReceive` is
   non-deterministic (a broadcast carries no caller identity), so it provided no
   real protection. A “trusted apps only” model would be a separate task (a
@@ -392,7 +392,7 @@ The other functions are called the same way. Copy the function ID from the
 
 ## Links
 
-- [§047 — Public Intent API spec](spec/tasks/047F-public-intent-api/spec.md)
+- [Public Intent API spec](spec/tasks/047F-public-intent-api/spec.md)
 - [Android BroadcastReceiver guide](https://developer.android.com/develop/background-work/background-tasks/broadcasts)
 - [Tasker — Send Intent](https://tasker.joaoapps.com/userguide/en/help/ah_send_intent.html)
 - [Locale plugin API (twofortyfouram)](https://github.com/twofortyfouram/android-plugin-api-for-locale) — the standard behind the plugin route (FIRE_SETTING / QUERY_CONDITION)
