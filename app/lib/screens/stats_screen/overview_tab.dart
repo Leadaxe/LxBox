@@ -85,9 +85,8 @@ class _OverviewTabState extends State<OverviewTab> {
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 // §800 — крупно скорость, под ней мелко объём за сессию.
                 _totalChip(context, 'Upload', formatSpeed(widget.speedUp), Icons.arrow_upward, cs.primary,
@@ -149,37 +148,48 @@ class _OverviewTabState extends State<OverviewTab> {
       children: [
         Icon(icon, color: color, size: 20),
         const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color),
+        // §800 — колонки равной ширины (Expanded в карточке); длинное значение
+        // ужимается, а не подползает к соседней колонке.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color),
+          ),
         ),
         if (secondary != null)
-          Text(
-            secondary,
-            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              secondary,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 11)),
-            // Affordance: интерактивные чипы помечаем стрелкой.
-            if (onTap != null) ...[
-              const SizedBox(width: 2),
-              Icon(Icons.chevron_right, size: 12, color: cs.onSurfaceVariant),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label, style: const TextStyle(fontSize: 11)),
+              // Affordance: интерактивные чипы помечаем стрелкой.
+              if (onTap != null) ...[
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right, size: 12, color: cs.onSurfaceVariant),
+              ],
             ],
-          ],
+          ),
         ),
       ],
     );
-    if (onTap == null) return chip;
-    return InkWell(
+    if (onTap == null) return Expanded(child: chip);
+    return Expanded(child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: chip,
       ),
-    );
+    ));
   }
 
   Widget _buildOutboundCard(OutboundGroup group) {
