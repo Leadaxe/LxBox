@@ -4662,6 +4662,9 @@
   "Show all (%d)": {
     "value": "显示全部（%d）"
   },
+  "Show all %d…": {
+    "value": "显示全部 %d 项…"
+  },
   "Show filters": {
     "value": "显示筛选"
   },

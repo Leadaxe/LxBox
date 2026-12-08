@@ -4941,6 +4941,9 @@
   "Show all (%d)": {
     "value": "Показать все (%d)"
   },
+  "Show all %d…": {
+    "value": "Показать все %d…"
+  },
   "Show filters": {
     "value": "Показать фильтры"
   },
