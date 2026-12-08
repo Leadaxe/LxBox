@@ -56,8 +56,13 @@ void main() {
       expect(nextCheckText(1000 + 135, st(), t: en), 'in 45 s');
       expect(nextCheckText(1000 + 185, st(), t: en), 'in 0 s');
     });
-    test('срок прошёл больше 30 с назад — пауза группы', () {
-      expect(nextCheckText(1000 + 180 + 31, st(), t: en), 'Paused, group idle');
+    test('один пропущенный тик — отсчёт до следующего, не пауза', () {
+      expect(nextCheckText(1000 + 180 + 31, st(), t: en), 'in 3 min');
+      expect(nextCheckText(1000 + 360 - 20, st(), t: en), 'in 20 s');
+      expect(nextCheckText(1000 + 360 + 30, st(), t: en), 'in 0 s');
+    });
+    test('два интервала и 30 с без проверки — пауза группы', () {
+      expect(nextCheckText(1000 + 360 + 31, st(), t: en), 'Paused, group idle');
     });
   });
 

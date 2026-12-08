@@ -35,7 +35,7 @@ Members     5  ▸            (collapsed, as before)
 | Row | Value | Shown |
 |---|---|---|
 | Last check | "Never" before the first check; "just now" under 5 s; "N s ago" under a minute; "N min ago" under an hour; "Nh ago" | tunnel up, core gave the status |
-| Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; "Paused, group idle" when the due time passed more than 30 s ago and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
+| Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; "Paused, group idle" when no check came within one more interval and 30 s after the due time (the core skips a tick that comes too soon after an urgent check) and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
 | Members | as before: count, collapsed; expanding lists the members | always |
 
 The next check is `last_check_time + interval_seconds`. The core stops the
@@ -51,7 +51,7 @@ time. In hold the last check is the later of the two.
 | Element | Rule |
 |---|---|
 | ● | the core's current selection (`selected`); fastest, hold and failover. Balancer keeps its ✓ "in the pool" mark, manual groups keep the radio |
-| Ping | the core's last test of the member: "N ms" in the usual latency colours; nothing when the core has no result. The core erases the result of a failed test, so a member that stopped answering shows nothing rather than an error. A test older than two intervals is dimmed (in hold only the held node is tested) |
+| Ping | the core's last test of the member: "N ms" in the usual latency colours; nothing when the core has no result. The core erases the result of a failed test, so a member that stopped answering shows nothing; "ERR" in the error colour (as in the main list) appears only for a result with a test time and no delay, which core lx.51 does not send. A test older than two intervals is dimmed (in hold only the held node is tested) |
 | Penalties | "1 penalty" / "N penalties", only when above 0; from 3 the node is bad: "⚠" before the count and the row in the error colour |
 
 Penalties exist only in fastest and hold; failover and balancer show pings
