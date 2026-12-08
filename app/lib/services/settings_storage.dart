@@ -1110,8 +1110,13 @@ class SettingsStorage {
   static Future<bool> getConfigLockedForDebug() async =>
       (await getVar('config_locked_for_debug', 'false')) == 'true';
 
-  static Future<void> setConfigLockedForDebug(bool locked) =>
-      setVar('config_locked_for_debug', locked ? 'true' : 'false');
+  /// 797 — снятие блокировки поднимает dirty: под ней конфиг мог остаться
+  /// собранным прошлой версией приложения (старт обновил только отметку
+  /// версии), и без подъёма он дожил бы до случайной правки.
+  static Future<void> setConfigLockedForDebug(bool locked) async {
+    await setVar('config_locked_for_debug', locked ? 'true' : 'false');
+    if (!locked) markConfigDirty();
+  }
 
   // ---------------------------------------------------------------------------
   // §051 Phase 2 — Wi-Fi network history (для CustomRuleEditScreen «Pick saved»).

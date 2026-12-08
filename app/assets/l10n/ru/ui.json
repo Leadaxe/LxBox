@@ -1891,6 +1891,9 @@
   "Config loading error": {
     "value": "Ошибка загрузки конфига"
   },
+  "Config locked (Debug API): started without rebuild": {
+    "value": "Конфиг заблокирован (Debug API): запущен без пересборки"
+  },
   "Config locked. UI actions will not rebuild config.": {
     "value": "Конфиг заблокирован. Действия в UI не пересобирают конфиг."
   },
@@ -7094,6 +7097,9 @@
   },
   "online": {
     "value": "в сети"
+  },
+  "VPN not started: the config is from the previous app version and could not be rebuilt": {
+    "value": "VPN не запущен: конфиг собран прошлой версией приложения, пересобрать его не удалось"
   },
   "VPN notification buttons": {
     "value": "Кнопки уведомления VPN"

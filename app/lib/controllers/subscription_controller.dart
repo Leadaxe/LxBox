@@ -2313,13 +2313,27 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     }
   }
 
+  /// 797 — последний записанный в лог текст проблемы сборки: пересборку
+  /// зовут десятки мест, одинаковые строки не забивают сохраняемый лог.
+  static String? _lastLoggedBuildProblem;
+
+  static void _logBuildProblemOnce(String message, {required bool error}) {
+    if (message == _lastLoggedBuildProblem) return;
+    _lastLoggedBuildProblem = message;
+    error ? AppLog.I.error(message) : AppLog.I.warning(message);
+  }
+
   Future<String?> generateConfig() async {
     // §037: Когда юзер pin'ит свой config через Debug API `PUT /config`,
     // ставится lock var. Любые UI-driven rebuild'ы возвращают null
     // silently — config.json остаётся как был. Все 24+ callsite'а уже
     // делают `if (json != null)` skip-check, так что null не ломает ничего.
     if (await SettingsStorage.getConfigLockedForDebug()) {
-      AppLog.I.info('generateConfig: skipped (config_locked_for_debug=true)');
+      // 797 — WARNING (в экспортируемом логе), один раз за процесс: иначе
+      // заблокированный конфиг не виден в логе пользователя.
+      _logBuildProblemOnce('generateConfig: skipped — config locked in Debug '
+          'API settings (config_locked_for_debug=true), the saved config is '
+          'used as is', error: false);
       // §254 — не дать залипшему DetourCycle прошлой генерации показать
       // ложный sheet и отменить старт с запиненным конфигом.
       _lastFatalIssues = const [];
@@ -2355,6 +2369,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // не гасить — пересоберёт новый контроллер.
       if (stale) throw const StaleSceneOwnerError();
       _lastGeneratedConfig = config;
+      _lastLoggedBuildProblem = null;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.
       unawaited(pushTaildropTags(_entries.map((e) => e.list).toList(),
@@ -2372,6 +2387,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       return null;
     } catch (e) {
       _lastError = humanizeError(e);
+      // 797 — сбой сборки в экспортируемый лог (раньше — только снек).
+      _logBuildProblemOnce(
+          'generateConfig: config build failed: ${_lastError!.renderEn()}',
+          error: true);
       // §254 — сохранить структуру fatal-issues для UI (DetourCycle → sheet).
       if (e is FatalValidationException) _lastFatalIssues = e.issues;
       return null;

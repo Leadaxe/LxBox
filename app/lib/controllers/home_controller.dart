@@ -1153,6 +1153,7 @@ class HomeController extends ChangeNotifier
   }
 
   Future<bool> _startInternal() async {
+    if (!await _staleConfigGate()) return false;
     await _pushNotificationLabels();
     final ok = await _vpn.startVPN();
     _addDebug(DebugSource.app, '[vpn] startVPN returned $ok');
@@ -1164,11 +1165,39 @@ class HomeController extends ChangeNotifier
     return ok;
   }
 
+  /// 797 — конфиг на диске собран прошлой версией приложения (пересборка не
+  /// удалась или заблокирована): сервис такой конфиг не запускает и отвечает
+  /// «откройте приложение», хотя окно открыто. Проверка — до `startVPN`,
+  /// общая для всех стартов из окна.
+  /// - конфиг заблокирован (§037): закреплённый конфиг стартует, как задумано
+  ///   блокировкой; тот же текст пересохраняется, это обновляет отметку версии
+  ///   (снек о блокировке показывает кнопка Start на главной);
+  /// - иначе не стартуем, причину видит пользователь и лог.
+  /// `false` — старт отменён, `lastError` уже выставлен.
+  Future<bool> _staleConfigGate() async {
+    if (!await _vpn.isConfigFromOtherVersion()) return true;
+    if (await SettingsStorage.getConfigLockedForDebug()) {
+      final text = await _vpn.getConfig();
+      final restamped =
+          text.isNotEmpty && text != '{}' && await _vpn.saveConfig(text);
+      AppLog.I.warning('config locked (Debug API): starting the pinned config '
+          'built by the previous app version, no rebuild '
+          '(version stamp ${restamped ? 'updated' : 'NOT updated'})');
+      return true;
+    }
+    AppLog.I.error('start refused: the config was built by the previous app '
+        'version and was not rebuilt (see the config build error above)');
+    _emit(_state.copyWith(
+        lastError: const ErrMsg(ErrKey.configFromOtherVersionNotRebuilt)));
+    return false;
+  }
+
   Future<void> start() async {
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _startInternal();
-      if (!ok) {
+      // 797 — отказ проверки конфига уже назвал причину.
+      if (!ok && _state.lastError == null) {
         _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToStartVpn)));
       }
     } catch (e) {
@@ -1412,7 +1441,7 @@ class HomeController extends ChangeNotifier
         return;
       }
       final started = await _startInternal();
-      if (!started) {
+      if (!started && _state.lastError == null) {
         _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToStartVpn)));
       }
     } catch (e) {

@@ -1675,6 +1675,9 @@
   "Config loading error": {
     "value": "配置加载错误"
   },
+  "Config locked (Debug API): started without rebuild": {
+    "value": "配置已锁定（Debug API）：未重建即启动"
+  },
   "Config locked. UI actions will not rebuild config.": {
     "value": "配置已锁定。界面操作不会重建配置。"
   },
@@ -6797,6 +6800,9 @@
   },
   "online": {
     "value": "在线"
+  },
+  "VPN not started: the config is from the previous app version and could not be rebuilt": {
+    "value": "VPN 未启动：配置由旧版本应用生成，且无法重建"
   },
   "VPN notification buttons": {
     "value": "VPN 通知按钮"

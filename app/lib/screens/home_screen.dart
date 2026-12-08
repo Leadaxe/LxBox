@@ -693,7 +693,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         // (конфиг всё ещё грязный) — со старым конфигом не стартуем.
         if (startAfterRebuild && !autoConnect && mounted &&
             !_controller.state.tunnelUp) {
-          if (!_subController.configDirty) {
+          // 797 — при блокировке (§037) пересборки нет и флаг не гаснет:
+          // стартует закреплённый конфиг, отметку версии обновит старт.
+          if (!_subController.configDirty ||
+              await SettingsStorage.getConfigLockedForDebug()) {
             AppLog.I.info('update: starting VPN deferred by the background start');
             await _runWithCoreRejectGuard();
           } else {
@@ -1352,6 +1355,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // §254 — detour-цикл в свежей пересборке → sheet + отмена старта (см.
     // _rebuildAndStart).
     if (_showDetourCycleSheetIfAny()) return;
+    // 797 — блокировка (§037) молча пропускает пересборку: сказать, что
+    // стартует закреплённый конфиг, а не собранный из настроек.
+    if (_subController.configDirty &&
+        await SettingsStorage.getConfigLockedForDebug() &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            const ErrMsg(ErrKey.configLockedStartedWithoutRebuild).render()),
+        duration: const Duration(seconds: 5),
+      ));
+    }
     // Обновление подписок теперь через AutoUpdater (см. services/subscription/
     // auto_updater.dart) — 4 триггера, общая логика. При Start никакого
     // синхронного HTTP-fetch'а не делаем: если подписки протухли, trigger 2

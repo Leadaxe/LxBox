@@ -150,6 +150,10 @@ final class PrefixedMsg extends UiMsg {
 enum ErrKey {
   // ── home_controller / config_io ──
   failedToStartVpn,
+  // 797 — Start с заблокированным конфигом (§037), пересборки не было.
+  configLockedStartedWithoutRebuild,
+  // 797 — конфиг собран прошлой версией приложения и не пересобран.
+  configFromOtherVersionNotRebuilt,
   stopTimedOut,
   stopTimedOutReconnectAborted,
   connectionTimedOut,
@@ -222,6 +226,10 @@ final class ErrMsg extends UiMsg {
   @override
   String renderWith(GetLocalText t) => switch (key) {
         ErrKey.failedToStartVpn => t.s("Failed to start VPN"),
+        ErrKey.configLockedStartedWithoutRebuild => t.s(
+            "Config locked (Debug API): started without rebuild"),
+        ErrKey.configFromOtherVersionNotRebuilt => t.s(
+            "VPN not started: the config is from the previous app version and could not be rebuilt"),
         ErrKey.stopTimedOut => t.s("Stop timed out"),
         ErrKey.stopTimedOutReconnectAborted => t.s("Stop timed out — reconnect aborted"),
         ErrKey.connectionTimedOut => t.s("Connection timed out"),

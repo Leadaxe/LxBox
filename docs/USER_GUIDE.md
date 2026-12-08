@@ -2493,6 +2493,19 @@ second works. The next version rebuilds a config written by another version
 before it starts; a start in the background with such a config shows a
 notification instead.
 
+**After an update, every Start stops with `L×Box was updated. Open the app once to finish the update`, although the app is open.**
+After an update the app rebuilds the config before the first start. With
+**Lock config (debug)** on (App Settings → Diagnostics, visible while
+Debug API is on) the app does not rebuild it, and up to 2.26.4 the start then
+stopped with this message every time. The switch is set by hand or through
+the Debug API (`PUT /settings/config_locked`), for example by an AI assistant
+or a script working with the Debug API. Turning Lock config off, or Debug API
+off, lets the next Start rebuild the config and connect. Since 2.26.4 a locked
+config starts as it is, and Start shows `Config locked (Debug API): started
+without rebuild`. If the rebuild itself fails, Start shows `Config rebuild
+failed` with the reason and does not start the old config; the reason is also
+in Debug → Log.
+
 **After updating to 2.26.0, a hop chain stopped working, and the home screen shows `Hop chain "…" is not built`.**
 Since 2.26.0 a server or direction has one path through chains. A chain
 where a server is also inside a direction further down the same chain, a
