@@ -113,3 +113,16 @@ the service and keeps the current behavior.
   not locked → no `startVPN`, the reason set; stale + locked → the same text
   re-saved, start goes on; current stamp → the gate stays out; unlocking
   raises `configDirty`. Passes locally.
+
+## Open after the 2.26.4 tag
+
+Found on the emulator while checking a start from the tile with a stale
+config; not taken into 2.26.4 (no data loss, crash, wrong result or false
+text). To be handled within this task:
+
+- The refusal notification (id 2) goes through `boxvpn_vpn_channel` with LOW
+  importance: it lands in the Silent section, without sound or a heads-up
+  banner, and a user who tapped the tile may miss it.
+- Right after `stopAndAlert` with the update text, logcat shows a second
+  `stopAndAlert: Job was cancelled` (`Start failed: Job was cancelled`). It
+  does not replace the notification text; the source is not known.
