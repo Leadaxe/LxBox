@@ -21,6 +21,7 @@ import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
+import '../services/speed_meter.dart';
 import '../services/workspaces/workspace_controller.dart';
 import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
@@ -1835,6 +1836,9 @@ class HomeController extends ChangeNotifier
   static const _trafficEmitThrottle = Duration(seconds: 1);
   DateTime? _lastTrafficEmitAt;
 
+  /// §800 — скорость для плашки на главной (по итогам из status-стрима).
+  final _speed = SpeedMeter();
+
   /// §3.1 — статус-снапшот. `*Total` — накопленный объём (traffic).
   /// `connectionsIn/Out` — для бейджа активных.
   void _onCcStatus(CcStatus s) {
@@ -1849,10 +1853,13 @@ class HomeController extends ChangeNotifier
       return;
     }
     _lastTrafficEmitAt = now;
+    _speed.add(now, s.uplinkTotal, s.downlinkTotal);
     _emit(_state.copyWith(
       traffic: TrafficSnapshot(
         uploadTotal: s.uplinkTotal,
         downloadTotal: s.downlinkTotal,
+        uploadSpeed: _speed.upload,
+        downloadSpeed: _speed.download,
         activeConnections: s.connectionsIn + s.connectionsOut,
         connectionsIn: s.connectionsIn, // §194 — раздельно для шапки ↑In ↓Out
         connectionsOut: s.connectionsOut,

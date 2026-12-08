@@ -171,7 +171,7 @@ queries, consumed by 028-TRAFFIC_PROFILER),
 START/STOP of the profiler recording, closing connections; the saved config;
 the rule catalog.
 
-**Outputs:** the home-screen traffic bar (↑/↓ volume, app connections and
+**Outputs:** the home-screen traffic bar (↑/↓ volume or speed, app connections and
 connections to servers, the "Live" indicator, connection time); the Statistics
 screen with the Stats / Conns tabs; connection details; NETWORKS node
 rows; the running-config snapshot and the freshness verdict for the "restart

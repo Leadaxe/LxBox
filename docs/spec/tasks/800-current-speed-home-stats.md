@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress |
+| Status | Done in code — unit test, analyze and l10n checks pass; emulator check pending |
 | Date | 2026-12-08 |
 | Related specs | [012-LIVE_STATE / connection-status](../features/012-LIVE_STATE/FUNCTIONS/connection-status.md), [012-LIVE_STATE / traffic-statistics](../features/012-LIVE_STATE/FUNCTIONS/traffic-statistics.md) |
 | Issue | [#235](https://github.com/Leadaxe/LxBox/issues/235) |
@@ -55,6 +55,17 @@ already receive it.
 - Speed in the notification: it needs the status stream in the background and
   a notification update every second — battery cost.
 - Volume per node: not needed, the overall speed is enough.
+
+## Implementation
+
+- `SpeedMeter` (`app/lib/services/speed_meter.dart`) — the window / gap /
+  reset rules above; one instance in `HomeController` (fed at the 1 s traffic
+  emit) and one in the Statistics screen (fed by the 0.1 s stream).
+- `TrafficSnapshot.uploadSpeed` / `downloadSpeed`; Debug API `traffic.up_speed`
+  / `traffic.down_speed`.
+- The bar mode — storage key `home_show_speed` (app settings, travels in the
+  backup).
+- The two removed hints were dropped from the ru / zh dictionaries.
 
 ## Verification
 

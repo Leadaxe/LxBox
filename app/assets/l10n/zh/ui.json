@@ -986,9 +986,6 @@
   "App Settings": {
     "value": "应用设置"
   },
-  "App connections": {
-    "value": "应用连接"
-  },
   "App info (OEM power settings)": {
     "value": "应用信息（厂商省电设置）"
   },
@@ -3803,9 +3800,6 @@
   },
   "Outbound JSON": {
     "value": "出站 JSON"
-  },
-  "Outbound connections to servers": {
-    "value": "到服务器的出站连接"
   },
   "Outbound events (emit)": {
     "value": "出站事件（emit）"

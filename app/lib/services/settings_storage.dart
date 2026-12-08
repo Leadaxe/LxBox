@@ -918,6 +918,20 @@ class SettingsStorage {
     await _save();
   }
 
+  /// §800 — режим плашки ↑/↓ на главной: `true` — скорость, `false` —
+  /// объём за сессию. Не config-significant. Default false (объём).
+  static Future<bool> getHomeShowSpeed() async {
+    final c = await _load();
+    return c['home_show_speed'] == true;
+  }
+
+  static Future<void> setHomeShowSpeed(bool value) async {
+    final c = await _load();
+    c['home_show_speed'] = value;
+    SettingsStorage._cache = c;
+    await _save();
+  }
+
   /// §704 — подсказки автодополнения у поля Target формы миксина (значок
   /// справа в поле). Не config-significant → без markConfigDirty. Default true.
   static Future<bool> getMixinTargetSuggestions() async {

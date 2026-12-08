@@ -50,6 +50,8 @@ Map<String, Object?> serializeHomeState(HomeState s) {
     'traffic': {
       'up_total': s.traffic.uploadTotal,
       'down_total': s.traffic.downloadTotal,
+      'up_speed': s.traffic.uploadSpeed, // §800 — байт/с
+      'down_speed': s.traffic.downloadSpeed,
       'active_connections': s.traffic.activeConnections,
     },
     'connected_since': s.connectedSince?.toUtc().toIso8601String(),

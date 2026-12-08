@@ -85,6 +85,7 @@ const _topLevelAppKeys = {
   'editor_magnifier', // §660 — лупа выделения редактора кода
   'editor_text_size', // §767 — поправка размера текста редактора кода
   'mixin_target_suggestions', // §704 — подсказки поля Target формы миксина
+  'home_show_speed', // §800 — плашка ↑/↓ на главной: скорость или объём
   kNodeBudgetKey, // бюджет узлов приложения
 };
 

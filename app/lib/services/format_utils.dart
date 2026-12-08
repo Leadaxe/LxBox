@@ -21,6 +21,10 @@ import 'package:intl/intl.dart';
 /// Человекочитаемый размер. `spaced=false` → компактно (`100KB`,
 /// live/per-app trace). `spaced=true` → с пробелом + явный `0 B` для
 /// неположительных (`100 KB`, stats screen).
+/// §800 — скорость, байт/с: `0 B/s`, `128.0 KB/s`, `12.4 MB/s`.
+String formatSpeed(int bytesPerSecond) =>
+    '${formatBytes(bytesPerSecond, spaced: true)}/s'; // l10n-exempt: unit
+
 String formatBytes(int b, {bool spaced = false}) {
   final sp = spaced ? ' ' : '';
   if (spaced && b <= 0) return '0 B';

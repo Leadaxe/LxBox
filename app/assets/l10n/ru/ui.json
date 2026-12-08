@@ -1181,9 +1181,6 @@
   "App Settings": {
     "value": "Настройки приложения"
   },
-  "App connections": {
-    "value": "Соединения приложений"
-  },
   "App info (OEM power settings)": {
     "value": "О приложении (настройки питания OEM)"
   },
@@ -4073,9 +4070,6 @@
   },
   "Outbound JSON": {
     "value": "JSON исходящего канала"
-  },
-  "Outbound connections to servers": {
-    "value": "Исходящие соединения к серверам"
   },
   "Outbound events (emit)": {
     "value": "Исходящие события (emit)"

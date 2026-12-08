@@ -1,20 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/home_state.dart';
 import '../../../services/format_utils.dart';
+import '../../../services/settings_storage.dart';
 import '../../../services/traffic_profiler.dart';
 import '../../stats_screen.dart';
-import '../../../services/l10n/locale_controller.dart';
 
-/// Полоса трафика под статус-чипом на главном экране: ↑/↓ накопленный объём за сессию, число
-/// активных соединений, global-recording индикатор профайлера (§044) и uptime.
-/// Тап открывает [StatsScreen] (Overview).
+/// Полоса трафика под статус-чипом на главном экране: ↑/↓ накопленный объём за
+/// сессию или текущая скорость (§800), число активных соединений,
+/// global-recording индикатор профайлера (§044) и uptime.
+/// §800 — короткий тап переключает объём ↔ скорость (режим сохраняется),
+/// долгий открывает [StatsScreen] (Overview).
 ///
 /// Перерисовывается на `TrafficProfiler.I` (recording-флаг) через внутренний
 /// `AnimatedBuilder`; трафик/uptime приходят из переданного [state].
-class TrafficBar extends StatelessWidget {
+class TrafficBar extends StatefulWidget {
   const TrafficBar({
     super.key,
     required this.state,
@@ -30,7 +34,31 @@ class TrafficBar extends StatelessWidget {
   final SubscriptionController? subController;
 
   @override
+  State<TrafficBar> createState() => _TrafficBarState();
+}
+
+class _TrafficBarState extends State<TrafficBar> {
+  /// §800 — `true`: ↑/↓ показывают скорость, `false`: объём (по умолчанию).
+  bool _showSpeed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(SettingsStorage.getHomeShowSpeed().then((v) {
+      if (mounted && v != _showSpeed) setState(() => _showSpeed = v);
+    }));
+  }
+
+  void _toggleMode() {
+    setState(() => _showSpeed = !_showSpeed);
+    unawaited(SettingsStorage.setHomeShowSpeed(_showSpeed));
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
+    final controller = widget.controller;
+    final subController = widget.subController;
     final cs = Theme.of(context).colorScheme;
     final uptime = state.connectedSince != null
         ? formatDuration(
@@ -39,7 +67,9 @@ class TrafficBar extends StatelessWidget {
           )
         : '';
     return GestureDetector(
-      onTap: () {
+      behavior: HitTestBehavior.opaque,
+      onTap: _toggleMode,
+      onLongPress: () {
         // §288 — вкладка Per-app удалена; всегда открываем Overview.
         Navigator.push(
           context,
@@ -64,14 +94,18 @@ class TrafficBar extends StatelessWidget {
                 _chip(
                   context,
                   Icons.arrow_upward,
-                  state.traffic.uploadFormatted,
+                  _showSpeed
+                      ? state.traffic.uploadSpeedFormatted
+                      : state.traffic.uploadFormatted,
                   cs.primary,
                 ),
                 const SizedBox(width: 8),
                 _chip(
                   context,
                   Icons.arrow_downward,
-                  state.traffic.downloadFormatted,
+                  _showSpeed
+                      ? state.traffic.downloadSpeedFormatted
+                      : state.traffic.downloadFormatted,
                   cs.tertiary,
                 ),
                 if (state.traffic.activeConnections > 0) ...[
@@ -86,7 +120,6 @@ class TrafficBar extends StatelessWidget {
                     Icons.link,
                     '${state.traffic.connectionsIn}',
                     cs.secondary,
-                    tooltip: getLocalText.s("App connections"),
                   ),
                   const SizedBox(width: 8),
                   _chip(
@@ -94,7 +127,6 @@ class TrafficBar extends StatelessWidget {
                     Icons.dns_outlined,
                     '${state.traffic.connectionsOut}',
                     cs.secondary,
-                    tooltip: getLocalText.s("Outbound connections to servers"),
                   ),
                 ],
                 if (profiler.isGlobalRecording) ...[
@@ -121,10 +153,9 @@ class TrafficBar extends StatelessWidget {
     BuildContext context,
     IconData icon,
     String label,
-    Color color, {
-    String? tooltip,
-  }) {
-    final row = Row(
+    Color color,
+  ) {
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 14, color: color),
@@ -137,15 +168,6 @@ class TrafficBar extends StatelessWidget {
           ),
         ),
       ],
-    );
-    // §194 — длинное нажатие даёт tooltip (короткий тап ведёт на Stats через
-    // GestureDetector полосы). triggerMode.longPress, чтобы не конфликтовать с
-    // переходом по тапу.
-    if (tooltip == null) return row;
-    return Tooltip(
-      message: tooltip,
-      triggerMode: TooltipTriggerMode.longPress,
-      child: row,
     );
   }
 }
