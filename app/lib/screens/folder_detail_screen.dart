@@ -621,6 +621,20 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     setState(() {});
   }
 
+  /// Задача 799 — удалить все серверы папки (авто-узлы и сама папка
+  /// остаются). Удаление — то же, что у Delete unreachable.
+  Future<void> _clearFolder() async {
+    final ok = await showClearFolderDialog(
+        context, _folder, widget.entry.displayName);
+    if (!ok || !mounted) return;
+    final idx = _index;
+    if (idx < 0) return;
+    await widget.controller
+        .removeMembersAt(idx, clearFolderMemberIndexes(_folder));
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _sortByPing() async {
     final idx = _index;
     if (idx < 0) return;
@@ -732,6 +746,13 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     final idx = _index;
     if (idx < 0) {
       if (mounted) Navigator.pop(context);
+      return;
+    }
+    if (choice == 'clear') {
+      // Задача 799 — папка остаётся, экран тоже.
+      await widget.controller
+          .removeMembersAt(idx, clearFolderMemberIndexes(_folder));
+      if (mounted) setState(() {});
       return;
     }
     // §278 — свой явный pop ниже; гасим авто-pop слушателя (двойной pop
@@ -1454,6 +1475,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               if (v == 'disable_dead') unawaited(_disableUnreachable());
               if (v == 'delete_dead') unawaited(_deleteUnreachable());
               if (v == 'sort') unawaited(_sortByPing());
+              if (v == 'clear') unawaited(_clearFolder());
             },
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
@@ -1474,6 +1496,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                     value: 'sort',
                     enabled: ready,
                     child: Text(getLocalText.s("Sort by ping"))),
+                // Задача 799 — не ждёт теста, в отличие от пунктов выше.
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                    value: 'clear',
+                    enabled: !_testing &&
+                        !_stopping &&
+                        clearFolderMemberIndexes(_folder).isNotEmpty,
+                    child: Text(getLocalText.s("Clear folder…"))),
               ];
             },
           ),

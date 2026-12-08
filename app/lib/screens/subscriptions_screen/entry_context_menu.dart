@@ -196,6 +196,12 @@ void _showFolderContextMenu(
               final choice = await showDeleteFolderDialog(
                   context, folder, entry.displayName);
               if (choice == null) return;
+              if (choice == 'clear') {
+                // Задача 799 — серверы удаляются, папка остаётся.
+                await subController.removeMembersAt(
+                    index, clearFolderMemberIndexes(folder));
+                return;
+              }
               await subController.deleteFolderAt(index,
                   keepServers: choice == 'keep');
             },

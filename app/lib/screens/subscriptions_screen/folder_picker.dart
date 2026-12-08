@@ -5,6 +5,8 @@ import '../../models/server_list.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../services/link_groups/link_group_refs.dart';
+import '../../services/node_link_address.dart' show folderMemberAddress;
+import '../../models/link_group.dart' show GroupMemberType;
 
 /// §234 — bottom-sheet выбора папки (для «Move to folder…»). Показывает все
 /// папки кроме [excludeId] + пункт «New folder…» (создаёт и сразу выбирает).
@@ -110,7 +112,9 @@ Future<String?> showFolderNameDialog(BuildContext context,
 }
 
 /// §234 — подтверждение удаления папки: `'keep'` — вынести серверы одиночными,
-/// `'all'` — удалить вместе с серверами, null — отмена. Авто-узлы роспуск не
+/// `'clear'` — удалить серверы, папку оставить (задача 799, см.
+/// [clearFolderMemberIndexes]), `'all'` — удалить вместе с серверами, null —
+/// отмена. Авто-узлы роспуск не
 /// переживают (см. `SubscriptionController.deleteFolderAt`): диалог их
 /// называет, а папке из одних авто-узлов «Keep servers» не предлагает.
 Future<String?> showDeleteFolderDialog(
@@ -148,6 +152,11 @@ Future<String?> showDeleteFolderDialog(
             onPressed: () => Navigator.pop(ctx, 'keep'),
             child: Text(getLocalText.s("Keep servers")),
           ),
+        if (members.length > groups.length)
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'clear'),
+            child: Text(getLocalText.s("Clear folder")),
+          ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, 'all'),
           style: TextButton.styleFrom(
@@ -159,4 +168,51 @@ Future<String?> showDeleteFolderDialog(
       ],
     ),
   );
+}
+
+/// Задача 799 — члены, которых удаляет очистка папки: все, кроме авто-узлов
+/// (авто-узел — настройка папки, его пул — серверы, добавленные следом).
+/// Удаление — `SubscriptionController.removeMembersAt` (как Delete
+/// unreachable), ссылки гаснут по D-114.
+Set<int> clearFolderMemberIndexes(FolderServers folder) => {
+      for (var i = 0; i < folder.members.length; i++)
+        if (folder.members[i].node?.isGroup != true) i,
+    };
+
+/// Задача 799 — подтверждение очистки папки (пункт «Clear folder…» меню ⋮
+/// экрана папки). Абзац о группах из ссылок — только по узлам, которые
+/// уходят: член «вся папка» не теряется, папка остаётся. true — удалить.
+Future<bool> showClearFolderDialog(
+    BuildContext context, FolderServers folder, String displayName) async {
+  final gone = clearFolderMemberIndexes(folder);
+  final addresses = {
+    for (final i in gone) ?folderMemberAddress(folder, i),
+  };
+  final message = await withLinkGroupLoss(
+    getLocalText.plural(
+        "Delete all %1\$d servers from \"%2\$s\"? The folder, its settings and auto nodes stay.",
+        gone.length,
+        displayName),
+    (m) => m.type == GroupMemberType.node && addresses.contains(m.link),
+  );
+  if (!context.mounted) return false;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(getLocalText.s("Clear folder?")),
+      content: Text(message),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(getLocalText.s("Cancel"))),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: TextButton.styleFrom(
+              foregroundColor: Theme.of(ctx).colorScheme.error),
+          child: Text(getLocalText.s("Delete servers")),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
 }

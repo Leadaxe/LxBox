@@ -1591,6 +1591,15 @@
   "Clear cached files": {
     "value": "删除缓存文件"
   },
+  "Clear folder": {
+    "value": "清空文件夹"
+  },
+  "Clear folder…": {
+    "value": "清空文件夹…"
+  },
+  "Clear folder?": {
+    "value": "清空文件夹？"
+  },
   "Client presets": {
     "value": "客户端预设"
   },
@@ -2062,6 +2071,14 @@
   },
   "Delete unreachable?": {
     "value": "删除不可达节点？"
+  },
+  "Delete servers": {
+    "value": "删除服务器"
+  },
+  "Delete all %1$d servers from \"%2$s\"? The folder, its settings and auto nodes stay.": {
+    "value": {
+      "other": "要从「%2$s」删除全部 %1$d 个服务器吗？文件夹、其设置和自动节点将保留。"
+    }
   },
   "Delete workspace “%s”?": {
     "value": "删除工作区「%s」？"
