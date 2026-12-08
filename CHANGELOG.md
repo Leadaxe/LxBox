@@ -36,6 +36,10 @@
   rebuild after an update shows its reason and is logged.
   (RU: Start не зацикливается после обновления при «Блокировать конфиг»;
   неудачная пересборка показывает причину и пишется в лог.)
+- **The saved app log keeps warnings of earlier runs ([details](docs/spec/tasks/798-applog-keeps-previous-runs.md)).**
+  The first warning of a new run no longer rewrites `applog.txt` /
+  `corelog.txt`; lines of earlier runs stay within the same limit.
+  (RU: Сохранённый лог хранит предупреждения прошлых запусков.)
 - **QR scanner searches the entire camera frame ([details](docs/spec/tasks/796-qr-scan-full-frame.md)).**
   Dense or off-center QR codes are no longer clipped by the central square
   before decoding.

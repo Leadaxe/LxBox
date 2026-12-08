@@ -67,6 +67,12 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   config rebuild after an update now shows its reason and is written to the
   log.
 
+- **The saved app log keeps warnings of earlier runs.**
+  Before, the first warning of a new app run rewrote the saved log
+  (`applog.txt`, `corelog.txt`), so a log sent after a few restarts lost the
+  warnings that showed the cause. Now the lines of earlier runs stay, up to
+  the same size limit, oldest dropped first.
+
 - **The QR scanner reads codes anywhere in the camera frame.**
   Before, it looked only inside the central square, and a dense code held a
   little off-center was not read. The square is gone; the scan still asks
@@ -120,6 +126,12 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   Стартует закреплённый конфиг, а Start сообщает, что он не пересобран.
   Неудачная пересборка конфига после обновления теперь показывает причину и
   пишется в лог.
+
+- **Сохранённый лог приложения хранит предупреждения прошлых запусков.**
+  Раньше первое предупреждение нового запуска перезаписывало сохранённый лог
+  (`applog.txt`, `corelog.txt`), и лог, отправленный после нескольких
+  перезапусков, терял предупреждения с причиной проблемы. Теперь строки
+  прошлых запусков остаются в пределах прежнего лимита, старые уходят первыми.
 
 - **QR-сканер читает код в любом месте кадра.**
   Раньше он искал только внутри центрального квадрата, и плотный код чуть
