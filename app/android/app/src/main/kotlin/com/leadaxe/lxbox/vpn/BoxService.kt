@@ -569,7 +569,7 @@ class BoxService(
                 // 797 — отказ старта (`stopAndAlert`) сам останавливает сервис:
                 // `stopSelf` → `onDestroy` → `serviceScope.cancel()`, и эта
                 // корутина получает отмену на выходе из `withContext`. Это не
-                // сбой старта: второй `stopAndAlert("Job was cancelled")` был
+                // сбой старта: второй `stopAndAlert` с текстом отмены был
                 // лишней ошибкой в логе.
                 Log.d(TAG, "[vpn] start coroutine cancelled: ${e.message}")
                 throw e
