@@ -131,3 +131,8 @@ config.
   did not replace the notification. Fix: the start coroutine rethrows
   `CancellationException` without an alert (`BoxService.onStartCommand`).
   This applies to every refusal through `stopAndAlert` during start.
+  Emulator (build-fast of be195eaae, tile start with a stale stamp, one run):
+  a single `stopAndAlert` with the update text, no `Start failed` or
+  cancellation line, notification id 2 shown; the window opened afterwards
+  started the VPN and wrote the current stamp. The second error was seen in
+  one earlier run only, so one clean run does not rule out a timing race.
