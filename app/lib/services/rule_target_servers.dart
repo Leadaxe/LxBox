@@ -82,6 +82,8 @@ Map<NodeSpec, String> rootServerTargetTags(
     }
   }
   final out = Map<NodeSpec, String>.identity();
+  // Годных серверов нет — пул (эмиссия всех узлов источников) не нужен.
+  if (owner.isEmpty) return out;
   final seen = <String>{};
   computeNodeLinkPool(
     lists,
