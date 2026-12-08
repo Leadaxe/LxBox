@@ -183,6 +183,12 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
     });
   }
 
+  /// 801 — скачанный набор меняет только файл кэша, не настройки: конфиг
+  /// пересоберётся (возврат на главную, Start), но плашки «Settings
+  /// changed» нет — как при обновлении подписки.
+  void _markRuleSetUpdated() => unawaited(SettingsStorage.asSourceContentUpdate(
+      () async => SettingsStorage.markConfigDirty()));
+
   Future<void> _downloadSrs(CustomRule rule) async {
     if (rule is CustomRuleTree && rule.allRefs.isNotEmpty) {
       await _downloadSrsForSrsRule(rule);
@@ -223,7 +229,7 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
             : getLocalText.s("Failed to download \"%s\" — check URL/network", rule.name)),
       ),
     );
-    if (path != null) _markDirty();
+    if (path != null) _markRuleSetUpdated();
   }
 
   /// Скачивает все remote rule_set'ы пресета в локальный кэш
@@ -263,6 +269,6 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
             : getLocalText.s("Partial: %1\$d ok, %2\$d failed for \"%3\$s\"", ok, failed, rule.name)),
       ),
     );
-    if (ok > 0) _markDirty();
+    if (ok > 0) _markRuleSetUpdated();
   }
 }

@@ -2685,7 +2685,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           Future<FetchResult>? pending,
           bool reactHere = true,
           void Function(FetchResult fetched)? onFetched}) =>
-      SettingsStorage.asSubscriptionUpdate(() => _fetchEntryByRefInZone(entry,
+      SettingsStorage.asSourceContentUpdate(() => _fetchEntryByRefInZone(entry,
           trigger: trigger,
           prefetched: prefetched,
           pending: pending,

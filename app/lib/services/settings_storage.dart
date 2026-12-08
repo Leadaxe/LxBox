@@ -193,7 +193,7 @@ class SettingsStorage {
     if (!v) {
       _configDirtyVisible = false;
     } else if (Zone.current[_selfWriteZoneKey] != true &&
-        Zone.current[_subscriptionZoneKey] != true) {
+        Zone.current[_sourceContentZoneKey] != true) {
       _configDirtyVisible = true;
     }
     _configDirty = v;
@@ -205,13 +205,14 @@ class SettingsStorage {
   static bool get configDirtyVisible => _configDirty && _configDirtyVisible;
   static bool _configDirtyVisible = false;
 
-  static const _subscriptionZoneKey = #lxboxConfigDirtySubscription;
+  static const _sourceContentZoneKey = #lxboxConfigDirtySourceContent;
 
-  /// 801 — [body] — загрузка подписки: подъём флага из неё и всей её
-  /// async-цепочки тихий (плашки нет), гейты пересборки работают как прежде.
-  /// Правка из UI в это окно идёт в своей зоне и видна, как положено.
-  static Future<T> asSubscriptionUpdate<T>(Future<T> Function() body) =>
-      runZoned(body, zoneValues: {_subscriptionZoneKey: true});
+  /// 801 — [body] — обновление содержимого источника (загрузка подписки,
+  /// скачивание набора правил): подъём флага из неё и всей её async-цепочки
+  /// тихий (плашки нет), гейты пересборки работают как прежде. Правка из UI
+  /// в это окно идёт в своей зоне и видна, как положено.
+  static Future<T> asSourceContentUpdate<T>(Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_sourceContentZoneKey: true});
 
   /// 801 — тихий флаг сделать видимым (сборка упала — плашка остаётся
   /// единственным сигналом).

@@ -1,8 +1,8 @@
-# 801 — Subscription update without banners
+# 801 — Subscription and rule-set updates without banners
 
 | Field | Value |
 |---|---|
-| Status | Done — emulator-verified 2026-12-09 (2.26.3-dev.39) |
+| Status | Subscriptions: done, emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: in progress |
 | Date | 2026-12-09 |
 | Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
 
@@ -85,6 +85,19 @@ change anything; the owner wants the update to be silent.
 8. Automatic updates (schedule, app start, VPN connected/stopped, resume, the
    forced first pass after a backup restore) show no message.
 
+**Rule sets (owner 2026-12-09: «the same for rule-set updates»)**
+
+9. The automatic rule-set update (app start, VPN connected, retry) never
+   raised the blue banner — it writes only the `.srs` cache and asks for the
+   same silent rebuild; with items 1–2 its rebuild is quiet as well, so a rule
+   whose set appeared on disk does not show the restart banner.
+10. «Download» of a rule set on Routing used to mark the settings changed
+    (blue banner on the home screen). It now raises the flag quietly: the
+    config is rebuilt on return to the home screen or on Start, no banner;
+    the «Downloaded …» snackbar stays. Turning a rule on after its download
+    is the person's change and shows the banner as before; the download in
+    the rule editor belongs to editing the rule and is unchanged.
+
 ## Conditions and exceptions
 
 - Quiet = every raise of the flag since the last successful rebuild came from a
@@ -102,8 +115,8 @@ change anything; the owner wants the update to be silent.
 
 ## Implementation
 
-- `SettingsStorage`: the download path of a subscription runs in a zone
-  (`asSubscriptionUpdate`); a raise of `configDirty` inside it is quiet, any
+- `SettingsStorage`: the download path of a subscription and the rule-set
+  download on Routing run in a zone (`asSourceContentUpdate`); a raise of `configDirty` inside it is quiet, any
   other raise (outside the zone and outside the rebuild's own writes) sets
   `configDirtyVisible`. Clearing the flag clears both; `revealConfigDirty`
   makes a quiet flag visible after a failed build or save.

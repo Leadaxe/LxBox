@@ -9,7 +9,7 @@ void main() {
   tearDown(() => SettingsStorage.configDirty = false);
 
   test('подъём из загрузки подписки — dirty, но не видимый', () async {
-    await SettingsStorage.asSubscriptionUpdate(() async {
+    await SettingsStorage.asSourceContentUpdate(() async {
       await Future<void>.delayed(Duration.zero); // async-цепочка в зоне
       SettingsStorage.configDirty = true;
     });
@@ -18,12 +18,12 @@ void main() {
   });
 
   test('правка вне зоны делает видимым и поверх тихого', () async {
-    await SettingsStorage.asSubscriptionUpdate(
+    await SettingsStorage.asSourceContentUpdate(
         () async => SettingsStorage.configDirty = true);
     SettingsStorage.markConfigDirty();
     expect(SettingsStorage.configDirtyVisible, isTrue);
     // Последующая загрузка подписки видимость не снимает.
-    await SettingsStorage.asSubscriptionUpdate(
+    await SettingsStorage.asSourceContentUpdate(
         () async => SettingsStorage.configDirty = true);
     expect(SettingsStorage.configDirtyVisible, isTrue);
   });
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('revealConfigDirty: сбой сборки делает тихий флаг видимым', () async {
-    await SettingsStorage.asSubscriptionUpdate(
+    await SettingsStorage.asSourceContentUpdate(
         () async => SettingsStorage.configDirty = true);
     SettingsStorage.revealConfigDirty();
     expect(SettingsStorage.configDirtyVisible, isTrue);
@@ -55,7 +55,7 @@ void main() {
   test('подъём подпиской двигает поколение (гейт пересборки как прежде)',
       () async {
     final before = SettingsStorage.configDirtyGeneration;
-    await SettingsStorage.asSubscriptionUpdate(
+    await SettingsStorage.asSourceContentUpdate(
         () async => SettingsStorage.configDirty = true);
     expect(SettingsStorage.configDirtyGeneration, before + 1);
   });
