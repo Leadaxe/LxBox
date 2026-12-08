@@ -37,6 +37,13 @@
 - **Clear a folder: delete all its servers and keep the folder ([details](docs/spec/tasks/799-clear-folder.md)).**
   The folder keeps its name, settings, auto nodes and place in Directions.
   (RU: Очистка папки — удалить все её серверы, папку оставить.)
+- **Subscription and rule-set updates are quiet ([details](docs/spec/tasks/801-quiet-subscription-update.md)).**
+  No Settings changed banner after an update and no restart banner when only
+  subscriptions changed; a manual update shows a short result message; a
+  rule-set download on Routing is quiet. A change made by the person still
+  shows the banners.
+  (RU: Обновление подписок и rule-set без баннеров; ручное обновление
+  показывает короткий итог; правка пользователя по-прежнему с баннерами.)
 
 ### Fixed
 

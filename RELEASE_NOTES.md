@@ -7,8 +7,9 @@ state or a Tailscale node that fails to start no longer stops the VPN, and a
 lost DNS packet is sent again after 1 second instead of a 10-second wait.
 **The screen of an auto group shows its check**: when the group was last
 checked, when the next check comes, the ping and the penalties of each member.
-**The QR scanner reads codes anywhere in the camera frame**, and Start no
-longer loops after an update with a locked config.
+**The QR scanner reads codes anywhere in the camera frame**, Start no
+longer loops after an update with a locked config, and subscription updates
+are quiet.
 
 **Стабильный релиз поверх [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
 
@@ -17,8 +18,9 @@ Tailscale или узел Tailscale, который не стартовал, б�
 VPN, а потерянный DNS-пакет уходит повторно через 1 секунду вместо ожидания в
 10 секунд. **Экран авто-группы показывает её проверку**: когда группу
 проверяли последний раз, когда следующая проверка, пинг и штрафы каждого
-участника. **QR-сканер читает код в любом месте кадра**, а Start больше не
-зацикливается после обновления с заблокированным конфигом.
+участника. **QR-сканер читает код в любом месте кадра**, Start больше не
+зацикливается после обновления с заблокированным конфигом, а обновление
+подписок проходит тихо.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
@@ -72,6 +74,15 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   folder after a confirmation. The folder keeps its name, settings, auto
   nodes and its place in Directions, so a fresh set of servers can be added
   to it. Links to the deleted servers go as on any server deletion.
+
+- **Subscription and rule-set updates no longer show the Settings changed banner.**
+  The config is rebuilt quietly after an update, and with the VPN on the new
+  servers apply on the next start, without the restart banner (unless the
+  subscription or auto-reload is set to reload the tunnel). A manual update
+  ends with a short message: how many servers there are now, that the
+  subscriptions are up to date, or that the update failed. Downloading a rule
+  set on Routing is quiet too. A change you make yourself still shows the
+  banners.
 
 ## 🩹 Fixed
 
@@ -141,6 +152,15 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   Папка сохраняет имя, настройки, авто-узлы и место в Направлениях, и в неё
   можно залить новый набор серверов. Ссылки на удалённые серверы снимаются,
   как при любом удалении сервера.
+
+- **Обновление подписок и rule-set больше не показывает баннер Settings changed.**
+  После обновления конфиг пересобирается тихо, а при включённом VPN новые
+  серверы применяются при следующем старте, без баннера перезапуска (если
+  подписка или автоперезагрузка не настроены перезапускать туннель). Ручное
+  обновление заканчивается коротким сообщением: сколько теперь серверов,
+  что подписки актуальны или что обновить не удалось. Скачивание rule set на
+  Routing тоже тихое. Изменение, сделанное вами, по-прежнему показывает
+  баннеры.
 
 ## 🩹 Исправлено
 
