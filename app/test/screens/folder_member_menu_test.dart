@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/link_group.dart';
+import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/folder_detail_screen.dart';
@@ -188,10 +190,17 @@ void main() {
 
   /// Задача 799 — очистка из диалога удаления: серверы уходят, папка,
   /// авто-узлы и экран остаются.
-  testWidgets('Clear folder в диалоге удаления: папка и авто-узлы остаются',
+  testWidgets('Clear folder в диалоге удаления: подтверждение, папка и авто-узлы остаются',
       (tester) async {
     await openDeleteDialog(tester, withServer: true);
     await tester.tap(find.text('Clear folder'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    // Своё подтверждение: текст диалога удаления — про удаление папки.
+    expect(find.textContaining('Delete all 1 servers from "F"'),
+        findsOneWidget);
+    await tester.tap(find.text('Delete servers'));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pumpAndSettle();
@@ -217,6 +226,18 @@ void main() {
       ].join('\n'));
       await c.addAutoMemberToFolder(
           0, AutoSelectSpec(id: 'g', tag: 'Fast', label: 'Fast'));
+      final id = c.entries.single.list.id;
+      // Группа с узлом папки теряет член; группы со всей папкой и с
+      // авто-узлом — нет (папка и авто-узел остаются).
+      await SettingsStorage.setLinkGroups([
+        LinkGroup(tag: 'ByNode', members: [
+          GroupMember.node(NodeLink(folderId: id, tag: 'Alpha')),
+        ]),
+        LinkGroup(tag: 'ByFolder', members: [GroupMember.folder(id)]),
+        LinkGroup(tag: 'ByAuto', members: [
+          GroupMember.node(NodeLink(folderId: id, tag: 'Fast')),
+        ]),
+      ]);
     });
     await tester.pumpWidget(MaterialApp(
       home: FolderDetailScreen(entry: c.entries.single, controller: c),
@@ -231,6 +252,9 @@ void main() {
     expect(find.text('Clear folder?'), findsOneWidget);
     expect(find.textContaining('Delete all 2 servers from "F"'),
         findsOneWidget);
+    expect(find.textContaining('ByNode'), findsOneWidget);
+    expect(find.textContaining('ByFolder'), findsNothing);
+    expect(find.textContaining('ByAuto'), findsNothing);
     await tester.tap(find.text('Delete servers'));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 300)));

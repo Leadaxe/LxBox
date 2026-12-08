@@ -198,8 +198,8 @@ void _showFolderContextMenu(
               if (choice == null) return;
               if (choice == 'clear') {
                 // Задача 799 — серверы удаляются, папка остаётся.
-                await subController.removeMembersAt(
-                    index, clearFolderMemberIndexes(folder));
+                if (!context.mounted) return;
+                await confirmAndClearFolder(context, subController, index);
                 return;
               }
               await subController.deleteFolderAt(index,

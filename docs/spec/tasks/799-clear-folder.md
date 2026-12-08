@@ -37,8 +37,11 @@ reachable from two places.
    **Clear folder** between **Keep servers** and **Delete folder & servers**.
    - Shown on the same condition as **Keep servers**: the folder has at
      least one server that is not an auto node.
-   - The dialog itself is the confirmation: the button clears the folder
-     at once, no second dialog.
+   - The button opens the same **Clear folder?** confirmation as the ⋮
+     item: the Delete folder? text speaks about deleting the folder (its
+     server count includes auto nodes, it says auto nodes are deleted, its
+     link group note counts the whole folder), so it cannot confirm
+     clearing.
    - On the folder screen the screen stays open after clearing (the folder
      still exists); on the Servers screen nothing navigates.
 
@@ -83,9 +86,14 @@ reachable from two places.
 
 ## Verification
 
-- Widget tests (`test/screens/folder_member_menu_test.dart`): the Delete
-  folder? dialog shows **Clear folder** next to **Keep servers** and returns
-  the clear choice; a folder of auto nodes only shows neither.
+- Widget tests (`test/screens/folder_member_menu_test.dart`):
+  - the Delete folder? dialog shows **Clear folder** next to **Keep
+    servers**; a folder of auto nodes only shows neither;
+  - Clear folder from that dialog asks Clear folder?, then deletes the
+    servers; the folder, its auto nodes and the screen stay;
+  - Clear folder… from the ⋮ menu: the count leaves out auto nodes; the link
+    group note names a group holding a folder server and leaves out groups
+    holding the whole folder or an auto node.
 - Controller behaviour is the existing `removeMembersAt`, already covered.
 - Emulator: clear a folder with an auto node and a server used as a detour
   by another server; the folder, its settings and auto node stay, the

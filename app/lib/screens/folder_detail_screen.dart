@@ -624,15 +624,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   /// Задача 799 — удалить все серверы папки (авто-узлы и сама папка
   /// остаются). Удаление — то же, что у Delete unreachable.
   Future<void> _clearFolder() async {
-    final ok = await showClearFolderDialog(
-        context, _folder, widget.entry.displayName);
-    if (!ok || !mounted) return;
-    final idx = _index;
-    if (idx < 0) return;
-    await widget.controller
-        .removeMembersAt(idx, clearFolderMemberIndexes(_folder));
-    if (!mounted) return;
-    setState(() {});
+    final ok = await confirmAndClearFolder(context, widget.controller, _index);
+    if (ok && mounted) setState(() {});
   }
 
   Future<void> _sortByPing() async {
@@ -750,9 +743,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     }
     if (choice == 'clear') {
       // Задача 799 — папка остаётся, экран тоже.
-      await widget.controller
-          .removeMembersAt(idx, clearFolderMemberIndexes(_folder));
-      if (mounted) setState(() {});
+      await _clearFolder();
       return;
     }
     // §278 — свой явный pop ниже; гасим авто-pop слушателя (двойной pop

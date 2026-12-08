@@ -112,8 +112,8 @@ Future<String?> showFolderNameDialog(BuildContext context,
 }
 
 /// §234 — подтверждение удаления папки: `'keep'` — вынести серверы одиночными,
-/// `'clear'` — удалить серверы, папку оставить (задача 799, см.
-/// [clearFolderMemberIndexes]), `'all'` — удалить вместе с серверами, null —
+/// `'clear'` — очистить папку (задача 799: дальше [confirmAndClearFolder] со
+/// своим подтверждением — текст этого диалога про удаление папки), `'all'` — удалить вместе с серверами, null —
 /// отмена. Авто-узлы роспуск не
 /// переживают (см. `SubscriptionController.deleteFolderAt`): диалог их
 /// называет, а папке из одних авто-узлов «Keep servers» не предлагает.
@@ -215,4 +215,24 @@ Future<bool> showClearFolderDialog(
     ),
   );
   return confirmed == true;
+}
+
+/// Задача 799 — подтвердить ([showClearFolderDialog]) и очистить папку
+/// [index]: оба входа (меню ⋮ экрана папки и кнопка Clear folder диалога
+/// удаления). true — серверы удалены.
+Future<bool> confirmAndClearFolder(BuildContext context,
+    SubscriptionController controller, int index) async {
+  if (index < 0 || index >= controller.entries.length) return false;
+  final entry = controller.entries[index];
+  final folder = entry.list;
+  if (folder is! FolderServers) return false;
+  final ok = await showClearFolderDialog(context, folder, entry.displayName);
+  if (!ok) return false;
+  // Индекс мог съехать, пока диалог был открыт.
+  final now = controller.entries.indexOf(entry);
+  if (now < 0) return false;
+  final current = controller.entries[now].list;
+  if (current is! FolderServers) return false;
+  await controller.removeMembersAt(now, clearFolderMemberIndexes(current));
+  return true;
 }

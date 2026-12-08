@@ -57,6 +57,11 @@ the folder record in the single source list.
   members are moved out as standalone servers; auto-select groups are then
   deleted and named in the dialog; if the folder has only groups, there is
   no "Keep servers".
+- **Clearing a folder:** "Clear folder…" in the ⋮ menu above the server
+  list, or "Clear folder" in the delete dialog, deletes every server and
+  keeps the folder, its settings and auto-select groups; a confirmation
+  names the number of servers and the link groups that lose members. Links
+  to the deleted servers go as on any server deletion.
 - **Move out of folder** — the member becomes a standalone server right
   after the folder; an auto-select group has no such item.
 - **Tap and long press on a member.** A tap opens the node card (an auto
