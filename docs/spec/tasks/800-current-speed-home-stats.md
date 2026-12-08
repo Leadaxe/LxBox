@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done in code — unit test, analyze and l10n checks pass; emulator check pending |
+| Status | Done — emulator-verified 2026-12-09 (2.26.3-dev.34, 360 dp and 411 dp) |
 | Date | 2026-12-08 |
 | Related specs | [012-LIVE_STATE / connection-status](../features/012-LIVE_STATE/FUNCTIONS/connection-status.md), [012-LIVE_STATE / traffic-statistics](../features/012-LIVE_STATE/FUNCTIONS/traffic-statistics.md) |
 | Issue | [#235](https://github.com/Leadaxe/LxBox/issues/235) |
@@ -72,3 +72,8 @@ already receive it.
 - Unit test of the speed calculation (window, gap, reset).
 - Emulator: the bar switches by tap, opens Statistics by long press, the mode
   survives an app restart; Statistics shows speed and volume without overlap.
+
+**Emulator result (2026-12-09).** All steps passed. On 360 dp the first
+layout let a long Download speed crowd the Upload column; the summary now uses
+four equal columns and a long value scales down. Not reproduced: both speeds
+long at once (the built-in speed test loads one direction at a time).
