@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented — emulator check pending |
+| Status | Done — emulator verified |
 | Date | 2026-12-08 |
 | Related tasks | [028](028-persistent-applog.md), [043F](043F-applog-per-source-quotas/spec.md), [797](797-stale-config-start-loop.md) |
 
@@ -38,4 +38,10 @@ Debug screen are unchanged.
   warning is appended to the lines of a previous run; 1100 debug lines that
   evict them from memory do not remove them from the file; at 200 lines the
   oldest previous lines go first; `clear` empties them. Passes locally.
-- Emulator: warnings of two runs stay in `applog.txt` after a third run.
+- Emulator (build-fast of 2534be1f2): three cold runs in a row each left
+  their WARNING in `applog.txt`, and lines of still earlier runs stayed;
+  Debug → Log marks them as previous session. Clear empties `applog.txt` and
+  `corelog.txt`; after a restart only new lines appear.
+- CI bundle: an earlier test that logs a warning inside `fakeAsync` left
+  `_persistWriting` raised for the rest of the run; `resetForTesting` clears
+  it (test included).
