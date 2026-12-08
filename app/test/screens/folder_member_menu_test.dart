@@ -198,7 +198,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pumpAndSettle();
     // Своё подтверждение: текст диалога удаления — про удаление папки.
-    expect(find.textContaining('Delete all 1 servers from "F"'),
+    expect(find.textContaining('Delete 1 server from "F"'),
         findsOneWidget);
     await tester.tap(find.text('Delete servers'));
     await tester.runAsync(

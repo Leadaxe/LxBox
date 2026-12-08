@@ -323,6 +323,9 @@
   "(optional)": {
     "value": "（可选）"
   },
+  "1 server": {
+    "value": "1 个服务器"
+  },
   "1 server disabled": {
     "value": "已关闭 1 个服务器"
   },
@@ -2076,6 +2079,9 @@
     "value": {
       "other": "要从「%2$s」删除全部 %1$d 个服务器吗？文件夹、其设置和自动节点将保留。"
     }
+  },
+  "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.": {
+    "value": "要从「%s」删除 1 个服务器吗？文件夹、其设置和自动节点将保留。"
   },
   "Delete workspace “%s”?": {
     "value": "删除工作区「%s」？"

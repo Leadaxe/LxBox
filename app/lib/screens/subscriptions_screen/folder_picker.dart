@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/subscription_controller.dart';
 import '../../models/server_list.dart';
+import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../services/link_groups/link_group_refs.dart';
@@ -46,7 +47,10 @@ Future<int?> showFolderPicker(
                     leading: const Icon(Icons.folder_outlined),
                     title: Text(f.name),
                     subtitle:
-                        Text(getLocalText.plural("%d servers", f.members.length)),
+                        Text(countLabel(
+                            f.members.length,
+                            getLocalText.plural("%d servers", f.members.length),
+                            getLocalText.s("1 server"))),
                     onTap: () => Navigator.pop(ctx, f.id),
                   ),
                 ListTile(
@@ -189,10 +193,15 @@ Future<bool> showClearFolderDialog(
     for (final i in gone) ?folderMemberAddress(folder, i),
   };
   final message = await withLinkGroupLoss(
-    getLocalText.plural(
-        "Delete all %1\$d servers from \"%2\$s\"? The folder, its settings and auto nodes stay.",
+    countLabel(
         gone.length,
-        displayName),
+        getLocalText.plural(
+            "Delete all %1\$d servers from \"%2\$s\"? The folder, its settings and auto nodes stay.",
+            gone.length,
+            displayName),
+        getLocalText.s(
+            "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.",
+            displayName)),
     (m) => m.type == GroupMemberType.node && addresses.contains(m.link),
   );
   if (!context.mounted) return false;

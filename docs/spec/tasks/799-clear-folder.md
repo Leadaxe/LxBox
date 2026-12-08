@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done in code — widget tests pass; emulator check pending |
+| Status | Done — emulator verified (2.26.3-dev.32) |
 | Date | 2026-12-08 |
 | Related tasks | 234 (folders), 236 (Delete unreachable), 439 (node links on delete) |
 | Issue | [#239](https://github.com/Leadaxe/LxBox/issues/239) |
@@ -49,7 +49,8 @@ reachable from two places.
 
 - Title **Clear folder?**
 - Text: **Delete all N servers from "NAME"? The folder, its settings and
-  auto nodes stay.** N counts servers without auto nodes.
+  auto nodes stay.** N counts servers without auto nodes; for one server in
+  English: **Delete 1 server from "NAME"? …**.
 - If link groups contain servers of this folder by node, the same paragraph
   about link groups losing members as when deleting one folder server. A
   link group member that is the whole folder is not counted: the folder
@@ -61,9 +62,11 @@ reachable from two places.
 
 - Deleted: every folder member that is not an auto node, including broken
   entries.
-- Stays: the folder entry with its name, settings and position; auto nodes
-  (they belong to the folder setup and pick from whatever servers are added
-  next); Directions and rules that point to the folder or to its auto nodes.
+- Stays: the folder entry with its name, settings and position; auto nodes;
+  Directions and rules that point to the folder or to its auto nodes.
+- An auto node with an explicit member list loses the deleted servers from
+  that list, as on any server deletion; servers added later are not put into
+  it. An auto node that picks members by a rule is not affected by this.
 - The deletion is the existing bulk member removal used by **Delete
   unreachable** (`removeMembersAt`), so links behave exactly as there
   (task 439, D-114): a detour of another server that pointed to a deleted
@@ -84,6 +87,11 @@ reachable from two places.
 - Not covered: undo; keeping detour links for servers re-added with the same
   names.
 
+- English counters "N servers" of a folder (folder screen bar, folder
+  picker, Servers list subtitle) said "1 servers"; they now say "1 server",
+  as the rule summary does (task 792). They still count auto nodes as
+  servers (unchanged).
+
 ## Verification
 
 - Widget tests (`test/screens/folder_member_menu_test.dart`):
@@ -95,6 +103,14 @@ reachable from two places.
     group note names a group holding a folder server and leaves out groups
     holding the whole folder or an auto node.
 - Controller behaviour is the existing `removeMembersAt`, already covered.
-- Emulator: clear a folder with an auto node and a server used as a detour
-  by another server; the folder, its settings and auto node stay, the
-  detour is removed with the notice.
+- Emulator (qa session, build 2.26.3-dev.32 = c0eef0cde): a folder of three
+  servers and an auto node, a folder TLS setting, a standalone server with a
+  folder server as detour, a link group with a folder server.
+  - ⋮ → Clear folder…: enabled without a test; the dialog counts 3 and names
+    the link group; Cancel changes nothing; Delete servers leaves the auto
+    node, name and TLS setting, the screen stays; the notice reports the
+    removed detour, auto node members and link group member.
+  - Long press → Delete… → Clear folder: the same confirmation and result.
+  - A folder of auto nodes only: the ⋮ item is disabled, no dialog button.
+  - Found: the auto node's explicit member list became empty and a server
+    added afterwards was not put into it (now stated above).

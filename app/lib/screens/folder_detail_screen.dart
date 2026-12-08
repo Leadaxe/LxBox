@@ -38,6 +38,7 @@ import 'subscription_detail_screen/widgets/node_warning_row.dart';
 import 'subscription_detail_screen/widgets/source_build_codes_row.dart';
 import 'subscriptions_screen/entry_warnings.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../services/l10n/count_label.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/file_import.dart';
 import '../widgets/ui_helpers.dart';
@@ -1388,7 +1389,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       final total = _folder.members.length;
       final off = _folder.disabledCount;
       info = [
-        getLocalText.plural("%d servers", total),
+        countLabel(total, getLocalText.plural("%d servers", total),
+            getLocalText.s("1 server")),
         if (off > 0) getLocalText.s("%d off", off),
       ].join(' · ');
     }
