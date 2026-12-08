@@ -31,6 +31,11 @@
 
 ### Fixed
 
+- **Start no longer loops after an update with Lock config (debug) on ([details](docs/spec/tasks/797-stale-config-start-loop.md)).**
+  The pinned config starts and Start says it was not rebuilt; a failed config
+  rebuild after an update shows its reason and is logged.
+  (RU: Start не зацикливается после обновления при «Блокировать конфиг»;
+  неудачная пересборка показывает причину и пишется в лог.)
 - **QR scanner searches the entire camera frame ([details](docs/spec/tasks/796-qr-scan-full-frame.md)).**
   Dense or off-center QR codes are no longer clipped by the central square
   before decoding.

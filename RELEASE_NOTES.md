@@ -7,7 +7,8 @@ state or a Tailscale node that fails to start no longer stops the VPN, and a
 lost DNS packet is sent again after 1 second instead of a 10-second wait.
 **The screen of an auto group shows its check**: when the group was last
 checked, when the next check comes, the ping and the penalties of each member.
-**The QR scanner reads codes anywhere in the camera frame.**
+**The QR scanner reads codes anywhere in the camera frame**, and Start no
+longer loops after an update with a locked config.
 
 **Стабильный релиз поверх [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
 
@@ -16,7 +17,8 @@ Tailscale или узел Tailscale, который не стартовал, б�
 VPN, а потерянный DNS-пакет уходит повторно через 1 секунду вместо ожидания в
 10 секунд. **Экран авто-группы показывает её проверку**: когда группу
 проверяли последний раз, когда следующая проверка, пинг и штрафы каждого
-участника. **QR-сканер читает код в любом месте кадра.**
+участника. **QR-сканер читает код в любом месте кадра**, а Start больше не
+зацикливается после обновления с заблокированным конфигом.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
@@ -59,6 +61,11 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   member with penalties shows them; from 3 penalties the row turns red.
 
 ## 🩹 Fixed
+
+- **After an update, Start no longer loops on "L×Box was updated. Open the app once" when Lock config (debug) is on.**
+  The pinned config starts, and Start says it was not rebuilt. A failed
+  config rebuild after an update now shows its reason and is written to the
+  log.
 
 - **The QR scanner reads codes anywhere in the camera frame.**
   Before, it looked only inside the central square, and a dense code held a
@@ -108,6 +115,11 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   показаны; с 3 штрафов строка красная.
 
 ## 🩹 Исправлено
+
+- **После обновления Start больше не зацикливается на «L×Box обновлён. Откройте приложение один раз», когда включён «Блокировать конфиг (debug)».**
+  Стартует закреплённый конфиг, а Start сообщает, что он не пересобран.
+  Неудачная пересборка конфига после обновления теперь показывает причину и
+  пишется в лог.
 
 - **QR-сканер читает код в любом месте кадра.**
   Раньше он искал только внутри центрального квадрата, и плотный код чуть
