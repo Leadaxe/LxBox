@@ -26,11 +26,15 @@ define-free (F-Droid's byte comparison).
 | 2026-08-08 … 08-12 | Closed testing group signed up — 30 testers, see [Testers](#testers) |
 | 2026-08-28 | Production access granted; closed testing requirements met |
 | 2026-09-04 | IARC age rating live. Global Rating ID `1287b51d-d8a5-84b4-8420-3f8ac03cebb6` |
+| 2026-12-08 | Target audience widened from 18+ only to 13–15, 16–17, 18+. With 18+ only, Play blocks the download for accounts it treats as minors and tells them the developer restricted the app to adults. IARC questionnaire resubmitted unchanged; if the review issues a new rating ID, replace the one above |
 
 The IARC rating ID is reusable: any other store under an IARC licence
 (Microsoft Store, Nintendo, …) takes the same ID instead of a new
 questionnaire. Fill the questionnaire again only when an update changes what
 the answers were based on — user-generated content, chat, or payments.
+
+Keep the target audience at 13 and older. Groups under 13 bring the app under
+the Families policy; 18+ alone blocks every account Play treats as a minor.
 
 ## Closed testing
 
