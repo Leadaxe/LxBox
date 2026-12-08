@@ -36,6 +36,7 @@ import '../services/url_launcher.dart';
 import 'probe_gate_mixin.dart';
 import 'subscriptions_screen/entry_context_menu.dart'
     show showEditSourceDialog, showFileRepickSnack;
+import 'subscriptions_screen/update_result_snack.dart';
 import 'subscription_detail_screen/detour_mode.dart';
 import 'subscription_detail_screen/subscription_detail_format.dart';
 import 'subscription_detail_screen/tag_prefix_cascade.dart';
@@ -716,7 +717,10 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       if (!cacheOnly) {
         // §219 — index по ссылке (список мог сместиться от reorder).
         final idx = widget.controller.entries.indexOf(widget.entry);
-        if (idx >= 0) await widget.controller.updateAt(idx);
+        if (idx >= 0) {
+          final outcome = await widget.controller.updateAt(idx);
+          if (mounted) _showUpdateResult(outcome);
+        }
       } else {
         // §652 (г) — выключенная подписка на старте не разбиралась: узлы
         // догружаются из кэша здесь, пока идёт индикатор (вместо «No nodes
@@ -1224,11 +1228,26 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   Future<void> _refreshNow() async {
     final idx = widget.controller.entries.indexOf(widget.entry);
     if (idx < 0) return;
-    await widget.controller.updateAt(idx);
+    final outcome = await widget.controller.updateAt(idx);
     if (!mounted) return;
     setState(() {});
-    // §734 — обновить файловую подписку без файла нечем: говорим, что делать.
-    if (widget.entry.fileNeedsRepick) showFileRepickSnack(context);
+    _showUpdateResult(outcome);
+  }
+
+  /// 801 — итог ручного Update. §734 — файловой подписке без файла обновить
+  /// нечем: вместо итога говорим, что делать.
+  void _showUpdateResult(SubscriptionUpdateOutcome outcome) {
+    if (widget.entry.fileNeedsRepick) {
+      showFileRepickSnack(context);
+      return;
+    }
+    showSubscriptionUpdateSnack(context,
+        single: true,
+        changed: outcome == SubscriptionUpdateOutcome.changed ? 1 : 0,
+        failed: outcome == SubscriptionUpdateOutcome.failed ? 1 : 0,
+        servers: widget.entry.nodeCount,
+        waitsForNextStart: widget.entry.enabled &&
+            widget.controller.updateWaitsForNextStart);
   }
 
   /// §393 A6 — префикс допечатан: переписать литеральные вхождения старого

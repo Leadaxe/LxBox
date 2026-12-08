@@ -183,8 +183,10 @@ List<AppBanner> activeBanners(
   // плашка честно вернётся как fallback. §667 — окно держит контроллер
   // (`applyIfAutoReload`), поэтому подавление работает на любом пути
   // применения, не только на воронке home.
+  // 801 — `restartQuiet`: расхождение только от загрузок подписок — тихо,
+  // новый состав применится на следующем старте VPN.
   if (s.tunnelUp && s.configChangedNeedRestart && !configDirty &&
-      !s.autoApplying) {
+      !s.autoApplying && !s.restartQuiet) {
     out.add(AppBanner(
       key: 'restart',
       message: getLocalText.s("Config changed — restart VPN to apply"),

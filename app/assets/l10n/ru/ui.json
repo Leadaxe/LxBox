@@ -1872,14 +1872,6 @@
   "Config copied": {
     "value": "Конфиг скопирован"
   },
-  "Config generated: %d nodes": {
-    "value": {
-      "one": "Конфиг собран: %d узел",
-      "few": "Конфиг собран: %d узла",
-      "many": "Конфиг собран: %d узлов",
-      "other": "Конфиг собран: %d узла"
-    }
-  },
   "Config invalid (%1$d issues): %2$s": {
     "value": {
       "one": "Конфиг некорректен (%1$d проблема): %2$s",
@@ -2703,9 +2695,6 @@
   },
   "Extended": {
     "value": "Полностью"
-  },
-  "Fail count reset, retrying…": {
-    "value": "Счётчик сбоев сброшен, повторяем…"
   },
   "Failed": {
     "value": "Сбой",
@@ -5138,6 +5127,27 @@
   },
   "Subscriptions are already updating. Try again later.": {
     "value": "Подписки уже обновляются. Попробуйте позже."
+  },
+  "Subscription updated: %s": {
+    "value": "Подписка обновлена: %s"
+  },
+  "Subscriptions updated: %s": {
+    "value": "Подписки обновлены: %s"
+  },
+  "%s — applies on next VPN start": {
+    "value": "%s — применится при следующем запуске VPN"
+  },
+  "Subscription is up to date": {
+    "value": "Подписка актуальна"
+  },
+  "Subscriptions are up to date": {
+    "value": "Подписки актуальны"
+  },
+  "Could not update the subscription": {
+    "value": "Не удалось обновить подписку"
+  },
+  "Could not update subscriptions": {
+    "value": "Не удалось обновить подписки"
   },
   "Subscriptions: %d": {
     "value": "Подписок: %d"

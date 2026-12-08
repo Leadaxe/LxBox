@@ -190,7 +190,33 @@ class SettingsStorage {
       AppLog.I.debug('configDirty ↑ $caller');
     }
     if (v && Zone.current[_selfWriteZoneKey] != true) _configDirtyGeneration++;
+    if (!v) {
+      _configDirtyVisible = false;
+    } else if (Zone.current[_selfWriteZoneKey] != true &&
+        Zone.current[_subscriptionZoneKey] != true) {
+      _configDirtyVisible = true;
+    }
     _configDirty = v;
+  }
+
+  /// 801 — флаг поднят не только загрузкой подписки: правка человека,
+  /// mtime-проверка старта, сбой сборки. Плашка «Settings changed» и подсветка
+  /// ⟳ на главной идут за ним; гейты пересборки — за [configDirty].
+  static bool get configDirtyVisible => _configDirty && _configDirtyVisible;
+  static bool _configDirtyVisible = false;
+
+  static const _subscriptionZoneKey = #lxboxConfigDirtySubscription;
+
+  /// 801 — [body] — загрузка подписки: подъём флага из неё и всей её
+  /// async-цепочки тихий (плашки нет), гейты пересборки работают как прежде.
+  /// Правка из UI в это окно идёт в своей зоне и видна, как положено.
+  static Future<T> asSubscriptionUpdate<T>(Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_subscriptionZoneKey: true});
+
+  /// 801 — тихий флаг сделать видимым (сборка упала — плашка остаётся
+  /// единственным сигналом).
+  static void revealConfigDirty() {
+    if (_configDirty) _configDirtyVisible = true;
   }
 
   /// Помечает конфиг грязным. Зовётся из config-значимых сейверов.

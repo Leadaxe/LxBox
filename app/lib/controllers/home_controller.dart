@@ -2067,7 +2067,8 @@ class HomeController extends ChangeNotifier
   /// следующем start без restart'а).
   void markConfigChangedNeedRestart() {
     if (_state.tunnelUp) {
-      _emit(_state.copyWith(configChangedNeedRestart: true));
+      _emit(_state.copyWith(
+          configChangedNeedRestart: true, restartQuiet: false));
     }
   }
 

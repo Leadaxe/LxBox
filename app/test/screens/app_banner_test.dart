@@ -102,6 +102,19 @@ void main() {
       expect(keys(s), {'restart'});
     });
 
+    // 801 — расхождение только от загрузок подписок: флаг честный, плашки нет.
+    test('801 restartQuiet гасит restart, флаг не трогает', () {
+      final s = HomeState(
+        tunnel: TunnelStatus.connected,
+        configChangedNeedRestart: true,
+        restartQuiet: true,
+      );
+      expect(keys(s), isEmpty);
+      expect(keys(s.copyWith(restartQuiet: false)), {'restart'});
+      // Видимая плашка «Settings changed» от правки человека — как прежде.
+      expect(keys(s, configDirty: true), {'settings_changed'});
+    });
+
     test('§338 autoApplying НЕ трогает синюю (там свой busy-гейт)', () {
       expect(keys(HomeState(autoApplying: true), configDirty: true),
           {'settings_changed'});

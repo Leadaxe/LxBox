@@ -209,6 +209,21 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   bool get configDirty => SettingsStorage.configDirty;
   set configDirty(bool v) => SettingsStorage.configDirty = v;
 
+  /// 801 — флаг поднят не только загрузкой подписки (см.
+  /// [SettingsStorage.configDirtyVisible]): по нему плашка и подсветка ⟳.
+  bool get configDirtyVisible => SettingsStorage.configDirtyVisible;
+
+  /// 801 — последняя успешная сборка не несла видимых правок: всё, что
+  /// подняло флаг до её старта, пришло из загрузки подписок. Запись такого
+  /// конфига при живом туннеле не зовёт перезапускать VPN.
+  bool get lastBuildQuiet => _lastBuildQuiet;
+
+  /// 801 — для всплывашки ручного Update: загруженное применится только на
+  /// следующем старте VPN (см. [AutoUpdater.changesWaitForNextStart]).
+  bool get updateWaitsForNextStart =>
+      _autoUpdater?.changesWaitForNextStart ?? false;
+  bool _lastBuildQuiet = false;
+
   /// §101 — завершение стартового восстановления нод из HTTP-кеша.
   /// Bootstrap-rebuild (home_screen) обязан дождаться, иначе соберёт конфиг
   /// из подписок с ещё пустыми `nodes` и молча потеряет их outbounds.
@@ -1693,15 +1708,26 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     notifyListeners();
   }
 
-  Future<void> updateAt(int index) async {
-    if (index < 0 || index >= _entries.length) return;
-    final list = _entries[index].list;
+  /// 801 — исход для всплывашки ручного Update: состав сменился / тот же /
+  /// загрузка не удалась.
+  Future<SubscriptionUpdateOutcome> updateAt(int index) async {
+    if (index < 0 || index >= _entries.length) {
+      return SubscriptionUpdateOutcome.failed;
+    }
+    final entry = _entries[index];
+    final list = entry.list;
     // Сбрасываем session fail-count для этой подписки — ручной refresh =
     // осознанное действие юзера, замороженная подписка должна разморозиться.
     if (list is SubscriptionServers) {
       _autoUpdater?.resetFailCount(list.url);
     }
-    await _fetchEntry(index, trigger: UpdateTrigger.manual);
+    final changed = await _fetchEntryByRef(entry, trigger: UpdateTrigger.manual);
+    if (changed) return SubscriptionUpdateOutcome.changed;
+    final fresh = entry.list;
+    return fresh is SubscriptionServers &&
+            fresh.lastUpdateStatus == UpdateStatus.ok
+        ? SubscriptionUpdateOutcome.unchanged
+        : SubscriptionUpdateOutcome.failed;
   }
 
   /// §129 — новая файловая подписка из тела файла. Парсит тело; при > 1 ноде
@@ -2357,6 +2383,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // догружаются из кэша ДО снимка: регидрация флаг не поднимает.
       await _hydrateEnabledEntries();
       final generation = SettingsStorage.configDirtyGeneration;
+      final quiet = !SettingsStorage.configDirtyVisible;
       // Записи самой сборки (сиды, DNS-листы, generatedVars) — в зоне «своих»
       // записей: поколение они не двигают.
       // §515 — сборка пишет от имени владельца сцены: после смены слота её
@@ -2369,6 +2396,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // не гасить — пересоберёт новый контроллер.
       if (stale) throw const StaleSceneOwnerError();
       _lastGeneratedConfig = config;
+      _lastBuildQuiet = quiet;
       _lastLoggedBuildProblem = null;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.
@@ -2648,7 +2676,23 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// запроса; кэш тела тогда не перезаписывается. [onFetched] получает ответ
   /// успешного сетевого фетча (> 0 узлов) — AutoUpdater отдаёт его записям с
   /// тем же URL в том же проходе.
+  ///
+  /// 801 — весь путь загрузки идёт в зоне подписки: поднятый им флаг
+  /// «настройки новее конфига» тихий (плашки нет), пересборка — как прежде.
   Future<bool> _fetchEntryByRef(SubscriptionEntry entry,
+          {UpdateTrigger? trigger,
+          FetchResult? prefetched,
+          Future<FetchResult>? pending,
+          bool reactHere = true,
+          void Function(FetchResult fetched)? onFetched}) =>
+      SettingsStorage.asSubscriptionUpdate(() => _fetchEntryByRefInZone(entry,
+          trigger: trigger,
+          prefetched: prefetched,
+          pending: pending,
+          reactHere: reactHere,
+          onFetched: onFetched));
+
+  Future<bool> _fetchEntryByRefInZone(SubscriptionEntry entry,
       {UpdateTrigger? trigger,
       FetchResult? prefetched,
       Future<FetchResult>? pending,
@@ -3286,3 +3330,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         FolderServers() => l.copyWith(enabled: enabled),
       };
 }
+
+/// 801 — исход ручного обновления одной подписки (см.
+/// [SubscriptionController.updateAt]).
+enum SubscriptionUpdateOutcome { changed, unchanged, failed }

@@ -84,6 +84,7 @@ class HomeState {
     this.connectedSince,
     this.configChangedNeedRestart = false,
     this.autoApplying = false,
+    this.restartQuiet = false,
     this.configLoadError = false,
     this.lastStartError = '',
     this.lastStartErrorAt,
@@ -283,6 +284,12 @@ class HomeState {
   /// сам, нельзя — мигание читается как «галка не работает». Живёт в state, а
   /// не в home_screen: гейт зовут и пути мимо воронки home (Р2).
   final bool autoApplying;
+
+  /// 801 — saved разошёлся с running только из-за загрузок подписок: флаг
+  /// [configChangedNeedRestart] честный (гейт reload, кнопка ⟳ по нему),
+  /// но плашку «restart VPN» не показываем. Смысл имеет лишь при взведённом
+  /// флаге; любая видимая запись его снимает.
+  final bool restartQuiet;
 
   /// §116 — на старте `getConfig()` не вернул конфиг (`configRaw` пустой) ПРИ
   /// живом туннеле: файл не прочёлся, но туннель уже несёт рабочий конфиг.
@@ -552,6 +559,7 @@ class HomeState {
     Object? connectedSince = _unset,
     bool? configChangedNeedRestart,
     bool? autoApplying,
+    bool? restartQuiet,
     bool? configLoadError,
     String? lastStartError,
     Object? lastStartErrorAt = _unset,
@@ -618,6 +626,7 @@ class HomeState {
           : connectedSince as DateTime?,
       configChangedNeedRestart: configChangedNeedRestart ?? this.configChangedNeedRestart,
       autoApplying: autoApplying ?? this.autoApplying,
+      restartQuiet: restartQuiet ?? this.restartQuiet,
       configLoadError: configLoadError ?? this.configLoadError,
       lastStartError: lastStartError ?? this.lastStartError,
       lastStartErrorAt: identical(lastStartErrorAt, _unset)

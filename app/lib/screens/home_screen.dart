@@ -248,6 +248,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // §323 — реакция на авто-обновление подписки. Привязываем ПОСЛЕ создания
     // HomeController (замыкание держит `_controller`, до этой строки его нет).
     _autoUpdater.bindOnUpdateReaction(_reactToSubscriptionUpdate);
+    // 801 — хвост всплывашки ручного Update: туннель поднят, а новый состав
+    // ядро не крутит (пересобран тихо или ещё не пересобран).
+    _autoUpdater.bindWaitsForNextStart(() =>
+        _controller.state.tunnelUp &&
+        (_controller.state.configChangedNeedRestart ||
+            _subController.configDirty));
     // §085 R3 — filter view-model: rebuild на любое изменение фильтров.
     // Задача 083 (03.12.2026) — фильтры пишутся на диск от имени владельца
     // сцены (§515): после смены воркспейса запись старой сцены отбрасывается.
@@ -1578,6 +1584,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }) async {
     final config = await _subController.generateConfig();
     if (config == null) {
+      // 801 — сборка упала: тихий флаг от подписки становится видимым, плашка
+      // здесь единственный сигнал (тихая пересборка снек не показывает).
+      // Блокировка §037 тоже даёт null, но без ошибки — её не трогаем.
+      if (_subController.lastError != null) SettingsStorage.revealConfigDirty();
       // §419 — fatal сборки виден с плашки. Раньше молчали: плашка
       // «Settings changed» оставалась, тап по ней ничего не показывал.
       if (mounted && !silent) _showRebuildFailed();
@@ -1587,9 +1597,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _subController.configDirty = true;
       return false;
     }
-    final ok = await _controller.saveParsedConfig(config);
+    final ok = await _controller.saveParsedConfig(config,
+        quiet: _subController.lastBuildQuiet);
     if (!ok) {
       _subController.configDirty = true;
+      SettingsStorage.revealConfigDirty(); // 801 — сбой записи не тихий
       return false;
     }
     if (mounted && !silent) {

@@ -45,7 +45,11 @@ mixin _ConfigIoMixin on ChangeNotifier {
     _emit(_state.copyWith(configLoadError: true));
   }
 
-  Future<bool> saveParsedConfig(String canonicalJson, {String? displayRaw}) async {
+  /// 801 — [quiet]: конфиг собран без видимых правок (только загрузки
+  /// подписок). Расхождение с running тогда не зовёт перезапускать VPN —
+  /// если и прежнее расхождение было тихим.
+  Future<bool> saveParsedConfig(String canonicalJson,
+      {String? displayRaw, bool quiet = false}) async {
     if (kDebugMode) {
       // StackTrace.current — аллокация + toString + split на каждый save,
       // на hot-path'е затратно (save дергается из routing apply, settings,
@@ -142,12 +146,17 @@ mixin _ConfigIoMixin on ChangeNotifier {
     // Туннель упал, пока ждали вердикт: сброс frozen-sort ниже решает дифф.
     if (changed == null && !_state.tunnelUp) changed = await textChanged();
 
+    // 801 — тихо, только пока все записи с расхождением были тихими.
+    final restartQuiet = needRestart &&
+        quiet &&
+        (!_state.configChangedNeedRestart || _state.restartQuiet);
     _addDebug(DebugSource.app,
-        '[vpn] saveParsedConfig EXIT changed=${changed ?? 'by-core'} need_restart_after=$needRestart (tunnelUp=${_state.tunnelUp} prev=${_state.configChangedNeedRestart})');
+        '[vpn] saveParsedConfig EXIT changed=${changed ?? 'by-core'} need_restart_after=$needRestart quiet=$restartQuiet (tunnelUp=${_state.tunnelUp} prev=${_state.configChangedNeedRestart})');
     _emit(_state.copyWith(
       configRaw: raw,
       lastError: null,
       configChangedNeedRestart: needRestart,
+      restartQuiet: restartQuiet,
       // §116 — configRaw стал непустым → аномалия загрузки снята.
       configLoadError: false,
       // §070: config change → новый pool возможно → sort заново. Только при
@@ -244,7 +253,8 @@ mixin _ConfigIoMixin on ChangeNotifier {
     _addDebug(DebugSource.app,
         '[vpn] §324 staleness on running-config capture=${verdict.name} → need_restart=$need');
     if (need != _state.configChangedNeedRestart) {
-      _emit(_state.copyWith(configChangedNeedRestart: need));
+      _emit(_state.copyWith(
+          configChangedNeedRestart: need, restartQuiet: false));
     }
   }
 

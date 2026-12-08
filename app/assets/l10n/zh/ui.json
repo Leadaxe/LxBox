@@ -1662,11 +1662,6 @@
   "Config copied": {
     "value": "配置已复制"
   },
-  "Config generated: %d nodes": {
-    "value": {
-      "other": "配置已生成：%d 个节点"
-    }
-  },
   "Config invalid (%1$d issues): %2$s": {
     "value": {
       "other": "配置无效（%1$d 个问题）：%2$s"
@@ -2460,9 +2455,6 @@
   },
   "Extended": {
     "value": "完整"
-  },
-  "Fail count reset, retrying…": {
-    "value": "失败计数已重置，正在重试…"
   },
   "Failed": {
     "value": "失败",
@@ -4856,6 +4848,27 @@
   },
   "Subscriptions are already updating. Try again later.": {
     "value": "订阅正在更新中，请稍后再试。"
+  },
+  "Subscription updated: %s": {
+    "value": "订阅已更新：%s"
+  },
+  "Subscriptions updated: %s": {
+    "value": "订阅已更新：%s"
+  },
+  "%s — applies on next VPN start": {
+    "value": "%s — 下次启动 VPN 时生效"
+  },
+  "Subscription is up to date": {
+    "value": "订阅已是最新"
+  },
+  "Subscriptions are up to date": {
+    "value": "订阅均已是最新"
+  },
+  "Could not update the subscription": {
+    "value": "无法更新订阅"
+  },
+  "Could not update subscriptions": {
+    "value": "无法更新订阅"
   },
   "Subscriptions: %d": {
     "value": "订阅：%d"
