@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done — emulator-verified 2026-12-09 (2.26.3-dev.34, 360 dp and 411 dp) |
+| Status | Done — emulator-verified 2026-12-09 (2.26.3-dev.34, 360 dp and 411 dp); released in v2.26.4 |
 | Date | 2026-12-08 |
 | Related specs | [012-LIVE_STATE / connection-status](../features/012-LIVE_STATE/FUNCTIONS/connection-status.md), [012-LIVE_STATE / traffic-statistics](../features/012-LIVE_STATE/FUNCTIONS/traffic-statistics.md) |
 | Issue | [#235](https://github.com/Leadaxe/LxBox/issues/235) |

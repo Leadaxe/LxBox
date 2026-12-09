@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done — emulator verified |
+| Status | Done — emulator verified; released in v2.26.4 |
 | Date | 2026-12-08 |
 | Related tasks | [028](028-persistent-applog.md), [043F](043F-applog-per-source-quotas/spec.md), [797](797-stale-config-start-loop.md) |
 

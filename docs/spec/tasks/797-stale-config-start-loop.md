@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done — emulator verified |
+| Status | Done — emulator verified; released in v2.26.4 |
 | Date | 2026-12-08 |
 | Related tasks | [768](768-rebuild-config-after-app-update.md), [107](107-lazy-persist-stale-read-race.md), 037 (config lock, Debug API) |
 | Issue | [#246](https://github.com/Leadaxe/LxBox/issues/246) |

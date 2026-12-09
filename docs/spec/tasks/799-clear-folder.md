@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done — emulator verified (2.26.3-dev.32) |
+| Status | Done — emulator verified (2.26.3-dev.32); released in v2.26.4 |
 | Date | 2026-12-08 |
 | Related tasks | 234 (folders), 236 (Delete unreachable), 439 (node links on delete) |
 | Issue | [#239](https://github.com/Leadaxe/LxBox/issues/239) |

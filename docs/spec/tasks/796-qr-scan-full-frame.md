@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Done — device verified |
+| Status | Done — device verified; released in v2.26.4 |
 | Date | 2026-12-07 |
 | Related tasks | [375](375-qr-scanner-import.md), [382](382-foss-qr-scanner.md), [432](432-flutter-zxing-3.md) |
 

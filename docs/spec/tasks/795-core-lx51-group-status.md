@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done — emulator verified (lx.52, 2026-12-09); released in v2.26.4 |
 | Start date | 2026-12-07 |
 | End date | — |
 | Commits | see `git log --grep "(795)"` |
