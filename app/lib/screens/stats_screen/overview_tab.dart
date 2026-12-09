@@ -124,11 +124,16 @@ class _OverviewTabState extends State<OverviewTab> {
         else
           ...sorted.map(_buildOutboundCard),
         const SizedBox(height: 8),
-        if (widget.ruleHits case final hits?
-            when hits.status != RuleHitsStatus.unsupported)
-          RuleHitsCard(snapshot: hits, since: widget.ruleHitsSince)
-        else
-          _buildByRuleCard(context),
+        // Старая карточка распределения — только для ядра без счётчиков
+        // правил. Пока счётчиков нет (первые секунды после включения VPN,
+        // VPN выключен) — «All rules» без строк, без мелькания старой.
+        switch (widget.ruleHits) {
+          null => _buildRuleHitsPending(context),
+          final hits when hits.status == RuleHitsStatus.unsupported =>
+            _buildByRuleCard(context),
+          final hits =>
+            RuleHitsCard(snapshot: hits, since: widget.ruleHitsSince),
+        },
       ],
     );
   }
@@ -307,6 +312,20 @@ class _OverviewTabState extends State<OverviewTab> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRuleHitsPending(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const ValueKey('rule-hits-pending'),
+      child: ListTile(
+        title: Text(getLocalText.s("All rules"),
+            style: theme.textTheme.titleSmall),
+        subtitle: Text(getLocalText.s("No rule data"),
+            style: TextStyle(
+                fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
       ),
     );
   }

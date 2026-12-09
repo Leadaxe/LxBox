@@ -149,31 +149,26 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
     return Padding(
       key: ValueKey('rule-hits-row-$title'),
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      // Две строки: имя на всю ширину (на узком экране цифры справа съедали
+      // имя до десятка букв), под ним — срабатывания слева, трафик справа.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13)),
-          ),
-          const SizedBox(width: 8),
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13)),
           GestureDetector(
             key: ValueKey('rule-hits-values-$title'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _percent = !_percent),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 // l10n-exempt: числа, доли, стрелки и акроним DNS
                 Text(hits, style: small),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 120,
-                  // l10n-exempt: объёмы трафика или доля
-                  child: Text(traffic,
-                      textAlign: TextAlign.right, style: small),
-                ),
+                const Spacer(),
+                // l10n-exempt: объёмы трафика или доля
+                Text(traffic, style: small),
               ],
             ),
           ),
