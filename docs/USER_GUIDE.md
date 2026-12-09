@@ -1318,8 +1318,12 @@ resources on a second tunnel.
 
 ### Statistics shows which servers a connection went through
 
-To check a detour, open **Statistics**: the item is available while the VPN is
-on. In a connection's details, the Detour line shows the chain of exits
+**Statistics** opens from ≡ or with a long press on the traffic bar under
+the status on the home screen; both work while the VPN is on. A short tap on
+the bar switches it between the session volume (↑/↓) and the current speed;
+the choice is remembered.
+
+To check a detour, open Statistics. In a connection's details, the Detour line shows the chain of exits
 (`A → B → …`), and the Chain line sits next to it. Together they show whether
 traffic went through the intermediate server.
 
