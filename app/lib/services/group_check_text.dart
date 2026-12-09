@@ -17,9 +17,10 @@ const int kGroupCheckOverdueSeconds = 30;
 const int kBadNodePenalties = 3;
 
 /// Состояние проверки группы для строк «Last check» / «Next check». В hold
-/// ядро (lx.51) двигает `last_check_time` только на срочном переключении:
-/// плановая проверка удерживаемого узла, который ответил, видна лишь в его
-/// `urlTestTime`. Поэтому в hold время проверки — позднее из двух.
+/// время проверки — позднее из `last_check_time` и `urlTestTime` выбранного
+/// узла. С lx.52 ядро само двигает `last_check_time` на плановой проверке
+/// удерживаемого узла, и правило ничего не меняет; на lx.51 эта проверка была
+/// видна лишь в `urlTestTime` узла.
 CcGroupCheckStatus? groupCheckStatus(CcGroup? g) {
   final s = g?.status;
   if (g == null || s == null || !s.hold) return s;

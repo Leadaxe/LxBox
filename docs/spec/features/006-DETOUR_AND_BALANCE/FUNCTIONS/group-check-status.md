@@ -42,9 +42,10 @@ The next check is `last_check_time + interval_seconds`. The core stops the
 check timer of a group that carried no traffic for `idle_timeout`; it reports
 no such flag, so an overdue check reads as "Paused, group idle".
 
-In hold the core moves `last_check_time` only on an urgent switch; a
-scheduled check of a held node that answers shows only in that node's test
-time. In hold the last check is the later of the two.
+In hold the core moves `last_check_time` on the scheduled check of the held
+node too. In hold the last check is the later of `last_check_time` and the
+held node's test time: with the current core the two agree, and the rule keeps
+the row right if `last_check_time` lags behind the node's test.
 
 ## Member row
 

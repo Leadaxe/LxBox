@@ -307,7 +307,7 @@ A chain is a **third kind of source**, next to subscriptions and servers: an exp
 - **Layered diagnostics** — a chain's node → Diagnostics: every hop with cumulative latency and its own price (`67 ms → 91 ms (+24) → 96 ms (+5)`). A hop's price is the difference between neighbouring layers, never a measurement of its own. A dead layer shows the core's error text and marks everything behind it "not reached"
 - **Deleting a source cleans its positions** out of chains, with a visible counter; a chain that drops below two positions stops being emitted until repaired. A subscription refresh never touches positions
 - **Field notes** — MASQUE placed after a TCP hop needs `vhttp: auto`; WireGuard behind a TCP hop requires a server that actually proxies UDP
-- Requires core **sing-box-lx v1.14.0-lx.27** or newer (pinned at `v1.14.8-lx.51`)
+- Requires core **sing-box-lx v1.14.0-lx.27** or newer (pinned at `v1.14.8-lx.52`)
 </details>
 
 <details>

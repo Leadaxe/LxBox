@@ -2,7 +2,7 @@
 
 **A stable release on top of [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
 
-**Core `v1.14.8-lx.51`** on upstream sing-box 1.14.8: a corrupt Tailscale
+**Core `v1.14.8-lx.52`** on upstream sing-box 1.14.8: a corrupt Tailscale
 state or a Tailscale node that fails to start no longer stops the VPN, and a
 lost DNS packet is sent again after 1 second instead of a 10-second wait.
 **The screen of an auto group shows its check**: when the group was last
@@ -13,7 +13,7 @@ are quiet.
 
 **Стабильный релиз поверх [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
 
-**Ядро `v1.14.8-lx.51`** на апстримном sing-box 1.14.8: испорченное состояние
+**Ядро `v1.14.8-lx.52`** на апстримном sing-box 1.14.8: испорченное состояние
 Tailscale или узел Tailscale, который не стартовал, больше не останавливают
 VPN, а потерянный DNS-пакет уходит повторно через 1 секунду вместо ожидания в
 10 секунд. **Экран авто-группы показывает её проверку**: когда группу
@@ -27,7 +27,7 @@ VPN, а потерянный DNS-пакет уходит повторно чер
 
 ## ✨ New
 
-- **Core sing-box-lx `v1.14.8-lx.51`, on upstream sing-box 1.14.8.**
+- **Core sing-box-lx `v1.14.8-lx.52`, on upstream sing-box 1.14.8.**
   A `tailscaled.state` that does not parse no longer stops the core: it is
   set aside, and the node starts unregistered and logs in again with its
   auth key or through the login link. A Tailscale node that fails to start
@@ -52,6 +52,10 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   The core now sends a short list of each group, and the app reads the full
   membership of a group separately, so groups of any size keep every node on
   the main screen, in Tasker and for the assistant.
+
+  A balancer no longer loses a pool slot for up to a whole check when two
+  servers outside the pool answer at the same moment. A `fastest` group that
+  holds its server now counts each scheduled check of that server as a check.
 
 - **The screen of an auto group shows its check.**
   The Overview tab of an auto group (the Direction's Auto, an auto-select
@@ -112,7 +116,7 @@ VPN, а потерянный DNS-пакет уходит повторно чер
 
 ## ✨ Новое
 
-- **Ядро sing-box-lx `v1.14.8-lx.51` на апстримном sing-box 1.14.8.**
+- **Ядро sing-box-lx `v1.14.8-lx.52` на апстримном sing-box 1.14.8.**
   `tailscaled.state`, который не разбирается, больше не останавливает ядро:
   файл откладывается, узел стартует без регистрации и входит заново по
   ключу или по ссылке входа. Узел Tailscale, который не стартовал, отказывает
@@ -137,6 +141,11 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   Ядро теперь отдаёт короткий список каждой группы, а полный состав группы
   приложение читает отдельно, поэтому группы любого размера сохраняют все
   узлы на главной, в Tasker и для ассистента.
+
+  Балансер больше не теряет слот пула на время целой проверки, когда два
+  сервера вне пула отвечают одновременно. Группа `fastest`, которая
+  удерживает сервер, теперь считает проверкой каждую плановую проверку этого
+  сервера.
 
 - **Экран авто-группы показывает её проверку.**
   На вкладке Overview авто-группы (Auto Направления, узел автовыбора,
