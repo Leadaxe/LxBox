@@ -109,6 +109,24 @@ change anything; the owner wants the update to be silent.
 The owner asked to say what was updated — subscriptions or rule sets — instead
 of «config», and to give every such message a close button.
 
+Owner's words, 2026-12-09 (verbatim):
+
+- «надо аккуратно писать не конфиг обновился а подписки обновили или srs», «и крестик»
+- about the tunnel reload case: «тут писать не надо, а давать всплывашку на 5 сек»
+- «когда приходит ручное обновление, просто всплывашка. Ну да, можно с крестиком сделать. Но когда происходит автоматическое, вот где раньше писалось, что config changed, теперь нужно писать, что подписки обновились. И тоже и там вот давать крестик на этой плашке. Плашка должна быть не красная, она по идее синяя, просто информационная. И то же самое с SRS.»
+- on «a tap on the banner does nothing»: «скрывает»
+- on «Subscriptions updated: 24 servers — applies on next VPN start»: «я бы длинный текст не писал»
+- on «… — VPN reloaded» as a banner: «это автоматика — всплывашка снизу»
+- on the final summary: «все верно»
+
+Decided by the executor (the owner did not answer these points):
+
+- Решено исполнителем: the banner also goes away by itself when the VPN starts or reloads — the update is applied then.
+- Решено исполнителем: the manual snackbar loses the «— applies on next VPN start» tail too («длинный текст не писал»); manual snackbars last 5 s, as the reload snackbar.
+- Решено исполнителем: an automatic pass while the person is on the subscriptions screen shows only the home banner, no extra snackbar.
+- Решено исполнителем: a failed or no-change automatic update shows nothing.
+- Решено исполнителем: the reload snackbar has no server count («Subscriptions updated, VPN reloaded»), the banner has it, as the manual snackbar.
+
 | Case | What the person sees |
 |---|---|
 | Manual update of subscriptions (⟳ all, Update of one entry, ⟳ on the subscription screen) | Bottom snackbar, 5 s, with a close button. Text as in part 1 without the tail «— applies on next VPN start»: «Subscriptions updated: 24 servers», «Subscription is up to date», «Could not update subscriptions». |
