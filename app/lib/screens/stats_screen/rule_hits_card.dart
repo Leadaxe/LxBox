@@ -119,8 +119,7 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
           ] else ...[
             for (final r in matched) _row(cs, r.title, r.hits),
             if (fin != null && (fin.route > 0 || fin.traffic > 0))
-              _row(cs, getLocalText.s("Default traffic (no rule matched)"),
-                  fin),
+              _row(cs, getLocalText.s("Default traffic"), fin),
             if (matched.isEmpty && (fin == null || fin.route == 0))
               Text(getLocalText.s("No rule data"), style: muted),
           ],

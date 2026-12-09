@@ -89,13 +89,13 @@ class _OverviewTabState extends State<OverviewTab> {
             child: Row(
               children: [
                 // §800 — крупно скорость, под ней мелко объём за сессию.
-                _totalChip(context, 'Upload', formatSpeed(widget.speedUp), Icons.arrow_upward, cs.primary,
+                _totalChip(context, getLocalText.s("Upload"), formatSpeed(widget.speedUp), Icons.arrow_upward, cs.primary,
                     secondary: formatBytes(widget.totalUp, spaced: true)),
-                _totalChip(context, 'Download', formatSpeed(widget.speedDown), Icons.arrow_downward, cs.tertiary,
+                _totalChip(context, getLocalText.s("Download"), formatSpeed(widget.speedDown), Icons.arrow_downward, cs.tertiary,
                     secondary: formatBytes(widget.totalDown, spaced: true)),
                 // Тап → вкладка Conns (индекс 1 в DefaultTabController родителя).
                 _totalChip(
-                  context, 'Connections', '${widget.totalConns}', Icons.link, cs.secondary,
+                  context, getLocalText.s("Connections"), '${widget.totalConns}', Icons.link, cs.secondary,
                   onTap: () => DefaultTabController.of(context).animateTo(1),
                 ),
                 // Подпись — LxBox, а не sing-box: это RSS всего процесса
@@ -230,7 +230,10 @@ class _OverviewTabState extends State<OverviewTab> {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    getLocalText.plural("%d connections", group.connections.length),
+                    group.connections.length == 1
+                        ? getLocalText.s("1 connection")
+                        : getLocalText.plural(
+                            "%d connections", group.connections.length),
                     style: const TextStyle(fontSize: 11),
                   ),
                 ),

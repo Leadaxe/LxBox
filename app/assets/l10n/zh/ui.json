@@ -7818,5 +7818,14 @@
     "value": {
       "other": "%d 次惩罚"
     }
+  },
+  "Default traffic": {
+    "value": "默认流量"
+  },
+  "1 connection": {
+    "value": "1 个连接"
+  },
+  "Connections": {
+    "value": "连接"
   }
 }

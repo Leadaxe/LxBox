@@ -8148,5 +8148,14 @@
       "many": "%d штрафов",
       "other": "%d штрафа"
     }
+  },
+  "Default traffic": {
+    "value": "Трафик по умолчанию"
+  },
+  "1 connection": {
+    "value": "1 соединение"
+  },
+  "Connections": {
+    "value": "Соединения"
   }
 }
