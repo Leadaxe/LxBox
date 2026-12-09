@@ -208,6 +208,13 @@ The app picker hides system apps; ⋮ → **Show system apps** shows them. In
 Proxy mode there is no tunnel, and the list has no effect. Android reads the
 list when it creates the tunnel, so a change applies after a VPN restart.
 
+A row in the app picker and in the Tunnel apps list reads `package · UID n`.
+Android lets several packages share one UID, and both the core and Android's
+per-app VPN tell apps apart by UID, not by package. A choice of one package
+therefore applies to every package with its UID. Such a row carries the line
+`Shared with N other apps — they are routed together`; a tap on it lists
+those apps. The other packages of the group are not ticked in the list.
+
 L×Box itself does not need to be in the Allow-list: its service connections and
 DNS go past the tunnel over the physical network, and the entry changes
 nothing. If the VPN started working after you added L×Box to the Allow-list,
@@ -360,6 +367,18 @@ flavor, transport (DTLS or TLS), the address and DNS servers the gateway
 gave, MTU. If the connection failed, the tab shows the core's error. Tap a
 row to copy its value.
 
+An OpenConnect server is added on the **OpenConnect** tab of Add server:
+Tag, Gateway (FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper;
+FortiGate by default), Server, Username, Password, and the Security and
+Advanced blocks. When the gateway asks for a second factor, the notification
+`Sign-in required: <tag>` opens a dialog with the gateway's fields:
+**Submit** sends them, **Request a new code** asks the gateway for a new
+code. Until the sign-in, the server's row reads `Waiting for sign-in`. For a
+FortiGate sign-in through SAML the dialog shows the link: **Open** opens it
+in the browser, and after the sign-in the browser returns to the app. For a
+gateway type without browser sign-in the dialog reads
+`SSO for this gateway type is not supported yet`.
+
 The protocol tab of your own server and of a folder's server shows the
 text it came from: a link, a `.conf` or JSON. Comments in JSON — `//`,
 `/* */` and `#` to the end of the line — are kept with the text: your notes
@@ -374,11 +393,14 @@ masquerade section, the Tailscale exit node.
 A subscription is a link from a VPN provider that stands for a whole list
 of servers. L×Box looks after that list this way:
 
-- downloads it on its own on a schedule: the Update interval setting, 24h
-  by default; by hand — the **Update** item in the subscription menu;
+- downloads it on its own on a schedule: the Update interval setting, by
+  default As subscription — the interval the provider sends with the list,
+  24h when it sends none; by hand — the **Update** item in the subscription
+  menu;
 - on a failed update, keeps the old list and goes on working with it;
 - shows the provider's details when the provider sends them: traffic left,
-  expiry date, a link to the site or support.
+  expiry date, a link to the site or support, the provider's description (up
+  to 4 lines under the expiry date; a tap shows the whole text).
 
 A file subscription is a server list imported from a file instead of a
 link. It behaves like a subscription: many servers under one name. It does
@@ -502,7 +524,9 @@ a subscription, folder or server, then a direction picks them up.
 
 The **Tag prefix** setting adds a short label to the names of all servers in
 a subscription or folder. Where: subscription or folder screen → Settings →
-Tag prefix; empty by default. Direction filters rely on the prefix: give a
+Tag prefix. A new subscription whose name contains an emoji gets that emoji
+as the prefix: `Liberty VPN 🗽` → `🗽`, and `🗽2` if another source already
+has `🗽`; otherwise the prefix is empty. Direction filters rely on the prefix: give a
 folder the prefix `mullvad-`, and a direction with the filter `^mullvad-`
 collects exactly its servers. Without direction filters you do not need the
 prefix.
@@ -663,7 +687,9 @@ subscription.
 
 The **Source** tab shows the provider's raw response. If the body is
 base64-encoded, the Decode base64 checkbox expands it into the form the
-subscription parser works with.
+subscription parser works with. A response header sent as `base64:…`
+(`profile-title`, `announce`) is shown decoded; the `base64` label under the
+header name switches between the decoded and the raw value.
 
 The **Filters** tab holds import rules: they disable, enable or change nodes
 on every update — [Advanced user guide → Import rules](ADVANCED_USER_GUIDE.md#import-rules-on-a-subscriptions-filters-tab).
@@ -755,6 +781,12 @@ works with the VPN off too. When nothing matches, the line reads
 `No nodes match`. The count covers the same entries the direction's selector
 gets: servers, source groups (provider auto nodes, folded sources) and hop
 chains.
+
+The button to the right of the field opens the filter on a full screen: the
+pattern field with `!`, the emoji found in server names with a count for
+each, and the whole server list, matches on top marked ✓ and the rest marked
+✗. A tap on an emoji adds it to the pattern, a second tap removes it. ✓ in
+the top bar puts the pattern back into the editor.
 
 Pattern syntax, examples and negation are in
 [Regular expressions](#regular-expressions-regex).
@@ -967,9 +999,9 @@ preset that needs a downloadable rule list (`.srs`) turned off and shows
 `Added "…" — tap ☁ to download, then enable`. Turn the rule on with its
 switch: the switch downloads the list and turns the rule on once it loads.
 
-A fresh install has six presets in Rules, turned on: Traffic Processing, Ru
-internet segment, BitTorrent, Tailscale networks, VoWiFi (carrier calling)
-and Unknown traffic. The app does not add a deleted preset back; you can return it
+A fresh install has eight presets in Rules, turned on: Traffic Processing, Ru
+internet segment, BitTorrent, Tunnel ingress, Tunnel routes, Tailscale
+networks, VoWiFi (carrier calling) and Unknown traffic. The app does not add a deleted preset back; you can return it
 from the catalog.
 
 Catalog presets, in the order the tab shows them:
@@ -982,6 +1014,8 @@ Catalog presets, in the order the tab shows them:
 | FakeIP | DNS answers at once with a substitute address from `198.18.0.0/15`, and the name resolves inside the tunnel. DNS answers arrive faster, and DNS queries do not reach the network ahead of the tunnel. Does not help against DPI. | No |
 | Russia-only services | Routes services available only from Russia by a downloadable list. Direct by default; from abroad, change the exit to a Russian direction. | No |
 | BitTorrent | Sends traffic detected as BitTorrent to the chosen exit. | In Rules, direct |
+| Tunnel ingress | Rejects connections and DNS queries that peers open from the other side of a WireGuard, AmneziaWG, OpenVPN or OpenConnect server. A server lets them in with its own switches in Node Settings, block Incoming connections from this tunnel: Allow access to this device, Expose local network, Allow as gateway; all three are off by default. Tailscale servers are not covered. | In Rules |
+| Tunnel routes | Sends to a WireGuard, AmneziaWG, OpenVPN or OpenConnect server only the networks it announces: WireGuard allowed IPs, routes pushed by the OpenVPN or OpenConnect server; everything else follows the other rules. Acts on a server with the Only its own networks switch in Node Settings; such a server does not have to be chosen in a direction. | In Rules |
 | Tailscale networks | Sends each Tailscale network's traffic through its Tailscale node; that node's DNS resolves the network's names. Works when the servers include a Tailscale node. | In Rules |
 | Private IPs | Routes local network addresses: router, NAS, printer. Direct gives access to your own network; a direction gives access to a remote network over the VPN. | No |
 | Unknown traffic | Sends tunnel traffic that belongs to no installed app (system background processes) out directly, past the VPN, so a process bound to the tunnel cannot learn the server address. The Reject option drops it instead. | Yes |
@@ -1026,6 +1060,13 @@ The other parameters:
 | Ru internet segment, Russia-only services | Force IPv4 | On | Resolves the preset's domains to IPv4 only: on a network without working IPv6, connections do not hang. The box changes only the address family; Ru internet segment resolves its domains through its Yandex DNS group either way. |
 | FakeIP | DNS | On | Turns on substitute addresses; turning it off removes FakeIP without deleting the preset. |
 | FakeIP | Block HTTPS records | On | Answers HTTPS and SVCB DNS records with an empty response, and apps fall back to plain A and AAAA. |
+| FakeIP | IPv4 pool | `198.18.0.0/15` | The range substitute IPv4 addresses come from. Change it when the network already uses this range or excludes it from the tunnel. |
+| FakeIP | Fake IPv6 addresses | On | Off: AAAA queries get an answer with no address, and only the IPv4 pool is used. |
+| FakeIP | IPv6 pool | `fc00::/18` | The range substitute IPv6 addresses come from. |
+| Tunnel ingress | Incoming from tunnels | `reject` | What happens to connections the server's switches did not let in: `reject` and `drop` close them, an exit forwards them. |
+| Tunnel ingress | Device and local network go to | direct | The exit for peers allowed to reach this device or the local network. |
+| Tunnel ingress | Gateway traffic goes to | `vpn-1` | The exit for peers allowed to use this device as a gateway. |
+| Tunnel routes | DNS | On | The tunnel's own DNS resolves the names the tunnel announces. |
 | Tailscale networks | DNS | On | The node's DNS resolves the Tailscale network's names. |
 | VoWiFi | Match IKE ports (500/4500) | On | Catches calls by port as well: a modem can get the carrier gateway address without a DNS query. |
 | Google push (FCM) | Limit to Google Play Services | Off | Limits the preset to the `com.google.android.gms` app. The app condition works only in VPN mode. |
@@ -1119,7 +1160,8 @@ travels through — the **Outbound (detour)** field. To send DNS queries through
 the tunnel so the resolver sees the server's IP rather than your ISP's,
 set the server's Outbound to your VPN direction. The Outbound field has the
 same System, Directions and Servers groups as a rule's Action, so a DNS
-server can also travel through one server.
+server can also travel through one server. By default the catalog's plain
+UDP servers go through `vpn-1`, and its DoT and DoH servers go direct.
 
 ### The server list is yours: delete, add back from the catalog
 
@@ -1138,6 +1180,11 @@ After that the app does not add or return servers by itself.
   not in your list.
 - **Reorder servers**: drag a row by the strip on its left, as with DNS
   rules. The order is kept; locked servers move too.
+- **Copy a template or preset server**: **Duplicate** in the long-press
+  menu or ⋮ → **Duplicate** in the server editor opens a new custom server
+  with the original's settings and the tag `<tag>_copy`; nothing is written until
+  Save. In the editor of a template or preset server, a changed Tag turns
+  Save into **Save as copy**, and the original stays in the list.
 - **Locked servers**: a server something depends on shows **used by …** with
   a lock — its switch and Delete are unavailable. It is held by a preset, a
   routing rule's DNS option, a group in the list, the **DNS Final** or
@@ -1174,14 +1221,19 @@ the badge
 `group · mode · member count`; with the tunnel up, it shows the current target
 and each member's state: errors, RTT.
 
+The **Hosts** type holds names with fixed addresses, like a hosts file:
+**Add host** opens a dialog for a name and its IPv4 or IPv6 addresses. A
+group has a **Hosts** block under its members: names that the ticked hosts
+servers know get their answer first, and every other name goes to the
+members. Such a group as Default Domain Resolver resolves a server address
+like `wg.home` to your own address. A hosts server that a group uses cannot
+be turned off or deleted.
+
 Shield DNS is the ready-made `dns_shield` group of six servers from five
 providers: Google, Cloudflare, OpenDNS, Quad9 and Yandex, in Fastest mode.
-Every server in the group is encrypted (DoT and DoH); part of them go direct,
-the rest through `vpn-1`. No single failure turns resolution off:
-
-- a provider fails — the others answer;
-- the tunnel drops — the direct paths work;
-- the direct path is unreachable — the tunnelled ones work.
+Every server in the group is encrypted (DoT and DoH) and goes direct, so
+resolution does not depend on the tunnel. A provider that fails does not turn
+resolution off: the others answer.
 
 The **DNS Final** setting sets the resolver for app queries that no DNS rule
 matched. On a fresh install it is `dns_shield`. Installs upgraded from older
@@ -1192,6 +1244,12 @@ Outbound = VPN direction.
 The **Default Domain Resolver** setting sets the resolver for sing-box itself:
 server addresses and domains in routing rules. On a fresh install it is
 `dns_shield`.
+
+An orange ⚠ at the right of the Default Domain Resolver header means the
+chosen server, or every server of the chosen group, goes through a tunnel. A
+tap opens `Resolver goes through a tunnel`: the resolver looks up server
+addresses before the tunnel is up, so these lookups can fail and the VPN may
+not connect. The app changes neither the choice nor the config.
 
 > ⚠️ `local_dns_resolver` in Default Domain Resolver sends queries to the
 > system DNS past the VPN, and your ISP sees them. Choose `dns_shield` or
@@ -2174,6 +2232,7 @@ without restarting the app. Where: App Settings → Appearance.
 | Option | What it does | Default |
 |---|---|---|
 | Appearance: System, Light, Dark | The theme. System follows the Android theme. | System |
+| System colors | Takes the accent color from the wallpaper palette (Material You). Shown where Android provides the palette: Android 12 and later, not on TV. | off |
 | Allow rotation | Allows landscape orientation when the device rotates. Respects the system auto-rotate setting. Off — the screen stays in portrait. | off |
 | Two columns on wide screens | Shows the node list in two columns if the window is at least 600 dp wide and manual sorting is off: tablet, landscape, split screen. | on |
 | Language | The interface language. | System default |
@@ -2433,7 +2492,9 @@ which server that direction uses; it does not send traffic there. Traffic
 goes where Rules send it, and the rest goes to Default traffic. A tap on a
 server changes the server of the direction shown, and traffic reaches it
 only if a rule or Default traffic points to that direction. To move all
-traffic, change **Default traffic** (Routing → Rules, the last row).
+traffic, change **Default traffic** (Routing → Rules, the last row). The
+list opens on the direction picked last, after an app or VPN restart too; if
+that direction is gone, on the first one in the list.
 
 **Different apps need to go through different servers.**
 Make one direction per exit: Routing → Directions → Add direction, then pick
@@ -2461,7 +2522,7 @@ section.
 
 **DNS queries are visible to the ISP or bypass the VPN.**
 By default, app DNS queries do not go through the ISP's resolver: DNS Final =
-the `dns_shield` group, six encrypted resolvers, part of them through the VPN.
+the `dns_shield` group, six encrypted resolvers that go direct.
 To hide domains from everyone on the path, set **DNS Final** to an encrypted
 server (`google_doh`, `cloudflare_dot`) or to a server with Outbound = the VPN
 direction. For internal resolution, Default Domain Resolver must not be
@@ -2672,8 +2733,8 @@ Diagnostic tools, from simple to detailed:
 |---|---|---|
 | Ping and the ⚠ icon | Home screen | ERR: the node does not answer. ⚠: other servers go out through the node and fail with it; tap to see which ones. `no route`: a tunnel without a route to the internet (WireGuard whose allowed IPs cover less than half of the address space, for example a couple of private networks; OpenVPN or OpenConnect with Only its own networks); the ping goes to an internet address, so such a node is not pinged. |
 | Stats | Statistics, while the VPN is on | Traffic per direction: where the bytes go. |
-| Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. |
-| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. The collapsible Headers (N) field adds request headers, one `Name: value` per line; a ready-made check fills in its own. The depth is Full, Connect, Route or DNS. At Full the Response block under the steps shows the status, headers and body of the reply the test got; a redirect is shown, not followed. Connect sends no data, so rules by domain are not matched, and a line under the result says so. |
+| Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. A connection that reached L×Box not through the tunnel, from the local proxy or from a tunnel peer, also shows its source and entrance: `ip:port / inbound`. |
+| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. App sets the app the request is made for, so rules by app apply. The collapsible Headers (N) field adds request headers, one `Name: value` per line; a ready-made check fills in its own. The depth is Full, Connect, Route or DNS. At Full the Response block under the steps shows the status, headers and body of the reply the test got; a redirect is shown, not followed. Connect sends no data, so rules by domain are not matched, and a line under the result says so. Copy puts the trace on the clipboard as text. |
 | STUN [UDP] | ≡ → Diagnostics, with the VPN on | A STUN request over UDP: the external address, latency and, with the servers marked (NAT type), the NAT type. Through picks a node or `Core: routing rules`; by the routing rules the tab also shows the route stages. A test that does not finish in 30 seconds keeps what it got and names what is missing. History keeps the last 20 checks until the app restarts. |
 | Network Quality | ≡ → Diagnostics, with the VPN on | The core's network quality test: download and upload speed, responsiveness under load (Download RPM, Upload RPM) and idle latency; `low accuracy` marks a value the core is unsure of. Through defaults to `Core: routing rules`, the way your traffic goes; Through also lists the servers of the group selected on Home, and a test through one of them goes through that server. RPM by the routing rules is lower than through a node and is not comparable with it. Config offers the Apple and Cloudflare test servers or your own address. The test runs up to 20 seconds; Stop ends it earlier. History keeps the last 20 checks until the app restarts. |
 | Profiler | Statistics | A real-time recording of connections and DNS resolves, with filters by app, domain and IP: which domain fails to resolve, which direction a request took, where an app connects. For DNS groups you see which members answered and which stayed silent. |
@@ -2782,6 +2843,7 @@ such an edit survives a rebuild.
 | Undo, Redo | Above the field: undo and redo an edit. |
 | More options (⋮ above the field) | Go to line, Replace with clipboard (one edit, Undo brings the old text back), Line numbers, Text size − / + (kept for all editors), Magnifier, Lock editing (the field is read-only until you untick it). |
 | Delete in the selection menu | The bin icon before Cut erases the selected text without putting it on the clipboard. |
+| Wrap lines | Wraps long lines; the button is highlighted while wrapping is on. Each opening of the screen starts with it off; while it is on, block headers do not stick. |
 | Save | Checks the syntax and writes the config. |
 | ⋮ → Paste from clipboard, Load from file | Replace the editor text with the clipboard or a file. The text reaches the config only on Save. |
 | ⋮ → Copy to clipboard, Share | Hand the text out; Share sends the file `lxbox_config.json` to another app. |
@@ -3036,6 +3098,35 @@ directly. The Detour server window does not offer servers of a subscription;
 the way round is a direction with **Use as detour** whose filter picks those
 servers: see
 [Detour is set on a server, subscription or folder](#detour-is-set-on-a-server-subscription-or-folder).
+
+The **Network** tab of a running Tailscale node has **Node enabled** and
+**Restart node**. The switch turns the node off without stopping the VPN; it
+stays off until you turn it on again or stop the VPN. Turn off and Turn on
+in the node list work for a Tailscale node too.
+
+With **Allow Taildrop** on, the node sends and receives files (Taildrop). To
+send, pick **Taildrop** in another app's Share menu and one of your online
+devices; progress and Cancel show in a notification. A tap on a device in
+the Network tab's device list opens its page: Ping, **Send file…** and its
+addresses, copied by a tap. Received files go to the **Inbox** block of the
+node's Network tab, with Save (to Downloads) and Delete. With Allow Taildrop
+off, the node refuses files, and the tab reads
+`Taildrop is off for this node.`
+
+Two switches under Allow Taildrop are on by default. With **Accept clipboard
+and links from my devices**, text sent from the desktop launcher or another
+L×Box goes to the clipboard, and a link comes as a `Link from <device>`
+notification; devices shared by other users do not count as yours. With
+**Save received files to Downloads**, every received file moves to
+Downloads; this needs Android 10 or later.
+
+Text goes the other way through **📋 Send** in the VPN notification and
+**Send to device** in the text selection menu: see
+[Quick connect](#quick-connect-the-vpn-turns-on-without-opening-the-app).
+
+The **Skip Tailscale presets** switch in Node Settings of your own or a
+folder's Tailscale server keeps presets from adding routing and DNS rules
+for this node.
 
 Two ports of a Tailscale node exist only in its JSON; the form has no fields
 for them. `listen_port` is the UDP port for WireGuard and peer-to-peer
