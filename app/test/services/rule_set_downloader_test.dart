@@ -146,6 +146,33 @@ void main() {
       expect(seen.last.containsKey('If-None-Match'), isFalse);
     });
 
+    // 801 — сервер без ETag: 200 с теми же байтами = «не изменилось»,
+    // другие байты — обновление; ручная загрузка (без conditional) — всегда.
+    test('801 — 200 без ETag с теми же байтами → notModified', () async {
+      final id = freshId();
+      var body = [1, 2, 3];
+      final client =
+          MockClient((req) async => http.Response.bytes(body, 200));
+      Future<DownloadResult> auto() => RuleSetDownloader.fetch(
+          id, 'http://x/r.srs',
+          client: client, backoffs: _noBackoff, conditional: true);
+
+      expect((await auto()).outcome, DownloadOutcome.downloaded);
+      final same = await auto();
+      expect(same.outcome, DownloadOutcome.notModified);
+      expect(same.changed, isFalse);
+      expect((await RuleSetDownloader.readMeta(id)).lastError, isNull);
+
+      body = [4, 5];
+      expect((await auto()).outcome, DownloadOutcome.downloaded);
+      final path = (await RuleSetDownloader.cachedPath(id))!;
+      expect(await File(path).readAsBytes(), [4, 5]);
+
+      final manual = await RuleSetDownloader.fetch(id, 'http://x/r.srs',
+          client: client, backoffs: _noBackoff);
+      expect(manual.outcome, DownloadOutcome.downloaded);
+    });
+
     test('304 — файл не переписан, но lastUpdated сдвинут', () async {
       final id = freshId();
       var serve304 = false;

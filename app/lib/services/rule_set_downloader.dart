@@ -222,6 +222,14 @@ class RuleSetDownloader {
   /// **Файл при неудаче не трогается.** Устаревший, но рабочий rule-set лучше
   /// выключенного правила: без файла правило не работает («ждёт скачивания»,
   /// §601), и терять файл на сетевом сбое или 404 нельзя.
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   static Future<DownloadResult> fetch(
     String id,
     String url, {
@@ -288,6 +296,15 @@ class RuleSetDownloader {
               error: resp.bodyBytes.isEmpty && resp.statusCode == 200
                   ? 'empty body'
                   : 'HTTP ${resp.statusCode}');
+        }
+        // 801 — сервер без ETag отдаёт 200 с теми же байтами на каждом
+        // условном запросе. Для автообновления это «не изменилось», как 304:
+        // иначе плашка «Rule sets updated» врёт, а конфиг пересобирается зря.
+        if (conditional &&
+            await f.exists() &&
+            _sameBytes(await f.readAsBytes(), resp.bodyBytes)) {
+          return await finish(DownloadOutcome.notModified,
+              etag: resp.headers['etag']);
         }
         await tmp.writeAsBytes(resp.bodyBytes, flush: true);
         if (await f.exists()) await f.delete();

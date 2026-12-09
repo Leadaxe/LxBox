@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Part 2 (update messages): in progress. Part 1 — subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
+| Status | Part 2 (update messages): emulator-verified 2026-12-09 (2.26.4-dev.2, 0112dd604; same-bytes fix covered by unit test). Part 1 — subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
 | Date | 2026-12-09 |
 | Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
 
@@ -126,6 +126,8 @@ Decided by the executor (the owner did not answer these points):
 - Решено исполнителем: an automatic pass while the person is on the subscriptions screen shows only the home banner, no extra snackbar.
 - Решено исполнителем: a failed or no-change automatic update shows nothing.
 - Решено исполнителем: the reload snackbar has no server count («Subscriptions updated, VPN reloaded»), the banner has it, as the manual snackbar.
+- Решено исполнителем: auto-reload on, a rule set downloaded, but the config is identical to the running one (the core reads the new file only on the next start, no reload happens) — the blue banner «Rule sets updated» shows, not the «VPN reloaded» snackbar: the tunnel was not reloaded, and the banner goes away on the next start.
+- Found on the emulator: a server without ETag answers 200 with the same bytes on every automatic check, and the banner «Rule sets updated» appeared with nothing changed. Fixed: an automatic (conditional) download whose body equals the saved file counts as «not modified», like 304; a manual download still always rewrites.
 
 | Case | What the person sees |
 |---|---|
