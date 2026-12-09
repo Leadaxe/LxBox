@@ -168,7 +168,7 @@ class RuleSetAutoUpdater {
             changed = true;
             AppLog.I.info('RuleSetAutoUpdater: updated ${c.label}');
           case DownloadOutcome.notModified:
-            AppLog.I.debug('RuleSetAutoUpdater: ${c.label} up to date (304)');
+            AppLog.I.debug('RuleSetAutoUpdater: ${c.label} up to date (304 or same bytes)');
           case DownloadOutcome.failed:
             failed++;
             AppLog.I.warning('RuleSetAutoUpdater: ${c.label} failed');

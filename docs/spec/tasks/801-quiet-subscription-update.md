@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Part 2 (update messages): emulator-verified 2026-12-09 (2.26.4-dev.2, 0112dd604; same-bytes fix covered by unit test). Part 1 — subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
+| Status | Part 2 (update messages): emulator-verified 2026-12-09 (2.26.4-dev.2, 0112dd604; same-bytes fix: 2.26.4-dev.6, c651b71fd). Part 1 — subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
 | Date | 2026-12-09 |
 | Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
 
