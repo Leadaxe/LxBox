@@ -117,7 +117,7 @@ class _OverviewTabState extends State<OverviewTab> {
           ),
         ),
         const SizedBox(height: 16),
-        Text(getLocalText.s("Traffic by Rule"), style: theme.textTheme.titleMedium),
+        Text(getLocalText.s("Open now, by rule"), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         if (sorted.isEmpty)
           Center(child: Text(getLocalText.s("No active connections")))

@@ -5,7 +5,7 @@ import 'package:lxbox/screens/stats_screen/rule_hits_card.dart';
 import 'package:lxbox/services/rule_hits.dart';
 import 'package:lxbox/services/rule_name_resolver.dart';
 
-// §771 — карточка «By routing rule» по счётчикам ядра: правила, через которые
+// §771 — карточка «All rules» по счётчикам ядра: правила, через которые
 // шёл трафик с запуска VPN, и фильтр «Never matched».
 void main() {
   setUp(() {

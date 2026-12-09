@@ -5,7 +5,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/rule_hits.dart';
 import '../../services/rule_name_resolver.dart';
 
-/// §771 — карточка «By routing rule» по счётчикам ядра (SPEC 167): каждое
+/// §771 — карточка «All rules» по счётчикам ядра (SPEC 167): каждое
 /// правило, через которое шёл трафик с запуска VPN, — срабатывания и объём,
 /// а не только правила с открытыми сейчас соединениями. Фильтр «Never
 /// matched» показывает правила, которые есть в работающем конфиге и не
@@ -42,7 +42,7 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
       return Card(
         key: const ValueKey('rule-hits-card'),
         child: ListTile(
-          title: Text(getLocalText.s("By routing rule"),
+          title: Text(getLocalText.s("All rules"),
               style: theme.textTheme.titleSmall),
           subtitle: Text(
             getLocalText.s(
@@ -81,12 +81,12 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
       key: const ValueKey('rule-hits-card'),
       child: ExpansionTile(
         initiallyExpanded: true,
-        title: Text(getLocalText.s("By routing rule"),
+        title: Text(getLocalText.s("All rules"),
             style: theme.textTheme.titleSmall),
         subtitle: Text(
           since == null
-              ? getLocalText.s("Hits while the VPN is on")
-              : getLocalText.s("Hits since %s", formatTimeHm(since)),
+              ? getLocalText.s("⚡ connections · while the VPN is on")
+              : getLocalText.s("⚡ connections · since %s", formatTimeHm(since)),
           style: const TextStyle(fontSize: 11),
         ),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16),

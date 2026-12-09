@@ -995,7 +995,7 @@ relative_time.dart           # relativeTime(now, past) — "2h ago" (pure and te
 url_mask.dart                # maskSubscriptionUrl — scheme://host/*** for logs and sharing
 tag_resolver.dart            # §085 TagResolver — the single owner of the display tag (displayTag/isDetour)
 rule_name_resolver.dart      # §165 — mapping the core's rule.String() (lossy and truncated) onto
-                             #   rules[].name for Stats → Traffic by Rule and Conns; with normalisation
+                             #   rules[].name for Stats → Open now, by rule and Conns; with normalisation
 template_loader.dart         # the wizard_template.json loader (a singleton, deep-copied per build)
 rule_set_downloader.dart     # download+cache remote .srs (parallel, atomic tmp+rename, retry)
 backup_service.dart          # exporting and importing a full settings snapshot (§031)

@@ -1659,6 +1659,9 @@
   "By routing rule": {
     "value": "По правилам маршрутизации"
   },
+  "All rules": {
+    "value": "Все правила"
+  },
   "Cannot show prompt right now — try again.": {
     "value": "Сейчас не удаётся показать запрос — попробуйте ещё раз."
   },
@@ -5451,8 +5454,8 @@
   "Tolerance (ms)": {
     "value": "Допуск (мс)"
   },
-  "Traffic by Rule": {
-    "value": "Трафик по правилам"
+  "Open now, by rule": {
+    "value": "Открытые сейчас, по правилам"
   },
   "Traffic by outbound": {
     "value": "Трафик по исходящим каналам"
@@ -7533,11 +7536,11 @@
   "Some headers did not fit into 16 KiB and are not shown.": {
     "value": "Часть заголовков не уместилась в 16 КиБ и не показана."
   },
-  "Hits since %s": {
-    "value": "Срабатывания с %s"
+  "⚡ connections · since %s": {
+    "value": "⚡ соединения · с %s"
   },
-  "Hits while the VPN is on": {
-    "value": "Срабатывания, пока VPN включён"
+  "⚡ connections · while the VPN is on": {
+    "value": "⚡ соединения · пока VPN включён"
   },
   "Never matched (%s)": {
     "value": "Ни разу не сработали (%s)"

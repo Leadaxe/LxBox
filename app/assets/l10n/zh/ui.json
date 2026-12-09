@@ -1458,6 +1458,9 @@
   "By routing rule": {
     "value": "按路由规则"
   },
+  "All rules": {
+    "value": "所有规则"
+  },
   "Cannot show prompt right now — try again.": {
     "value": "暂时无法显示提示 — 请重试。"
   },
@@ -5169,8 +5172,8 @@
   "Tolerance (ms)": {
     "value": "容差（ms）"
   },
-  "Traffic by Rule": {
-    "value": "按规则统计流量"
+  "Open now, by rule": {
+    "value": "当前打开，按规则"
   },
   "Traffic by outbound": {
     "value": "按出站统计流量"
@@ -7236,11 +7239,11 @@
   "Some headers did not fit into 16 KiB and are not shown.": {
     "value": "部分响应头超出 16 KiB，未显示。"
   },
-  "Hits since %s": {
-    "value": "自 %s 起的命中次数"
+  "⚡ connections · since %s": {
+    "value": "⚡ 连接 · 自 %s 起"
   },
-  "Hits while the VPN is on": {
-    "value": "VPN 开启期间的命中次数"
+  "⚡ connections · while the VPN is on": {
+    "value": "⚡ 连接 · VPN 开启期间"
   },
   "Never matched (%s)": {
     "value": "从未命中（%s）"

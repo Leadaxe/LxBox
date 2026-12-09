@@ -1440,9 +1440,11 @@ the status on the home screen; both work while the VPN is on. A short tap on
 the bar switches it between the session volume (↑/↓) and the current speed;
 the choice is remembered.
 
-The **By routing rule** card on the Stats tab lists every rule that matched
-since the VPN started: hits, DNS queries and traffic. A rule stays in the card
-after its connections close. A tap on the numbers of any row switches all rows
+The **All rules** card on the Stats tab lists every rule that matched since
+the VPN started: ⚡ — connections the rule decided, `DNS N` — DNS queries its
+DNS entries matched, ↑/↓ — traffic. A rule stays in the card after its connections close;
+the **Open now, by rule** block above it shows only the connections open right
+now. A tap on the numbers of any row switches all rows
 to percent and back. **Never matched (N)** lists the rules of the running
 config that have not fired once: a rule that never fires is either not needed
 or shadowed by a rule above it. If the rules changed after the VPN started, the
