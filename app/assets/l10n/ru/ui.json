@@ -5137,8 +5137,17 @@
   "Subscriptions updated: %s": {
     "value": "Подписки обновлены: %s"
   },
-  "%s — applies on next VPN start": {
-    "value": "%s — применится при следующем запуске VPN"
+  "Subscriptions and rule sets updated: %s": {
+    "value": "Подписки и наборы правил обновлены: %s"
+  },
+  "Rule sets updated": {
+    "value": "Наборы правил обновлены"
+  },
+  "Subscriptions updated, VPN reloaded": {
+    "value": "Подписки обновлены, VPN перезапущен"
+  },
+  "Rule sets updated, VPN reloaded": {
+    "value": "Наборы правил обновлены, VPN перезапущен"
   },
   "Subscription is up to date": {
     "value": "Подписка актуальна"

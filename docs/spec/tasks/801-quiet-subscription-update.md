@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
+| Status | Part 2 (update messages): in progress. Part 1 — subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
 | Date | 2026-12-09 |
 | Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
 
@@ -103,6 +103,39 @@ change anything; the owner wants the update to be silent.
     no «— restart VPN to apply» in it; the emulator showed that snackbar after
     a rule-set download with the tunnel up. A failed build stays visible
     through the banner.
+
+## Part 2 — update messages (owner decisions 2026-12-09, after v2.26.4)
+
+The owner asked to say what was updated — subscriptions or rule sets — instead
+of «config», and to give every such message a close button.
+
+| Case | What the person sees |
+|---|---|
+| Manual update of subscriptions (⟳ all, Update of one entry, ⟳ on the subscription screen) | Bottom snackbar, 5 s, with a close button. Text as in part 1 without the tail «— applies on next VPN start»: «Subscriptions updated: 24 servers», «Subscription is up to date», «Could not update subscriptions». |
+| Manual download of a rule set on Routing | Its snackbars («Downloaded "…"», partial, failed) last 5 s and get a close button. |
+| Automatic update (schedule, app start, VPN start, return from background) changed something, the tunnel was not reloaded by it | Blue info banner on the home screen: «Subscriptions updated: 24 servers», «Rule sets updated», or «Subscriptions and rule sets updated: 24 servers» when both happened before the banner was closed. A tap or the close button hides it. It also goes away when the VPN starts or reloads (the update is then applied). |
+| Automatic update changed something and the tunnel reloaded by itself (subscription set to «rebuild and reload» or global auto-reload) | No banner: bottom snackbar, 5 s, with a close button: «Subscriptions updated, VPN reloaded» / «Rule sets updated, VPN reloaded». |
+| Automatic update changed nothing or failed | Nothing (failures stay visible in the subscription list). |
+
+Conditions:
+
+- «Changed» for subscriptions = at least one subscription changed its node
+  list in the pass; for rule sets = at least one file was downloaded (not 304).
+- The banner is not stored on disk: a restart of the app forgets it.
+- The banner text counts the servers of enabled subscriptions at the moment of
+  the last automatic subscription update.
+- An automatic pass that runs while the person is on another screen still
+  raises the home banner; there is no second snackbar for it.
+- If the reload is postponed by the 3 s cooldown and happens later, the
+  banner is shown and then removed by that reload.
+
+Implementation: `SourceUpdateNotice` (in-memory notifier: subscriptions with
+server count, rule sets); `AutoUpdater` reports a non-manual pass with changes
+after its reaction, together with whether a VPN reload happened during it
+(`HomeController.reloadCount`); the rule-set updater's `onChanged` does the
+same. `HomeController.start`/`reloadVpn` clear the notice on success.
+`activeBanners` draws it (key `source_updated`, info palette, tap and close
+dismiss).
 
 ## Conditions and exceptions
 

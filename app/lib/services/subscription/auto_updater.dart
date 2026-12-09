@@ -58,20 +58,26 @@ class AutoUpdater {
   /// `none`: ноды обновлены, `configDirty` стоит, применится обычным путём.
   Future<void> Function({required bool reload})? _onUpdateReaction;
 
-  /// 801 — «новый состав ждёт следующего старта VPN»: туннель поднят, а
-  /// загруженное ядро ещё не крутит (ни reload, ни автоперезапуск не
-  /// сработали). Пробу даёт home (у апдейтера нет состояния туннеля);
-  /// не привязана — `false`.
-  bool Function()? _waitsForNextStart;
-  void bindWaitsForNextStart(bool Function() fn) => _waitsForNextStart = fn;
-  bool get changesWaitForNextStart => _waitsForNextStart?.call() ?? false;
-
   /// 801 — итог последнего завершённого прохода (см. [UpdatePassSummary]).
   UpdatePassSummary get lastPass => _lastPass;
   UpdatePassSummary _lastPass = const UpdatePassSummary();
 
   void bindOnUpdateReaction(Future<void> Function({required bool reload}) fn) {
     _onUpdateReaction = fn;
+  }
+
+  /// 801 (часть 2) — сообщение об автоматическом проходе, сменившем состав
+  /// хотя бы одной подписки. [reloadCount] читается до и после реакции:
+  /// разница = туннель перезапустился в ходе прохода (тогда всплывашка, а не
+  /// плашка). Ручной ⟳ отчитывается своей всплывашкой и сюда не приходит.
+  int Function()? _reloadCount;
+  void Function({required bool reloaded})? _onAutoChanged;
+  void bindAutoChangeNotice(
+    int Function() reloadCount,
+    void Function({required bool reloaded}) onChanged,
+  ) {
+    _reloadCount = reloadCount;
+    _onAutoChanged = onChanged;
   }
 
   static const Duration minRetryInterval = Duration(minutes: 15);
@@ -260,7 +266,16 @@ class AutoUpdater {
       // экране, сам применит») на практике читалась как сломанная настройка:
       // выбрал «пересобрать и перезагрузить», нажал ⟳ — ничего. Настройка
       // называется «При обновлении», а не «При автообновлении».
+      final reloadsBefore = _reloadCount?.call() ?? 0;
       if (reaction.rebuild) await applyReaction(reload: reaction.reload);
+      if (trigger != UpdateTrigger.manual && reaction.changed > 0) {
+        try {
+          _onAutoChanged?.call(
+              reloaded: (_reloadCount?.call() ?? 0) != reloadsBefore);
+        } catch (e) {
+          AppLog.I.warning('AutoUpdater: change notice failed: $e');
+        }
+      }
       _lastPass = UpdatePassSummary(
           changed: reaction.changed, failed: reaction.failed);
       return true;

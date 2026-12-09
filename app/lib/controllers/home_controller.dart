@@ -27,6 +27,7 @@ import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_set_auto_updater.dart';
+import '../services/source_update_notice.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/core_reject/core_reject_state.dart';
 
@@ -640,6 +641,9 @@ class HomeController extends ChangeNotifier
       _startHeartbeat();
       _heartbeatFailNotified = false;
       HapticService.I.onVpnConnected();
+      // 801 — плашка «обновились подписки / наборы правил»: VPN поднят на
+      // свежем конфиге, обновление применено.
+      SourceUpdateNotice.I.clear();
       // AutoUpdater триггер #2: через 2 мин после connected.
       _autoUpdater?.onVpnConnected();
       // §366 — проверка TTL rule-set'ов через 30с после connected.
@@ -1242,6 +1246,11 @@ class HomeController extends ChangeNotifier
       (_lastReloadTap == null ||
           DateTime.now().difference(_lastReloadTap!) > _recoveryCooldown);
 
+  /// 801 — число успешных reload'ов: по разнице до и после реакции на
+  /// автообновление экран решает, перезапускался ли туннель.
+  int get reloadCount => _reloadCount;
+  int _reloadCount = 0;
+
   /// In-place reload sing-box runtime через `commandServer.startOrReloadService`.
   /// Tunnel дропается на ~3s, Android Service не убивается. См. spec 030.
   Future<void> reloadVpn() async {
@@ -1269,6 +1278,8 @@ class HomeController extends ChangeNotifier
       // конфигом — жать было нечего. Только при ok: провалившийся reload
       // оставил ядро на старом конфиге, плашка там честная.
       if (ok && !_disposed) {
+        _reloadCount++;
+        SourceUpdateNotice.I.clear(); // 801 — обновление применено
         _coreCountingSince = DateTime.now(); // §771 — счётчики ядра с нуля
         _emit(_state.copyWith(configChangedNeedRestart: false));
       }

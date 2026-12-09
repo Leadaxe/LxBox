@@ -7,7 +7,9 @@ import '../core_reject_ui.dart';
 
 import '../../../models/home_state.dart';
 import '../../../services/chains/chain_trouble_state.dart' show ChainTrouble;
+import '../../../services/l10n/count_label.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/source_update_notice.dart';
 
 /// §116 — единый banner-механизм для home. Принцип: **баннер = чистая
 /// проекция наблюдаемого состояния**. Не отдельный стор и не императивный
@@ -21,6 +23,17 @@ import '../../../services/l10n/locale_controller.dart';
 /// скоупа: их гоняет Flutter.
 
 enum BannerPalette { info, warning, error }
+
+/// 801 (часть 2) — текст плашки автообновления.
+String sourceUpdateBannerText(SourceUpdateNotice n) {
+  final servers = countLabel(n.servers,
+      getLocalText.plural("%d servers", n.servers), getLocalText.s("1 server"));
+  if (n.subscriptions && n.ruleSets) {
+    return getLocalText.s("Subscriptions and rule sets updated: %s", servers);
+  }
+  if (n.subscriptions) return getLocalText.s("Subscriptions updated: %s", servers);
+  return getLocalText.s("Rule sets updated");
+}
 
 /// Декриптор плашки — чистые данные, без поведения. `autoDismiss == null` →
 /// persistent (живёт, пока его guard в [activeBanners] истинен). `onDismiss`
@@ -70,7 +83,12 @@ class BannerActions {
     required this.onDismissCoreRejected,
     this.onOpenChain,
     this.onDismissChainTroubles,
+    this.onDismissSourceUpdate,
   });
+
+  /// 801 (часть 2) — тап и крестик плашки «обновились подписки / наборы
+  /// правил».
+  final VoidCallback? onDismissSourceUpdate;
 
   /// §761 — кнопка плашки выпадающей цепочки: редактор цепочки по тегу.
   final void Function(String chainTag)? onOpenChain;
@@ -109,6 +127,7 @@ List<AppBanner> activeBanners(
   bool crashPending = false,
   List<DisabledNode> coreRejected = const [],
   List<ChainTrouble> chainTroubles = const [],
+  SourceUpdateNotice? sourceUpdate,
 }) {
   final a = actions;
   final out = <AppBanner>[];
@@ -161,6 +180,19 @@ List<AppBanner> activeBanners(
           ? null
           : () => a.onOpenChain!(first.chain.tag),
       onDismiss: a.onDismissChainTroubles,
+    ));
+  }
+  // 801 (часть 2) — автоматическое обновление сменило подписки или наборы
+  // правил, туннель сам не перезапускался. Информационная: тап и крестик
+  // скрывают, старт / reload VPN гасит (`SourceUpdateNotice`).
+  if (sourceUpdate != null && sourceUpdate.active) {
+    out.add(AppBanner(
+      key: 'source_updated',
+      message: sourceUpdateBannerText(sourceUpdate),
+      icon: Icons.cloud_done_outlined,
+      palette: BannerPalette.info,
+      onTap: a.onDismissSourceUpdate,
+      onDismiss: a.onDismissSourceUpdate,
     ));
   }
   if (configDirty && !busy) {

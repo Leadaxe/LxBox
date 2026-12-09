@@ -1245,9 +1245,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         single: true,
         changed: outcome == SubscriptionUpdateOutcome.changed ? 1 : 0,
         failed: outcome == SubscriptionUpdateOutcome.failed ? 1 : 0,
-        servers: widget.entry.nodeCount,
-        waitsForNextStart: widget.entry.enabled &&
-            widget.controller.updateWaitsForNextStart);
+        servers: widget.entry.nodeCount);
   }
 
   /// §393 A6 — префикс допечатан: переписать литеральные вхождения старого

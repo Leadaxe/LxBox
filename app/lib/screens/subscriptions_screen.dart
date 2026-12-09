@@ -963,8 +963,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         failed: pass.failed,
         servers: widget.subController.entries
             .where((e) => e.enabled)
-            .fold<int>(0, (s, e) => s + e.nodeCount),
-        waitsForNextStart: widget.subController.updateWaitsForNextStart);
+            .fold<int>(0, (s, e) => s + e.nodeCount));
   }
 
   @override

@@ -218,10 +218,6 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// конфига при живом туннеле не зовёт перезапускать VPN.
   bool get lastBuildQuiet => _lastBuildQuiet;
 
-  /// 801 — для всплывашки ручного Update: загруженное применится только на
-  /// следующем старте VPN (см. [AutoUpdater.changesWaitForNextStart]).
-  bool get updateWaitsForNextStart =>
-      _autoUpdater?.changesWaitForNextStart ?? false;
   bool _lastBuildQuiet = false;
 
   /// §101 — завершение стартового восстановления нод из HTTP-кеша.

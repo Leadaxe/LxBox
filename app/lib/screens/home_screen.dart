@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
+import '../services/source_update_notice.dart';
 import '../services/chains/chain_trouble_state.dart';
 import '../services/app_log.dart';
 import '../services/core_reject/core_reject_guard.dart';
@@ -243,17 +244,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // ядро читает файл при старте) → пересобрать. Без reload: рвать рабочий
     // туннель ради обновлённого списка блокировок не стоит, новый файл
     // подхватится на ближайшем старте.
-    _ruleSetAutoUpdater.bindOnChanged(
-        () => _reactToSubscriptionUpdate(reload: false));
+    // 801 (часть 2) — итог автообновления: плашка, а если туннель при этом
+    // перезапустился сам (автоперезапуск) — всплывашка.
+    _ruleSetAutoUpdater.bindOnChanged(() async {
+      final reloadsBefore = _controller.reloadCount;
+      await _reactToSubscriptionUpdate(reload: false);
+      _announceAutoUpdate(
+          ruleSets: true, reloaded: _controller.reloadCount != reloadsBefore);
+    });
     // §323 — реакция на авто-обновление подписки. Привязываем ПОСЛЕ создания
     // HomeController (замыкание держит `_controller`, до этой строки его нет).
     _autoUpdater.bindOnUpdateReaction(_reactToSubscriptionUpdate);
-    // 801 — хвост всплывашки ручного Update: туннель поднят, а новый состав
-    // ядро не крутит (пересобран тихо или ещё не пересобран).
-    _autoUpdater.bindWaitsForNextStart(() =>
-        _controller.state.tunnelUp &&
-        (_controller.state.configChangedNeedRestart ||
-            _subController.configDirty));
+    _autoUpdater.bindAutoChangeNotice(
+        () => _controller.reloadCount,
+        ({required bool reloaded}) =>
+            _announceAutoUpdate(ruleSets: false, reloaded: reloaded));
     // §085 R3 — filter view-model: rebuild на любое изменение фильтров.
     // Задача 083 (03.12.2026) — фильтры пишутся на диск от имени владельца
     // сцены (§515): после смены воркспейса запись старой сцены отбрасывается.
@@ -1551,6 +1556,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // canReload внутри отсеет cooldown (3с) и не-connected состояние; сброс
     // `configChangedNeedRestart` при успехе тоже там (§323 fix).
     await _controller.reloadVpn();
+  }
+
+  /// 801 (часть 2) — сообщение об автоматическом обновлении, сменившем
+  /// подписки или наборы правил. Туннель перезапустился в ходе реакции —
+  /// всплывашка на 5 с (плашка «применится на старте» была бы неправдой);
+  /// иначе — синяя плашка `SourceUpdateNotice` до тапа / крестика / старта.
+  void _announceAutoUpdate({required bool ruleSets, required bool reloaded}) {
+    if (!mounted) return;
+    if (reloaded) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ruleSets
+            ? getLocalText.s("Rule sets updated, VPN reloaded")
+            : getLocalText.s("Subscriptions updated, VPN reloaded")),
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
+      ));
+      return;
+    }
+    if (ruleSets) {
+      SourceUpdateNotice.I.reportRuleSets();
+    } else {
+      SourceUpdateNotice.I.reportSubscriptions(_subController.entries
+          .where((e) => e.enabled)
+          .fold<int>(0, (n, e) => n + e.nodeCount));
+    }
   }
 
   /// Только пересборка конфига — без HTTP-fetch'а подписок. За fetch

@@ -4858,8 +4858,17 @@
   "Subscriptions updated: %s": {
     "value": "订阅已更新：%s"
   },
-  "%s — applies on next VPN start": {
-    "value": "%s — 下次启动 VPN 时生效"
+  "Subscriptions and rule sets updated: %s": {
+    "value": "订阅和规则集已更新：%s"
+  },
+  "Rule sets updated": {
+    "value": "规则集已更新"
+  },
+  "Subscriptions updated, VPN reloaded": {
+    "value": "订阅已更新，VPN 已重新加载"
+  },
+  "Rule sets updated, VPN reloaded": {
+    "value": "规则集已更新，VPN 已重新加载"
   },
   "Subscription is up to date": {
     "value": "订阅已是最新"

@@ -227,6 +227,9 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
         content: Text(path != null
             ? getLocalText.s("Downloaded \"%s\"", rule.name)
             : getLocalText.s("Failed to download \"%s\" — check URL/network", rule.name)),
+        // 801 (часть 2) — ручное обновление: 5 с с крестиком.
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
     if (path != null) _markRuleSetUpdated();
@@ -267,6 +270,9 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
         content: Text(failed == 0
             ? getLocalText.plural("Downloaded \"%2\$s\" (%1\$d rule-sets)", ok, rule.name)
             : getLocalText.s("Partial: %1\$d ok, %2\$d failed for \"%3\$s\"", ok, failed, rule.name)),
+        // 801 (часть 2) — ручное обновление: 5 с с крестиком.
+        duration: const Duration(seconds: 5),
+        showCloseIcon: true,
       ),
     );
     if (ok > 0) _markRuleSetUpdated();

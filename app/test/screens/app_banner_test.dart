@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/home_state.dart';
 import 'package:lxbox/screens/home/widgets/app_banner.dart';
+import 'package:lxbox/services/source_update_notice.dart';
 
 /// §116 — `activeBanners` это чистая проекция состояния → список плашек.
 /// Тестируем маппинг каждого guard'а и взаимные исключения.
@@ -113,6 +114,51 @@ void main() {
       expect(keys(s.copyWith(restartQuiet: false)), {'restart'});
       // Видимая плашка «Settings changed» от правки человека — как прежде.
       expect(keys(s, configDirty: true), {'settings_changed'});
+    });
+
+    // 801 (часть 2) — плашка автообновления: синяя, тап и крестик гасят,
+    // текст называет, что обновилось.
+    test('801 source_updated: тексты, палитра, тап и крестик скрывают', () {
+      final n = SourceUpdateNotice.I..clear();
+      var dismissed = 0;
+      List<AppBanner> banners() => activeBanners(HomeState(),
+          configDirty: false,
+          busy: false,
+          sourceUpdate: n,
+          actions: BannerActions(
+            onRebuild: () {},
+            onConfirmStop: () {},
+            onClearError: () {},
+            onShareCrash: () {},
+            onDismissCrash: () {},
+            onShowCoreRejected: () {},
+            onDismissCoreRejected: () {},
+            onDismissSourceUpdate: () => dismissed++,
+          ));
+      expect(banners(), isEmpty);
+
+      n.reportSubscriptions(24);
+      var b = banners().single;
+      expect(b.key, 'source_updated');
+      expect(b.palette, BannerPalette.info);
+      expect(b.message, 'Subscriptions updated: 24 servers');
+      b.onTap!();
+      b.onDismiss!();
+      expect(dismissed, 2);
+
+      n.reportRuleSets();
+      expect(banners().single.message,
+          'Subscriptions and rule sets updated: 24 servers');
+
+      n.clear();
+      n.reportRuleSets();
+      expect(banners().single.message, 'Rule sets updated');
+      n.reportSubscriptions(1);
+      expect(banners().single.message,
+          'Subscriptions and rule sets updated: 1 server');
+
+      n.clear();
+      expect(banners(), isEmpty);
     });
 
     test('§338 autoApplying НЕ трогает синюю (там свой busy-гейт)', () {
