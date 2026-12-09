@@ -129,7 +129,7 @@ class _ConnectionsViewState extends State<ConnectionsView> {
 
     // §166 — аккумуляция (closed-tracking выше) идёт КАЖДЫЙ тик (иначе пропустим
     // закрытие), но ребилд (setState + ruleName/_appIcon по всему списку) —
-    // троттлим: снапшоты на FAST 0.1с=10/сек, без троттла вкладка ВИСЛА.
+    // троттлим: снапшоты на FAST 0.2с=5/сек, без троттла вкладка ВИСЛА.
     if (!_loading &&
         _rebuildAt != null &&
         now.difference(_rebuildAt!) < _rebuildThrottle) {

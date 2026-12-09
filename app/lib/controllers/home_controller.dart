@@ -1840,10 +1840,10 @@ class HomeController extends ChangeNotifier
     unawaited(_cc.disconnectScreen());
   }
 
-  /// §122 — status-стрим тикает часто (0.1с). На главном экране скорость в
+  /// §122 — status-стрим тикает часто (0.2с на Stats). На главном экране скорость в
   /// шапке не нужна с такой частотой, а `_emit` ребилдит весь HomeScreen
   /// (node-list 95 нод) → 10 ребилдов/сек = лаги/батарея. Эмитим traffic не
-  /// чаще [_trafficEmitThrottle]; Stats/Conns берут полный 0.1с-поток напрямую.
+  /// чаще [_trafficEmitThrottle]; Stats/Conns берут полный 0.2с-поток напрямую.
   static const _trafficEmitThrottle = Duration(seconds: 1);
   DateTime? _lastTrafficEmitAt;
 

@@ -53,7 +53,7 @@ import java.util.concurrent.atomic.AtomicReference
 /// работает в фоне vs гасится с экраном):
 ///  - `statusClient`   — `CommandStatus` + `setStatusInterval`. Foreground пока
 ///    туннель up и есть движок; §164 спит в фоне (pauseStatus). NORMAL 0.5с
-///    (главный) / FAST 0.1с (Stats). Питает скорость в шапке + Stats-счётчики.
+///    (главный) / FAST 0.2с (Stats). Питает скорость в шапке + Stats-счётчики.
 ///    Читатель один — Flutter-sink, нативных читателей нет.
 ///  - `screenClient`   — `CommandOutbounds`+`CommandGroup`+`CommandConnections`.
 ///    refcount по открытию экрана узлов/stats/conn; §164 спит в фоне (pauseScreen).
@@ -86,12 +86,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
         /// §163 — интервал status-стрима (наносекунды: `time.Duration(Interval)`
         /// на сервере). ДВЕ частоты + пауза (энергосбережение):
-        ///  - FAST (0.1с) — когда открыт Stats-экран (плавная статистика).
+        ///  - FAST (0.2с) — когда открыт Stats-экран (плавная статистика). Чаще
+        ///    нельзя: ядро поднимает интервал до пола `minSubscribeInterval`
+        ///    (0.2с) и пишет предупреждение в журнал.
         ///  - NORMAL (0.5с) — главный экран (цифра скорости в шапке; 0.5с глазу
-        ///    достаточно, в 5× меньше gRPC+IPC+EventChannel-marshal тиков).
+        ///    достаточно, в 2,5× меньше gRPC+IPC+EventChannel-marshal тиков).
         ///  - пауза — в фоне (onAppPaused): statusClient гасится, 0 тиков, 0 drain.
         /// Корень groups:[] был НЕ в интервале (закрыт dedup+stale-guard+getGroups-pull).
-        private const val STATUS_INTERVAL_FAST = 100_000_000L   // 1e8 нс = 0.1с
+        private const val STATUS_INTERVAL_FAST = 200_000_000L   // 2e8 нс = 0.2с
         private const val STATUS_INTERVAL_NORMAL = 500_000_000L  // 5e8 нс = 0.5с
 
         private const val RECONNECT_BACKOFF_START_MS = 500L
@@ -157,7 +159,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     }
 
     /// §163 — переключить частоту status-стрима (пересоздаёт statusClient с новым
-    /// интервалом; gRPC-reconnect дешёвый). FAST=0.1с (Stats открыт), NORMAL=0.5с.
+    /// интервалом; gRPC-reconnect дешёвый). FAST=0.2с (Stats открыт), NORMAL=0.5с.
     /// No-op если интервал не изменился или туннель не жив.
     fun setStatusFast(fast: Boolean) = lane.post("setStatusFast") {
         val want = if (fast) STATUS_INTERVAL_FAST else STATUS_INTERVAL_NORMAL
@@ -278,7 +280,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         // restorationScopeId → навигация не восстанавливается) → Stats НЕ
         // смонтирован в момент resync. `statusIntervalNs` мог залипнуть на FAST с
         // прошлой Stats-сессии (поле пережило swipe) → без сброса главный зря
-        // тикал бы 0.1с (дренаж). NORMAL корректен. Когда юзер ПОЗЖЕ навигирует
+        // тикал бы 0.2с (дренаж). NORMAL корректен. Когда юзер ПОЗЖЕ навигирует
         // на Stats — его initState.setStatusFast(true) увидит NORMAL≠FAST → НЕ
         // выйдет рано → переподнимет на FAST штатно (resync давно отработал, гонки
         // нет). connectStatus сам disconnect'нет старый + connect новый.
@@ -328,7 +330,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         runCatching {
             val options = CommandClientOptions().apply {
                 addCommand(Libbox.CommandStatus)
-                setStatusInterval(statusIntervalNs) // §163 — NORMAL 0.5с / FAST 0.1с
+                setStatusInterval(statusIntervalNs) // §163 — NORMAL 0.5с / FAST 0.2с
             }
             val client = CommandClient(StatusHandler(gen), options)
             client.connect()
