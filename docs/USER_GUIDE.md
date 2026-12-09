@@ -307,7 +307,7 @@ it dials through, so it also works in a folder.
 
 In versions up to 2.26.0 an Amnezia link with a name, `vpn://<base64>#name`,
 gives no node, and **Save** in the editor of a node added from `vpn://`
-answers `Could not parse server config`. The next version reads the name
+answers `Could not parse server config`. Version 2.26.1 reads the name
 after `#` as it does for `awg://` and saves such a node. The name of your own
 server is then kept next to its source, so renaming leaves the link text
 unchanged.
@@ -413,7 +413,10 @@ selection between them. It appears in two ways.
 The first way is a subscription. Providers put an entry like "Auto | Best
 server" in it — a pool of many servers. In the list this entry is one node,
 and its row shows the mode and contents: `🚦 [15/7]` — a pool of 15 with 7
-in use (load-balance mode), `🎯 [3]` — the single fastest of three.
+in use (load-balance mode), `🎯 [3]` — the single fastest of three. A
+server picked by hand in a provider's manual group or in a folder's auto node
+of the manual kind, on the home screen or in the group's View details, stays
+picked after a config rebuild and a VPN restart.
 
 The second way is your own auto group: **Add auto group…** in the ⋮ menu of
 the Servers screen, right under **Add hop chain…**. A group is a row next to
@@ -427,6 +430,24 @@ with more than 50 rows opens in the tree with the first 50 and **Show all
 N…**, which searches the tree by its name; in View details of a group with
 more than 50 members, Members shows the members in use first, 50 in all,
 and **View all N…** opens the full list.
+
+The group screen has two tabs: **Settings** (Name, Enabled, Mode) and **Members ·
+N**. In the Add member tree, a folder or subscription has the row **Nodes of
+this folder…** or **Nodes of this subscription…**: it opens a window with a
+regex on the node name, the `!` toggle that inverts it, a full-screen node
+picker and a count of matches. Only matching nodes join the group. A filter
+that matches nothing or is not a valid regex drops the member instead of
+taking all its nodes. Disabled nodes are listed dimmed and do not join. A tap
+on such a member in the list opens the same window.
+
+While the VPN is on, View details of an auto group shows the check under
+Mode: **Last check** (`just now`, `N s ago`, `N min ago`) and **Next check**
+(`in N s`, `Checking…`, or `Paused, group idle` when the group has no traffic
+and the core has stopped checking it). In Members each row shows the
+member's last ping. The node in use is in bold with a dot. In the Fastest and
+Hold until failure modes a member through which connections keep failing gets
+penalties, shown as `N penalties`; from 3 penalties the row turns red with ⚠.
+The screen updates these values while it is open.
 
 Auto nodes made inside a folder by earlier versions keep working and are
 edited in their card; new ones are not created there any more. Their
@@ -499,7 +520,10 @@ The **Nodes** tab shows the node list, and each node has its own switch.
 You switch off an unwanted node and the subscription stays on: a disabled
 node appears dimmed and does not reach the config. The choice survives
 subscription updates and provider-side renames. The master switch at the
-left of the bar above the list turns all nodes on or off at once.
+left of the bar above the list turns all nodes on or off at once. A group
+that came in the subscription itself, such as "Auto | Best server", has a
+switch too and turns off like a node, also after an update and a restart; its
+members keep their own switches.
 
 A provider sometimes lists the same server several times under different
 names. The app keeps the first entry and drops the repeats: two entries are
@@ -590,6 +614,11 @@ ping**. Disabled nodes stay in the list dimmed; turn a node back on with its
 switch. Enable rules on the Filters tab turn such nodes back on at the next
 update, and the dialog warns about it.
 
+**Clear folder…** at the bottom of a folder's Test actions menu does not need
+a test: it deletes all servers of the folder after a confirmation. The folder
+keeps its name, settings, auto nodes and its place in directions. The Delete
+folder? dialog has the same **Clear folder** button.
+
 The test uses the Test URL and timeout of the home-screen ping (see
 [Ping](#ping-is-a-request-through-the-node-not-a-tcp-check)); a folder can set
 its own through a long press on its speedometer → Ping URL & timeout….
@@ -607,6 +636,16 @@ update brings a new set of nodes:
 | Rebuild config (default) | The app rebuilds the config; you apply it |
 | Rebuild and reload core | Applies at once; the connection drops for a few seconds |
 | Do nothing | The new set applies at the next config rebuild |
+
+A subscription update and a rule-set download show neither the `Settings
+changed — tap to rebuild config` banner nor `Config changed — restart VPN to
+apply`. The running VPN keeps the old node set until its next start, unless
+Rebuild and reload core or Auto-restart VPN on settings change is on. A
+change you make yourself shows both banners. A manual update (⟳ on the
+Servers screen, Update in a subscription's menu) ends with a short message:
+`Subscriptions updated: N servers`, `Subscriptions are up to date` or `Could
+not update subscriptions`; for one subscription the same in the singular, such
+as `Subscription is up to date`.
 
 The **Fetch identity** section sets which client the subscription presents
 itself as when it downloads from the provider. With the Custom identity
@@ -1293,6 +1332,14 @@ card. To get the path through the detour back, turn the direction on, restore
 the server or pick another target; if a direct connection is fine, remove the
 detour.
 
+Inside a folder the ⚠ line also sits on the server's own row; a tap explains
+what happened. On the Settings tab the path line under **Detour server**
+(`Phone → … → Internet`) is struck through, and a ⚠ line under it reads `Not
+applied: the detour is unavailable, traffic goes directly to this server.` A
+subscription or folder shows `Not applied: the detour is unavailable, nodes
+connect directly.` The chosen detour stays selected, and both lines return to
+normal after the next build once the target is back.
+
 ### A direction with Use as detour serves as a switchable intermediate server
 
 The **Use as detour** checkbox in the direction editor lets you pick this
@@ -1322,6 +1369,14 @@ resources on a second tunnel.
 the status on the home screen; both work while the VPN is on. A short tap on
 the bar switches it between the session volume (↑/↓) and the current speed;
 the choice is remembered.
+
+The **By routing rule** card on the Stats tab lists every rule that matched
+since the VPN started: hits, DNS queries and traffic. A rule stays in the card
+after its connections close. A tap on the numbers of any row switches all rows
+to percent and back. **Never matched (N)** lists the rules of the running
+config that have not fired once: a rule that never fires is either not needed
+or shadowed by a rule above it. If the rules changed after the VPN started, the
+card asks to reconnect instead of showing numbers.
 
 To check a detour, open Statistics. In a connection's details, the Detour line shows the chain of exits
 (`A → B → …`), and the Chain line sits next to it. Together they show whether
@@ -1419,7 +1474,7 @@ Limits:
   devices. View details has the check.
 
 If the node has notifications, the Diagnostics tab ends with a Notifications
-section, and the tab name carries a dot: yellow, or red on an error. The
+section, and the tab name carries a dot: yellow, red on an error, dimmed when only ⓘ notes are there. The
 layer-by-layer probe of a hop chain is in
 [The Diagnostics tab shows which hop breaks the chain](#the-diagnostics-tab-shows-which-hop-breaks-the-chain).
 
@@ -1582,6 +1637,14 @@ With the VPN on, Route on the Overview tab shows the path the core actually
 runs, with the chain's detour in place of the server's own one. The hop at a
 chain position carries the label `chain <name>, position N`. With the VPN
 off, Route shows the path from the app's config.
+
+The JSON tab of View details shows the node as the running core holds it.
+When the core changed the node, an **Effective** / **Original** switch
+appears, and the Changed by the core list gives each change as `field: from →
+to` with the reason, for example the chain and the position. With the VPN off
+or a node missing from the running config, the tab says `No data from the
+core: the tunnel is not running or the node is not in the running config.`
+The Copy buttons copy the node from the app's config.
 
 ### The Diagnostics tab shows which hop breaks the chain
 
@@ -1923,7 +1986,9 @@ goes to them until someone selects them.
 The three lower options work only while Suspend idle tunnels is on. At Off
 their rows grey out, tunnels do not sleep, and the app does not pass lazy
 build to the core: the core builds tunnels by its own rules. Built tunnels
-limit also requires Lazy tunnel build to be on.
+limit also requires Lazy tunnel build to be on. A greyed row shows a switch as
+off and a list as `Not in effect`; the saved value comes back when the row is
+active again.
 
 Three more options work whether or not tunnels sleep. They apply to tunnels
 without a detour, on Android (and Linux):
@@ -2117,6 +2182,12 @@ Turn on Allow rotation on a tablet or on a phone in a dock, where the app
 stays in landscape. The Language choices and what gets translated are in
 [App language](#app-language).
 
+When the node list on the home screen would show fewer than 4 rows — a phone
+in landscape, a large font, split screen — the header scrolls away with the
+list: the title, Start/Stop, Direction, traffic and the Nodes line move up
+together with the nodes. On a wide screen Start/Stop and Direction then share
+one line. Otherwise the header stays in place.
+
 ### Subscriptions sets when subscriptions download and which client fetches them
 
 The **Subscriptions** tab sets how subscriptions update and which client
@@ -2145,6 +2216,9 @@ whatever the option's value.
 If 5 attempts to update a subscription fail in a row, it stops updating
 automatically until the app restarts. A retry for one subscription comes 15
 minutes or more after the previous attempt. The ⟳ button lifts these limits.
+Automatic updates download subscriptions one at a time with a pause. The ⟳
+button downloads up to 10 at a time, up to 4 from one host, without a pause,
+and rebuilds the config once at the end.
 
 **Update disabled subscriptions** keeps the node list of disabled
 subscriptions fresh: when you enable such a subscription, it has the current
@@ -2416,7 +2490,7 @@ In versions up to 2.26.0, with the VPN on, every config rebuild showed the
 banner: a subscription update, saving settings without changes. With
 Auto-restart VPN on settings change on, each such rebuild also restarted the
 tunnel. The cause is a known error: the saved config was compared with the
-running one in a different form. The next version compares them in the same
+running one in a different form. Version 2.26.1 compares them in the same
 form, and the banner shows only after a real change.
 
 **The subscription holds a single "App not supported" node instead of servers.**
@@ -2479,8 +2553,11 @@ The previous core instance has not released its cache file yet. The app
 deletes the cache file and tries once more by itself; FakeIP addresses,
 nodes chosen in groups and the cache of downloaded rule lists start over.
 If the start still fails, stop L×Box from Android settings (App info → Force
-stop) and start the VPN again. Routing → DNS → **Clear DNS cache** clears
-FakeIP addresses and cached answers from inside the app and reloads the VPN.
+stop) and start the VPN again. Routing → DNS → **Clear DNS cache** drops
+the cached answers of the running core, including those kept after a restart;
+the connection stays up, and FakeIP addresses and nodes chosen in groups stay.
+With the VPN off the button only says that the cache can be cleared while the
+VPN is running.
 
 **Rules for apps do not work in Proxy mode.**
 In Proxy mode apps connect to the local proxy, and the core does not learn
@@ -2528,7 +2605,7 @@ In 2.26.0 the app starts the VPN with the config written by the previous
 version, and the new core rejects it. The failed Start rebuilds the config,
 so the second Start works. Auto-start after a reboot does not bring the VPN
 up; in the app opened afterwards the first Start fails once more, and the
-second works. The next version rebuilds a config written by another version
+second works. Version 2.26.1 rebuilds a config written by another version
 before it starts; a start in the background with such a config shows a
 notification instead.
 
@@ -2570,13 +2647,13 @@ to L×Box. On Android 14 and later the notification of a running VPN can be
 swiped away or cleared with the rest of the shade. Since 2.26.0 it comes back
 at once while the VPN is on; after Stop it does not come back. On HyperOS the
 notification could also disappear by itself, and in versions up to 2.26.0 it
-stayed gone until the app was opened. The next version shows it again each
+stayed gone until the app was opened. Version 2.26.1 shows it again each
 time the screen turns on, and within a minute if it is missing. The tunnel
 keeps working in all these cases.
 
 **Save on a node added from a `vpn://` link answers `Could not parse server config`.**
 A known error in versions up to 2.26.0; a `vpn://` link with a name after `#`
-gives no node at all there. The next version fixes both: see
+gives no node at all there. Version 2.26.1 fixes both: see
 [Standalone server](#standalone-server--one-entry-added-by-hand).
 
 **After an app crash, the VPN does not start.**
@@ -2596,7 +2673,7 @@ Diagnostic tools, from simple to detailed:
 | Ping and the ⚠ icon | Home screen | ERR: the node does not answer. ⚠: other servers go out through the node and fail with it; tap to see which ones. `no route`: a tunnel without a route to the internet (WireGuard whose allowed IPs cover less than half of the address space, for example a couple of private networks; OpenVPN or OpenConnect with Only its own networks); the ping goes to an internet address, so such a node is not pinged. |
 | Stats | Statistics, while the VPN is on | Traffic per direction: where the bytes go. |
 | Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. |
-| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. |
+| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. The collapsible Headers (N) field adds request headers, one `Name: value` per line; a ready-made check fills in its own. The depth is Full, Connect, Route or DNS. At Full the Response block under the steps shows the status, headers and body of the reply the test got; a redirect is shown, not followed. Connect sends no data, so rules by domain are not matched, and a line under the result says so. |
 | STUN [UDP] | ≡ → Diagnostics, with the VPN on | A STUN request over UDP: the external address, latency and, with the servers marked (NAT type), the NAT type. Through picks a node or `Core: routing rules`; by the routing rules the tab also shows the route stages. A test that does not finish in 30 seconds keeps what it got and names what is missing. History keeps the last 20 checks until the app restarts. |
 | Network Quality | ≡ → Diagnostics, with the VPN on | The core's network quality test: download and upload speed, responsiveness under load (Download RPM, Upload RPM) and idle latency; `low accuracy` marks a value the core is unsure of. Through defaults to `Core: routing rules`, the way your traffic goes; Through also lists the servers of the group selected on Home, and a test through one of them goes through that server. RPM by the routing rules is lower than through a node and is not comparable with it. Config offers the Apple and Cloudflare test servers or your own address. The test runs up to 20 seconds; Stop ends it earlier. History keeps the last 20 checks until the app restarts. |
 | Profiler | Statistics | A real-time recording of connections and DNS resolves, with filters by app, domain and IP: which domain fails to resolve, which direction a request took, where an app connects. For DNS groups you see which members answered and which stayed silent. |
@@ -2702,9 +2779,18 @@ such an edit survives a rebuild.
 | Editor field | JSON with indents, line numbers and sticky block headers. Accepts JSON5: `//` and `/* */` comments, and `#` to the end of the line, as the core reads it. |
 | Find | Searches the text; Previous match and Next match move between matches. |
 | Copy | Copies the whole text. |
+| Undo, Redo | Above the field: undo and redo an edit. |
+| More options (⋮ above the field) | Go to line, Replace with clipboard (one edit, Undo brings the old text back), Line numbers, Text size − / + (kept for all editors), Magnifier, Lock editing (the field is read-only until you untick it). |
+| Delete in the selection menu | The bin icon before Cut erases the selected text without putting it on the clipboard. |
 | Save | Checks the syntax and writes the config. |
 | ⋮ → Paste from clipboard, Load from file | Replace the editor text with the clipboard or a file. The text reaches the config only on Save. |
 | ⋮ → Copy to clipboard, Share | Hand the text out; Share sends the file `lxbox_config.json` to another app. |
+
+The same text field with its buttons opens wherever the app shows a source or
+JSON: the protocol tab of a server, a subscription's Source tab, a mixin, the
+JSON of a rule or a DNS server. Undo, Redo and Lock editing appear only where
+the text can be edited; some of these screens add Format to the ⋮ menu for
+JSON.
 
 The saved config applies at the next VPN start. With the VPN running, the
 home screen shows the banner `Config changed — restart VPN to apply`. After
@@ -2940,7 +3026,7 @@ switches sit on the **Network** tab, which a Tailscale node has in two places:
 the node's own screen and View details (long press on the node). In versions
 up to 2.26.0, View details showed the value of the running core, so a switch
 just turned on looked off there again until the VPN restart, while the node's
-own screen showed the saved value. The next version shows the saved value on
+own screen showed the saved value. Version 2.26.1 shows the saved value on
 both, with `Applies after VPN restart.` until the restart.
 
 **Detour server** of a Tailscale node carries its connection to the control
@@ -2966,7 +3052,10 @@ The server list on the home screen filters by name, subscription, protocol and
 transport: above it sit a text field for a pattern and chips. The **`!`**
 toggle to the left of the text field inverts the filter, and the list shows
 everything that did not match; each chip group has the same toggle. Filter
-settings are kept per direction while the app is running. Pattern syntax is in
+settings — the pattern, chips and the ping filter — are kept per direction; the
+detour filter and Show non-matching (dimmed) are shared by all directions.
+Both stay after the app restarts, and a backup does not carry them. While a
+filter is on, the filter button above the list shows a dot. Pattern syntax is in
 [Regular expressions](#regular-expressions-regex).
 
 The app fills in the emoji label in a server's tag on adding, by country or
