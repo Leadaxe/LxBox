@@ -84,6 +84,13 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   set on Routing is quiet too. A change you make yourself still shows the
   banners.
 
+- **Long member lists open with the first 50 rows.**
+  In Add member, a folder or subscription with more than 50 servers shows 50
+  and `Show all N…`, which searches the tree by its name. In View details of
+  a group with more than 50 members, Members shows 50, the members in use
+  first, and `View all N…` opens the full list. Lists of 50 or fewer look as
+  before.
+
 ## 🩹 Fixed
 
 - **After an update, Start no longer loops on "L×Box was updated. Open the app once" when Lock config (debug) is on.**
@@ -161,6 +168,12 @@ VPN, а потерянный DNS-пакет уходит повторно чер
   что подписки актуальны или что обновить не удалось. Скачивание rule set на
   Routing тоже тихое. Изменение, сделанное вами, по-прежнему показывает
   баннеры.
+
+- **Длинные списки участников открываются первыми 50 строками.**
+  В Add member папка или подписка, где больше 50 серверов, показывает 50 и
+  `Show all N…`, которая ищет по её имени в дереве. В View details группы,
+  где больше 50 участников, Members показывает 50, первыми те, что в работе,
+  а `View all N…` открывает полный список. Списки до 50 выглядят как раньше.
 
 ## 🩹 Исправлено
 

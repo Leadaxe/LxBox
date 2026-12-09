@@ -8,18 +8,6 @@
 
 ## [Unreleased]
 
-### Changed
-
-- **Long member lists open with the first 50 rows ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
-  In the Add member tree a folder or subscription over 50 rows shows 50 and
-  **Show all N…**, which searches the tree by its name. In View details of a
-  group over 50 members, Members shows 50 (members in use first) and
-  **View all N…** opens the full list. Lists of 50 or fewer look as before.
-  (RU: Длинные списки членов раскрываются первыми 50 строками: в дереве Add
-  member — папка или подписка и строка **Show all N…** с поиском по её
-  имени; в View details группы — 50 членов, первыми те, кто в работе, и
-  **View all N…** с полным списком. Списки до 50 — как раньше.)
-
 ## [2.26.4] — 2026-12-08
 
 ### Added
@@ -56,6 +44,18 @@
   shows the banners.
   (RU: Обновление подписок и rule-set без баннеров; ручное обновление
   показывает короткий итог; правка пользователя по-прежнему с баннерами.)
+
+### Changed
+
+- **Long member lists open with the first 50 rows ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  In the Add member tree a folder or subscription over 50 rows shows 50 and
+  **Show all N…**, which searches the tree by its name. In View details of a
+  group over 50 members, Members shows 50 (members in use first) and
+  **View all N…** opens the full list. Lists of 50 or fewer look as before.
+  (RU: Длинные списки участников раскрываются первыми 50 строками: в дереве Add
+  member — папка или подписка и строка **Show all N…** с поиском по её
+  имени; в View details группы — 50 участников, первыми те, кто в работе, и
+  **View all N…** с полным списком. Списки до 50 — как раньше.)
 
 ### Fixed
 
