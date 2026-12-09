@@ -669,7 +669,19 @@ change you make yourself shows both banners. A manual update (⟳ on the
 Servers screen, Update in a subscription's menu) ends with a short message:
 `Subscriptions updated: N servers`, `Subscriptions are up to date` or `Could
 not update subscriptions`; for one subscription the same in the singular, such
-as `Subscription is up to date`.
+as `Subscription is up to date`. A manual rule-set download on the Routing
+screen reports `Downloaded "…"`. These messages last 5 seconds and have a
+close button.
+
+An automatic update (on schedule, at app or VPN start, on return to the app)
+that changed something shows a blue banner on the home screen:
+`Subscriptions updated: N servers`, `Rule sets updated`, or `Subscriptions and
+rule sets updated: N servers`. A tap or the close button hides it; it also
+goes away when the VPN starts, since the update is applied then. If the VPN
+restarted by itself to apply the update, there is no banner: a 5-second
+message at the bottom says `Subscriptions updated, VPN reloaded` or `Rule sets
+updated, VPN reloaded`. An automatic update that changed nothing or failed
+shows nothing.
 
 The **Fetch identity** section sets which client the subscription presents
 itself as when it downloads from the provider. With the Custom identity
