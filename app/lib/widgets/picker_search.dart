@@ -106,6 +106,12 @@ class SearchablePickerSheet extends StatefulWidget {
 
   @override
   State<SearchablePickerSheet> createState() => _SearchablePickerSheetState();
+
+  /// Открывает поиск ближайшего листа над [context] с готовым запросом
+  /// [query] (строка-переход из [idle], напр. «Show all» длинной ветки).
+  static void searchFor(BuildContext context, String query) => context
+      .findAncestorStateOfType<_SearchablePickerSheetState>()
+      ?._searchFor(query);
 }
 
 class _SearchablePickerSheetState extends State<SearchablePickerSheet> {
@@ -117,6 +123,11 @@ class _SearchablePickerSheetState extends State<SearchablePickerSheet> {
     _ctl.dispose();
     super.dispose();
   }
+
+  void _searchFor(String query) => setState(() {
+        _searching = true;
+        _ctl.text = query;
+      });
 
   void _close() => setState(() {
         _searching = false;

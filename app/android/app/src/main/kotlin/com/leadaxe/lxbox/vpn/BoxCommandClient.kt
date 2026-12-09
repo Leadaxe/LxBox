@@ -967,6 +967,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// паркуется в фоне §164) → pull работает и в фоне.
     fun getGroups(): List<Map<String, Any>>? = getGroupsVia(ensurePingClient())
 
+    /// §795 — одна группа полностью (`getGroupVia`), тот же pingClient.
+    fun getGroup(tag: String): Map<String, Any>? = getGroupVia(ensurePingClient(), tag)
+
     /// §535 (ядро SPEC 097) — unary pull плоского списка outbound'ов и
     /// endpoint'ов. Единственный путь, по которому доезжают `endpointState` и
     /// `idleSinceSeconds`: ядро заполняет их ТОЛЬКО в ответе `GetOutbounds`.

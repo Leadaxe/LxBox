@@ -2,6 +2,12 @@ part of '../cc_channel.dart';
 
 /// §2.4 — группа из `writeGroups` (дерево). `selectable` заменяет `type=='Selector'`,
 /// `selected` заменяет clash-поле `now`.
+///
+/// §795 (ядро lx.51, SPEC 168 §6.1) — ДВА источника одной формы:
+/// - лёгкий список (`groups`-поток, [CcChannel.getGroups]): в [items] не
+///   больше 10 узлов (выбранный первым), [itemsTotal] — сколько всего;
+///   [status] = `null`, штрафы узлов нули. Состав отсюда НЕ брать;
+/// - одна группа ([CcChannel.getGroup]): все узлы, [status] и штрафы.
 class CcGroup {
   const CcGroup({
     required this.tag,
@@ -10,6 +16,10 @@ class CcGroup {
     required this.selected,
     required this.isExpand,
     required this.items,
+    this.itemsTotal = 0,
+    this.itemsComplete = true,
+    this.poolSize = 0,
+    this.status,
   });
 
   final String tag;
@@ -19,16 +29,101 @@ class CcGroup {
   final bool isExpand;
   final List<CcOutbound> items;
 
-  factory CcGroup.fromMap(Map<String, dynamic> m) => CcGroup(
-    tag: m['tag']?.toString() ?? '',
-    type: m['type']?.toString() ?? '',
-    selectable: m['selectable'] == true,
-    selected: m['selected']?.toString() ?? '',
-    isExpand: m['isExpand'] == true,
-    items: (m['items'] is List ? m['items'] as List : const [])
+  /// Сколько узлов в группе всего по счёту ядра, хопы цепочек тоже (в
+  /// лёгком списке [items] короче).
+  final int itemsTotal;
+
+  /// Ядро отдало все узлы: ответ `getGroup` либо группа не длиннее лимита
+  /// лёгкого списка. Считается до фильтра хопов ([withItems] его хранит).
+  final bool itemsComplete;
+
+  /// balancer: сколько узлов сейчас в пуле ротации; иначе 0.
+  final int poolSize;
+
+  /// Состояние проверки urltest-группы; `null` вне ответа `getGroup` и у
+  /// селектора (ядро не дало периода проверки).
+  final CcGroupCheckStatus? status;
+
+  factory CcGroup.fromMap(Map<String, dynamic> m) {
+    final items = (m['items'] is List ? m['items'] as List : const [])
         .map((e) => CcOutbound.fromMap(CcChannel._asMap(e)))
-        .toList(),
-  );
+        .toList();
+    final interval = _int(m['intervalSeconds']);
+    // нет ключа (тест, старый native) — считаем список полным
+    final total =
+        m.containsKey('itemsTotal') ? _int(m['itemsTotal']) : items.length;
+    return CcGroup(
+      tag: m['tag']?.toString() ?? '',
+      type: m['type']?.toString() ?? '',
+      selectable: m['selectable'] == true,
+      selected: m['selected']?.toString() ?? '',
+      isExpand: m['isExpand'] == true,
+      items: items,
+      itemsTotal: total,
+      itemsComplete: items.length >= total,
+      poolSize: _int(m['poolSize']),
+      status: interval <= 0
+          ? null
+          : CcGroupCheckStatus(
+              tolerance: _int(m['tolerance']),
+              hold: m['hold'] == true,
+              intervalSeconds: interval,
+              checkRunning: m['checkRunning'] == true,
+              checkForced: m['checkForced'] == true,
+              checkUrgent: m['checkUrgent'] == true,
+              lastCheckTime: _int(m['lastCheckTime']),
+            ),
+    );
+  }
+
+  /// Копия с другим списком узлов (фильтр хопов).
+  CcGroup withItems(List<CcOutbound> next) => CcGroup(
+        tag: tag,
+        type: type,
+        selectable: selectable,
+        selected: selected,
+        isExpand: isExpand,
+        items: next,
+        itemsTotal: itemsTotal,
+        itemsComplete: itemsComplete,
+        poolSize: poolSize,
+        status: status,
+      );
+}
+
+/// §795 (ядро SPEC 168 §6.1) — состояние проверки urltest-группы из
+/// `getGroup`. Время — unix-секунды по часам ядра.
+class CcGroupCheckStatus {
+  const CcGroupCheckStatus({
+    required this.tolerance,
+    required this.hold,
+    required this.intervalSeconds,
+    required this.checkRunning,
+    required this.checkForced,
+    required this.checkUrgent,
+    required this.lastCheckTime,
+  });
+
+  /// Порог переключения, мс; 0 вне fastest и при удержании.
+  final int tolerance;
+  final bool hold;
+  final int intervalSeconds;
+  final bool checkRunning;
+  final bool checkForced;
+  final bool checkUrgent;
+
+  /// Конец последней проверки; 0 — проверки ещё не было.
+  final int lastCheckTime;
+
+  CcGroupCheckStatus withLastCheckTime(int t) => CcGroupCheckStatus(
+        tolerance: tolerance,
+        hold: hold,
+        intervalSeconds: intervalSeconds,
+        checkRunning: checkRunning,
+        checkForced: checkForced,
+        checkUrgent: checkUrgent,
+        lastCheckTime: t,
+      );
 }
 
 /// §3.1/§3.2 — соединение из аккумулятора. `closedAt`>0 = закрытое (closed-история).

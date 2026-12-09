@@ -37,7 +37,7 @@ build stores next to the config.
 
 | Block | Content |
 |-------|---------|
-| Summary | Upload, Download (volume), Connections (number of live ones; tap → Conns), LxBox (memory; tap → breakdown) |
+| Summary | Upload, Download (current speed in the large line, session volume under it), Connections (number of live ones; tap → Conns), LxBox (memory; tap → breakdown) |
 | Traffic by Rule | a card per rule: ↑/↓ total, number of connections, under the name — the `↳ via …` detour chain; sorted by volume; expanding — connections `host:port`, TCP/UDP, rule, age, ↑/↓ |
 | By routing rule | every rule that matched since the core started: name, ⚡ hits (connections the rule decided; `· DNS N` — DNS queries by its DNS entries), ↑/↓ traffic of its connections, closed and open; sorted by traffic; the last row — "Default traffic (no rule matched)" (the route final). Subtitle "Hits since HH:MM" |
 | Numbers ↔ % | a tap on the numbers of any row switches all rows between numbers and shares: hits, DNS queries and traffic as a percent of the sum over the shown rows (rules and the final); below 1% — `<1%` |
@@ -94,7 +94,6 @@ build stores next to the config.
 - There is no per-app breakdown on Stats, and it is not planned
   (owner decision 2026-09-29, audit [591](../../../tasks/591-spec-kit-revision-audit.md)) — it is in the profiler
   ([028-TRAFFIC_PROFILER](../../028-TRAFFIC_PROFILER/FEATURE.md)).
-- Speed is not shown — only volume and number of connections.
 - Rules and their texts — 004-ROUTING.
 
 ## Revisions
@@ -107,3 +106,4 @@ build stores next to the config.
 | 4 | [176](../../../tasks/176-connections-filterstate-all-consumer-side-filter.md) | Implemented, device-verified | Stats — a slice of live ones only |
 | 5 | [242](../../../tasks/242-stats-memory-detail-popup.md) | — | Memory breakdown, navigation by tapping the chips |
 | 6 | [771](../../../tasks/771-rule-hit-counters.md) | Done | By routing rule from the core counters: hits and traffic since the VPN start, Never matched filter |
+| 7 | [800](../../../tasks/800-current-speed-home-stats.md) | Implemented | Summary: speed and volume under Upload / Download, smaller font |

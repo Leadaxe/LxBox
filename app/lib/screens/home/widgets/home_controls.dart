@@ -178,7 +178,7 @@ class HomeControls extends StatelessWidget {
       builder: (context, _) => BannerStack(
         banners: activeBanners(
           state,
-          configDirty: subController.configDirty,
+          configDirty: subController.configDirtyVisible,
           busy: subController.busy,
           crashPending: CrashBannerState.I.pending != null,
           coreRejected: CoreRejectState.I.bannerVisible
@@ -374,9 +374,15 @@ class HomeControls extends StatelessWidget {
   Widget _buildReloadButton(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final dirty = subController.configDirty || needsRestart;
+    // 801 — подсветка идёт за видимыми плашками: тихое изменение от подписки
+    // кнопку не красит. Действие тапа — за настоящими флагами (`dirty`).
+    final highlight = subController.configDirtyVisible ||
+        (state.tunnelUp &&
+            state.configChangedNeedRestart &&
+            !state.restartQuiet);
     final enabled = !state.busy && !subController.busy;
-    final fg = dirty ? cs.onPrimaryContainer : null;
-    final bg = dirty ? cs.primaryContainer : Colors.transparent;
+    final fg = highlight ? cs.onPrimaryContainer : null;
+    final bg = highlight ? cs.primaryContainer : Colors.transparent;
     // Без Tooltip: на mobile он сам хватает long-press (его default trigger)
     // и наш `onLongPress` на InkWell никогда не срабатывает. Label доступен
     // через Semantics для accessibility.

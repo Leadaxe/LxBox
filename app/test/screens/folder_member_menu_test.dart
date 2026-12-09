@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/link_group.dart';
+import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/folder_detail_screen.dart';
@@ -176,6 +178,7 @@ void main() {
       (tester) async {
     await openDeleteDialog(tester, withServer: true);
     expect(find.text('Keep servers'), findsOneWidget);
+    expect(find.text('Clear folder'), findsOneWidget);
   });
 
   testWidgets('удаление папки из одних авто-узлов: без Keep servers',
@@ -183,5 +186,80 @@ void main() {
     await openDeleteDialog(tester, withServer: false);
     expect(find.text('Keep servers'), findsNothing);
     expect(find.text('Delete folder & servers'), findsOneWidget);
+  });
+
+  /// Задача 799 — очистка из диалога удаления: серверы уходят, папка,
+  /// авто-узлы и экран остаются.
+  testWidgets('Clear folder в диалоге удаления: подтверждение, папка и авто-узлы остаются',
+      (tester) async {
+    await openDeleteDialog(tester, withServer: true);
+    await tester.tap(find.text('Clear folder'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    // Своё подтверждение: текст диалога удаления — про удаление папки.
+    expect(find.textContaining('Delete 1 server from "F"'),
+        findsOneWidget);
+    await tester.tap(find.text('Delete servers'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    final c = tester
+        .widget<FolderDetailScreen>(find.byType(FolderDetailScreen))
+        .controller;
+    final f = c.entries.single.list as FolderServers;
+    expect(f.members.map((m) => m.node?.isGroup), [true, true]);
+    expect(find.byType(FolderDetailScreen), findsOneWidget);
+  });
+
+  /// Задача 799 — пункт меню ⋮ над списком: подтверждение считает серверы
+  /// без авто-узлов; Delete servers удаляет их.
+  testWidgets('Clear folder… в меню ⋮: подтверждение и удаление',
+      (tester) async {
+    final c = SubscriptionController();
+    await tester.runAsync(() async {
+      await c.init();
+      await c.addFolder('F');
+      await c.addMembersToFolder(0, [
+        'vless://u1@h1.example:443?type=ws&security=tls#Alpha',
+        'vless://u2@h2.example:443?type=ws&security=tls#Beta',
+      ].join('\n'));
+      await c.addAutoMemberToFolder(
+          0, AutoSelectSpec(id: 'g', tag: 'Fast', label: 'Fast'));
+      final id = c.entries.single.list.id;
+      // Группа с узлом папки теряет член; группы со всей папкой и с
+      // авто-узлом — нет (папка и авто-узел остаются).
+      await SettingsStorage.setLinkGroups([
+        LinkGroup(tag: 'ByNode', members: [
+          GroupMember.node(NodeLink(folderId: id, tag: 'Alpha')),
+        ]),
+        LinkGroup(tag: 'ByFolder', members: [GroupMember.folder(id)]),
+        LinkGroup(tag: 'ByAuto', members: [
+          GroupMember.node(NodeLink(folderId: id, tag: 'Fast')),
+        ]),
+      ]);
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: FolderDetailScreen(entry: c.entries.single, controller: c),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Test actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear folder…'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('Clear folder?'), findsOneWidget);
+    expect(find.textContaining('Delete all 2 servers from "F"'),
+        findsOneWidget);
+    expect(find.textContaining('ByNode'), findsOneWidget);
+    expect(find.textContaining('ByFolder'), findsNothing);
+    expect(find.textContaining('ByAuto'), findsNothing);
+    await tester.tap(find.text('Delete servers'));
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    final f = c.entries.single.list as FolderServers;
+    expect(f.members.map((m) => m.node?.tag), ['Fast']);
   });
 }

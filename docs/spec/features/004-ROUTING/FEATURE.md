@@ -153,6 +153,16 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   the server out of Servers", "a captured tag — the rule is not in the config", "deletion moves rules and DNS to the chosen target"; widget test "the
   section is collapsed, expands in place, selection". **Mutation:** offering
   subscription nodes — the rule loses its target on the next refresh.
+- **P22. A downloaded rule set is shown as the core reads it.** The eye in
+  the Rule sets row of a rule or a preset rule opens a summary that the core
+  computes when the window opens: the number of rules, exact counts of
+  entries of each kind over the whole set, the verdict "flat list (OR)" or
+  "compound (AND)", and the set as JSON with every list cut to 100 entries
+  and a `… N more` marker. The app does not parse the set. **Witness:** unit
+  tests "cut list gets the marker, _total goes away", "flat set: counters
+  line and verdict", "compound set: one line per listed rule, counted from
+  1". **Mutation:** a cut list without the marker — 100 entries look like
+  the whole list.
 
 ## Controlled parameters
 
@@ -259,6 +269,7 @@ rule list ─► NORMALIZATION: seeding the head, numbers, sorting, preset dedup
 | Rule by conditions (Inline) | Matches traffic by domains, IPs, ports, apps, protocol, network, source and inbound written in the rule's own fields. | P4 P5 | [inline-rules.md](FUNCTIONS/inline-rules.md) |
 | Wi-Fi conditions | Limits a rule to listed Wi-Fi networks by SSID/BSSID, with "Add current" and a named reason when the network cannot be read. | P20 | [wifi-conditions.md](FUNCTIONS/wifi-conditions.md) |
 | External rule sets and the local cache | Routes by `.srs` lists that the app downloads, caches and refreshes by TTL; the core gets only local files. | P8 P9 P10 P11 | [remote-rule-sets.md](FUNCTIONS/remote-rule-sets.md) |
+| Rule-set viewer | Opens a downloaded `.srs` or source `.json` set as the core reads it: rule and entry counts, the flat or compound verdict, the set as JSON with long lists cut. | P22 | [rule-set-viewer.md](FUNCTIONS/rule-set-viewer.md) |
 | Raw JSON rule | Puts a hand-written sing-box route rule into the config, with any condition or action the form does not expose. | P12 | [raw-json-rules.md](FUNCTIONS/raw-json-rules.md) |
 | Rule order and enabling | Keeps one rule list ordered by a number axis, with drag, on/off and deletion; the first match wins. | P1 P2 P3 P4 | [rule-order.md](FUNCTIONS/rule-order.md) |
 | Rule action | Sends matched traffic to a Direction, a server (P21), `direct`, `block` or Reject, optionally resolving the domain first; other actions go through raw JSON. | P6 P7 | [rule-actions.md](FUNCTIONS/rule-actions.md) |

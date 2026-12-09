@@ -3,6 +3,8 @@ import 'dart:convert' show JsonEncoder, jsonEncode;
 
 import 'package:flutter/material.dart';
 
+import '../config/consts.dart';
+import '../controllers/group_status_poller.dart';
 import '../controllers/home_controller.dart';
 import '../services/contract/group_genus.dart';
 import '../controllers/subscription_controller.dart';
@@ -24,6 +26,7 @@ import '../widgets/lx_code_editor.dart';
 import '../widgets/node_diagnostics_tab.dart';
 import '../widgets/path_mtu_island.dart';
 import '../widgets/pool_view_dialog.dart';
+import '../widgets/safe_bottom.dart';
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/wg_peers_section.dart';
 import 'home/node_actions.dart' show toggleEndpoint;
@@ -31,6 +34,7 @@ import 'node_settings/exit_node_store.dart';
 import 'owner_navigation.dart';
 import 'subscriptions_screen/entry_warnings.dart';
 import '../services/l10n/locale_controller.dart';
+import '../services/group_check_text.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
 
 /// §258 — экран деталей outbound'а («View details» из меню ноды): вкладки
@@ -254,6 +258,15 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// пересборка) его не подтвердили.
   String? _pickedMember;
 
+  /// Выбор на экране и пул живут в состоянии этого экрана: полный список
+  /// участников ([_GroupMembersScreen]) — отдельный маршрут, он слушает это.
+  final _membersChanged = ValueNotifier<int>(0);
+
+  void _setMembersState(VoidCallback fn) {
+    setState(fn);
+    _membersChanged.value++;
+  }
+
   /// §565 / задача 570 — выбор члена ручной группы прямо на экране узла:
   /// при туннеле — вживую через ядро (`selectOutbound`), выбор запоминается
   /// у своей группы папки/подписки наблюдателем Home; без туннеля — сразу в
@@ -261,7 +274,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   Future<void> _selectMember(String member) async {
     if (member == _manualSelected) return;
     final prev = _pickedMember;
-    setState(() => _pickedMember = member);
+    _setMembersState(() => _pickedMember = member);
     final bool ok;
     if (widget.homeController.state.tunnelUp) {
       ok = await widget.homeController.selectInGroup(widget.tag, member);
@@ -271,7 +284,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     }
     if (!mounted) return;
     if (!ok) {
-      setState(() => _pickedMember = prev);
+      _setMembersState(() => _pickedMember = prev);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(getLocalText.s("Could not select this server"))));
     }
@@ -280,9 +293,26 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   @override
   void initState() {
     super.initState();
+    // §795 — авто-группа: живое состояние из getGroup, пока экран открыт.
+    if (widget.config[widget.tag]?.type == kGenusFallbackAuto) {
+      _statusPoller = GroupStatusPoller(
+        tag: widget.tag,
+        tunnelUp: () => widget.homeController.state.tunnelUp,
+      )..start();
+    }
     unawaited(_load());
     unawaited(_loadCoreJson());
     unawaited(_loadEffectiveConfig());
+  }
+
+  /// §795 — опрос `getGroup` авто-группы; `null` у остальных узлов.
+  GroupStatusPoller? _statusPoller;
+
+  @override
+  void dispose() {
+    _statusPoller?.dispose();
+    _membersChanged.dispose();
+    super.dispose();
   }
 
   Future<void> _loadEffectiveConfig() async {
@@ -311,7 +341,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     if (!_isBalancer) return;
     final pool = await widget.homeController.getPoolState(widget.tag);
     if (!mounted) return;
-    setState(() => _poolState = pool);
+    _setMembersState(() => _poolState = pool);
   }
 
   void _onHopTap(RuntimeHop hop) => _onTagTap(hop.tag);
@@ -695,10 +725,17 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       if (_isBalancer && pool != null) _kvRow(context, 'Pool', '$pool'),
       if (_isBalancer && poolTolerance is int && poolTolerance > 0)
         _kvRow(context, 'Pool tolerance', '$poolTolerance ms'),
+      // §795 — строки проверки авто-группы (getGroup, тикают раз в секунду).
+      if (_statusPoller case final poller?)
+        ListenableBuilder(
+          listenable: poller,
+          builder: (context, _) => _checkRows(context, groupCheckStatus(poller.group)),
+        ),
       // Галка выбранного участника — живой выбор ядра, как Route.
       if (members is List)
         ListenableBuilder(
-          listenable: widget.homeController,
+          listenable: Listenable.merge(
+              [widget.homeController, ?_statusPoller]),
           builder: (context, _) => _membersTile(context, members),
         ),
       // §557 — состояние и выключатель слушают контроллер: heartbeat и
@@ -709,6 +746,21 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           builder: (context, _) => _endpointBlock(context, node),
         ),
     ];
+  }
+
+  /// §795 — «Last check» / «Next check» авто-группы; без состояния (туннель
+  /// опущен, ядро не ответило) строк нет.
+  Widget _checkRows(BuildContext context, CcGroupCheckStatus? st) {
+    if (st == null) return const SizedBox.shrink();
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final next = nextCheckText(now, st);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _kvRow(context, getLocalText.s("Last check"), lastCheckText(now, st)),
+        if (next != null) _kvRow(context, getLocalText.s("Next check"), next),
+      ],
+    );
   }
 
   bool _endpointToggleBusy = false;
@@ -780,7 +832,18 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   Widget _membersTile(BuildContext context, List<dynamic> members) {
     final cs = Theme.of(context).colorScheme;
     final slots = _pool ?? const <CcPoolSlot>[];
-    final byTag = {for (final s in slots) s.tag: s};
+    final rows = _memberRows();
+    final tags = [for (final m in members) '$m'];
+    // Длинный состав: в блоке первые [kBigMemberListThreshold] — сначала
+    // те, кто в работе, затем остальные, оба куска в порядке группы; весь
+    // состав — на отдельном экране ленивым списком.
+    final long = tags.length > kBigMemberListThreshold;
+    final shown = long
+        ? [
+            ...tags.where(rows.inWork),
+            ...tags.where((t) => !rows.inWork(t)),
+          ].take(kBigMemberListThreshold)
+        : tags;
     return Theme(
       // убираем разделители ExpansionTile — раздел плотный, kv-строки рядом
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -812,12 +875,65 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           ],
         ),
         children: [
-          for (final m in members)
-            _memberRow(context, '$m',
-                inPool: byTag['$m'], chosen: '$m' == _manualSelected),
+          for (final t in shown) rows.row(context, t),
+          if (long)
+            InkWell(
+              key: const ValueKey('members-view-all'),
+              onTap: () => _openAllMembers(tags),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 24),
+                    Text(getLocalText.s("View all %d…", tags.length),
+                        style: TextStyle(fontSize: 13, color: cs.primary)),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  /// Живое состояние участников на один build — общее у блока Members и
+  /// полного списка: пул, `getGroup` (пинг, штрафы, выбор ядра), ручной выбор.
+  _MemberRows _memberRows() {
+    final slots = _pool ?? const <CcPoolSlot>[];
+    final byTag = {for (final s in slots) s.tag: s};
+    // §795 — живая группа из getGroup: пинг и штрафы участников, выбор ядра
+    // (у балансера одного выбранного нет — там галка пула).
+    final live = _statusPoller?.group;
+    final liveByTag = {for (final o in live?.items ?? const <CcOutbound>[]) o.tag: o};
+    final inUse = _isBalancer || live == null || live.selected.isEmpty
+        ? null
+        : live.selected;
+    final manual = _manualSelected;
+    final interval = live?.status?.intervalSeconds ?? 0;
+    return _MemberRows(
+      inWork: (t) => t == inUse || t == manual || byTag.containsKey(t),
+      row: (context, t) => _memberRow(context, t,
+          inPool: byTag[t],
+          chosen: t == manual,
+          live: liveByTag[t],
+          inUse: t == inUse,
+          interval: interval),
+    );
+  }
+
+  void _openAllMembers(List<String> tags) {
+    unawaited(Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => _GroupMembersScreen(
+          title: widget.tag,
+          members: tags,
+          listenable: Listenable.merge(
+              [widget.homeController, ?_statusPoller, _membersChanged]),
+          rows: _memberRows,
+        ),
+      ),
+    ));
   }
 
   /// Строка участника: галка «сейчас в пуле» + тег + delay живого слота.
@@ -826,8 +942,16 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// это деталь ротации, она к месту в попапе «View pool», а в составе
   /// группы важно лишь «в работе или нет». Клик ведёт на владельца.
   Widget _memberRow(BuildContext context, String tag,
-      {CcPoolSlot? inPool, bool chosen = false}) {
+      {CcPoolSlot? inPool,
+      bool chosen = false,
+      CcOutbound? live,
+      bool inUse = false,
+      int interval = 0}) {
     final cs = Theme.of(context).colorScheme;
+    // §795 — штрафы (только fastest / hold) и пинг из замера ядра.
+    final penalties = live == null ? null : penaltiesText(live.penalties);
+    final bad = (live?.penalties ?? 0) >= kBadNodePenalties;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     return InkWell(
       onTap: () => _onTagTap(tag),
       child: Padding(
@@ -854,19 +978,51 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
             else
               SizedBox(
                 width: 24,
-                child: inPool == null
-                    ? null
-                    : Icon(Icons.check, size: 15, color: cs.onSurfaceVariant),
+                child: inPool != null
+                    ? Icon(Icons.check, size: 15, color: cs.onSurfaceVariant)
+                    : inUse
+                        ? Icon(Icons.circle, size: 9, color: cs.primary)
+                        : null,
               ),
             Expanded(
               child: Text(tag,
                   style: TextStyle(
                       fontSize: 13,
-                      color:
-                          inPool == null ? cs.onSurfaceVariant : cs.onSurface),
+                      fontWeight: inUse ? FontWeight.w600 : null,
+                      color: bad
+                          ? cs.error
+                          : inPool == null && !inUse && live == null
+                              ? cs.onSurfaceVariant
+                              : cs.onSurface),
                   overflow: TextOverflow.ellipsis),
             ),
-            if (inPool != null && inPool.delay > 0) ...[
+            if (penalties != null) ...[
+              const SizedBox(width: 8),
+              Text(penalties,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: bad ? cs.error : cs.onSurfaceVariant)),
+            ],
+            if (live != null && live.urlTestTime > 0) ...[
+              const SizedBox(width: 8),
+              Opacity(
+                opacity:
+                    isStaleTest(now, live.urlTestTime, interval) ? 0.45 : 1,
+                child: live.urlTestDelay > 0
+                    // l10n-exempt: unit symbol, same in all locales
+                    ? Text('${live.urlTestDelay} ms',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: poolDelayColor(context, live.urlTestDelay)))
+                    // l10n-exempt: the failed-test mark of the main list
+                    : Text('ERR',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: cs.error)),
+              ),
+            ] else if (inPool != null && inPool.delay > 0) ...[
               const SizedBox(width: 8),
               // l10n-exempt: unit symbol, same in all locales
               Text('${inPool.delay} ms',
@@ -1133,4 +1289,46 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     };
     return '${v(ch.hasFrom, ch.from)} → ${v(ch.hasTo, ch.to)} · $why';
   }
+}
+
+/// Строки участников на один build: кто «в работе» (выбор ядра, слот пула,
+/// ручной выбор) и построитель строки.
+class _MemberRows {
+  const _MemberRows({required this.inWork, required this.row});
+
+  final bool Function(String tag) inWork;
+  final Widget Function(BuildContext context, String tag) row;
+}
+
+/// Весь состав длинной группы (больше [kBigMemberListThreshold]) — ленивым
+/// списком: строки те же, что в блоке Members; строятся только видимые.
+class _GroupMembersScreen extends StatelessWidget {
+  const _GroupMembersScreen({
+    required this.title,
+    required this.members,
+    required this.listenable,
+    required this.rows,
+  });
+
+  final String title;
+  final List<String> members;
+  final Listenable listenable;
+  final _MemberRows Function() rows;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title, overflow: TextOverflow.ellipsis)),
+        body: ListenableBuilder(
+          listenable: listenable,
+          builder: (context, _) {
+            final r = rows();
+            return ListView.builder(
+              padding:
+                  const EdgeInsets.fromLTRB(16, 8, 16, 8).withSafeBottom(context),
+              itemCount: members.length,
+              itemBuilder: (context, i) => r.row(context, members[i]),
+            );
+          },
+        ),
+      );
 }

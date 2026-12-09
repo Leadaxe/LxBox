@@ -248,6 +248,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // §323 — реакция на авто-обновление подписки. Привязываем ПОСЛЕ создания
     // HomeController (замыкание держит `_controller`, до этой строки его нет).
     _autoUpdater.bindOnUpdateReaction(_reactToSubscriptionUpdate);
+    // 801 — хвост всплывашки ручного Update: туннель поднят, а новый состав
+    // ядро не крутит (пересобран тихо или ещё не пересобран).
+    _autoUpdater.bindWaitsForNextStart(() =>
+        _controller.state.tunnelUp &&
+        (_controller.state.configChangedNeedRestart ||
+            _subController.configDirty));
     // §085 R3 — filter view-model: rebuild на любое изменение фильтров.
     // Задача 083 (03.12.2026) — фильтры пишутся на диск от имени владельца
     // сцены (§515): после смены воркспейса запись старой сцены отбрасывается.
@@ -693,7 +699,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         // (конфиг всё ещё грязный) — со старым конфигом не стартуем.
         if (startAfterRebuild && !autoConnect && mounted &&
             !_controller.state.tunnelUp) {
-          if (!_subController.configDirty) {
+          // 797 — при блокировке (§037) пересборки нет и флаг не гаснет:
+          // стартует закреплённый конфиг, отметку версии обновит старт.
+          if (!_subController.configDirty ||
+              await SettingsStorage.getConfigLockedForDebug()) {
             AppLog.I.info('update: starting VPN deferred by the background start');
             await _runWithCoreRejectGuard();
           } else {
@@ -1352,6 +1361,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     // §254 — detour-цикл в свежей пересборке → sheet + отмена старта (см.
     // _rebuildAndStart).
     if (_showDetourCycleSheetIfAny()) return;
+    // 797 — блокировка (§037) молча пропускает пересборку: сказать, что
+    // стартует закреплённый конфиг, а не собранный из настроек.
+    if (_subController.configDirty &&
+        await SettingsStorage.getConfigLockedForDebug() &&
+        mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            const ErrMsg(ErrKey.configLockedStartedWithoutRebuild).render()),
+        duration: const Duration(seconds: 5),
+      ));
+    }
     // Обновление подписок теперь через AutoUpdater (см. services/subscription/
     // auto_updater.dart) — 4 триггера, общая логика. При Start никакого
     // синхронного HTTP-fetch'а не делаем: если подписки протухли, trigger 2
@@ -1414,6 +1434,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   /// Тогда — своя пересборка, один раз: если к этому моменту уже летит
   /// следующая, присоединяемся к ней без дальнейших повторов.
   Future<void> _rebuildAndClearDirty({bool silent = false}) async {
+    // 801 — флаг поднят только обновлением подписки или набора правил:
+    // пересборка молчит (снек «Config rebuilt … restart VPN» был бы той же
+    // просьбой перезапуска, что и убранная плашка). Сбой сборки виден
+    // плашкой (`revealConfigDirty`).
+    silent = silent ||
+        (_subController.configDirty && !_subController.configDirtyVisible);
     final inFlight = _rebuildInFlight;
     if (inFlight != null) {
       await inFlight;
@@ -1564,6 +1590,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }) async {
     final config = await _subController.generateConfig();
     if (config == null) {
+      // 801 — сборка упала: тихий флаг от подписки становится видимым, плашка
+      // здесь единственный сигнал (тихая пересборка снек не показывает).
+      // Блокировка §037 тоже даёт null, но без ошибки — её не трогаем.
+      if (_subController.lastError != null) SettingsStorage.revealConfigDirty();
       // §419 — fatal сборки виден с плашки. Раньше молчали: плашка
       // «Settings changed» оставалась, тап по ней ничего не показывал.
       if (mounted && !silent) _showRebuildFailed();
@@ -1573,9 +1603,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       _subController.configDirty = true;
       return false;
     }
-    final ok = await _controller.saveParsedConfig(config);
+    final ok = await _controller.saveParsedConfig(config,
+        quiet: _subController.lastBuildQuiet);
     if (!ok) {
       _subController.configDirty = true;
+      SettingsStorage.revealConfigDirty(); // 801 — сбой записи не тихий
       return false;
     }
     if (mounted && !silent) {

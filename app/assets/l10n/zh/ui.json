@@ -323,6 +323,9 @@
   "(optional)": {
     "value": "（可选）"
   },
+  "1 server": {
+    "value": "1 个服务器"
+  },
   "1 server disabled": {
     "value": "已关闭 1 个服务器"
   },
@@ -986,9 +989,6 @@
   "App Settings": {
     "value": "应用设置"
   },
-  "App connections": {
-    "value": "应用连接"
-  },
   "App info (OEM power settings)": {
     "value": "应用信息（厂商省电设置）"
   },
@@ -1591,6 +1591,15 @@
   "Clear cached files": {
     "value": "删除缓存文件"
   },
+  "Clear folder": {
+    "value": "清空文件夹"
+  },
+  "Clear folder…": {
+    "value": "清空文件夹…"
+  },
+  "Clear folder?": {
+    "value": "清空文件夹？"
+  },
   "Client presets": {
     "value": "客户端预设"
   },
@@ -1653,11 +1662,6 @@
   "Config copied": {
     "value": "配置已复制"
   },
-  "Config generated: %d nodes": {
-    "value": {
-      "other": "配置已生成：%d 个节点"
-    }
-  },
   "Config invalid (%1$d issues): %2$s": {
     "value": {
       "other": "配置无效（%1$d 个问题）：%2$s"
@@ -1674,6 +1678,9 @@
   },
   "Config loading error": {
     "value": "配置加载错误"
+  },
+  "Config locked (Debug API): started without rebuild": {
+    "value": "配置已锁定（Debug API）：未重建即启动"
   },
   "Config locked. UI actions will not rebuild config.": {
     "value": "配置已锁定。界面操作不会重建配置。"
@@ -2060,6 +2067,17 @@
   "Delete unreachable?": {
     "value": "删除不可达节点？"
   },
+  "Delete servers": {
+    "value": "删除服务器"
+  },
+  "Delete all %1$d servers from \"%2$s\"? The folder, its settings and auto nodes stay.": {
+    "value": {
+      "other": "要从「%2$s」删除全部 %1$d 个服务器吗？文件夹、其设置和自动节点将保留。"
+    }
+  },
+  "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.": {
+    "value": "要从「%s」删除 1 个服务器吗？文件夹、其设置和自动节点将保留。"
+  },
   "Delete workspace “%s”?": {
     "value": "删除工作区「%s」？"
   },
@@ -2437,9 +2455,6 @@
   },
   "Extended": {
     "value": "完整"
-  },
-  "Fail count reset, retrying…": {
-    "value": "失败计数已重置，正在重试…"
   },
   "Failed": {
     "value": "失败",
@@ -3784,9 +3799,6 @@
   "Outbound JSON": {
     "value": "出站 JSON"
   },
-  "Outbound connections to servers": {
-    "value": "到服务器的出站连接"
-  },
   "Outbound events (emit)": {
     "value": "出站事件（emit）"
   },
@@ -4650,6 +4662,9 @@
   "Show all (%d)": {
     "value": "显示全部（%d）"
   },
+  "Show all %d…": {
+    "value": "显示全部 %d 项…"
+  },
   "Show filters": {
     "value": "显示筛选"
   },
@@ -4836,6 +4851,27 @@
   },
   "Subscriptions are already updating. Try again later.": {
     "value": "订阅正在更新中，请稍后再试。"
+  },
+  "Subscription updated: %s": {
+    "value": "订阅已更新：%s"
+  },
+  "Subscriptions updated: %s": {
+    "value": "订阅已更新：%s"
+  },
+  "%s — applies on next VPN start": {
+    "value": "%s — 下次启动 VPN 时生效"
+  },
+  "Subscription is up to date": {
+    "value": "订阅已是最新"
+  },
+  "Subscriptions are up to date": {
+    "value": "订阅均已是最新"
+  },
+  "Could not update the subscription": {
+    "value": "无法更新订阅"
+  },
+  "Could not update subscriptions": {
+    "value": "无法更新订阅"
   },
   "Subscriptions: %d": {
     "value": "订阅：%d"
@@ -5323,6 +5359,9 @@
         "value": "查看"
       }
     }
+  },
+  "View all %d…": {
+    "value": "查看全部 %d 项…"
   },
   "View details": {
     "value": "查看详情"
@@ -6798,6 +6837,9 @@
   "online": {
     "value": "在线"
   },
+  "VPN not started: the config is from the previous app version and could not be rebuilt": {
+    "value": "VPN 未启动：配置由旧版本应用生成，且无法重建"
+  },
   "VPN notification buttons": {
     "value": "VPN 通知按钮"
   },
@@ -7726,5 +7768,43 @@
   },
   "and 1 more rule": {
     "value": "以及另外 1 条规则"
+  },
+  "Last check": {
+    "value": "上次检测"
+  },
+  "Next check": {
+    "value": "下次检测"
+  },
+  "%d s ago": {
+    "value": {
+      "other": "%d 秒前"
+    }
+  },
+  "in %d s": {
+    "value": {
+      "other": "%d 秒后"
+    }
+  },
+  "in %d min": {
+    "value": {
+      "other": "%d 分钟后"
+    }
+  },
+  "Checking… · forced": {
+    "value": "正在检测… · 强制"
+  },
+  "Checking… · urgent switch": {
+    "value": "正在检测… · 紧急切换"
+  },
+  "Paused, group idle": {
+    "value": "已暂停：组内无流量"
+  },
+  "1 penalty": {
+    "value": "1 次惩罚"
+  },
+  "%d penalties": {
+    "value": {
+      "other": "%d 次惩罚"
+    }
   }
 }

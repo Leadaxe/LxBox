@@ -215,6 +215,7 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
   TagOwner owner,
   NodeSpec mapped, {
   Map<NodeSpec, String> Function()? identities,
+  NodeSpec? root,
 }) {
   switch (list) {
     case FolderServers f:
@@ -225,7 +226,7 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
       if (n == null) return null;
       return (node: n, stored: m.warnings);
     case SubscriptionServers sub:
-      final n = sourceNodeOf(mapped, sub);
+      final n = root ?? sourceNodeOf(mapped, sub);
       if (n == null) return null;
       final id = (identities?.call() ?? sourceNodeIdentities(sub.nodes))[n];
       return (
@@ -266,6 +267,10 @@ final class EmittedTagLookup {
 
   Map<NodeSpec, TagOwner>? _byNode;
 
+  /// Узел или звено → исходный узел своей записи: то же, что [sourceNodeOf]
+  /// у владельца из [_byNode], без прохода по узлам записи на каждый тег.
+  final _rootByNode = Map<NodeSpec, NodeSpec>.identity();
+
   /// Владелец узла карты по идентичности — то же, что [ownerOfNode]: узел или
   /// звено его цепочки, первая запись выигрывает.
   TagOwner? _ownerOfMapped(NodeSpec node) {
@@ -273,8 +278,10 @@ final class EmittedTagLookup {
       final out = Map<NodeSpec, TagOwner>.identity();
       void put(NodeSpec n, TagOwner owner) {
         out.putIfAbsent(n, () => owner);
+        _rootByNode.putIfAbsent(n, () => n);
         for (var hop = n.chained; hop != null; hop = hop.chained) {
           out.putIfAbsent(hop, () => owner);
+          _rootByNode.putIfAbsent(hop, () => n);
         }
       }
 
@@ -356,6 +363,7 @@ final class EmittedTagLookup {
       if (byNode != null) {
         final list = entries[byNode.entryIndex].list;
         return _storedOfOwnedNode(list, byNode, mapped,
+            root: _rootByNode[mapped],
             identities: list is SubscriptionServers
                 ? () => _ids[byNode.entryIndex] ??=
                     sourceNodeIdentities(list.nodes)

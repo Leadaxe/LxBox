@@ -6,6 +6,7 @@ import '../../../models/server_list.dart';
 import '../../../models/ui_msg.dart';
 import '../../../services/subscription/input_helpers.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/l10n/count_label.dart';
 import '../../../services/settings_storage.dart';
 import '../../subscription_detail_screen/widgets/node_budget_cut_row.dart';
 import '../../subscription_detail_screen/widgets/node_warning_row.dart';
@@ -52,7 +53,8 @@ Widget? buildSubscriptionEntrySubtitle(
         ? getLocalText.s("Empty folder")
         : off > 0
             ? getLocalText.plural("%1\$d servers · %2\$d off", total, off)
-            : getLocalText.plural("%d servers", total);
+            : countLabel(total, getLocalText.plural("%d servers", total),
+                getLocalText.s("1 server"));
   } else if (isUser) {
     if (!hideUserProtocol) {
       final node = entry.list.nodes.isNotEmpty ? entry.list.nodes.first : null;

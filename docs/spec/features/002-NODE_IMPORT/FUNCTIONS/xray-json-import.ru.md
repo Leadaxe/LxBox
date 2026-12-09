@@ -25,7 +25,7 @@ outbound'ов — и переводит их серверы в узлы sing-box
 | `vless`, `vmess`, `trojan`, `shadowsocks` | тот же тип | `vnext[]` / `servers[]`, `streamSettings` → `tls`/`transport` |
 | `hysteria` с `version: 2` | `hysteria2` | форма форка; `finalmask.quicParams` в тело не едет |
 | `hysteria` с `version: 1` или без `version` | — | узла нет: `protocol_extension_unsupported`, подсказка `hysteria2` |
-| `wireguard` | endpoint `wireguard` | |
+| `wireguard` | endpoint `wireguard` | шум цели дозвона `freedom` становится полями AmneziaWG (правило ниже) |
 | `http` | `http` | |
 | `socks` | — самостоятельным узлом не становится | только как звено |
 | `freedom`, `blackhole`, `dns`, `loopback` | — служебные | |
@@ -55,6 +55,24 @@ outbound'ов — и переводит их серверы в узлы sing-box
   Цель — `freedom` с `settings.fragment`: узел получает `tls.fragment`, а не
   цепочку. Недостижимая цель — узел отбраковывается кодом
   `dialer_proxy_unusable`.
+- **Шум цели дозвона → поля AmneziaWG.** Действует, когда `dialerProxy`
+  записи `wireguard` указывает на запись `freedom` с непустым массивом
+  `settings.noises`; запись `freedom` звеном не становится. Элементы
+  читаются по порядку:
+  - `type: hex` с пакетом из целых hex-байтов → следующее свободное поле из
+    `i1`…`i5` как `<b 0x…>`; пакет длиннее 1280 байт не пишется;
+  - `type: rand` с `packet` `"N"` или `"A-B"` → `jc` = число таких
+    элементов, `jmin` = наименьшая нижняя граница, `jmax` = наибольшая
+    верхняя; тройка пишется только целиком и только при `1 ≤ jc ≤ 128` и
+    `jmin ≤ jmax ≤ 1280`;
+  - не переносятся: `delay` и другие ключи элемента, типы `str` и
+    `base64`, шестой и дальше элемент `hex`, нечитаемый `packet`.
+
+  Непереносимое даёт узлу один info-код `xray_noise_partial`. Значение вне
+  границ снимает своё поле (тройку `jc`/`jmin`/`jmax` целиком) с
+  предупреждением `xray_noise_out_of_range`; узел остаётся. Правило одно для
+  корневого сервера и для участника папки. Другой протокол с той же целью
+  дозвона полей AmneziaWG не получает.
 - **`finalmask.tcp` c `type: fragment`** → `tls.fragment`.
 - **Отбраковка записи:** неподдержанный `protocol` → `protocol_unsupported`
   в отбраковке (сосед по элементу чист); `network`, которого нет в ядре, и
@@ -86,3 +104,4 @@ outbound'ов — и переводит их серверы в узлы sing-box
 | 10 | [561](../../../tasks/561-dropped-only-in-source-summary.md) | Выполнено | Отбраковка только в `dropped[]`, не на первом узле |
 | 11 | [573](../../../tasks/573-xray-finalmask-tcp-fragment.md) | Released v2.25.7 | `finalmask.tcp` fragment → `tls.fragment` |
 | 12 | [642](../../../tasks/642-contract-1-1-118-sync.md) | Done | `hysteria` v1 — явный отказ с подсказкой |
+| 13 | [791](../../../tasks/791-folder-member-keeps-dialer-targets.md) | Released v2.26.3 | `dialerProxy` → `freedom` с `settings.noises` даёт узлу `wireguard` поля AmneziaWG `i1`…`i5`, `jc`/`jmin`/`jmax` |

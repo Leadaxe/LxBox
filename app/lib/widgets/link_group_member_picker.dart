@@ -8,6 +8,8 @@
 /// галки у неё нет никогда; дальше его узлы, в т. ч. узлы автовыбора
 /// папки и узлы свёрнутой подписки); Nodes — одиночные серверы, цепочки,
 /// другие группы. `direct-out` — отдельной строкой под ветками на их уровне.
+/// Ветка папки или подписки длиннее [kBigMemberListThreshold] строк
+/// раскрывается первыми строками и «Show all N…» — поиском по её имени.
 ///
 /// Уже выбранное — с галкой, повторно не кладётся; ведущее обратно в группу —
 /// приглушено с причиной и не выбирается; `block` не предлагается;
@@ -250,7 +252,14 @@ class _MemberPickerSheet extends StatelessWidget {
             leading: Icon(b.icon, size: 20),
             title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             initiallyExpanded: b.key == 'directions',
-            children: [for (final i in items[b.key]!) i.build(context)],
+            children: _long(b)
+                ? [
+                    for (final i in items[b.key]!
+                        .take(kBigMemberListThreshold))
+                      i.build(context),
+                    _showAll(b),
+                  ]
+                : [for (final i in items[b.key]!) i.build(context)],
           ),
         // `direct-out` — на уровне веток, не листом последней.
         directOut.build(context),
@@ -258,6 +267,25 @@ class _MemberPickerSheet extends StatelessWidget {
       ],
     );
   }
+
+  /// Ветка папки или подписки длиннее порога: раскрытие строит первые
+  /// [kBigMemberListThreshold] строк и строку «Show all», остальное — в
+  /// поиске по имени источника (плоский ленивый список). У Directions и
+  /// Nodes имени ветки в строке поиска нет — их не режем.
+  bool _long(LinkGroupPickBranch b) =>
+      b.key != 'directions' &&
+      b.key != 'nodes' &&
+      b.rows.length > kBigMemberListThreshold;
+
+  Widget _showAll(LinkGroupPickBranch b) => Builder(
+        builder: (ctx) => ListTile(
+          key: ValueKey('member-branch-show-all-${b.key}'),
+          contentPadding: const EdgeInsets.only(left: 32, right: 16),
+          title: Text(getLocalText.s("Show all %d…", b.rows.length),
+              style: TextStyle(color: Theme.of(ctx).colorScheme.primary)),
+          onTap: () => SearchablePickerSheet.searchFor(ctx, b.title),
+        ),
+      );
 
   Widget _rowTile(BuildContext context, LinkGroupPickRow r,
       {required bool indent, IconData? leading}) {

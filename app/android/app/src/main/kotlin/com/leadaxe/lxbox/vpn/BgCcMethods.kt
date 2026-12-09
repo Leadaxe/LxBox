@@ -240,6 +240,7 @@ internal object BgCcMethods {
         // §209 — null = клиент недоступен (различаем от [] = правил нет).
         "ccGetRules" -> ensure()?.getRules()
         "ccGetGroups" -> ensure()?.getGroups()
+        "ccGetGroup" -> ensure()?.getGroup(a.str("tag"))
         "ccGetOutbounds" -> ensure()?.getOutbounds()
         "ccGetDnsGroups" -> ensure()?.getDnsGroups()
         "ccGetRunningConfig" -> ensure()?.getRunningConfig()

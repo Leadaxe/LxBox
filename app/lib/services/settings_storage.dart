@@ -190,7 +190,34 @@ class SettingsStorage {
       AppLog.I.debug('configDirty ↑ $caller');
     }
     if (v && Zone.current[_selfWriteZoneKey] != true) _configDirtyGeneration++;
+    if (!v) {
+      _configDirtyVisible = false;
+    } else if (Zone.current[_selfWriteZoneKey] != true &&
+        Zone.current[_sourceContentZoneKey] != true) {
+      _configDirtyVisible = true;
+    }
     _configDirty = v;
+  }
+
+  /// 801 — флаг поднят не только загрузкой подписки: правка человека,
+  /// mtime-проверка старта, сбой сборки. Плашка «Settings changed» и подсветка
+  /// ⟳ на главной идут за ним; гейты пересборки — за [configDirty].
+  static bool get configDirtyVisible => _configDirty && _configDirtyVisible;
+  static bool _configDirtyVisible = false;
+
+  static const _sourceContentZoneKey = #lxboxConfigDirtySourceContent;
+
+  /// 801 — [body] — обновление содержимого источника (загрузка подписки,
+  /// скачивание набора правил): подъём флага из неё и всей её async-цепочки
+  /// тихий (плашки нет), гейты пересборки работают как прежде. Правка из UI
+  /// в это окно идёт в своей зоне и видна, как положено.
+  static Future<T> asSourceContentUpdate<T>(Future<T> Function() body) =>
+      runZoned(body, zoneValues: {_sourceContentZoneKey: true});
+
+  /// 801 — тихий флаг сделать видимым (сборка упала — плашка остаётся
+  /// единственным сигналом).
+  static void revealConfigDirty() {
+    if (_configDirty) _configDirtyVisible = true;
   }
 
   /// Помечает конфиг грязным. Зовётся из config-значимых сейверов.
@@ -720,10 +747,6 @@ class SettingsStorage {
   /// Группы в их взаимном порядке (порядок записей `sources[]`).
   static Future<List<LinkGroup>> getLinkGroups() => _getLinkGroups();
 
-  /// Группы документа хранения [doc] (снимок, блок `storage` бэкапа).
-  static List<LinkGroup> linkGroupsOf(Map<String, dynamic> doc) =>
-      _linkGroupsOf(doc);
-
   /// Записать группы в порядке [groups], не двигая места прочих источников.
   static Future<void> setLinkGroups(List<LinkGroup> groups,
           {bool flush = true}) =>
@@ -914,6 +937,20 @@ class SettingsStorage {
   static Future<void> setEditorTextSize(int value) async {
     final c = await _load();
     c['editor_text_size'] = value;
+    SettingsStorage._cache = c;
+    await _save();
+  }
+
+  /// §800 — режим плашки ↑/↓ на главной: `true` — скорость, `false` —
+  /// объём за сессию. Не config-significant. Default false (объём).
+  static Future<bool> getHomeShowSpeed() async {
+    final c = await _load();
+    return c['home_show_speed'] == true;
+  }
+
+  static Future<void> setHomeShowSpeed(bool value) async {
+    final c = await _load();
+    c['home_show_speed'] = value;
     SettingsStorage._cache = c;
     await _save();
   }
@@ -1110,8 +1147,13 @@ class SettingsStorage {
   static Future<bool> getConfigLockedForDebug() async =>
       (await getVar('config_locked_for_debug', 'false')) == 'true';
 
-  static Future<void> setConfigLockedForDebug(bool locked) =>
-      setVar('config_locked_for_debug', locked ? 'true' : 'false');
+  /// 797 — снятие блокировки поднимает dirty: под ней конфиг мог остаться
+  /// собранным прошлой версией приложения (старт обновил только отметку
+  /// версии), и без подъёма он дожил бы до случайной правки.
+  static Future<void> setConfigLockedForDebug(bool locked) async {
+    await setVar('config_locked_for_debug', locked ? 'true' : 'false');
+    if (!locked) markConfigDirty();
+  }
 
   // ---------------------------------------------------------------------------
   // §051 Phase 2 — Wi-Fi network history (для CustomRuleEditScreen «Pick saved»).

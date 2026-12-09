@@ -242,6 +242,6 @@ TLS over xhttp, gRPC and WebSocket.
 ## How to add a subscription to L×Box
 
 Copy the raw link of a file and add it as a subscription — see
-[User Guide → Subscription](USER_GUIDE.md#subscription).
+[User Guide → Subscription](USER_GUIDE.md#subscription--a-providers-server-list-that-updates-itself).
 
 Thanks to the authors of these repositories for keeping their lists public.

@@ -21,6 +21,7 @@ import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
+import '../services/speed_meter.dart';
 import '../services/workspaces/workspace_controller.dart';
 import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
@@ -126,6 +127,9 @@ class HomeController extends ChangeNotifier
   /// «Bad state: cannot notify listeners after dispose» на hot-reload /
   /// быстрой навигации.
   bool _disposed = false;
+
+  @override
+  bool get _isDisposed => _disposed;
 
   /// §515 — поколение Workspaces, в котором создан контроллер.
   final int _bornGeneration = WorkspaceController.I.generation;
@@ -1150,6 +1154,7 @@ class HomeController extends ChangeNotifier
   }
 
   Future<bool> _startInternal() async {
+    if (!await _staleConfigGate()) return false;
     await _pushNotificationLabels();
     final ok = await _vpn.startVPN();
     _addDebug(DebugSource.app, '[vpn] startVPN returned $ok');
@@ -1161,11 +1166,39 @@ class HomeController extends ChangeNotifier
     return ok;
   }
 
+  /// 797 — конфиг на диске собран прошлой версией приложения (пересборка не
+  /// удалась или заблокирована): сервис такой конфиг не запускает и отвечает
+  /// «откройте приложение», хотя окно открыто. Проверка — до `startVPN`,
+  /// общая для всех стартов из окна.
+  /// - конфиг заблокирован (§037): закреплённый конфиг стартует, как задумано
+  ///   блокировкой; тот же текст пересохраняется, это обновляет отметку версии
+  ///   (снек о блокировке показывает кнопка Start на главной);
+  /// - иначе не стартуем, причину видит пользователь и лог.
+  /// `false` — старт отменён, `lastError` уже выставлен.
+  Future<bool> _staleConfigGate() async {
+    if (!await _vpn.isConfigFromOtherVersion()) return true;
+    if (await SettingsStorage.getConfigLockedForDebug()) {
+      final text = await _vpn.getConfig();
+      final restamped =
+          text.isNotEmpty && text != '{}' && await _vpn.saveConfig(text);
+      AppLog.I.warning('config locked (Debug API): starting the pinned config '
+          'built by the previous app version, no rebuild '
+          '(version stamp ${restamped ? 'updated' : 'NOT updated'})');
+      return true;
+    }
+    AppLog.I.error('start refused: the config was built by the previous app '
+        'version and was not rebuilt (see the config build error above)');
+    _emit(_state.copyWith(
+        lastError: const ErrMsg(ErrKey.configFromOtherVersionNotRebuilt)));
+    return false;
+  }
+
   Future<void> start() async {
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _startInternal();
-      if (!ok) {
+      // 797 — отказ проверки конфига уже назвал причину.
+      if (!ok && _state.lastError == null) {
         _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToStartVpn)));
       }
     } catch (e) {
@@ -1409,7 +1442,7 @@ class HomeController extends ChangeNotifier
         return;
       }
       final started = await _startInternal();
-      if (!started) {
+      if (!started && _state.lastError == null) {
         _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToStartVpn)));
       }
     } catch (e) {
@@ -1609,6 +1642,7 @@ class HomeController extends ChangeNotifier
   static const _groupsPullMaxAttempts = 12; // ~5с суммарно — щедрый STARTED- window
 
   void _startGroupsPull([int attempt = 0]) {
+    if (attempt == 0) _resetGroupMembers(); // §795 — новый старт, новый состав
     _groupsPullTimer?.cancel();
     _groupsPullTimer = Timer(_groupsPullStep, () async {
       if (!_state.tunnelUp) return; // ушли из connected — pull неактуален
@@ -1802,6 +1836,9 @@ class HomeController extends ChangeNotifier
   static const _trafficEmitThrottle = Duration(seconds: 1);
   DateTime? _lastTrafficEmitAt;
 
+  /// §800 — скорость для плашки на главной (по итогам из status-стрима).
+  final _speed = SpeedMeter();
+
   /// §3.1 — статус-снапшот. `*Total` — накопленный объём (traffic).
   /// `connectionsIn/Out` — для бейджа активных.
   void _onCcStatus(CcStatus s) {
@@ -1816,10 +1853,13 @@ class HomeController extends ChangeNotifier
       return;
     }
     _lastTrafficEmitAt = now;
+    _speed.add(now, s.uplinkTotal, s.downlinkTotal);
     _emit(_state.copyWith(
       traffic: TrafficSnapshot(
         uploadTotal: s.uplinkTotal,
         downloadTotal: s.downlinkTotal,
+        uploadSpeed: _speed.upload,
+        downloadSpeed: _speed.download,
         activeConnections: s.connectionsIn + s.connectionsOut,
         connectionsIn: s.connectionsIn, // §194 — раздельно для шапки ↑In ↓Out
         connectionsOut: s.connectionsOut,
@@ -2027,7 +2067,8 @@ class HomeController extends ChangeNotifier
   /// следующем start без restart'а).
   void markConfigChangedNeedRestart() {
     if (_state.tunnelUp) {
-      _emit(_state.copyWith(configChangedNeedRestart: true));
+      _emit(_state.copyWith(
+          configChangedNeedRestart: true, restartQuiet: false));
     }
   }
 

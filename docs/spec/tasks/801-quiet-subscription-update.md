@@ -1,0 +1,146 @@
+# 801 — Subscription and rule-set updates without banners
+
+| Field | Value |
+|---|---|
+| Status | Subscriptions: emulator-verified 2026-12-09 (2.26.3-dev.39); rule sets: emulator-verified 2026-12-09 (2.26.3-dev.44); quiet rebuild snackbar (item 11): emulator-verified 2026-12-09 (2.26.3-dev.46); released in v2.26.4 |
+| Date | 2026-12-09 |
+| Related specs | [323 subscription on-update action](323-subscription-on-update-action.md), [338 auto-reload](338-auto-reload-on-settings-change.md), [076F settings and config lifecycle](076F-settings-and-config-lifecycle/spec.md) |
+
+## Problem
+
+After a subscription update the home screen shows the blue banner
+«Settings changed — tap to rebuild config», and with the tunnel up the
+«Config changed — restart VPN to apply» banner after it. The person did not
+change anything; the owner wants the update to be silent.
+
+## Diagnosis
+
+- Writing the new node list of an enabled subscription raises the «settings are
+  newer than the config» flag right away. The blue banner follows that flag.
+- The flag is cleared by the silent rebuild, which runs once at the end of the
+  whole update pass. An automatic pass loads subscriptions one by one with a
+  ~10 s pause, so the banner stays for the whole pass; ⟳ for all subscriptions
+  keeps it until the slowest download ends; ⟳ for one flashes it for the
+  rebuild time.
+- With «On update: do nothing» the banner stays until the next rebuild
+  (Start, return to the home screen); an interrupted pass (workspace switch)
+  leaves it too.
+- With the tunnel up the default «rebuild» mode writes a config that differs
+  from the running one, and the restart banner appears.
+- An update that returns the same node list raises nothing.
+- Confirmed on the emulator (2.26.3-dev.34, three file subscriptions with a
+  changed body): automatic pass on app start — the flag stayed 20.7 s (two
+  10 s pauses) and went out after the end-of-pass rebuild; manual ⟳ all —
+  under 0.5 s, then the restart banner with the tunnel up; «do nothing» — the
+  banner stayed until a rebuild.
+
+## Solution (owner decisions 2026-12-09)
+
+**Banners**
+
+1. A subscription update never shows the blue banner: not on ⟳, not on the
+   schedule, not on app start, not from the background. The config is still
+   rebuilt silently at the end of the pass; if there was no rebuild (mode «do
+   nothing», interrupted pass) it is rebuilt on Start, on return to the home
+   screen or on the next app start, as before.
+2. The restart banner does not appear when the running config differs from the
+   saved one only because of subscription updates. The tunnel keeps the old
+   node list; the new one applies on the next VPN start. Exception: the
+   subscription is set to «rebuild and reload» or the global auto-reload is on —
+   then the tunnel reloads by itself, as before (~3 s break).
+3. A change the person made (a rule, a node, a setting), also one made while an
+   update is running, shows both banners as now. A rebuild that includes such a
+   change is not quiet, and a restart banner already shown for such a change
+   stays visible after a later subscription rebuild.
+4. A failed config build is not quiet: the blue banner (and the error) shows.
+5. Accepted: if the subscription removed the node the tunnel is using, that node
+   keeps working until the next VPN start, without a banner.
+
+**Home ⟳ button**
+
+6. The button is tinted only when one of the two banners is visible. What a tap
+   does still follows the real state: with a quiet subscription change pending
+   it rebuilds and reconnects, as before.
+
+**Short message on manual update**
+
+7. When the person presses update (⟳ for all subscriptions on Servers, «Update»
+   in the subscription menu, refresh in the subscription screen, «Reset fail
+   count & retry»), a snackbar closes by itself:
+   - nodes changed — «Subscriptions updated: N servers» (one subscription:
+     «Subscription updated: N servers»); when the tunnel is up and nothing
+     reloads it by itself, « — applies on next VPN start» is added;
+   - nothing changed — «Subscriptions are up to date» / «Subscription is up
+     to date»;
+   - nothing changed and a download failed — «Could not update
+     subscriptions» / «Could not update the subscription»; when some
+     subscriptions changed and others failed, the «updated» text is shown and
+     the failed rows show their own status;
+   - a file subscription whose file is gone keeps its «choose the file again»
+     message instead.
+   N is the server count of all enabled sources, as in the config (one
+   subscription: its own).
+   The «Config generated: N nodes» snackbar of ⟳-all and «Fail count reset,
+   retrying…» are replaced by this.
+8. Automatic updates (schedule, app start, VPN connected/stopped, resume, the
+   forced first pass after a backup restore) show no message.
+
+**Rule sets (owner 2026-12-09: «the same for rule-set updates»)**
+
+9. The automatic rule-set update (app start, VPN connected, retry) never
+   raised the blue banner — it writes only the `.srs` cache and asks for the
+   same silent rebuild; with items 1–2 its rebuild is quiet as well, so a rule
+   whose set appeared on disk does not show the restart banner.
+10. «Download» of a rule set on Routing used to mark the settings changed
+    (blue banner on the home screen). It now raises the flag quietly: the
+    config is rebuilt on return to the home screen or on Start, no banner;
+    the «Downloaded …» snackbar stays. Turning a rule on after its download
+    is the person's change and shows the banner as before; the download in
+    the rule editor belongs to editing the rule and is unchanged.
+
+11. A rebuild started only by such quiet raises (return to the home screen,
+    retry when idle, Start) shows no «Config rebuilt: N nodes» snackbar and
+    no «— restart VPN to apply» in it; the emulator showed that snackbar after
+    a rule-set download with the tunnel up. A failed build stays visible
+    through the banner.
+
+## Conditions and exceptions
+
+- Quiet = every raise of the flag since the last successful rebuild came from a
+  subscription download (its write of the node list and everything that write
+  triggers). Any other raise makes the flag visible until the next successful
+  rebuild.
+- The start-up check «settings file newer than config» (process was killed
+  before the rebuild) is not quiet: it is rebuilt at once on start, and when the
+  rebuild fails the banner is the only sign.
+- The restart banner is quiet only when every write since the tunnel started
+  that made the saved config differ from the running one was quiet. A restart
+  of the UI process with the tunnel up re-reads the verdict from the core and
+  cannot know the cause: the banner shows (not stored on disk, accepted).
+- A disabled subscription changes nothing in the config, as before.
+
+## Implementation
+
+- `SettingsStorage`: the download path of a subscription and the rule-set
+  download on Routing run in a zone (`asSourceContentUpdate`); a raise of `configDirty` inside it is quiet, any
+  other raise (outside the zone and outside the rebuild's own writes) sets
+  `configDirtyVisible`. Clearing the flag clears both; `revealConfigDirty`
+  makes a quiet flag visible after a failed build or save.
+- `SubscriptionController.generateConfig` remembers whether the build started
+  with only quiet raises (`lastBuildQuiet`); the home rebuild passes it to
+  `saveParsedConfig(quiet:)`, which keeps `HomeState.restartQuiet` only while
+  every diverging write was quiet. `markConfigChangedNeedRestart` and the
+  verdict after a UI process restart set it to false.
+- Banners and the ⟳ tint read the visible flags; rebuild gates, the reload
+  gate and the ⟳ action read the real ones.
+- `AutoUpdater.lastPass` (changed / failed per pass) and
+  `SubscriptionController.updateAt` → `SubscriptionUpdateOutcome` feed the
+  snackbar `showSubscriptionUpdateSnack`.
+
+## Verification
+
+- Unit: banner table in `app_banner_test.dart` (quiet / visible dirty, quiet /
+  visible restart); zone of the subscription raise in `SettingsStorage`.
+- Emulator: ⟳ all and ⟳ one with the tunnel down and up; automatic pass with
+  2–3 changing subscriptions; mode «do nothing»; a user edit during an update
+  (banner visible); a failed build.

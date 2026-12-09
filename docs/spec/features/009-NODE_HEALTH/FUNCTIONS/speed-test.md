@@ -2,7 +2,7 @@
 
 # Speed test — latency, download and upload of the current connection
 
-The Speed Test screen measures ping, download and upload speed of the
+The Speed Test tab of Diagnostics measures ping, download and upload speed of the
 device's current path, through the VPN tunnel when it is up.
 
 | Field | Value |
@@ -13,7 +13,7 @@ device's current path, through the VPN tunnel when it is up.
 
 ## What it does
 
-The Speed Test screen (from the side menu) measures latency, download and
+The Speed Test tab of Diagnostics (≡ → Diagnostics) measures latency, download and
 upload speed of the device's current path without leaving the app: through
 the tunnel if the VPN is up, otherwise directly. It shows what the test went
 through and keeps the history of the session's runs.

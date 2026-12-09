@@ -19,6 +19,7 @@ class _CcMethods {
   static const ccDisconnectScreen = 'ccDisconnectScreen';
   static const ccGetDnsGroups = 'ccGetDnsGroups';
   static const ccGetGroups = 'ccGetGroups';
+  static const ccGetGroup = 'ccGetGroup';
   static const ccGetOpenConnectStatus = 'ccGetOpenConnectStatus';
   static const ccGetOutbounds = 'ccGetOutbounds';
   static const ccGetImpairStatus = 'ccGetImpairStatus';

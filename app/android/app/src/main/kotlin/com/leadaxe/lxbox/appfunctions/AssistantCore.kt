@@ -73,7 +73,24 @@ object AssistantCore {
 
     /// Живые группы ядра: тег → (selected, members, selectable). null —
     /// туннель не поднят или ядро не ответило.
-    private data class LiveGroup(val selected: String, val members: List<String>, val selectable: Boolean)
+    ///
+    /// §795 (ядро lx.51) — список групп несёт не больше 10 узлов на группу;
+    /// у неполной группы [members] дочитывается `getGroup` при первом обращении.
+    private class LiveGroup(
+        val tag: String,
+        val selected: String,
+        partial: List<String>,
+        complete: Boolean,
+        val selectable: Boolean,
+    ) {
+        val members: List<String> by lazy {
+            if (complete) return@lazy partial
+            @Suppress("UNCHECKED_CAST")
+            val full = (CoreSession.client?.group(tag)?.get("items") as? List<Map<String, Any>>)
+                ?.mapNotNull { it["tag"] as? String }
+            full ?: partial
+        }
+    }
 
     private fun liveGroups(): Map<String, LiveGroup>? {
         if (!tunnelUp()) return null
@@ -84,9 +101,12 @@ object AssistantCore {
             @Suppress("UNCHECKED_CAST")
             val items = (g["items"] as? List<Map<String, Any>>).orEmpty()
                 .mapNotNull { it["tag"] as? String }
+            val total = (g["itemsTotal"] as? Number)?.toInt() ?: items.size
             out[tag] = LiveGroup(
+                tag = tag,
                 selected = g["selected"] as? String ?: "",
-                members = items,
+                partial = items,
+                complete = items.size >= total,
                 selectable = g["selectable"] as? Boolean ?: false,
             )
         }

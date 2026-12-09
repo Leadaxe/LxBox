@@ -58,6 +58,18 @@ class AutoUpdater {
   /// `none`: ноды обновлены, `configDirty` стоит, применится обычным путём.
   Future<void> Function({required bool reload})? _onUpdateReaction;
 
+  /// 801 — «новый состав ждёт следующего старта VPN»: туннель поднят, а
+  /// загруженное ядро ещё не крутит (ни reload, ни автоперезапуск не
+  /// сработали). Пробу даёт home (у апдейтера нет состояния туннеля);
+  /// не привязана — `false`.
+  bool Function()? _waitsForNextStart;
+  void bindWaitsForNextStart(bool Function() fn) => _waitsForNextStart = fn;
+  bool get changesWaitForNextStart => _waitsForNextStart?.call() ?? false;
+
+  /// 801 — итог последнего завершённого прохода (см. [UpdatePassSummary]).
+  UpdatePassSummary get lastPass => _lastPass;
+  UpdatePassSummary _lastPass = const UpdatePassSummary();
+
   void bindOnUpdateReaction(Future<void> Function({required bool reload}) fn) {
     _onUpdateReaction = fn;
   }
@@ -209,6 +221,7 @@ class AutoUpdater {
         candidates.add(entry);
       }
       if (candidates.isEmpty) {
+        _lastPass = const UpdatePassSummary();
         AppLog.I.debug('AutoUpdater: no candidates');
         return true;
       }
@@ -248,6 +261,8 @@ class AutoUpdater {
       // выбрал «пересобрать и перезагрузить», нажал ⟳ — ничего. Настройка
       // называется «При обновлении», а не «При автообновлении».
       if (reaction.rebuild) await applyReaction(reload: reaction.reload);
+      _lastPass = UpdatePassSummary(
+          changed: reaction.changed, failed: reaction.failed);
       return true;
     } finally {
       _running = false;
@@ -414,6 +429,7 @@ class AutoUpdater {
       if (fresh is SubscriptionServers &&
           fresh.lastUpdateStatus == UpdateStatus.ok) {
         _failCounts.remove(url);
+        if (compositionChanged && fresh.enabled) reaction.changed++;
         // §331 (ревью) — реакция ТОЛЬКО при изменившемся составе, как на
         // ручном пути. Без гейта подписка, отдающая тот же список раз в
         // час, гоняла бы пересборку (а в режиме reload — и reload-попытку)
@@ -434,9 +450,11 @@ class AutoUpdater {
         }
       } else {
         _failCounts[url] = (_failCounts[url] ?? 0) + 1;
+        reaction.failed++;
       }
     } catch (e) {
       _failCounts[url] = (_failCounts[url] ?? 0) + 1;
+      reaction.failed++;
       AppLog.I.warning('AutoUpdater: ${entry.displayName} fail: $e');
     } finally {
       _inFlight.remove(url);
@@ -555,6 +573,17 @@ class AutoUpdater {
 class _PassReaction {
   bool rebuild = false;
   bool reload = false;
+  // 801 — итог прохода для всплывашки ручного ⟳.
+  int changed = 0;
+  int failed = 0;
+}
+
+/// 801 — итог последнего завершённого прохода: сколько подписок сменили
+/// состав и сколько не загрузилось. Читает экран Servers после ручного ⟳.
+class UpdatePassSummary {
+  final int changed;
+  final int failed;
+  const UpdatePassSummary({this.changed = 0, this.failed = 0});
 }
 
 /// Загрузка из очереди не стартовала: проход остановлен [AutoUpdater.halt].

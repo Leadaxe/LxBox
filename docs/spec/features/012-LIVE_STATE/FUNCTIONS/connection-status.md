@@ -14,13 +14,15 @@ numbers from the core side by side.
 ## What it does
 
 Shows whether the tunnel is connected and what goes through it, right on the
-home screen: the bar under the status carries the transferred volume, the
-number of connections, the profiler recording indicator and the connection
-time. A tap on the bar opens Statistics.
+home screen: the bar under the status carries the transferred volume or the
+current speed, the number of connections, the profiler recording indicator and
+the connection time. A short tap on the bar switches volume ↔ speed; a long
+press opens Statistics.
 
 ## Parameters
 
-No settings of its own.
+One: the mode of the ↑ / ↓ chips — volume (default) or speed. A short tap on
+the bar toggles it; the choice is saved and survives a restart.
 
 ## Inputs / Outputs
 
@@ -34,15 +36,15 @@ this session" flag.
 
 | Element | What it shows |
 |---------|---------------|
-| ↑ / ↓ | accumulated volume over the core session |
+| ↑ / ↓ | accumulated volume over the core session, or the current speed (`128.0 KB/s`, `0 B/s` when idle) |
 | 🔗 N | `connectionsIn` — app connections (= the list on Stats) |
 | 🗄 M | `connectionsOut` — connections to servers (nodes) |
 | `Live` | profiler recording is running |
 | time | how long the tunnel has been up |
 | ⚠ in the Statistics header | VPN bypass is allowed in this session — part of the traffic may go around |
 
-Connection counters are shown only when the sum is non-zero; a long press
-gives the hint "App connections" / "Outbound connections to servers".
+Connection counters are shown only when the sum is non-zero. They have no hint
+of their own: the long press belongs to the whole bar.
 
 ## Rules and invariants
 
@@ -71,8 +73,11 @@ gives the hint "App connections" / "Outbound connections to servers".
 
 - The status transitions themselves, their deadlines, "Connection lost" on
   status silence — 010-VPN_SERVICE.
-- Speed (bytes/s) is not shown on the home screen — only the accumulated
-  volume.
+- Speed is the change of the session total over at least 1 s; a gap over
+  3 s (the status stream slept in the background) restarts the measurement
+  instead of showing an average over the pause.
+- Speed is not shown in the notification: it would need the status stream in
+  the background and a notification update every second (battery).
 - Depends on OS capabilities: delivery of the service status with the app in
   the background, the return-from-background event.
 
@@ -87,3 +92,4 @@ gives the hint "App connections" / "Outbound connections to servers".
 | 5 | [194](../../../tasks/194-connection-counters-clarity.md) | ✅ Implemented, device-verify pending | App connections and connections to servers — separately |
 | 6 | [276](../../../tasks/276-revoked-status-contract.md) | Done, device-verified | VPN slot takeover is distinguishable from a stop |
 | 7 | [361](../../../tasks/361-late-started-status-after-service-destroy.md) | ✅ Fixed | A late "Started" after the service died does not hang the status |
+| 8 | [800](../../../tasks/800-current-speed-home-stats.md) | Implemented | Speed on the bar: short tap switches volume ↔ speed, long press opens Statistics |

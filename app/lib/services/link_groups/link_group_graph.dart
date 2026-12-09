@@ -70,10 +70,11 @@ Map<String, List<String>> linkGroupGraph({
   NodeLinkTargets? pool,
 }) {
   final out = <String, List<String>>{};
+  final seen = <String, Set<String>>{};
   void edge(String from, String to) {
     if (from.isEmpty || to.isEmpty || from == to) return;
-    final list = out.putIfAbsent(from, () => []);
-    if (!list.contains(to)) list.add(to);
+    if (!seen.putIfAbsent(from, () => {}).add(to)) return;
+    out.putIfAbsent(from, () => []).add(to);
   }
 
   for (final e in (config?.byTag ?? const <String, ConfigNode>{}).entries) {
@@ -141,12 +142,3 @@ bool linkLeadsBack(Iterable<String> targets, String groupTag,
 bool linkGroupLoopsForHolder(String groupTag, Iterable<String> holderTags,
         Map<String, List<String>> graph) =>
     holderTags.any((h) => h.isNotEmpty && linkReaches(groupTag, h, graph));
-
-/// Ссылка [link] — корневая ссылка на группу из [groups].
-LinkGroup? linkGroupOf(NodeLink link, List<LinkGroup> groups) {
-  if (!link.isRoot || link.isEmpty) return null;
-  for (final g in groups) {
-    if (g.tag == link.tag) return g;
-  }
-  return null;
-}

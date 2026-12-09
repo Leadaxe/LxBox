@@ -147,6 +147,28 @@ The feature protects two principles:
   widget test "binary body is not drawn, headers collapsed until tapped",
   unit test "connection test reply: body bytes decoded, headers kept".
   **Mutation:** redirects followed — the 3xx of the address disappears.
+- **P27. A STUN check keeps what it got.** The STUN [UDP] tab sends a STUN
+  request through the running core, by the routing rules or through a node,
+  and shows the external address, the latency and, where the server and the
+  path support it, the NAT mapping, filtering and a verdict. A check that
+  runs out of its 30 s budget keeps the address, the latency and the mapping
+  it got and names what is missing. **Witness:** widget tests "budget ran
+  out after mapping: address, mapping, filtering not determined, verdict by
+  mapping", "budget ran out before mapping: type not determined", "not a
+  single answer: own line instead of timeout"; unit test "core NAT numbers →
+  meaning and verdict, as in the launcher". **Mutation:** a partial result
+  turned into a bare "timeout" — the address and the latency disappear.
+- **P28. Network Quality shows every number of the final result.** The
+  Network Quality tab runs the core's network quality test by the routing
+  rules or through a node, for up to 20 s, and shows download and upload
+  speed, Download and Upload RPM and idle latency. In the final result speed
+  and RPM are shown even when the core gave 0, and a number the core marked
+  as low accuracy carries `low accuracy`; while the test runs, the mark is
+  not shown. **Witness:** widget tests "result: numbers and the low accuracy
+  mark", "result: zero RPM is shown as a row", "no accuracy mark while
+  running"; unit test "default config — the first network_quality_configs
+  entry". **Mutation:** a 0 hidden in the final result — a phase without
+  samples looks unmeasured.
 
 ## Controlled parameters
 
@@ -247,6 +269,8 @@ START → core connection and DNS stream → buffer (retention window) → Profi
 | Coded notifications | Groups same-code notifications into one entry with a count and opens the link of a notification sent by the core. | P22, P23 | [coded-notifications.md](FUNCTIONS/coded-notifications.md) |
 | URL Check | Runs the core's connection test for one address as a stage tree and, at the Full depth, shows the server's reply — status, headers, body — of the test's own request. | P26 | [url-check.md](FUNCTIONS/url-check.md) |
 | Path MTU | Measures the largest packet that reaches a target unfragmented past the tunnel on the direct node and recommends the MTU for WireGuard / AWG / MASQUE nodes. | P25 | [path-mtu.md](FUNCTIONS/path-mtu.md) |
+| STUN check | Sends a STUN request over UDP through the running core, by the routing rules or through a node, and shows the external address, the latency and the NAT type with a verdict for calls and games. | P27 | [stun-check.md](FUNCTIONS/stun-check.md) |
+| Network Quality | Runs the core's network quality test by the routing rules or through a node and shows download and upload speed, RPM under load and idle latency. | P28 | [network-quality.md](FUNCTIONS/network-quality.md) |
 
 Debug API moved to [027-DEBUG_API](../027-DEBUG_API/FEATURE.md).
 

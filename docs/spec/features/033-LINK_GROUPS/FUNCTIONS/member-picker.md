@@ -21,6 +21,8 @@ exception: it opens the "Nodes from <name>" window, and the member is added
 from there (the owner, 2026-12-03: "a window with the settings should
 appear on adding").
 
+<a id="nodes-from-name-window"></a>
+
 ## "Nodes from <name>" window
 
 | Element | Behaviour |

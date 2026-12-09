@@ -1034,6 +1034,25 @@ class CcChannel {
         r.map((m) => CcGroup.fromMap(_asMap(m))).toList());
   }
 
+  /// §795 (ядро lx.51, SPEC 168 §6.1) — одна группа полностью: все узлы
+  /// (лёгкий список [getGroups] / поток несут не больше 10), штрафы,
+  /// состояние проверки. `null` = не смогли прочитать (ядро не STARTED, нет
+  /// такой группы, нет клиента) — caller не трогает state.
+  Future<CcGroup?> getGroup(String tag) async {
+    if (tag.isEmpty) return null;
+    try {
+      final r = await _methods
+          .invokeMethod<Object?>(_CcMethods.ccGetGroup, {'tag': tag});
+      if (r == null) return null;
+      final g = groupsWithoutChainHops([CcGroup.fromMap(_asMap(r))]);
+      return g.isEmpty ? null : g.first;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// §535 (ядро SPEC 097) — unary pull плоского списка outbound'ов и
   /// endpoint'ов. ЕДИНСТВЕННЫЙ источник `endpointState`/`idleSinceSeconds`:
   /// ядро заполняет их только в ответе `GetOutbounds`, поток `outbounds` и

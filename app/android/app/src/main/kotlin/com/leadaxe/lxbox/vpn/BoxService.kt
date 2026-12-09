@@ -24,6 +24,7 @@ import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SystemProxyStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -564,6 +565,14 @@ class BoxService(
                 BoxApplication.ensureLibbox()
                 startCommandServer()
                 startSingbox()
+            } catch (e: CancellationException) {
+                // 797 — отказ старта (`stopAndAlert`) сам останавливает сервис:
+                // `stopSelf` → `onDestroy` → `serviceScope.cancel()`, и эта
+                // корутина получает отмену на выходе из `withContext`. Это не
+                // сбой старта: второй `stopAndAlert` с текстом отмены был
+                // лишней ошибкой в логе.
+                Log.d(TAG, "[vpn] start coroutine cancelled: ${e.message}")
+                throw e
             } catch (t: Throwable) {
                 Log.e(TAG, "Start failed", t)
                 // Payload (t.message) — OS/kernel passthrough, не переводится.
@@ -724,7 +733,9 @@ class BoxService(
         // не принять (2.25.x → 2.26.0). Собирает конфиг только окно, поэтому
         // здесь не стартуем, а оставляем пометку — окно пересоберёт и поднимет
         // VPN само. Из окна сюда со старым конфигом не попадают: Start там
-        // пересобирает грязный конфиг до старта.
+        // пересобирает грязный конфиг, а не пересобранный (сбой сборки) не
+        // запускает; заблокированный (Debug API) пересохраняет с новой
+        // отметкой (задача 797).
         if (ConfigFile.isFromOtherVersion(service)) {
             ConfigFile.markStartAfterRebuild(service)
             stopAndAlert(L10n.str(service, R.string.stop_alert_config_from_other_version))

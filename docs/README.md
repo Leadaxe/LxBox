@@ -40,6 +40,7 @@ hand”. Both describe the same operations from opposite sides.
 | Document | Description |
 |---|---|
 | [DEVELOPMENT_GUIDE.md](DEVELOPMENT_GUIDE.md) | Philosophy, principles, critical gotchas, how specs are organised |
+| [GUARDS.md](GUARDS.md) | The sanitiser registry: every place where the app drops, normalises, defaults or rejects a value so that the core does not fail |
 | [SUBAGENT_BRIEF.md](SUBAGENT_BRIEF.md) | Brief for a sub-agent executing a task brief: files not to touch, checks, l10n and naming traps |
 | [CONTRACT.md](CONTRACT.md) | The launcher contract: what it is, where the copy and mirrors live, sync tests, corpus, overrides, syncing |
 | [BUILD.md](BUILD.md) | flutter build commands, CI, signing, the local-build marker |
@@ -52,6 +53,7 @@ hand”. Both describe the same operations from opposite sides.
 | [ADVANCED_USER_GUIDE.md](ADVANCED_USER_GUIDE.md) · [RU](ADVANCED_USER_GUIDE.ru.md) | Advanced user guide — mixins (the Mixins tab and the form, step by step), manual config edits and Lock config, Raw JSON rules, import rules, Debug API, Automation API |
 | [AI_ASSISTANT.md](AI_ASSISTANT.md) · [RU](AI_ASSISTANT.ru.md) | AI assistants and your network — what an assistant can do through L×Box (why an address does not open, routing an app through an exit, work connections), the two switches, what the assistant receives, the same functions through the Debug API |
 | [MIXINS.md](MIXINS.md) · [RU](MIXINS.ru.md) | Mixins reference — the record format, the path language, the seven actions, examples, error texts, limits and the `/mixins` Debug API routes |
+| [PUBLIC_SOURCES.md](PUBLIC_SOURCES.md) · [RU](PUBLIC_SOURCES.ru.md) | Public servers registry for testing the client: third-party subscriptions that parsed on the check date, with node counts and update frequency |
 | [DONATE.md](DONATE.md) · [RU](DONATE.ru.md) | Supporting the project (§362): crypto, and how to help without money. The in-app popup is sourced from `app/assets/donate.json` |
 
 > **RU/EN pairing (§360).** Nine documents are kept as pairs: README, USER_GUIDE,

@@ -8,6 +8,8 @@ class TrafficSnapshot {
   const TrafficSnapshot({
     this.uploadTotal = 0,
     this.downloadTotal = 0,
+    this.uploadSpeed = 0,
+    this.downloadSpeed = 0,
     this.activeConnections = 0,
     this.connectionsIn = 0,
     this.connectionsOut = 0,
@@ -18,6 +20,10 @@ class TrafficSnapshot {
 
   final int uploadTotal;
   final int downloadTotal;
+
+  /// §800 — текущая скорость, байт/с ([SpeedMeter] по итогам выше).
+  final int uploadSpeed;
+  final int downloadSpeed;
 
   /// §194 — сумма In+Out (для диалогов «N connections will be closed»).
   final int activeConnections;
@@ -43,6 +49,8 @@ class TrafficSnapshot {
 
   String get uploadFormatted => formatBytes(uploadTotal);
   String get downloadFormatted => formatBytes(downloadTotal);
+  String get uploadSpeedFormatted => formatSpeed(uploadSpeed);
+  String get downloadSpeedFormatted => formatSpeed(downloadSpeed);
   String get memoryFormatted => formatBytes(memory);
 }
 

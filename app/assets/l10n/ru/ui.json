@@ -476,6 +476,9 @@
   "(optional)": {
     "value": "(необязательно)"
   },
+  "1 server": {
+    "value": "1 сервер"
+  },
   "1 server disabled": {
     "value": "Отключено серверов: 1"
   },
@@ -1181,9 +1184,6 @@
   "App Settings": {
     "value": "Настройки приложения"
   },
-  "App connections": {
-    "value": "Соединения приложений"
-  },
   "App info (OEM power settings)": {
     "value": "О приложении (настройки питания OEM)"
   },
@@ -1798,6 +1798,15 @@
   "Clear cached files": {
     "value": "Удалить кэшированные файлы"
   },
+  "Clear folder": {
+    "value": "Очистить папку"
+  },
+  "Clear folder…": {
+    "value": "Очистить папку…"
+  },
+  "Clear folder?": {
+    "value": "Очистить папку?"
+  },
   "Client presets": {
     "value": "Пресеты клиентов"
   },
@@ -1863,14 +1872,6 @@
   "Config copied": {
     "value": "Конфиг скопирован"
   },
-  "Config generated: %d nodes": {
-    "value": {
-      "one": "Конфиг собран: %d узел",
-      "few": "Конфиг собран: %d узла",
-      "many": "Конфиг собран: %d узлов",
-      "other": "Конфиг собран: %d узла"
-    }
-  },
   "Config invalid (%1$d issues): %2$s": {
     "value": {
       "one": "Конфиг некорректен (%1$d проблема): %2$s",
@@ -1890,6 +1891,9 @@
   },
   "Config loading error": {
     "value": "Ошибка загрузки конфига"
+  },
+  "Config locked (Debug API): started without rebuild": {
+    "value": "Конфиг заблокирован (Debug API): запущен без пересборки"
   },
   "Config locked. UI actions will not rebuild config.": {
     "value": "Конфиг заблокирован. Действия в UI не пересобирают конфиг."
@@ -2291,6 +2295,20 @@
   "Delete unreachable?": {
     "value": "Удалить недоступные?"
   },
+  "Delete servers": {
+    "value": "Удалить серверы"
+  },
+  "Delete all %1$d servers from \"%2$s\"? The folder, its settings and auto nodes stay.": {
+    "value": {
+      "one": "Удалить %1$d сервер из «%2$s»? Папка, её настройки и авто-узлы останутся.",
+      "few": "Удалить все %1$d сервера из «%2$s»? Папка, её настройки и авто-узлы останутся.",
+      "many": "Удалить все %1$d серверов из «%2$s»? Папка, её настройки и авто-узлы останутся.",
+      "other": "Удалить все %1$d сервера из «%2$s»? Папка, её настройки и авто-узлы останутся."
+    }
+  },
+  "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.": {
+    "value": "Удалить 1 сервер из «%s»? Папка, её настройки и авто-узлы останутся."
+  },
   "Delete workspace “%s”?": {
     "value": "Удалить рабочее пространство «%s»?"
   },
@@ -2677,9 +2695,6 @@
   },
   "Extended": {
     "value": "Полностью"
-  },
-  "Fail count reset, retrying…": {
-    "value": "Счётчик сбоев сброшен, повторяем…"
   },
   "Failed": {
     "value": "Сбой",
@@ -4051,9 +4066,6 @@
   "Outbound JSON": {
     "value": "JSON исходящего канала"
   },
-  "Outbound connections to servers": {
-    "value": "Исходящие соединения к серверам"
-  },
   "Outbound events (emit)": {
     "value": "Исходящие события (emit)"
   },
@@ -4929,6 +4941,9 @@
   "Show all (%d)": {
     "value": "Показать все (%d)"
   },
+  "Show all %d…": {
+    "value": "Показать все %d…"
+  },
   "Show filters": {
     "value": "Показать фильтры"
   },
@@ -5115,6 +5130,27 @@
   },
   "Subscriptions are already updating. Try again later.": {
     "value": "Подписки уже обновляются. Попробуйте позже."
+  },
+  "Subscription updated: %s": {
+    "value": "Подписка обновлена: %s"
+  },
+  "Subscriptions updated: %s": {
+    "value": "Подписки обновлены: %s"
+  },
+  "%s — applies on next VPN start": {
+    "value": "%s — применится при следующем запуске VPN"
+  },
+  "Subscription is up to date": {
+    "value": "Подписка актуальна"
+  },
+  "Subscriptions are up to date": {
+    "value": "Подписки актуальны"
+  },
+  "Could not update the subscription": {
+    "value": "Не удалось обновить подписку"
+  },
+  "Could not update subscriptions": {
+    "value": "Не удалось обновить подписки"
   },
   "Subscriptions: %d": {
     "value": "Подписок: %d"
@@ -5605,6 +5641,9 @@
         "value": "Просмотр"
       }
     }
+  },
+  "View all %d…": {
+    "value": "Показать все %d…"
   },
   "View details": {
     "value": "Подробности"
@@ -7095,6 +7134,9 @@
   "online": {
     "value": "в сети"
   },
+  "VPN not started: the config is from the previous app version and could not be rebuilt": {
+    "value": "VPN не запущен: конфиг собран прошлой версией приложения, пересобрать его не удалось"
+  },
   "VPN notification buttons": {
     "value": "Кнопки уведомления VPN"
   },
@@ -8044,5 +8086,55 @@
   },
   "and 1 more rule": {
     "value": "и ещё 1 правило"
+  },
+  "Last check": {
+    "value": "Последняя проверка"
+  },
+  "Next check": {
+    "value": "Следующая проверка"
+  },
+  "%d s ago": {
+    "value": {
+      "one": "%d с назад",
+      "few": "%d с назад",
+      "many": "%d с назад",
+      "other": "%d с назад"
+    }
+  },
+  "in %d s": {
+    "value": {
+      "one": "через %d с",
+      "few": "через %d с",
+      "many": "через %d с",
+      "other": "через %d с"
+    }
+  },
+  "in %d min": {
+    "value": {
+      "one": "через %d мин",
+      "few": "через %d мин",
+      "many": "через %d мин",
+      "other": "через %d мин"
+    }
+  },
+  "Checking… · forced": {
+    "value": "Проверка… · принудительная"
+  },
+  "Checking… · urgent switch": {
+    "value": "Проверка… · срочное переключение"
+  },
+  "Paused, group idle": {
+    "value": "Пауза: группа без трафика"
+  },
+  "1 penalty": {
+    "value": "1 штраф"
+  },
+  "%d penalties": {
+    "value": {
+      "one": "%d штраф",
+      "few": "%d штрафа",
+      "many": "%d штрафов",
+      "other": "%d штрафа"
+    }
   }
 }

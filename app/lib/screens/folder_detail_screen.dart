@@ -38,6 +38,7 @@ import 'subscription_detail_screen/widgets/node_warning_row.dart';
 import 'subscription_detail_screen/widgets/source_build_codes_row.dart';
 import 'subscriptions_screen/entry_warnings.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../services/l10n/count_label.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/file_import.dart';
 import '../widgets/ui_helpers.dart';
@@ -621,6 +622,13 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     setState(() {});
   }
 
+  /// Задача 799 — удалить все серверы папки (авто-узлы и сама папка
+  /// остаются). Удаление — то же, что у Delete unreachable.
+  Future<void> _clearFolder() async {
+    final ok = await confirmAndClearFolder(context, widget.controller, _index);
+    if (ok && mounted) setState(() {});
+  }
+
   Future<void> _sortByPing() async {
     final idx = _index;
     if (idx < 0) return;
@@ -732,6 +740,11 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     final idx = _index;
     if (idx < 0) {
       if (mounted) Navigator.pop(context);
+      return;
+    }
+    if (choice == 'clear') {
+      // Задача 799 — папка остаётся, экран тоже.
+      await _clearFolder();
       return;
     }
     // §278 — свой явный pop ниже; гасим авто-pop слушателя (двойной pop
@@ -1376,7 +1389,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       final total = _folder.members.length;
       final off = _folder.disabledCount;
       info = [
-        getLocalText.plural("%d servers", total),
+        countLabel(total, getLocalText.plural("%d servers", total),
+            getLocalText.s("1 server")),
         if (off > 0) getLocalText.s("%d off", off),
       ].join(' · ');
     }
@@ -1454,6 +1468,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               if (v == 'disable_dead') unawaited(_disableUnreachable());
               if (v == 'delete_dead') unawaited(_deleteUnreachable());
               if (v == 'sort') unawaited(_sortByPing());
+              if (v == 'clear') unawaited(_clearFolder());
             },
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
@@ -1474,6 +1489,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                     value: 'sort',
                     enabled: ready,
                     child: Text(getLocalText.s("Sort by ping"))),
+                // Задача 799 — не ждёт теста, в отличие от пунктов выше.
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                    value: 'clear',
+                    enabled: !_testing &&
+                        !_stopping &&
+                        clearFolderMemberIndexes(_folder).isNotEmpty,
+                    child: Text(getLocalText.s("Clear folder…"))),
               ];
             },
           ),

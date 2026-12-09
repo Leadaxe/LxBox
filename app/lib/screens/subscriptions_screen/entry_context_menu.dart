@@ -10,6 +10,7 @@ import '../../models/ui_msg.dart';
 import '../../services/subscription/auto_updater.dart';
 import '../../services/subscription/input_helpers.dart';
 import 'folder_picker.dart';
+import 'update_result_snack.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/file_import.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -78,10 +79,9 @@ void showEntryContextMenu(
             onTap: () {
               Navigator.pop(ctx);
               unawaited(() async {
-                await subController.updateAt(index);
-                // §734 — файловая подписка без файла: Update ничего не даст.
-                if (entry.fileNeedsRepick && context.mounted) {
-                  showFileRepickSnack(context);
+                final outcome = await subController.updateAt(index);
+                if (context.mounted) {
+                  _showUpdateResult(context, entry, outcome, subController);
                 }
               }());
             },
@@ -109,11 +109,9 @@ void showEntryContextMenu(
               onTap: () async {
                 Navigator.pop(ctx);
                 autoUpdater.resetFailCount(entry.url);
-                await subController.updateAt(index);
+                final outcome = await subController.updateAt(index);
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(getLocalText.s("Fail count reset, retrying…"))),
-                );
+                _showUpdateResult(context, entry, outcome, subController);
               },
             ),
           // §234 — одиночный сервер можно перенести в папку (личные
@@ -196,6 +194,12 @@ void _showFolderContextMenu(
               final choice = await showDeleteFolderDialog(
                   context, folder, entry.displayName);
               if (choice == null) return;
+              if (choice == 'clear') {
+                // Задача 799 — серверы удаляются, папка остаётся.
+                if (!context.mounted) return;
+                await confirmAndClearFolder(context, subController, index);
+                return;
+              }
               await subController.deleteFolderAt(index,
                   keepServers: choice == 'keep');
             },
@@ -357,6 +361,23 @@ Future<void> showEditSourceDialog(
     ),
   );
   urlCtl.dispose();
+}
+
+/// 801 — итог ручного Update из меню. §734 — файловой подписке без файла
+/// обновить нечем: вместо итога говорим, что делать.
+void _showUpdateResult(BuildContext context, SubscriptionEntry entry,
+    SubscriptionUpdateOutcome outcome, SubscriptionController subController) {
+  if (entry.fileNeedsRepick) {
+    showFileRepickSnack(context);
+    return;
+  }
+  showSubscriptionUpdateSnack(context,
+      single: true,
+      changed: outcome == SubscriptionUpdateOutcome.changed ? 1 : 0,
+      failed: outcome == SubscriptionUpdateOutcome.failed ? 1 : 0,
+      servers: entry.nodeCount,
+      waitsForNextStart:
+          entry.enabled && subController.updateWaitsForNextStart);
 }
 
 /// §734 (issue #219) — снекбар после Update файловой подписки, чьего файла на

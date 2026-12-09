@@ -41,3 +41,8 @@ const kDetourTagPrefix = '⚙ ';
 // §079 detour-marker detection + §085 R1 — display↔bare логика переехала в
 // `services/tag_resolver.dart::TagResolver` (единый владелец domain-концепта
 // «display-tag»). Здесь остаётся только сама константа-маркер.
+
+/// Длинный список участников (ветка пикера участника группы, блок Members
+/// экрана узла-группы): строк больше этого числа — видны первые столько и
+/// строка-переход к полному ленивому списку; не больше — всё как есть.
+const kBigMemberListThreshold = 50;

@@ -169,4 +169,91 @@ void main() {
     final home = tree.branches.last.rows.firstWhere((r) => r.title == 'home');
     expect(home.leadsBack, isTrue);
   });
+
+  // Задача 772 — длинная ветка: первые 50 строк и «Show all N…», переход —
+  // поиск листа по имени источника.
+  group('длинная ветка подписки', () {
+    LinkGroupPickTree bigTree(int n) => LinkGroupPickTree(
+          branches: [
+            LinkGroupPickBranch(
+              key: 'S1',
+              title: 'Big sub',
+              icon: Icons.cloud_outlined,
+              rows: [
+                for (var i = 0; i < n; i++)
+                  LinkGroupPickRow(
+                    member: GroupMember.node(
+                        NodeLink(folderId: 'S1', tag: 'n$i')),
+                    title: 'n$i',
+                    subtitle: 'SOCKS',
+                  ),
+              ],
+            ),
+          ],
+          directOut: const LinkGroupPickRow(
+            member: GroupMember.node(NodeLink(tag: 'direct-out')),
+            title: 'direct-out',
+          ),
+        );
+
+    /// Открывает лист и раскрывает ветку; выбранный член — в [picked].
+    Future<void> openBranch(WidgetTester tester, LinkGroupPickTree tree,
+        List<GroupMember> picked) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () async {
+                final m = await showLinkGroupMemberPicker(context, tree: tree);
+                if (m != null) picked.add(m);
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Big sub'));
+      await tester.pumpAndSettle();
+    }
+
+    Finder rows() => find.byWidgetPredicate(
+        (w) => w is Text && (w.data?.startsWith(RegExp(r'n\d')) ?? false),
+        skipOffstage: false);
+
+    testWidgets('50 строк — все, без кнопки', (tester) async {
+      await openBranch(tester, bigTree(50), []);
+      expect(rows(), findsNWidgets(50));
+      expect(find.byKey(const ValueKey('member-branch-show-all-S1')),
+          findsNothing);
+    });
+
+    testWidgets('51 строка — 50 и Show all 51…; поиск отдаёт того же члена',
+        (tester) async {
+      final picked = <GroupMember>[];
+      await openBranch(tester, bigTree(51), picked);
+      expect(rows(), findsNWidgets(50));
+      expect(find.text('n50', skipOffstage: false), findsNothing);
+      final showAll = find.byKey(const ValueKey('member-branch-show-all-S1'),
+          skipOffstage: false);
+      expect(showAll, findsOneWidget);
+      expect(find.text('Show all 51…', skipOffstage: false), findsOneWidget);
+
+      await tester.ensureVisible(showAll);
+      await tester.pumpAndSettle();
+      await tester.tap(showAll);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, 'Big sub'), findsOneWidget);
+
+      final last = find.text('n50');
+      await tester.scrollUntilVisible(last, 200,
+          scrollable: find.byWidgetPredicate((w) =>
+              w is Scrollable && w.axisDirection == AxisDirection.down));
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(picked,
+          [const GroupMember.node(NodeLink(folderId: 'S1', tag: 'n50'))]);
+    });
+  });
 }

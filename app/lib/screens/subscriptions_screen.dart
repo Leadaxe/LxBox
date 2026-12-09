@@ -22,6 +22,7 @@ import 'subscription_detail_screen/widgets/node_warnings_sheet.dart';
 import 'warp_wizard_screen.dart';
 import 'subscriptions_screen/clipboard_analysis.dart';
 import 'subscriptions_screen/entry_context_menu.dart';
+import 'subscriptions_screen/update_result_snack.dart';
 import 'subscriptions_screen/folder_picker.dart';
 import 'subscriptions_screen/paste_dialogs.dart';
 import 'subscriptions_screen/public_test_servers.dart';
@@ -953,14 +954,17 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     // через общий гейт. Вторая запись того же конфига давала `changed=false`
     // и гасила флаг «устарел» при ядре на старом конфиге (Д5). Состав не
     // менялся → реакции нет, собирать не из чего.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          getLocalText.plural("Config generated: %d nodes", widget.subController.entries
-              .fold<int>(0, (s, e) => s + e.nodeCount)),
-        ),
-      ),
-    );
+    // 801 — итог прохода вместо «Config generated»: обновилось / всё
+    // актуально / не загрузилось; хвост — если ядро крутит старый состав.
+    final pass = widget.autoUpdater.lastPass;
+    showSubscriptionUpdateSnack(context,
+        single: false,
+        changed: pass.changed,
+        failed: pass.failed,
+        servers: widget.subController.entries
+            .where((e) => e.enabled)
+            .fold<int>(0, (s, e) => s + e.nodeCount),
+        waitsForNextStart: widget.subController.updateWaitsForNextStart);
   }
 
   @override

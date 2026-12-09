@@ -8,6 +8,72 @@
 
 ## [Unreleased]
 
+## [2.26.4] — 2026-12-08
+
+### Added
+
+- **Core sing-box-lx `v1.14.8-lx.52` on upstream sing-box 1.14.8 ([details](docs/spec/tasks/795-core-lx51-group-status.md)).**
+  A corrupt `tailscaled.state` or a Tailscale node that fails to start no
+  longer stops the core; an unanswered UDP DNS query is resent after 1 s;
+  uTLS handshake fixes (ALPS, ECH retry); a MASQUE node with unused `tls`
+  keys loads. The group list from the core is short, and the app reads the
+  full membership of a group with `GetGroup`, so groups of any size keep
+  every node. A balancer keeps the pool slot of a server that has just
+  answered; a hold group counts the scheduled check of its held server.
+  (RU: Ядро lx.52 на sing-box 1.14.8: битое состояние Tailscale и упавший
+  узел Tailscale не останавливают ядро, DNS по UDP повторяется через 1 с,
+  исправления рукопожатия uTLS, MASQUE с лишними ключами `tls` грузится;
+  полный состав группы читается через `GetGroup`; балансер не теряет слот
+  только что ответившего сервера, hold считает плановую проверку.)
+- **The screen of an auto group shows its check ([details](docs/spec/features/006-DETOUR_AND_BALANCE/FUNCTIONS/group-check-status.md)).**
+  `Last check` and `Next check` rows under Mode; each member shows its last
+  ping, the node in use and its penalties. Polled while the screen is open.
+  (RU: Экран авто-группы показывает последнюю и следующую проверку, пинг,
+  узел в работе и штрафы участников; опрос, пока экран открыт.)
+
+- **Current speed on the home screen and in Statistics ([details](docs/spec/tasks/800-current-speed-home-stats.md)).**
+  A tap on the home traffic bar switches volume / speed; a long press opens
+  Statistics, which shows the speed with the session volume under it.
+  (RU: Тап по панели трафика переключает объём и скорость, долгое нажатие
+  открывает Statistics со скоростью и объёмом под ней.)
+- **Clear a folder: delete all its servers and keep the folder ([details](docs/spec/tasks/799-clear-folder.md)).**
+  The folder keeps its name, settings, auto nodes and place in Directions.
+  (RU: Очистка папки — удалить все её серверы, папку оставить.)
+- **Subscription and rule-set updates are quiet ([details](docs/spec/tasks/801-quiet-subscription-update.md)).**
+  No Settings changed banner after an update and no restart banner when only
+  subscriptions changed; a manual update shows a short result message; a
+  rule-set download on Routing is quiet. A change made by the person still
+  shows the banners.
+  (RU: Обновление подписок и rule-set без баннеров; ручное обновление
+  показывает короткий итог; правка пользователя по-прежнему с баннерами.)
+
+### Changed
+
+- **Long member lists open with the first 50 rows ([details](docs/spec/tasks/772-responsiveness-large-subscriptions.md)).**
+  In the Add member tree a folder or subscription over 50 rows shows 50 and
+  **Show all N…**, which searches the tree by its name. In View details of a
+  group over 50 members, Members shows 50 (members in use first) and
+  **View all N…** opens the full list. Lists of 50 or fewer look as before.
+  (RU: Длинные списки участников раскрываются первыми 50 строками: в дереве Add
+  member — папка или подписка и строка **Show all N…** с поиском по её
+  имени; в View details группы — 50 участников, первыми те, кто в работе, и
+  **View all N…** с полным списком. Списки до 50 — как раньше.)
+
+### Fixed
+
+- **Start no longer loops after an update with Lock config (debug) on ([details](docs/spec/tasks/797-stale-config-start-loop.md)).**
+  The pinned config starts and Start says it was not rebuilt; a failed config
+  rebuild after an update shows its reason and is logged.
+  (RU: Start не зацикливается после обновления при «Блокировать конфиг»;
+  неудачная пересборка показывает причину и пишется в лог.)
+- **The saved app log keeps warnings of earlier runs ([details](docs/spec/tasks/798-applog-keeps-previous-runs.md)).**
+  The first warning of a new run no longer rewrites `applog.txt` /
+  `corelog.txt`; lines of earlier runs stay within the same limit.
+  (RU: Сохранённый лог хранит предупреждения прошлых запусков.)
+- **QR scanner searches the entire camera frame ([details](docs/spec/tasks/796-qr-scan-full-frame.md)).**
+  Dense or off-center QR codes are no longer clipped by the central square
+  before decoding.
+
 ## [2.26.3] — 2026-12-05
 
 ### Added

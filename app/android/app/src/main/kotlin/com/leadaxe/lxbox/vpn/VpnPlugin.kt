@@ -511,7 +511,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // сотня параллельных замеров не занимает пул Binder.
             "stopVPN", "getMemoryInfo", "ccSubmitOpenConnectForm", "ccCancelOpenConnectChallenge",
             "ccStartOpenConnectCallback", "ccClearDnsCache", "ccCloseConnection", "ccCloseConnections",
-            "ccGetDnsGroups", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
+            "ccGetDnsGroups", "ccGetGroup", "ccGetGroups", "ccGetImpairStatus", "ccGetOutbounds", "ccGetPool",
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
             "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccConnectionTestOnce", "ccNetworkQualityTest", "ccStunTest", "probeStunTest",

@@ -297,6 +297,14 @@ schemes are rejected with a note on the entry. A uTLS fingerprint like
 `hellochrome_120` is shortened to `chrome`; an unknown one becomes `chrome`
 with a warning.
 
+A WireGuard entry of an Xray config that dials through a `freedom` entry with
+`settings.noises` (the config of the WARP generator, for example) becomes a
+node with AmneziaWG fields: fixed `hex` packets become `i1`…`i5`, random
+packets become `jc`, `jmin` and `jmax`. Delays and text noise have no
+AmneziaWG counterpart, and the node says so in a note; values outside the
+AmneziaWG limits are left out with a warning. Such a server keeps the entries
+it dials through, so it also works in a folder.
+
 In versions up to 2.26.0 an Amnezia link with a name, `vpn://<base64>#name`,
 gives no node, and **Save** in the editor of a node added from `vpn://`
 answers `Could not parse server config`. The next version reads the name
@@ -414,7 +422,11 @@ subscriptions or Directions, top to bottom. A new group starts in priority
 failover: the first live member is used, `direct-out` as the last row is the
 reserve. Tapping the row opens the group: name, mode, members (drag to
 reorder, ✕ to remove, **Add member** opens a tree of targets). A member that
-is gone or leads back into the group is marked ⚠.
+is gone or leads back into the group is marked ⚠. A folder or subscription
+with more than 50 rows opens in the tree with the first 50 and **Show all
+N…**, which searches the tree by its name; in View details of a group with
+more than 50 members, Members shows the members in use first, 50 in all,
+and **View all N…** opens the full list.
 
 Auto nodes made inside a folder by earlier versions keep working and are
 edited in their card; new ones are not created there any more. Their
@@ -635,8 +647,8 @@ one choice in the direction.
 | Replace with a group | Turns folding on. | Off |
 | Group name | The group's name; directions show it under this name. | Subscription or folder name |
 | Manual / Auto / Both | Manual — you pick the server in the group. Auto — the group picks a server by latency. Both — you pick, and the first option `<name>-auto` picks by latency. | Both |
-| Test URL, Interval, Tolerance (ms), Idle timeout | Latency test parameters; visible in Auto and Both modes. Tolerance (ms) is editable in the Fastest auto-select mode, inactive in Load balance and hidden in Hold until failure. | `https://cp.cloudflare.com/generate_204`, `15m`, `50`, `30m` |
-| Mode | Auto-selection method: Fastest, Load balance or Hold until failure — as in a direction's auto twin. | Hold until failure |
+| Test URL, Interval, Tolerance (ms), Idle timeout | Latency test parameters; visible in Auto and Both modes. Tolerance (ms) is shown only in the Fastest auto-select mode, the only mode that uses it. | `https://cp.cloudflare.com/generate_204`, `15m`, `50`, `30m` |
+| Mode | Auto-selection method: Fastest, Load balance, Hold until failure or Priority failover — as in a direction's auto twin. | Hold until failure |
 | Pool size, Pool tolerance (ms), Sticky session by | Load balance mode parameters. | `3`, `0`, `process` and `domain` |
 | Interrupt connections on switch | Visible in Auto and Both modes. Drops connections when the auto group switches server. Picking a server in the group by hand always drops connections. | Off |
 
@@ -718,14 +730,15 @@ An auto twin picks a node of the direction by itself and gets the tag
 controls it. On `vpn-1` and `vpn-2` the box is ticked out of the box; on a
 direction you add, you tick it yourself. The **Mode** switch sets how the node
 is chosen: `vpn-1` and `vpn-2` ship with Fastest, and when you turn on Include
-auto on your own direction, the form sets Hold until failure. There are three
+auto on your own direction, the form sets Hold until failure. There are four
 options:
 
 | Mode | How the node is chosen |
 |---|---|
 | **Fastest** | All traffic goes to the single node with the lowest measured latency. |
 | **Load balance** | Connections spread across a pool of several live nodes. A session stays on one node by the keys in Sticky session by, by default by app and domain, so rotation does not break connections. With no keys ticked, nodes alternate freely. Only the pool is health-checked; the other nodes in the list show latencies from Auto-ping after connect or the core's own measurements, marked `~`. **View pool** in the auto node's long-press menu lists the pool's slots with their nodes and latencies. When the pool repairs itself, the same list shows it: `quarantine` on a node taken out of rotation for dropping connections, the slot's connections and confirmed failures, and above the slots — how many sticky keys were moved to another slot, how many addresses were marked as the problem, and a freeze with the seconds left — for 15 s after the device wakes, the network changes or the clock jumps the group draws no conclusions. |
-| **Hold until failure** | The current node stays while it works; after a failure the choice moves to the next live one. Auto-ping after connect does not move it. |
+| **Hold until failure** | The current node stays while it works; after a failure the choice moves to the fastest live one. Auto-ping after connect does not move it. |
+| **Priority failover** | The first live node in list order is used. When a node higher in the list recovers, the choice returns to it; the last node is the reserve. Under the switch the editor shows the order the nodes will be tried in. |
 
 Which mode suits which case:
 
@@ -734,6 +747,7 @@ Which mode suits which case:
 | One server at a time is enough, and it should be the fastest of the list | **Fastest** |
 | Many similar servers and many connections at once: several apps, downloads | **Load balance** |
 | The exit IP should not change while the server works: accounts, payments, sites that sign you out on a new IP | **Hold until failure** |
+| One preferred server, and the others only while it is down | **Priority failover** |
 
 How Load balance fills its pool depends on Pool tolerance (ms):
 
@@ -816,6 +830,13 @@ of the editor sets where matched traffic goes: direct, any enabled direction
 or Reject. For a rule with domains the list also has **Resolve only**: the
 rule only resolves the domain, and later rules or Default traffic pick the
 route. Resolve only is for advanced setups.
+
+The Action list can also send traffic to one server. It has three groups:
+System (direct, Reject, Resolve only), Directions and Servers. Servers stays
+collapsed until tapped and offers standalone servers, Tailscale nodes, auto
+groups and hop chains, with the protocol or kind on the right of each row.
+Servers of subscriptions and folders are not offered: their tags change on
+refresh. The exit of a preset rule offers the same groups.
 
 The **Conditions / Raw JSON** switch picks how the rule is set: with form
 fields or with a config fragment. In Conditions mode the **+ Condition**
@@ -1057,7 +1078,9 @@ The DNS server catalog includes Google, Cloudflare, OpenDNS, Quad9 and Yandex
 over UDP, DoT and DoH. Each server has an IP or profile and a direction it
 travels through — the **Outbound (detour)** field. To send DNS queries through
 the tunnel so the resolver sees the server's IP rather than your ISP's,
-set the server's Outbound to your VPN direction.
+set the server's Outbound to your VPN direction. The Outbound field has the
+same System, Directions and Servers groups as a rule's Action, so a DNS
+server can also travel through one server.
 
 ### The server list is yours: delete, add back from the catalog
 
@@ -1215,6 +1238,13 @@ The window has five sections:
   exist. The group of the source you are assigning the detour to is not
   shown;
 - **Standalone servers** — standalone servers.
+
+This window and every other window that picks a node from a list have a
+magnifier in the header: a hop chain position, an auto group member, the
+Servers row of a rule's or DNS server's target, and Through in the STUN [UDP]
+and Network Quality tabs of Diagnostics. The search matches the name and the
+line under it (protocol, address, kind, source) and ignores case; sections
+without a match are hidden, and `No matches` shows when nothing is found.
 
 The window does not offer servers of a subscription, members of another
 folder or auto nodes. A subscription's servers change with every
@@ -1388,6 +1418,11 @@ If the node has notifications, the Diagnostics tab ends with a Notifications
 section, and the tab name carries a dot: yellow, or red on an error. The
 layer-by-layer probe of a hop chain is in
 [The Diagnostics tab shows which hop breaks the chain](#the-diagnostics-tab-shows-which-hop-breaks-the-chain).
+
+The **STUN [UDP]** block of the same tab sends a STUN request over UDP
+through the node and shows the external address, the latency and, with the
+servers marked (NAT type), the NAT type. For a group the request goes
+through the group's current selection.
 
 ### Path MTU on the direct node tells which MTU to set on a tunnel
 
@@ -2493,6 +2528,19 @@ second works. The next version rebuilds a config written by another version
 before it starts; a start in the background with such a config shows a
 notification instead.
 
+**After an update, every Start stops with `L×Box was updated. Open the app once to finish the update`, although the app is open.**
+After an update the app rebuilds the config before the first start. With
+**Lock config (debug)** on (App Settings → Diagnostics, visible while
+Debug API is on) the app does not rebuild it, and up to 2.26.4 the start then
+stopped with this message every time. The switch is set by hand or through
+the Debug API (`PUT /settings/config_locked`), for example by an AI assistant
+or a script working with the Debug API. Turning Lock config off, or Debug API
+off, lets the next Start rebuild the config and connect. Since 2.26.4 a locked
+config starts as it is, and Start shows `Config locked (Debug API): started
+without rebuild`. If the rebuild itself fails, Start shows `Config rebuild
+failed` with the reason and does not start the old config; the reason is also
+in Debug → Log.
+
 **After updating to 2.26.0, a hop chain stopped working, and the home screen shows `Hop chain "…" is not built`.**
 Since 2.26.0 a server or direction has one path through chains. A chain
 where a server is also inside a direction further down the same chain, a
@@ -2545,6 +2593,8 @@ Diagnostic tools, from simple to detailed:
 | Stats | Statistics, while the VPN is on | Traffic per direction: where the bytes go. |
 | Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. |
 | URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. |
+| STUN [UDP] | ≡ → Diagnostics, with the VPN on | A STUN request over UDP: the external address, latency and, with the servers marked (NAT type), the NAT type. Through picks a node or `Core: routing rules`; by the routing rules the tab also shows the route stages. A test that does not finish in 30 seconds keeps what it got and names what is missing. History keeps the last 20 checks until the app restarts. |
+| Network Quality | ≡ → Diagnostics, with the VPN on | The core's network quality test: download and upload speed, responsiveness under load (Download RPM, Upload RPM) and idle latency; `low accuracy` marks a value the core is unsure of. Through defaults to `Core: routing rules`, the way your traffic goes; Through also lists the servers of the group selected on Home, and a test through one of them goes through that server. RPM by the routing rules is lower than through a node and is not comparable with it. Config offers the Apple and Cloudflare test servers or your own address. The test runs up to 20 seconds; Stop ends it earlier. History keeps the last 20 checks until the app restarts. |
 | Profiler | Statistics | A real-time recording of connections and DNS resolves, with filters by app, domain and IP: which domain fails to resolve, which direction a request took, where an app connects. For DNS groups you see which members answered and which stayed silent. |
 | Log | Debug (side menu) | The app and core log. **Verbose (TRACE/DEBUG)** in App Settings → Diagnostics turns on the detailed log; the switch is inactive until Forward sing-box logs is on, and the lines appear after the app restarts. The Log tab links there. |
 | Crashes, OOM, Profiling | Debug | Core crash reports, core memory snapshots on low memory, pprof profiles for the developer. |
@@ -2844,6 +2894,15 @@ as a server. The phone generates the private key, and the key never leaves it.
 Where: Servers → ⋮ → Get WARP. Two transports are available: WireGuard and
 MASQUE (Cloudflare QUIC/CONNECT-IP). MASQUE gets through more often on networks
 that cut plain WireGuard.
+
+The wizard opens on the **Auto** tab; the rest of this section describes the
+**Manual** tab. **Get WARP** on the Auto tab registers the device with
+Cloudflare, tests up to 10 candidates per transport and keeps one working
+AmneziaWG node and one working MASQUE node in a new `WARP` folder with
+auto-select. The test needs the VPN off. The empty home screen and the
+empty Servers screen have a **Get free WARP servers** button that opens the
+wizard and starts this run. Both tabs show the line `By using WARP you agree
+to the Cloudflare terms.` with a link.
 
 If the standard WARP address is unreachable directly on your network or loses
 packets, set the endpoint by hand or search for one:

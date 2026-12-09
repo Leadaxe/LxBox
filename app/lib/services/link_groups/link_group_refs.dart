@@ -34,11 +34,6 @@ bool Function(GroupMember) linkGroupHitsNode(NodeLink link) =>
 bool Function(GroupMember) linkGroupHitsRoot(String tag) => (m) =>
     m.type == GroupMemberType.node && m.link.isRoot && m.link.tag == tag;
 
-/// Член-Направление [tag] или его `-auto`.
-bool Function(GroupMember) linkGroupHitsDirection(String tag) => (m) =>
-    m.type == GroupMemberType.direction &&
-    (m.link.tag == tag || m.link.tag == '$tag-auto');
-
 /// Текст подтверждения [message] с абзацем о группах, теряющих член по
 /// [hit]. Групп нет — текст как есть.
 Future<String> withLinkGroupLoss(
