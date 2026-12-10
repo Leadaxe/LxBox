@@ -27,6 +27,9 @@ captures/
 .keys
 .keys/
 
+# Project management (AI PM): card, board, decisions — never commit
+.aipm/
+
 # Private research / competitor analysis — never commit
 research/
 docs/research/
