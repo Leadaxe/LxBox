@@ -34,6 +34,16 @@
   перезапуском, приложение показывало Stopped, а Android держал VPN, и
   трафик не шёл до следующих Start и Stop. Теперь туннель, открытый после
   Stop, сразу закрывается.)
+- **An OpenConnect node shows why it is not connected.** The node screen
+  opened from Home now has a `Status` line on Overview: Connected,
+  Connecting…, Waiting for sign-in or Error. On an error the core's text is
+  shown under it; when the gateway's certificate is not trusted, also `The
+  server's certificate is not trusted. Pin it on the OpenConnect tab of the
+  node.` Before, the reason was only in the log.
+  (RU: Узел OpenConnect показывает, почему не подключился: на экране узла с
+  главного экрана, во вкладке Overview, — строка `Status`; при ошибке под ней
+  текст ядра, а при недоверенном сертификате шлюза ещё и подсказка закрепить
+  его на вкладке OpenConnect. Раньше причина была только в журнале.)
 - **Get WARP (Auto) says when another VPN holds the phone's network.**
   If the L×Box VPN is off but the phone's traffic still goes through a VPN
   (another app's, or one left behind), the test no longer runs blind and

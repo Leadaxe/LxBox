@@ -24,6 +24,7 @@ import '../vpn/cc_channel.dart';
 import '../widgets/chain_positions_block.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/node_diagnostics_tab.dart';
+import '../widgets/openconnect_status_tab.dart' show OpenConnectStatusSummary;
 import '../widgets/path_mtu_island.dart';
 import '../widgets/pool_view_dialog.dart';
 import '../widgets/safe_bottom.dart';
@@ -607,6 +608,11 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       children: [
         _sectionHeader(context, 'Parameters'),
         ..._paramRows(context, node),
+        if (node?.type == 'openconnect')
+          OpenConnectStatusSummary(
+            liveTag: widget.tag,
+            row: (k, v, color) => _kvRow(context, k, v, color: color),
+          ),
         const SizedBox(height: 16),
         for (final o in _detourOverrides) _detourOverrideRow(context, o),
         _sectionHeader(context, 'Route'),
@@ -1037,7 +1043,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     );
   }
 
-  Widget _kvRow(BuildContext context, String k, String v) {
+  Widget _kvRow(BuildContext context, String k, String v, {Color? color}) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1052,8 +1058,8 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           // §614 — значение выделяется (скопировать адрес, тип).
           Expanded(
             child: SelectableText(v,
-                style:
-                    const TextStyle(fontSize: 13, fontFamily: 'monospace')),
+                style: TextStyle(
+                    fontSize: 13, fontFamily: 'monospace', color: color)),
           ),
         ],
       ),

@@ -916,6 +916,9 @@
   "Not ready: another VPN is using this phone's network. Turn it off, then try again.": {
     "value": "Не готово: сеть телефона занята другим VPN. Выключите его и попробуйте снова."
   },
+  "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.": {
+    "value": "Сертификат сервера не считается доверенным. Закрепите его на вкладке OpenConnect узла."
+  },
   "Not ready: turn the VPN off to test servers": {
     "value": "Не готово: для проверки серверов выключите VPN"
   },

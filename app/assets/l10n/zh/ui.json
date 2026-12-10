@@ -727,6 +727,9 @@
   "Not ready: another VPN is using this phone's network. Turn it off, then try again.": {
     "value": "未就绪：手机网络正被另一个 VPN 占用。请将其关闭后重试。"
   },
+  "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.": {
+    "value": "服务器证书不受信任。请在节点的 OpenConnect 标签页中固定该证书。"
+  },
   "Not ready: turn the VPN off to test servers": {
     "value": "未就绪：测试服务器需要关闭 VPN"
   },
