@@ -34,6 +34,15 @@
   выключенным, и трафик локальной сети шёл в прокси.
   Теперь приходит включённым, с тем же выходом. Бэкап L×Box читается как
   раньше.)
+- **The DNS options hint of a rule-set rule tells the truth.** It said an
+  IP-only rule-set never matches DNS queries; in fact such a rule-set under
+  DNS options stops the VPN from starting. The hint now reads: `Works only
+  with rule-sets that contain domains. An IP-only rule-set here stops the
+  VPN from starting.`
+  (RU: Подсказка DNS-опций у правила с rule-set говорит правду. Раньше она
+  говорила, что набор из одних IP просто не совпадает с DNS-запросами; на
+  деле такой набор под DNS-опциями не даёт VPN запуститься. Теперь
+  подсказка так и говорит.)
 
 ## [2.26.4] — 2026-12-08
 
