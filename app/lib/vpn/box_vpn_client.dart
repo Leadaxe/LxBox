@@ -239,6 +239,17 @@ class BoxVpnClient {
     return r ?? false;
   }
 
+  /// true, если наш туннель остановлен, а сеть приложения всё равно идёт
+  /// через VPN — другого приложения или наш оставшийся. Таймаут → false.
+  Future<bool> isVpnHoldingNetwork() async {
+    final r = await _invoke<bool>(
+      _Methods.isVpnHoldingNetwork,
+      timeout: _Timeouts.status,
+      onTimeoutValue: false,
+    );
+    return r ?? false;
+  }
+
   /// §187 — прошедшие мс с реального старта туннеля (native companion,
   /// переживает swipe). 0 = не запущен / только что стартовал. Dart на
   /// cold-start вычисляет честный `connectedSince = now - uptime`, не обнуляя

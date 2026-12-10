@@ -146,6 +146,11 @@ the result both tabs are available again.
 | Registered, but no candidate answered on either transport | `Not ready: no working WARP server on this network` + hints: try another network, add your own servers; `Try again`, `OK` |
 | One registration failed | the other transport goes on as above; the failed registration with its diagnosis; `Try again` for it |
 | Both registrations failed | `Not ready: couldn't register with Cloudflare` + the diagnosis of each attempt + `Try again`, `OK` |
+| The L×Box VPN is off, but the app's network goes through a VPN (another app's, or ours left behind) | nothing is registered or tested; `Not ready: another VPN is using this phone's network. Turn it off, then try again.` + `Try again`, `OK` |
+
+While the candidates are tested the screen stays on; it is released when the
+run ends, also when the wizard was closed meanwhile (with the screen off the
+phone puts the app to sleep and the test stalls; owner, 2026-12-10).
 
 ## Rules and invariants
 

@@ -47,6 +47,15 @@ class DefaultWarpQuickStartHost implements WarpQuickStartHost {
   }
 
   @override
+  Future<bool> otherVpnOnNetwork() async {
+    try {
+      return await BoxVpnClient().isVpnHoldingNetwork();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<ScanPool?> loadPool() async => (await WarpEndpointPicker.load()).scan;
 
   @override

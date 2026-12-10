@@ -1353,7 +1353,8 @@ curl -H "$HDR" "$BASE/warp/last-attempt"
 
 Ответ: `ok`, `steps[]` (`id`, `label`, `state`, `from_cache?`, `bypassed?`, `error?`,
 `diagnosis?`, `attempt?`), `transports[]`, `outcome`, `folder?`. При включённом VPN — `409`,
-`outcome` = `vpn_running`, ничего не добавлено.
+`outcome` = `vpn_running`, ничего не добавлено. VPN L×Box выключен, а сеть приложения идёт через другой
+VPN (чужой или оставшийся) — тоже `409`, `outcome` = `other_vpn`, регистрации и проверки нет.
 
 ```bash
 curl -X POST -H "$HDR" -d '{}' "$BASE/warp/quick"

@@ -34,6 +34,20 @@
   перезапуском, приложение показывало Stopped, а Android держал VPN, и
   трафик не шёл до следующих Start и Stop. Теперь туннель, открытый после
   Stop, сразу закрывается.)
+- **Get WARP (Auto) says when another VPN holds the phone's network.**
+  If the L×Box VPN is off but the phone's traffic still goes through a VPN
+  (another app's, or one left behind), the test no longer runs blind and
+  ends with "no working WARP server": it stops at once with `Not ready:
+  another VPN is using this phone's network. Turn it off, then try again.`
+  The screen also stays on while the candidates are tested, and is released
+  when the test ends: with the screen off the phone put the app to sleep
+  and the test stalled.
+  (RU: Get WARP (Auto) говорит, что сеть телефона занята другим VPN. Если VPN
+  L×Box выключен, а трафик телефона всё равно идёт через VPN (другого
+  приложения или оставшийся), проверка больше не идёт вслепую до «нет
+  рабочего сервера WARP», а сразу останавливается с этим текстом. Пока идёт
+  проверка кандидатов, экран не гаснет и отпускается в конце: с погасшим
+  экраном телефон усыплял приложение, и проверка вставала.)
 - **A hop chain and an auto group on the Servers screen have a long-press
   menu with Delete,** like the other rows of the list. Before, a long press
   did nothing, and they could be deleted only from their own screens. The

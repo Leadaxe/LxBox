@@ -724,6 +724,9 @@
   "Not ready: no working WARP server on this network": {
     "value": "未就绪：此网络上没有可用的 WARP 服务器"
   },
+  "Not ready: another VPN is using this phone's network. Turn it off, then try again.": {
+    "value": "未就绪：手机网络正被另一个 VPN 占用。请将其关闭后重试。"
+  },
   "Not ready: turn the VPN off to test servers": {
     "value": "未就绪：测试服务器需要关闭 VPN"
   },

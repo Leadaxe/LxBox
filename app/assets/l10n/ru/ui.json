@@ -913,6 +913,9 @@
   "Not ready: no working WARP server on this network": {
     "value": "Не готово: в этой сети нет рабочего сервера WARP"
   },
+  "Not ready: another VPN is using this phone's network. Turn it off, then try again.": {
+    "value": "Не готово: сеть телефона занята другим VPN. Выключите его и попробуйте снова."
+  },
   "Not ready: turn the VPN off to test servers": {
     "value": "Не готово: для проверки серверов выключите VPN"
   },

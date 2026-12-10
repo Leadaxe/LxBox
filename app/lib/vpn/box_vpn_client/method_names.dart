@@ -33,6 +33,9 @@ class _Methods {
   static const getVpnStatus = 'getVpnStatus';
   // Активен ли VPN другого приложения (для диалога «переключиться?» перед стартом).
   static const isForeignVpnActive = 'isForeignVpnActive';
+  // Наш туннель остановлен, а сеть приложения идёт через VPN (чужой или
+  // наш осиротевший) — быстрый старт WARP не проверяет кандидатов.
+  static const isVpnHoldingNetwork = 'isVpnHoldingNetwork';
   // §187 — прошедшие мс с реального старта туннеля (переживает swipe).
   static const getTunnelUptimeMs = 'getTunnelUptimeMs';
 
