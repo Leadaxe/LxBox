@@ -1642,6 +1642,10 @@ Deleting a server or subscription removes its positions from every chain, and
 the app reports how many positions dropped out: the route does not get shorter
 unnoticed. A subscription update leaves positions alone.
 
+To delete a chain, long-press its row on the Servers screen → **Delete**, or
+use the trash icon in the chain editor. Both ask the same question; if rules
+or DNS point at the chain, you pick where they go instead.
+
 ### One server or direction has one path through chains
 
 Since 2.26.0 the core does not copy servers for a chain: it sends every

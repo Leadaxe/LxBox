@@ -8,6 +8,8 @@ import '../../services/settings_storage.dart';
 import '../chain_edit_screen.dart';
 import '../../services/builder/link_group_build.dart' show linkGroupsReferencing;
 import '../../services/link_groups/link_group_refs.dart';
+import '../../services/l10n/locale_controller.dart';
+import '../../widgets/app_bottom_sheet.dart';
 
 /// Итог правки цепочки, уже записанный в storage.
 class ChainEditOutcome {
@@ -72,16 +74,7 @@ Future<ChainEditOutcome?> editChainAndPersist(
   );
   if (result == null) return null;
   if (result.wasDeleted) {
-    // §393 D2 — каскад через цепочки-позиции: удаление этой цепочки снимает
-    // её ПОЗИЦИЮ у остальных, но их самих не трогает.
-    final linkGroups = linkGroupsReferencing(
-        await SettingsStorage.getLinkGroups(), linkGroupHitsRoot(chain.tag));
-    final healed =
-        await SettingsStorage.deleteChain(chain.tag, to: result.deleteTarget);
-    return ChainEditOutcome(
-        deleted: true,
-        positionsRemoved: healed.positions,
-        linkGroups: linkGroups);
+    return deleteChainAndPersist(chain, to: result.deleteTarget);
   }
   if (result.saved == null) return null;
   // §609 — тег редактируется: переименование переписывает ссылки на старый
@@ -124,4 +117,53 @@ Future<bool?> regenerateSourcesConfig(
   if (config == null) return null;
   await homeController.saveParsedConfig(config);
   return homeController.applyIfAutoReload();
+}
+
+/// Удаление цепочки после подтверждения — одно на редактор и долгое нажатие
+/// в Servers. [to] — цель замены для правил и DNS, указывавших на цепочку.
+Future<ChainEditOutcome> deleteChainAndPersist(
+  SourceChain chain, {
+  required String to,
+}) async {
+  // §393 D2 — каскад через цепочки-позиции: удаление этой цепочки снимает
+  // её ПОЗИЦИЮ у остальных, но их самих не трогает.
+  final linkGroups = linkGroupsReferencing(
+      await SettingsStorage.getLinkGroups(), linkGroupHitsRoot(chain.tag));
+  final healed = await SettingsStorage.deleteChain(chain.tag, to: to);
+  return ChainEditOutcome(
+      deleted: true,
+      positionsRemoved: healed.positions,
+      linkGroups: linkGroups);
+}
+
+/// Долгое нажатие на строку цепочки в Servers: меню с Delete, как у соседних
+/// записей списка. Подтверждение и удаление — те же, что у корзины экрана
+/// цепочки. null — меню закрыто или удаление отменено.
+Future<ChainEditOutcome?> showChainContextMenu(
+  BuildContext context,
+  SourceChain chain,
+) async {
+  final delete = await showAppBottomSheet<bool>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: Icon(Icons.delete_outline,
+                color: Theme.of(ctx).colorScheme.error),
+            title: Text(getLocalText.s("Delete"),
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (delete != true || !context.mounted) return null;
+  final linkGroups = await SettingsStorage.getLinkGroups();
+  if (!context.mounted) return null;
+  final target = await confirmChainDelete(context, chain.tag, linkGroups);
+  if (target == null) return null;
+  return deleteChainAndPersist(chain, to: target);
 }

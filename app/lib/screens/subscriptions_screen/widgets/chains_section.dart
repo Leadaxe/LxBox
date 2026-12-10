@@ -29,6 +29,7 @@ class ChainEntryTile extends StatelessWidget {
     required this.dragIndex,
     required this.onTap,
     required this.onToggle,
+    this.onLongPress,
   });
 
   final SourceChain chain;
@@ -38,6 +39,9 @@ class ChainEntryTile extends StatelessWidget {
   final int dragIndex;
   final VoidCallback onTap;
   final VoidCallback onToggle;
+
+  /// Меню записи (Delete), как у соседних строк списка.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +73,7 @@ class ChainEntryTile extends StatelessWidget {
       ),
       trailing: Icon(Icons.route, size: 20, color: cs.onSurfaceVariant), // §393 — route: цепочка = маршрут (alt_route — развилка, смысл Направления)
       onTap: onTap,
+      onLongPress: onLongPress,
     );
     return IntrinsicHeight(
       child: Row(

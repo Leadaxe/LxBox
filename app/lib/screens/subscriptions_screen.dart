@@ -550,6 +550,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
   }
 
+  /// Долгое нажатие на цепочку: Delete тем же путём, что корзина экрана
+  /// цепочки, и те же уведомления и пересборка, что после редактора.
+  Future<void> _showChainMenu(SourceChain chain) async {
+    final outcome = await showChainContextMenu(context, chain);
+    if (outcome == null || !mounted) return;
+    await _loadSourceOrder();
+    if (!mounted) return;
+    _notifyChainPositionsRemoved(outcome.positionsRemoved,
+        linkGroups: outcome.linkGroups);
+    await _regenerateAndSave();
+  }
+
   Future<void> _toggleChain(SourceChain chain) async {
     await SettingsStorage.updateChain(
         chain.copyWith(enabled: !chain.enabled));
@@ -1264,6 +1276,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               chain: chain,
               onTap: () => unawaited(_editChain(chain)),
               onToggle: () => unawaited(_toggleChain(chain)),
+              onLongPress: () => unawaited(_showChainMenu(chain)),
             ),
           );
         }

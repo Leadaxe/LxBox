@@ -276,26 +276,8 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
   }
 
   Future<void> _delete() async {
-    // Фича 033 — группы из ссылок, теряющие член-цепочку.
-    final tag = widget.initial.tag;
-    final lead = getLocalText.s(
-        "Remove \"%s\"? Chains using this node will be rebuilt without it.",
-        tag);
-    final message = await withLinkGroupLoss(lead, linkGroupHitsRoot(tag));
-    if (!mounted) return;
-    // Задача 790 — на цепочку указывают правила или DNS: выбор цели замены,
-    // как у Направления и группы; иначе прежнее подтверждение.
-    final target = await confirmTargetDelete(
-      context,
-      title: getLocalText.s("Delete hop chain?"),
-      lead: lead,
-      message: message,
-      tags: [tag],
-      lossGroups: [
-        for (final g in widget.linkGroups)
-          if (g.members.any(linkGroupHitsRoot(tag))) g.tag,
-      ],
-    );
+    final target = await confirmChainDelete(
+        context, widget.initial.tag, widget.linkGroups);
     if (target != null && mounted) {
       Navigator.pop(context, ChainEditResult.deleted(target));
     }
@@ -703,3 +685,32 @@ String chainHopKindText(ChainHopKind kind) => switch (kind) {
       ChainHopKind.pending => getLocalText.s("loading…"),
       ChainHopKind.unknown => getLocalText.s("not found"),
     };
+
+/// Подтверждение удаления цепочки [tag] — одно на корзину экрана цепочки и
+/// долгое нажатие на её строку в Servers. null — отказ; иначе цель замены
+/// для правил и DNS, которые указывали на цепочку (задача 790).
+Future<String?> confirmChainDelete(
+  BuildContext context,
+  String tag,
+  List<LinkGroup> linkGroups,
+) async {
+  // Фича 033 — группы из ссылок, теряющие член-цепочку.
+  final lead = getLocalText.s(
+      "Remove \"%s\"? Chains using this node will be rebuilt without it.",
+      tag);
+  final message = await withLinkGroupLoss(lead, linkGroupHitsRoot(tag));
+  if (!context.mounted) return null;
+  // Задача 790 — на цепочку указывают правила или DNS: выбор цели замены,
+  // как у Направления и группы; иначе прежнее подтверждение.
+  return confirmTargetDelete(
+    context,
+    title: getLocalText.s("Delete hop chain?"),
+    lead: lead,
+    message: message,
+    tags: [tag],
+    lossGroups: [
+      for (final g in linkGroups)
+        if (g.members.any(linkGroupHitsRoot(tag))) g.tag,
+    ],
+  );
+}
