@@ -275,6 +275,18 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     /// бросать — уведомлений мы не ставили.
     override fun cancelNotification(identifier: String, typeID: Int) {}
 
+    /// Ядро 1.15: auto_redirect может отдать перехват платформе. Ядро
+    /// спрашивает только при `tun.auto_redirect: true` (root-only tproxy,
+    /// §124); false — ядро само ставит nftables/iptables, как на 1.14, и
+    /// [createAutoRedirect] не зовёт.
+    override fun usePlatformAutoRedirect(): Boolean = false
+
+    override fun createAutoRedirect(
+        options: ByteArray,
+        handler: io.nekohasekai.libbox.AutoRedirectHandler
+    ): io.nekohasekai.libbox.AutoRedirectSession =
+        throw UnsupportedOperationException("platform auto-redirect not used on Android")
+
     override fun createBridge(
         options: io.nekohasekai.libbox.BridgeOptions
     ): io.nekohasekai.libbox.BridgeSession =

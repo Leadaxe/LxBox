@@ -152,7 +152,6 @@ bool coreSupportsDnsGroupHosts(String coreVersion) {
 const String kCoreBuildTagsPin = 'v1.14.8-lx.52';
 
 const Set<String> kCoreBuildTags = {
-  'with_gvisor',
   'with_quic',
   'with_wireguard',
   'with_utls',
