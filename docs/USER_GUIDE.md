@@ -452,6 +452,9 @@ with more than 50 rows opens in the tree with the first 50 and **Show all
 N…**, which searches the tree by its name; in View details of a group with
 more than 50 members, Members shows the members in use first, 50 in all,
 and **View all N…** opens the full list.
+To delete a group, long-press its row on the Servers screen → **Delete**, or
+use ⋮ → **Delete auto group** on the group screen; both ask the same
+question.
 
 The group screen has two tabs: **Settings** (Name, Enabled, Mode) and **Members ·
 N**. In the Add member tree, a folder or subscription has the row **Nodes of

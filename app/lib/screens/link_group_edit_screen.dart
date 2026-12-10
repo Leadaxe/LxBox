@@ -264,93 +264,17 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     Navigator.pop(context, LinkGroupEditResult.saved(_snapshot()));
   }
 
-  /// Направления, цепочки и группы, где группа стоит.
-  LinkGroupUsage _usage() {
-    final tag = widget.initial.tag;
-    final directions = <String>[
-      for (final d in widget.directions)
-        if (_configHas(d.tag, tag) || _configHas(d.autoTag, tag)) d.displayLabel,
-    ];
-    final chains = <String>[
-      for (final c in widget.chains)
-        if (c.hops.any((h) => h.isRoot && h.tag == tag)) c.tag,
-    ];
-    final groups = linkGroupsReferencing(
-        [for (final g in widget.groups) if (g.tag != tag) g],
-        (m) =>
-            m.type == GroupMemberType.node && m.link.isRoot && m.link.tag == tag);
-    return (directions: directions, chains: chains, groups: groups);
-  }
-
-  bool _configHas(String outbound, String tag) {
-    final list = widget.config.rawOf(outbound)?['outbounds'];
-    return list is List && list.contains(tag);
-  }
-
   Future<void> _delete() async {
-    final usage = _usage();
-    final impact = await widget.deleteImpact?.call();
-    if (!mounted) return;
-    final title = getLocalText.s("Delete auto group?");
-    final lead = getLocalText.s("Remove \"%s\"?", widget.initial.tag);
-    final hasSwitch = impact != null &&
-        (impact.rules.isNotEmpty ||
-            impact.routeFinal ||
-            impact.dnsServers.isNotEmpty);
-    // Задача 783 — на группу указывают правила, route_final или DNS: тот же
-    // выбор одной цели, что у удаления Направления; висячая цель правила
-    // остановила бы старт VPN.
-    if (hasSwitch) {
-      final target = await showDeleteRetargetDialog(
-        context,
-        title: title,
-        lead: lead,
-        refs: DeleteRefs(
-          rules: impact.rules,
-          routeFinal: impact.routeFinal,
-          dnsServers: impact.dnsServers,
-          detoursAndChains: [...impact.detours, ...usage.chains],
-          groups: usage.groups,
-          directionOptions: usage.directions,
-        ),
-        options: _deleteTargets(),
-      );
-      if (target != null && mounted) {
-        Navigator.pop(context, LinkGroupEditResult.deleted(target));
-      }
-      return;
-    }
-    String names(List<String> l) => l.map((n) => '"$n"').join(', ');
-    final message = [
-      lead,
-      if (usage.directions.isNotEmpty)
-        getLocalText.s("Directions lose it: %s", names(usage.directions)),
-      if (usage.chains.isNotEmpty)
-        getLocalText.s("Hop chains lose the position: %s", names(usage.chains)),
-      if (usage.groups.isNotEmpty) linkGroupsLossNote(usage.groups),
-      // 033 P5: detour сбрасывается в None.
-      if (impact != null && impact.detours.isNotEmpty)
-        getLocalText.s("Detour resets to None: %s", names(impact.detours)),
-    ].join('\n\n');
-    final confirmed = await showDeleteConfirmDialog(
+    final result = await confirmLinkGroupDelete(
       context,
-      title: title,
-      message: message,
+      tag: widget.initial.tag,
+      directions: widget.directions,
+      chains: widget.chains,
+      groups: widget.groups,
+      config: widget.config,
+      deleteImpact: widget.deleteImpact,
     );
-    if (confirmed == true && mounted) {
-      Navigator.pop(context, LinkGroupEditResult.deleted());
-    }
-  }
-
-  /// Цели замены: пикер цели правила без самой группы
-  /// ([deleteReplacementTags]).
-  List<OutboundOption> _deleteTargets() {
-    final allowed =
-        deleteReplacementTags(widget.directions, widget.initial.tag).toSet();
-    return [
-      for (final o in RoutingHelpers.outboundOptions(widget.directions))
-        if (allowed.contains(o.tag)) OutboundOption(value: o.tag, label: o.label),
-    ];
+    if (result != null && mounted) Navigator.pop(context, result);
   }
 
   Map<String, List<String>> _graph() => linkGroupGraph(
@@ -994,4 +918,91 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
       ),
     );
   }
+}
+
+/// Подтверждение удаления группы из ссылок [tag] — одно на меню экрана группы
+/// и долгое нажатие на её строку в Servers. null — отказ; иначе
+/// [LinkGroupEditResult.deleted] с целью замены для правил, `route_final` и
+/// DNS (задача 783).
+Future<LinkGroupEditResult?> confirmLinkGroupDelete(
+  BuildContext context, {
+  required String tag,
+  required List<Direction> directions,
+  required List<SourceChain> chains,
+  required List<LinkGroup> groups,
+  required ParsedConfig config,
+  Future<LinkGroupDeleteImpact> Function()? deleteImpact,
+}) async {
+  bool configHas(String outbound) {
+    final list = config.rawOf(outbound)?['outbounds'];
+    return list is List && list.contains(tag);
+  }
+
+  // Направления, цепочки и группы, где группа стоит.
+  final LinkGroupUsage usage = (
+    directions: <String>[
+      for (final d in directions)
+        if (configHas(d.tag) || configHas(d.autoTag)) d.displayLabel,
+    ],
+    chains: <String>[
+      for (final c in chains)
+        if (c.hops.any((h) => h.isRoot && h.tag == tag)) c.tag,
+    ],
+    groups: linkGroupsReferencing(
+        [for (final g in groups) if (g.tag != tag) g],
+        (m) =>
+            m.type == GroupMemberType.node && m.link.isRoot && m.link.tag == tag),
+  );
+  final impact = await deleteImpact?.call();
+  if (!context.mounted) return null;
+  final title = getLocalText.s("Delete auto group?");
+  final lead = getLocalText.s("Remove \"%s\"?", tag);
+  final hasSwitch = impact != null &&
+      (impact.rules.isNotEmpty ||
+          impact.routeFinal ||
+          impact.dnsServers.isNotEmpty);
+  // Задача 783 — на группу указывают правила, route_final или DNS: тот же
+  // выбор одной цели, что у удаления Направления; висячая цель правила
+  // остановила бы старт VPN.
+  if (hasSwitch) {
+    // Цели замены: пикер цели правила без самой группы
+    // ([deleteReplacementTags]).
+    final allowed = deleteReplacementTags(directions, tag).toSet();
+    final target = await showDeleteRetargetDialog(
+      context,
+      title: title,
+      lead: lead,
+      refs: DeleteRefs(
+        rules: impact.rules,
+        routeFinal: impact.routeFinal,
+        dnsServers: impact.dnsServers,
+        detoursAndChains: [...impact.detours, ...usage.chains],
+        groups: usage.groups,
+        directionOptions: usage.directions,
+      ),
+      options: [
+        for (final o in RoutingHelpers.outboundOptions(directions))
+          if (allowed.contains(o.tag)) OutboundOption(value: o.tag, label: o.label),
+      ],
+    );
+    return target == null ? null : LinkGroupEditResult.deleted(target);
+  }
+  String names(List<String> l) => l.map((n) => '"$n"').join(', ');
+  final message = [
+    lead,
+    if (usage.directions.isNotEmpty)
+      getLocalText.s("Directions lose it: %s", names(usage.directions)),
+    if (usage.chains.isNotEmpty)
+      getLocalText.s("Hop chains lose the position: %s", names(usage.chains)),
+    if (usage.groups.isNotEmpty) linkGroupsLossNote(usage.groups),
+    // 033 P5: detour сбрасывается в None.
+    if (impact != null && impact.detours.isNotEmpty)
+      getLocalText.s("Detour resets to None: %s", names(impact.detours)),
+  ].join('\n\n');
+  final confirmed = await showDeleteConfirmDialog(
+    context,
+    title: title,
+    message: message,
+  );
+  return confirmed == true ? LinkGroupEditResult.deleted() : null;
 }

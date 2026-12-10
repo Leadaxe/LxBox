@@ -18,12 +18,16 @@ class LinkGroupEntryTile extends StatelessWidget {
     required this.dragIndex,
     required this.onTap,
     required this.onToggle,
+    this.onLongPress,
   });
 
   final LinkGroup group;
   final int dragIndex;
   final VoidCallback onTap;
   final VoidCallback onToggle;
+
+  /// Меню записи (Delete), как у соседних строк списка.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +61,7 @@ class LinkGroupEntryTile extends StatelessWidget {
       ),
       trailing: Icon(Icons.hub_outlined, size: 20, color: cs.onSurfaceVariant),
       onTap: onTap,
+      onLongPress: onLongPress,
     );
     return IntrinsicHeight(
       child: Row(

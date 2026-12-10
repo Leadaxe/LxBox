@@ -24,13 +24,14 @@
 
 ### Fixed
 
-- **A hop chain on the Servers screen has a long-press menu with Delete,**
-  like the other rows of the list. Before, a long press did nothing, and a
-  chain could be deleted only from its editor. The same confirmation as in
-  the editor.
-  (RU: У цепочки на экране Servers появилось меню долгого нажатия с Delete,
-  как у соседних строк. Раньше долгое нажатие ничего не делало, удалить
-  цепочку можно было только из её редактора. Подтверждение то же.)
+- **A hop chain and an auto group on the Servers screen have a long-press
+  menu with Delete,** like the other rows of the list. Before, a long press
+  did nothing, and they could be deleted only from their own screens. The
+  same confirmation as there.
+  (RU: У цепочки и авто-группы на экране Servers появилось меню долгого
+  нажатия с Delete, как у соседних строк. Раньше долгое нажатие ничего не
+  делало, удалить их можно было только с их собственных экранов.
+  Подтверждение то же.)
 - **The Private IPs rule from a launcher file arrives turned on.** The
   launcher names this rule differently, so after Transfer to desktop →
   Import it came turned off, and local network

@@ -434,6 +434,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     await _regenerateAndSave();
   }
 
+  /// Долгое нажатие на группу: Delete тем же путём, что меню экрана группы,
+  /// и те же уведомления и пересборка.
+  Future<void> _showLinkGroupMenu(LinkGroup group) async {
+    final outcome = await showLinkGroupContextMenu(context, group,
+        subController: widget.subController,
+        homeController: widget.homeController);
+    if (outcome == null || !mounted) return;
+    await _loadSourceOrder();
+    if (!mounted) return;
+    if (outcome.healed case final h?) _notifyLinkGroupDeleted(group.tag, h);
+    await _regenerateAndSave();
+  }
+
   /// Удаление группы: что в хранении перестало на неё ссылаться.
   void _notifyLinkGroupDeleted(String tag, LinkGroupDeleteResult h) {
     final parts = [
@@ -1264,6 +1277,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               group: group,
               onTap: () => unawaited(_editLinkGroup(group)),
               onToggle: () => unawaited(_toggleLinkGroup(group)),
+              onLongPress: () => unawaited(_showLinkGroupMenu(group)),
             ),
           );
         }
