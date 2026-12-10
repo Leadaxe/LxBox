@@ -386,6 +386,25 @@ jobs:
         working-directory: .
         run: ./scripts/fetch-libbox.sh
 
+      - name: Core AAR from a sing-box-lx CI run (emulator builds only)
+        # Временная ступень ветки rc на ядре 1.15: тега ядра ещё нет, для
+        # проверки на эмуляторе AAR берётся из артефакта прогона ядра.
+        # Файл app/android/libbox.artifact = id прогона; перед тегом удалить.
+        if: hashFiles('app/android/libbox.artifact') != ''
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID="$(tr -d '[:space:]' < app/android/libbox.artifact)"
+          TMP="$(mktemp -d)"
+          gh run download "$RUN_ID" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
+          find "$TMP" -type f | sed "s|$TMP/||"
+          AAR="$(find "$TMP" -type f -name 'libbox*.aar' ! -name '*legacy*' | head -1)"
+          test -n "$AAR"
+          cp "$AAR" app/android/app/libs/libbox.aar
+          printf 'run-%s' "$RUN_ID" > app/android/app/libs/.libbox.version
+          echo "core AAR <- run $RUN_ID: $(basename "$AAR")"
+
       - name: Flutter version pin
         id: flutter_pin
         run: echo "version=$(tr -d '[:space:]' < android/flutter.version)" >> "$GITHUB_OUTPUT"
