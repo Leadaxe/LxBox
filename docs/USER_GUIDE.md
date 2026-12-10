@@ -3583,6 +3583,10 @@ many directions, chains, rules, subscriptions, servers, variables, DNS
 entries and WARP accounts it holds. Below comes the Not applied as-is list:
 what does not apply in the form it arrived in.
 
+The Private IPs rule has a different name in the launcher. It still arrives
+from a launcher file turned on and with the same outbound, so local network
+traffic keeps going where it went on the desktop.
+
 > ⚠️ Import in Transfer to desktop replaces the current rules entirely: the
 > window warns about it with the line `Importing replaces the current rules`.
 > A file without a `rules` key (one server, a folder) leaves the current

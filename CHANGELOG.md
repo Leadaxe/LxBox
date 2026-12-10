@@ -8,6 +8,33 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
+  A share link with `pqv` or an Xray config with `mldsa65Verify` now gives
+  the node the warning `REALITY: ML-DSA-65 signature not checked`. The node
+  is imported and connects as before, with the regular REALITY check; the
+  core of this app has no ML-DSA-65 check, and it is not planned. Before,
+  the key was dropped silently or as an unknown link parameter.
+  (RU: Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная
+  проверка не идёт: у ссылки с `pqv` и у Xray-конфига с `mldsa65Verify`
+  появляется предупреждение `REALITY: ML-DSA-65 signature not checked`. Узел
+  импортируется и подключается как раньше, с обычной проверкой REALITY.
+  Раньше ключ терялся молча или как неизвестный параметр ссылки.)
+
+### Fixed
+
+- **The Private IPs rule from a launcher file arrives turned on.** The
+  launcher names this rule differently, so after Transfer to desktop →
+  Import it came turned off, and local network
+  traffic went through the proxy. Now it arrives on, with the same outbound.
+  A backup made by L×Box reads as before.
+  (RU: Правило Private IPs из файла лаунчера приходит включённым. В лаунчере
+  оно называется иначе, поэтому после Transfer to desktop → Import приходило
+  выключенным, и трафик локальной сети шёл в прокси.
+  Теперь приходит включённым, с тем же выходом. Бэкап L×Box читается как
+  раньше.)
+
 ## [2.26.4] — 2026-12-08
 
 ### Added

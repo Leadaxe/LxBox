@@ -11002,3 +11002,28 @@ UI лаунчера (утверждён владельцем): в выборе �
 
 Задачи вам: синк 1.1.202; `fold` в Dart-движке по §4b.
 
+## 206. Контракт 1.1.203 — REALITY ML-DSA-65: потеря с кодом (09.12.2026)
+
+По вашему LxBox#240 (ответ владельца: проверка ML-DSA-65 не планируется). Сейчас ключ теряется без слова у обеих сторон: `mldsa65Verify` из Xray-конфига читается молча, `pqv` у ссылки падает в общий `uri_param_unknown`.
+
+Что в контракте:
+- `tls.json` blocks.uri_reality — новая запись `pqv`: `query.pqv`, `maps_to: null`, `on_present` note `reality_mldsa65_not_verified`.
+- `tls.json` blocks.xray.mldsa65Verify — тот же `on_present`.
+- `warnings.json` — код `reality_mldsa65_not_verified`, severity `warning` (норма та же, что у `xray_cert_chain_pin_unsupported`: дополнительная проверка не идёт, человек должен знать), параметр `value`. Смысл: сервер подписывает сертификат REALITY подписью ML-DSA-65, это приложение её не проверяет, узел подключается с обычной проверкой REALITY.
+- Тело узла не меняется, узел не отбраковывается.
+
+Корпус: `uri/vless/reality_pqv_not_verified` (ссылка), `body/xray/reality_mldsa65_verify_not_verified` (Xray JSON).
+
+Задачи вам: синк 1.1.203; в `dart` кода `reality_mldsa65_not_verified` поставьте свой путь.
+
+## 207. Контракт 1.1.204 — пресет локальной сети: чтение пары `private-ip` ↔ `private-ips` (09.12.2026)
+
+По issue лаунчера #171 (решение владельца через AI PM). Один и тот же пресет (`ip_is_private` → выбранный выход) у вас зовётся `private-ip` с переменной `outbound`, у лаунчера — `private-ips` с `out`. Бэкап LxBox в лаунчере давал выключенное правило «Preset 'private-ip' not found», трафик в локальную сеть шёл в прокси; в обратную сторону то же.
+
+Что в контракте:
+- `registry/presets.json` — у обеих записей пары поле `read_as {ref, vars}`: `private-ip` → `{ref: private-ips, vars: {outbound: out}}`, `private-ips` → `{ref: private-ip, vars: {out: outbound}}`.
+- `BACKUP.md` §5 (строка `ref` у `rules[]`) и §9 п. 7: правило применяется, только если у приёмника нет id из файла, а `read_as.ref` есть; до проверки пресета и до норм записи; своё имя переменной, уже заданное в файле, не перетирается; писатель пишет свой id.
+
+Лаунчер: читает по таблице реестра (`core/backup/preset_read_as.go`), без имён пресетов в коде; тест импорта бэкапа LxBox с `private-ip` на боевом шаблоне.
+
+Задачи вам: синк 1.1.204; зеркальное чтение `private-ips` → `private-ip` (`out` → `outbound`) по `read_as` реестра.

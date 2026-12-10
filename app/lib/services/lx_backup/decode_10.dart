@@ -521,12 +521,48 @@ List<CustomRule> _rule10(
   ];
 }
 
+/// Контракт 1.1.204 (`registry/presets.json` `read_as`, BACKUP.md §5 строка
+/// `ref`) — перевод ссылки на пресет другой стороны в свою. Применяется,
+/// только когда шаблон приёмника известен, id из файла в нём нет, а id из
+/// `read_as` есть. Переменные переименовываются по той же записи; своё имя,
+/// уже заданное в файле, не перетирается (чужое тогда снимается). Пары
+/// объявляет реестр ([table], по умолчанию — загруженный реестр), имён
+/// пресетов в коде нет. Запись не меняется — пишется свой id.
+Map<String, dynamic> applyPresetReadAs(
+  Map<String, dynamic> j,
+  Set<String> knownPresets, {
+  Map<String, PresetReadAs>? table,
+}) {
+  final ref = _str(j['ref']);
+  if (knownPresets.isEmpty || knownPresets.contains(ref)) return j;
+  final ra = (table ?? ContractRegistry.I.presetReadAs)[ref];
+  if (ra == null || !knownPresets.contains(ra.ref)) return j;
+  final out = {...j, 'ref': ra.ref};
+  final vars = j['vars'];
+  if (vars is Map && vars.isNotEmpty && ra.vars.isNotEmpty) {
+    final renamed = <String, dynamic>{
+      for (final e in vars.entries) '${e.key}': e.value,
+    };
+    for (final e in ra.vars.entries) {
+      if (!renamed.containsKey(e.key)) continue;
+      final v = renamed.remove(e.key);
+      renamed.putIfAbsent(e.value, () => v);
+    }
+    out['vars'] = renamed;
+  }
+  return out;
+}
+
 CustomRule? _ruleRecord10(
   Map<String, dynamic> j,
   String kind,
   Set<String> knownPresets,
   List<LxBackupWarning> warnings,
 ) {
+  // Контракт 1.1.204 (BACKUP.md §5, строка `ref`) — ссылка на пресет другой
+  // стороны с иным id читается под своим id до проверки пресета и до норм
+  // записи: переменные дальше нормируются уже по своим именам.
+  if (kind == 'preset') j = applyPresetReadAs(j, knownPresets);
   final name = _str(j['name']);
   final ref = _str(j['ref']);
   final label = name.isNotEmpty ? name : (ref.isNotEmpty ? ref : kind);

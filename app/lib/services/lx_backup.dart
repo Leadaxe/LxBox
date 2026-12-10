@@ -32,6 +32,7 @@ import '../models/source_dialect.dart';
 import '../models/source_entry.dart' show sourceKeyForGroupOf;
 import '../models/source_replace.dart';
 import '../models/tls_policy.dart';
+import 'contract/registry.dart' show ContractRegistry, PresetReadAs;
 import 'core_reject/core_reject_backup.dart';
 import 'lx_backup_slice.dart';
 import 'node_link_address.dart';
