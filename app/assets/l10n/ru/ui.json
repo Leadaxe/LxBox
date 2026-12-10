@@ -5753,8 +5753,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "Конфиг WireGuard: сохраняется как есть. Тег хранится отдельно."
   },
-  "Works only if the rule-set contains domains — IP-only lists never match DNS queries.": {
-    "value": "Работает, только если rule-set содержит домены — списки из одних IP никогда не совпадают с DNS-запросами."
+  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
+    "value": "Работает только с rule-set, в которых есть домены. Rule-set из одних IP здесь не даёт VPN запуститься."
   },
   "Workspace name": {
     "value": "Имя рабочего пространства"

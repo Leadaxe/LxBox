@@ -5471,8 +5471,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "WireGuard 配置：原样保存。标签单独存储。"
   },
-  "Works only if the rule-set contains domains — IP-only lists never match DNS queries.": {
-    "value": "仅在规则集包含域名时有效——纯 IP 列表不会匹配 DNS 查询。"
+  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
+    "value": "仅适用于包含域名的规则集。在此使用纯 IP 规则集会导致 VPN 无法启动。"
   },
   "Workspace name": {
     "value": "工作区名称"
