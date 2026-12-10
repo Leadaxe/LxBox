@@ -145,8 +145,14 @@ class BoxService(
     /// §049 F2 — `AtomicReference` вместо `@Volatile`. `getAndSet(null)?.close()`
     /// гарантирует что только один поток выполнит close(); остальные — no-op.
     /// Главный fix для §047 race condition на mutations `fileDescriptor`.
-    /// Public для `BoxVpnService.openTun()` которому нужен `set(pfd)`.
-    val fileDescriptor = AtomicReference<ParcelFileDescriptor?>(null)
+    /// Дескриптор туннеля и запрет открывать новый после остановки
+    /// ([TunFdGate]): `BoxVpnService.openTun()` кладёт сюда через `adopt`,
+    /// пути остановки забирают через [closeFileDescriptor].
+    val tunFd = TunFdGate<ParcelFileDescriptor> { pfd ->
+        val fd = pfd.runCatching { fd }.getOrNull()
+        Log.w(TAG, "[fd §329] close(late, opened after stop or replaced) fd=$fd at=${SystemClock.elapsedRealtime()}ms")
+        pfd.close()
+    }
 
     /// §049 F2/F3 — same atomic CAS pattern для commandServer.
     private val commandServer = AtomicReference<CommandServer?>(null)
@@ -515,6 +521,7 @@ class BoxService(
         ledger.begin()
         val previousTeardown = forceTeardown
         resetScope()
+        tunFd.allow()
         setStatus(VpnStatus.Starting)
         // §345 — подтянуть persist-значение verbose (live-изменения дальше
         // приходят напрямую в volatile из VpnPlugin).
@@ -650,7 +657,7 @@ class BoxService(
     /// сопоставляются с `[fd §329] openTun` и с warn'ом ядра о смерти acceptLoop.
     /// Единообразно с соседним `closeCommandServerAtomic(reason)`.
     private fun closeFileDescriptor(reason: String) {
-        val pfd = fileDescriptor.getAndSet(null)
+        val pfd = tunFd.closeForStop()
         // Номер читаем ДО close() — после закрытия `pfd.fd` уже невалиден.
         // no-op (уже закрыт другим потоком) логируем тоже: он говорит, что
         // этот путь пришёл вторым, и называет победителя гонки по времени.
@@ -990,6 +997,9 @@ class BoxService(
                 // номер ([StartLedger.stopToken]) страхует обратный порядок —
                 // старт, запрошенный раньше (плитка, приёмник), остановку
                 // отменяет и исполняется на этом же экземпляре.
+                // Вторая линия к [TunFdGate]: дескриптор, который всё же
+                // оказался открыт к концу остановки, закрывается до Stopped.
+                if (tunFd.peek() != null) closeFileDescriptor("doStop-final")
                 trace.mark("cleanup done → stopSelf(${ledger.stopToken()}) + setStatus(Stopped)")
                 service.stopSelf(ledger.stopToken())
                 setStatus(VpnStatus.Stopped)
@@ -1247,6 +1257,7 @@ class BoxService(
             val cs = commandServer.get() ?: run {
                 Log.w(TAG, "serviceReload: commandServer == null, treating as fresh start")
                 notification.stop()
+                tunFd.allow()
                 setStatus(VpnStatus.Starting)
                 serviceScope.launch { startSingbox() }
                 return@runCatching

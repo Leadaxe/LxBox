@@ -24,6 +24,16 @@
 
 ### Fixed
 
+- **Stop pressed while the VPN restarts after a settings change no longer
+  leaves the system VPN on.** If Stop came in the same moment as the
+  automatic restart, the app showed Stopped, but Android kept the VPN up
+  and no traffic passed until the next Start and Stop. Now a tunnel opened
+  after Stop is closed at once.
+  (RU: Stop во время автоперезапуска после смены настроек больше не
+  оставляет системный VPN включённым. Если Stop совпадал с автоматическим
+  перезапуском, приложение показывало Stopped, а Android держал VPN, и
+  трафик не шёл до следующих Start и Stop. Теперь туннель, открытый после
+  Stop, сразу закрывается.)
 - **A hop chain and an auto group on the Servers screen have a long-press
   menu with Delete,** like the other rows of the list. Before, a long press
   did nothing, and they could be deleted only from their own screens. The

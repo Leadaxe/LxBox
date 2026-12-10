@@ -573,9 +573,17 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
         // была утечка fd на каждом reload. Паттерн — как в `closeFileDescriptor`
         // (§049 F2): порядок безопасен, `oldInstance.Close()` завершается
         // синхронно до `openTun`, т.е. ядро свой dup уже отпустило.
-        service.fileDescriptor.getAndSet(pfd)?.runCatching { close() }
-            ?.onFailure { Log.w(TAG, "[fd §329] stale pfd close failed: ${it.message}") }
-        return pfd.fd
+        //
+        // Остановка, пришедшая во время этого старта или перезагрузки, уже
+        // закрыла дескриптор и запретила новые ([TunFdGate]): открытый сейчас
+        // закрывается сразу, иначе системный VPN остался бы поднятым при
+        // «Stopped» в приложении.
+        val fdNum = pfd.fd
+        if (!service.tunFd.adopt(pfd)) {
+            Log.w(TAG, "[fd §329] openTun after stop — fd=$fdNum closed at once")
+            error("android: VPN is stopping")
+        }
+        return fdNum
     }
 
     override fun protect(fd: Int): Boolean = super.protect(fd)
