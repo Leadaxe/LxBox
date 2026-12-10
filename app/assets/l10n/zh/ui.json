@@ -4207,8 +4207,8 @@
   "Remove \"%s\"?": {
     "value": "移除「%s」？"
   },
-  "Remove \"%s\"? Chains using this node will be rebuilt without it.": {
-    "value": "移除「%s」？使用此节点的链路将在不含它的情况下重新构建。"
+  "Remove \"%s\"? Chains and groups that use this chain will be rebuilt without it.": {
+    "value": "移除「%s」？使用此链路的链路和分组将在不含它的情况下重新构建。"
   },
   "Remove %d servers that failed the test (unreachable or broken)?": {
     "value": {

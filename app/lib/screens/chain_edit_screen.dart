@@ -696,7 +696,7 @@ Future<String?> confirmChainDelete(
 ) async {
   // Фича 033 — группы из ссылок, теряющие член-цепочку.
   final lead = getLocalText.s(
-      "Remove \"%s\"? Chains using this node will be rebuilt without it.",
+      "Remove \"%s\"? Chains and groups that use this chain will be rebuilt without it.",
       tag);
   final message = await withLinkGroupLoss(lead, linkGroupHitsRoot(tag));
   if (!context.mounted) return null;
