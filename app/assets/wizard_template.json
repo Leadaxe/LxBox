@@ -361,7 +361,7 @@
         {"name": "tun_mtu", "type": "int", "default_value": "9000", "required": true, "wizard_ui": "edit", "title": "MTU", "tooltip": "9000 recommended (sing-box default)"},
         {"name": "tun_auto_route", "type": "bool", "default_value": "true", "required": true, "wizard_ui": "edit", "title": "Auto route", "tooltip": "Let sing-box manage routing table"},
         {"name": "tun_strict_route", "type": "bool", "default_value": "false", "required": true, "wizard_ui": "edit", "title": "Strict route", "tooltip": "May break connectivity on some devices"},
-        { "name": "tun_stack", "type": "enum", "wizard_ui": "edit", "title": "Stack", "tooltip": "system (default), gvisor (userspace), mixed",
+        { "name": "tun_stack", "type": "enum", "wizard_ui": "edit", "title": "Stack", "tooltip": "system (default). On this core gvisor and mixed both run the core's own stack.",
           "default_value": "system", "required": true,
           "options": ["system", "gvisor", "mixed"]
         }
@@ -497,7 +497,7 @@
         },
         { "name": "wg_read_datagram_count", "type": "int",
           "default_value": "8", "required": true, "wizard_ui": "edit",
-          "title": "Datagrams per read", "tooltip": "How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.",
+          "title": "Datagrams per read", "tooltip": "No effect on core 1.15. How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.",
           "options": [
             "128",
             "32",
@@ -507,8 +507,8 @@
           ]
         },
         { "name": "wg_send_by_mtu", "type": "bool",
-          "default_value": "true", "required": true, "wizard_ui": "edit",
-          "title": "MTU-sized send buffers", "tooltip": "Diagnostic switch. On: packets read from the tunnel stack get buffers sized for the tunnel MTU. Off: 64 KiB buffers, as in cores before 1.14.4-lx.36."
+          "default_value": "false", "required": true, "wizard_ui": "edit",
+          "title": "MTU-sized send buffers", "tooltip": "On: each packet is read into its own MTU-sized buffer. Off: the core's shared buffer (default)."
         },
         { "name": "wg_connected_socket", "type": "bool",
           "default_value": "false", "required": true, "wizard_ui": "edit",
@@ -540,7 +540,7 @@
       "#if wg": [{"#or": [
           {"#not": {"@wg_idle_suspend": "off"}},
           {"#not": {"@wg_read_datagram_count": "128"}},
-          {"#not": "@wg_send_by_mtu"},
+          "@wg_send_by_mtu",
           "@wg_connected_socket"
         ]}, {
         "wg": {
@@ -558,14 +558,14 @@
           }],
           "#if buffers": [{"#or": [
               {"#not": {"@wg_read_datagram_count": "128"}},
-              {"#not": "@wg_send_by_mtu"}
+              "@wg_send_by_mtu"
             ]}, {
             "buffers": {
               "#if read": [{"#not": {"@wg_read_datagram_count": "128"}}, {
                 "read_datagram_count": "@wg_read_datagram_count"
               }],
-              "#if send": [{"#not": "@wg_send_by_mtu"}, {
-                "send_by_mtu": false
+              "#if send": ["@wg_send_by_mtu", {
+                "send_by_mtu": true
               }]
             }
           }],

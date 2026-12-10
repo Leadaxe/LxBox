@@ -548,8 +548,8 @@
  "outbound": {
   "value": "出站"
  },
- "system (default), gvisor (userspace), mixed": {
-  "value": "system（默认）、gvisor（用户态）、mixed"
+ "system (default). On this core gvisor and mixed both run the core's own stack.": {
+  "value": "system（默认）。在此内核上，gvisor 和 mixed 都使用内核自己的协议栈。"
  },
  "system name": {
   "value": "系统名称"
@@ -824,8 +824,8 @@
   "Datagrams per read": {
     "value": "每次读取的数据报数"
   },
-  "How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.": {
-    "value": "没有 detour 的隧道一次读取多少个数据报（Linux 和 Android）。每个数据报占用一个 64 KiB 缓冲区：8 每个隧道约占 1 MiB，128（内核自身的默认值）约占 16 MiB。WireGuard 节点很多时选 1 或 2。"
+  "No effect on core 1.15. How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.": {
+    "value": "在 1.15 内核上无效。没有 detour 的隧道一次读取多少个数据报（Linux 和 Android）。每个数据报占用一个 64 KiB 缓冲区：8 每个隧道约占 1 MiB，128（内核自身的默认值）约占 16 MiB。WireGuard 节点很多时选 1 或 2。"
   },
   "8 (default)": {
     "value": "8（默认）"
@@ -833,8 +833,8 @@
   "MTU-sized send buffers": {
     "value": "按 MTU 分配发送缓冲区"
   },
-  "Diagnostic switch. On: packets read from the tunnel stack get buffers sized for the tunnel MTU. Off: 64 KiB buffers, as in cores before 1.14.4-lx.36.": {
-    "value": "诊断开关。开启：从隧道协议栈读取的数据包按隧道 MTU 分配缓冲区。关闭：使用 64 KiB 缓冲区，与 1.14.4-lx.36 之前的内核相同。"
+  "On: each packet is read into its own MTU-sized buffer. Off: the core's shared buffer (default).": {
+    "value": "开启：每个数据包读入自己的按 MTU 分配的缓冲区。关闭：使用内核的共享缓冲区（默认）。"
   },
   "Connected tunnel socket": {
     "value": "已连接的隧道套接字"

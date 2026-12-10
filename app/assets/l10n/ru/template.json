@@ -548,8 +548,8 @@
   "outbound": {
     "value": "исходящий канал"
   },
-  "system (default), gvisor (userspace), mixed": {
-    "value": "system (по умолчанию), gvisor (пользовательское пространство), mixed"
+  "system (default). On this core gvisor and mixed both run the core's own stack.": {
+    "value": "system (по умолчанию). На этом ядре gvisor и mixed оба работают на собственном стеке ядра."
   },
   "system name": {
     "value": "системное имя"
@@ -824,8 +824,8 @@
   "Datagrams per read": {
     "value": "Датаграмм за одно чтение"
   },
-  "How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.": {
-    "value": "Сколько датаграмм туннель без detour читает за раз (Linux и Android). Под каждую держится буфер 64 КБ: 8 стоят около 1 МБ на туннель, 128 (умолчание самого ядра) — около 16 МБ. Если узлов WireGuard много — 1 или 2."
+  "No effect on core 1.15. How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.": {
+    "value": "На ядре 1.15 не действует. Сколько датаграмм туннель без detour читает за раз (Linux и Android). Под каждую держится буфер 64 КБ: 8 стоят около 1 МБ на туннель, 128 (умолчание самого ядра) — около 16 МБ. Если узлов WireGuard много — 1 или 2."
   },
   "8 (default)": {
     "value": "8 (по умолчанию)"
@@ -833,8 +833,8 @@
   "MTU-sized send buffers": {
     "value": "Буферы отправки по MTU"
   },
-  "Diagnostic switch. On: packets read from the tunnel stack get buffers sized for the tunnel MTU. Off: 64 KiB buffers, as in cores before 1.14.4-lx.36.": {
-    "value": "Диагностический переключатель. Вкл.: пакетам из стека туннеля выделяются буферы по MTU туннеля. Выкл.: буферы по 64 КБ, как в ядрах до 1.14.4-lx.36."
+  "On: each packet is read into its own MTU-sized buffer. Off: the core's shared buffer (default).": {
+    "value": "Вкл.: каждый пакет читается в свой буфер по MTU. Выкл.: общий буфер ядра (по умолчанию)."
   },
   "Connected tunnel socket": {
     "value": "Подключённый сокет туннеля"
