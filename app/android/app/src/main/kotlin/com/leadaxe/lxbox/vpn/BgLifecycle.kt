@@ -233,6 +233,11 @@ object BgLifecycle {
     /// Ядро брошено, остановка дошла до `Stopped`: новые вызовы окна больше
     /// не исполняются (окно повторит их в новом процессе), и процесс уходит
     /// через [coreAbandoned].
+    /// Процесс уходит из-за брошенного ядра: старт здесь пошёл бы рядом с
+    /// ним. Старты Intent'ом (плитка, автозапуск, автоматизация) идут мимо
+    /// границы вызовов окна, поэтому [BoxVpnService.start] спрашивает сам.
+    val refusesStart: Boolean get() = coreAbandoned && dying && !quitting
+
     fun closeForAbandonedCore() {
         if (!enabled) return
         coreAbandoned = true

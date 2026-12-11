@@ -197,6 +197,13 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
         }
 
         fun start(context: Context) {
+            if (BgLifecycle.refusesStart) {
+                // Ядро брошено, процесс уходит через секунды: старт рядом с
+                // брошенным ядром повис бы снова. Повторный старт попадёт уже
+                // в новый процесс.
+                BgLifecycle.journal("start refused in pid ${android.os.Process.myPid()}: the process is exiting after an abandoned core, start again in a moment")
+                return
+            }
             Log.d(TAG, "[vpn] companion.start() → startForegroundService, current status=${TunnelState.status.name}")
             startPending = true
             startCancelled = false

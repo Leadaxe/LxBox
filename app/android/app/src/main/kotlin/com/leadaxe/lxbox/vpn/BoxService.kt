@@ -198,6 +198,9 @@ class BoxService(
     /// сроку ([CoreHangLimits]): его поздний возврат ничего не трогает.
     private val reloadSeq = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var hungReload = -1
+    /// Поколение старта, остановленного по сроку: поздний отказ его вызова
+    /// ядра (`stopAndAlert`) не перебивает причину «не уложился в срок».
+    @Volatile private var hungStart = -1
 
     private val notification: ServiceNotification by lazy { ServiceNotification(service) }
 
@@ -1174,6 +1177,7 @@ class BoxService(
             delay(limit)
             withContext(Dispatchers.Main) {
                 if (destroyed || status != VpnStatus.Starting || !ledger.owns(gen)) return@withContext
+                hungStart = gen
                 appLogLine("WARN [vpn] core start did not finish in ${limit}ms — force stop")
                 doForceStop(
                     alert = L10n.str(service, R.string.stop_alert_start_timeout,
@@ -1209,6 +1213,13 @@ class BoxService(
     /// пришёл ОТ ЯДРА. [message] для него — лишь локализованная витрина;
     /// страховка разбирает именно сырой.
     private suspend fun stopAndAlert(message: String, coreError: String? = null) {
+        if (hungStart == ledger.generation) {
+            // Старт уже остановлен по сроку с причиной; запоздалый отказ того же
+            // вызова ядра («VPN is stopping») — его следствие, а не причина.
+            Log.w(TAG, "stopAndAlert after the start limit — ignored: $message")
+            appLogLine("WARN [vpn] core start failed after its limit — ignored: $message")
+            return
+        }
         Log.e(TAG, "stopAndAlert: $message")
         // Ядро не поднялось: причина ждёт окно, которое откроют позже.
         // Структурные `alert:` (разрешения) окно показывает диалогом само.
