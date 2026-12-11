@@ -7858,8 +7858,8 @@
   "Checking… · urgent switch": {
     "value": "正在检测… · 紧急切换"
   },
-  "Paused, group idle": {
-    "value": "已暂停：组内无流量"
+  "Overdue": {
+    "value": "已逾期"
   },
   "1 penalty": {
     "value": "1 次惩罚"

@@ -185,6 +185,14 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         }
     }
 
+    /// Ручная проверка группы [tag] (та же команда, что у кнопки и Debug API):
+    /// ядро запускает её фоном и отвечает сразу. true — команда принята.
+    fun urlTestGroup(tag: String): Boolean {
+        val client = ensurePingClient() ?: return false
+        return runCatching { client.urlTest(tag); true }
+            .getOrElse { Log.w(TAG, "urlTestGroup failed: ${it.message}"); false }
+    }
+
     /// Выбор узла [tag] в селекторе [group]. `null` — успех, иначе текст ошибки.
     fun selectOutbound(group: String, tag: String): String? {
         val client = ensurePingClient() ?: return "no command client"

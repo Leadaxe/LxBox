@@ -56,13 +56,15 @@ void main() {
       expect(nextCheckText(1000 + 135, st(), t: en), 'in 45 s');
       expect(nextCheckText(1000 + 185, st(), t: en), 'in 0 s');
     });
-    test('один пропущенный тик — отсчёт до следующего, не пауза', () {
-      expect(nextCheckText(1000 + 180 + 31, st(), t: en), 'in 3 min');
-      expect(nextCheckText(1000 + 360 - 20, st(), t: en), 'in 20 s');
-      expect(nextCheckText(1000 + 360 + 30, st(), t: en), 'in 0 s');
+    test('опоздание до 30 с — in 0 s', () {
+      expect(nextCheckText(1000 + 180 + 30, st(), t: en), 'in 0 s');
     });
-    test('два интервала и 30 с без проверки — пауза группы', () {
-      expect(nextCheckText(1000 + 360 + 31, st(), t: en), 'Paused, group idle');
+    test('опоздание больше 30 с — Overdue без срока', () {
+      // было: «in 3 min» — выдуманный срок (ещё один интервал)
+      expect(nextCheckText(1000 + 180 + 31, st(), t: en), 'Overdue');
+      expect(nextCheckText(1000 + 360 + 31, st(), t: en), 'Overdue');
+      // жалоба 11.12: 15 мин с прошлой проверки при интервале 15 мин и дольше
+      expect(nextCheckText(1000 + 1800, st(interval: 900), t: en), 'Overdue');
     });
   });
 

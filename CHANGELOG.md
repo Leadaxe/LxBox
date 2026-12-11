@@ -57,6 +57,24 @@
   бэкапа больше не пишет «unknown keys skipped» про скрытую плашку цепочки и
   кэш способов поддержки; скрытая плашка цепочки после восстановления не
   возвращается.)
+- **An auto group (Fastest) no longer goes unchecked while the screen keeps
+  turning on and off.** With the screen off the core pauses and, when the
+  screen comes on, starts the check timer from scratch, so with short
+  screen-on spans the scheduled check never came. Now a Fastest group whose
+  check came due is checked a few seconds after the screen comes on
+  (background mode Always; Lazy — after deep sleep); groups without traffic or
+  off the route in use, Hold and balancer groups are left alone. **Next
+  check** no longer makes up a time: more than 30 s late it reads `Overdue`
+  instead of `in N min` or `Paused, group idle`. (RU: Авто-группа Fastest
+  больше не остаётся без проверки, когда экран то включают, то выключают.
+  При выключенном экране ядро на паузе, а при включении заводит таймер
+  проверки заново, и при коротких включениях плановая проверка не приходила.
+  Теперь группу Fastest, у которой срок проверки прошёл, приложение проверяет
+  через несколько секунд после включения экрана (фоновый режим Always; Lazy —
+  после глубокого сна); группы без трафика или не на используемом маршруте,
+  Hold и балансер не трогаются. **Next check** больше не выдумывает срок:
+  при опоздании больше 30 с пишет `Overdue` вместо `in N min` или
+  `Paused, group idle`.)
 
 ### Changed
 

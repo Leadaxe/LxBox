@@ -278,7 +278,10 @@ class BoxService(
                 Intent.ACTION_SCREEN_OFF -> {
                     Log.d(TAG, "[vpn] SCREEN_OFF → pause")
                     lastPauseAt = SystemClock.elapsedRealtime()
-                    powerLane.post("pause(SCREEN_OFF)") { commandServer.get()?.pause() }
+                    powerLane.post("pause(SCREEN_OFF)") {
+                        commandServer.get()?.pause()
+                        WakeGroupCheck.log.paused(wallSeconds())
+                    }
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     // wake() — только в BG_MODE_ALWAYS: пара к SCREEN_OFF → pause
@@ -286,7 +289,11 @@ class BoxService(
                     if (BootReceiver.getBackgroundMode(service) == BootReceiver.BG_MODE_ALWAYS) {
                         Log.d(TAG, "[vpn] SCREEN_ON → wake")
                         lastWakeAt = SystemClock.elapsedRealtime()
-                        powerLane.post("wake(SCREEN_ON)") { commandServer.get()?.wake() }
+                        powerLane.post("wake(SCREEN_ON)") {
+                            commandServer.get()?.wake()
+                            WakeGroupCheck.log.woke(wallSeconds())
+                        }
+                        scheduleWakeGroupCheck()
                     }
                     // §340 — wake-нудж SPEC 041 v2: ядро ребиндит только доказуемо
                     // стухшие WG/AWG-сессии (стале-предикат + дебаунс 90 с — в ядре,
@@ -681,6 +688,7 @@ class BoxService(
         runCatching { CoreSession.client?.shutdownAll() }
             .onFailure { Log.w(TAG, "closeCommandServerAtomic($reason): commandClient shutdown failed: ${it.message}") }
         CoreSession.close()
+        WakeGroupCheck.log.stopped()
         if (current === this) {
             current = null
             CommandLane.warningSink = null
@@ -894,6 +902,7 @@ class BoxService(
         runCatching {
             val cc = ServiceCommandClient(commandClientHost)
             CoreSession.open(cc)
+            WakeGroupCheck.log.started(wallSeconds())
             current = this
             CommandLane.warningSink = laneWarningSink
             // §654 C — статус openconnect (второй фактор / SSO): подписка, если
@@ -1231,10 +1240,40 @@ class BoxService(
         if (commandServer.get() == null) return
         if (BoxApplication.powerManager.isDeviceIdleMode) {
             lastPauseAt = SystemClock.elapsedRealtime()
-            powerLane.post("pause(idle)") { commandServer.get()?.pause() }
+            powerLane.post("pause(idle)") {
+                commandServer.get()?.pause()
+                WakeGroupCheck.log.paused(wallSeconds())
+            }
         } else {
             lastWakeAt = SystemClock.elapsedRealtime()
-            powerLane.post("wake(idle)") { commandServer.get()?.wake() }
+            powerLane.post("wake(idle)") {
+                commandServer.get()?.wake()
+                WakeGroupCheck.log.woke(wallSeconds())
+            }
+            scheduleWakeGroupCheck()
+        }
+    }
+
+    private fun wallSeconds(): Long = System.currentTimeMillis() / 1000
+
+    /// Задача 795 (11.12) — после wake ядра проверить опоздавшие авто-группы
+    /// fastest ([WakeGroupCheck]). Через [WakeGroupCheck.DELAY_MS]: сеть после
+    /// экрана / Doze поднимается не сразу. Новое пробуждение отменяет прежний
+    /// отложенный запуск; к моменту запуска ядро должно бодрствовать и сеть
+    /// должна быть.
+    @Volatile private var wakeGroupCheckJob: kotlinx.coroutines.Job? = null
+
+    private fun scheduleWakeGroupCheck() {
+        wakeGroupCheckJob?.cancel()
+        wakeGroupCheckJob = serviceScope.launch {
+            delay(WakeGroupCheck.DELAY_MS)
+            if (!WakeGroupCheck.log.awake()) return@launch
+            if (DefaultNetworkMonitor.defaultNetwork == null) return@launch
+            val cc = CoreSession.client ?: return@launch
+            runCatching {
+                val due = WakeGroupCheck.runAfterWake(cc, ConfigManager.load(), wallSeconds())
+                if (due.isNotEmpty()) Log.d(TAG, "[vpn] wake: overdue groups checked n=${due.size}")
+            }.onFailure { Log.w(TAG, "wake group check failed: ${it.message}") }
         }
     }
 

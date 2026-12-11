@@ -467,8 +467,11 @@ on such a member in the list opens the same window.
 
 While the VPN is on, View details of an auto group shows the check under
 Mode: **Last check** (`just now`, `N s ago`, `N min ago`) and **Next check**
-(`in N s`, `Checking…`, or `Paused, group idle` when the group has no traffic
-and the core has stopped checking it). In Members each row shows the
+(`in N s`, `Checking…`, or `Overdue` when the check is more than 30 s late).
+A Fastest group whose check came due while the screen was off is checked a
+few seconds after the screen comes on (background mode Always, or Lazy after
+deep sleep); a group without traffic or not on the route in use is left
+alone. In Members each row shows the
 member's last ping. The node in use is in bold with a dot. In the Fastest and
 Hold until failure modes a member through which connections keep failing gets
 penalties, shown as `N penalties`; from 3 penalties the row turns red with ⚠.
