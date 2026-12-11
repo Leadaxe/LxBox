@@ -10,6 +10,23 @@
 
 ### Added
 
+- **Core sing-box-lx `v1.14.8-lx.53`, on upstream sing-box 1.14.8 ([details](docs/KERNEL.md)).**
+  Closing a Tailscale node on VPN stop or reload can no longer hang inside
+  the core (it was seen on routers, with many open connections on the node).
+  A WireGuard or AWG node whose path died while traffic kept going through it
+  reconnects from a new port in about 15 seconds; before, it could stay dead
+  until the traffic stopped. UDP sessions that come in from the tailnet close
+  after 5 minutes of silence (or the node's `udp_timeout`) instead of living until
+  the VPN stops. The rest of the core release is about the router daemon and
+  does not change the app.
+  (RU: Ядро sing-box-lx `v1.14.8-lx.53` на sing-box 1.14.8. Закрытие узла
+  Tailscale при остановке и перезапуске VPN больше не может зависнуть в
+  ядре (это видели на роутерах, при многих открытых соединениях на узле). Узел WireGuard или AWG,
+  у которого умер путь, пока через него шёл трафик, переподключается с
+  нового порта примерно за 15 секунд; раньше мог оставаться мёртвым, пока
+  трафик не прекратится. UDP-сессии, пришедшие из tailnet, закрываются после
+  5 минут тишины (или `udp_timeout` узла), а не живут до остановки VPN. Остальное
+  в выпуске ядра — про демон для роутеров, приложение не меняется.)
 - **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
   A share link with `pqv` or an Xray config with `mldsa65Verify` now gives
   the node the warning `REALITY: ML-DSA-65 signature not checked`. The node
