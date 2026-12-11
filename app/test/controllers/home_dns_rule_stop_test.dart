@@ -12,7 +12,6 @@ import 'package:lxbox/services/builder/rule_origins.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/rule_hits.dart' show RuleOriginsStore;
 import 'package:lxbox/services/settings_storage.dart';
-import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
