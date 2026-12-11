@@ -1077,7 +1077,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     }
     final newRaw = _isJsonDocument(us.rawBody, us.dialect)
         ? _documentWithDefaultEmoji(us.rawBody, us.dialect, us.nodes.first)
-        : _isLinkList(us.rawBody)
+        : _isLinkList(us.rawBody) && isDirectLink(us.rawBody.trim())
             // Список ссылок — значок получает каждый узел без своего, как у
             // одиночной ссылки (по первому `#` текста его получал только
             // первый узел).
