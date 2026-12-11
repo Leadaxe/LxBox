@@ -748,7 +748,7 @@ class BoxService(
         runCatching { cs.closeService() }.onFailure {
             Log.e(TAG, "closeCommandServerAtomic($reason): closeService failed", it)
             runCatching { cs.setError("android: $reason close service: ${it.message}") }
-        }        }
+        }
         releaseClosedCoreInstance(reason)
     }
 
