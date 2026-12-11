@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done — emulator verified (lx.52, 2026-12-09); released in v2.26.4 |
+| Status | Done — emulator verified (lx.52, 2026-12-09); released in v2.26.4. Follow-up 2026-12-11 (check at wake, "Overdue"): emulator verified, not released |
 | Start date | 2026-12-07 |
 | End date | — |
 | Commits | see `git log --grep "(795)"` |
@@ -161,3 +161,14 @@ The core is not changed (owner, 2026-12-11).
 - Emulator: Always, screen off / on → the overdue group shows "Checking… ·
   forced" and a fresh "Last check" right after the screen comes on; Never —
   behaviour as before.
+
+### Emulator run, 2026-12-11 (develop b4c4ec42b)
+
+- Passed, mode Always, interval 2m: the Fastest group with traffic reads
+  "Overdue", 5 s after the screen comes on "Checking… · forced", then a fresh
+  "Last check" — on every wake, also with 30 s screen-on spans; an unused
+  Fastest group is not checked on any of 5 wakes, also right after the check at
+  connect; a hold group under the pause reads "Overdue" / «Просрочена» and gets
+  no request; mode Never — no pause / wake, scheduled checks as before.
+- The first build (405c7af11) checked the unused group on 3 of 5 wakes; fixed
+  by the traffic snapshot (see Solution).
