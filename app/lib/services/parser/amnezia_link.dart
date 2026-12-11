@@ -50,12 +50,26 @@ DecodedBody decodeAmneziaLink(String link) {
   if (entries.isEmpty) {
     return const DecodeFailure('vpn://: no WireGuard/AmneziaWG containers');
   }
+  // Без `#имя` — имя профиля из самого ключа (`description` → `hostName`),
+  // как в [parseAmneziaVpnUriAll]: иначе узел назывался по протоколу
+  // («WireGuard»), а имя сервера из ключа терялось.
+  final profile = name ?? _profileLabel(root);
   return AmneziaConfig(
     [for (final e in entries) e.ini],
-    names: name == null
+    names: profile == null
         ? null
-        : _containerLabels(entries, root['defaultContainer'], name),
+        : _containerLabels(entries, root['defaultContainer'], profile),
   );
+}
+
+/// Имя профиля Amnezia: `description` → `hostName`; `null` — нет ни того,
+/// ни другого.
+String? _profileLabel(Map<String, dynamic> root) {
+  final description = root['description'];
+  if (description is String && description.isNotEmpty) return description;
+  final hostName = root['hostName'];
+  if (hostName is String && hostName.isNotEmpty) return hostName;
+  return null;
 }
 
 /// Ссылка и имя после `#` — та же схема, что у `awg://<base64>#имя`:
@@ -226,15 +240,8 @@ List<WireguardSpec>? parseAmneziaVpnUriAll(String link,
   final entries = _wgEntries(containers, root);
   if (entries.isEmpty) return null;
 
-  final description = root['description'];
-  final hostName = root['hostName'];
   // Имя после `#` заменяет имя профиля.
-  final profile = name ??
-      ((description is String && description.isNotEmpty)
-          ? description
-          : (hostName is String && hostName.isNotEmpty)
-              ? hostName
-              : null);
+  final profile = name ?? _profileLabel(root);
   final labels = _containerLabels(entries, root['defaultContainer'], profile);
 
   final out = <WireguardSpec>[];

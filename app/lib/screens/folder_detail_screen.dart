@@ -813,6 +813,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         }
         return;
       }
+      final zip = zipArchiveRefusalText(outcome.files);
+      if (zip != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(zip)));
+        }
+        return;
+      }
       var added = 0;
       final errors = <String>[];
       for (final file in outcome.files) {

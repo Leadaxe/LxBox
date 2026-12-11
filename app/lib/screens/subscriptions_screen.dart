@@ -865,6 +865,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         }
         return;
       }
+      final zip = zipArchiveRefusalText(outcome.files);
+      if (zip != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(zip)));
+        }
+        return;
+      }
       if (outcome.files.length > 1) {
         await _importFilesIntoFolder(outcome.files);
         return;

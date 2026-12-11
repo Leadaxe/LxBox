@@ -140,6 +140,20 @@
   перезапуском, приложение показывало Stopped, а Android держал VPN, и
   трафик не шёл до следующих Start и Stop. Теперь туннель, открытый после
   Stop, сразу закрывается.)
+- **An Amnezia `vpn://` key without a `#name` keeps the server's name.** The
+  node used to be called after the protocol (`WireGuard`); now it takes the
+  profile name from the key itself (its description, else its host), as a
+  subscription line already did. Servers added before keep their name.
+  (RU: Ключ Amnezia `vpn://` без `#имя` даёт узлу имя сервера из самого ключа
+  (описание, иначе адрес), а не «WireGuard». Уже добавленные серверы имя не
+  меняют.)
+- **Import from file says when the file is a zip archive.** Instead of `No
+  valid outbounds in JSON`: `This is a zip archive. Extract the .conf files
+  from it first, then import them.` — for example, WireGuard's «Export
+  tunnels to zip file».
+  (RU: Импорт из файла на zip-архив, например выгрузку туннелей WireGuard,
+  говорит, что это архив и из него сначала нужно извлечь файлы .conf, вместо
+  ложного «No valid outbounds in JSON».)
 - **An OpenConnect node shows why it is not connected.** The node screen
   opened from Home now has a `Status` line on Overview: Connected,
   Connecting…, Waiting for sign-in or Error. On an error the core's text is

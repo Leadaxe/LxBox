@@ -730,6 +730,9 @@
   "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.": {
     "value": "服务器证书不受信任。请在节点的 OpenConnect 标签页中固定该证书。"
   },
+  "This is a zip archive. Extract the .conf files from it first, then import them.": {
+    "value": "这是一个 zip 压缩包。请先从中解压出 .conf 文件，再导入。"
+  },
   "Not ready: turn the VPN off to test servers": {
     "value": "未就绪：测试服务器需要关闭 VPN"
   },

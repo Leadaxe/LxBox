@@ -66,6 +66,25 @@ void main() {
     expect(_tags('vpn://$_profile#Mine\n$_other'), [...expected, 'other']);
   });
 
+  test('одиночный ключ без #имя: имя из description, не из протокола', () {
+    expect(_tags('vpn://$_profile'), ['Profile amnezia-awg', 'Profile']);
+  });
+
+  test('профиль без #имя и без description: имя из hostName', () {
+    final p = _b64(jsonEncode({
+      'hostName': '203.0.113.30',
+      'containers': [
+        {
+          'container': 'amnezia-awg',
+          'awg': {
+            'last_config': jsonEncode({'config': _ini('a.example.com')}),
+          },
+        },
+      ],
+    }));
+    expect(_tags('vpn://$p'), ['203.0.113.30']);
+  });
+
   test('имя, изменённое в тексте ссылки, видно как правка имени', () {
     expect(nameWrittenByEdit('vpn://$_bare', 'vpn://$_bare#New'), 'New');
     expect(nameWrittenByEdit('vpn://$_bare#New', 'vpn://$_bare'), isNull);

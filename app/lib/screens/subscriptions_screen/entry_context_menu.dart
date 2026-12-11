@@ -292,6 +292,14 @@ Future<void> showEditSourceDialog(
                         }
                         return;
                       }
+                      final zip = zipArchiveRefusalText(outcome.files);
+                      if (zip != null) {
+                        if (dCtx.mounted) {
+                          ScaffoldMessenger.of(dCtx)
+                              .showSnackBar(SnackBar(content: Text(zip)));
+                        }
+                        return;
+                      }
                       final f = outcome.single;
                       setLocal(() {
                         pickedBody = f.text;

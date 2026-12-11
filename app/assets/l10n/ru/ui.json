@@ -919,6 +919,9 @@
   "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.": {
     "value": "Сертификат сервера не считается доверенным. Закрепите его на вкладке OpenConnect узла."
   },
+  "This is a zip archive. Extract the .conf files from it first, then import them.": {
+    "value": "Это zip-архив. Сначала извлеките из него файлы .conf, затем импортируйте их."
+  },
   "Not ready: turn the VPN off to test servers": {
     "value": "Не готово: для проверки серверов выключите VPN"
   },
