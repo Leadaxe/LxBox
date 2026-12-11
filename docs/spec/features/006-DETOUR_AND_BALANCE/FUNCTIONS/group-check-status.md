@@ -46,7 +46,8 @@ gives no time.
 
 After the core wakes (background mode Always: the screen comes on; Lazy: Doze
 ends) the app asks the core for the manual check of every overdue Fastest group
-(not hold) that was checked on schedule until the pause. Hold, balancer and
+(not hold) that carries traffic (it is in the chain of a connection the core
+holds: open, or closed within the last 5 min). Hold, balancer and
 failover are left alone: the manual check clears penalties and reselects with
 force.
 

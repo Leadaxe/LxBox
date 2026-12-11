@@ -126,23 +126,25 @@ come.
 
 The core is not changed (owner, 2026-12-11).
 
-1. **Check at wake** (`WakeGroupCheck`, service process, no window needed). The
-   service keeps a log of the spans when the core is awake (start, every pause,
-   every wake). 5 s after a wake (the network comes back after the screen or
-   Doze), if the core is still awake and there is a default network, it reads
-   `GetGroup` of every urltest group of mode fastest without hold (from the
-   running config) and asks for the manual check of a group when all of these
-   hold:
+1. **Check at wake** (`WakeGroupCheck`, service process, no window needed).
+   5 s after a wake (the network comes back after the screen or Doze), if the
+   core is still awake and there is a default network, the service takes one
+   snapshot of the core's connections (open ones and those closed within the
+   last 5 min — the core keeps no older ones), collects the tags of their
+   chains, and asks for the manual check of each urltest group of mode fastest
+   without hold (from the running config) when all of these hold:
+   - the group is in the chain of a connection of the snapshot (it carries
+     traffic, so it is on the active path and not idle);
    - no check is running, and there was a check (`last_check_time` > 0);
-   - more than `interval` passed since the last check;
-   - since the last check the core was never awake for longer than
-     `interval` + 60 s in one span — otherwise the scheduled check would have
-     come, so the group is idle or off the active path and is left alone.
-     A last check older than the log (before the core started) counts as
-     unknown: not checked.
-   A new wake cancels a pending one. Not checked: hold, balancer, failover
-   (the manual check would change their behaviour), groups that are idle or
-   off the path, a core in mode Never (never paused).
+   - more than `interval` passed since the last check.
+   No snapshot within 3 s — nothing is checked. A new wake cancels a pending
+   one. Not checked: hold, balancer, failover (the manual check would change
+   their behaviour), groups without traffic (the core checks an idle group by
+   itself on its first connection), a core in mode Never (never paused).
+   The first version (2026-12-11, 405c7af11) took "checked on schedule until
+   the pause" from the time of the last check; the emulator showed that a
+   manual check (at connect, or ours at the last wake) looks the same, and an
+   unused group was checked on 3 of 5 wakes. Replaced by the traffic snapshot.
 2. **"Next check" when overdue** (owner, 2026-12-11): more than 30 s past the
    due time with no check running reads "Overdue" (ru «Просрочена», zh
    «已逾期»), with no time. Gone: the extra interval added to the countdown and
@@ -151,9 +153,10 @@ The core is not changed (owner, 2026-12-11).
 
 ### Verification
 
-- JVM unit `WakeGroupCheckTest`: short screen-on spans → the overdue group is
-  checked; not overdue, idle / off path, running, hold, non-fastest, never
-  checked → not; config parsing. CI runs Dart tests only: the JVM test is run
+- JVM unit `WakeGroupCheckTest`: overdue group with traffic → checked, also
+  right after our own check; not overdue, no traffic (also right after the
+  check at connect), running, hold, non-fastest, never checked → not; config
+  parsing. CI runs Dart tests only: the JVM test is run
   by hand.
 - Emulator: Always, screen off / on → the overdue group shows "Checking… ·
   forced" and a fresh "Last check" right after the screen comes on; Never —

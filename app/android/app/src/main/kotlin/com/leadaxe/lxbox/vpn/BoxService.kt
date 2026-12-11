@@ -280,7 +280,7 @@ class BoxService(
                     lastPauseAt = SystemClock.elapsedRealtime()
                     powerLane.post("pause(SCREEN_OFF)") {
                         commandServer.get()?.pause()
-                        WakeGroupCheck.log.paused(wallSeconds())
+                        WakeGroupCheck.log.paused()
                     }
                 }
                 Intent.ACTION_SCREEN_ON -> {
@@ -291,7 +291,7 @@ class BoxService(
                         lastWakeAt = SystemClock.elapsedRealtime()
                         powerLane.post("wake(SCREEN_ON)") {
                             commandServer.get()?.wake()
-                            WakeGroupCheck.log.woke(wallSeconds())
+                            WakeGroupCheck.log.woke()
                         }
                         scheduleWakeGroupCheck()
                     }
@@ -902,7 +902,7 @@ class BoxService(
         runCatching {
             val cc = ServiceCommandClient(commandClientHost)
             CoreSession.open(cc)
-            WakeGroupCheck.log.started(wallSeconds())
+            WakeGroupCheck.log.started()
             current = this
             CommandLane.warningSink = laneWarningSink
             // §654 C — статус openconnect (второй фактор / SSO): подписка, если
@@ -1242,13 +1242,13 @@ class BoxService(
             lastPauseAt = SystemClock.elapsedRealtime()
             powerLane.post("pause(idle)") {
                 commandServer.get()?.pause()
-                WakeGroupCheck.log.paused(wallSeconds())
+                WakeGroupCheck.log.paused()
             }
         } else {
             lastWakeAt = SystemClock.elapsedRealtime()
             powerLane.post("wake(idle)") {
                 commandServer.get()?.wake()
-                WakeGroupCheck.log.woke(wallSeconds())
+                WakeGroupCheck.log.woke()
             }
             scheduleWakeGroupCheck()
         }
