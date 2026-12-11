@@ -216,9 +216,11 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## ⚠️ Known issues
 
-- Every Stop → Start of the VPN leaves about 8–10 MB behind in the VPN
-  process until the process itself restarts. A config reload with the VPN on
-  (another server, a subscription update, a settings change) does not.
+- The core's memory grows by about 8 MB each time the VPN is turned on again
+  soon after it was turned off (within about 30 s, with the app window open),
+  on an automatic VPN restart, and on a server latency check with the VPN
+  off. A config reload and a regular stop do not add to it. The fix comes
+  with the next core.
 - With an OpenConnect or OpenVPN node in the config, every config check (for
   example when Start looks for a server the core refuses) leaves memory
   behind in the VPN process until it restarts. It goes away with the move to
@@ -408,9 +410,11 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## ⚠️ Известные проблемы
 
-- Каждый Stop → Start оставляет в процессе VPN около 8–10 МБ памяти до
-  перезапуска самого процесса. Перезапуск конфига при включённом VPN (смена
-  сервера, обновление подписки, настроек) памяти не копит.
+- Память ядра растёт примерно на 8 МБ каждый раз, когда VPN включают снова
+  вскоре после выключения (меньше чем через ~30 с при открытом окне), при
+  автоперезапуске VPN и при проверке задержек серверов с выключенным VPN.
+  Перезапуск конфига и обычная остановка её не копят. Исправление придёт со
+  следующим ядром.
 - Если в конфиге есть узел OpenConnect или OpenVPN, каждая проверка конфига
   (например, когда Start ищет сервер, который ядро не принимает) оставляет
   занятую память в процессе VPN до его перезапуска. Уйдёт с переходом на
