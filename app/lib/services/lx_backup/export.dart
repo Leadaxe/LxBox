@@ -58,12 +58,19 @@ Future<LxBackupExport> buildLxBackup({
   }
 
   final warnings = <LxBackupWarning>[];
-  final sources = _exportSources(
-    lists: lists,
-    chains: chains,
-    groups: groups,
-    sourceKeys: sourceKeys,
-    warnings: warnings,
+  final sources = _pairFolderChainLinks(
+    _exportSources(
+      lists: lists,
+      chains: chains,
+      groups: groups,
+      sourceKeys: sourceKeys,
+      warnings: warnings,
+    ),
+    {
+      for (final c in chains)
+        if (c.inFolder && lists.any((l) => l.id == c.folderId))
+          c.tag: c.folderId,
+    },
   );
 
   // §643 — `internal` в бэкап не экспортируется (у правил-пресетов ключи
@@ -341,3 +348,50 @@ void _noteLocalOnly(
     LxBackupWarning(kWarnLocalOnlyDropped, '$entity: ${fields.join(', ')}'),
   );
 }
+
+/// Ссылки на цепочку папки — парой `{folder_id, tag}`, как адресует узел
+/// папки лаунчер (NODE_LINK.md): корневую `{tag}` он ищет только среди
+/// корневых узлов и объявленных имён, и цепочку папки по ней не находит.
+/// У LxBox ссылка на цепочку — её имя где бы она ни лежала, поэтому пара
+/// ставится здесь, на выходе в общий формат. [folderOf] — тег цепочки папки
+/// → `id` её папки. Затрагиваются `detour`, позиции `hops[]`, члены-узлы и
+/// `default` групп — в корне и в `nodes[]` папок.
+List<Map<String, dynamic>> _pairFolderChainLinks(
+  List<Map<String, dynamic>> records,
+  Map<String, String> folderOf,
+) {
+  if (folderOf.isEmpty) return records;
+  Object? link(Object? v) {
+    if (v is! Map) return v;
+    final folder = v['folder_id'];
+    if (folder is String && folder.isNotEmpty) return v;
+    final type = v['type'];
+    if (type is String && type != 'node') return v;
+    final f = folderOf[v['tag']];
+    return f == null ? v : {...v.cast<String, dynamic>(), 'folder_id': f};
+  }
+
+  Map<String, dynamic> record(Map<String, dynamic> r) {
+    final out = {...r};
+    if (out['detour'] != null) out['detour'] = link(out['detour']);
+    if (out['hops'] case final List hops) out['hops'] = [for (final h in hops) link(h)];
+    if (out['group'] case final Map g) {
+      final group = {...g.cast<String, dynamic>()};
+      if (group['members'] case final List m) {
+        group['members'] = [for (final x in m) link(x)];
+      }
+      if (group['default'] != null) group['default'] = link(group['default']);
+      out['group'] = group;
+    }
+    if (out['nodes'] case final List nodes) {
+      out['nodes'] = [
+        for (final n in nodes)
+          n is Map ? record(n.cast<String, dynamic>()) : n,
+      ];
+    }
+    return out;
+  }
+
+  return [for (final r in records) record(r)];
+}
+

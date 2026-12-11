@@ -606,7 +606,6 @@ class LxBackupImportService {
         timeoutMs: entry.value.timeoutMs,
       );
     }
-    if (plan.appliedChains > 0) await SettingsStorage.setChains(plan.chains);
     // Фича 033 — группы из ссылок, тем же фасадом по роду, что цепочки.
     if (plan.appliedGroups > 0) {
       await SettingsStorage.setLinkGroups(plan.groups);
@@ -615,6 +614,10 @@ class LxBackupImportService {
     if (file.rulesDeclared) await SettingsStorage.saveCustomRules(plan.rules);
 
     final settings = await _applySections(plan);
+    // Цепочки — после источников: цепочка папки ложится узлом своей папки, и
+    // папка, заведённая этим импортом, к записи цепочек уже обязана быть в
+    // списке (иначе писатель положил бы цепочку в корень).
+    if (plan.appliedChains > 0) await SettingsStorage.setChains(plan.chains);
     await _placeImportedSources(plan.sourceOrder);
     return (
       file: file,

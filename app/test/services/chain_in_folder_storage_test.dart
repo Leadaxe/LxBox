@@ -246,5 +246,47 @@ void main() {
           plan.file.warnings.where((w) => w.toString().contains('chain')),
           isEmpty);
     });
+
+    test('ссылка на цепочку папки уходит лаунчеру парой и возвращается',
+        () async {
+      // Лаунчер находит узел папки только парой {папка, тег}; у LxBox
+      // ссылка на цепочку — её имя.
+      final out = await buildLxBackup(
+        lists: [folder()],
+        rules: const [],
+        vars: const {},
+        chains: const [
+          SourceChain(
+              tag: 'inner',
+              folderId: 'F1',
+              hops: [NodeLink(tag: 'direct-out'), NodeLink(tag: 'x')]),
+          SourceChain(
+              tag: 'outer',
+              hops: [NodeLink(tag: 'inner'), NodeLink(tag: 'x')]),
+        ],
+        dns: dnsToBackup(
+          servers: const [],
+          rules: const [],
+          strategy: '',
+          dnsFinal: '',
+          warnings: const [],
+        ),
+      );
+      final recs = ((jsonDecode(out.json) as Map)['sources'] as List)
+          .cast<Map<String, dynamic>>();
+      final outer = recs.singleWhere((r) => r['tag'] == 'outer');
+      expect(outer['hops'], [
+        {'folder_id': 'F1', 'tag': 'inner'},
+        {'tag': 'x'},
+      ]);
+
+      final plan = planLxBackupImport(
+        out.json,
+        LxImportReceiver(lists: const [], receiverTargets: const {'vpn-1'}),
+      );
+      final localId = plan.lists.whereType<FolderServers>().single.id;
+      final back = plan.chains.singleWhere((c) => c.tag == 'outer');
+      expect(back.hops.first, NodeLink(folderId: localId, tag: 'inner'));
+    });
   });
 }

@@ -61,8 +61,12 @@ place is after the folder's servers.
   the chain. The single reader of `sources[]` lifts folder chains right after
   their folder; the single writer puts them back into the folder's `nodes[]`
   after its servers. A chain whose folder is gone is written at the root.
-- Links: L×Box keeps a link to a chain as its name. The launcher may write a
-  link to a folder chain as `{folder_id, tag}`; the build resolves both.
+- Links: L×Box keeps a link to a chain as its name. The launcher addresses a
+  folder chain only as `{folder_id, tag}` (a root `{tag}` finds only root
+  nodes there), so the Transfer export writes links to folder chains as
+  pairs; the import maps the folder id, and the build resolves both forms.
+- The Transfer import writes chains after the sources, so a chain of a folder
+  created by that import lands in the folder, not at the root.
 - Old backups have no chains in folders and open unchanged. L×Box 2.26.4 and
   older reading a new backup lose chains that sit in folders; by the owner's
   rule of 2026-12-09 only the newest version must read every older backup.
