@@ -1783,7 +1783,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   Future<void> _showOverrideDetourPicker() async {
     // §239 — кандидаты: «свободные» одиночки + члены СВОЕЙ папки (интра-цель
-    // хранится голым тегом; exempt-набор в билдере не даёт циклов через цель).
+    // хранится голым тегом; exempt-набор в билдере не даёт циклов через цель)
+    // + члены других включённых папок (кольцо приглушено в пикере).
     // §248 — свежие Направления (могли измениться, пока экран открыт).
     await _loadDirections();
     if (!mounted) return;

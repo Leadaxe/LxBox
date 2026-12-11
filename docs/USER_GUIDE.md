@@ -1341,7 +1341,7 @@ from the settings of whatever you assign the detour to.
 | A whole folder | Folder → **Settings** tab | All folder members |
 | One folder member | Folder → the member | This member only |
 
-The window has five sections:
+The window has these sections:
 
 - **None (direct)** — no detour;
 - **This folder** — members of the same folder; the section appears in the
@@ -1352,7 +1352,17 @@ The window has five sections:
   Replace with a group, in any mode; the section appears when such groups
   exist. The group of the source you are assigning the detour to is not
   shown;
-- **Standalone servers** — standalone servers.
+- **Standalone servers** — standalone servers;
+- one collapsed row per other folder, with the folder name and the number of
+  its servers — tap it to see the servers of that folder. Disabled folders
+  and disabled servers are not listed.
+
+A server whose path would come back to the one you are setting up (for
+example, its folder goes out through that very server) is shown grey with
+"leads back here" and cannot be picked. If you later rename the chosen
+server or move it to another folder, the detour follows it; if you delete
+it, the detour is cleared and the app tells you; if you disable it or its
+folder, the server connects without the detour until you enable it again.
 
 This window and every other window that picks a node from a list have a
 magnifier in the header: a hop chain position, an auto group member, the
@@ -1361,10 +1371,9 @@ and Network Quality tabs of Diagnostics. The search matches the name and the
 line under it (protocol, address, kind, source) and ignores case; sections
 without a match are hidden, and `No matches` shows when nothing is found.
 
-The window does not offer servers of a subscription, members of another
-folder or auto nodes. A subscription's servers change with every
-update, and a member of another folder lives under that folder's settings;
-a detour through a rotating pool gives an unpredictable path. The Directions
+The window does not offer servers of a subscription or auto nodes. A
+subscription's servers change with every update, and a detour through a
+rotating pool gives an unpredictable path. The Directions
 section lists only enabled directions with Use as detour. To go out through
 such a server anyway, add it as a standalone server (Copy URI in its
 long-press menu, then add the link), or select it in a direction with Use as

@@ -231,8 +231,8 @@ core ─► group selections + measurements ─► dependency graph ─► ⚠ /
   439); only the build computes the final tag. Storing references, renaming
   and deleting them — [017-BACKUP_AND_STORAGE](../017-BACKUP_AND_STORAGE/FEATURE.md).
 - The detour picker: free servers — always; members of its own folder —
-  only in the folder context; other folders and subscription nodes — never;
-  groups — never.
+  only in the folder context; members of other enabled folders — always,
+  a branch per folder; subscription nodes — never; groups — never.
 - `detour: direct-out` is not offered: a direct exit is "None".
 - A Direction with the same name as a folder member is hidden in that
   folder's picker: the value is read as the member.

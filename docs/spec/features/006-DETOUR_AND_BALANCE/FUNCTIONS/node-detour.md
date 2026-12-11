@@ -29,7 +29,7 @@ or folder ("nodes connect directly").
 
 | Knob | Values | Default | Core key |
 |---|---|---|---|
-| Detour server | None (direct) · member of this folder · detour Direction · replace group · free server | None | the node's `detour` |
+| Detour server | None (direct) · member of this folder · detour Direction · replace group · free server · member of another folder | None | the node's `detour` |
 
 Sections of the "Detour server" picker, top to bottom:
 
@@ -40,6 +40,7 @@ Sections of the "Detour server" picker, top to bottom:
 | Directions | enabled Directions with "Use as detour", caption "Switchable detour direction", the current selection in parentheses | when there is at least one |
 | Replace groups | replace groups of enabled sources, every mode, except the group of its own source and a Direction namesake; `mode · source` (task 756) | when there is at least one |
 | Standalone servers | nodes of enabled standalone servers, except itself and groups; `TYPE · server:port` | otherwise "No standalone servers available" |
+| `<folder name> (N)` — one per folder | enabled members of another enabled folder (not the one being configured), except groups; `TYPE · server:port`; collapsed like "This folder" | the folder has at least one such member |
 
 ## Inputs / Outputs
 
@@ -54,8 +55,16 @@ the config; a warning if the node dropped out.
 - A server cannot go through itself: "A server cannot detour through
   itself". In a folder, a ring of personal detours is rejected immediately:
   "This would create a detour loop inside the folder".
-- Subscription nodes and members of other folders are never targets — they
-  live under someone else's policy.
+- Members of other folders are targets: the reference is the pair "folder +
+  raw tag", like a member of its own folder. Renaming the member or moving it
+  to another folder rewrites the reference; deleting it clears the reference
+  with a notification; a disabled member or folder leaves the reference
+  unavailable (`detour_unavailable`, the node connects directly).
+- A node (standalone or folder member) whose detour path, by the current
+  settings of its source, comes back to the node being configured is shown
+  muted with "leads back here" and cannot be picked — the build drops every
+  node of such a ring.
+- Subscription nodes are never targets.
 - An auto-select node (group) is never a target and has no Detour block
   itself (P12). The ban lives in the picker: a `detour` to an auto-select
   node that arrives in a body or via import is accepted by the build.
@@ -103,3 +112,4 @@ the config; a warning if the node dropped out.
 | 9 | [439F](../../../tasks/439F-storage-contract-1-0/spec.md) | Released v2.24.0 | A reference is an address `{folder_id?, tag}`, fail-closed |
 | 10 | [574](../../../tasks/574-tls-fragment-yields-to-detour.md) | Released v2.25.7 | `tls.fragment` yields to a build detour |
 | 11 | [756](../../../tasks/756-detour-picker-replace-groups.md) | Done | Replace groups section in the picker |
+| 12 | [239](../../../tasks/239-folder-detour-symmetry.md) | Done (develop) | Members of other folders in the picker, ring check for nodes |

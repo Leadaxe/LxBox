@@ -10,6 +10,20 @@
 
 ### Added
 
+- **Detour through a server in any folder.** The **Detour server** picker
+  (a server, a folder member, a folder or a subscription) lists, after
+  Standalone servers, a collapsed branch for every other enabled folder,
+  like **This folder**: its enabled servers, found by search too. The choice
+  follows the server when it is renamed or moved to another folder; if the
+  server is deleted the detour is cleared with a notice; a disabled server
+  or folder leaves the detour unavailable, as with a standalone server. A
+  server whose detour path would come back to the one being set up is
+  shown muted with "leads back here" and cannot be picked. (RU: Detour
+  можно выбрать из любой папки: в пикере Detour server после Standalone
+  servers — свёрнутая ветка на каждую включённую папку, как This folder;
+  выбор идёт за сервером при переименовании и переносе, удаление снимает
+  detour с уведомлением; кольцо — приглушено «leads back here».)
+
 - **Find & replace in a folder.** A folder gets a **Find & replace** tab
   between Servers and Settings: pick which servers (field and value,
   contains / equals / matches, Not), then Enable, Disable or Replace; the

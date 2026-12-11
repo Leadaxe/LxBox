@@ -459,7 +459,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     }
 
     // §239 — кандидаты живут в общем пикере (showDetourTargetPicker):
-    // «свободные» одиночки + члены СВОЕЙ папки (для member-режима).
+    // «свободные» одиночки + члены СВОЕЙ папки (для member-режима) + члены
+    // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
     if (node is WireguardSpec && _picker == null) {
