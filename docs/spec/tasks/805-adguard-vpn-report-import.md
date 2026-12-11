@@ -156,7 +156,9 @@ the bench network blocks AdGuard addresses).
   server is stored as its `tt://` link, so after a restart the server is
   read from the link and these two warnings are gone.
 - The pasted report is not stored: Add server keeps the `tt://` link(s)
-  (one link — a server, several — a file subscription), a folder keeps one
+  (several reports — one server record with a link per report, named by
+  its first node, as a paste of several links; not a file subscription,
+  whose name would be the internal `file:<uuid>`), a folder keeps one
   link per member, a source edited by hand keeps the links too.
 - The "paste from clipboard" button previews the report (and a TrustTunnel
   subscription object) as a TT link: name, server:port, `× N` for several,

@@ -1497,7 +1497,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // заново тем же `decode`.
     final stored = decoded.originText ?? text;
 
-    if (nodes.length > 1) {
+    // Документ записей хранится списком ссылок — это та же запись, что у
+    // вставки нескольких ссылок: свой сервер с узлом на ссылку, имя — узла
+    // (а не служебный адрес файловой подписки `file:<uuid>`).
+    if (nodes.length > 1 && decoded.originText == null) {
       final url = 'file:${newUuidV4()}';
       await HttpCache.save(url, stored, const {});
       _entries.add(SubscriptionEntry(

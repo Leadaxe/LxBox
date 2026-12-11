@@ -12,7 +12,6 @@ import 'package:lxbox/models/ui_msg.dart';
 import 'package:lxbox/screens/subscriptions_screen/clipboard_analysis.dart';
 import 'package:lxbox/services/parser/source_classify.dart';
 import 'package:lxbox/services/settings_storage.dart';
-import 'package:lxbox/services/subscription/http_cache.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -94,13 +93,17 @@ void main() {
     _noPrivate(us.rawBody);
   });
 
-  test('два отчёта → файловая подписка, тело — ссылки', () async {
+  test('два отчёта → свой сервер из двух ссылок, имя — первого узла',
+      () async {
     final c = SubscriptionController();
     await c.addFromInput(_body('report_two_in_one_paste'));
     expect(c.lastError, isNull);
-    final sub = c.entries.single.list as SubscriptionServers;
-    expect(sub.nodes, hasLength(2));
-    _noPrivate((await HttpCache.loadBody(sub.url))!);
+    final e = c.entries.single;
+    final us = e.list as UserServer;
+    expect(us.nodes.map((n) => n.label), ['🇬🇧 Лондон', '🇮🇹 Милан']);
+    expect(us.rawBody.split('\n'), hasLength(2));
+    _noPrivate(us.rawBody);
+    expect(e.displayName, '🇬🇧 Лондон');
   });
 
   test('правка источника: элемент — ссылка', () {
