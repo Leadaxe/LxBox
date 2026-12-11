@@ -1077,7 +1077,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     }
     final newRaw = _isJsonDocument(us.rawBody, us.dialect)
         ? _documentWithDefaultEmoji(us.rawBody, us.dialect, us.nodes.first)
-        : withDefaultEmoji(us.rawBody, us.nodes.first);
+        : _isLinkList(us.rawBody)
+            // Список ссылок — значок получает каждый узел без своего, как у
+            // одиночной ссылки (по первому `#` текста его получал только
+            // первый узел).
+            ? [
+                for (final l in us.rawBody.split('\n')) _linkWithDefaultEmoji(l)
+              ].join('\n')
+            : withDefaultEmoji(us.rawBody, us.nodes.first);
     if (newRaw == us.rawBody) return us;
     try {
       final newNodes = parseAll(decode(newRaw), own: true);
@@ -1085,6 +1092,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     } catch (_) {
       return us;
     }
+  }
+
+  /// Строка списка ссылок со значком по умолчанию для её узла; не ссылка или
+  /// не разобралась — как есть.
+  static String _linkWithDefaultEmoji(String line) {
+    final t = line.trim();
+    if (!isDirectLink(t)) return line;
+    final node = parseUri(t);
+    return node == null ? line : withDefaultEmoji(t, node);
   }
 
   /// §722 — источник — документ JSON-диалекта (узловые массивы в корне).

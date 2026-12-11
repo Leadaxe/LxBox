@@ -144,9 +144,11 @@ void main() {
       expect(us.nodes.map((n) => n.label), ['🇬🇧 Лондон', '🇮🇹 Милан']);
     });
 
-    test('две vless://', () async {
+    test('две vless:// — значок у каждого узла', () async {
       final us = await add('$v1\n$v2');
-      expect(us.nodes, hasLength(2));
+      expect(us.nodes.map((n) => n.label), ['⚡ A', '⚡ B']);
+      final again = await add(us.rawBody);
+      expect(again.nodes.map((n) => n.label), ['⚡ A', '⚡ B']);
     });
 
     test('vless + tt вперемешку', () async {
