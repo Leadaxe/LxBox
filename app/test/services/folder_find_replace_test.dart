@@ -108,6 +108,16 @@ void main() {
     expect(json['tag'], 'WARP-3');
   });
 
+  test('empty Replace with changes nothing (found text is not erased)', () {
+    const q = FolderEditQuery(
+      value: 'tribukvy.ltd',
+      action: FolderEditAction.replace,
+      find: 'tribukvy.ltd',
+    );
+    expect(q.replaceWithMissing, isTrue);
+    expect(planFolderEdit(_folder(), q).changes, 0);
+  });
+
   test('set jc by field path, other values unchanged', () {
     final plan = planFolderEdit(
         _folder(),

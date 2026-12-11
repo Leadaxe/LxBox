@@ -74,6 +74,11 @@ final class FolderEditQuery {
       targetField.trim().isEmpty &&
       find.isEmpty;
 
+  /// Replace с пустым «Replace with»: найденное стёрлось бы молча
+  /// (`de.tribukvy.ltd` → `de.`) — такую замену не применяем.
+  bool get replaceWithMissing =>
+      action == FolderEditAction.replace && replaceWith.isEmpty;
+
   ImportRuleCondition get _condition => value.isEmpty
       // Пустое значение — «все серверы»: условие по всему телу, которое
       // истинно всегда. Паттерн условия в замену не попадает: у Replace
@@ -89,7 +94,11 @@ final class FolderEditQuery {
 
   /// Правило замены. `null` — у действия замены нет.
   ImportRule? get replaceRule {
-    if (action != FolderEditAction.replace || replaceIncomplete) return null;
+    if (action != FolderEditAction.replace ||
+        replaceIncomplete ||
+        replaceWithMissing) {
+      return null;
+    }
     final target = targetField.trim();
     return ImportRule(
       conditions: [_condition],

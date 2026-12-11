@@ -7937,5 +7937,26 @@
     "value": {
       "other": "修改 %d 个服务器"
     }
+  },
+  "Enabled 1 server": {
+    "value": "已启用 1 个服务器"
+  },
+  "Disabled 1 server": {
+    "value": "已停用 1 个服务器"
+  },
+  "Changed 1 server": {
+    "value": "已修改 1 个服务器"
+  },
+  "Enable 1 server": {
+    "value": "启用 1 个服务器"
+  },
+  "Disable 1 server": {
+    "value": "停用 1 个服务器"
+  },
+  "Change 1 server": {
+    "value": "修改 1 个服务器"
+  },
+  "Type what to replace with.": {
+    "value": "请输入替换内容。"
   }
 }

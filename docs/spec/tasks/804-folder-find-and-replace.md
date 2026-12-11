@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress |
+| Status | Implemented, emulator-verified (dev.42: domain replace in link / .conf / JSON, Disable with Not, detour kept) |
 | Date | 2026-12-11 |
 | Related tasks | 234 (folders), 236 (folder test actions), 237 (member settings), 302 / 307 / 332 (subscription import rules), 439 (node links) |
 | Source | GitHub issue #238 |
@@ -60,9 +60,9 @@ Show all 12
 | Enable / Disable | Turn the matching servers on / off. |
 | Replace → Field | Where to write. Empty = the whole server: Find is replaced in every value. |
 | Replace → Find | Empty = the Field's whole value is set to Replace with. Filled = only that text inside the value is replaced (plain text, not a pattern). |
-| Replace → Replace with | The new value or text. |
+| Replace → Replace with | The new value or text. Required: while empty the button stays greyed and the line "Type what to replace with." shows (an empty value would silently erase the found text, `de.tribukvy.ltd` → `de.`). |
 | Preview | Recomputed as the form changes. Count line "N of M servers" (M — servers of the folder, groups and unreadable entries not counted). Per server: what changes (`old → new` per field, `on → off`), "Already on" / "Already off", or "Stays as is: <reason>". First 5 rows, then "Show all N". |
-| Button | "Enable N servers" / "Disable N servers" / "Change N servers" — N = servers that will actually change. Nothing to change → "Nothing to change", greyed. |
+| Button | "Enable N servers" / "Disable N servers" / "Change N servers" (N = 1: "… 1 server") — N = servers that will actually change. Nothing to change → "Nothing to change", greyed. |
 | After Apply | The screen goes to Servers; a bottom line "Enabled N servers" / "Disabled N servers" / "Changed N servers", plus "N stayed as is." when some did. The form keeps its values while the folder screen is open, so the next field (jmin after jc) is one more Apply. |
 
 Default action: Enable (first chip). Field suggestions come from the

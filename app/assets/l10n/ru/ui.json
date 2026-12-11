@@ -8288,5 +8288,26 @@
       "many": "Изменить %d серверов",
       "other": "Изменить %d сервера"
     }
+  },
+  "Enabled 1 server": {
+    "value": "Включён 1 сервер"
+  },
+  "Disabled 1 server": {
+    "value": "Выключен 1 сервер"
+  },
+  "Changed 1 server": {
+    "value": "Изменён 1 сервер"
+  },
+  "Enable 1 server": {
+    "value": "Включить 1 сервер"
+  },
+  "Disable 1 server": {
+    "value": "Выключить 1 сервер"
+  },
+  "Change 1 server": {
+    "value": "Изменить 1 сервер"
+  },
+  "Type what to replace with.": {
+    "value": "Впишите, на что заменить."
   }
 }

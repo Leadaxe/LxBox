@@ -123,10 +123,18 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
       return;
     }
     final n = plan.changes;
+    // Английский — язык ключей, своих форм числа у него нет: «1 server»
+    // отдельной строкой, как у счётчика папки.
     final done = switch (_action) {
-      FolderEditAction.enable => getLocalText.plural("Enabled %d servers", n),
-      FolderEditAction.disable => getLocalText.plural("Disabled %d servers", n),
-      FolderEditAction.replace => getLocalText.plural("Changed %d servers", n),
+      FolderEditAction.enable => n == 1
+          ? getLocalText.s("Enabled 1 server")
+          : getLocalText.plural("Enabled %d servers", n),
+      FolderEditAction.disable => n == 1
+          ? getLocalText.s("Disabled 1 server")
+          : getLocalText.plural("Disabled %d servers", n),
+      FolderEditAction.replace => n == 1
+          ? getLocalText.s("Changed 1 server")
+          : getLocalText.plural("Changed %d servers", n),
     };
     final stays = plan.stays == 0
         ? ''
@@ -139,9 +147,15 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
     final n = _plan.changes;
     if (n == 0) return getLocalText.s("Nothing to change");
     return switch (_action) {
-      FolderEditAction.enable => getLocalText.plural("Enable %d servers", n),
-      FolderEditAction.disable => getLocalText.plural("Disable %d servers", n),
-      FolderEditAction.replace => getLocalText.plural("Change %d servers", n),
+      FolderEditAction.enable => n == 1
+          ? getLocalText.s("Enable 1 server")
+          : getLocalText.plural("Enable %d servers", n),
+      FolderEditAction.disable => n == 1
+          ? getLocalText.s("Disable 1 server")
+          : getLocalText.plural("Disable %d servers", n),
+      FolderEditAction.replace => n == 1
+          ? getLocalText.s("Change 1 server")
+          : getLocalText.plural("Change %d servers", n),
     };
   }
 
@@ -297,12 +311,14 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
                     ),
                   ],
                 ),
-                if (q.replaceIncomplete)
+                if (q.replaceIncomplete || q.replaceWithMissing)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      getLocalText.s(
-                          "Choose a field, or type the text to find."),
+                      q.replaceIncomplete
+                          ? getLocalText.s(
+                              "Choose a field, or type the text to find.")
+                          : getLocalText.s("Type what to replace with."),
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: cs.onSurfaceVariant),
                     ),
