@@ -246,6 +246,15 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   dropped; a value the core can't read is marked under the field and can't
   be saved. A rule saved before with brackets works after the update as is.
 
+- **A core start or restart that hangs no longer leaves the VPN "on" with
+  no traffic.** A restart after a settings change or a background update,
+  and a start from the tile, autostart or automation, now have a time limit
+  (the start's own allowance plus 20 s for a restart, at most about 4
+  minutes). Past it the VPN stops, and the main screen and the notification
+  say `Stopped: Core restart did not finish in N s` (or `Core start …`). After
+  a stuck core is abandoned, the VPN process exits, so the next start runs in
+  a clean process.
+
 ## ⚠️ Known issues
 
 - The core's memory grows by about 8 MB each time the VPN is turned on again
@@ -258,9 +267,11 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   behind in the VPN process until it restarts. It goes away with the move to
   core 1.15.
 - With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
-  can hang when the core builds tunnels on first use and tears down the
-  extra ones. Workaround: **≡ → VPN Settings → Core → WireGuard → Built
-  tunnels limit → 0 (no limit)**. The fix comes with the next core.
+  can hang in the core when it builds tunnels on first use and tears down the
+  extra ones. The app now cuts such a hang off by its time limit and stops
+  the VPN with the reason; the cause in the core is fixed separately.
+  Workaround: **≡ → VPN Settings → Core → WireGuard → Built tunnels limit → 0
+  (no limit)**.
 
 </details>
 
@@ -475,6 +486,15 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   сохраняется. Правило, сохранённое раньше со скобками, после обновления
   работает как есть.
 
+- **Зависший старт или перезапуск ядра больше не оставляет VPN «включённым»
+  без трафика.** У перезапуска после смены настроек или фонового обновления
+  и у старта из плитки, автозапуска или автоматизации теперь есть предел
+  времени (запас старта плюс 20 с на перезапуск, не больше примерно 4
+  минут). После него VPN останавливается, а главный экран и уведомление
+  пишут `Stopped: Core restart did not finish in N s` (или `Core start …`).
+  Брошенное зависшее ядро завершает процесс VPN, и следующий старт идёт в
+  чистом процессе.
+
 ## ⚠️ Известные проблемы
 
 - Память ядра растёт примерно на 8 МБ каждый раз, когда VPN включают снова
@@ -487,10 +507,11 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   занятую память в процессе VPN до его перезапуска. Уйдёт с переходом на
   ядро 1.15.
 - При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
-  может зависнуть, когда ядро собирает туннели при первом использовании и
-  разбирает лишние. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
-  собранных туннелей → 0 (без лимита)**. Исправление придёт со следующим
-  ядром.
+  может зависнуть в ядре, когда оно собирает туннели при первом
+  использовании и разбирает лишние. Приложение теперь обрывает такое
+  зависание по пределу времени и останавливает VPN с причиной; причину в
+  ядре чинят отдельно. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
+  собранных туннелей → 0 (без лимита)**.
 
 </details>
 
