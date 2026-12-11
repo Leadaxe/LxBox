@@ -214,8 +214,10 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 - **The Statistics screen no longer polls the rule counters while the app is in the background.**
 
-## ⚠️ Known issue
+## ⚠️ Known issues
 
+- Every VPN restart (Stop → Start or a config reload) leaves about 9–10 MB
+  behind in the VPN process until the process itself restarts.
 - With an OpenConnect or OpenVPN node in the config, every config check (for
   example when Start looks for a server the core refuses) leaves memory
   behind in the VPN process until it restarts. It goes away with the move to
@@ -403,8 +405,10 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 - **Экран статистики больше не опрашивает счётчики правил, пока приложение в фоне.**
 
-## ⚠️ Известная проблема
+## ⚠️ Известные проблемы
 
+- Каждый перезапуск VPN (Stop → Start или перезапуск конфига) оставляет в
+  процессе VPN около 9–10 МБ памяти до перезапуска самого процесса.
 - Если в конфиге есть узел OpenConnect или OpenVPN, каждая проверка конфига
   (например, когда Start ищет сервер, который ядро не принимает) оставляет
   занятую память в процессе VPN до его перезапуска. Уйдёт с переходом на
