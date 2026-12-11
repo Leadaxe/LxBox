@@ -1167,6 +1167,24 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {String? nameHint, UserSource origin = UserSource.paste}) async {
     final pasted = input.trim();
     if (pasted.isEmpty) return;
+    // Несколько строк, среди них адреса подписок: каждый адрес — своя
+    // подписка, как одна вставленная ссылка подписки; остальные строки
+    // (ссылки узлов) — одна запись общим разбором списка ссылок. Целиком
+    // текст уходил одним адресом подписки (`s1.txt%0Ahttp://…`) → 404.
+    final lines = [
+      for (final l in pasted.split('\n'))
+        if (l.trim().isNotEmpty) l.trim(),
+    ];
+    if (lines.length > 1 && lines.any(isSubscriptionUrl)) {
+      for (final l in lines.where(isSubscriptionUrl)) {
+        await addFromInput(l, origin: origin);
+      }
+      final rest = lines.where((l) => !isSubscriptionUrl(l)).join('\n');
+      if (rest.isNotEmpty) {
+        await addFromInput(rest, nameHint: nameHint, origin: origin);
+      }
+      return;
+    }
     // Контракт 1.1.176 — ссылка-указатель на подписку (узла в ней нет, код
     // отказа несёт адрес в параметре `subscription_url`) заводит подписку по
     // этому адресу вместо отказа.
