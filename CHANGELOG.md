@@ -414,14 +414,14 @@
   traffic.** A restart on a live VPN (settings change, restart button,
   background update) and a start without the window (tile, autostart,
   automation) are limited in time: the start's allowance plus 20 s for a
-  restart, at most about 4 minutes. Past it the VPN stops with `Stopped: Core
+  restart, at most 4 min 20 s. Past it the VPN stops with `Stopped: Core
   restart did not finish in N s` (or `Core start …`). A stop that abandons a
   stuck core ends the VPN process, so the next start runs in a clean process.
   (RU: Зависший старт или перезапуск ядра больше не оставляет VPN включённым
   без трафика. Перезапуск на живом VPN (смена настроек, кнопка перезапуска,
   фоновое обновление) и старт без окна (плитка, автозапуск, автоматизация)
   ограничены по времени: запас старта плюс 20 с на перезапуск, не больше
-  примерно 4 минут. После него VPN останавливается с `Stopped: Core restart
+  4 мин 20 с. После него VPN останавливается с `Stopped: Core restart
   did not finish in N s` (или `Core start …`). Остановка, бросившая
   зависшее ядро, завершает процесс VPN, и следующий старт идёт в чистом
   процессе.)
