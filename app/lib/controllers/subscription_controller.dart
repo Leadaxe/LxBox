@@ -46,6 +46,7 @@ import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;
 import '../vpn/box_vpn_client.dart';
+import '../services/parser/amnezia_link.dart' show withAmneziaProfileName;
 import '../services/parser/body_decoder.dart';
 import '../services/parser/ini_parser.dart';
 import '../services/parser/json_comments.dart';
@@ -1228,8 +1229,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       } else if (isAmneziaVpnLink(trimmed)) {
         // §110 — Amnezia vpn://: один UserServer на ссылку, нод может быть
         // несколько (по WG/AWG контейнеру). rawBody = оригинальная ссылка,
-        // fromJson ре-парсит её тем же decode-путём.
-        final nodes = parseAll(decode(trimmed));
+        // fromJson ре-парсит её тем же decode-путём. Ключ без `#имя` получает
+        // имя профиля из самого ключа — в тексте источника, чтобы его
+        // видели и перечитывание записи, и все контейнеры.
+        final link = withAmneziaProfileName(trimmed);
+        final nodes = parseAll(decode(link));
         if (nodes.isEmpty) {
           _lastError = const ErrMsg(ErrKey.noWgInVpnLink);
           return;
@@ -1241,7 +1245,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           tagPrefix: '',
           detourPolicy: DetourPolicy.defaults,
           origin: origin,
-          rawBody: trimmed,
+          rawBody: link,
           nodes: nodes,
         ));
         _entries.add(SubscriptionEntry(

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/services/parser/amnezia_link.dart';
 import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
 import 'package:lxbox/services/parser/source_name.dart';
@@ -66,11 +67,23 @@ void main() {
     expect(_tags('vpn://$_profile#Mine\n$_other'), [...expected, 'other']);
   });
 
-  test('одиночный ключ без #имя: имя из description, не из протокола', () {
-    expect(_tags('vpn://$_profile'), ['Profile amnezia-awg', 'Profile']);
+  test('разбор ключа без #имя имя не выдумывает (старые записи, подписки)',
+      () {
+    expect(_tags('vpn://$_profile'), ['FromPeer', 'FromPeer']);
   });
 
-  test('профиль без #имя и без description: имя из hostName', () {
+  test('новый сервер: имя профиля дописывается в ключ', () {
+    final named = withAmneziaProfileName('vpn://$_profile');
+    expect(named, 'vpn://$_profile#Profile');
+    expect(_tags(named), ['Profile amnezia-awg', 'Profile']);
+    // С #имя, голый .conf и не vpn:// — как есть.
+    expect(withAmneziaProfileName('vpn://$_profile#Mine'),
+        'vpn://$_profile#Mine');
+    expect(withAmneziaProfileName('vpn://$_bare'), 'vpn://$_bare');
+    expect(withAmneziaProfileName(_other), _other);
+  });
+
+  test('новый сервер без description: имя из hostName', () {
     final p = _b64(jsonEncode({
       'hostName': '203.0.113.30',
       'containers': [
@@ -82,7 +95,7 @@ void main() {
         },
       ],
     }));
-    expect(_tags('vpn://$p'), ['203.0.113.30']);
+    expect(_tags(withAmneziaProfileName('vpn://$p')), ['203.0.113.30']);
   });
 
   test('имя, изменённое в тексте ссылки, видно как правка имени', () {

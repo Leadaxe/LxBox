@@ -50,16 +50,35 @@ DecodedBody decodeAmneziaLink(String link) {
   if (entries.isEmpty) {
     return const DecodeFailure('vpn://: no WireGuard/AmneziaWG containers');
   }
-  // Без `#имя` — имя профиля из самого ключа (`description` → `hostName`),
-  // как в [parseAmneziaVpnUriAll]: иначе узел назывался по протоколу
-  // («WireGuard»), а имя сервера из ключа терялось.
-  final profile = name ?? _profileLabel(root);
   return AmneziaConfig(
     [for (final e in entries) e.ini],
-    names: profile == null
+    names: name == null
         ? null
-        : _containerLabels(entries, root['defaultContainer'], profile),
+        : _containerLabels(entries, root['defaultContainer'], name),
   );
+}
+
+/// Ключ для НОВОГО сервера: без `#имя` к нему дописывается имя профиля из
+/// самого ключа (`description` → `hostName`), иначе узел назывался по
+/// протоколу («WireGuard»), а имя сервера терялось. Имя уходит в текст
+/// ключа, поэтому переживает перечитывание записи.
+///
+/// Только для добавления (вставка, файл): общий разбор [decodeAmneziaLink]
+/// имя не выдумывает — у записей без сохранённого тега (старые бэкапы) и у
+/// подписок имена узлов не должны смениться. Ключ с `#имя`, голый `.conf`
+/// и нераспознанный текст возвращаются как есть.
+String withAmneziaProfileName(String link) {
+  final full = link.trim();
+  if (!full.startsWith('vpn://') || full.length > maxAmneziaLinkLength) {
+    return link;
+  }
+  final (link: t, name: name) = _splitName(full);
+  if (name != null || _decodeBareIni(t) != null) return link;
+  final root = _decodeAmneziaRoot(t);
+  if (root == null) return link;
+  final profile = _profileLabel(root);
+  if (profile == null) return link;
+  return '$t#${Uri.encodeComponent(profile)}';
 }
 
 /// Имя профиля Amnezia: `description` → `hostName`; `null` — нет ни того,
