@@ -35,12 +35,21 @@ Members     5  ▸            (collapsed, as before)
 | Row | Value | Shown |
 |---|---|---|
 | Last check | "Never" before the first check; "just now" under 5 s; "N s ago" under a minute; "N min ago" under an hour; "Nh ago" | tunnel up, core gave the status |
-| Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; "Paused, group idle" when no check came within one more interval and 30 s after the due time (the core skips a tick that comes too soon after an urgent check) and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
+| Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; while any "Checking…" shows, a small spinner follows the text and disappears when the check ends; "Overdue" when the due time passed more than 30 s ago and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
 | Members | as before: count, collapsed; expanding lists the members | always |
 
-The next check is `last_check_time + interval_seconds`. The core stops the
-check timer of a group that carried no traffic for `idle_timeout`; it reports
-no such flag, so an overdue check reads as "Paused, group idle".
+The next check is `last_check_time + interval_seconds`. When it is late, the
+app does not know when it comes (the core paused with the screen off, a group
+idle for `idle_timeout` or off the active path, a tick skipped right after an
+urgent check — the core reports none of these), so the row says "Overdue" and
+gives no time.
+
+After the core wakes (background mode Always: the screen comes on; Lazy: Doze
+ends) the app asks the core for the manual check of every overdue Fastest group
+(not hold) that carries traffic (it is in the chain of a connection the core
+holds: open, or closed within the last 5 min). Hold, balancer and
+failover are left alone: the manual check clears penalties and reselects with
+force.
 
 In hold the core moves `last_check_time` on the scheduled check of the held
 node too. In hold the last check is the later of `last_check_time` and the

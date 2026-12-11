@@ -81,7 +81,11 @@ List<SourceEntry> _sourceEntriesOf(
       out.add(ChainEntry(chain));
       continue;
     }
-    final read = sourceFromRecord(r, notes: notes);
+    // Цепочки папки (узлы `nodes[]` вида `chain`, форма лаунчера) — не
+    // члены `FolderMember`: они встают в общий список цепочек сразу за своей
+    // папкой, с её `id` в [SourceChain.folderId]. Кодек папки их не видит.
+    final split = _splitFolderChains(r);
+    final read = sourceFromRecord(split.record, notes: notes);
     final list = read.value;
     if (list == null) {
       onCorrupt?.call(read.dropped!);
@@ -96,8 +100,49 @@ List<SourceEntry> _sourceEntriesOf(
       }
     }
     out.add(ContainerEntry(list));
+    for (final c in split.chains) {
+      final cNotes = <String>[];
+      final cRead = chainFromRecord(c, notes: cNotes);
+      final chain = cRead.value;
+      if (chain == null) {
+        // Безымянная цепочка папки не адресуема — как у корневой записи,
+        // причина в журнал; места в корне у неё нет, запись теряется только
+        // при следующей перезаписи списка.
+        onCorrupt?.call(cRead.dropped!);
+        continue;
+      }
+      if (onNote != null) {
+        cNotes.forEach(onNote);
+        if (cRead.unknownKeys.isNotEmpty) {
+          onNote('chain "${chain.tag}": keys not kept by the model: '
+              '${cRead.unknownKeys.join(', ')}');
+        }
+      }
+      out.add(ChainEntry(chain.copyWith(folderId: list.id)));
+    }
   }
   return out;
+}
+
+/// Узлы-цепочки записи папки отдельно от остальных узлов. У записи другого
+/// вида (или папки без цепочек) — запись как есть и пустой список.
+({Map<String, dynamic> record, List<Map<String, dynamic>> chains})
+    _splitFolderChains(Map<String, dynamic> r) {
+  final nodes = r['nodes'];
+  if (r['kind'] != 'folder' || nodes is! List) {
+    return (record: r, chains: const []);
+  }
+  final chains = <Map<String, dynamic>>[];
+  final rest = <Object?>[];
+  for (final n in nodes) {
+    if (n is Map && n['kind'] == kSourceKindChain) {
+      chains.add(n.cast<String, dynamic>());
+    } else {
+      rest.add(n);
+    }
+  }
+  if (chains.isEmpty) return (record: r, chains: const []);
+  return (record: {...r, 'nodes': rest}, chains: chains);
 }
 
 Future<List<SourceEntry>> _getSourceEntries() async => _sourceEntriesOf(
@@ -114,18 +159,58 @@ Future<List<SourceEntry>> _getSourceEntries() async => _sourceEntriesOf(
 Future<void> _writeEntries(List<SourceEntry> entries,
     {bool flush = true}) async {
   final data = await _load();
-  data[kSourcesKey] = [
-    for (final e in entries)
-      switch (e) {
-        ContainerEntry(:final list) => sourceToRecord(list),
-        ChainEntry(:final chain) => chainToRecord(chain),
-        GroupEntry(:final group) => linkGroupToRecord(group),
-        OpaqueEntry(:final record) => record,
-      },
-  ];
+  data[kSourcesKey] = _sourceEntriesToRecords(entries);
   SettingsStorage._cache = data;
   if (flush) await _save();
 }
+
+/// Записи `sources[]` списка [entries] в его порядке. Цепочка с
+/// [SourceChain.folderId] ложится узлом в `nodes[]` своей папки (после её
+/// членов, в порядке списка), как у лаунчера; папки в списке нет (удалена) —
+/// цепочка пишется корневой записью на своём месте и при следующем чтении
+/// оказывается в корне, а не пропадает.
+List<Map<String, dynamic>> _sourceEntriesToRecords(List<SourceEntry> entries) {
+  final folderIds = {
+    for (final e in entries)
+      if (e case ContainerEntry(list: FolderServers(:final id))) id,
+  };
+  final folderChains = <String, List<Map<String, dynamic>>>{};
+  for (final e in entries) {
+    if (e case ChainEntry(:final chain)
+        when chain.inFolder && folderIds.contains(chain.folderId)) {
+      folderChains.putIfAbsent(chain.folderId, () => []).add(chainToRecord(chain));
+    }
+  }
+  final out = <Map<String, dynamic>>[];
+  for (final e in entries) {
+    switch (e) {
+      case ChainEntry(:final chain)
+          when chain.inFolder && folderIds.contains(chain.folderId):
+        break; // уже в `nodes[]` своей папки
+      case ContainerEntry(list: final FolderServers f)
+          when folderChains.containsKey(f.id):
+        out.add(_withFolderChains(sourceToRecord(f), folderChains[f.id]!));
+      case ContainerEntry(:final list):
+        out.add(sourceToRecord(list));
+      case ChainEntry(:final chain):
+        out.add(chainToRecord(chain));
+      case GroupEntry(:final group):
+        out.add(linkGroupToRecord(group));
+      case OpaqueEntry(:final record):
+        out.add(record);
+    }
+  }
+  return out;
+}
+
+Map<String, dynamic> _withFolderChains(
+  Map<String, dynamic> folder,
+  List<Map<String, dynamic>> chains,
+) =>
+    {
+      ...folder,
+      'nodes': [...(folder['nodes'] as List? ?? const []), ...chains],
+    };
 
 /// §524 — записать список источников как config-значимую правку (§113).
 /// Отличие от [_writeEntries]: поднимает `configDirty`.

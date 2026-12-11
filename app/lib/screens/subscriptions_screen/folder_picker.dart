@@ -4,6 +4,7 @@ import '../../controllers/subscription_controller.dart';
 import '../../models/server_list.dart';
 import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/settings_storage.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../services/link_groups/link_group_refs.dart';
 import '../../services/node_link_address.dart' show folderMemberAddress;
@@ -125,6 +126,9 @@ Future<String?> showDeleteFolderDialog(
     BuildContext context, FolderServers folder, String displayName) async {
   // Фича 033 — группы из ссылок, теряющие член «вся папка» или её узлы.
   final linkNote = await withLinkGroupLoss('', linkGroupHitsSource(folder));
+  // Цепочки папки удаление переживают: уходят в корень (не вместе с папкой).
+  final hasChains = (await SettingsStorage.getChains())
+      .any((c) => c.folderId == folder.id);
   if (!context.mounted) return null;
   final members = folder.members;
   final groups = [
@@ -145,6 +149,7 @@ Future<String?> showDeleteFolderDialog(
       content: Text([
         summary,
         ?groupsNote,
+        if (hasChains) getLocalText.s("Hop chains in it move to the top level."),
         if (linkNote.trim().isNotEmpty) linkNote.trim(),
       ].join('\n\n')),
       actions: [

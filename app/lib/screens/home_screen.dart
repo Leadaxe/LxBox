@@ -6,7 +6,9 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
+import '../services/background_update/background_update_bridge.dart';
 import '../services/source_update_notice.dart';
+import '../services/core_stop_notice.dart';
 import '../services/chains/chain_trouble_state.dart';
 import '../services/app_log.dart';
 import '../services/core_reject/core_reject_guard.dart';
@@ -303,6 +305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     DebugRegistry.I.home = _controller;
     DebugRegistry.I.sub = _subController;
     DebugRegistry.I.autoUpdater = _autoUpdater;
+    DebugRegistry.I.ruleSetAutoUpdater = _ruleSetAutoUpdater;
     // §168 — profiler берёт connections из CommandClient-стрима напрямую
     // (CcChannel.connections + profilerClient), источник внутренний. bindRuntime
     // удалён: пустой Clash-fetcher §122 давал buffer_count=0 (профайлер слеп).
@@ -540,15 +543,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         nowReason is! StopPermissionLocation) {
       final msg = nowError;
       _controller.clearError();
+      // Причину остановки ядра уже показывает плашка «Stopped: …» сверху —
+      // всплывашка снизу с тем же текстом была бы дублем.
+      final shownOnTop = CoreStopNotice.I.active &&
+          msg is StopReasonMsg &&
+          CoreStopNotice.I.message == msg.reason.message();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(msg.render()),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 5),
-          ));
+        // Прежнюю всплывашку гасим и тогда: после перезапуска, от которого
+        // ядро отказалось, снизу висело бы «…VPN reloaded» рядом с плашкой.
+        final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+        if (shownOnTop) return;
+        messenger.showSnackBar(SnackBar(
+          content: Text(msg.render()),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+        ));
       });
     }
 
@@ -733,6 +743,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             forceFirstPass: !_subController.stale &&
                 WorkspaceController.I.takePendingSubscriptionRefresh());
       }
+      // 027F — итог обновления при закрытом окне — плашкой. После бутстрапа:
+      // первое «подключено» при открытии окна на работающем VPN гасит
+      // плашку, а обновление этим подключением не применено.
+      if (mounted) BackgroundUpdateBridge.applyPendingNotice();
       StartupTiming.I.bootstrapDone(
           note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }

@@ -58,6 +58,39 @@ DecodedBody decodeAmneziaLink(String link) {
   );
 }
 
+/// Ключ для НОВОГО сервера: без `#имя` к нему дописывается имя профиля из
+/// самого ключа (`description` → `hostName`), иначе узел назывался по
+/// протоколу («WireGuard»), а имя сервера терялось. Имя уходит в текст
+/// ключа, поэтому переживает перечитывание записи.
+///
+/// Только для добавления (вставка, файл): общий разбор [decodeAmneziaLink]
+/// имя не выдумывает — у записей без сохранённого тега (старые бэкапы) и у
+/// подписок имена узлов не должны смениться. Ключ с `#имя`, голый `.conf`
+/// и нераспознанный текст возвращаются как есть.
+String withAmneziaProfileName(String link) {
+  final full = link.trim();
+  if (!full.startsWith('vpn://') || full.length > maxAmneziaLinkLength) {
+    return link;
+  }
+  final (link: t, name: name) = _splitName(full);
+  if (name != null || _decodeBareIni(t) != null) return link;
+  final root = _decodeAmneziaRoot(t);
+  if (root == null) return link;
+  final profile = _profileLabel(root);
+  if (profile == null) return link;
+  return '$t#${Uri.encodeComponent(profile)}';
+}
+
+/// Имя профиля Amnezia: `description` → `hostName`; `null` — нет ни того,
+/// ни другого.
+String? _profileLabel(Map<String, dynamic> root) {
+  final description = root['description'];
+  if (description is String && description.isNotEmpty) return description;
+  final hostName = root['hostName'];
+  if (hostName is String && hostName.isNotEmpty) return hostName;
+  return null;
+}
+
 /// Ссылка и имя после `#` — та же схема, что у `awg://<base64>#имя`:
 /// в base64 символа `#` нет, всё после первого `#` — имя (percent-encoded;
 /// битая кодировка остаётся как есть). Пустое имя — `null`.
@@ -226,15 +259,8 @@ List<WireguardSpec>? parseAmneziaVpnUriAll(String link,
   final entries = _wgEntries(containers, root);
   if (entries.isEmpty) return null;
 
-  final description = root['description'];
-  final hostName = root['hostName'];
   // Имя после `#` заменяет имя профиля.
-  final profile = name ??
-      ((description is String && description.isNotEmpty)
-          ? description
-          : (hostName is String && hostName.isNotEmpty)
-              ? hostName
-              : null);
+  final profile = name ?? _profileLabel(root);
   final labels = _containerLabels(entries, root['defaultContainer'], profile);
 
   final out = <WireguardSpec>[];

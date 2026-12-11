@@ -14,6 +14,7 @@
 import 'node_warning.dart';
 import 'stop_reason.dart';
 import 'validation.dart';
+import '../services/l10n/count_label.dart';
 import '../services/l10n/get_local_text.dart';
 import '../services/l10n/locale_controller.dart';
 
@@ -201,19 +202,36 @@ final class ParseInputRejectedMsg extends UiMsg {
   final ErrKey key;
   final List<NodeWarning> dropped;
   final String? sourceLabel;
+
+  /// Контракт 1.1.214 — фраза отказа — тексты кодов отбраковки из реестра
+  /// на языке интерфейса (вставка-документ записей, у кода есть совет, что
+  /// сделать), без повторов, по строке; кода в реестре нет — [key].
+  final bool refusalText;
+
   const ParseInputRejectedMsg(
     this.key, {
     this.dropped = const [],
     this.sourceLabel,
+    this.refusalText = false,
   });
 
   bool get hasDropped => dropped.isNotEmpty;
 
   @override
-  List<Object?> get props => [key, dropped, sourceLabel];
+  List<Object?> get props => [key, dropped, sourceLabel, refusalText];
 
   @override
-  String renderWith(GetLocalText t) => ErrMsg(key).renderWith(t);
+  String renderWith(GetLocalText t) {
+    if (refusalText) {
+      final texts = <String>[];
+      for (final w in dropped.whereType<RegistryWarning>()) {
+        final text = w.detailWith(t).trim();
+        if (text.isNotEmpty && !texts.contains(text)) texts.add(text);
+      }
+      if (texts.isNotEmpty) return texts.join('\n');
+    }
+    return ErrMsg(key).renderWith(t);
+  }
 }
 
 final class ErrMsg extends UiMsg {
@@ -425,7 +443,7 @@ final class SubStatusNodes extends UiMsg {
   String renderWith(GetLocalText t) {
     final base = detours > 0
         ? t.plural("%1\$d +%2\$d⚙ nodes", nodes, detours)
-        : t.plural("%d nodes", nodes);
+        : countLabel(nodes, t.plural("%d nodes", nodes), t.s("1 node"));
     return cached ? t.s("%s (cached)", base) : base;
   }
 }

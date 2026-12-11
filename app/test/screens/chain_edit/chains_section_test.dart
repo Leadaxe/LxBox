@@ -12,7 +12,8 @@ import 'package:lxbox/screens/subscriptions_screen/widgets/chains_section.dart';
 
 Widget _host(List<SourceChain> chains,
         {void Function(SourceChain)? onTap,
-        void Function(SourceChain)? onToggle}) =>
+        void Function(SourceChain)? onToggle,
+        void Function(SourceChain)? onLongPress}) =>
     MaterialApp(
       home: Scaffold(
         body: Column(
@@ -23,6 +24,7 @@ Widget _host(List<SourceChain> chains,
                 dragIndex: i,
                 onTap: () => onTap?.call(chains[i]),
                 onToggle: () => onToggle?.call(chains[i]),
+                onLongPress: () => onLongPress?.call(chains[i]),
               ),
           ],
         ),
@@ -58,5 +60,21 @@ void main() {
     await tester.tap(find.byType(Switch).last);
     await tester.pumpAndSettle();
     expect(toggled?.tag, 'chain-2');
+  });
+
+  testWidgets('долгое нажатие уходит в нужную цепочку (меню Delete)',
+      (tester) async {
+    SourceChain? pressed;
+    await tester.pumpWidget(_host(
+      const [
+        SourceChain(tag: 'chain-1', hops: [NodeLink(tag: 'a'), NodeLink(tag: 'b')]),
+        SourceChain(tag: 'chain-2', hops: [NodeLink(tag: 'c'), NodeLink(tag: 'd')]),
+      ],
+      onLongPress: (c) => pressed = c,
+    ));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('chain-2'));
+    await tester.pumpAndSettle();
+    expect(pressed?.tag, 'chain-2');
   });
 }

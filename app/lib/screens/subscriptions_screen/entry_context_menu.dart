@@ -184,6 +184,24 @@ void _showFolderContextMenu(
               await subController.renameAt(index, name);
             },
           ),
+          // 806 — копия папки с серверами, выключенная, сразу под оригиналом.
+          ListTile(
+            leading: const Icon(Icons.copy_all_outlined),
+            title: Text(getLocalText.s("Duplicate…")),
+            onTap: () async {
+              Navigator.pop(ctx);
+              if (!context.mounted) return;
+              final name = await showFolderNameDialog(context,
+                  initial: getLocalText.s("%s copy", entry.name),
+                  title: getLocalText.s("Duplicate folder"));
+              if (name == null) return;
+              await subController.duplicateFolderAt(index, name);
+              if (!context.mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(getLocalText.s(
+                      "Copy added below, turned off. Turn it on when it's ready."))));
+            },
+          ),
           ListTile(
             leading: Icon(Icons.delete_outline,
                 color: Theme.of(context).colorScheme.error),
@@ -289,6 +307,14 @@ Future<void> showEditSourceDialog(
                         if (problem != null && dCtx.mounted) {
                           ScaffoldMessenger.of(dCtx)
                               .showSnackBar(SnackBar(content: Text(problem)));
+                        }
+                        return;
+                      }
+                      final zip = zipArchiveRefusalText(outcome.files);
+                      if (zip != null) {
+                        if (dCtx.mounted) {
+                          ScaffoldMessenger.of(dCtx)
+                              .showSnackBar(SnackBar(content: Text(zip)));
                         }
                         return;
                       }

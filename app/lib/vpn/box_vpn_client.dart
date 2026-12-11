@@ -239,6 +239,17 @@ class BoxVpnClient {
     return r ?? false;
   }
 
+  /// true, если наш туннель остановлен, а сеть приложения всё равно идёт
+  /// через VPN — другого приложения или наш оставшийся. Таймаут → false.
+  Future<bool> isVpnHoldingNetwork() async {
+    final r = await _invoke<bool>(
+      _Methods.isVpnHoldingNetwork,
+      timeout: _Timeouts.status,
+      onTimeoutValue: false,
+    );
+    return r ?? false;
+  }
+
   /// §187 — прошедшие мс с реального старта туннеля (native companion,
   /// переживает swipe). 0 = не запущен / только что стартовал. Dart на
   /// cold-start вычисляет честный `connectedSince = now - uptime`, не обнуляя
@@ -306,6 +317,40 @@ class BoxVpnClient {
       onTimeoutValue: false,
     );
     return ok ?? false;
+  }
+
+  /// VPN остановлен, потому что ядро не поднялось: текст причины, который
+  /// процесс VPN сохранил до следующего удачного старта. `null` — записи нет
+  /// (или мост не ответил).
+  Future<String?> getLastCoreStop() async {
+    try {
+      final r = await _invoke<Map<Object?, Object?>>(
+        _Methods.getLastCoreStop,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: null,
+      );
+      final message = r?['message']?.toString() ?? '';
+      return message.isEmpty ? null : message;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Человек закрыл плашку — запись причины больше не нужна.
+  Future<void> clearLastCoreStop() async {
+    try {
+      await _invoke<bool>(
+        _Methods.clearLastCoreStop,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: false,
+      );
+    } on PlatformException {
+      // плашка уже скрыта; запись снимет следующий удачный старт
+    } on MissingPluginException {
+      // юнит-тесты без моста
+    }
   }
 
   Future<bool> getKeepOnExit() async {

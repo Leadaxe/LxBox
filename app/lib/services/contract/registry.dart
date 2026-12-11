@@ -53,7 +53,17 @@ const _kStandaloneShared = <String>[
   'source_kinds.json',
   'allowlists.json',
   _kRuleConditionsFile,
+  _kPresetsFile,
 ];
+
+/// Контракт 1.1.204 — реестр id пресетов обеих сторон (`registry/presets.json`):
+/// отсюда правило чтения пары с разными id ([ContractRegistry.presetReadAs]).
+const _kPresetsFile = 'presets.json';
+
+/// Контракт 1.1.204 — правило чтения ссылки на пресет другой стороны
+/// (`read_as` записи `registry/presets.json`): под каким своим id читать
+/// ссылку и как переименовать её переменные (`{имя в файле: своё имя}`).
+typedef PresetReadAs = ({String ref, Map<String, String> vars});
 
 /// §757 — файл таблицы условий правила маршрута.
 const _kRuleConditionsFile = 'rule_conditions.json';
@@ -999,6 +1009,33 @@ final class ContractRegistry {
   }
 
   RuleConditionTable? _ruleConditions;
+
+  /// Контракт 1.1.204 — id пресета в файле → правило чтения (`read_as`
+  /// записей `registry/presets.json`). Пусто — реестр не загружен, файла нет
+  /// или пар нет: ссылки читаются как прежде. Имён пресетов в коде нет —
+  /// пары объявляет реестр.
+  Map<String, PresetReadAs> get presetReadAs {
+    final presets = _shared[_kPresetsFile]?['presets'];
+    if (presets is! Map) return const {};
+    final out = <String, PresetReadAs>{};
+    for (final e in presets.entries) {
+      final ra = e.value is Map ? (e.value as Map)['read_as'] : null;
+      if (e.key is! String || ra is! Map) continue;
+      final ref = ra['ref'];
+      if (ref is! String || ref.isEmpty) continue;
+      final vars = ra['vars'];
+      out[e.key as String] = (
+        ref: ref,
+        vars: {
+          if (vars is Map)
+            for (final v in vars.entries)
+              if (v.key is String && v.value is String)
+                v.key as String: v.value as String,
+        },
+      );
+    }
+    return out;
+  }
 
   /// Разворот секции `body` — все ссылки разрешаются здесь, один раз при
   /// загрузке, и читатель схемы видит уже развёрнутые поля (§553). Три ветки,

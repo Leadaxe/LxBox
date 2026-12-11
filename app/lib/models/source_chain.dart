@@ -42,6 +42,7 @@ class SourceChain {
     this.enabled = true,
     this.hops = const [],
     this.rewrite = const {},
+    this.folderId = '',
   });
 
   /// Тег будущего outbound'а — он же id записи и ЕДИНСТВЕННОЕ имя цепочки
@@ -87,11 +88,28 @@ class SourceChain {
   /// round-trip как есть, без «чистки пустого».
   final Map<String, dynamic> rewrite;
 
+  /// `id` папки, в которой лежит цепочка; пусто — корень списка источников.
+  ///
+  /// Как у лаунчера: цепочка в папке — узел её `nodes[]` (BACKUP.md,
+  /// `sources[].nodes[]` — «узлы всех видов»). В памяти цепочки остаются
+  /// одним списком в порядке источников, а раскладку по папкам делает
+  /// единственный читатель/писатель `sources[]` (`sources_rules.dart`).
+  /// Сборке папка безразлична, кроме одного: цепочка выключенной папки не
+  /// эмитится. Префикс и detour папки к цепочке не применяются (у лаунчера
+  /// так же: `FolderDetour` пропускает Chain).
+  ///
+  /// Меняется только переносом (`SettingsStorage.moveChainToFolder`): правка
+  /// и переименование держат папку записанной цепочки.
+  final String folderId;
+
+  bool get inFolder => folderId.isNotEmpty;
+
   SourceChain copyWith({
     String? tag,
     bool? enabled,
     List<NodeLink>? hops,
     Map<String, dynamic>? rewrite,
+    String? folderId,
   }) =>
       SourceChain(
         // §609 — тег редактируется (как у узлов); ссылки на старый тег
@@ -100,6 +118,7 @@ class SourceChain {
         enabled: enabled ?? this.enabled,
         hops: hops ?? this.hops,
         rewrite: rewrite ?? this.rewrite,
+        folderId: folderId ?? this.folderId,
       );
 
   /// Канон `source_chain.schema.json`: маршрут и его настройки, без полей
@@ -119,11 +138,12 @@ class SourceChain {
           tag == other.tag &&
           enabled == other.enabled &&
           _eq.equals(hops, other.hops) &&
-          _eq.equals(rewrite, other.rewrite));
+          _eq.equals(rewrite, other.rewrite) &&
+          folderId == other.folderId);
 
   @override
   int get hashCode => Object.hash(tag, enabled, _eq.hash(hops),
-      _eq.hash(rewrite));
+      _eq.hash(rewrite), folderId);
 }
 
 /// §393 D2 — итог вычистки позиций: сколько ПОЗИЦИЙ снято и список цепочек
@@ -271,4 +291,46 @@ String nextChainTag(Iterable<String> usedTags) {
     final tag = 'chain-$i';
     if (!used.contains(tag)) return tag;
   }
+}
+
+/// Нарушение порядка цепочек: [chain] ссылается на [hop] — цепочку, стоящую
+/// НИЖЕ неё (или на себя). Сборка такую цепочку не соберёт
+/// (`chain_hop_missing`), поэтому перенос, который к этому ведёт, не
+/// выполняется.
+typedef ChainOrderViolation = ({String chain, String hop});
+
+/// Первое нарушение правила «позиция-цепочка стоит выше» в [chains] (в их
+/// взаимном порядке); null — порядок цел.
+ChainOrderViolation? chainOrderViolation(List<SourceChain> chains) {
+  final all = {for (final c in chains) c.tag};
+  final above = <String>{};
+  for (final c in chains) {
+    for (final h in c.hops) {
+      if (h.isRoot && all.contains(h.tag) && !above.contains(h.tag)) {
+        return (chain: c.tag, hop: h.tag);
+      }
+    }
+    above.add(c.tag);
+  }
+  return null;
+}
+
+/// Итог переноса цепочки в папку или в корень.
+final class ChainMoveResult {
+  const ChainMoveResult._(this.isMoved, this.violation);
+
+  /// Перенос записан.
+  static const moved = ChainMoveResult._(true, null);
+
+  /// Цепочка уже там — писать нечего.
+  static const unchanged = ChainMoveResult._(false, null);
+
+  /// Перенос сломал бы порядок цепочек — ничего не записано.
+  const ChainMoveResult.blocked(ChainOrderViolation this.violation)
+      : isMoved = false;
+
+  final bool isMoved;
+  final ChainOrderViolation? violation;
+
+  bool get isBlocked => violation != null;
 }

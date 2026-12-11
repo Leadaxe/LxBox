@@ -399,7 +399,7 @@ void main() {
       expect(again.lists.whereType<UserServer>().first.name, 'ts');
     });
 
-    test('секции у подписки — not_allowed; член папки chain — kind_unsupported, auto — группа; unsupported с исходником — член', () {
+    test('секции у подписки — not_allowed; член папки chain — цепочка папки, auto — группа; unsupported с исходником — член', () {
       final file = parseLxBackup(_file({
         'sources': [
           {'kind': 'subscription', 'url': 'https://example-1.com/s', 'name': 'S',
@@ -426,8 +426,11 @@ void main() {
           .map((w) => w.kind)
           .toList();
       // §439 N2 — auto в папке ввозится группой; в корне sources[] у LxBox
-      // группы нет (BACKUP.md §2).
-      expect(kinds, ['chain', 'auto']);
+      // группы нет (BACKUP.md §2). Цепочка папки ввозится цепочкой с
+      // отметкой папки, как у лаунчера.
+      expect(kinds, ['auto']);
+      expect(file.chains.single.tag, 'via');
+      expect(file.chains.single.folderId, 'F');
       final folder = _apply(const [], file).lists.whereType<FolderServers>().single;
       expect(folder.members.map((m) => m.node?.tag), ['grp', null]);
       expect(folder.members[0].node, isA<AutoSelectSpec>());

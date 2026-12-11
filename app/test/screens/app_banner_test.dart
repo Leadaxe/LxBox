@@ -116,6 +116,38 @@ void main() {
       expect(keys(s, configDirty: true), {'settings_changed'});
     });
 
+    // VPN остановлен, потому что ядро не поднялось: красная плашка сверху с
+    // причиной, крестик снимает; при поднятом VPN её нет.
+    test('core_stopped: причина сверху, крестик, при поднятом VPN нет', () {
+      var dismissed = 0;
+      const reason = 'Stopped: Failed to start service: start or reload service: '
+          'initialize outbound[81] vless[bad]: create client transport';
+      List<AppBanner> banners(HomeState s, String coreStop) =>
+          activeBanners(s,
+              configDirty: false,
+              busy: false,
+              coreStop: coreStop,
+              actions: BannerActions(
+                onRebuild: () {},
+                onConfirmStop: () {},
+                onClearError: () {},
+                onShareCrash: () {},
+                onDismissCrash: () {},
+                onShowCoreRejected: () {},
+                onDismissCoreRejected: () {},
+                onDismissCoreStop: () => dismissed++,
+              ));
+      expect(banners(HomeState(), ''), isEmpty);
+      final b = banners(HomeState(), reason).single;
+      expect(b.key, 'core_stopped');
+      expect(b.message, reason);
+      expect(b.palette, BannerPalette.error);
+      b.onDismiss!();
+      expect(dismissed, 1);
+      expect(
+          banners(HomeState(tunnel: TunnelStatus.connected), reason), isEmpty);
+    });
+
     // 801 (часть 2) — плашка автообновления: синяя, тап и крестик гасят,
     // текст называет, что обновилось.
     test('801 source_updated: тексты, палитра, тап и крестик скрывают', () {

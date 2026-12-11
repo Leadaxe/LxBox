@@ -11,5 +11,7 @@ import '../../../models/source_chain.dart';
 Map<String, Object?> serializeChain(SourceChain c) => {
       'tag': c.tag,
       'enabled': c.enabled,
+      // Папка, в которой лежит цепочка; нет поля — корень списка.
+      if (c.inFolder) 'folder_id': c.folderId,
       ...c.toCanonJson(),
     };

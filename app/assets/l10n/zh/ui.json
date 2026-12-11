@@ -283,6 +283,11 @@
       "other": "%d 个服务器列表"
     }
   },
+  "%d hop chains": {
+    "value": {
+      "other": "%d 条跳转链路"
+    }
+  },
   "%d servers": {
     "value": {
       "other": "%d 个服务器"
@@ -322,6 +327,33 @@
   },
   "(optional)": {
     "value": "（可选）"
+  },
+  "Hop chains in it move to the top level.": {
+    "value": "其中的跳转链路将移到顶层。"
+  },
+  "1 server list": {
+    "value": "1 个服务器列表"
+  },
+  "routing (1 rule)": {
+    "value": "路由（1 条规则）"
+  },
+  "1 app setting": {
+    "value": "1 项应用设置"
+  },
+  "1 VPN setting": {
+    "value": "1 项 VPN 设置"
+  },
+  "1 error": {
+    "value": "1 个错误"
+  },
+  "1 unknown key skipped": {
+    "value": "已跳过 1 个未知键"
+  },
+  "1 node": {
+    "value": "1 个节点"
+  },
+  "1 hop chain": {
+    "value": "1 条跳转链路"
   },
   "1 server": {
     "value": "1 个服务器"
@@ -723,6 +755,15 @@
   },
   "Not ready: no working WARP server on this network": {
     "value": "未就绪：此网络上没有可用的 WARP 服务器"
+  },
+  "Not ready: another VPN is using this phone's network. Turn it off, then try again.": {
+    "value": "未就绪：手机网络正被另一个 VPN 占用。请将其关闭后重试。"
+  },
+  "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.": {
+    "value": "服务器证书不受信任。请在节点的 OpenConnect 标签页中固定该证书。"
+  },
+  "This is a zip archive. Extract the .conf files from it first, then import them.": {
+    "value": "这是一个 zip 压缩包。请先从中解压出 .conf 文件，再导入。"
   },
   "Not ready: turn the VPN off to test servers": {
     "value": "未就绪：测试服务器需要关闭 VPN"
@@ -3264,6 +3305,9 @@
   "More loops may remain — fix these and try again.": {
     "value": "可能还有其它回环——修好这些后重试。"
   },
+  "Not moved: hop chain \"%s\" starts from hop chain \"%s\", which has to stay above it in the list.": {
+    "value": "未移动：跳转链路「%s」以跳转链路「%s」开头，后者必须在列表中位于它之上。"
+  },
   "Move out of folder": {
     "value": "移出文件夹"
   },
@@ -4207,8 +4251,8 @@
   "Remove \"%s\"?": {
     "value": "移除「%s」？"
   },
-  "Remove \"%s\"? Chains using this node will be rebuilt without it.": {
-    "value": "移除「%s」？使用此节点的链路将在不含它的情况下重新构建。"
+  "Remove \"%s\"? Chains and groups that use this chain will be rebuilt without it.": {
+    "value": "移除「%s」？使用此链路的链路和分组将在不含它的情况下重新构建。"
   },
   "Remove %d servers that failed the test (unreachable or broken)?": {
     "value": {
@@ -4228,6 +4272,18 @@
   },
   "Rename": {
     "value": "重命名"
+  },
+  "Duplicate…": {
+    "value": "复制…"
+  },
+  "Duplicate folder": {
+    "value": "复制文件夹"
+  },
+  "%s copy": {
+    "value": "%s 副本"
+  },
+  "Copy added below, turned off. Turn it on when it's ready.": {
+    "value": "副本已添加在下方，处于关闭状态。准备好后再将其打开。"
   },
   "Rename folder": {
     "value": "重命名文件夹"
@@ -4804,6 +4860,12 @@
   },
   "Stopped: %s": {
     "value": "已停止：%s"
+  },
+  "Rule “%s” stops the VPN from starting: its DNS options use a rule-set of IP addresses only. Turn off DNS options in this rule.": {
+    "value": "规则“%s”导致 VPN 无法启动：其 DNS 选项使用了仅含 IP 地址的规则集。请在此规则中关闭 DNS 选项。"
+  },
+  "A rule with DNS options uses a rule-set of IP addresses only, so the VPN cannot start. Turn off DNS options in rules whose rule-set lists IP addresses only.": {
+    "value": "某条带 DNS 选项的规则使用了仅含 IP 地址的规则集，因此 VPN 无法启动。请在规则集仅含 IP 地址的规则中关闭 DNS 选项。"
   },
   "Stopping…": {
     "value": "正在停止…"
@@ -5471,8 +5533,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "WireGuard 配置：原样保存。标签单独存储。"
   },
-  "Works only if the rule-set contains domains — IP-only lists never match DNS queries.": {
-    "value": "仅在规则集包含域名时有效——纯 IP 列表不会匹配 DNS 查询。"
+  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
+    "value": "仅适用于包含域名的规则集。在此使用纯 IP 规则集会导致 VPN 无法启动。"
   },
   "Workspace name": {
     "value": "工作区名称"
@@ -7808,8 +7870,41 @@
   "Checking… · urgent switch": {
     "value": "正在检测… · 紧急切换"
   },
-  "Paused, group idle": {
-    "value": "已暂停：组内无流量"
+  "Parameters": {
+    "value": "参数"
+  },
+  "Type": {
+    "value": "类型"
+  },
+  "not in current config": {
+    "value": "不在当前配置中"
+  },
+  "Pool tolerance": {
+    "value": "池容差"
+  },
+  "Endpoint state": {
+    "value": "Endpoint 状态"
+  },
+  "%s · idle for %d s": {
+    "value": "%s · 空闲 %d 秒"
+  },
+  "Phone": {
+    "value": "手机"
+  },
+  "Internet": {
+    "value": "互联网"
+  },
+  "not in config": {
+    "value": "不在配置中"
+  },
+  "current pick": {
+    "value": "当前选择"
+  },
+  "this node": {
+    "value": "此节点"
+  },
+  "Overdue": {
+    "value": "已逾期"
   },
   "1 penalty": {
     "value": "1 次惩罚"
@@ -7827,5 +7922,127 @@
   },
   "Connections": {
     "value": "连接"
+  },
+  "Find & replace": {
+    "value": "查找和替换"
+  },
+  "Which servers": {
+    "value": "哪些服务器"
+  },
+  "Field": {
+    "value": "字段"
+  },
+  "Replace with": {
+    "value": "替换为"
+  },
+  "Show all %s": {
+    "value": "显示全部 %s 个"
+  },
+  "whole server": {
+    "value": "整个服务器"
+  },
+  "whole value": {
+    "value": "整个值"
+  },
+  "every server": {
+    "value": "所有服务器"
+  },
+  "No change": {
+    "value": "无变化"
+  },
+  "Already on": {
+    "value": "已启用"
+  },
+  "Already off": {
+    "value": "已停用"
+  },
+  "Nothing to change": {
+    "value": "没有可更改的"
+  },
+  "on → off": {
+    "value": "启用 → 停用"
+  },
+  "off → on": {
+    "value": "停用 → 启用"
+  },
+  "Stays as is: %s": {
+    "value": "保持不变：%s"
+  },
+  "Not a valid server after the change": {
+    "value": "修改后不再是有效的服务器"
+  },
+  "Its .conf can't keep this change": {
+    "value": "它的 .conf 无法保存此修改"
+  },
+  "A server name can't be empty": {
+    "value": "服务器名称不能为空"
+  },
+  "Its link can't keep this change": {
+    "value": "它的链接无法保存此修改"
+  },
+  "This source form can't be edited here": {
+    "value": "此来源格式无法在此编辑"
+  },
+  "Choose a field, or type the text to find.": {
+    "value": "请选择字段，或输入要查找的文本。"
+  },
+  "Enabled %d servers": {
+    "value": {
+      "other": "已启用 %d 个服务器"
+    }
+  },
+  "Disabled %d servers": {
+    "value": {
+      "other": "已停用 %d 个服务器"
+    }
+  },
+  "Changed %d servers": {
+    "value": {
+      "other": "已修改 %d 个服务器"
+    }
+  },
+  "%d stayed as is.": {
+    "value": {
+      "other": "%d 个保持不变。"
+    }
+  },
+  "Enable %d servers": {
+    "value": {
+      "other": "启用 %d 个服务器"
+    }
+  },
+  "Disable %d servers": {
+    "value": {
+      "other": "停用 %d 个服务器"
+    }
+  },
+  "Change %d servers": {
+    "value": {
+      "other": "修改 %d 个服务器"
+    }
+  },
+  "Enabled 1 server": {
+    "value": "已启用 1 个服务器"
+  },
+  "Disabled 1 server": {
+    "value": "已停用 1 个服务器"
+  },
+  "Changed 1 server": {
+    "value": "已修改 1 个服务器"
+  },
+  "Enable 1 server": {
+    "value": "启用 1 个服务器"
+  },
+  "Disable 1 server": {
+    "value": "停用 1 个服务器"
+  },
+  "Change 1 server": {
+    "value": "修改 1 个服务器"
+  },
+  "The server address is not valid after the change": {
+    "value": "修改后服务器地址无效"
+  },
+  "The port is not valid after the change": {
+    "value": "修改后端口无效"
   }
 }

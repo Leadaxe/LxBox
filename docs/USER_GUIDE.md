@@ -396,7 +396,9 @@ of servers. L×Box looks after that list this way:
 - downloads it on its own on a schedule: the Update interval setting, by
   default As subscription — the interval the provider sends with the list,
   24h when it sends none; by hand — the **Update** item in the subscription
-  menu;
+  menu. With the app window closed, Android wakes the app about once an
+  hour to check, see
+  [When subscriptions and rule sets update](#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them);
 - on a failed update, keeps the old list and goes on working with it;
 - shows the provider's details when the provider sends them: traffic left,
   expiry date, a link to the site or support, the provider's description (up
@@ -427,6 +429,14 @@ it member) separately and can give it its own detour (detour section). A
 subscription does not go into a folder: folders hold only servers added by
 hand.
 
+To make a second folder like the first one (for example one for Wi-Fi and
+one for mobile data), long-press the folder on the Servers screen and choose
+**Duplicate…**. The copy appears right below, turned off, with the same
+servers, auto nodes and settings; turn it on when it is ready. A detour or
+auto node that points at a server of the folder points at the same server of
+the copy. Replace with a group and hop chains are not copied, and a Tailscale
+server of the copy signs in as a new machine.
+
 ### Auto node — one list entry with a pool of servers inside
 
 An auto node is one list entry that holds several servers and automatic
@@ -452,6 +462,9 @@ with more than 50 rows opens in the tree with the first 50 and **Show all
 N…**, which searches the tree by its name; in View details of a group with
 more than 50 members, Members shows the members in use first, 50 in all,
 and **View all N…** opens the full list.
+To delete a group, long-press its row on the Servers screen → **Delete**, or
+use ⋮ → **Delete auto group** on the group screen; both ask the same
+question.
 
 The group screen has two tabs: **Settings** (Name, Enabled, Mode) and **Members ·
 N**. In the Add member tree, a folder or subscription has the row **Nodes of
@@ -464,8 +477,12 @@ on such a member in the list opens the same window.
 
 While the VPN is on, View details of an auto group shows the check under
 Mode: **Last check** (`just now`, `N s ago`, `N min ago`) and **Next check**
-(`in N s`, `Checking…`, or `Paused, group idle` when the group has no traffic
-and the core has stopped checking it). In Members each row shows the
+(`in N s`, `Checking…`, or `Overdue` when the check is more than 30 s late).
+While the check runs, a small spinner turns next to `Checking…`.
+A Fastest group whose check came due while the screen was off is checked a
+few seconds after the screen comes on (background mode Always, or Lazy after
+deep sleep); a group without traffic or not on the route in use is left
+alone. In Members each row shows the
 member's last ping. The node in use is in bold with a dot. In the Fastest and
 Hold until failure modes a member through which connections keep failing gets
 penalties, shown as `N penalties`; from 3 penalties the row turns red with ⚠.
@@ -600,6 +617,15 @@ otherwise one broken line would cut off every server. So the app switches
 that server off, quotes the core's reply word for word and starts again. If
 several servers are bad, a banner on the main screen says how many, and the
 **Show** button lists them.
+
+This happens when you press **Start** in the app. If the core refuses the
+configuration at another moment, for example when the app restarts VPN after
+a subscription updated itself, or when VPN is turned on from the Quick
+Settings tile or an automation app, VPN turns off rather than staying on with
+no traffic. The notification gives the core's reply; open the app (a tap on
+the notification does it) and the same reason is shown at the top of the main
+screen. Press **Start**: the app switches off the server the core named, as
+described above.
 
 You can bring such a server back in two ways. The first is to turn it on
 with its switch: the core checks the server at the next start and, if it
@@ -927,7 +953,7 @@ button adds a condition from a list:
 
 | Condition | What it checks |
 |---|---|
-| Destination / Rule sets | Where the connection goes: domains (exact name, suffix, substring, Domain regex), IP subnets (CIDR), local network addresses (Private addresses), links to `.srs` lists (Rule sets). The app downloads the lists itself and updates them at the interval in Check for updates. |
+| Destination / Rule sets | Where the connection goes: domains (exact name, suffix, substring, Domain regex), IP subnets (CIDR), local network addresses (Private addresses), links to `.srs` lists (Rule sets). The app downloads the lists itself and updates them at the interval in Check for updates, with the app window closed too — see [When subscriptions and rule sets update](#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them). |
 | Apps | Apps and a package name pattern (Package regex), one per line: `^com\.oplus\.` catches every app of that vendor. |
 | Port | Ports and port ranges. |
 | Source | Where the connection comes from: IP subnets and local network addresses (Private source addresses). |
@@ -1335,7 +1361,7 @@ from the settings of whatever you assign the detour to.
 | A whole folder | Folder → **Settings** tab | All folder members |
 | One folder member | Folder → the member | This member only |
 
-The window has five sections:
+The window has these sections:
 
 - **None (direct)** — no detour;
 - **This folder** — members of the same folder; the section appears in the
@@ -1346,7 +1372,17 @@ The window has five sections:
   Replace with a group, in any mode; the section appears when such groups
   exist. The group of the source you are assigning the detour to is not
   shown;
-- **Standalone servers** — standalone servers.
+- **Standalone servers** — standalone servers;
+- one collapsed row per other folder, with the folder name and the number of
+  its servers — tap it to see the servers of that folder. Disabled folders
+  and disabled servers are not listed.
+
+A server whose path would come back to the one you are setting up (for
+example, its folder goes out through that very server) is shown grey with
+"leads back here" and cannot be picked. If you later rename the chosen
+server or move it to another folder, the detour follows it; if you delete
+it, the detour is cleared and the app tells you; if you disable it or its
+folder, the server connects without the detour until you enable it again.
 
 This window and every other window that picks a node from a list have a
 magnifier in the header: a hop chain position, an auto group member, the
@@ -1355,10 +1391,9 @@ and Network Quality tabs of Diagnostics. The search matches the name and the
 line under it (protocol, address, kind, source) and ignores case; sections
 without a match are hidden, and `No matches` shows when nothing is found.
 
-The window does not offer servers of a subscription, members of another
-folder or auto nodes. A subscription's servers change with every
-update, and a member of another folder lives under that folder's settings;
-a detour through a rotating pool gives an unpredictable path. The Directions
+The window does not offer servers of a subscription or auto nodes. A
+subscription's servers change with every update, and a detour through a
+rotating pool gives an unpredictable path. The Directions
 section lists only enabled directions with Use as detour. To go out through
 such a server anyway, add it as a standalone server (Copy URI in its
 long-press menu, then add the link), or select it in a direction with Use as
@@ -1641,6 +1676,10 @@ start-up, so the editor catches them before saving:
 Deleting a server or subscription removes its positions from every chain, and
 the app reports how many positions dropped out: the route does not get shorter
 unnoticed. A subscription update leaves positions alone.
+
+To delete a chain, long-press its row on the Servers screen → **Delete**, or
+use the trash icon in the chain editor. Both ask the same question; if rules
+or DNS point at the chain, you pick where they go instead.
 
 ### One server or direction has one path through chains
 
@@ -2285,6 +2324,44 @@ hour. Only a subscription whose Update interval has expired gets updated:
 `Don't auto-update (manual only)` selected in Update interval never updates
 automatically. The ⟳ button on the Servers screen updates subscriptions
 whatever the option's value.
+
+**When subscriptions and rule sets update.** While the app window is open,
+subscriptions are checked:
+
+- when the app window opens;
+- when you return to a minimized app;
+- 2 minutes after the VPN connects;
+- right after the VPN disconnects;
+- once an hour;
+- by the ⟳ button and the **Update** item, at any time.
+
+Rule sets (`.srs` lists in rules and presets) are checked 30 seconds after the
+app window opens and 30 seconds after the VPN connects, while the window is on
+screen. After a check without errors, they are not checked again until the
+window is opened anew; a failed check is retried once after 20 seconds.
+
+With the window closed or minimized, Android wakes the app about once an hour
+when a network is available. If the Update interval of a subscription or the
+Check for updates interval of a rule set has passed, the app downloads it
+without opening the window and without a notification, then rebuilds the
+config. The next VPN start, including from the quick settings tile, uses the
+new config. A running VPN restarts on it only if On update of the subscription
+is Rebuild and reload core or Auto-restart VPN on settings change is on; for
+rule sets, only the second. When you open the app, a blue banner says what
+was updated. If the core does not accept the new config, the VPN stops and its
+notification gives the reason. With Auto-update subscriptions off, the app is
+not woken at all, for subscriptions and rule sets alike.
+
+Limits of the update with the window closed:
+
+- a subscription that failed 5 times in a row is not downloaded until it
+  updates from the window or with ⟳;
+- a rule set that failed to download is tried again after a day;
+- Android postpones the wake-up in battery saving, and the firmware of Xiaomi,
+  Huawei, Oppo and similar phones may delay or skip it; then the update runs
+  when you open the app;
+- after the app itself is updated, the first update runs when you open the
+  app.
 
 If 5 attempts to update a subscription fail in a row, it stops updating
 automatically until the app restarts. A retry for one subscription comes 15
@@ -3582,6 +3659,10 @@ backup window: the app and version that made the file (`From …`), and how
 many directions, chains, rules, subscriptions, servers, variables, DNS
 entries and WARP accounts it holds. Below comes the Not applied as-is list:
 what does not apply in the form it arrived in.
+
+The Private IPs rule has a different name in the launcher. It still arrives
+from a launcher file turned on and with the same outbound, so local network
+traffic keeps going where it went on the desktop.
 
 > ⚠️ Import in Transfer to desktop replaces the current rules entirely: the
 > window warns about it with the line `Importing replaces the current rules`.

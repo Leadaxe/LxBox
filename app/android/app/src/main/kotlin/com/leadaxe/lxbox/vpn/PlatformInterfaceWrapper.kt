@@ -157,6 +157,8 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         }
 
     override fun underNetworkExtension(): Boolean = false
+    /// Ядро 1.14.9-lx.54: признак сборки App Store (iOS/tvOS) — у Android всегда false.
+    override fun underAppStore(): Boolean = false
     override fun includeAllNetworks(): Boolean = false
     override fun clearDNSCache() {}
 

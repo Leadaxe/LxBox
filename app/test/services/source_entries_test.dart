@@ -119,9 +119,12 @@ void main() {
       SettingsStorage.resetCacheForTesting();
 
       final entries = await SettingsStorage.getSourceEntries();
+      // Цепочка папки — в общем списке сразу за своей папкой, с её `id`.
       expect(entries.map((e) => e.kind),
-          ['subscription', 'folder', 'folder', 'server', 'chain'],
+          ['subscription', 'folder', 'chain', 'folder', 'server', 'chain'],
           reason: 'все рода читаются одним списком, в порядке файла');
+      expect((entries[2] as ChainEntry).chain.folderId,
+          (entries[1] as ContainerEntry).list.id);
 
       // Первая запись переводит записи в форму хранения приложения (кодек
       // нормализует то, что читает). ДАЛЬШЕ форма стабильна: второй круг через
@@ -140,7 +143,13 @@ void main() {
       // Порядок родов и адресация записей переживают круг.
       final back = await SettingsStorage.getSourceEntries();
       expect(back.map((e) => e.kind),
+          ['subscription', 'folder', 'chain', 'folder', 'server', 'chain']);
+      // На диске цепочка папки — по-прежнему узел папки, в корне её нет.
+      final disk = ((await readFile())['sources'] as List).cast<Map>();
+      expect(disk.map((r) => r['kind']),
           ['subscription', 'folder', 'folder', 'server', 'chain']);
+      expect((disk[1]['nodes'] as List).map((n) => (n as Map)['kind']),
+          contains('chain'));
       expect(back.last.sourceKey, 'chain:jp-via-eu');
       expect((back.last as ChainEntry).chain.hops.length, 3,
           reason: 'позиции цепочки (в том числе ссылки в папки) на месте');

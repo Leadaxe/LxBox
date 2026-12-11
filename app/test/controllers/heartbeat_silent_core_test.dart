@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/models/home_state.dart';
 import 'package:lxbox/services/haptic_service.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -110,6 +111,20 @@ void main() {
         const TunnelStatusEvent(status: TunnelStatus.connected, raw: 'Started'),
       );
       async.flushMicrotasks();
+      // Один снапшот — явно, мимо канала: мок выше шлёт его только на
+      // 'listen', а постоянную подписку CcChannel в общей сборке мог поднять
+      // файл раньше (тогда 'listen' здесь нет, а кэш снапшота сбрасывает
+      // остановка туннеля) — watchdog не видел бы ни одного тика.
+      controller.debugCcStatusTick(CcStatus.fromMap(const {
+        'uplink': 0,
+        'downlink': 0,
+        'uplinkTotal': 0,
+        'downlinkTotal': 0,
+        'memory': 0,
+        'goroutines': 0,
+        'connectionsIn': 0,
+        'connectionsOut': 0,
+      }));
       expect(controller.state.tunnel, TunnelStatus.connected);
 
       // Watchdog: интервал тика 5с, порог тишины 8с, 2 неудачных тика подряд

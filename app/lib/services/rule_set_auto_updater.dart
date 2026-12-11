@@ -33,6 +33,7 @@ class _Candidate {
     required this.label,
     this.presetId,
     this.tag,
+    this.dueAt,
   });
 
   /// Ключ в дисковом кэше: `CustomRule.id` либо `preset__<presetId>__<tag>`.
@@ -44,6 +45,9 @@ class _Candidate {
 
   final String? presetId;
   final String? tag;
+
+  /// 027F — когда набор станет «пора» (`null` — никогда: Never).
+  final DateTime? dueAt;
 }
 
 /// Авто-обновление кэшированных rule-set'ов по устареванию (§366, gh#39).
@@ -197,6 +201,51 @@ class RuleSetAutoUpdater {
     }
   }
 
+  /// 027F — проход без окна (будильник при закрытом окне). Отдельный вход:
+  /// флаги окна «только на экране» и «раз за сессию» не трогает и не
+  /// проверяет. [halted] — просьба остановиться (открыли окно, срок задачи).
+  /// `changed` — хотя бы один набор скачан заново (конфиг пересобрать);
+  /// `failed` — хотя бы один не скачался (следующая фоновая попытка наборов —
+  /// не раньше чем через сутки, см. `BackgroundUpdateBridge`). No-throw.
+  static Future<({bool changed, bool failed})> runBackgroundPass({
+    required bool Function() halted,
+  }) async {
+    var changed = false;
+    var failed = false;
+    try {
+      final candidates = await _candidatesFor(await SettingsStorage.getCustomRules());
+      if (candidates.isEmpty) return (changed: false, failed: false);
+      AppLog.I.info('RuleSetAutoUpdater: background — ${candidates.length} stale');
+      for (var i = 0; i < candidates.length; i++) {
+        if (halted()) break;
+        final c = candidates[i];
+        final res = await RuleSetDownloader.fetch(c.cacheId, c.url,
+            conditional: true);
+        switch (res.outcome) {
+          case DownloadOutcome.downloaded:
+            changed = true;
+            AppLog.I.info('RuleSetAutoUpdater: background updated ${c.label}');
+          case DownloadOutcome.notModified:
+            break;
+          case DownloadOutcome.failed:
+            failed = true;
+            AppLog.I.warning('RuleSetAutoUpdater: background ${c.label} failed');
+        }
+        if (i < candidates.length - 1) {
+          await Future<void>.delayed(perRuleSetDelay);
+        }
+      }
+    } catch (e) {
+      AppLog.I.warning('RuleSetAutoUpdater: background pass error: $e');
+      failed = true;
+    }
+    return (changed: changed, failed: failed);
+  }
+
+  /// 027F — будильник при свёрнутом окне скачал новые наборы: та же
+  /// реакция, что у прохода окна (пересборка, плашка). No-throw.
+  Future<void> reactToBackgroundChange() => _notifyChanged();
+
   /// No-throw: реакция не должна ронять проход.
   Future<void> _notifyChanged() async {
     final fn = _onChanged;
@@ -238,6 +287,30 @@ class RuleSetAutoUpdater {
     Map<String, String>? userVars,
   }) async {
     final now = DateTime.now();
+    return [
+      for (final c in await _trackedFor(rules,
+          template: template, userVars: userVars))
+        if (c.dueAt != null && !now.isBefore(c.dueAt!)) c,
+    ];
+  }
+
+  /// 027F — ближайший срок среди наборов правил [rules] (`null` — ни один
+  /// автоматически не обновится). Те же правила, что у прохода.
+  static Future<DateTime?> nextDueAt(List<CustomRule> rules) async {
+    DateTime? best;
+    for (final c in await _trackedFor(rules)) {
+      final d = c.dueAt;
+      if (d != null && (best == null || d.isBefore(best))) best = d;
+    }
+    return best;
+  }
+
+  /// Все наборы, которые проход отслеживает, со сроком каждого.
+  static Future<List<_Candidate>> _trackedFor(
+    List<CustomRule> rules, {
+    WizardTemplate? template,
+    Map<String, String>? userVars,
+  }) async {
     final out = <_Candidate>[];
     // §757 — старые позиционные имена файлов кэша — в имена по ссылке.
     await migrateRuleSetCacheIds(rules);
@@ -254,14 +327,11 @@ class RuleSetAutoUpdater {
         for (var i = 0; i < refs.length; i++) {
           final cacheId = CustomRuleTree.cacheIdFor(r.id, refs[i]);
           final meta = await RuleSetDownloader.readMeta(cacheId);
-          if (!shouldUpdatePure(
-              meta: meta, intervalHours: r.updateIntervalHours, now: now)) {
-            continue;
-          }
           out.add(_Candidate(
             cacheId: cacheId,
             url: refs[i],
             label: i == 0 ? r.name : '${r.name} #${i + 1}',
+            dueAt: dueAtPure(meta: meta, intervalHours: r.updateIntervalHours),
           ));
         }
         continue;
@@ -286,19 +356,16 @@ class RuleSetAutoUpdater {
         for (final rs in remoteRuleSetsOfPreset(preset, r, userVars)) {
           final meta =
               await RuleSetDownloader.readMetaForPreset(r.presetId, rs.tag);
-          if (!shouldUpdatePure(
-              meta: meta,
-              // §757 (§180) — период записи пресета главнее шаблонного.
-              intervalHours: r.updateIntervalHours ?? rs.updateIntervalHours,
-              now: now)) {
-            continue;
-          }
           out.add(_Candidate(
             cacheId: RuleSetDownloader.presetCacheId(r.presetId, rs.tag),
             url: rs.url,
             label: '${r.name}/${rs.tag}',
             presetId: r.presetId,
             tag: rs.tag,
+            // §757 (§180) — период записи пресета главнее шаблонного.
+            dueAt: dueAtPure(
+                meta: meta,
+                intervalHours: r.updateIntervalHours ?? rs.updateIntervalHours),
           ));
         }
       }
@@ -321,9 +388,18 @@ class RuleSetAutoUpdater {
     required int intervalHours,
     required DateTime now,
   }) {
-    if (intervalHours <= 0) return false;
+    final due = dueAtPure(meta: meta, intervalHours: intervalHours);
+    return due != null && !now.isBefore(due);
+  }
+
+  /// 027F — момент, с которого [shouldUpdatePure] истинно; `null` — никогда.
+  static DateTime? dueAtPure({
+    required RuleSetMeta meta,
+    required int intervalHours,
+  }) {
+    if (intervalHours <= 0) return null;
     final last = meta.lastUpdated;
-    if (last == null) return true;
-    return now.difference(last) >= Duration(hours: intervalHours);
+    if (last == null) return DateTime.fromMillisecondsSinceEpoch(0);
+    return last.add(Duration(hours: intervalHours));
   }
 }

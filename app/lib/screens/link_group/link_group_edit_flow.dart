@@ -13,6 +13,8 @@ import '../../services/settings_storage.dart';
 import '../../services/tag_resolver.dart';
 import '../chain_edit/chain_edit_flow.dart' show refreshChainEditorSnapshot;
 import '../link_group_edit_screen.dart';
+import '../../services/l10n/locale_controller.dart';
+import '../../widgets/app_bottom_sheet.dart';
 
 /// Итог правки группы, уже записанный в хранение.
 class LinkGroupEditOutcome {
@@ -94,13 +96,8 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
   );
   if (result == null) return null;
   if (result.wasDeleted) {
-    final healed =
-        await SettingsStorage.removeLinkGroup(group.tag, to: result.deleteTarget);
-    // Зеркало контроллера: иначе следующий `_persist` вернул бы detour.
-    if (healed.detours > 0) {
-      subController.syncDetourDirectionRefsCleared(group.tag);
-    }
-    return LinkGroupEditOutcome(deleted: true, healed: healed);
+    return _deleteLinkGroupAndPersist(group.tag, result.deleteTarget,
+        subController: subController);
   }
   final saved = result.saved;
   if (saved == null) return null;
@@ -111,4 +108,68 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
     subController.syncDetourRefsRetargeted({group.tag: written.tag});
   }
   return const LinkGroupEditOutcome(deleted: false);
+}
+
+/// Удаление группы после подтверждения — одно на экран группы и долгое
+/// нажатие в Servers.
+Future<LinkGroupEditOutcome> _deleteLinkGroupAndPersist(
+  String tag,
+  String target, {
+  required SubscriptionController subController,
+}) async {
+  final healed = await SettingsStorage.removeLinkGroup(tag, to: target);
+  // Зеркало контроллера: иначе следующий `_persist` вернул бы detour.
+  if (healed.detours > 0) {
+    subController.syncDetourDirectionRefsCleared(tag);
+  }
+  return LinkGroupEditOutcome(deleted: true, healed: healed);
+}
+
+/// Долгое нажатие на строку группы в Servers: меню с Delete, как у соседних
+/// записей списка. Подтверждение и удаление — те же, что у меню экрана
+/// группы. null — меню закрыто или удаление отменено.
+Future<LinkGroupEditOutcome?> showLinkGroupContextMenu(
+  BuildContext context,
+  LinkGroup group, {
+  required SubscriptionController subController,
+  required HomeController homeController,
+}) async {
+  final delete = await showAppBottomSheet<bool>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: Icon(Icons.delete_outline,
+                color: Theme.of(ctx).colorScheme.error),
+            title: Text(getLocalText.s("Delete"),
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (delete != true || !context.mounted) return null;
+  // Подтверждение называет Направления по последней сборке — она не старше
+  // источников (§731), как при открытии экрана группы.
+  await refreshChainEditorSnapshot(subController, homeController);
+  if (!context.mounted) return null;
+  final directions = await SettingsStorage.getDirections();
+  final chains = await SettingsStorage.getChains();
+  final groups = await SettingsStorage.getLinkGroups();
+  if (!context.mounted) return null;
+  final result = await confirmLinkGroupDelete(
+    context,
+    tag: group.tag,
+    directions: directions,
+    chains: chains,
+    groups: groups,
+    config: homeController.state.configModel,
+    deleteImpact: () => SettingsStorage.linkGroupDeleteImpact(group.tag),
+  );
+  if (result == null) return null;
+  return _deleteLinkGroupAndPersist(group.tag, result.deleteTarget,
+      subController: subController);
 }

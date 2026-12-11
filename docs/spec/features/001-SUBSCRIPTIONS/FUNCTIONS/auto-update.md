@@ -39,6 +39,7 @@ subscriptions 10 s ± 2 s · periodic tick 1 h · delay after VPN 2 min.
 | periodic | once an hour while the process is alive | all |
 | vpnConnected | 2 min after the tunnel connects | all |
 | vpnStopped | immediately when the tunnel leaves "connected" | all |
+| background | hourly system wake-up with the window closed, only when something is due | all; the fail cap from the stored count |
 | "Update all" | button on the sources screen | bypasses everything except the disabled gate |
 | "Update" / "Refresh now" / "Reset fail count & retry" | one subscription | bypasses everything |
 
@@ -87,8 +88,10 @@ The "is it time" decision for an automatic trigger, in order:
 
 ## Boundaries
 
-- No update of an unloaded app; how long the process lives minimized
-  depends on OS capabilities. Return from background closes this gap.
+- With the window closed, an hourly system wake-up (only with a network,
+  only when a subscription or rule set is due) runs a pass without the
+  window; the OS may postpone or skip it — opening the window closes the gap.
+  The stored fail count caps such passes (≥ 5 — skipped until a success).
 - There is no exponential backoff between passes — the cap of 5 plays that role.
 - A file subscription is not requested over the network in a pass (its
   snapshot is parsed again, see [file subscription](file-subscription.md)).
@@ -106,3 +109,4 @@ The "is it time" decision for an automatic trigger, in order:
 | 7 | [219](../../../tasks/219-deep-audit-2026-07.md) | Done / findings in progress | Audit: closing the HTTP client, index order on reorder |
 | 8 | [603](../../../tasks/603-subscription-and-own-server-bugs.md) | Implemented | One request per URL per pass; server interval validation; "Update all" during a pass |
 | 9 | [685](../../../tasks/685-subscription-interval-as-subscription.md) | Implemented | "As subscription" mode; the server header no longer overwrites the user's interval |
+| 10 | [027F](../../../tasks/027F-subscription-auto-update/spec.md#фоновый-проход-при-закрытом-окне-спека-11122026-код--после-починки-негодного-узла) | Implemented 11.12.2026 | Update with the window closed: hourly wake-up, pass without the window, config written as by the window |

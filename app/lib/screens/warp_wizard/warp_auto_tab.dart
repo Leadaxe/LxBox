@@ -123,6 +123,8 @@ class WarpAutoTab extends StatelessWidget {
           getLocalText.s("Not ready: couldn't register with Cloudflare"),
         QuickOutcomeKind.vpnRunning =>
           getLocalText.s("Not ready: turn the VPN off to test servers"),
+        QuickOutcomeKind.otherVpn => getLocalText.s(
+            "Not ready: another VPN is using this phone's network. Turn it off, then try again."),
         QuickOutcomeKind.failed => getLocalText.s("Not ready"),
       };
 

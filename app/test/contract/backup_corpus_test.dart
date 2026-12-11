@@ -459,10 +459,16 @@ void _checkChains(_State state, Map<String, dynamic> expected) {
   final wantChains =
       ((expected['chains'] as List?) ?? const []).cast<Map<String, dynamic>>();
   if (wantChains.isEmpty) return;
-  expect(state.chains, hasLength(wantChains.length),
+  // Ожидание `chains` — корневые цепочки; цепочка папки — член папки
+  // (`folders`, [_checkFolders]), как у лаунчера.
+  final roots = [
+    for (final c in state.chains)
+      if (!c.inFolder) c,
+  ];
+  expect(roots, hasLength(wantChains.length),
       reason: 'число цепочек: пропущенная merge\'ем запись не должна '
           'материализоваться второй копией');
-  final byTag = {for (final c in state.chains) c.tag: c};
+  final byTag = {for (final c in roots) c.tag: c};
   for (final want in wantChains) {
     final tag = want['tag'] as String;
     final got = byTag[tag];
@@ -667,10 +673,15 @@ void _checkGroups(_State state, Map<String, dynamic> expected) {
 void _checkFolders(_State state, Map<String, dynamic> expected) {
   final wantFolders = (expected['folders'] as Map?)?.cast<String, dynamic>();
   if (wantFolders != null) {
+    // Цепочки папки — её узлы после серверов (так они лежат в `nodes[]`).
     final gotFolders = <String, List<String>>{
       for (final l in state.lists)
         if (l is FolderServers)
-          l.name: [for (final m in l.members) m.node?.tag ?? ''],
+          l.name: [
+            for (final m in l.members) m.node?.tag ?? '',
+            for (final c in state.chains)
+              if (c.folderId == l.id) c.tag,
+          ],
     };
     expect(gotFolders.keys.toSet(), wantFolders.keys.toSet(),
         reason: 'состав папок: имена');

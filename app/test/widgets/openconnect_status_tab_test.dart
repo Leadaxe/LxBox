@@ -131,4 +131,97 @@ void main() {
       expect(find.text('Gateway'), findsNothing);
     });
   });
+
+  group('overview status', () {
+    Future<StreamController<CcOpenConnectSnapshot>> pump(
+      WidgetTester tester, {
+      bool vpnUp = true,
+    }) async {
+      final ctrl = StreamController<CcOpenConnectSnapshot>();
+      addTearDown(ctrl.close);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: OpenConnectStatusSummary(
+            liveTag: 'oc',
+            statusSource: ctrl.stream,
+            vpnUp: vpnUp,
+            row: (k, v, c) => Text('$k=$v'),
+          ),
+        ),
+      ));
+      return ctrl;
+    }
+
+    const certErr = 'send Fortinet authentication request: Get "https://gw:1": '
+        'tls: failed to verify certificate: x509: certificate signed by '
+        'unknown authority';
+
+    testWidgets('certificate error: Error, hint and the core text',
+        (tester) async {
+      final ctrl = await pump(tester);
+      ctrl.add(_snap(const CcOpenConnectStatus(
+          tag: 'oc', state: CcOpenConnectState.error, error: certErr)));
+      await tester.pump();
+      expect(find.text('Status=Error'), findsOneWidget);
+      expect(find.textContaining("certificate is not trusted"), findsOneWidget);
+      expect(find.text(certErr), findsOneWidget);
+    });
+
+    testWidgets('other error: no hint, the core text only', (tester) async {
+      final ctrl = await pump(tester);
+      ctrl.add(_snap(const CcOpenConnectStatus(
+          tag: 'oc', state: CcOpenConnectState.error, error: 'auth failed')));
+      await tester.pump();
+      expect(find.text('Status=Error'), findsOneWidget);
+      expect(find.textContaining("certificate is not trusted"), findsNothing);
+      expect(find.text('auth failed'), findsOneWidget);
+    });
+
+    for (final (state, text) in [
+      (CcOpenConnectState.connected, 'Connected'),
+      (CcOpenConnectState.connecting, 'Connecting…'),
+      (CcOpenConnectState.authPending, 'Waiting for sign-in'),
+    ]) {
+      testWidgets('$state → Status: $text, no error block', (tester) async {
+        final ctrl = await pump(tester);
+        ctrl.add(_snap(CcOpenConnectStatus(tag: 'oc', state: state)));
+        await tester.pump();
+        expect(find.text('Status=$text'), findsOneWidget);
+        expect(find.byKey(const ValueKey('openconnect-status-error')),
+            findsNothing);
+      });
+    }
+
+    testWidgets('state change is shown: error → connected', (tester) async {
+      final ctrl = await pump(tester);
+      ctrl.add(_snap(const CcOpenConnectStatus(
+          tag: 'oc', state: CcOpenConnectState.error, error: certErr)));
+      await tester.pump();
+      expect(find.text('Status=Error'), findsOneWidget);
+      ctrl.add(_snap(const CcOpenConnectStatus(
+          tag: 'oc', state: CcOpenConnectState.connected)));
+      // Второе событие потока доходит на следующем кадре.
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Status=Connected'), findsOneWidget);
+      expect(find.byKey(const ValueKey('openconnect-status-error')),
+          findsNothing);
+    });
+
+    testWidgets('VPN off: nothing shown', (tester) async {
+      final ctrl = await pump(tester, vpnUp: false);
+      ctrl.add(_snap(const CcOpenConnectStatus(
+          tag: 'oc', state: CcOpenConnectState.error, error: certErr)));
+      await tester.pump();
+      expect(find.textContaining('Status='), findsNothing);
+    });
+
+    testWidgets('node not running: nothing shown', (tester) async {
+      final ctrl = await pump(tester);
+      ctrl.add(_snap(const CcOpenConnectStatus(
+          tag: 'other', state: CcOpenConnectState.error, error: certErr)));
+      await tester.pump();
+      expect(find.textContaining('Status='), findsNothing);
+    });
+  });
 }

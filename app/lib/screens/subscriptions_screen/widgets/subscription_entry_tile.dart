@@ -22,6 +22,7 @@ class SubscriptionEntryTile extends StatelessWidget {
     required this.onLongPress,
     required this.onTap,
     this.showNewBadge = false,
+    this.folderChains = 0,
   });
 
   final SubscriptionEntry entry;
@@ -29,6 +30,9 @@ class SubscriptionEntryTile extends StatelessWidget {
 
   /// §504 — метка «New» у свежедобавленной записи (локальная подсветка экрана).
   final bool showNewBadge;
+
+  /// Сколько цепочек лежит в папке этой строки (0 — не папка или пусто).
+  final int folderChains;
 
   /// Индекс в `ReorderableListView` для drag-старта (§098).
   final int dragIndex;
@@ -129,7 +133,8 @@ class SubscriptionEntryTile extends StatelessWidget {
             ),
         ],
       ),
-      subtitle: buildSubscriptionEntrySubtitle(context, entry, subController),
+      subtitle: buildSubscriptionEntrySubtitle(context, entry, subController,
+          folderChains: folderChains),
       trailing: _buildTrailing(context, entry),
       onLongPress: () => onLongPress(context),
       onTap: () => onTap(context),

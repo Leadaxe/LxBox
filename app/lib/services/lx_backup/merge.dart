@@ -1047,8 +1047,14 @@ List<SourceChain> resolveBackupChainHops(
       ? linkOf(link, legacy: legacy)
       : _remapLink(link, folderIds);
 
+  // Цепочка папки файла — в папку здесь, куда та легла (совпавшая или
+  // заведённая импортом); папки нет — в корень.
+  SourceChain placed(SourceChain c) => c.inFolder
+      ? c.copyWith(folderId: folderIds[c.folderId] ?? '')
+      : c;
+
   return [
-    for (final c in file.chains)
+    for (final c in file.chains.map(placed))
       if (file.chainHops[c.tag] case final links?)
         c.copyWith(hops: [for (final l in links) map(l, legacy: false)])
       else if (linkOf != null)
