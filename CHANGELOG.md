@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.26.5] — 2026-12-11
+
 ### Added
 
 - **Core sing-box-lx `v1.14.8-lx.53`, on upstream sing-box 1.14.8 ([details](docs/KERNEL.md)).**
@@ -39,8 +41,58 @@
   импортируется и подключается как раньше, с обычной проверкой REALITY.
   Раньше ключ терялся молча или как неизвестный параметр ссылки.)
 
+### Changed
+
+- **An automatic update says what it changed.** When an automatic update
+  changes subscriptions or rule sets, the home screen shows a blue banner:
+  `Subscriptions updated: N servers`, `Rule sets updated`, or `Subscriptions
+  and rule sets updated: N servers`. A tap or the close button hides it;
+  starting or reloading the VPN clears it. If the VPN reloaded by itself
+  during the update, a 5-second message `Subscriptions updated, VPN
+  reloaded` (or `Rule sets updated, VPN reloaded`) comes instead. Messages
+  of a manual update stay for 5 seconds, have a close button and no longer
+  end with "applies on next VPN start".
+  (RU: Автоматическое обновление говорит, что изменилось: синяя плашка на
+  главном экране «Подписки обновлены: N серверов», «Наборы правил обновлены»
+  или «Подписки и наборы правил обновлены: N серверов»; тап или крестик
+  скрывают её, старт или перезапуск VPN убирают. Если VPN перезапустился сам
+  во время обновления — вместо плашки сообщение на 5 секунд «Подписки
+  обновлены, VPN перезапущен». Сообщения ручного обновления держатся 5
+  секунд, с крестиком и без хвоста «применится при следующем запуске VPN».)
+- **Clearer labels on the Statistics screen.** `Traffic by Rule` is now
+  `Open now, by rule`; the card with the core's rule counters is `All
+  rules`, and its subtitle reads `⚡ connections · since …` instead of `Hits
+  since …`. A rule row in All rules takes two lines: the name across the
+  card, the ⚡ count and DNS below it, so long names are no longer cut to a
+  few letters. Until the first counters come, the card says `No rule data`.
+  The Upload, Download and Connections labels of the top card are
+  translated, and one open connection reads `1 connection`.
+  (RU: Понятнее подписи на экране статистики: «Трафик по правилам» стал
+  «Открытые сейчас, по правилам», карточка счётчиков ядра — «Все правила» с
+  подзаголовком «⚡ соединения · с …» вместо «Срабатывания с …». Строка
+  правила в «Все правила» — в две строки: имя на всю ширину, под ним ⚡ и
+  DNS, длинные имена больше не обрезаются. Пока счётчиков нет — «Данных по
+  правилам нет». Подписи Upload, Download и Connections верхней карточки
+  переводятся.)
+
 ### Fixed
 
+- **A rule set whose server sends the same file again no longer counts as
+  updated.** A server without ETag answers every check with the full file;
+  the automatic check reported it as an update and showed `Rule sets
+  updated`. Now identical content counts as not modified. A manual download
+  works as before.
+  (RU: Набор правил, сервер которого присылает тот же файл, больше не
+  считается обновлённым: автоматическая проверка показывала «Наборы правил
+  обновлены» на каждый раз. Теперь одинаковое содержимое — «не изменилось».
+  Ручная загрузка как раньше.)
+- **The Statistics screen no longer polls the rule counters while the app
+  is in the background.** Before, with the screen left open, the poll every
+  5 seconds went on after the app was minimized; now it stops and resumes
+  when the app comes back.
+  (RU: Экран статистики больше не опрашивает счётчики правил, пока
+  приложение в фоне: раньше опрос раз в 5 секунд продолжался после
+  сворачивания, если экран оставался открытым.)
 - **Stop pressed while the VPN restarts after a settings change no longer
   leaves the system VPN on.** If Stop came in the same moment as the
   automatic restart, the app showed Stopped, but Android kept the VPN up
