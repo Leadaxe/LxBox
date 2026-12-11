@@ -235,7 +235,9 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 - **Several links pasted at once into Add server all become servers** — one
   record with a node per link, for any scheme. Two `tt://` links were refused
-  as one broken link.
+  as one broken link. Each subscription address (http/https) in the paste
+  becomes a subscription of its own; several of them went as one address and
+  got a 404.
 
 - **Every node of a pasted list of links gets the default emoji,** not only
   the first; nodes with a flag keep it.
@@ -478,7 +480,9 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 - **Несколько ссылок, вставленных разом в Add server, становятся серверами** —
   одна запись с узлом на каждую ссылку, для любой схемы. Две ссылки `tt://`
-  отвергались как одна битая.
+  отвергались как одна битая. Каждый адрес подписки (http/https) во вставке
+  становится своей подпиской; несколько таких уходили одним адресом и
+  получали 404.
 
 - **Эмодзи по умолчанию получает каждый узел вставленного списка ссылок,** а
   не только первый; узлы с флагом его сохраняют.

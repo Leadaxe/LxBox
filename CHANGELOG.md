@@ -381,10 +381,14 @@
 
 - **Several links pasted at once into Add server all become servers.** A
   paste of several links gives one server record with a node per link, for
-  any scheme; two `tt://` links were refused as one broken link. A single
-  link behaves as before. (RU: Несколько ссылок, вставленных разом в Add
-  server, становятся серверами: одна запись с узлом на каждую ссылку, для
-  любой схемы; две ссылки `tt://` отвергались как одна битая. Одна ссылка —
+  any scheme; two `tt://` links were refused as one broken link. Each
+  subscription address (http/https) in the paste becomes a subscription of
+  its own; several of them went as one address and the server answered 404.
+  A single link behaves as before. (RU: Несколько ссылок, вставленных разом
+  в Add server, становятся серверами: одна запись с узлом на каждую ссылку,
+  для любой схемы; две ссылки `tt://` отвергались как одна битая. Каждый
+  адрес подписки (http/https) во вставке становится своей подпиской;
+  несколько таких уходили одним адресом, и сервер отвечал 404. Одна ссылка —
   как раньше.)
 
 - **Every node of a pasted list of links gets the default emoji**, as a
