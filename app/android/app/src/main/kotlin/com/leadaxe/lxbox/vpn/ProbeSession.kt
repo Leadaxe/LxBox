@@ -256,7 +256,6 @@ object ProbeSession : CommandServerHandler {
         Thread({
             runCatching { cs.close() }
             runCatching { cs.closeService() }
-            BoxService.releaseClosedCoreInstance("probe $reason")
             done.countDown()
         }, "lxbox-probe-close").apply { isDaemon = true }.start()
         if (done.await(CLOSE_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {

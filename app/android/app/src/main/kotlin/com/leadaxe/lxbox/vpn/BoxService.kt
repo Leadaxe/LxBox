@@ -83,34 +83,6 @@ class BoxService(
         @Volatile
         private var current: BoxService? = null
 
-        /// Освободить прежний экземпляр ядра после его закрытия (Stop, перезапуск
-        /// конфига, пробная сессия). gomobile держит каждый Go-объект, отданный
-        /// в Kotlin (слушатель монитора сети из `startDefaultInterfaceMonitor`,
-        /// `TunOptions` из `openTun`, `ExchangeContext` DNS-запросов), в своей
-        /// таблице ссылок, пока Java-обёртку не соберёт Java-GC и поток
-        /// «GoRefQueue Finalizer Thread» не вызовет `destroyRef`. Любая такая
-        /// обёртка тянет за собой весь граф закрытого экземпляра (~9–10 МБ
-        /// Go-кучи). В тихом процессе `:bg` полной Java-сборки может не быть
-        /// часами, и каждый Stop→Start копил по экземпляру.
-        ///
-        /// `Runtime.gc()`, а не `System.gc()`: на Android `System.gc()` без
-        /// предшествующего `runFinalization()` сборку не запускает. Обёртки —
-        /// PhantomReference, их отпускает поток gomobile, финализаторы не нужны,
-        /// поэтому `runFinalization()` не зовём (он ждал бы чужие финализаторы).
-        /// Отдельный поток-демон: остановка VPN сборку не ждёт. Пауза перед
-        /// сборкой: вызывающий ещё держит обёртку закрытого `CommandServer` в
-        /// локальной переменной (а она через свой networkManager тоже тянет
-        /// граф экземпляра); сборка до выхода из его кадра её бы не собрала.
-        private const val RELEASE_GC_DELAY_MS = 2_000L
-
-        fun releaseClosedCoreInstance(reason: String) {
-            Thread({
-                runCatching { Thread.sleep(RELEASE_GC_DELAY_MS) }
-                runCatching { Runtime.getRuntime().gc() }
-                Log.d(TAG, "core instance released ($reason): java gc done")
-            }, "lxbox-core-release").apply { isDaemon = true }.start()
-        }
-
         /// WARN-строка в AppLog; сервиса нет — только logcat у вызывающего.
         fun appLogWarning(text: String) {
             current?.appLogLine("WARN $text")
@@ -755,7 +727,6 @@ class BoxService(
             Log.e(TAG, "closeCommandServerAtomic($reason): closeService failed", it)
             runCatching { cs.setError("android: $reason close service: ${it.message}") }
         }
-        releaseClosedCoreInstance(reason)
     }
 
     private suspend fun startSingbox() {
@@ -1341,8 +1312,6 @@ class BoxService(
             }
             runCatching { cs.startOrReloadService(config, buildOverrideOptions(config)) }
                 .onSuccess {
-                    // Ядро закрыло прежний экземпляр внутри перезапуска.
-                    releaseClosedCoreInstance("reload")
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }
