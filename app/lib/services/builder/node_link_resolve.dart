@@ -124,6 +124,15 @@ class NodeLinkTargets {
         .add(finalTag);
   }
 
+  /// Цепочка папки [containerId] эмитирована под своим тегом [tag]: ссылка
+  /// парой `{id папки, тег}` (форма лаунчера) разрешается в неё. Корневой
+  /// ссылкой цепочка остаётся ([linkOfFinal] её не переводит в пару) —
+  /// ссылки, которые пишет LxBox, от места цепочки не зависят.
+  void noteFolderChain(String containerId, String tag) {
+    if (tag.isEmpty) return;
+    _byFolder.putIfAbsent(containerId, () => {}).putIfAbsent(tag, () => tag);
+  }
+
   /// Узел одиночного сервера эмитирован под [finalTag].
   void noteRootNode(String finalTag) {
     if (finalTag.isEmpty) return;

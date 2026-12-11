@@ -3525,6 +3525,9 @@
   "More loops may remain — fix these and try again.": {
     "value": "Могут остаться и другие петли — исправьте эти и попробуйте снова."
   },
+  "Not moved: hop chain \"%s\" starts from hop chain \"%s\", which has to stay above it in the list.": {
+    "value": "Не перенесено: цепочка «%s» начинается с цепочки «%s», а та должна стоять выше неё в списке."
+  },
   "Move out of folder": {
     "value": "Вынести из папки"
   },

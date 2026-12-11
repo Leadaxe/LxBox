@@ -3270,6 +3270,9 @@
   "More loops may remain — fix these and try again.": {
     "value": "可能还有其它回环——修好这些后重试。"
   },
+  "Not moved: hop chain \"%s\" starts from hop chain \"%s\", which has to stay above it in the list.": {
+    "value": "未移动：跳转链路「%s」以跳转链路「%s」开头，后者必须在列表中位于它之上。"
+  },
   "Move out of folder": {
     "value": "移出文件夹"
   },

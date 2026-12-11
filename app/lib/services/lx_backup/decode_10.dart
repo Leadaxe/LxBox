@@ -86,6 +86,23 @@ LxBackupFile _parse10(
     for (final t in knownChains) t.trim(),
   };
 
+  // Цепочка файла: корневая запись или узел папки [folderId].
+  void takeChain(Map<String, dynamic> j, int position, String folderId) {
+    final tag = _trimmed(j['tag']);
+    // Безымянная цепочка не адресуема: пропуск молча, как в 0.x.
+    if (tag.isEmpty) return;
+    _dropForeignSections(j, 'chain', warnings);
+    if (!takenChainTags.add(tag)) {
+      warnings.add(LxBackupWarning(kWarnChainExists, tag));
+      return;
+    }
+    final chain = _chain10(j, tag, warnings);
+    if (chain == null) return;
+    chains.add(chain.chain.copyWith(folderId: folderId));
+    chainHops[tag] = chain.hops;
+    chainPositions[tag] = position;
+  }
+
   final sources = _list(decoded['sources']);
   for (var i = 0; i < sources.length; i++) {
     final j = _obj(sources[i]);
@@ -105,23 +122,18 @@ LxBackupFile _parse10(
         for (final rawNode in _list(j['nodes'])) {
           final node = _obj(rawNode);
           if (node == null) continue;
+          // Цепочка папки (форма лаунчера) — цепочка с отметкой папки; место
+          // в общем порядке — место папки. Папка без `id` не адресуема
+          // ссылкой — цепочка ложится в корень, но не теряется.
+          if (_str(node['kind']) == 'chain') {
+            takeChain(node, i, folder.id);
+            continue;
+          }
           final member = _folderMember10(node, folder, warnings);
           if (member != null) servers.add(member);
         }
       case 'chain':
-        final tag = _trimmed(j['tag']);
-        // Безымянная цепочка не адресуема: пропуск молча, как в 0.x.
-        if (tag.isEmpty) continue;
-        _dropForeignSections(j, kind, warnings);
-        if (!takenChainTags.add(tag)) {
-          warnings.add(LxBackupWarning(kWarnChainExists, tag));
-          continue;
-        }
-        final chain = _chain10(j, tag, warnings);
-        if (chain == null) continue;
-        chains.add(chain.chain);
-        chainHops[tag] = chain.hops;
-        chainPositions[tag] = i;
+        takeChain(j, i, '');
       case kSourceKindLinkGroup when _obj(j['group']) != null:
         // Контракт 1.1.191 — корневая группа из ссылок: сливается по тегу
         // тем же правилом, что цепочка. Без `group` применять нечего —
@@ -331,8 +343,8 @@ LxServer? _server10(
 /// Член папки 1.0. `server` — узел; `unsupported` с исходником — у LxBox
 /// есть дом: нечитаемый член папки хранит текст и виден в списке (§234);
 /// `auto` — узел автовыбора кодеком хранения (§439 N2, род `selector` —
-/// как записан, §565); `chain` папка LxBox не держит —
-/// [kWarnSourceKindUnsupported].
+/// как записан, §565); `chain` разбирает вызывающий (цепочка с отметкой
+/// папки), сюда она не доходит.
 LxServer? _folderMember10(
   Map<String, dynamic> node,
   LxFolder folder,

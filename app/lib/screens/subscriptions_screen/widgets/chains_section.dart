@@ -26,7 +26,7 @@ class ChainEntryTile extends StatelessWidget {
   const ChainEntryTile({
     super.key,
     required this.chain,
-    required this.dragIndex,
+    this.dragIndex,
     required this.onTap,
     required this.onToggle,
     this.onLongPress,
@@ -35,8 +35,10 @@ class ChainEntryTile extends StatelessWidget {
   final SourceChain chain;
 
   /// Индекс в `ReorderableListView` для drag-старта (§098) — тот же счёт, что
-  /// у подписок: список общий.
-  final int dragIndex;
+  /// у подписок: список общий. null — строка не перетаскивается (цепочка на
+  /// экране папки): на месте полосы пустое поле той же ширины, чтобы строка
+  /// стояла вровень с соседними.
+  final int? dragIndex;
   final VoidCallback onTap;
   final VoidCallback onToggle;
 
@@ -79,7 +81,10 @@ class ChainEntryTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ReorderGrabStrip(index: dragIndex),
+          if (dragIndex case final i?)
+            ReorderGrabStrip(index: i)
+          else
+            const SizedBox(width: ReorderGrabStrip.outerWidth),
           Expanded(
             child: Column(
               children: [

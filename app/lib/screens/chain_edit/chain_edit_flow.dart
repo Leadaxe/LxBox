@@ -10,6 +10,7 @@ import '../../services/builder/link_group_build.dart' show linkGroupsReferencing
 import '../../services/link_groups/link_group_refs.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../subscriptions_screen/folder_picker.dart';
 
 /// Итог правки цепочки, уже записанный в storage.
 class ChainEditOutcome {
@@ -136,34 +137,83 @@ Future<ChainEditOutcome> deleteChainAndPersist(
       linkGroups: linkGroups);
 }
 
-/// Долгое нажатие на строку цепочки в Servers: меню с Delete, как у соседних
-/// записей списка. Подтверждение и удаление — те же, что у корзины экрана
-/// цепочки. null — меню закрыто или удаление отменено.
+/// Долгое нажатие на строку цепочки — в Servers и на экране папки: перенос в
+/// папку или из неё и Delete, как у соседних записей списка. Подтверждение и
+/// удаление — те же, что у корзины экрана цепочки. null — меню закрыто,
+/// удаление отменено или перенос не выполнен (причина — строкой внизу).
 Future<ChainEditOutcome?> showChainContextMenu(
   BuildContext context,
-  SourceChain chain,
-) async {
-  final delete = await showAppBottomSheet<bool>(
+  SourceChain chain, {
+  required SubscriptionController subController,
+}) async {
+  final action = await showAppBottomSheet<_ChainMenuAction>(
     context: context,
     builder: (ctx) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Как у одиночного сервера и члена папки: в папку можно из корня и
+          // из другой папки, из папки — ещё и обратно в корень.
+          ListTile(
+            leading: const Icon(Icons.drive_file_move_outline),
+            title: Text(getLocalText.s("Move to folder…")),
+            onTap: () => Navigator.pop(ctx, _ChainMenuAction.moveToFolder),
+          ),
+          if (chain.inFolder)
+            ListTile(
+              leading: const Icon(Icons.folder_off_outlined),
+              title: Text(getLocalText.s("Move out of folder")),
+              onTap: () => Navigator.pop(ctx, _ChainMenuAction.moveOut),
+            ),
           ListTile(
             leading: Icon(Icons.delete_outline,
                 color: Theme.of(ctx).colorScheme.error),
             title: Text(getLocalText.s("Delete"),
                 style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
-            onTap: () => Navigator.pop(ctx, true),
+            onTap: () => Navigator.pop(ctx, _ChainMenuAction.delete),
           ),
         ],
       ),
     ),
   );
-  if (delete != true || !context.mounted) return null;
-  final linkGroups = await SettingsStorage.getLinkGroups();
-  if (!context.mounted) return null;
-  final target = await confirmChainDelete(context, chain.tag, linkGroups);
-  if (target == null) return null;
-  return deleteChainAndPersist(chain, to: target);
+  if (action == null || !context.mounted) return null;
+  switch (action) {
+    case _ChainMenuAction.moveToFolder:
+      final at = await showFolderPicker(context, subController,
+          excludeId: chain.inFolder ? chain.folderId : null);
+      if (at == null || !context.mounted) return null;
+      return _moveChain(context, chain, subController.entries[at].id);
+    case _ChainMenuAction.moveOut:
+      return _moveChain(context, chain, '');
+    case _ChainMenuAction.delete:
+      final linkGroups = await SettingsStorage.getLinkGroups();
+      if (!context.mounted) return null;
+      final target = await confirmChainDelete(context, chain.tag, linkGroups);
+      if (target == null) return null;
+      return deleteChainAndPersist(chain, to: target);
+  }
+}
+
+enum _ChainMenuAction { moveToFolder, moveOut, delete }
+
+/// Перенос цепочки в папку [folderId] (`''` — в корень). Отказ из-за порядка
+/// цепочек — строкой внизу экрана, null.
+Future<ChainEditOutcome?> _moveChain(
+  BuildContext context,
+  SourceChain chain,
+  String folderId,
+) async {
+  final r = await SettingsStorage.moveChainToFolder(chain.tag, folderId);
+  if (r.violation case final v?) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(getLocalText.s(
+              "Not moved: hop chain \"%s\" starts from hop chain \"%s\", which has to stay above it in the list.",
+              v.chain,
+              v.hop))));
+    }
+    return null;
+  }
+  if (!r.isMoved) return null;
+  return const ChainEditOutcome(deleted: false);
 }

@@ -695,6 +695,12 @@ class SettingsStorage {
   /// Позиция в общем списке источников не меняется.
   static Future<void> updateChain(SourceChain chain) => _updateChain(chain);
 
+  /// Перенести цепочку [tag] в папку [folderId] или в корень (`''`); см.
+  /// [ChainMoveResult]. Ссылки на цепочку не меняются: имя остаётся прежним.
+  static Future<ChainMoveResult> moveChainToFolder(
+          String tag, String folderId) =>
+      _moveChainToFolder(tag, folderId);
+
   /// §609 — обновить цепочку [oldTag] с переименованием в `chain.tag`: место
   /// в списке источников сохраняется, ссылки на старый тег переписываются в
   /// той же записи. Throws [StateError] на неизвестном [oldTag] или занятом

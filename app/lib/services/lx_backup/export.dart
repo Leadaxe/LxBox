@@ -158,14 +158,39 @@ List<Map<String, dynamic>> _exportSources({
   required List<String>? sourceKeys,
   required List<LxBackupWarning> warnings,
 }) {
-  Map<String, dynamic>? ofList(ServerList list) =>
-      _exportSource(list, warnings);
   Map<String, dynamic>? ofChain(SourceChain c) => exportBackupRecord(
         BackupRecord.chain,
         chainToRecord(c),
         c.tag,
         warnings,
       );
+  // Цепочка папки едет узлом `nodes[]` своей папки, как у лаунчера; папки
+  // в экспорте нет — корневой записью.
+  final folderIds = {
+    for (final l in lists)
+      if (l is FolderServers) l.id,
+  };
+  final inFolder = <String, List<SourceChain>>{};
+  final rootChains = <SourceChain>[];
+  for (final c in chains) {
+    if (c.inFolder && folderIds.contains(c.folderId)) {
+      inFolder.putIfAbsent(c.folderId, () => []).add(c);
+    } else {
+      rootChains.add(c);
+    }
+  }
+  Map<String, dynamic>? ofList(ServerList list) {
+    final rec = _exportSource(list, warnings);
+    final own = inFolder[list.id];
+    if (rec == null || own == null) return rec;
+    return {
+      ...rec,
+      'nodes': [
+        ...(rec['nodes'] as List? ?? const []),
+        for (final c in own) ?ofChain(c),
+      ],
+    };
+  }
   Map<String, dynamic>? ofGroup(LinkGroup g) => exportBackupRecord(
         BackupRecord.group,
         linkGroupToRecord(g),
@@ -175,12 +200,12 @@ List<Map<String, dynamic>> _exportSources({
   if (sourceKeys == null) {
     return [
       for (final list in lists) ?ofList(list),
-      for (final c in chains) ?ofChain(c),
+      for (final c in rootChains) ?ofChain(c),
       for (final g in groups) ?ofGroup(g),
     ];
   }
   final listByKey = {for (final l in lists) 'id:${l.id}': l};
-  final chainByKey = {for (final c in chains) 'chain:${c.tag}': c};
+  final chainByKey = {for (final c in rootChains) 'chain:${c.tag}': c};
   final groupByKey = {for (final g in groups) sourceKeyForGroupOf(g.tag): g};
   final seen = <String>{};
   final out = <Map<String, dynamic>>[];

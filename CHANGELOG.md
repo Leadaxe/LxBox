@@ -8,6 +8,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **A hop chain can go into a folder and back.** Long press on a chain on
+  Servers gives **Move to folder…**; inside a folder the chain is listed
+  after the servers, and its long press adds **Move out of folder**. The
+  chain keeps its name and route; a turned-off folder turns its chains off
+  too; deleting a folder moves its chains to the root. A launcher backup with
+  a chain inside a folder now brings that chain in instead of dropping it.
+  (RU: Цепочку можно перенести в папку и обратно: долгое нажатие на цепочку
+  на экране Servers — **Move to folder…**, в папке цепочка стоит после
+  серверов, у неё есть **Move out of folder**. Имя и маршрут цепочки не
+  меняются; выключенная папка выключает и свои цепочки; при удалении папки
+  цепочки уходят в корень. Бэкап лаунчера с цепочкой в папке теперь
+  восстанавливает эту цепочку, а не теряет её.)
+
 ## [2.26.5] — 2026-12-11
 
 ### Added

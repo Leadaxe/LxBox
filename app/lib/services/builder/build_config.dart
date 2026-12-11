@@ -634,8 +634,19 @@ Future<BuildResult?> _buildConfig({
       if (raw is Map && raw['tag'] is String) raw['tag'] as String,
     for (final c in directions) c.tag,
   };
+  // Цепочка выключенной папки не эмитится — как члены этой папки (у
+  // лаунчера выключенный контейнер не отдаёт ни одного узла).
+  final offFolders = {
+    for (final l in lists)
+      if (l is FolderServers && !l.enabled) l.id,
+  };
   final chainResolution = resolveChains(
-    settings.chains,
+    [
+      for (final c in settings.chains)
+        c.inFolder && offFolders.contains(c.folderId)
+            ? c.copyWith(enabled: false)
+            : c,
+    ],
     knownTags: knownChainTargets,
     targets: linkTargets,
     hopBodies: {

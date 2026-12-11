@@ -147,8 +147,51 @@ Future<void> _updateChain(SourceChain chain) async {
   final chains = (await _getChains()).toList();
   final i = chains.indexWhere((c) => c.tag == chain.tag);
   if (i < 0) throw StateError('chain not found: ${chain.tag}');
-  chains[i] = chain;
+  // Папку меняет только перенос ([_moveChainToFolder]): редактор и Debug API
+  // собирают цепочку заново и о папке не знают.
+  chains[i] = chain.copyWith(folderId: chains[i].folderId);
   await _setChains(chains);
+}
+
+/// Перенести цепочку [tag] в папку [folderId] или в корень (`''`).
+///
+/// В папку — запись встаёт за этой папкой (после прочих её цепочек): там же
+/// её место и при следующем чтении файла, где цепочка лежит в `nodes[]`
+/// папки. В корень — место не меняется (цепочка папки и так стоит за
+/// папкой), снимается только отметка. Имя цепочки не меняется (префикс папки
+/// к цепочке не применяется), поэтому ссылки на неё переписывать не нужно.
+///
+/// [ChainMoveResult.blocked] — перенос сломал бы порядок: цепочка вправе
+/// начинаться только с цепочки, стоящей выше. Тогда ничего не пишется.
+Future<ChainMoveResult> _moveChainToFolder(String tag, String folderId) async {
+  final entries = (await _getSourceEntries()).toList();
+  final at = entries.indexWhere((e) => e is ChainEntry && e.chain.tag == tag);
+  if (at < 0) throw StateError('chain not found: $tag');
+  final chain = (entries[at] as ChainEntry).chain;
+  if (chain.folderId == folderId) return ChainMoveResult.unchanged;
+  final moved = ChainEntry(chain.copyWith(folderId: folderId));
+  if (folderId.isEmpty) {
+    entries[at] = moved;
+  } else {
+    entries.removeAt(at);
+    var to = entries.indexWhere((e) =>
+        e is ContainerEntry && e.list is FolderServers && e.list.id == folderId);
+    if (to < 0) throw StateError('folder not found: $folderId');
+    to++;
+    while (to < entries.length &&
+        entries[to] is ChainEntry &&
+        (entries[to] as ChainEntry).chain.folderId == folderId) {
+      to++;
+    }
+    entries.insert(to, moved);
+  }
+  final order = chainOrderViolation([
+    for (final e in entries)
+      if (e is ChainEntry) e.chain,
+  ]);
+  if (order != null) return ChainMoveResult.blocked(order);
+  await _saveSourceEntries(entries);
+  return ChainMoveResult.moved;
 }
 
 /// §609 — обновить цепочку, записанную под [oldTag], с переименованием в
@@ -189,7 +232,9 @@ Future<SourceChain> _renameChain(String oldTag, SourceChain chain) async {
     for (final c in chains)
       if (c.tag != oldTag) c,
   ]);
-  final renamed = chain.copyWith(tag: wanted);
+  // Папку меняет только перенос, как в [_updateChain].
+  final stored = chains.firstWhere((c) => c.tag == oldTag);
+  final renamed = chain.copyWith(tag: wanted, folderId: stored.folderId);
   if (wanted == oldTag) {
     await _updateChain(renamed);
     return renamed;

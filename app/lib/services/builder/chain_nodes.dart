@@ -223,6 +223,9 @@ ChainResolution resolveChains(
     nodes.add(chainOutboundObject(c, hopTags));
     knownTags.add(c.tag);
     targets?.addRootNames([c.tag]);
+    // Цепочка папки адресуется и парой `{id папки, тег}` — так её пишет
+    // лаунчер (NodeLink узла контейнера); тег у неё без префикса папки.
+    if (c.inFolder) targets?.noteFolderChain(c.folderId, c.tag);
     chainTags.add(c.tag);
   }
   return ChainResolution(nodes: nodes, degraded: degraded, notes: notes);

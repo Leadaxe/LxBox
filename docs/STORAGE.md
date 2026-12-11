@@ -48,7 +48,10 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ nodes[]               list          members in UI order:
 │       │   ├─ kind: server      {tag, enabled, origin, detour?}
 │       │   ├─ kind: unsupported {enabled, origin, reason, detour?} — text that does not parse
-│       │   └─ kind: auto        {tag, enabled, group{group_type, members[]?, strategy, members_rule?, pool_badge?}}; members carry type: node
+│       │   ├─ kind: auto        {tag, enabled, group{group_type, members[]?, strategy, members_rule?, pool_badge?}}; members carry type: node
+│       │   └─ kind: chain       a hop chain of this folder, same record as a root chain; written after the
+│       │                        servers. In memory it is a SourceChain with folderId = the folder id,
+│       │                        placed right after its folder in the chain order
 │       │                        — chain (SourceChain, §393 C) —
 │       ├─ tag, enabled
 │       ├─ label                 string?       LxBox display name

@@ -20,7 +20,10 @@ import '../services/probe/probe_controller.dart';
 import '../services/probe/probe_detour.dart';
 import '../services/probe/probe_runner.dart';
 import 'probe_gate_mixin.dart';
+import '../controllers/home_controller.dart';
 import '../services/settings_storage.dart';
+import 'chain_edit/chain_edit_flow.dart';
+import 'subscriptions_screen/widgets/chains_section.dart';
 import '../services/subscription/input_helpers.dart';
 import 'home/filter_widgets.dart';
 import 'node_settings_screen.dart';
@@ -54,11 +57,17 @@ class FolderDetailScreen extends StatefulWidget {
     super.key,
     required this.entry,
     required this.controller,
+    this.homeController,
     this.focusMemberIndex,
   });
 
   final SubscriptionEntry entry;
   final SubscriptionController controller;
+
+  /// Для правки цепочки папки (редактор судит по последнему собранному
+  /// конфигу и пересобирает его после записи). null — строки цепочек
+  /// видны, тап их не открывает (экран открыт не из Servers).
+  final HomeController? homeController;
 
   /// §255 — при открытии проскроллить к этому члену и мигнуть его строкой
   /// (навигация из detour-cycle sheet к ноде-виновнику). null = нет.
@@ -1188,9 +1197,56 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     );
   }
 
+  /// Цепочки, лежащие в этой папке, в их порядке.
+  List<SourceChain> get _folderChains => [
+        for (final c in _chains)
+          if (c.folderId == widget.entry.id) c,
+      ];
+
+  /// Строка цепочки папки — та же, что на Servers, без полосы перетаскивания:
+  /// место цепочки в папке — после её серверов.
+  Widget _chainTile(SourceChain chain) => ChainEntryTile(
+        key: ValueKey('chain:${chain.tag}'),
+        chain: chain,
+        onTap: () => unawaited(_editChain(chain)),
+        onToggle: () => unawaited(_toggleChain(chain)),
+        onLongPress: () => unawaited(_showChainMenu(chain)),
+      );
+
+  Future<void> _editChain(SourceChain chain) async {
+    final home = widget.homeController;
+    if (home == null) return;
+    final outcome = await editChainAndPersist(context, chain,
+        subController: widget.controller, homeController: home);
+    if (outcome == null) return;
+    await _afterChainChange();
+  }
+
+  Future<void> _toggleChain(SourceChain chain) async {
+    await SettingsStorage.updateChain(chain.copyWith(enabled: !chain.enabled));
+    await _afterChainChange();
+  }
+
+  Future<void> _showChainMenu(SourceChain chain) async {
+    final outcome = await showChainContextMenu(context, chain,
+        subController: widget.controller);
+    if (outcome == null) return;
+    await _afterChainChange();
+  }
+
+  /// Цепочки перечитать и конфиг пересобрать — тем же путём, что Servers
+  /// после правки цепочки (без [HomeController] сборку сделает следующий
+  /// заход на Servers: запись уже пометила конфиг устаревшим).
+  Future<void> _afterChainChange() async {
+    await _loadDirections();
+    final home = widget.homeController;
+    if (home != null) await regenerateSourcesConfig(widget.controller, home);
+  }
+
   Widget _buildMembersTab(ThemeData theme) {
     final members = _folder.members;
-    if (members.isEmpty) {
+    final chains = _folderChains;
+    if (members.isEmpty && chains.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -1235,18 +1291,23 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         padding: EdgeInsets.fromLTRB(
             12, 4, 12, MediaQuery.of(context).padding.bottom + 24),
         buildDefaultDragHandles: false,
-        itemCount: members.length,
+        itemCount: members.length + chains.length,
         onReorderItem: (oldIndex, newIndex) {
           // onReorderItem уже приводит newIndex к списку БЕЗ перетаскиваемого
           // элемента — ручной сдвиг «-1 при move вниз» здесь не нужен.
           final idx = _index;
           if (idx < 0) return;
+          // Строки цепочек — хвост списка, их не таскают; сервер, брошенный
+          // ниже них, встаёт последним сервером.
+          if (oldIndex >= members.length || members.isEmpty) return;
+          if (newIndex >= members.length) newIndex = members.length - 1;
           unawaited(widget.controller.reorderMember(idx, oldIndex, newIndex));
           // §326 — сдвиг ключей больше не нужен: результат привязан к узлу,
           // а не к позиции, и едет вместе со строкой.
         },
-        itemBuilder: (context, i) =>
-            _memberTile(i, members[i], reorderable: true),
+        itemBuilder: (context, i) => i < members.length
+            ? _memberTile(i, members[i], reorderable: true)
+            : _chainTile(chains[i - members.length]),
       );
     }
     return Column(

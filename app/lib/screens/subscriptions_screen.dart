@@ -566,7 +566,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// Долгое нажатие на цепочку: Delete тем же путём, что корзина экрана
   /// цепочки, и те же уведомления и пересборка, что после редактора.
   Future<void> _showChainMenu(SourceChain chain) async {
-    final outcome = await showChainContextMenu(context, chain);
+    final outcome = await showChainContextMenu(context, chain,
+        subController: widget.subController);
     if (outcome == null || !mounted) return;
     await _loadSourceOrder();
     if (!mounted) return;
@@ -1213,8 +1214,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       ];
     }
     final rows = <_SourceRow>[];
+    final folders = _folderIdsOf(_sources);
     for (final e in _sources) {
       switch (e) {
+        case ChainEntry(:final chain)
+            when chain.inFolder && folders.contains(chain.folderId):
+          // Цепочка папки — строкой на экране папки, не здесь.
+          break;
         case ChainEntry(:final chain):
           rows.add(_SourceRow.chain(chain));
         case ContainerEntry(:final list):
@@ -1344,6 +1350,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         builder: (_) => FolderDetailScreen(
                           entry: entry,
                           controller: widget.subController,
+                          homeController: widget.homeController,
                         ),
                       ),
                     );
@@ -1401,8 +1408,21 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final oldChainTags = [for (final r in rows) ?orderKey(r)];
     final newChainTags = [for (final r in moved) ?orderKey(r)];
 
+    // Цепочки папки едут за своей папкой: их место в общем порядке — место
+    // папки (так они и лежат в файле — узлами папки).
+    final folderChains = <String, List<String>>{};
+    for (final e in _sources) {
+      if (e case ChainEntry(:final chain) when chain.inFolder) {
+        folderChains
+            .putIfAbsent(chain.folderId, () => [])
+            .add(sourceKeyForChainOf(chain.tag));
+      }
+    }
     await ctrl.applySourceOrder([
-      for (final r in moved) orderKey(r) ?? sourceKeyForIdOf(r.entry!.id),
+      for (final r in moved) ...[
+        orderKey(r) ?? sourceKeyForIdOf(r.entry!.id),
+        if (r.entry != null) ...?folderChains[r.entry!.id],
+      ],
     ]);
     await _loadSourceOrder();
     if (!mounted) return;
@@ -1418,6 +1438,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     if (chainsMoved) await _regenerateAndSave();
   }
 }
+
+/// `id` папок списка источников.
+Set<String> _folderIdsOf(List<SourceEntry> sources) => {
+      for (final e in sources)
+        if (e case ContainerEntry(list: FolderServers(:final id))) id,
+    };
 
 /// §255 — навигация из detour-cycle sheet. §504 — свежедобавленная запись.
 enum _HighlightMode { none, focus, newEntry }
