@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented — contract 1.1.214, emulator pending |
+| Status | Done — emulator-verified on #3325 / #3329 (2.26.4-dev.100) |
 | Date | 2026-12-11 |
 | Related tasks | 717 (`tt://` links), contract 1.1.176 (TrustTunnel subscription, `container_link`) |
 | Source | Owner, 2026-12-11: a community guide on moving AdGuard VPN (free plan included) to L×Box by copying four lines of the app's diagnostics report into a hand-made JSON |
