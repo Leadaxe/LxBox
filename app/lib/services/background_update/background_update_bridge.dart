@@ -12,13 +12,10 @@ import '../../vpn/platform_channels.dart';
 import '../debug/debug_registry.dart';
 import '../subscription/auto_updater.dart';
 
-/// 027F — обновление подписок и наборов правил при закрытом окне.
-///
-/// Будильник не ставится, пока в develop нет записи конфига через проверку
-/// ядром (починка «негодный сервер роняет VPN вне кнопки Start»): плитка и
-/// автозапуск стартуют файл конфига без окна. До того [reschedule] снимает
-/// будильник, и фоновой работы нет.
-const bool kBackgroundUpdateEnabled = false;
+/// 027F — обновление подписок и наборов правил при закрытом окне. Выключатель
+/// на случай отката: `false` — [reschedule] снимает будильник, фоновой работы
+/// нет.
+const bool kBackgroundUpdateEnabled = true;
 
 /// Мост к будильнику на стороне Android (`BackgroundUpdate.kt`). Правило
 /// «пора ли» — только здесь, в Dart; Android получает одно число —
@@ -178,6 +175,38 @@ class BackgroundUpdateBridge {
     try {
       await _ch.invokeMethod<void>('markRuleSetsAttempt');
     } catch (_) {}
+  }
+
+  /// Проход без окна: записать конфиг (тем же путём, что окно). `changed` —
+  /// текст файла стал другим.
+  static Future<({bool ok, bool changed})> saveConfig(String config) async {
+    try {
+      final m = await _ch.invokeMapMethod<String, Object?>(
+          'saveConfig', {'config': config});
+      return (ok: m?['ok'] == true, changed: m?['changed'] == true);
+    } catch (e) {
+      AppLog.I.warning('background update: config not saved: $e');
+      return (ok: false, changed: false);
+    }
+  }
+
+  /// Проход без окна: туннель поднят.
+  static Future<bool> tunnelUp() async {
+    try {
+      return await _ch.invokeMethod<bool>('tunnelUp') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Проход без окна: перезапустить ядро на записанном конфиге. Итог —
+  /// событием статуса в `:bg`; отказ ядра закрывает туннель с причиной.
+  static Future<bool> reloadVpn() async {
+    try {
+      return await _ch.invokeMethod<bool>('reloadVpn') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Проход без окна закончен — Android закрывает движок.

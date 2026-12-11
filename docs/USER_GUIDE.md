@@ -396,8 +396,8 @@ of servers. L×Box looks after that list this way:
 - downloads it on its own on a schedule: the Update interval setting, by
   default As subscription — the interval the provider sends with the list,
   24h when it sends none; by hand — the **Update** item in the subscription
-  menu. The scheduled download runs only while the app window is open: with
-  the window closed nothing is downloaded, see
+  menu. With the app window closed, Android wakes the app about once an
+  hour to check, see
   [When subscriptions and rule sets update](#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them);
 - on a failed update, keeps the old list and goes on working with it;
 - shows the provider's details when the provider sends them: traffic left,
@@ -945,7 +945,7 @@ button adds a condition from a list:
 
 | Condition | What it checks |
 |---|---|
-| Destination / Rule sets | Where the connection goes: domains (exact name, suffix, substring, Domain regex), IP subnets (CIDR), local network addresses (Private addresses), links to `.srs` lists (Rule sets). The app downloads the lists itself and updates them at the interval in Check for updates, only while the app window is on screen — see [When subscriptions and rule sets update](#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them). |
+| Destination / Rule sets | Where the connection goes: domains (exact name, suffix, substring, Domain regex), IP subnets (CIDR), local network addresses (Private addresses), links to `.srs` lists (Rule sets). The app downloads the lists itself and updates them at the interval in Check for updates, with the app window closed too — see [When subscriptions and rule sets update](#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them). |
 | Apps | Apps and a package name pattern (Package regex), one per line: `^com\.oplus\.` catches every app of that vendor. |
 | Port | Ports and port ranges. |
 | Source | Where the connection comes from: IP subnets and local network addresses (Private source addresses). |
@@ -1039,7 +1039,7 @@ Catalog presets, in the order the tab shows them:
 | Preset | What it does | On a fresh install |
 |---|---|---|
 | Traffic Processing | Traffic pre-processing: detects the protocol and domain from the first packets, intercepts apps' DNS queries and resolves destinations so that IP rules match. | In Rules, on |
-| Block Ads | Rejects connections to ad domains by a downloadable 1 MB list; the list updates every 7 days, only while the app window is on screen. | No |
+| Block Ads | Rejects connections to ad domains by a downloadable 1 MB list; the list updates every 7 days. | No |
 | Ru internet segment | Sends Russian domain zones (`.ru`, `.su`, `.рф` and others), domains of Russian services, Russian IP ranges and Russian apps by package name direct. The Yandex DNS server group `dns_ru` resolves the domains. | In Rules, direct |
 | FakeIP | DNS answers at once with a substitute address from `198.18.0.0/15`, and the name resolves inside the tunnel. DNS answers arrive faster, and DNS queries do not reach the network ahead of the tunnel. Does not help against DPI. | No |
 | Russia-only services | Routes services available only from Russia by a downloadable list. Direct by default; from abroad, change the exit to a Russian direction. | No |
@@ -2317,36 +2317,43 @@ hour. Only a subscription whose Update interval has expired gets updated:
 automatically. The ⟳ button on the Servers screen updates subscriptions
 whatever the option's value.
 
-**When subscriptions and rule sets update.** The app window downloads
-subscriptions and rule sets, not the VPN. While the VPN runs with the window
-closed — swiped away from recent apps or closed with Back — neither
-subscriptions nor rule sets update, however long the VPN stays on. The VPN
-keeps working on the servers and lists it already has; the update runs when
-you open the app again. A VPN started without the window — from the quick
-settings tile, at device start or by an automation command — does not start
-the 2-minute check either. While the window is minimized, Android may pause
-the app, and the hourly check then waits until you return to the app.
-
-Subscriptions are checked:
+**When subscriptions and rule sets update.** While the app window is open,
+subscriptions are checked:
 
 - when the app window opens;
 - when you return to a minimized app;
-- 2 minutes after the VPN connects, if the window is open then;
-- right after the VPN disconnects, if the window is open then;
-- once an hour while the window is open;
-- by the ⟳ button and the **Update** item, at any time the window is open.
+- 2 minutes after the VPN connects;
+- right after the VPN disconnects;
+- once an hour;
+- by the ⟳ button and the **Update** item, at any time.
 
-Rule sets (`.srs` lists in rules and presets) are checked less often:
+Rule sets (`.srs` lists in rules and presets) are checked 30 seconds after the
+app window opens and 30 seconds after the VPN connects, while the window is on
+screen. After a check without errors, they are not checked again until the
+window is opened anew; a failed check is retried once after 20 seconds.
 
-- 30 seconds after the app window opens;
-- 30 seconds after the VPN connects;
-- both only while the window is on screen: minimizing it cancels the check.
+With the window closed or minimized, Android wakes the app about once an hour
+when a network is available. If the Update interval of a subscription or the
+Check for updates interval of a rule set has passed, the app downloads it
+without opening the window and without a notification, then rebuilds the
+config. The next VPN start, including from the quick settings tile, uses the
+new config. A running VPN restarts on it only if On update of the subscription
+is Rebuild and reload core or Auto-restart VPN on settings change is on; for
+rule sets, only the second. When you open the app, a blue banner says what
+was updated. If the core does not accept the new config, the VPN stops and its
+notification gives the reason. With Auto-update subscriptions off, the app is
+not woken at all, for subscriptions and rule sets alike.
 
-A rule set is downloaded again only when its Check for updates interval has
-passed. After a check without errors, rule sets are not checked again until
-the window is closed and opened anew; a failed check is retried once after 20
-seconds. Rule sets have no hourly check and no check on return to a minimized
-app.
+Limits of the update with the window closed:
+
+- a subscription that failed 5 times in a row is not downloaded until it
+  updates from the window or with ⟳;
+- a rule set that failed to download is tried again after a day;
+- Android postpones the wake-up in battery saving, and the firmware of Xiaomi,
+  Huawei, Oppo and similar phones may delay or skip it; then the update runs
+  when you open the app;
+- after the app itself is updated, the first update runs when you open the
+  app.
 
 If 5 attempts to update a subscription fail in a row, it stops updating
 automatically until the app restarts. A retry for one subscription comes 15

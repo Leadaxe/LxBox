@@ -56,11 +56,15 @@ Future<void> runBackgroundUpdatePass() async {
     await sub.rehydrationDone;
     if (halted) return;
     final u = updater = AutoUpdater(sub);
-    // Реакция «пересобрать» не привязана: узлы записаны, настройки новее
-    // конфига — окно пересоберёт при открытии.
-    // TODO(027F): запись конфига через проверку ядром — после починки
-    // «негодный сервер роняет VPN вне кнопки Start»; до неё будильник не
-    // ставится (kBackgroundUpdateEnabled).
+    // Реакция прохода — как у окна: подписка с режимом «пересобрать» или
+    // «пересобрать и перезапустить» (с учётом Auto-restart VPN) просит
+    // пересборку; сама пересборка — одна, в конце прохода.
+    var rebuild = false;
+    var wantReload = false;
+    u.bindOnUpdateReaction(({required bool reload}) async {
+      rebuild = true;
+      if (reload) wantReload = true;
+    });
     await u.maybeUpdateAll(UpdateTrigger.background);
     final subsChanged = u.lastPass.changed > 0;
 
@@ -71,7 +75,41 @@ Future<void> runBackgroundUpdatePass() async {
           rs;
     }
 
-    if (subsChanged || rs.changed) {
+    // Наборы правил: пересобрать всегда, перезапускать — только по
+    // Auto-restart VPN (как окно: рвать туннель ради списка блокировок не
+    // стоит).
+    if (rs.changed) {
+      rebuild = true;
+      if (await SettingsStorage.getAutoReloadOnChange()) wantReload = true;
+    }
+
+    // Запись конфига — как у окна, без проверки ядром (решение владельца
+    // 11.12: «если не поднялось — остановить и всё»). Ядро, не принявшее
+    // конфиг при перезапуске или старте с плитки, закрывает туннель с
+    // причиной в уведомлении и плашкой при открытии окна.
+    var reloaded = false;
+    if (rebuild && !halted) {
+      final config = await sub.generateConfig();
+      if (config != null) {
+        final saved = await BackgroundUpdateBridge.saveConfig(config);
+        if (saved.ok &&
+            saved.changed &&
+            wantReload &&
+            !halted &&
+            await BackgroundUpdateBridge.tunnelUp()) {
+          reloaded = await BackgroundUpdateBridge.reloadVpn();
+        }
+      } else {
+        // Сборка не удалась или конфиг закреплён (Debug API): настройки
+        // новее конфига, окно пересоберёт при открытии и покажет причину.
+        AppLog.I.warning('background update: config not built — left to the window');
+      }
+    }
+
+    // Перезапущенный VPN уже на новом составе: плашка «применится при
+    // старте» была бы неправдой (у окна в этом случае — короткая
+    // всплывашка, которую без окна показать некому).
+    if ((subsChanged || rs.changed) && !reloaded) {
       await BackgroundUpdateBridge.setNotice(
         servers: subsChanged
             ? sub.entries
@@ -83,7 +121,8 @@ Future<void> runBackgroundUpdatePass() async {
     }
     AppLog.I.info('background update: pass done — subscriptions changed: '
         '${u.lastPass.changed}, failed: ${u.lastPass.failed}; '
-        'rule sets changed: ${rs.changed}${halted ? ' (halted)' : ''}');
+        'rule sets changed: ${rs.changed}; reloaded: $reloaded'
+        '${halted ? ' (halted)' : ''}');
   } catch (e) {
     AppLog.I.warning('background update: pass error: $e');
   } finally {

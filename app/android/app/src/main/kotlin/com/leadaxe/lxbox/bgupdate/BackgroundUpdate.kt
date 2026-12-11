@@ -8,6 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
+import com.leadaxe.lxbox.vpn.BgClient
+import com.leadaxe.lxbox.vpn.ConfigFile
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.Properties
@@ -163,6 +165,32 @@ object BackgroundUpdate {
                     p.remove(KEY_NOTICE_RULE_SETS)
                 }
                 result.success(mapOf("servers" to servers, "ruleSets" to ruleSets))
+            }
+            // Проход без окна: запись конфига тем же путём, что `saveConfig`
+            // окна (`VpnPlugin`), плюс ответ «текст изменился».
+            "saveConfig" -> {
+                val config = call.argument<String>("config") ?: ""
+                BgClient.onLane {
+                    val before = ConfigFile.read(ctx)
+                    val clean = ConfigFile.write(ctx, config)
+                    if (clean != null) BgClient.callOr(ctx, "configSaved", null, true)
+                    BgClient.onMain {
+                        result.success(mapOf("ok" to (clean != null), "changed" to (clean != before)))
+                    }
+                }
+            }
+            // Туннель поднят (снимок `:bg`). Зовётся, только когда человек
+            // выбрал перезапуск после обновления: вызов поднимает `:bg`.
+            "tunnelUp" -> BgClient.onLane {
+                val snap = runCatching { BgClient.call(ctx, "tunnelSnapshot") as? Map<*, *> }.getOrNull()
+                val up = snap?.get("status") == "Started"
+                BgClient.onMain { result.success(up) }
+            }
+            // Перезапуск ядра на новом конфиге. Итог приходит событием статуса;
+            // отказ ядра `:bg` закрывает туннель с причиной (12bb53fd8).
+            "reloadVpn" -> BgClient.onLane {
+                val ok = BgClient.callOr(ctx, "reloadVPN", null, false) == true
+                BgClient.onMain { result.success(ok) }
             }
             "ruleSetsAttemptMs" -> result.success(load(ctx).long(KEY_RULE_SETS_ATTEMPT, 0L))
             "markRuleSetsAttempt" -> {
