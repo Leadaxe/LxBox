@@ -154,13 +154,14 @@ the bench network blocks AdGuard addresses).
 
 - The relay and license warnings are set when the report is pasted. The
   server is stored as its `tt://` link, so after a restart the server is
-  read from the link and these two warnings are gone. Same as the launcher.
+  read from the link and these two warnings are gone.
 - The pasted report is not stored: Add server keeps the `tt://` link(s)
   (one link — a server, several — a file subscription), a folder keeps one
-  link per member.
-- The "paste from clipboard" button on the servers screen still answers
-  "Unknown format" for the report (its preview does not know the kind, as
-  with a TrustTunnel subscription object); Add server and folders take it.
+  link per member, a source edited by hand keeps the links too.
+- Open question for the PM: the "paste from clipboard" button on the
+  servers screen still answers "Unknown format" for the report (its preview
+  does not know this kind, the same as for a TrustTunnel subscription
+  object). Add server → Paste URI and folders take it.
 
 ## Unresolved / follow-up
 
