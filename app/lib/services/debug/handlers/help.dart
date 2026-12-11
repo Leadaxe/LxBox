@@ -151,7 +151,7 @@ POST /action/set-transient-timeout?connecting=<ms>&stopping=<ms>  Override trans
                                                   Any param optional (unset unchanged), ≥1 required. E.g. connecting=500
                                                   to arm the timeout fast for on-device force-stop testing.
 POST /action/set-core-hang-limit?ms=<ms>      Exact limit for the core to come up on start and on restart, kept
-                                                  in the VPN process until it exits (ms=0: the formula). Over the
+                                                  in a file until ms=0 (ms=0: the formula). Over the
                                                   limit VPN stops with the reason; an abandoned core ends the process.
 POST /action/reconnect                         Stop→Start under one busy-wrap (delegates to start if down)
 POST /action/reload-vpn                        In-place sing-box reload (no service kill). → {"applied":<bool>}
@@ -850,7 +850,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/reload-vpn', 'description': 'In-place sing-box reload (no service kill) → {applied}'},
     {'method': 'POST', 'path': '/action/clear-error', 'description': 'Dismiss lastError banner'},
     {'method': 'POST', 'path': '/action/force-stop-vpn', 'description': 'Hard force-stop (doForceStop path): teardown→stopSelf, frees CommandServer port 63130. fire-and-forget.'},
-    {'method': 'POST', 'path': '/action/set-core-hang-limit', 'params': {'ms': 'ms, 0 = formula'}, 'description': 'Exact limit (ms) for the core to come up on start and on restart, in the VPN process until it exits; over it VPN stops with the reason.'},
+    {'method': 'POST', 'path': '/action/set-core-hang-limit', 'params': {'ms': 'ms, 0 = formula'}, 'description': 'Exact limit (ms) for the core to come up on start and on restart, kept until ms=0; over it VPN stops with the reason.'},
     {'method': 'POST', 'path': '/action/set-transient-timeout', 'params': {'connecting': 'ms (optional)', 'stopping': 'ms (optional)'}, 'description': 'Override transient-timeout thresholds (ms) for on-device force-stop test. At least one param.'},
     {'method': 'POST', 'path': '/action/reset-network', 'description': 'Light recovery: closeAll + DNS flush + dialer rebind (spec 031). Requires tunnel up.'},
     {'method': 'POST', 'path': '/action/quic-knobs', 'params': {'gso': 'on|off (optional)', 'ecn': 'on|off (optional)'}, 'description': '§341: quic-go env knobs (GSO/ECN) via static Libbox call; affects new QUIC sockets, follow with reload-vpn/reset-network. At least one param.'},

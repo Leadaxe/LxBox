@@ -79,8 +79,11 @@ class BoxService(
         private const val FORCE_TEARDOWN_WAIT_MS = 6_500L
 
         /// Брошенное ядро: сколько процесс ждёт записи дампа горутин перед
-        /// завершением ([afterCoreAbandoned]).
-        private const val ABANDON_DUMP_WAIT_MS = 5_000L
+        /// завершением ([afterCoreAbandoned]). Вызовы окна в это время получают
+        /// `BG_EXITING` и повторяются: ожидание короче запаса повторов
+        /// `BgClient` (~3,7 с). Дамп снимается с момента зависания шага, к
+        /// концу остановки он обычно уже записан.
+        private const val ABANDON_DUMP_WAIT_MS = 2_500L
 
         /// §707 итер. 4 — работающий сервис: строка в журнал приложения
         /// (AppLog) из нативных разборов вне сервиса (служебные файлы Taildrop).
@@ -1149,8 +1152,14 @@ class BoxService(
     /// процессе ([BgLifecycle.coreAbandoned]). Зовётся после `stopSelf` и
     /// `Stopped`: иначе START_STICKY мог бы поднять сервис заново.
     private fun afterCoreAbandoned(trace: StopTrace) {
+        val app = service.applicationContext
+        // Граница закрыта сразу: Start, нажатый после Stopped, уйдёт в новый
+        // процесс, а не к брошенному ядру.
+        BgLifecycle.closeForAbandonedCore()
+        val t0 = SystemClock.elapsedRealtime()
         trace.awaitDump(ABANDON_DUMP_WAIT_MS)
-        BgLifecycle.coreAbandoned(service.applicationContext)
+        val waited = SystemClock.elapsedRealtime() - t0
+        BgLifecycle.coreAbandoned(app, (BgLifecycle.DELAY_ABANDONED_MS - waited).coerceAtLeast(0L))
     }
 
     /// Старт ограничен сроком ([CoreHangLimits.startMs]) в самой службе: порог
@@ -1160,8 +1169,8 @@ class BoxService(
     private fun armStartLimit(gen: Int) {
         serviceScope.launch {
             val (nodes, endpoints) = CoreHangLimits.count(ConfigManager.load())
-            val limit = CoreHangLimits.startMs(nodes, endpoints)
-            Log.d(TAG, "[vpn] start limit armed: ${limit}ms (nodes=$nodes endpoints=$endpoints)")
+            val limit = CoreHangLimits.startMs(nodes, endpoints, CoreHangLimits.overrideMs(service))
+            appLogLine("INFO [vpn] start limit armed: ${limit}ms (nodes=$nodes endpoints=$endpoints)")
             delay(limit)
             withContext(Dispatchers.Main) {
                 if (destroyed || status != VpnStatus.Starting || !ledger.owns(gen)) return@withContext
@@ -1181,8 +1190,8 @@ class BoxService(
     private fun armReloadLimit(seq: Int, config: String) =
         serviceScope.launch {
             val (nodes, endpoints) = CoreHangLimits.count(config)
-            val limit = CoreHangLimits.reloadMs(nodes, endpoints)
-            Log.d(TAG, "[vpn] reload limit armed: ${limit}ms (nodes=$nodes endpoints=$endpoints)")
+            val limit = CoreHangLimits.reloadMs(nodes, endpoints, CoreHangLimits.overrideMs(service))
+            appLogLine("INFO [vpn] reload limit armed: ${limit}ms (nodes=$nodes endpoints=$endpoints)")
             delay(limit)
             withContext(Dispatchers.Main) {
                 if (destroyed || status != VpnStatus.Started || reloadSeq.get() != seq) return@withContext

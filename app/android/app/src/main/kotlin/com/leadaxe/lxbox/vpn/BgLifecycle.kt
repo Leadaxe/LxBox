@@ -230,14 +230,24 @@ object BgLifecycle {
     @Volatile
     private var coreAbandoned = false
 
-    /// Остановка бросила ядро — завершить процесс, когда туннель остановлен
-    /// ([bgMayExitAbandoned]). Пришёл новый старт — процесс живёт, завершение
+    /// Ядро брошено, остановка дошла до `Stopped`: новые вызовы окна больше
+    /// не исполняются (окно повторит их в новом процессе), и процесс уходит
+    /// через [coreAbandoned].
+    fun closeForAbandonedCore() {
+        if (!enabled) return
+        coreAbandoned = true
+        synchronized(gate) { dying = true }
+    }
+
+    /// Остановка бросила ядро — завершить процесс через [delayMs], когда
+    /// туннель остановлен ([bgMayExitAbandoned]). Пришёл новый старт Intent'ом
+    /// (плитка, автозапуск) — граница снова открыта, процесс живёт, завершение
     /// после следующей остановки (её проверку делает обычный путь).
-    fun coreAbandoned(ctx: Context) {
+    fun coreAbandoned(ctx: Context, delayMs: Long = DELAY_ABANDONED_MS) {
         if (!enabled) return
         coreAbandoned = true
         journal("core abandoned in pid ${android.os.Process.myPid()}: the process exits so the next start runs clean")
-        check(ctx, DELAY_ABANDONED_MS)
+        check(ctx, delayMs)
     }
 
     /// До какого момента (`elapsedRealtime`) процесс ждёт создания сервиса по
@@ -387,7 +397,14 @@ object BgLifecycle {
                 bgMayRecycle(st, coreLoaded, coreIdleMs) -> "drop the core under the open window"
                 else -> null
             }
-            if (reason != null) dying = true
+            if (reason != null) {
+                dying = true
+            } else if (coreAbandoned && dying && !quitting) {
+                // Выход отменил новый старт: граница, закрытая брошенным
+                // ядром, снова открыта — иначе окно не достучалось бы до
+                // процесса, который продолжает жить.
+                dying = false
+            }
             st
         }
         val why = reason

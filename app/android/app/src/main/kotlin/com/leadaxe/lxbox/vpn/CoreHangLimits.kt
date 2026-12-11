@@ -1,6 +1,8 @@
 package com.leadaxe.lxbox.vpn
 
+import android.content.Context
 import org.json.JSONObject
+import java.io.File
 
 /// Сроки, за которые ядро должно подняться на старте и на перезапуске
 /// (`startOrReloadService`), считая в процессе VPN. Зависший вызов ничем
@@ -26,20 +28,33 @@ object CoreHangLimits {
     /// надбавки), срок службы — для старта без окна.
     const val START_MARGIN_MS = 10_000L
 
-    /// Debug API (`set-core-hang-limit`): точный срок для обоих случаев,
-    /// `null` — по формуле. Живёт до конца процесса VPN.
-    @Volatile
-    var overrideMs: Long? = null
+    /// Debug API (`set-core-hang-limit`): точный срок для обоих случаев.
+    /// Файл, а не память: процесс VPN без туннеля и окна завершается за
+    /// секунды, а проверке нужен старт с плитки при закрытом окне.
+    private const val OVERRIDE_FILE = "core_hang_limit_ms"
+
+    /// Подмена срока, `null` — по формуле.
+    fun overrideMs(ctx: Context): Long? = runCatching {
+        File(ctx.filesDir, OVERRIDE_FILE).takeIf { it.exists() }
+            ?.readText()?.trim()?.toLongOrNull()?.takeIf { it > 0 }
+    }.getOrNull()
+
+    /// [ms] > 0 — подмена, иначе снять. Возвращает действующее значение (0 — формула).
+    fun setOverride(ctx: Context, ms: Long): Long {
+        val f = File(ctx.filesDir, OVERRIDE_FILE)
+        if (ms > 0) f.writeText(ms.toString()) else f.delete()
+        return overrideMs(ctx) ?: 0L
+    }
 
     fun baseMs(nodes: Int, endpoints: Int): Long {
         val byNodes = maxOf(BASE_MS, PER_NODE_MS * nodes)
         return minOf(byNodes + PER_ENDPOINT_MS * endpoints, CAP_MS)
     }
 
-    fun reloadMs(nodes: Int, endpoints: Int): Long =
+    fun reloadMs(nodes: Int, endpoints: Int, overrideMs: Long? = null): Long =
         overrideMs ?: (baseMs(nodes, endpoints) + RELOAD_CLOSE_MS)
 
-    fun startMs(nodes: Int, endpoints: Int): Long =
+    fun startMs(nodes: Int, endpoints: Int, overrideMs: Long? = null): Long =
         overrideMs ?: (baseMs(nodes, endpoints) + START_MARGIN_MS)
 
     /// (узлы, endpoint'ы) конфига. Не разобрался — (0, 0): срок по базе.

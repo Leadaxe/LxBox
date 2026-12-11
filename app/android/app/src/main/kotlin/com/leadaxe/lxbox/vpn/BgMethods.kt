@@ -66,9 +66,7 @@ object BgMethods {
             "clearLastCoreStop" -> { LastCoreStop.clear(ctx); true }
             // Debug API: точный срок старта и перезапуска ядра (0 — по формуле).
             "setCoreHangLimit" -> {
-                val ms = a.get<Number>("ms")?.toLong() ?: 0L
-                CoreHangLimits.overrideMs = ms.takeIf { it > 0 }
-                CoreHangLimits.overrideMs ?: 0L
+                CoreHangLimits.setOverride(ctx, a.get<Number>("ms")?.toLong() ?: 0L)
             }
 
             // ───────────── команды сервису ─────────────

@@ -1,17 +1,11 @@
 package com.leadaxe.lxbox.vpn
 
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /// Сроки старта и перезапуска ядра в процессе VPN: формула порога
 /// `connecting` окна плюс надбавки, счёт узлов по конфигу, Debug-override.
 class CoreHangLimitsTest {
-
-    @After
-    fun tearDown() {
-        CoreHangLimits.overrideMs = null
-    }
 
     @Test
     fun `restart limit is the start formula plus 20 s, at most 260 s`() {
@@ -33,9 +27,9 @@ class CoreHangLimitsTest {
 
     @Test
     fun `debug override replaces both limits exactly`() {
-        CoreHangLimits.overrideMs = 1_000L
-        assertEquals(1_000L, CoreHangLimits.reloadMs(257, 50))
-        assertEquals(1_000L, CoreHangLimits.startMs(0, 0))
+        assertEquals(1_000L, CoreHangLimits.reloadMs(257, 50, 1_000L))
+        assertEquals(1_000L, CoreHangLimits.startMs(0, 0, 1_000L))
+        assertEquals(260_000L, CoreHangLimits.reloadMs(257, 50, null))
     }
 
     @Test

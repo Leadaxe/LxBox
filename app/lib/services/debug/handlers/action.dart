@@ -481,7 +481,7 @@ Future<DebugResponse> _setTransientTimeout(
 /// подняться на старте и на перезапуске, в процессе VPN; `ms=0` — по формуле
 /// (как порог `connecting` окна, плюс надбавка). Не уложилось — VPN
 /// выключается с причиной, брошенное ядро завершает процесс VPN. Значение
-/// живёт до конца процесса VPN: ставить прямо перед проверкой.
+/// лежит файлом в процессе VPN до `ms=0`.
 /// `{"ok": true, "action": "set-core-hang-limit", "ms": N}` (0 — формула).
 Future<DebugResponse> _setCoreHangLimit(DebugRequest req) async {
   final raw = req.q('ms');
