@@ -355,6 +355,12 @@ FolderEditItem _planReplace(int i, FolderMember m, NodeSpec node,
     return stays(broken, outcome.replacements);
   }
   final lines = outcome.replacements;
+  // Пустое имя сервер не примет: прежде правка молча оставляла старое имя,
+  // а предпросмотр обещал «tag: X →» и кнопка считала сервер изменённым.
+  final emptied = patched['tag'];
+  if (emptied is String && emptied.trim().isEmpty && node.tag.isNotEmpty) {
+    return stays(getLocalText.s("A server name can't be empty"), lines);
+  }
   final newTag = (patched['tag'] is String &&
           (patched['tag'] as String).trim().isNotEmpty)
       ? (patched['tag'] as String).trim()

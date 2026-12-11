@@ -8295,6 +8295,9 @@
   "Its .conf can't keep this change": {
     "value": "его .conf не удержит такую правку"
   },
+  "A server name can't be empty": {
+    "value": "имя сервера не может быть пустым"
+  },
   "Its link can't keep this change": {
     "value": "его ссылка не удержит такую правку"
   },

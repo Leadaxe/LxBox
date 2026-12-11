@@ -7962,6 +7962,9 @@
   "Its .conf can't keep this change": {
     "value": "它的 .conf 无法保存此修改"
   },
+  "A server name can't be empty": {
+    "value": "服务器名称不能为空"
+  },
   "Its link can't keep this change": {
     "value": "它的链接无法保存此修改"
   },

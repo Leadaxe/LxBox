@@ -233,6 +233,34 @@ void main() {
     expect(plan.items.single.newName, 'RU-Moscow-1');
   });
 
+  test('empty new name: the server stays, preview does not promise a change',
+      () {
+    for (final q in const [
+      // Field tag, Find empty, Replace with empty: the whole name set to "".
+      FolderEditQuery(
+        field: 'tag',
+        op: ImportRuleOperator.equals,
+        value: 'RU-Moscow',
+        action: FolderEditAction.replace,
+        targetField: 'tag',
+      ),
+      // Find the whole name, Replace with empty.
+      FolderEditQuery(
+        field: 'tag',
+        op: ImportRuleOperator.equals,
+        value: 'RU-Moscow',
+        action: FolderEditAction.replace,
+        targetField: 'tag',
+        find: 'RU-Moscow',
+      ),
+    ]) {
+      final plan = planFolderEdit(_folder(), q);
+      expect(plan.changes, 0);
+      expect(plan.items.single.status, FolderEditStatus.stays);
+      expect(plan.items.single.reason, "A server name can't be empty");
+    }
+  });
+
   test('field suggestions come from the folder servers', () {
     final paths = folderFieldPaths(_folder());
     expect(paths, contains('peers.0.address'));
