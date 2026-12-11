@@ -218,7 +218,7 @@ Start
   `stop_alert_start_failed` (текст ядра в уведомлении об ошибке, туннель
   закрыт, статус `Stopped` с причиной).
 - **Причина переживает окно.** `stopAndAlert` (кроме структурных `alert:`)
-  пишет причину в `LastCoreStop` (SharedPreferences процесса VPN), удачный
+  пишет причину в `LastCoreStop` (файл `files/last_core_stop.json` процесса VPN), удачный
   старт (`Started`) её стирает. Окно, открытое при опущенном VPN (тап по
   уведомлению об ошибке открывает приложение, с иконки), забирает её через
   `getLastCoreStop`.
