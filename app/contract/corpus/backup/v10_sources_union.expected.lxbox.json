@@ -1,6 +1,6 @@
 {
   "rules": [],
-  "warnings": [],
+  "warnings": ["backup_source_kind_unsupported"],
   "subscriptions": {
     "https://example-1.com/sub-union": {
       "label": "Provider",
@@ -15,8 +15,7 @@
   "folders": {
     "Europe": [
       "local-fr",
-      "de-1",
-      "de-via-nl"
+      "de-1"
     ],
     "Nordics (local name)": [
       "local-se",
