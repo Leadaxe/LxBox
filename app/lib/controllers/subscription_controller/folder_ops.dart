@@ -455,11 +455,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §506 — причины отбраковки записей: без них «серверов не найдено» не
     // отличалось от пустого ввода.
     final dropped = <NodeWarning>[];
+    var records = false;
     try {
       // §243 — INI-ноды получают имя файла прямо во фрагмент синтетического
       // URI (rawSource) — фолбэк-цикл ниже до них не дойдёт (_rawHasOwnName).
-      nodes = parseAll(decode(input.trim()),
-          nameHint: nameFallback, dropped: dropped);
+      final decoded = decode(input.trim());
+      records = decoded is UriLines && decoded.records != null;
+      nodes = parseAll(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
       return humanizeError(e);
     }
@@ -470,6 +472,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
         ErrKey.noServersFoundInInput,
         dropped: sorted,
         sourceLabel: inputSourceLabel(input),
+        // Контракт 1.1.214 — документ записей: фраза — текст кода отказа.
+        refusalText: records,
       );
     }
 

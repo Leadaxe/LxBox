@@ -124,7 +124,8 @@ void main() {
     final r = _parse(_body('report_not_connected'));
     expect(r.nodes, isEmpty);
     final w = r.dropped.single as RegistryWarning;
-    expect(w.code, 'field_missing');
+    // 1.1.214 — свой код отказа у поля адреса.
+    expect(w.code, 'adguard_not_connected');
     expect(w.params, {'field': 'Connected IPv4'});
     expect(w.ownerTag, startsWith('Tokens\nToken: '));
     expect(w.ownerTag, isNot(contains('Username')));

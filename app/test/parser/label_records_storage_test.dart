@@ -75,6 +75,13 @@ void main() {
     expect(us.nodes.single.label, '🇬🇧 Лондон');
   });
 
+  test('отчёт без строк-заголовков (1.1.214) → сервер', () async {
+    final c = SubscriptionController();
+    await c.addFromInput(_body('report_no_headers'));
+    expect(c.lastError, isNull);
+    _noPrivate((c.entries.single.list as UserServer).rawBody);
+  });
+
   test('имя без флага: источник остаётся ссылкой', () async {
     final c = SubscriptionController();
     final t = _body('report_basic')
@@ -107,7 +114,10 @@ void main() {
     expect(c.lastError, isNotNull);
     expect(c.entries, isEmpty);
     // Вставлен текст, а не JSON: заголовок отказа общий.
-    expect((c.lastError! as ParseInputRejectedMsg).key, ErrKey.noServersFoundInInput);
+    final err = c.lastError! as ParseInputRejectedMsg;
+    expect(err.key, ErrKey.noServersFoundInInput);
+    // 1.1.214 — фраза отказа — текст кода из реестра.
+    expect(err.render(), startsWith('AdGuard VPN was not connected'));
   });
 
   group('превью кнопки буфера', () {

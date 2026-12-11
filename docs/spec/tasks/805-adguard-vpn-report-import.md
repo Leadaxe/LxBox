@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented — contract 1.1.212, emulator pending |
+| Status | Implemented — contract 1.1.214, emulator pending |
 | Date | 2026-12-11 |
 | Related tasks | 717 (`tt://` links), contract 1.1.176 (TrustTunnel subscription, `container_link`) |
 | Source | Owner, 2026-12-11: a community guide on moving AdGuard VPN (free plan included) to L×Box by copying four lines of the app's diagnostics report into a hand-made JSON |
@@ -20,7 +20,7 @@ finds nothing.
 
 ## Solution
 
-Contract 1.1.212: source kind `adguard_vpn_report`, unwrapper `label_records` (MAPPER_ENGINE §2.2).
+Contract 1.1.214: source kind `adguard_vpn_report`, unwrapper `label_records` (MAPPER_ENGINE §2.2); the report is recognised by its `Token:` and `Auth token:` lines, block headers optional.
 
 The report pasted as a whole — into Add server, a folder, anywhere a pasted
 source is accepted — becomes one TrustTunnel server. No line has to be
@@ -163,7 +163,10 @@ the bench network blocks AdGuard addresses).
   refused records in the dropped list (PM, 2026-12-11).
 - A pasted text that gives no server is refused with "No servers found in
   input"; "No valid outbounds in JSON" stays for JSON pastes (PM,
-  2026-12-11).
+  2026-12-11). A pasted report that gives no server shows the refusal
+  code's own text in the app language instead (contract 1.1.214): no
+  Connected IPv4 or Domain name — `adguard_not_connected`, "AdGuard VPN was
+  not connected when the report was taken…".
 
 ## Unresolved / follow-up
 

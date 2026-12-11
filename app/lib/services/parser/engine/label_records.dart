@@ -35,8 +35,8 @@ final class LabelRecord {
   final String? code;
   final String? field;
 
-  /// Строка `start` и прочитанные правилом строки записи в порядке записи,
-  /// через перевод строки (§2.2 п. 8). Прочих строк в нём нет: запись может
+  /// Строка `start` (если запись открыта ею) и прочитанные правилом строки
+  /// записи в порядке записи, через перевод строки (§2.2 п. 8). Прочих строк в нём нет: запись может
   /// нести то, чего правило не берёт и что хранить нельзя.
   final String excerpt;
 
@@ -58,49 +58,59 @@ final class _Line {
 }
 
 /// Записи документа [text] по правилу [spec] (`records` ветки реестра), по
-/// порядку. Пусто — в тексте нет ни одной строки `start`.
+/// порядку. Пусто — в тексте нет ни строки `start`, ни метки `start_label`.
 List<LabelRecord> labelRecords(Map<String, dynamic> spec, String text) {
-  final start = spec['start'] as String? ?? '';
-  if (start.isEmpty) return const [];
-  return [
-    for (final rec in _split(spec, start, text)) _build(spec, start, rec),
-  ];
+  return [for (final rec in _split(spec, text)) _build(spec, rec)];
 }
 
-List<List<_Line>> _split(Map<String, dynamic> spec, String start, String text) {
+/// Запись открывает строка `start` (заголовок первого блока: `after` может
+/// назвать и её); нет в документе ни одной — строка метки `start_label`
+/// (1.1.214, документ без заголовков; она сама — строка данных записи).
+List<List<_Line>> _split(Map<String, dynamic> spec, String text) {
+  final start = spec['start'] as String? ?? '';
+  final startLabel = spec['start_label'] as String? ?? '';
   final sep = spec['separator'] as String? ?? '';
   final skip = _strings(spec['skip_prefixes']);
-  final out = <List<_Line>>[];
-  List<_Line>? cur;
+  final lines = <_Line>[];
+  var hasStart = false;
   // `\r` перед переводом строки (вставка из буфера Windows) снимает `trim`.
   for (final raw in text.split('\n')) {
     final line = raw.trim();
     if (line.isEmpty || skip.any(line.startsWith)) continue;
-    if (line == start) {
-      // Строка начала — заголовок первого блока записи: `after` может
-      // назвать и её.
-      out.add(cur = [_Line(line)]);
+    if (start.isNotEmpty && line == start) {
+      hasStart = true;
+      lines.add(_Line(line));
       continue;
     }
-    if (cur == null) continue;
     final i = sep.isEmpty ? -1 : line.indexOf(sep);
-    cur.add(i > 0
+    lines.add(i > 0
         ? _Line(line,
             label: line.substring(0, i).trim(),
             value: line.substring(i + sep.length).trim())
         : _Line(line));
   }
+  bool opens(_Line l) => hasStart
+      ? l.isHeader && l.raw == start
+      : startLabel.isNotEmpty && !l.isHeader && l.label == startLabel;
+  final out = <List<_Line>>[];
+  List<_Line>? cur;
+  for (final l in lines) {
+    if (opens(l)) {
+      out.add(cur = [l]);
+    } else {
+      cur?.add(l);
+    }
+  }
   return out;
 }
 
 /// Индекс строки с меткой [from] — первое вхождение после заголовка
-/// [after] (нет `after` — с начала записи); `-1` — метки нет.
+/// [after]; нет `after` или такого заголовка в записи (1.1.214, документ
+/// без заголовков) — по всей записи; `-1` — метки нет.
 int _lookup(List<_Line> rec, String? from, String? after) {
   var i = 0;
   if (after != null && after.isNotEmpty) {
-    i = rec.indexWhere((l) => l.isHeader && l.raw == after);
-    if (i < 0) return -1;
-    i++;
+    i = rec.indexWhere((l) => l.isHeader && l.raw == after) + 1;
   }
   for (; i < rec.length; i++) {
     if (!rec[i].isHeader && rec[i].label == from) return i;
@@ -108,7 +118,7 @@ int _lookup(List<_Line> rec, String? from, String? after) {
   return -1;
 }
 
-LabelRecord _build(Map<String, dynamic> spec, String start, List<_Line> rec) {
+LabelRecord _build(Map<String, dynamic> spec, List<_Line> rec) {
   final empty = _strings(spec['empty']).toSet();
   bool noValue(String v) => v.isEmpty || empty.contains(v);
   final used = <int>{};
@@ -143,7 +153,10 @@ LabelRecord _build(Map<String, dynamic> spec, String start, List<_Line> rec) {
     var v = value(f);
     if (v == null) {
       if (f['required'] == true && code == null) {
-        code = spec['missing_code'] as String? ?? 'field_missing';
+        // 1.1.214 — свой `missing_code` поля сильнее кода записи.
+        code = f['missing_code'] as String? ??
+            spec['missing_code'] as String? ??
+            'field_missing';
         field = f['from'] as String?;
       }
       continue;
@@ -172,9 +185,8 @@ LabelRecord _build(Map<String, dynamic> spec, String start, List<_Line> rec) {
   }
 
   final excerpt = [
-    start,
     for (var i = 0; i < rec.length; i++)
-      if (used.contains(i)) rec[i].raw,
+      if (used.contains(i) || (i == 0 && rec[i].isHeader)) rec[i].raw,
   ].join('\n');
   if (code != null) {
     return LabelRecord(excerpt: excerpt, code: code, field: field);

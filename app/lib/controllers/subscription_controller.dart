@@ -1121,6 +1121,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     String input, {
     RegistryWarning? verdict,
     List<NodeWarning>? dropped,
+    bool refusalText = false,
   }) {
     final all = <NodeWarning>[
       ?verdict,
@@ -1135,6 +1136,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       key,
       dropped: sorted,
       sourceLabel: inputSourceLabel(input),
+      refusalText: refusalText,
     );
   }
 
@@ -1484,7 +1486,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
               ? ErrKey.noValidOutboundsInJson
               : ErrKey.noServersFoundInInput,
           text,
-          dropped: dropped);
+          dropped: dropped,
+          // Контракт 1.1.214 — документ записей: фраза — текст кода отказа.
+          refusalText: decoded.records != null);
       return _JsonAdd.empty;
     }
     // Контракт 1.1.211 (§2.2) — документ записей хранится своими ссылками:
