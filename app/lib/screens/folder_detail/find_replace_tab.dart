@@ -177,7 +177,7 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16), // bottom-inset: handled — кнопка Apply ниже в SafeArea
             children: [
               Text(getLocalText.s("Which servers"),
                   style: theme.textTheme.titleSmall),
