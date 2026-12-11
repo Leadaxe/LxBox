@@ -85,8 +85,14 @@ void main() {
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
 
-  test('остановка с причиной ядра → плашка; подъём VPN гасит', () {
+  // Подъём VPN заводит асинхронные подписки CommandClient: даём им дотечь до
+  // dispose, иначе подписка, заведённая после него, переживает файл и глушит
+  // status-стрим следующих тестов общей сборки.
+  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 50));
+
+  test('остановка с причиной ядра → плашка; подъём VPN гасит', () async {
     controller.debugHandleStatusEvent(event(TunnelStatus.connected));
+    await settle();
     controller.debugHandleStatusEvent(event(TunnelStatus.disconnected,
         reason: 'Failed to start service: start or reload service: X'));
     expect(CoreStopNotice.I.message,
@@ -94,11 +100,13 @@ void main() {
 
     controller.debugHandleStatusEvent(event(TunnelStatus.connecting));
     controller.debugHandleStatusEvent(event(TunnelStatus.connected));
+    await settle();
     expect(CoreStopNotice.I.active, isFalse);
   });
 
-  test('остановка человеком (без причины) плашки не даёт', () {
+  test('остановка человеком (без причины) плашки не даёт', () async {
     controller.debugHandleStatusEvent(event(TunnelStatus.connected));
+    await settle();
     controller.debugHandleStatusEvent(event(TunnelStatus.disconnected));
     expect(CoreStopNotice.I.active, isFalse);
   });

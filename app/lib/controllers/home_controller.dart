@@ -552,6 +552,13 @@ class HomeController extends ChangeNotifier
   void debugHandleStatusEvent(TunnelStatusEvent event) =>
       _handleStatusEvent(event);
 
+  /// Тестовый мост к приватному [_onCcStatus]: тик status-стрима без
+  /// канала. Подписка `CcChannel` на канал одна на процесс и живёт в зоне
+  /// файла, который её поднял, — в общей сборке тик через канал до теста в
+  /// `fakeAsync` вовремя не доходит.
+  @visibleForTesting
+  void debugCcStatusTick(CcStatus s) => _onCcStatus(s);
+
   /// Задача 772 — снимок групп так, как его отдаёт стрим ядра (с
   /// ограничением частоты применения).
   @visibleForTesting
