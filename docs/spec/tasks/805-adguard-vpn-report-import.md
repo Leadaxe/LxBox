@@ -62,6 +62,11 @@ Two real reports (London, Milan, same account, 2026-12-11): `Token` and
 `Remote identifier` change, `Location ID` decodes to `gb_london` /
 `it_milan` (base64 with padding `=` in the second one).
 
+The app's "copy" puts the report between two lines of three backticks
+(a Markdown code block), and that is how it comes pasted: the fence lines are
+part of the input and must not break detection. A paste with or without them,
+or with the fences kept around several reports, reads the same.
+
 Labels are English even when the app runs in Russian; only values (city,
 country, units) follow the app language. Detection goes by labels.
 
