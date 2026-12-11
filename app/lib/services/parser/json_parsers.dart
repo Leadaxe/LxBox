@@ -1611,14 +1611,15 @@ TlsSpec _tlsFromSingbox(dynamic raw, String server) {
               shortId: normalizeRealityShortId(
                 reality['short_id']?.toString() ?? '',
               ),
-              keyShare: _realityKeyShare(reality['key_share']),
+              keyShare: _realityOptional(reality['key_share']),
+              clientVersion: _realityOptional(reality['client_version']),
             ),
     ),
     null,
   );
 }
 
-/// §457 — `tls.reality.key_share` в модель: пустое не пишем.
+/// §457 — `tls.reality.key_share` и `client_version` в модель: пустое не пишем.
 ///
 /// §547 A1 — значение судит реестр (`tls.json` →
 /// `body.fields.reality.fields.key_share`: enum `""/hybrid/classical`,
@@ -1628,7 +1629,7 @@ TlsSpec _tlsFromSingbox(dynamic raw, String server) {
 /// (`applyRegistryGate`) судит тело ещё раз перед ядром. Рукописная копия
 /// enum (`kRealityKeyShares`) и её фильтр сняты: правка реестра до них не
 /// доходила.
-String? _realityKeyShare(dynamic raw) =>
+String? _realityOptional(dynamic raw) =>
     raw is String && raw.isNotEmpty ? raw : null;
 
 TransportSpec? _transportFromSingbox(dynamic raw) {

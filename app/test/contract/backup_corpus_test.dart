@@ -39,11 +39,6 @@ import '../parser/engine_test_setup.dart';
 /// причина пропуска. Ожидание кейса не подгоняется — запись снимается вместе
 /// с работой, которая его закрывает.
 const Map<String, String> _pendingCases = {
-  // Цепочка в папке: LxBox больше не отбрасывает узел `kind: chain` папки,
-  // ожидание кейса в контракте ещё со старым поведением (предупреждение,
-  // папка без цепочки). Снять пропуск после синхронизации правки контракта.
-  'v10_sources_union':
-      'waiting for the contract edit: a folder hop chain is kept, not dropped',
 };
 
 
