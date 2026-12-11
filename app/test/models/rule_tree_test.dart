@@ -510,6 +510,34 @@ void main() {
       });
     });
 
+    // Адрес, сохранённый прежним редактором со скобками или портом, ядро
+    // не разбирало, и VPN не стартовал: при сборке он приводится к виду ядра.
+    test('адрес со скобками и портом из сохранённого правила — без них', () {
+      final body = parse({
+        'ip_cidr': [
+          '[2a00:1450:4001:82a::200e]/128',
+          '[2a00:1450:4001::]:443',
+          '1.2.3.4:80',
+          '10.0.0.0/8',
+        ],
+        'source_ip_cidr': ['[fd00::1]/128'],
+        'outbound': 'x',
+      })!;
+      final withSet = emit(body);
+      final inSet = withSet.ruleSets.single['rules'].single as Map;
+      final onRule = emit(body, side: false).routeRule!;
+      const clean = [
+        '2a00:1450:4001:82a::200e/128',
+        '2a00:1450:4001::/128',
+        '1.2.3.4/32',
+        '10.0.0.0/8',
+      ];
+      expect(inSet['ip_cidr'], clean);
+      expect(onRule['ip_cidr'], clean);
+      expect(onRule['source_ip_cidr'], ['fd00::1/128']);
+      expect(withSet.routeRule!['source_ip_cidr'], ['fd00::1/128']);
+    });
+
     test('пустое корневое тело не выпускается', () {
       expect(emit(parse({'outbound': 'x'})!).emitted, isFalse);
     });
