@@ -255,6 +255,10 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   a stuck core is abandoned, the VPN process exits, so the next start runs in
   a clean process.
 
+- **A server moved out of a folder stays next to it after a restart.** Move
+  out of folder and Keep servers on folder delete put the servers at the
+  folder's place, but after a restart they were at the bottom of the list.
+
 ## ⚠️ Known issues
 
 - The core's memory grows by about 8 MB each time the VPN is turned on again
@@ -494,6 +498,10 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   пишут `Stopped: Core restart did not finish in N s` (или `Core start …`).
   Брошенное зависшее ядро завершает процесс VPN, и следующий старт идёт в
   чистом процессе.
+
+- **Сервер, вынесенный из папки, остаётся рядом с ней и после перезапуска.**
+  Move out of folder и Keep servers при удалении папки ставили серверы на
+  место папки, но после перезапуска они оказывались внизу списка.
 
 ## ⚠️ Известные проблемы
 

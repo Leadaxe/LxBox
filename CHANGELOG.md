@@ -422,6 +422,14 @@
   зависшее ядро, завершает процесс VPN, и следующий старт идёт в чистом
   процессе.)
 
+- **A server moved out of a folder stays next to it after a restart.** Move
+  out of folder, and Keep servers when a folder is deleted, put the servers
+  at the folder's place, but after the app restarted they were at the bottom
+  of the Servers list. (RU: Сервер, вынесенный из папки, остаётся рядом с
+  ней и после перезапуска. Move out of folder и Keep servers при удалении
+  папки ставили серверы на место папки, но после перезапуска приложения они
+  оказывались внизу списка Servers.)
+
 ## [2.26.4] — 2026-12-08
 
 ### Added
