@@ -1475,7 +1475,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final dropped = <NodeWarning>[];
     final nodes = parseAll(decoded, dropped: dropped);
     if (nodes.isEmpty) {
-      _setParseInputReject(ErrKey.noValidOutboundsInJson, text,
+      // Заголовок про JSON — только JSON-вставке (объект подписки); текст
+      // (отчёт-записи, base64-список) получает общий.
+      final head = text.trimLeft();
+      final isJson = head.startsWith('{') || head.startsWith('[');
+      _setParseInputReject(
+          isJson
+              ? ErrKey.noValidOutboundsInJson
+              : ErrKey.noServersFoundInInput,
+          text,
           dropped: dropped);
       return _JsonAdd.empty;
     }

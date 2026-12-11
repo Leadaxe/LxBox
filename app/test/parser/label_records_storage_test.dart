@@ -8,6 +8,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/ui_msg.dart';
+import 'package:lxbox/screens/subscriptions_screen/clipboard_analysis.dart';
 import 'package:lxbox/services/parser/source_classify.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/subscription/http_cache.dart';
@@ -104,5 +106,37 @@ void main() {
     await c.addFromInput(_body('report_not_connected'));
     expect(c.lastError, isNotNull);
     expect(c.entries, isEmpty);
+    // Вставлен текст, а не JSON: заголовок отказа общий.
+    expect((c.lastError! as ParseInputRejectedMsg).key, ErrKey.noServersFoundInInput);
+  });
+
+  group('превью кнопки буфера', () {
+    test('отчёт — как ссылка tt://, с именем и адресом', () {
+      final a = analyzeClipboard(_body('report_basic'));
+      expect(a.type, 'direct');
+      expect(a.title, 'TT link');
+      expect(a.subtitle, '🇬🇧 Лондон\n203.0.113.10:443');
+      expect(a.dropped, isEmpty);
+    });
+
+    test('два отчёта — × 2', () {
+      final a = analyzeClipboard(_body('report_two_in_one_paste'));
+      expect(a.subtitle, endsWith(' × 2'));
+    });
+
+    test('отчёт без подключения — узнан, отказ в отбраковках', () {
+      final a = analyzeClipboard(_body('report_not_connected'));
+      expect(a.type, 'direct');
+      expect(a.dropped, hasLength(1));
+    });
+
+    test('объект подписки TrustTunnel — как ссылка tt://', () {
+      final a = analyzeClipboard('{"version":1,"hostname":"vpn.example.com",'
+          '"address":"1.2.3.4:443","username":"alice","password":"s3cr3t",'
+          '"name":"Example VPN"}');
+      expect(a.type, 'direct');
+      expect(a.title, 'TT link');
+      expect(a.subtitle, 'Example VPN\n1.2.3.4:443');
+    });
   });
 }

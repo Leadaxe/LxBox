@@ -1,6 +1,8 @@
+import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/parser/body_decoder.dart';
+import '../../services/parser/engine/section_loader.dart';
 import '../../services/parser/parse_all.dart';
 import '../../services/subscription/input_helpers.dart';
 
@@ -127,7 +129,46 @@ ClipboardAnalysis analyzeClipboard(String text) {
     if (analysis != null) return analysis.withDropped(_droppedOf(decoded));
   }
 
+  // Контракт 1.1.176 / 1.1.211 — документ, который распаковщик печатает
+  // ссылками контейнера (объект подписки `container_link`, записи
+  // `label_records`): превью — как у ссылки той же схемы, по числу ссылок.
+  final printed = _containerAnalysis(text, decoded);
+  if (printed != null) return printed;
+
   return ClipboardAnalysis(type: 'unknown', title: getLocalText.s("Unknown"), subtitle: '');
+}
+
+/// Вид [text] объявляет контейнер (`container.scheme`) — превью ссылки этой
+/// схемы: первая ссылка, у нескольких — `× N`; записи без ссылки — в
+/// отбраковках. `null` — вид не такой.
+ClipboardAnalysis? _containerAnalysis(String text, DecodedBody decoded) {
+  if (decoded is! UriLines) return null;
+  final kind = documentKindOf(text);
+  final source = kind == null
+      ? null
+      : MapperSections.I.documents?.sourceByKind(kind);
+  final scheme = source?.container?['scheme'];
+  if (scheme is! String) return null;
+  // Подпись — как у ссылки (`имя` / `сервер:порт`), но из разобранного узла:
+  // у ссылки контейнера адрес лежит в пейлоаде, а не в URI.
+  final dropped = <NodeWarning>[];
+  List<NodeSpec> nodes;
+  try {
+    nodes = parseAll(decoded, dropped: dropped);
+  } catch (_) {
+    nodes = const [];
+  }
+  final first = nodes.isEmpty ? null : nodes.first;
+  final n = nodes.length;
+  final subtitle = first == null
+      ? ''
+      : '${first.label.isNotEmpty ? "${first.label}\n" : ""}'
+          '${first.server}:${first.port}';
+  return ClipboardAnalysis(
+    type: 'direct',
+    title: getLocalText.s("%s link", scheme.toUpperCase()),
+    subtitle: '$subtitle${n > 1 ? " × $n" : ""}',
+  ).withDropped(dropped);
 }
 
 /// §368 §7.2 — превью JSON-формы. Счётчики берём сухим прогоном парсера, а не
