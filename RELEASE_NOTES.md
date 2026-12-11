@@ -6,9 +6,11 @@
 **When the core refuses a restart, the VPN stops and the main screen says
 why**, instead of staying on with no traffic. Folders get **Find & replace**
 and can hold hop chains, a detour can go through a server of any folder, and
-an auto group is checked when the screen comes on. **Core `v1.14.8-lx.53`**:
-closing a Tailscale node can no longer hang, and a WireGuard or AWG node whose
-path died under traffic reconnects in about 15 seconds. Also: an OpenConnect
+an auto group is checked when the screen comes on. **Core `v1.14.9-lx.54`**
+on sing-box 1.14.9: closing a Tailscale node can no longer hang, a WireGuard or
+AWG node whose path died under traffic reconnects in about 15 seconds, a
+REALITY node can set its client version, and a DNS query over UDP is no
+longer lost when the connection is reset under it. Also: an OpenConnect
 node shows why it is not connected, Get WARP (Auto) notices another VPN, and
 an automatic update says what it changed.
 
@@ -19,9 +21,11 @@ an automatic update says what it changed.
 главный экран говорит почему**, вместо того чтобы оставаться включённым без
 трафика. У папок появились **Find & replace** и цепочки внутри, detour можно
 вести через сервер любой папки, а авто-группа проверяется при включении
-экрана. **Ядро `v1.14.8-lx.53`**: закрытие узла Tailscale больше не виснет,
-а узел WireGuard или AWG с умершим под трафиком путём переподключается
-примерно за 15 секунд. А ещё: узел OpenConnect показывает, почему не
+экрана. **Ядро `v1.14.9-lx.54`** на sing-box 1.14.9: закрытие узла
+Tailscale больше не виснет, узел WireGuard или AWG с умершим под трафиком
+путём переподключается примерно за 15 секунд, узел REALITY может задать
+версию клиента, а DNS-запрос по UDP больше не теряется при сбросе
+соединения под ним. А ещё: узел OpenConnect показывает, почему не
 подключился, Get WARP (Auto) замечает другой VPN, а автоматическое
 обновление говорит, что изменилось.
 
@@ -73,7 +77,12 @@ an automatic update says what it changed.
   On the auto group screen a small spinner turns next to **Checking…** in the
   **Next check** row while the check runs.
 
-- **Core sing-box-lx `v1.14.8-lx.53`, on upstream sing-box 1.14.8.**
+- **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9.**
+  A MASQUE node whose server never answers CONNECT-IP fails after 15 s
+  instead of hanging, so its group can switch. A DNS query over UDP is no
+  longer lost when a neighbour query resets the shared connection — most
+  often the first A + AAAA pair on a fresh transport. The v2ray HTTP/2 and
+  gRPC lite transports no longer leak on a failed dial.
   Closing a Tailscale node on VPN stop or reload can no longer hang inside
   the core (it was seen on routers, with many open connections on the node).
   A WireGuard or AWG node whose path died while traffic kept going through it
@@ -88,9 +97,13 @@ an automatic update says what it changed.
   connects as before, with the regular REALITY check. Before, the key was
   dropped silently or as an unknown link parameter.
 
-- **REALITY `client_version` is kept** on import and edit of a sing-box JSON
-  node. This core does not use it yet: the field goes into the config from
-  core `1.14.9-lx.54` on.
+- **A REALITY node can set the client version it declares to the server.**
+  A sing-box JSON node with `tls.reality.client_version` (for example
+  `0.0.1`) keeps it on import and edit, and the server sees that version.
+  Before, the client always declared `26.3.27`, and a server that wants
+  another version sent the node to its camouflage site (`reality
+  verification failed`). A value that is not three numbers 0–255 is removed
+  with a note.
 
 ## 🔄 Changed
 
@@ -257,7 +270,12 @@ an automatic update says what it changed.
   На экране авто-группы рядом с **Checking…** в строке **Next check**
   крутится маленький кружок, пока идёт проверка.
 
-- **Ядро sing-box-lx `v1.14.8-lx.53` на апстримном sing-box 1.14.8.**
+- **Ядро sing-box-lx `v1.14.9-lx.54` на апстримном sing-box 1.14.9.**
+  Узел MASQUE, чей сервер не отвечает на CONNECT-IP, через 15 с выдаёт
+  ошибку, а не виснет, и группа может переключиться. DNS-запрос по UDP
+  больше не теряется, когда соседний запрос сбрасывает общее соединение, —
+  чаще всего первая пара A + AAAA на свежем транспорте. Транспорты v2ray
+  HTTP/2 и gRPC lite больше не текут при неудачном соединении.
   Закрытие узла Tailscale при остановке и перезапуске VPN больше не может
   зависнуть в ядре (это видели на роутерах, при многих открытых соединениях
   на узле). Узел WireGuard или AWG, у которого умер путь, пока через него шёл
@@ -272,9 +290,12 @@ an automatic update says what it changed.
   как раньше, с обычной проверкой REALITY. Раньше ключ терялся молча или как
   неизвестный параметр ссылки.
 
-- **Поле REALITY `client_version` больше не теряется** при импорте и правке
-  узла из sing-box JSON. Это ядро его пока не использует: в конфиг поле идёт
-  начиная с ядра `1.14.9-lx.54`.
+- **Узел REALITY может задать версию клиента, которую объявляет серверу.**
+  Узел sing-box JSON с `tls.reality.client_version` (например, `0.0.1`)
+  сохраняет поле при импорте и правке, и сервер видит эту версию. Раньше
+  клиент всегда объявлял `26.3.27`, и сервер, которому нужна другая версия,
+  уводил узел на камуфляжный сайт (`reality verification failed`).
+  Значение не из трёх чисел 0–255 снимается с пометкой.
 
 ## 🔄 Изменено
 

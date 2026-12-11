@@ -12,7 +12,21 @@
 
 ### Added
 
-- **Core sing-box-lx `v1.14.8-lx.53`, on upstream sing-box 1.14.8 ([details](docs/KERNEL.md)).**
+- **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9 ([details](docs/KERNEL.md)).**
+  A REALITY node can set the client version it declares to the server
+  (`client_version`, see below). A MASQUE node whose server never answers
+  CONNECT-IP fails after 15 s instead of hanging, so its group can switch. A
+  DNS query over UDP is no longer lost when a neighbour query resets the
+  shared connection — most often the first A + AAAA pair on a fresh
+  transport. The v2ray HTTP/2 and gRPC lite transports no longer leak on a
+  failed dial. (RU: Ядро sing-box-lx `v1.14.9-lx.54` на sing-box 1.14.9.
+  Узел REALITY может задать версию клиента (`client_version`, см. ниже). Узел
+  MASQUE, чей сервер не отвечает на CONNECT-IP, через 15 с выдаёт ошибку, а
+  не виснет, и группа может переключиться. DNS-запрос по UDP больше не
+  теряется, когда соседний запрос сбрасывает общее соединение, — чаще всего
+  первая пара A + AAAA на свежем транспорте. Транспорты v2ray HTTP/2 и gRPC
+  lite больше не текут при неудачном соединении.)
+  From core lx.53, also new against 2.26.4:
   Closing a Tailscale node on VPN stop or reload can no longer hang inside
   the core (it was seen on routers, with many open connections on the node).
   A WireGuard or AWG node whose path died while traffic kept going through it
@@ -21,7 +35,7 @@
   after 5 minutes of silence (or the node's `udp_timeout`) instead of living until
   the VPN stops. The rest of the core release is about the router daemon and
   does not change the app.
-  (RU: Ядро sing-box-lx `v1.14.8-lx.53` на sing-box 1.14.8. Закрытие узла
+  (RU: Из ядра lx.53, тоже новое против 2.26.4. Закрытие узла
   Tailscale при остановке и перезапуске VPN больше не может зависнуть в
   ядре (это видели на роутерах, при многих открытых соединениях на узле). Узел WireGuard или AWG,
   у которого умер путь, пока через него шёл трафик, переподключается с
@@ -104,11 +118,12 @@
 
 - **REALITY `client_version` is kept.** A sing-box JSON node with
   `tls.reality.client_version` (for example `26.1.0`) no longer loses it on
-  import or edit. It reaches the config on core 1.14.9-lx.54 or newer; an
-  older core gets the node without it. A value that is not `A.B.C` with numbers
+  import or edit and reaches the config: the server sees the version set on the
+  node (the core of this release is 1.14.9-lx.54; an older core gets the node
+  without it). A value that is not `A.B.C` with numbers
   0–255 is removed with a note. (RU: Поле REALITY `client_version` больше не
-  теряется при импорте и правке узла; в конфиг идёт на ядре 1.14.9-lx.54 и новее,
-  на старом ядре снимается; значение не вида A.B.C снимается с пометкой.)
+  теряется при импорте и правке узла; идёт в конфиг, и сервер видит заданную
+  версию (ядро выпуска — 1.14.9-lx.54; на старом ядре поле снимается); значение не вида A.B.C снимается с пометкой.)
 
 - **A hop chain can go into a folder and back.** Long press on a chain on
   Servers gives **Move to folder…**; inside a folder the chain is listed
