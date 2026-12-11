@@ -210,9 +210,11 @@ class BackgroundUpdateBridge {
   }
 
   /// Проход без окна закончен — Android закрывает движок.
-  static Future<void> passDone() async {
+  /// [summary] — итог прохода: движок без окна держит журнал только в
+  /// памяти, строка уходит в logcat (тег BgUpdate).
+  static Future<void> passDone([String? summary]) async {
     try {
-      await _ch.invokeMethod<void>('passDone');
+      await _ch.invokeMethod<void>('passDone', {'summary': summary});
     } catch (_) {}
   }
 

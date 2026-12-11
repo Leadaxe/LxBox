@@ -121,6 +121,7 @@ object BackgroundUpdate {
         if (window) windowChannel = channel
         channel.setMethodCallHandler { call, result ->
             if (call.method == "passDone") {
+                call.argument<String>("summary")?.let { Log.i(TAG, it) }
                 result.success(null)
                 onPassDone?.let { main.post(it) }
             } else {

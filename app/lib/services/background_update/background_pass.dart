@@ -22,6 +22,7 @@ import 'background_update_bridge.dart';
 Future<void> runBackgroundUpdatePass() async {
   WidgetsFlutterBinding.ensureInitialized();
   var halted = false;
+  String? summary;
   AutoUpdater? updater;
   BackgroundUpdateBridge.attachPass(() {
     halted = true;
@@ -119,14 +120,16 @@ Future<void> runBackgroundUpdatePass() async {
         ruleSets: rs.changed,
       );
     }
-    AppLog.I.info('background update: pass done — subscriptions changed: '
+    summary = 'pass done — subscriptions changed: '
         '${u.lastPass.changed}, failed: ${u.lastPass.failed}; '
         'rule sets changed: ${rs.changed}; reloaded: $reloaded'
-        '${halted ? ' (halted)' : ''}');
+        '${halted ? ' (halted)' : ''}';
+    AppLog.I.info('background update: $summary');
   } catch (e) {
-    AppLog.I.warning('background update: pass error: $e');
+    summary = 'pass error: $e';
+    AppLog.I.warning('background update: $summary');
   } finally {
     await BackgroundUpdateBridge.reschedule();
-    await BackgroundUpdateBridge.passDone();
+    await BackgroundUpdateBridge.passDone(summary);
   }
 }
