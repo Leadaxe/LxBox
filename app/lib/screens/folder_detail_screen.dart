@@ -48,6 +48,7 @@ import '../widgets/ui_helpers.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
 import '../services/link_groups/link_group_refs.dart';
+import 'folder_detail/find_replace_tab.dart';
 
 /// §234 — экран папки серверов. Зеркалит SubscriptionDetailScreen: вкладка
 /// членов (per-member toggle, drag-reorder, long-press меню) + Settings
@@ -192,7 +193,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 2, vsync: this);
+    _tabCtrl = TabController(length: 3, vsync: this);
     _nameCtrl = TextEditingController(text: widget.entry.name);
     _committedTagPrefix = widget.entry.tagPrefix; // §393 A6
     widget.controller.addListener(_onEntriesChanged); // §278
@@ -1181,6 +1182,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             controller: _tabCtrl,
             tabs: [
               Tab(text: getLocalText.s("Servers")),
+              // Задача 804.
+              Tab(text: getLocalText.s("Find & replace")),
               Tab(text: getLocalText.s("Settings")),
             ],
           ),
@@ -1189,6 +1192,16 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
           controller: _tabCtrl,
           children: [
             _buildMembersTab(theme),
+            FolderFindReplaceTab(
+              entry: widget.entry,
+              controller: widget.controller,
+              onApplied: (msg) {
+                _tabCtrl.animateTo(0);
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(SnackBar(content: Text(msg)));
+              },
+            ),
             _buildSettingsTab(theme),
           ],
         ),

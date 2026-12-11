@@ -7842,5 +7842,100 @@
   },
   "Connections": {
     "value": "连接"
+  },
+  "Find & replace": {
+    "value": "查找和替换"
+  },
+  "Which servers": {
+    "value": "哪些服务器"
+  },
+  "Field": {
+    "value": "字段"
+  },
+  "Replace with": {
+    "value": "替换为"
+  },
+  "Show all %s": {
+    "value": "显示全部 %s 个"
+  },
+  "whole server": {
+    "value": "整个服务器"
+  },
+  "whole value": {
+    "value": "整个值"
+  },
+  "every server": {
+    "value": "所有服务器"
+  },
+  "No change": {
+    "value": "无变化"
+  },
+  "Already on": {
+    "value": "已启用"
+  },
+  "Already off": {
+    "value": "已停用"
+  },
+  "Nothing to change": {
+    "value": "没有可更改的"
+  },
+  "on → off": {
+    "value": "启用 → 停用"
+  },
+  "off → on": {
+    "value": "停用 → 启用"
+  },
+  "Stays as is: %s": {
+    "value": "保持不变：%s"
+  },
+  "Not a valid server after the change": {
+    "value": "修改后不再是有效的服务器"
+  },
+  "Its .conf can't keep this change": {
+    "value": "它的 .conf 无法保存此修改"
+  },
+  "Its link can't keep this change": {
+    "value": "它的链接无法保存此修改"
+  },
+  "This source form can't be edited here": {
+    "value": "此来源格式无法在此编辑"
+  },
+  "Choose a field, or type the text to find.": {
+    "value": "请选择字段，或输入要查找的文本。"
+  },
+  "Enabled %d servers": {
+    "value": {
+      "other": "已启用 %d 个服务器"
+    }
+  },
+  "Disabled %d servers": {
+    "value": {
+      "other": "已停用 %d 个服务器"
+    }
+  },
+  "Changed %d servers": {
+    "value": {
+      "other": "已修改 %d 个服务器"
+    }
+  },
+  "%d stayed as is.": {
+    "value": {
+      "other": "%d 个保持不变。"
+    }
+  },
+  "Enable %d servers": {
+    "value": {
+      "other": "启用 %d 个服务器"
+    }
+  },
+  "Disable %d servers": {
+    "value": {
+      "other": "停用 %d 个服务器"
+    }
+  },
+  "Change %d servers": {
+    "value": {
+      "other": "修改 %d 个服务器"
+    }
   }
 }

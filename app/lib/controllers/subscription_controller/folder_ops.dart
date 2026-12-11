@@ -769,6 +769,54 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return null;
   }
 
+  /// Задача 804 — Find & replace папки: план [query] считается заново по
+  /// папке на момент вызова и пишется одной записью: правка тела — как
+  /// [updateMemberAt] (вердикт ядра снимается, ссылки идут за новым именем —
+  /// один `_relink` на все переименования), Enable/Disable — как
+  /// [toggleMemberAt]. Возвращает применённый план (`null` — не папка).
+  Future<FolderEditPlan?> applyFolderEdit(
+      int index, FolderEditQuery query) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return null;
+    final plan = planFolderEdit(folder, query);
+    if (plan.changes == 0) return plan;
+    final before = _lists();
+    final members = [...folder.members];
+    final renamed = <NodeSpec, NodeSpec>{};
+    for (final item in plan.items) {
+      if (item.status != FolderEditStatus.change) continue;
+      final m = members[item.memberIndex];
+      final on = item.enabledAfter;
+      if (on != null) {
+        members[item.memberIndex] = m.copyWith(
+          enabled: on,
+          warnings: on ? dropVerdict(m.warnings) : null,
+        );
+        continue;
+      }
+      final previous = m.node;
+      var next = m.copyWith(raw: item.newRaw, nameHint: item.newName);
+      if (verdictDroppedByEdit(
+          warnings: next.warnings, before: previous, after: next.node)) {
+        next = next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
+      }
+      members[item.memberIndex] = next;
+      if (previous != null && next.node != null) {
+        renamed[previous] = next.node!;
+      }
+    }
+    entry._replaceList(folder.copyWith(members: members));
+    entry.nodeCount = entry.list.nodes.length;
+    if (renamed.isNotEmpty) await _relink(before, renamed: renamed);
+    await _persist();
+    notifyListeners();
+    AppLog.I.info('Folder "${folder.name}": find & replace, '
+        '${plan.changes} changed, ${plan.stays} stayed as is');
+    return plan;
+  }
+
   /// §439 — добавить в папку узел автовыбора (член `kind: auto`). Члены
   /// группы — ссылки на узлы этой же папки, их собирает редактор.
   Future<UiMsg?> addAutoMemberToFolder(int index, AutoSelectSpec group) async {

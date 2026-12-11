@@ -10,6 +10,20 @@
 
 ### Added
 
+- **Find & replace in a folder.** A folder gets a **Find & replace** tab
+  between Servers and Settings: pick which servers (field and value,
+  contains / equals / matches, Not), then Enable, Disable or Replace; the
+  preview lists every server it hits and what changes, and the button says
+  how many will change. Replace edits the servers in place, like a hand
+  edit: a link stays a link, a `.conf` stays a `.conf`, detours, hop chains
+  and groups keep pointing at the server, also after a rename. A change a
+  server's form can't keep (for example AmneziaWG MTU above 1280 in a link)
+  leaves that server as is, with the reason in the preview. Nothing is
+  saved in the folder and nothing runs later by itself. (RU: У папки
+  вкладка Find & replace: выбрать серверы по полю и значению (с Not),
+  включить, выключить или заменить значение; предпросмотр показывает, кого
+  заденет; правка на месте, вид сервера и связи сохраняются.)
+
 - **REALITY `client_version` is kept.** A sing-box JSON node with
   `tls.reality.client_version` (for example `26.1.0`) no longer loses it on
   import or edit. It reaches the config on core 1.14.9-lx.55 or newer; an

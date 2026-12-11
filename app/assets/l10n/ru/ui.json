@@ -8172,5 +8172,121 @@
   },
   "Connections": {
     "value": "Соединения"
+  },
+  "Find & replace": {
+    "value": "Найти и заменить"
+  },
+  "Which servers": {
+    "value": "Какие серверы"
+  },
+  "Field": {
+    "value": "Поле"
+  },
+  "Replace with": {
+    "value": "Заменить на"
+  },
+  "Show all %s": {
+    "value": "Показать все: %s"
+  },
+  "whole server": {
+    "value": "весь сервер"
+  },
+  "whole value": {
+    "value": "значение целиком"
+  },
+  "every server": {
+    "value": "все серверы"
+  },
+  "No change": {
+    "value": "Без изменений"
+  },
+  "Already on": {
+    "value": "Уже включён"
+  },
+  "Already off": {
+    "value": "Уже выключен"
+  },
+  "Nothing to change": {
+    "value": "Менять нечего"
+  },
+  "on → off": {
+    "value": "вкл → выкл"
+  },
+  "off → on": {
+    "value": "выкл → вкл"
+  },
+  "Stays as is: %s": {
+    "value": "Останется как есть: %s"
+  },
+  "Not a valid server after the change": {
+    "value": "после замены сервер не читается"
+  },
+  "Its .conf can't keep this change": {
+    "value": "его .conf не удержит такую правку"
+  },
+  "Its link can't keep this change": {
+    "value": "его ссылка не удержит такую правку"
+  },
+  "This source form can't be edited here": {
+    "value": "такой вид источника здесь не правится"
+  },
+  "Choose a field, or type the text to find.": {
+    "value": "Выберите поле или впишите, что найти."
+  },
+  "Enabled %d servers": {
+    "value": {
+      "one": "Включён %d сервер",
+      "few": "Включены %d сервера",
+      "many": "Включено %d серверов",
+      "other": "Включено %d сервера"
+    }
+  },
+  "Disabled %d servers": {
+    "value": {
+      "one": "Выключен %d сервер",
+      "few": "Выключены %d сервера",
+      "many": "Выключено %d серверов",
+      "other": "Выключено %d сервера"
+    }
+  },
+  "Changed %d servers": {
+    "value": {
+      "one": "Изменён %d сервер",
+      "few": "Изменены %d сервера",
+      "many": "Изменено %d серверов",
+      "other": "Изменено %d сервера"
+    }
+  },
+  "%d stayed as is.": {
+    "value": {
+      "one": "%d остался как был.",
+      "few": "%d остались как были.",
+      "many": "%d остались как были.",
+      "other": "%d остались как были."
+    }
+  },
+  "Enable %d servers": {
+    "value": {
+      "one": "Включить %d сервер",
+      "few": "Включить %d сервера",
+      "many": "Включить %d серверов",
+      "other": "Включить %d сервера"
+    }
+  },
+  "Disable %d servers": {
+    "value": {
+      "one": "Выключить %d сервер",
+      "few": "Выключить %d сервера",
+      "many": "Выключить %d серверов",
+      "other": "Выключить %d сервера"
+    }
+  },
+  "Change %d servers": {
+    "value": {
+      "one": "Изменить %d сервер",
+      "few": "Изменить %d сервера",
+      "many": "Изменить %d серверов",
+      "other": "Изменить %d сервера"
+    }
   }
 }
