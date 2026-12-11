@@ -216,7 +216,7 @@ Tap **Get WARP** on the servers screen → a tunnel to Cloudflare is registered 
 <details>
 <summary><strong>Subscription auto-update</strong> — 6 triggers, hard gates against spam</summary>
 
-Subscriptions refresh in the background without spamming providers. Every request is gated; nothing runs off the rails.
+Subscriptions refresh on their own without spamming providers. Every request is gated; nothing runs off the rails. The refresh runs in the app window: while the VPN runs with the window closed, subscriptions and rule sets do not update until the app is opened again — see [When subscriptions and rule sets update](docs/USER_GUIDE.md#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them).
 
 - **Triggers**: app start · app resumed from background · 2 min after VPN connected · every hour · immediately on VPN disconnected · manual ⟳ (force)
 - **Gates**: `minRetryInterval=15min` (persists via `lastUpdateAttempt`), `maxFailsPerSession=5`, `10s ± 2s` between subscriptions, dedup flags against concurrent runs and double-clicks
@@ -261,7 +261,7 @@ Block ads, route Russian domains directly, send BitTorrent through a chosen dire
 - **Action** — a direction, direct or Reject; **Resolve only** (for rules with domains) only resolves and lets later rules pick the route
 - **DNS & Resolve** section — Answer: Default (DNS Final) / **Dedicated server** (a paired DNS rule resolves the rule's domains) / **Fixed IP** (answers the rule's domains with given addresses, like a hosts entry); **Force IPv4 (drop AAAA)**; **Resolve before routing** with Strategy and the full sing-box resolve option set (DNS server, cache, TTL, client subnet, timeout)
 - **Raw-JSON rule** — a rule can be written as a raw `route.rules` fragment for fields the form doesn't expose; syntax is validated as you type
-- **SRS is local-only** — no auto-update, manual download via the ☁ icon, the rule stays disabled until it is cached
+- **SRS is cached locally** — first download via the ☁ icon or the rule's switch, the rule stays disabled until it is cached; afterwards the list is re-checked at its Check for updates interval 30 s after the app window opens and 30 s after the VPN connects, only while the window is on screen
 - Drag-reorder, long-press → Delete with confirmation, dirty-aware save ("Discard changes?"), a View tab with the exact sing-box fragment
 - Default traffic fallback (`route.final`)
 - See [custom rules spec](docs/spec/tasks/030F-custom-routing-rules/spec.md), [rule-set cache spec](docs/spec/tasks/011F-local-ruleset-cache/spec.md)
