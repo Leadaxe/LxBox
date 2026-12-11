@@ -8188,6 +8188,39 @@
   "Checking… · urgent switch": {
     "value": "Проверка… · срочное переключение"
   },
+  "Parameters": {
+    "value": "Параметры"
+  },
+  "Type": {
+    "value": "Тип"
+  },
+  "not in current config": {
+    "value": "нет в текущем конфиге"
+  },
+  "Pool tolerance": {
+    "value": "Допуск пула"
+  },
+  "Endpoint state": {
+    "value": "Состояние endpoint"
+  },
+  "%s · idle for %d s": {
+    "value": "%s · простой %d с"
+  },
+  "Phone": {
+    "value": "Телефон"
+  },
+  "Internet": {
+    "value": "Интернет"
+  },
+  "not in config": {
+    "value": "нет в конфиге"
+  },
+  "current pick": {
+    "value": "текущий выбор"
+  },
+  "this node": {
+    "value": "этот узел"
+  },
   "Overdue": {
     "value": "Просрочена"
   },

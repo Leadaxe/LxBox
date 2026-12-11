@@ -606,7 +606,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), // bottom-inset: handled — body в SafeArea
       children: [
-        _sectionHeader(context, 'Parameters'),
+        _sectionHeader(context, getLocalText.s("Parameters")),
         ..._paramRows(context, node),
         if (node?.type == 'openconnect')
           OpenConnectStatusSummary(
@@ -615,7 +615,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           ),
         const SizedBox(height: 16),
         for (final o in _detourOverrides) _detourOverrideRow(context, o),
-        _sectionHeader(context, 'Route'),
+        _sectionHeader(context, getLocalText.s("Route")),
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
@@ -693,7 +693,10 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// Основные параметры из `ConfigNode` (§091/§102/§103): без ре-парса JSON.
   List<Widget> _paramRows(BuildContext context, ConfigNode? node) {
     if (node == null) {
-      return [_kvRow(context, 'Type', 'not in current config')];
+      return [
+        _kvRow(context, getLocalText.s("Type"),
+            getLocalText.s("not in current config"))
+      ];
     }
     final raw = node.raw;
     final server = raw['server'];
@@ -716,21 +719,22 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       if (node.securityLabel case final sec? when sec.isNotEmpty) sec,
     ].join(' · ');
     return [
-      _kvRow(context, 'Type', kindLine),
+      _kvRow(context, getLocalText.s("Type"), kindLine),
       if (server is String && server.isNotEmpty)
-        _kvRow(context, 'Server', port == null ? server : '$server:$port'),
+        _kvRow(context, getLocalText.s("Server"), port == null ? server : '$server:$port'),
       if (_isGroupNode)
         _kvRow(
             context,
-            'Mode',
+            getLocalText.s("Mode"),
             // §773 — режим по телу группы, подписи как в выборе режима.
             _isManualGroup
                 ? getLocalText.s("Manual")
                 : urltestModeLabel(
                     UrltestMode.ofBody(widget.config[widget.tag]?.raw))),
-      if (_isBalancer && pool != null) _kvRow(context, 'Pool', '$pool'),
+      if (_isBalancer && pool != null) _kvRow(context, getLocalText.s("Pool"), '$pool'),
       if (_isBalancer && poolTolerance is int && poolTolerance > 0)
-        _kvRow(context, 'Pool tolerance', '$poolTolerance ms'),
+        _kvRow(context, getLocalText.s("Pool tolerance"),
+            '$poolTolerance ms'),
       // §795 — строки проверки авто-группы (getGroup, тикают раз в секунду).
       if (_statusPoller case final poller?)
         ListenableBuilder(
@@ -781,7 +785,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (value != null) _kvRow(context, 'Endpoint state', value),
+        if (value != null) _kvRow(context, getLocalText.s("Endpoint state"), value),
         if (hs.tunnelUp && st.isNotEmpty)
           SwitchListTile(
             dense: true,
@@ -824,7 +828,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     if (st == CcEndpointState.disabled) return getLocalText.s("off");
     final idle = hs.endpointIdleSince[widget.tag];
     if (st == CcEndpointState.asleep && idle != null && idle > 0) {
-      return '$st · idle for $idle s';
+      return getLocalText.s("%s · idle for %d s", st, idle);
     }
     return st;
   }
@@ -1086,13 +1090,13 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
         : _hops;
     final truncated = !_isBalancer && hops.isNotEmpty && hops.first.isGroup;
     return [
-      _endpointRow(context, Icons.smartphone, 'Phone'),
+      _endpointRow(context, Icons.smartphone, getLocalText.s("Phone")),
       if (truncated) _ellipsisRow(context),
       for (var i = 0; i < hops.length; i++)
         _hopRow(context, hops[i], isSelf: i == hops.length - 1),
       // Пул — ПОСЛЕ группы: пакет идёт Phone → группа → её пул → Internet.
       if (_isBalancer) _poolHopTile(context),
-      _endpointRow(context, Icons.public, 'Internet'),
+      _endpointRow(context, Icons.public, getLocalText.s("Internet")),
     ];
   }
 
@@ -1175,9 +1179,9 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     final ch = hop.direction;
     final title = ch != null ? ch.displayLabel : hop.tag;
     final subtitle = [
-      if (hop.isUnknown) 'not in config' else hop.type,
-      if (hop.viaSelection) 'current pick',
-      if (isSelf) 'this node',
+      if (hop.isUnknown) getLocalText.s("not in config") else hop.type,
+      if (hop.viaSelection) getLocalText.s("current pick"),
+      if (isSelf) getLocalText.s("this node"),
       if (hop.chainPosition case final cp?)
         getLocalText.s("chain %s, position %d", cp.chain, cp.position + 1),
     ].join(' · ');

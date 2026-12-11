@@ -7858,6 +7858,39 @@
   "Checking… · urgent switch": {
     "value": "正在检测… · 紧急切换"
   },
+  "Parameters": {
+    "value": "参数"
+  },
+  "Type": {
+    "value": "类型"
+  },
+  "not in current config": {
+    "value": "不在当前配置中"
+  },
+  "Pool tolerance": {
+    "value": "池容差"
+  },
+  "Endpoint state": {
+    "value": "Endpoint 状态"
+  },
+  "%s · idle for %d s": {
+    "value": "%s · 空闲 %d 秒"
+  },
+  "Phone": {
+    "value": "手机"
+  },
+  "Internet": {
+    "value": "互联网"
+  },
+  "not in config": {
+    "value": "不在配置中"
+  },
+  "current pick": {
+    "value": "当前选择"
+  },
+  "this node": {
+    "value": "此节点"
+  },
   "Overdue": {
     "value": "已逾期"
   },

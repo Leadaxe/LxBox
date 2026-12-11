@@ -89,6 +89,13 @@
   Hold и балансер не трогаются. **Next check** больше не выдумывает срок:
   при опоздании больше 30 с пишет `Overdue` вместо `in N min` или
   `Paused, group idle`.)
+- **The server / group details screen is fully translated.** Parameters,
+  Type, Server, Mode, Pool, Pool tolerance, Endpoint state, Route, Phone,
+  Internet, "current pick", "this node" and "not in config" no longer stay in
+  English in Russian and Chinese. (RU: Экран сведений о сервере и группе
+  переведён целиком: Parameters, Type, Server, Mode, Pool, Pool tolerance,
+  Endpoint state, Route, Phone, Internet, «current pick», «this node» и «not in
+  config» больше не остаются по-английски в русском и китайском.)
 
 ### Changed
 
