@@ -134,4 +134,4 @@ Direction groups; the chain tag in Direction pools; warnings with codes
 | 8 | [594](../../../tasks/594-chain-label-removed-tag-only.md) | Done | The chain name (label) removed again: the tag is the one name |
 | 9 | [609](../../../tasks/609-chain-tag-editable.md) | Done | The tag is editable, like a node's: the place in the list stays, references follow the new tag |
 | 10 | [761](../../../tasks/761-core-rc2-chain-detour.md) | Done (develop, core rc2) | No `idle_timeout`/`strip_evasion`/`strip`; one path per node; a fixed local port past the first position drops the chain; warning when a chain replaces a node's own `detour`, a note when it sets a missing one, Route from the core's effective config |
-| 11 | [803](../../../tasks/803-hop-chain-in-folder.md) | In progress | A chain in a folder: move there and back, stored as a folder node |
+| 11 | [803](../../../tasks/803-hop-chain-in-folder.md) | Done (develop) | A chain in a folder: move there and back, stored as a folder node |

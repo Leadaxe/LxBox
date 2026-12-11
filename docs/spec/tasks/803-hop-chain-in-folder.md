@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress — code and tests in develop, emulator check pending |
+| Status | Done (develop, emulator 2026-12-11: 12 steps + retest of the folder label, the delete dialog line and own-backup restore) |
 | Date | 2026-12-11 |
 | Related tasks | 234 (folders), 393 (hop chains), 439 (sources list and node links) |
 | Owner decision | 2026-12-11, "да" to "a chain gets Move to folder and back, as in the launcher" |
