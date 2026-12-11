@@ -397,14 +397,14 @@
   pasted into **IP addresses / CIDR**, it was saved with the brackets, the
   core refused the rule and the VPN did not start. Brackets and port are now
   dropped, and a value the core can't read is marked under the field and
-  can't be saved. A rule saved before with brackets is fixed by opening it
-  and saving. (RU: IPv6-адрес, скопированный с экрана соединения, работает
+  can't be saved. A rule saved before with brackets works after the update as
+  is. (RU: IPv6-адрес, скопированный с экрана соединения, работает
   в правиле. Экран соединения показывает IPv6 как `[2a00:…]` (или с
   `:443`); вставленный в **IP addresses / CIDR**, он сохранялся со
   скобками, ядро не принимало правило, и VPN не стартовал. Теперь скобки и
   порт снимаются, а значение, которое ядро не прочтёт, помечается под полем
-  и не сохраняется. Правило, сохранённое раньше со скобками, чинится
-  открытием и сохранением.)
+  и не сохраняется. Правило, сохранённое раньше со скобками, после
+  обновления работает как есть.)
 
 ## [2.26.4] — 2026-12-08
 

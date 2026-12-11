@@ -244,8 +244,7 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   into **IP addresses / CIDR** as `[2a00:…]` or `[2a00:…]:443`, it was saved
   with the brackets and the VPN did not start. Brackets and port are now
   dropped; a value the core can't read is marked under the field and can't
-  be saved. A rule saved before with brackets is fixed by opening it and
-  saving.
+  be saved. A rule saved before with brackets works after the update as is.
 
 ## ⚠️ Known issues
 
@@ -469,8 +468,8 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   Вставленный в **IP addresses / CIDR** как `[2a00:…]` или `[2a00:…]:443`,
   он сохранялся со скобками, и VPN не стартовал. Теперь скобки и порт
   снимаются; значение, которое ядро не прочтёт, помечается под полем и не
-  сохраняется. Правило, сохранённое раньше со скобками, чинится открытием и
-  сохранением.
+  сохраняется. Правило, сохранённое раньше со скобками, после обновления
+  работает как есть.
 
 ## ⚠️ Известные проблемы
 
