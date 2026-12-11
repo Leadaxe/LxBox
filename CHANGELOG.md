@@ -12,10 +12,10 @@
 
 - **REALITY `client_version` is kept.** A sing-box JSON node with
   `tls.reality.client_version` (for example `26.1.0`) no longer loses it on
-  import or edit. It reaches the config on core 1.14.8-lx.54 or newer; an
+  import or edit. It reaches the config on core 1.14.9-lx.55 or newer; an
   older core gets the node without it. A value that is not `A.B.C` with numbers
   0–255 is removed with a note. (RU: Поле REALITY `client_version` больше не
-  теряется при импорте и правке узла; в конфиг идёт на ядре lx.54 и новее,
+  теряется при импорте и правке узла; в конфиг идёт на ядре 1.14.9-lx.55 и новее,
   на старом ядре снимается; значение не вида A.B.C снимается с пометкой.)
 
 - **A hop chain can go into a folder and back.** Long press on a chain on
