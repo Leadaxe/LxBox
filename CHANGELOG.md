@@ -142,6 +142,36 @@
   level. (RU: Папка с цепочками показывает их число вместо «Empty folder», а
   диалог её удаления говорит, что цепочки переедут на верхний уровень.)
 
+- **A server from an AdGuard VPN diagnostics report.** The report from
+  AdGuard VPN (Settings → General → Advanced → Diagnostic data), pasted whole
+  into Add server, a folder or the clipboard button, becomes a TrustTunnel
+  server named by the country flag and city; no line has to be picked out by
+  hand. Several reports in one paste become one server record with a node per
+  report. The e-mail and application id from the report are not kept. A
+  report with no current connection is refused with the reason. (RU: Сервер
+  из отчёта диагностики AdGuard VPN. Отчёт из AdGuard VPN (Настройки →
+  Основное → Расширенные → Диагностические данные), вставленный целиком в
+  Add server, папку или кнопкой буфера обмена, становится сервером
+  TrustTunnel с флагом страны и городом в имени; выбирать строки руками не
+  нужно. Несколько отчётов в одной вставке — одна запись с узлом на каждый.
+  Почта и идентификатор приложения из отчёта не сохраняются. Отчёт без
+  текущего подключения отклоняется с причиной.)
+
+- **Duplicate a folder.** **Duplicate…** in a folder's long-press menu on
+  the Servers screen makes a copy of the folder with its servers, auto nodes
+  and settings right below the original, under a name you give. The copy
+  starts turned off, so its servers do not join directions and groups until
+  you turn it on. A detour or auto node pointing at a server of the folder
+  points at the same server of the copy. Replace with a group and hop chains
+  in the folder are not copied; a Tailscale server of the copy signs in as a
+  new machine. (RU: Копия папки. **Duplicate…** в меню долгого нажатия на
+  папку на экране Servers делает копию папки с её серверами, авто-узлами и
+  настройками сразу под оригиналом, под заданным именем. Копия создаётся
+  выключенной, и её серверы не попадают в направления и группы, пока её не
+  включить. Detour или авто-узел, указывающие на сервер папки, в копии
+  указывают на тот же сервер копии. Свёртка в группу и цепочки в папке не
+  копируются; сервер Tailscale в копии входит как новая машина.)
+
 ### Changed
 
 - **An automatic update says what it changed.** When an automatic update
@@ -348,6 +378,19 @@
   (RU: В английском интерфейсе счётчики на единице пишутся «1 node», «1
   server», а не «1 nodes» — у числа узлов подписки и в итоге восстановления
   бэкапа.)
+
+- **Several links pasted at once into Add server all become servers.** A
+  paste of several links gives one server record with a node per link, for
+  any scheme; two `tt://` links were refused as one broken link. A single
+  link behaves as before. (RU: Несколько ссылок, вставленных разом в Add
+  server, становятся серверами: одна запись с узлом на каждую ссылку, для
+  любой схемы; две ссылки `tt://` отвергались как одна битая. Одна ссылка —
+  как раньше.)
+
+- **Every node of a pasted list of links gets the default emoji**, as a
+  single link does, not only the first; nodes with a flag keep it. (RU: Эмодзи
+  по умолчанию получает каждый узел вставленного списка ссылок, как одна
+  ссылка, а не только первый; узлы с флагом его сохраняют.)
 
 ## [2.26.4] — 2026-12-08
 

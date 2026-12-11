@@ -429,6 +429,14 @@ it member) separately and can give it its own detour (detour section). A
 subscription does not go into a folder: folders hold only servers added by
 hand.
 
+To make a second folder like the first one (for example one for Wi-Fi and
+one for mobile data), long-press the folder on the Servers screen and choose
+**Duplicate…**. The copy appears right below, turned off, with the same
+servers, auto nodes and settings; turn it on when it is ready. A detour or
+auto node that points at a server of the folder points at the same server of
+the copy. Replace with a group and hop chains are not copied, and a Tailscale
+server of the copy signs in as a new machine.
+
 ### Auto node — one list entry with a pool of servers inside
 
 An auto node is one list entry that holds several servers and automatic

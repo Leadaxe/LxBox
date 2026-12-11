@@ -4,8 +4,9 @@
 
 **Subscriptions and rule sets now update with the app window closed.**
 **When the core refuses a restart, the VPN stops and the main screen says
-why**, instead of staying on with no traffic. Folders get **Find & replace**
-and can hold hop chains, a detour can go through a server of any folder, and
+why**, instead of staying on with no traffic. Folders get **Find & replace**,
+can be duplicated and can hold hop chains, an **AdGuard VPN diagnostics
+report** pasted whole becomes a server, a detour can go through a server of any folder, and
 an auto group is checked when the screen comes on. **Core `v1.14.9-lx.54`**
 on sing-box 1.14.9: closing a Tailscale node can no longer hang, a WireGuard or
 AWG node whose path died under traffic reconnects in about 15 seconds, a
@@ -19,7 +20,8 @@ an automatic update says what it changed.
 **Подписки и наборы правил теперь обновляются и при закрытом окне
 приложения.** **Если ядро отказало при перезапуске, VPN останавливается, а
 главный экран говорит почему**, вместо того чтобы оставаться включённым без
-трафика. У папок появились **Find & replace** и цепочки внутри, detour можно
+трафика. У папок появились **Find & replace**, копия и цепочки внутри, **отчёт
+диагностики AdGuard VPN**, вставленный целиком, становится сервером, detour можно
 вести через сервер любой папки, а авто-группа проверяется при включении
 экрана. **Ядро `v1.14.9-lx.54`** на sing-box 1.14.9: закрытие узла
 Tailscale больше не виснет, узел WireGuard или AWG с умершим под трафиком
@@ -56,6 +58,23 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   `.conf`, and detours, hop chains and groups keep pointing at the server,
   also after a rename. A change a server's form can't keep stays out, with
   the reason in the preview.
+
+- **A server from an AdGuard VPN diagnostics report.**
+  Paste the whole report from AdGuard VPN (Settings → General → Advanced →
+  Diagnostic data) into Add server, a folder or the clipboard button, and it
+  becomes a TrustTunnel server named by the flag and city. No line has to be
+  picked out by hand. Several reports in one paste give one record with a
+  node per report. The e-mail and application id from the report are not
+  kept; a report with no current connection is refused with the reason.
+
+- **Duplicate a folder.**
+  **Duplicate…** in a folder's long-press menu on the Servers screen copies
+  the folder with its servers, auto nodes and settings right below the
+  original, under a name you give. The copy starts turned off, so its servers
+  join no direction or group until you turn it on. A detour or auto node that
+  points at a server of the folder points at the same server of the copy.
+  Replace with a group and hop chains in the folder are not copied; a
+  Tailscale server of the copy signs in as a new machine.
 
 - **A hop chain can go into a folder and back.**
   Long press on a chain on Servers gives **Move to folder…**; inside a folder
@@ -214,6 +233,13 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 - **The Statistics screen no longer polls the rule counters while the app is in the background.**
 
+- **Several links pasted at once into Add server all become servers** — one
+  record with a node per link, for any scheme. Two `tt://` links were refused
+  as one broken link.
+
+- **Every node of a pasted list of links gets the default emoji,** not only
+  the first; nodes with a flag keep it.
+
 ## ⚠️ Known issues
 
 - The core's memory grows by about 8 MB each time the VPN is turned on again
@@ -255,6 +281,23 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   остаётся ссылкой, `.conf` — `.conf`, detour, цепочки и группы продолжают
   указывать на сервер и после переименования. Правка, которую вид сервера не
   может сохранить, не применяется, причина видна в предпросмотре.
+
+- **Сервер из отчёта диагностики AdGuard VPN.**
+  Отчёт из AdGuard VPN (Настройки → Основное → Расширенные → Диагностические
+  данные), вставленный целиком в Add server, папку или кнопкой буфера обмена,
+  становится сервером TrustTunnel с флагом и городом в имени. Выбирать
+  строки руками не нужно. Несколько отчётов в одной вставке дают одну запись
+  с узлом на каждый. Почта и идентификатор приложения из отчёта не
+  сохраняются; отчёт без текущего подключения отклоняется с причиной.
+
+- **Копия папки.**
+  **Duplicate…** в меню долгого нажатия на папку на экране Servers копирует
+  папку с серверами, авто-узлами и настройками сразу под оригиналом, под
+  заданным именем. Копия создаётся выключенной, и её серверы не попадают в
+  направления и группы, пока её не включить. Detour или авто-узел,
+  указывающие на сервер папки, в копии указывают на тот же сервер копии.
+  Свёртка в группу и цепочки в папке не копируются; сервер Tailscale в копии
+  входит как новая машина.
 
 - **Цепочку можно перенести в папку и обратно.**
   Долгое нажатие на цепочку на экране Servers — **Move to folder…**; в папке
@@ -407,6 +450,13 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   и не показывает «Наборы правил обновлены».
 
 - **Экран статистики больше не опрашивает счётчики правил, пока приложение в фоне.**
+
+- **Несколько ссылок, вставленных разом в Add server, становятся серверами** —
+  одна запись с узлом на каждую ссылку, для любой схемы. Две ссылки `tt://`
+  отвергались как одна битая.
+
+- **Эмодзи по умолчанию получает каждый узел вставленного списка ссылок,** а
+  не только первый; узлы с флагом его сохраняют.
 
 ## ⚠️ Известные проблемы
 

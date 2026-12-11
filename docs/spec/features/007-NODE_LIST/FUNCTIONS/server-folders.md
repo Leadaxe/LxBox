@@ -98,6 +98,13 @@ the folder record in the single source list.
   server as is with the reason. Nothing is stored in the folder and nothing
   runs later on its own; groups and unreadable entries are not touched.
 
+- **Duplicate…** (long press on the folder): a copy of the folder with its
+  servers, auto nodes and settings right below the original, under a name the
+  person gives, turned off. Links inside the folder (a member's detour, the
+  folder detour, an auto node's explicit members) point into the copy; links
+  from outside stay on the original. Replace with a group, hop chains and
+  Tailscale state directories are not copied.
+
 ## Boundaries
 
 - Subscriptions and their update, adding a source —
@@ -124,3 +131,4 @@ the folder record in the single source list.
 | 10 | [675](../../../tasks/675-folder-auto-node-silent-drop-and-pool-gates.md) | Done | Auto node: report on an empty or unreachable group, pool gates as in Directions |
 | 11 | [686](../../../tasks/686-folder-auto-node-source-tab.md) | In progress | A member is edited in its card; "Edit…" only for a broken member |
 | 12 | [804](../../../tasks/804-folder-find-and-replace.md) | Done | Find & replace tab: one condition, Enable / Disable / Replace, preview, Apply |
+| 13 | [806](../../../tasks/806-folder-duplicate.md) | In progress | Duplicate a folder with its servers, turned off |
