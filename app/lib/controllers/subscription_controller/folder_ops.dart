@@ -500,6 +500,16 @@ mixin _FolderOpsMixin on ChangeNotifier {
     _entries.insert(
         index + 1, SubscriptionEntry(list: copy, nodeCount: copy.nodes.length));
     await _persist();
+    // Новая запись пишется в конец общего списка `sources[]` (там же цепочки):
+    // ставим её ключ сразу за оригиналом, иначе после перезапуска копия
+    // оказалась бы внизу.
+    final keys = await SettingsStorage.getSourceKeys();
+    final copyKey = sourceKeyForIdOf(newId);
+    final at = keys.indexOf(sourceKeyForIdOf(src.id));
+    if (at >= 0 && keys.remove(copyKey)) {
+      keys.insert(at + 1, copyKey);
+      await SettingsStorage.reorderSources(keys);
+    }
     notifyListeners();
     AppLog.I.info('Folder duplicated: ${src.name} → $name '
         '(${members.length} servers)');

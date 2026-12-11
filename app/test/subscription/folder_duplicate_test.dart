@@ -135,6 +135,14 @@ void main() {
       NodeLink(folderId: copy.id, tag: 'fr'),
     ]);
 
+    // На диске копия тоже сразу за оригиналом: новая запись иначе уходит в
+    // конец общего списка, и после перезапуска копия оказывалась внизу.
+    expect(await SettingsStorage.getSourceKeys(), [
+      SettingsStorage.sourceKeyForId('f1'),
+      SettingsStorage.sourceKeyForId(copy.id),
+      SettingsStorage.sourceKeyForId('f9'),
+    ]);
+
     // Оригинал не тронут.
     expect(ctrl.entries[0].list, before);
     expect((ctrl.entries[0].list as FolderServers).members[0].stateDirId,
