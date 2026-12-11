@@ -27,6 +27,8 @@
     <string name="stop_alert_config_from_other_version">L×Box 已更新。请打开一次应用以完成更新，之后 VPN 将自动启动。</string>
     <string name="stop_alert_no_command_server">CommandServer 未初始化</string>
     <string name="stop_alert_start_failed">启动服务失败：%1$s</string>
+    <string name="stop_alert_start_timeout">内核启动未在 %1$d 秒内完成</string>
+    <string name="stop_alert_restart_timeout">内核重启未在 %1$d 秒内完成</string>
     <!-- Sticky-restart storm guard -->
     <string name="sticky_restart_storm_title">VPN 已停止</string>
     <string name="sticky_restart_storm_text">应用被结束后 VPN 重启次数过多，请手动启动。</string>

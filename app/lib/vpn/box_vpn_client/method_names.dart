@@ -30,6 +30,9 @@ class _Methods {
   static const stopVPN = 'stopVPN';
   // §129 — force-stop при зависшем-вхолостую ядре (fire-and-forget).
   static const forceStopVPN = 'forceStopVPN';
+  /// Debug API — срок старта и перезапуска ядра в процессе VPN (мс, 0 — по
+  /// формуле).
+  static const setCoreHangLimit = 'setCoreHangLimit';
   static const getVpnStatus = 'getVpnStatus';
   // Активен ли VPN другого приложения (для диалога «переключиться?» перед стартом).
   static const isForeignVpnActive = 'isForeignVpnActive';

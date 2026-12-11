@@ -332,6 +332,20 @@ class BgBoundaryTest {
     }
 
     @Test
+    fun `an abandoned core ends the process unless a start came`() {
+        // Окно, плитка, сервис, сторож — брошенному ядру не помеха.
+        val held = idle.copy(
+            uiAttached = true, serviceAlive = true, holds = 1, nativeWindows = 1,
+            watchdogPending = true, activeCalls = 1,
+        )
+        assertFalse(bgMayExit(held))
+        assertTrue(bgMayExitAbandoned(held))
+        // Новый старт: туннель не остановлен или команда старта в пути.
+        assertFalse(bgMayExitAbandoned(held.copy(tunnelStopped = false)))
+        assertFalse(bgMayExitAbandoned(held.copy(startPending = true)))
+    }
+
+    @Test
     fun `a start on its way holds the process with and without the window`() {
         // Команда старта принята, сервис ещё не создан: ни завершения, ни
         // перезапуска ради ядра — иначе старт ушёл бы в умирающий процесс.

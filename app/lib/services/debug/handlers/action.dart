@@ -54,6 +54,7 @@ Future<DebugResponse> actionHandler(
     '/action/clear-error' => _clearError(ctx),
     '/action/force-stop-vpn' => _forceStopVpn(ctx),
     '/action/set-transient-timeout' => _setTransientTimeout(req, ctx),
+    '/action/set-core-hang-limit' => _setCoreHangLimit(req),
     '/action/reset-network' => _resetNetwork(ctx),
     '/action/quic-knobs' => _quicKnobs(req),
     '/action/rebuild-config' => _rebuildConfig(ctx),
@@ -474,6 +475,23 @@ Future<DebugResponse> _setTransientTimeout(
     'connecting_ms': applied.connectingMs,
     'stopping_ms': applied.stoppingMs,
   });
+}
+
+/// `POST /action/set-core-hang-limit?ms=<ms>` — срок, за который ядро должно
+/// подняться на старте и на перезапуске, в процессе VPN; `ms=0` — по формуле
+/// (как порог `connecting` окна, плюс надбавка). Не уложилось — VPN
+/// выключается с причиной, брошенное ядро завершает процесс VPN. Значение
+/// живёт до конца процесса VPN: ставить прямо перед проверкой.
+/// `{"ok": true, "action": "set-core-hang-limit", "ms": N}` (0 — формула).
+Future<DebugResponse> _setCoreHangLimit(DebugRequest req) async {
+  final raw = req.q('ms');
+  final ms = raw == null ? null : int.tryParse(raw);
+  if (ms == null || ms < 0) {
+    throw BadRequest('ms must be a non-negative integer (ms), got "$raw"');
+  }
+  final applied = await BoxVpnClient().setCoreHangLimit(ms);
+  if (applied == null) throw const BadRequest('VPN process did not answer');
+  return _ok('set-core-hang-limit', {'ms': applied});
 }
 
 /// Парсит положительный int (мс) из query. `null` raw → `null` (не менять).

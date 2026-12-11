@@ -157,6 +157,13 @@ fun bgMayRecycle(s: BgExitState, coreLoaded: Boolean, coreIdleMs: Long): Boolean
     coreLoaded && s.uiAttached && coreIdleMs >= BgLifecycle.CORE_IDLE_MS &&
         bgMayExit(s.copy(uiAttached = false))
 
+/// Ядро брошено (шаг остановки не закончился за свой потолок, или старт /
+/// перезапуск не уложился в срок): процесс VPN завершается, как только туннель
+/// остановлен и новый старт не в пути. Окно, плитка, сторож и прочие причины
+/// жить тут не держат: брошенное ядро держит свои замки и `cache.db`, и
+/// следующий старт в этом процессе повис бы рядом с ним.
+fun bgMayExitAbandoned(s: BgExitState): Boolean = s.tunnelStopped && !s.startPending
+
 /// §747 G — завершение ненужного процесса `:bg`.
 ///
 /// Библиотеку ядра из живого процесса выгрузить нельзя: память возвращает
@@ -197,6 +204,9 @@ object BgLifecycle {
     const val CORE_IDLE_MS = 30_000L
     /// Задержка самозавершения после `quitApp`: ответ вызова успевает уйти.
     private const val DELAY_QUIT_MS = 150L
+    /// Задержка самозавершения после брошенного ядра: событие `Stopped` с
+    /// причиной успевает дойти до окна.
+    const val DELAY_ABANDONED_MS = 2_000L
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -215,6 +225,20 @@ object BgLifecycle {
 
     @Volatile
     private var quitting = false
+
+    /// В этом процессе брошено ядро: следующий старт должен идти в новом.
+    @Volatile
+    private var coreAbandoned = false
+
+    /// Остановка бросила ядро — завершить процесс, когда туннель остановлен
+    /// ([bgMayExitAbandoned]). Пришёл новый старт — процесс живёт, завершение
+    /// после следующей остановки (её проверку делает обычный путь).
+    fun coreAbandoned(ctx: Context) {
+        if (!enabled) return
+        coreAbandoned = true
+        journal("core abandoned in pid ${android.os.Process.myPid()}: the process exits so the next start runs clean")
+        check(ctx, DELAY_ABANDONED_MS)
+    }
 
     /// До какого момента (`elapsedRealtime`) процесс ждёт создания сервиса по
     /// только что отправленной команде старта.
@@ -358,6 +382,7 @@ object BgLifecycle {
         val s = synchronized(gate) {
             val st = state(app)
             reason = when {
+                coreAbandoned && bgMayExitAbandoned(st) -> "core abandoned"
                 bgMayExit(st) -> "idle"
                 bgMayRecycle(st, coreLoaded, coreIdleMs) -> "drop the core under the open window"
                 else -> null
