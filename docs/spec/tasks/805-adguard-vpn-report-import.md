@@ -158,10 +158,12 @@ the bench network blocks AdGuard addresses).
 - The pasted report is not stored: Add server keeps the `tt://` link(s)
   (one link — a server, several — a file subscription), a folder keeps one
   link per member, a source edited by hand keeps the links too.
-- Open question for the PM: the "paste from clipboard" button on the
-  servers screen still answers "Unknown format" for the report (its preview
-  does not know this kind, the same as for a TrustTunnel subscription
-  object). Add server → Paste URI and folders take it.
+- The "paste from clipboard" button previews the report (and a TrustTunnel
+  subscription object) as a TT link: name, server:port, `× N` for several,
+  refused records in the dropped list (PM, 2026-12-11).
+- A pasted text that gives no server is refused with "No servers found in
+  input"; "No valid outbounds in JSON" stays for JSON pastes (PM,
+  2026-12-11).
 
 ## Unresolved / follow-up
 
