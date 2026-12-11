@@ -187,8 +187,9 @@ Context.filesDir/                           # native `files/` = Dart getApplicat
     ├── <url.hashCode>
     └── <url.hashCode>.headers
 
-Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, lxbox_native_cache and
-                                            #   lxbox_automation (plus Flutter's own file) —
+Android SharedPreferences (shared_prefs/):  # four Kotlin files, boxvpn_boot, lxbox_native_cache,
+                                            #   lxbox_automation and lxbox_last_core_stop
+                                            #   (plus Flutter's own file) —
                                             #   see ARCHITECTURE §5 "Persistent storage"
 ```
 
@@ -1916,6 +1917,7 @@ Not part of `lxbox_settings.json`. It serves two categories: **pre-Flutter boot 
 | `lxbox_native_cache.clip_tag` / `clip_peer` / `clip_name` | `String` | Kotlin (`NativeCache`) | §707 | The last recipient of the Send window. Kotlin's own cache, not in the backup. |
 | `lxbox_native_cache.vpn_desired`, `sticky_restart_count`, `sticky_restart_window_start`, `shortcut_relabel_pending` | — | Kotlin (`NativeCache`) | §707 | Kotlin's run state, moved out of `boxvpn_boot`; old values there are not carried over. |
 | `lxbox_native_cache.last_pushed_locale` | `String` | Kotlin (`NativeCache`) | [§279] | The last value the app itself pushed into `LocaleManager` (Android 13+). |
+| `lxbox_last_core_stop.message` / `core` / `at` | `String` / `String` / `Long` | Kotlin (`LastCoreStop`, VPN process) | — | Why the VPN was stopped because the core did not come up (start or restart refused): the notification text, the raw core reply and the time. Erased on the next successful start; the window shows it on top of the main screen when opened later. Not in the backup. |
 
 `lxbox_automation` and the Flutter `shared_preferences` file are reviewed separately. The app theme is `native_prefs.app_theme_mode`, not mirrored here.
 

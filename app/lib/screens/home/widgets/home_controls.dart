@@ -6,6 +6,7 @@ import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/home_state.dart';
 import '../../../services/source_update_notice.dart';
+import '../../../services/core_stop_notice.dart';
 import '../../../services/core_reject/core_reject_state.dart';
 import '../../../services/crash_banner_state.dart';
 import '../../../services/chains/chain_trouble_state.dart';
@@ -180,6 +181,7 @@ class HomeControls extends StatelessWidget {
         CoreRejectState.I,
         ChainTroubleState.I,
         SourceUpdateNotice.I,
+        CoreStopNotice.I,
       ]),
       builder: (context, _) => BannerStack(
         banners: activeBanners(
@@ -192,8 +194,10 @@ class HomeControls extends StatelessWidget {
               : const [],
           chainTroubles: ChainTroubleState.I.visible,
           sourceUpdate: SourceUpdateNotice.I,
+          coreStop: CoreStopNotice.I.message,
           actions: BannerActions(
             onDismissSourceUpdate: SourceUpdateNotice.I.clear,
+            onDismissCoreStop: () => CoreStopNotice.I.dismiss(),
             onRebuild: () => unawaited(onRebuildAndClearDirty()),
             // Не гасим restart на тап — если юзер отменит Stop-диалог,
             // banner остаётся; гаснет реальным tunnel up↔down.

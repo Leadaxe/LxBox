@@ -84,7 +84,11 @@ class BannerActions {
     this.onOpenChain,
     this.onDismissChainTroubles,
     this.onDismissSourceUpdate,
+    this.onDismissCoreStop,
   });
+
+  /// Крестик плашки «Stopped: …» (ядро не поднялось).
+  final VoidCallback? onDismissCoreStop;
 
   /// 801 (часть 2) — тап и крестик плашки «обновились подписки / наборы
   /// правил».
@@ -128,9 +132,22 @@ List<AppBanner> activeBanners(
   List<DisabledNode> coreRejected = const [],
   List<ChainTrouble> chainTroubles = const [],
   SourceUpdateNotice? sourceUpdate,
+  String coreStop = '',
 }) {
   final a = actions;
   final out = <AppBanner>[];
+  // VPN остановлен, потому что ядро не поднялось (старт или перезапуск
+  // отказал, в т.ч. без окна). Первой: без неё человек видит выключенный
+  // VPN и не знает почему. Живёт до крестика, нового старта, подъёма VPN.
+  if (coreStop.isNotEmpty && !s.tunnelUp) {
+    out.add(AppBanner(
+      key: 'core_stopped',
+      message: coreStop,
+      icon: Icons.error_outline,
+      palette: BannerPalette.error,
+      onDismiss: a.onDismissCoreStop,
+    ));
+  }
   // Фича 478 — ядро не приняло часть серверов, они выключены, VPN поднят.
   // Живёт, пока человек не закроет крестиком; состояние плашки в бэкап не
   // едет. Первой — это итог последнего нажатия Start.

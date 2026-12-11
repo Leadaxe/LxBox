@@ -610,6 +610,15 @@ that server off, quotes the core's reply word for word and starts again. If
 several servers are bad, a banner on the main screen says how many, and the
 **Show** button lists them.
 
+This happens when you press **Start** in the app. If the core refuses the
+configuration at another moment, for example when the app restarts VPN after
+a subscription updated itself, or when VPN is turned on from the Quick
+Settings tile or an automation app, VPN turns off rather than staying on with
+no traffic. The notification gives the core's reply; open the app (a tap on
+the notification does it) and the same reason is shown at the top of the main
+screen. Press **Start**: the app switches off the server the core named, as
+described above.
+
 You can bring such a server back in two ways. The first is to turn it on
 with its switch: the core checks the server at the next start and, if it
 refuses again, the server goes off again with the same explanation. The

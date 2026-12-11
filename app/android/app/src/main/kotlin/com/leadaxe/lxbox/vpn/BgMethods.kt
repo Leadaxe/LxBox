@@ -61,6 +61,9 @@ object BgMethods {
             "getCurrentSessionAllowBypass" -> TunnelState.sessionAllowBypass
             "isForeignVpnActive" -> isForeignVpnActive()
             "isVpnHoldingNetwork" -> isVpnHoldingNetwork()
+            // VPN остановлен, потому что ядро не поднялось: причина для плашки.
+            "getLastCoreStop" -> LastCoreStop.read(ctx)
+            "clearLastCoreStop" -> { LastCoreStop.clear(ctx); true }
 
             // ───────────── команды сервису ─────────────
             // Идут той же полосой, что запись настроек и «конфиг сохранён»:

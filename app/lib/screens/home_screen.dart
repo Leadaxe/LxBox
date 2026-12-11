@@ -7,6 +7,7 @@ import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
 import '../services/source_update_notice.dart';
+import '../services/core_stop_notice.dart';
 import '../services/chains/chain_trouble_state.dart';
 import '../services/app_log.dart';
 import '../services/core_reject/core_reject_guard.dart';
@@ -540,8 +541,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         nowReason is! StopPermissionLocation) {
       final msg = nowError;
       _controller.clearError();
+      // Причину остановки ядра уже показывает плашка «Stopped: …» сверху —
+      // всплывашка снизу с тем же текстом была бы дублем.
+      final shownOnTop = CoreStopNotice.I.active &&
+          msg is StopReasonMsg &&
+          CoreStopNotice.I.message == msg.reason.message();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || shownOnTop) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(

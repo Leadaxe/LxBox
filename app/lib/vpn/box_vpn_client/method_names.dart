@@ -46,6 +46,8 @@ class _Methods {
   static const getAutoStart = 'getAutoStart';
   static const setKeepOnExit = 'setKeepOnExit';
   static const getKeepOnExit = 'getKeepOnExit';
+  static const getLastCoreStop = 'getLastCoreStop';
+  static const clearLastCoreStop = 'clearLastCoreStop';
   // §707 итер. 9 — кнопки уведомления (зеркало native_prefs).
   static const setNotificationStop = 'setNotificationStop';
   static const getNotificationStop = 'getNotificationStop';

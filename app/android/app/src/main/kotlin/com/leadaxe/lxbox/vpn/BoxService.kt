@@ -1124,6 +1124,9 @@ class BoxService(
     /// страховка разбирает именно сырой.
     private suspend fun stopAndAlert(message: String, coreError: String? = null) {
         Log.e(TAG, "stopAndAlert: $message")
+        // Ядро не поднялось: причина ждёт окно, которое откроют позже.
+        // Структурные `alert:` (разрешения) окно показывает диалогом само.
+        if (!message.startsWith("alert:")) LastCoreStop.save(service, message, coreError)
         // CRITICAL: full sing-box teardown ДО stopSelf'а. Раньше пропускали
         // closeFileDescriptor / closeCommandServerAtomic / DefaultNetworkMonitor.stop —
         // CommandServer держал binding на Clash API port (63130) даже после
@@ -1187,6 +1190,7 @@ class BoxService(
         val appCtx = service.applicationContext
         when (newStatus) {
             VpnStatus.Started -> {
+                LastCoreStop.clear(appCtx)
                 BootReceiver.resetStickyRestarts(appCtx)
                 BootReceiver.setVpnDesired(appCtx, true)
                 watchdogJob?.cancel()
@@ -1329,8 +1333,19 @@ class BoxService(
                     }.onFailure { Log.w(TAG, "taildrop clip surfaces failed: ${it.javaClass.simpleName}") }
                 }
                 .onFailure {
+                    // Ядро при перезапуске уже закрыло прежний экземпляр, новый
+                    // не поднялся: ядра нет. Раньше служба оставалась Started с
+                    // открытым туннелем — VPN «включён», весь трафик в никуда.
+                    // Теперь — как неудачный старт: туннель закрыт, причина в
+                    // уведомлении и на плашке окна ([LastCoreStop]).
                     Log.e(TAG, "serviceReload failed", it)
-                    runCatching { cs.setError("android: reload: ${it.message}") }
+                    val core = it.message ?: ""
+                    serviceScope.launch {
+                        stopAndAlert(
+                            L10n.str(service, R.string.stop_alert_start_failed, core),
+                            coreError = core,
+                        )
+                    }
                 }
         }.onFailure { Log.e(TAG, "serviceReload: unexpected error (swallowed)", it) }
     }

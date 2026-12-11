@@ -319,6 +319,40 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
+  /// VPN остановлен, потому что ядро не поднялось: текст причины, который
+  /// процесс VPN сохранил до следующего удачного старта. `null` — записи нет
+  /// (или мост не ответил).
+  Future<String?> getLastCoreStop() async {
+    try {
+      final r = await _invoke<Map<Object?, Object?>>(
+        _Methods.getLastCoreStop,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: null,
+      );
+      final message = r?['message']?.toString() ?? '';
+      return message.isEmpty ? null : message;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Человек закрыл плашку — запись причины больше не нужна.
+  Future<void> clearLastCoreStop() async {
+    try {
+      await _invoke<bool>(
+        _Methods.clearLastCoreStop,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: false,
+      );
+    } on PlatformException {
+      // плашка уже скрыта; запись снимет следующий удачный старт
+    } on MissingPluginException {
+      // юнит-тесты без моста
+    }
+  }
+
   Future<bool> getKeepOnExit() async {
     final ok = await _invoke<bool>(
       _Methods.getKeepOnExit,

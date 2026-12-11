@@ -30,6 +30,7 @@ import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_set_auto_updater.dart';
 import '../services/source_update_notice.dart';
+import '../services/core_stop_notice.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/core_reject/core_reject_state.dart';
 
@@ -311,6 +312,9 @@ class HomeController extends ChangeNotifier
     // через тот же handler — он сам решит что эмитить.
     final pulled = await _vpn.getVpnStatus();
     _handleStatusEvent(TunnelStatusEvent(status: pulled, raw: pulled.name));
+    // Окно открылось при опущенном VPN (в т.ч. тапом по уведомлению об
+    // ошибке): служба могла сохранить причину, по которой ядро не поднялось.
+    if (!_state.tunnelUp) unawaited(CoreStopNotice.I.pull(vpn: _vpn));
     // §654 C — подписку openconnect держит натив; здесь только слушатель и
     // текущий снапшот (висящий челлендж при открытии приложения).
     _openConnectSub ??= _cc.openConnectStatus.listen(_onOpenConnect,
@@ -698,6 +702,7 @@ class HomeController extends ChangeNotifier
       // 801 — плашка «обновились подписки / наборы правил»: VPN поднят на
       // свежем конфиге, обновление применено.
       SourceUpdateNotice.I.clear();
+      CoreStopNotice.I.hide(); // ядро поднялось — прошлая причина неактуальна
       // AutoUpdater триггер #2: через 2 мин после connected.
       _autoUpdater?.onVpnConnected();
       // §366 — проверка TTL rule-set'ов через 30с после connected.
@@ -769,6 +774,14 @@ class HomeController extends ChangeNotifier
       // этого поля: разбор грамматику §9 находит в нём по вхождению, а не с
       // начала строки.
       _settleStartOutcome(event.coreError ?? event.errorReason ?? '');
+      // VPN остановлен, потому что ядро не поднялось (старт с плитки,
+      // перезапуск после обновления подписки…) — плашка сверху с причиной.
+      // Идущий прогон страховки Start свою ошибку показывает сам: его
+      // сигнальный старт падает штатно.
+      if ((stopReason is StopError || stopReason is StopDnsRuleIpOnly) &&
+          !CoreRejectState.I.guardActive) {
+        CoreStopNotice.I.show(stopReason!.message());
+      }
       // §557 — VPN опущен: выключатели узлов живут только в сеансе (А1).
       _disabledEndpoints.clear();
       _emit(
@@ -1258,6 +1271,7 @@ class HomeController extends ChangeNotifier
   }
 
   Future<void> start() async {
+    CoreStopNotice.I.hide(); // новая попытка — прошлая причина не к ней
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _startInternal();

@@ -488,6 +488,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // именем. Форма ответа прежняя. Окно ядро не грузит вовсе.
             // Быстрые — синхронным вызовом на упорядоченной полосе.
             "forceStopVPN", "getTunnelUptimeMs", "isForeignVpnActive", "isVpnHoldingNetwork", "reloadVPN", "resetNetwork",
+            "getLastCoreStop", "clearLastCoreStop",
             "setQuicKnob", "setNotificationTitle", "setNotificationText",
             "setAutoStart", "getAutoStart", "setKeepOnExit", "getKeepOnExit",
             "setNotificationStop", "getNotificationStop", "setNotificationRestart",

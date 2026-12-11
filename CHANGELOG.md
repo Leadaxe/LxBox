@@ -72,6 +72,26 @@
 
 ### Fixed
 
+- **VPN no longer stays on with no traffic when the core rejects a restart.**
+  When the app restarted VPN with a new configuration (for example after a
+  subscription updated itself and brought a server the core does not accept),
+  the core dropped the working configuration, failed on the new one and was
+  left with none, while VPN stayed on: nothing worked, not even direct, and
+  nothing said why. Now VPN turns off, as when a start fails, and the
+  notification gives the core's reply. When the core did not come up, the
+  reason is also shown at the top of the main screen, including when the app
+  is opened later (for example from the notification); it goes away with ×,
+  a new start or VPN coming up. **Start** in the app switches off the
+  rejected server as before. (RU: VPN больше не остаётся включённым без
+  трафика, когда ядро отказало при перезапуске. Перезапуск с новым конфигом —
+  например, после автообновления подписки с сервером, который ядро не
+  принимает, — гасил рабочий конфиг, падал на новом, и ядро оставалось без
+  конфига при включённом VPN: не работало ничего, даже direct, без
+  объяснений. Теперь VPN выключается, как при неудачном старте, в
+  уведомлении — ответ ядра. Если ядро не поднялось, причина видна и сверху
+  главного экрана, в том числе при открытии приложения позже (например, из
+  уведомления); гаснет крестиком, новым стартом или подъёмом VPN. **Start**
+  в приложении выключает негодный сервер, как раньше.)
 - **Restoring your own backup no longer reports "unknown keys skipped"** for
   the hidden hop chain notice and the support-methods cache, and a hidden
   hop chain notice stays hidden after the restore. (RU: Восстановление своего
