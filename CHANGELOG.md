@@ -334,6 +334,12 @@
   переведён целиком: Parameters, Type, Server, Mode, Pool, Pool tolerance,
   Endpoint state, Route, Phone, Internet, «current pick», «this node» и «not in
   config» больше не остаются по-английски в русском и китайском.)
+- **The VPN process no longer keeps memory from earlier core runs.** Every
+  Stop → Start and every config reload used to leave about 9–10 MB in the VPN
+  process; now the closed core is released. (RU: Процесс
+  VPN больше не копит память от прежних запусков ядра: каждый Stop → Start и
+  перезапуск конфига оставляли около 9–10 МБ; теперь
+  закрытое ядро освобождается.)
 - **A VPN start refused over a rule's DNS options names the rule.** When the
   DNS options of a rule point at a rule set of IP addresses only, the core
   refuses to start; the popup used to show the core's raw line. Now it reads
