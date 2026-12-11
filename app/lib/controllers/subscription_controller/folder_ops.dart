@@ -718,7 +718,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
     // §722 — источник члена в своём диалекте; Save другим диалектом меняет
     // вид записи.
-    final trimmed = newRaw.trim();
+    final trimmed = storedSourceOf(newRaw.trim());
     final kind = dialect ?? sourceDialectOf(trimmed);
     final previousMember = folder.members[memberIndex];
     // §456 — имя записи: явное переименование, иначе новое имя из текста,

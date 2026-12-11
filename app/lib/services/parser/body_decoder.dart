@@ -37,6 +37,15 @@ final class UriLines extends DecodedBody {
   String? get originText => records == null ? null : lines.join('\n');
 }
 
+/// Текст, который хранится источником для введённого [text]: у документа
+/// `label_records` — ссылки его записей ([UriLines.originText]), у прочих —
+/// сам текст. Каждая запись источника из ввода (правка сервера, члена папки)
+/// идёт через него: иначе вставленный отчёт лёг бы в хранилище целиком.
+String storedSourceOf(String text) {
+  final d = decode(text);
+  return d is UriLines ? d.originText ?? text : text;
+}
+
 /// Запись документа `label_records`, напечатанная ссылкой.
 final class PrintedRecord {
   const PrintedRecord(this.record, this.link);

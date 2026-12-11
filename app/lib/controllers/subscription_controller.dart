@@ -3152,7 +3152,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
 
     // §722 — источник своего сервера в своём диалекте (документ —
     // документом); вид пишется из классификации входа.
-    final sources = connections;
+    final sources = [for (final c in connections) storedSourceOf(c)];
     final nodes = <NodeSpec>[];
     for (final c in sources) {
       final decoded = decode(c);
