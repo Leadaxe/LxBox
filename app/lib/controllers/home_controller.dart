@@ -755,7 +755,8 @@ class HomeController extends ChangeNotifier
       // (рендер в build); машинный дубль (Debug API/AppLog) — renderEn().
       final stopReason = StopReason.fromEvent(
           revoked: tunnel == TunnelStatus.revoked,
-          errorReason: event.errorReason);
+          errorReason: event.errorReason,
+          coreError: event.coreError);
       final reasonEn = stopReason?.renderEn() ?? '';
       // Фича 478 — отказ ядра: отдать его текст ждущей страховке. Берём
       // ДОСЛОВНЫЙ текст native-события, а не отрендеренную строку: разбор

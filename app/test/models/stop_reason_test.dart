@@ -76,6 +76,17 @@ void main() {
       expect(d == StopDnsRuleIpOnly.parse(dnsRaw), isFalse);
     });
 
+    test('строка ядра в скобках — без локализованной обёртки', () {
+      const core = 'start or reload service: initialize dns router: '
+          'validate dns rule[1]: Legacy Address Filter Fields in DNS rules';
+      final d = StopReason.fromEvent(
+          revoked: false,
+          errorReason: 'Не удалось запустить сервис: $core',
+          coreError: core)! as StopDnsRuleIpOnly;
+      expect(d.raw, core);
+      expect(d.renderEn(), endsWith('($core)'));
+    });
+
     test('другие ошибки DNS-роутера остаются StopError', () {
       final r = StopReason.fromEvent(
           revoked: false,

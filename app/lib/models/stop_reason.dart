@@ -18,8 +18,13 @@ sealed class StopReason {
   static const _permissionLocationMarker = 'alert:permission_location:';
 
   /// Разбор stop-события. `null` — чистый user-stop (нет причины).
+  ///
+  /// [coreError] — сырой текст ядра без обёртки приложения (её префикс
+  /// локализован); где причина несёт строку ядра, берётся он.
   static StopReason? fromEvent(
-      {required bool revoked, required String? errorReason}) {
+      {required bool revoked,
+      required String? errorReason,
+      String? coreError}) {
     if (revoked) return const StopRevoked();
     if (errorReason == null) return null;
     if (errorReason.contains(_permissionLocationMarker)) {
@@ -29,7 +34,8 @@ sealed class StopReason {
         raw: errorReason,
       );
     }
-    final dnsIpOnly = StopDnsRuleIpOnly.parse(errorReason);
+    final dnsIpOnly = StopDnsRuleIpOnly.parse(errorReason,
+        coreError: coreError);
     if (dnsIpOnly != null) return dnsIpOnly;
     return StopError(errorReason);
   }
@@ -178,10 +184,15 @@ final class StopDnsRuleIpOnly extends StopReason {
   static final _re =
       RegExp(r'validate dns rule\[(\d+)\]: Legacy Address Filter Fields');
 
-  static StopDnsRuleIpOnly? parse(String errorReason) {
+  /// [raw] — [coreError], если в нём есть та же строка ядра: Debug API
+  /// остаётся английским и при русском интерфейсе (префикс обёртки
+  /// `errorReason` переведён).
+  static StopDnsRuleIpOnly? parse(String errorReason, {String? coreError}) {
     final m = _re.firstMatch(errorReason);
     if (m == null) return null;
-    return StopDnsRuleIpOnly(index: int.parse(m.group(1)!), raw: errorReason);
+    final core = coreError;
+    final raw = core != null && _re.hasMatch(core) ? core : errorReason;
+    return StopDnsRuleIpOnly(index: int.parse(m.group(1)!), raw: raw);
   }
 
   StopDnsRuleIpOnly withRuleName(String name) =>
