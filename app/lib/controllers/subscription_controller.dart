@@ -1317,7 +1317,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // приезжает тем же `UriLines`, и его разбирают ветки выше (`isDirectLink`
     // для одной ссылки); перехватывать его здесь значило бы заводить
     // второй путь для уже работающего входа.
-    if (decoded is UriLines && !_looksLikeUriList(text)) {
+    if (decoded is UriLines &&
+        (decoded.originText != null || !_looksLikeUriList(text))) {
       return _addUriLines(decoded, text, origin: origin);
     }
     if (decoded is! JsonConfig) return _JsonAdd.notJson;
@@ -1478,10 +1479,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           dropped: dropped);
       return _JsonAdd.empty;
     }
+    // Контракт 1.1.211 (§2.2) — документ записей хранится своими ссылками:
+    // строк, которых правило не читает (почта, служебные id), в хранилище
+    // нет. Прочие оболочки хранятся как вставлены — тело разворачивается
+    // заново тем же `decode`.
+    final stored = decoded.originText ?? text;
 
     if (nodes.length > 1) {
       final url = 'file:${newUuidV4()}';
-      await HttpCache.save(url, text, const {});
+      await HttpCache.save(url, stored, const {});
       _entries.add(SubscriptionEntry(
         list: SubscriptionServers(
           id: newUuidV4(),
@@ -1509,7 +1515,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       tagPrefix: '',
       detourPolicy: DetourPolicy.defaults,
       origin: origin,
-      rawBody: text,
+      rawBody: stored,
       nodes: nodes,
     ));
     _entries.add(SubscriptionEntry(list: srv, nodeCount: srv.nodes.length));

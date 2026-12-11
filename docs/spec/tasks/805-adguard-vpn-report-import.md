@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft — waiting for the owner's "yes" |
+| Status | Implemented — contract 1.1.212, emulator pending |
 | Date | 2026-12-11 |
 | Related tasks | 717 (`tt://` links), contract 1.1.176 (TrustTunnel subscription, `container_link`) |
 | Source | Owner, 2026-12-11: a community guide on moving AdGuard VPN (free plan included) to L×Box by copying four lines of the app's diagnostics report into a hand-made JSON |
-| Owner decision | — |
+| Owner decision | 2026-12-11: "да, передавай" |
 
 ## Problem
 
@@ -19,6 +19,8 @@ links and TrustTunnel subscriptions, but not this report: pasted as is, it
 finds nothing.
 
 ## Solution
+
+Contract 1.1.212: source kind `adguard_vpn_report`, unwrapper `label_records` (MAPPER_ENGINE §2.2).
 
 The report pasted as a whole — into Add server, a folder, anywhere a pasted
 source is accepted — becomes one TrustTunnel server. No line has to be
@@ -147,6 +149,18 @@ Contract corpus: the real report (masked), HTTP/3 variant, two reports in one
 paste, no `Connected IPv4`, relay set. Emulator: paste the report into Add
 server, the server appears with the expected fields and connects (via WARP if
 the bench network blocks AdGuard addresses).
+
+## Defaults taken during implementation
+
+- The relay and license warnings are set when the report is pasted. The
+  server is stored as its `tt://` link, so after a restart the server is
+  read from the link and these two warnings are gone. Same as the launcher.
+- The pasted report is not stored: Add server keeps the `tt://` link(s)
+  (one link — a server, several — a file subscription), a folder keeps one
+  link per member.
+- The "paste from clipboard" button on the servers screen still answers
+  "Unknown format" for the report (its preview does not know the kind, as
+  with a TrustTunnel subscription object); Add server and folders take it.
 
 ## Unresolved / follow-up
 

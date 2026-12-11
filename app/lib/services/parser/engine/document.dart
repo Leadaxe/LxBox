@@ -36,6 +36,7 @@ final class DocumentSource {
     this.detect,
     this.unwrap,
     this.container,
+    this.records,
     this.redetect = false,
     this.requiresAfterUnwrap,
     this.mapper,
@@ -55,6 +56,7 @@ final class DocumentSource {
         detect: (j['detect'] as Map?)?.cast<String, dynamic>(),
         unwrap: j['unwrap'] as String?,
         container: (j['container'] as Map?)?.cast<String, dynamic>(),
+        records: (j['records'] as Map?)?.cast<String, dynamic>(),
         redetect: j['redetect'] as bool? ?? false,
         requiresAfterUnwrap:
             (j['requires_after_unwrap'] as Map?)?.cast<String, dynamic>(),
@@ -81,6 +83,11 @@ final class DocumentSource {
   /// `container_link`: `scheme` (написание ссылки), `omit` (ключи объекта,
   /// которые в контейнер не идут), `set` (значения поверх).
   final Map<String, dynamic>? container;
+
+  /// Контракт 1.1.211 (MAPPER_ENGINE §2.2) — правило распаковщика
+  /// `label_records`: начало записи, метки полей и предупреждений
+  /// (`label_records.dart`).
+  final Map<String, dynamic>? records;
 
   /// Распакованный текст судится ЗАНОВО, с самого начала.
   final bool redetect;

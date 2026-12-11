@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'amnezia_link.dart';
 import 'engine/document.dart';
+import 'engine/label_records.dart';
 import 'engine/section_loader.dart';
 import 'engine/tlv.dart';
 import 'json_comments.dart';
@@ -21,7 +22,30 @@ final class UriLines extends DecodedBody {
   /// читается; служит наблюдаемым выходом для проверки инварианта парсера
   /// в тестах (body_decoder_test). Оставлен намеренно, не write-only мусор.
   final int skippedComments;
-  const UriLines(this.lines, this.skippedComments);
+
+  /// Контракт 1.1.211 (MAPPER_ENGINE §2.2) — исходы записей документа
+  /// `label_records` по порядку: ссылка узла с предупреждениями записи либо
+  /// отказ. [lines] — ссылки принятых записей. Не `null` — строки и есть
+  /// происхождение: хранится их текст ([originText]), а не вставленный
+  /// документ (в нём строки, которых правило не читает: почта, служебные id).
+  final List<PrintedRecord>? records;
+
+  const UriLines(this.lines, this.skippedComments, {this.records});
+
+  /// Текст, который хранится источником вместо входа; `null` — хранится
+  /// сам вход.
+  String? get originText => records == null ? null : lines.join('\n');
+}
+
+/// Запись документа `label_records`, напечатанная ссылкой.
+final class PrintedRecord {
+  const PrintedRecord(this.record, this.link);
+
+  final LabelRecord record;
+
+  /// Ссылка узла; `null` — запись отвергнута ([LabelRecord.code]) либо
+  /// объект ссылкой не выразился.
+  final String? link;
 }
 
 final class IniConfig extends DecodedBody {
@@ -195,6 +219,12 @@ DecodedBody decode(String body) {
     return decodeAmneziaLink(original);
   }
 
+  // Контракт 1.1.211 (§2.2) — записи «Метка: значение» → ссылка на запись.
+  // Ссылки идут списком ссылок, отказы — рядом, на своих местах.
+  if (match.source.unwrap == _kLabelRecordsUnwrap) {
+    return _labelRecords(match);
+  }
+
   return _classifyByKind(match);
 }
 
@@ -257,11 +287,17 @@ Object? _tryJsonDecode(String text) {
 /// обеих сторон после сведения грамматики — GRAMMAR_SYNC §4 №11).
 const _kAmneziaUnwrap = 'amnezia_vpn';
 
+/// Имя распаковщика записей «Метка: значение» (MAPPER_ENGINE §2.2).
+const _kLabelRecordsUnwrap = 'label_records';
+
 /// Именованные распаковщики оболочки: `unwrap` реестра → функция.
 final Map<String, Unwrapper> _kUnwrappers = {
   // Оболочка Amnezia снимается своей функцией целиком (она отдаёт список
   // INI-текстов, а не текст) — здесь только признак «оболочка есть».
   _kAmneziaUnwrap: (text) => text,
+  // Записи режет `decode` (их несколько, и у отвергнутых свой исходник) —
+  // здесь только признак «оболочка есть».
+  _kLabelRecordsUnwrap: (text) => text,
   'base64_utf8': (text) {
     final noWs = text.replaceAll(RegExp(r'\s+'), '');
     final bytes = decodeBase64Safe(noWs);
@@ -287,9 +323,17 @@ final Map<String, JsonUnwrapper> _kJsonUnwrappers = {
 /// `null` — секции нет либо объект диалектом не выражается: вид не
 /// распакован.
 String? _containerLink(DocumentSource source, Object json) {
+  if (json is! Map) return null;
+  return _printContainer(
+      source, {for (final e in json.entries) '${e.key}': e.value});
+}
+
+/// Объект ключей контейнера → ссылка `container.scheme` (§2.1 п. 3): общий
+/// ход `container_link` и `label_records`.
+String? _printContainer(DocumentSource source, Map<String, Object?> json) {
   final c = source.container;
   final scheme = c?['scheme'];
-  if (c == null || scheme is! String || json is! Map) return null;
+  if (c == null || scheme is! String) return null;
   for (final type in MapperSections.I.typesFor('uri')) {
     final section = MapperSections.I.sectionFor('uri', type);
     final dialect = section?.tlv;
@@ -297,9 +341,7 @@ String? _containerLink(DocumentSource source, Object json) {
     if (dialect == null || schemes is! List || !schemes.contains(scheme)) {
       continue;
     }
-    final obj = <String, dynamic>{
-      for (final e in json.entries) '${e.key}': e.value,
-    };
+    final obj = <String, dynamic>{...json};
     for (final k in (c['omit'] as List?) ?? const []) {
       obj.remove('$k');
     }
@@ -315,6 +357,30 @@ String? _containerLink(DocumentSource source, Object json) {
         : '$scheme://$payload';
   }
   return null;
+}
+
+/// Контракт 1.1.211 (MAPPER_ENGINE §2.2) — записи документа по правилу
+/// `records` ветки, каждая принятая печатается ссылкой (как `container_link`).
+/// Все записи отвергнуты — форма та же, без ссылок: отказы и есть ответ.
+DecodedBody _labelRecords(DocumentMatch match) {
+  final spec = match.source.records;
+  final records = spec == null
+      ? const <LabelRecord>[]
+      : labelRecords(spec, match.text);
+  if (records.isEmpty) {
+    return DecodeFailure('no parseable content',
+        match.text.substring(0, min(match.text.length, 80)));
+  }
+  final printed = [
+    for (final r in records)
+      PrintedRecord(
+          r, r.refused ? null : _printContainer(match.source, r.object!)),
+  ];
+  return UriLines(
+    [for (final p in printed) ?p.link],
+    0,
+    records: printed,
+  );
 }
 
 DecodedBody _uriLines(String text, List<String> commentPrefixes) {
