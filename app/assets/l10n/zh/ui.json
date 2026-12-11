@@ -4811,6 +4811,12 @@
   "Stopped: %s": {
     "value": "已停止：%s"
   },
+  "Rule “%s” stops the VPN from starting: its DNS options use a rule-set of IP addresses only. Turn off DNS options in this rule.": {
+    "value": "规则“%s”导致 VPN 无法启动：其 DNS 选项使用了仅含 IP 地址的规则集。请在此规则中关闭 DNS 选项。"
+  },
+  "A rule with DNS options uses a rule-set of IP addresses only, so the VPN cannot start. Turn off DNS options in rules whose rule-set lists IP addresses only.": {
+    "value": "某条带 DNS 选项的规则使用了仅含 IP 地址的规则集，因此 VPN 无法启动。请在规则集仅含 IP 地址的规则中关闭 DNS 选项。"
+  },
   "Stopping…": {
     "value": "正在停止…"
   },

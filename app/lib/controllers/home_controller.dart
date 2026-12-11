@@ -18,6 +18,8 @@ import '../services/config_staleness.dart';
 import '../services/error_format.dart';
 import '../services/file_import.dart';
 import '../services/probe/probe_lifecycle.dart';
+import '../services/rule_display_names.dart';
+import '../services/rule_hits.dart' show RuleOriginsStore;
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
@@ -572,6 +574,37 @@ class HomeController extends ChangeNotifier
         delayByDirection: delayByDirection,
       ));
 
+  /// Ядро отвергло DNS-правило, которое ссылается на набор из одних
+  /// IP-адресов (`validate dns rule[N]`). Запись `dns.rules[N]` отправленного
+  /// конфига ищется в карте происхождения правил, сохранённой при сборке, и
+  /// причина стопа получает имя правила вкладки Rules. Нет карты, записи или
+  /// правила — остаётся общий текст без имени.
+  Future<void> _nameDnsRuleStop(StopDnsRuleIpOnly reason) async {
+    try {
+      final config = _state.configRaw;
+      if (config.isEmpty) return;
+      final origins = await RuleOriginsStore.loadFor(config);
+      final dns = origins?.dns;
+      if (dns == null || reason.index >= dns.length) return;
+      final owner = dns[reason.index].owner;
+      if (owner == null) return;
+      final rules = await SettingsStorage.getCustomRules();
+      final i = rules.indexWhere((r) => r.id == owner);
+      if (i < 0) return;
+      final titles = ruleDisplayNames(rules, TemplateLoader.cachedOrNull());
+      final named = reason.withRuleName(titles[i]);
+      // Пока читали файлы, пришёл новый старт или стоп — его причина главнее.
+      if (_state.stopReason != reason) return;
+      _emit(_state.copyWith(
+        lastError: StopReasonMsg(named),
+        stopReason: named,
+        lastStartError: named.renderEn(),
+      ));
+    } catch (e) {
+      AppLog.I.warning('DNS rule stop: rule name not resolved: $e');
+    }
+  }
+
   void _handleStatusEvent(TunnelStatusEvent event) {
     final tunnel = event.status;
     final prevTunnel = _state.tunnel;
@@ -759,6 +792,11 @@ class HomeController extends ChangeNotifier
       }
       if (reasonEn.isNotEmpty) {
         _addDebug(DebugSource.core, reasonEn);
+      }
+      // Отказ ядра на DNS-правиле с набором из одних IP-адресов: назвать
+      // правило вкладки Rules, которое эту запись выпустило.
+      if (stopReason is StopDnsRuleIpOnly) {
+        unawaited(_nameDnsRuleStop(stopReason));
       }
       // §047 — outgoing lifecycle events (gated, default OFF). revoked → своё
       // событие; ошибочный stop (errorReason present) → VPN_ERROR + DISCONNECTED;

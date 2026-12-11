@@ -108,5 +108,41 @@ DNS-правиле, а не в rule_set; при `ip_cidr` + `inbound` набор
   sidecar `<id>.meta.json`; свой разбор `.srs` в Dart; миграция ядра
   `evaluate` + `match_response`. Подсказка «Works only if the rule-set
   contains domains» остаётся единственной защитой.
+  **Дополнено 11.12.2026** (решение владельца по обращению пользователя,
+  у которого так перестал запускаться VPN: «да делать»): при таком отказе
+  ядра всплывающая строка называет правило и говорит, что сделать.
+  Подсказка в редакторе с 10.12 тоже говорит правду: «An IP-only rule-set
+  here stops the VPN from starting».
+
+## Понятная ошибка при запуске (дополнение 11.12.2026)
+
+**Было.** VPN не запускается, всплывающая строка: `Stopped: … initialize
+dns router: validate dns rule[1]: Legacy Address Filter Fields in DNS rules
+is deprecated…` — ни имени правила, ни что делать.
+
+**Стало.**
+- Правило найдено: «Rule “Chinese IP” stops the VPN from starting: its DNS
+  options use a rule-set of IP addresses only. Turn off DNS options in this
+  rule.»
+- Правило не найдено (запись DNS-вкладки, конфиг правлен руками, нет карты
+  происхождения): «A rule with DNS options uses a rule-set of IP addresses
+  only, so the VPN cannot start. Turn off DNS options in rules whose
+  rule-set lists IP addresses only.»
+- Переводы ru и zh. Debug API `lastStartError` и журнал получают тот же
+  английский текст и следом, в скобках, дословную строку ядра.
+
+**Как.** Строка ядра опознаётся по `validate dns rule[N]: Legacy Address
+Filter Fields` в любом месте причины стопа (`StopDnsRuleIpOnly`,
+`stop_reason.dart`). `N` — позиция в `dns.rules` отправленного конфига. Её
+владелец берётся из карты происхождения правил, которую сборка сохраняет
+рядом с конфигом (`RuleOriginsStore`), имя — как на вкладке Rules
+(`ruleDisplayNames`). Поиск идёт после стопа (`HomeController`): сначала
+показывается общий текст, через доли секунды его сменяет текст с именем.
+Пока читались файлы, пришла другая причина — она главнее, имя не ставится.
+
+**Проверка.** `app/test/models/stop_reason_test.dart`: разбор строки в
+обёртке, текст без имени и с именем, другие ошибки DNS-роутера остаются
+прежними. На эмуляторе: не проверено — правило `.srs` с geoip-набором и
+включённой DNS-опцией, Start, всплывающая строка с именем правила.
 - Снятие на сборке по образцу §246 для правил, пришедших мимо модели
   (raw JSON, импорт) — не делалось.

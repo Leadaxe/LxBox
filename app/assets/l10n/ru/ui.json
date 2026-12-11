@@ -5090,6 +5090,12 @@
   "Stopped: %s": {
     "value": "Остановлено: %s"
   },
+  "Rule “%s” stops the VPN from starting: its DNS options use a rule-set of IP addresses only. Turn off DNS options in this rule.": {
+    "value": "Правило «%s» не даёт VPN запуститься: его DNS-опции ссылаются на набор из одних IP-адресов. Выключите DNS-опции в этом правиле."
+  },
+  "A rule with DNS options uses a rule-set of IP addresses only, so the VPN cannot start. Turn off DNS options in rules whose rule-set lists IP addresses only.": {
+    "value": "Правило с DNS-опциями ссылается на набор из одних IP-адресов, поэтому VPN не запускается. Выключите DNS-опции в правилах, чей набор содержит только IP-адреса."
+  },
   "Stopping…": {
     "value": "Остановка…"
   },
