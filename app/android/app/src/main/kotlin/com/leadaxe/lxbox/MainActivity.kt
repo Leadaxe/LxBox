@@ -60,9 +60,14 @@ class MainActivity : FlutterActivity() {
         /// (система пересоздала его ради привязки `UiHold` уже после закрытия
         /// окна; привязку сняли): жить ему незачем. Процесс, в котором окно
         /// было, этим путём не завершается — его судьбу решает `onDestroy`.
+        /// Окно есть (в том числе свёрнутое): фоновому обновлению поднимать
+        /// свой движок незачем — проход делает окно (спека 027F).
+        fun hasLiveWindow(): Boolean = liveWindows > 0
+
         fun exitIfWindowless() {
             exitHandler.post {
-                if (!hadWindow && liveWindows == 0) {
+                if (!hadWindow && liveWindows == 0 &&
+                    !com.leadaxe.lxbox.bgupdate.BackgroundUpdate.passRunning) {
                     exitHandler.postDelayed(exitProcess, UI_EXIT_DELAY_MS)
                 }
             }
@@ -70,6 +75,8 @@ class MainActivity : FlutterActivity() {
 
         private val exitProcess = Runnable {
             if (liveWindows > 0) return@Runnable
+            // 027F — идёт обновление без окна в этом же процессе: не рвать.
+            if (com.leadaxe.lxbox.bgupdate.BackgroundUpdate.passRunning) return@Runnable
             Log.i(TAG, "window closed — ui process exits")
             // §747 — метка штатного выхода: в журнале выходов это SIGNALED/9,
             // как убийство; метка отличает.
@@ -91,6 +98,9 @@ class MainActivity : FlutterActivity() {
     /// пик уже идёт: второй запрос отклоняем, чтобы не потерять первый result
     /// (Flutter падает на повторном ответе в один и тот же Result).
     private var pendingPickResult: MethodChannel.Result? = null
+
+    /// 027F — канал будильника обновления этого окна.
+    private var bgUpdateChannel: MethodChannel? = null
 
     /// §131 — Impeller crash на старых GPU (Adreno 3xx, Android 10).
     ///
@@ -125,6 +135,14 @@ class MainActivity : FlutterActivity() {
         Log.d(TAG, "configureFlutterEngine — registering VpnPlugin")
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(VpnPlugin())
+
+        // 027F — будильник обновления при закрытом окне: окно ставит его,
+        // ждёт конца фонового прохода до первого чтения хранилища и делает
+        // свой проход по просьбе будильника.
+        bgUpdateChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            com.leadaxe.lxbox.bgupdate.BackgroundUpdate.CHANNEL,
+        ).also { com.leadaxe.lxbox.bgupdate.BackgroundUpdate.attach(applicationContext, it, window = true) }
 
         // §051 Phase 3 — channel для auto-record wifi history. Native side
         // вызывает invokeMethod("onWifiSeen", ...) когда юзер пробыл на
@@ -375,6 +393,8 @@ class MainActivity : FlutterActivity() {
     /// старта перед `finish()`), плюс запас [UI_EXIT_DELAY_MS].
     override fun onDestroy() {
         val finishing = isFinishing
+        bgUpdateChannel?.let { com.leadaxe.lxbox.bgupdate.BackgroundUpdate.detachWindow(it) }
+        bgUpdateChannel = null
         super.onDestroy()
         liveWindows--
         if (finishing) {

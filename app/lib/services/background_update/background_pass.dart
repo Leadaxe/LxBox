@@ -1,0 +1,93 @@
+import 'package:flutter/widgets.dart';
+
+import '../../controllers/subscription_controller.dart';
+import '../app_log.dart';
+import '../contract/registry.dart';
+import '../parser/engine/section_loader.dart';
+import '../parser/mappers/draft_sections.dart';
+import '../rule_set_auto_updater.dart';
+import '../settings_storage.dart';
+import '../subscription/auto_updater.dart';
+import '../subscription/subscription_identity.dart';
+import '../version_info.dart';
+import '../workspaces/workspace_store.dart';
+import 'background_update_bridge.dart';
+
+/// 027F — проход обновления без окна. Его запускает будильник
+/// (`BackgroundUpdateJobService`) в движке без окна, только когда срок
+/// подписки или набора правил уже вышел.
+///
+/// Инициализация — подмножество `main()` в том же порядке, ровно то, что
+/// нужно скачиванию и разбору. Конец — всегда [BackgroundUpdateBridge.passDone]:
+/// по нему Android закрывает движок.
+Future<void> runBackgroundUpdatePass() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  var halted = false;
+  AutoUpdater? updater;
+  BackgroundUpdateBridge.attachPass(() {
+    halted = true;
+    updater?.halt();
+  });
+  try {
+    await VersionInfo.I.init();
+    try {
+      await ContractRegistry.I.load();
+    } catch (e) {
+      AppLog.I.warning('background update: contract registry not loaded: $e');
+    }
+    try {
+      await MapperSections.I.loadDrafts(files: kDraftFiles);
+    } catch (e) {
+      AppLog.I.warning('background update: draft sections not loaded: $e');
+    }
+    await AppLog.I.initPersistent();
+    // Загрузку слота Workspaces, оборванную посреди копирования, доводит
+    // окно: после неё конфиг от прежнего слота, решать это не фону.
+    if (await WorkspaceStore.I.recover()) {
+      SettingsStorage.markConfigDirty();
+      AppLog.I.info('background update: workspace recovered — left to the window');
+      return;
+    }
+    await SubscriptionIdentity.init();
+    if (!await SettingsStorage.getAutoUpdateSubs()) return;
+    AppLog.I.info('background update: pass started');
+
+    final sub = SubscriptionController();
+    await sub.init();
+    await sub.rehydrationDone;
+    if (halted) return;
+    final u = updater = AutoUpdater(sub);
+    // Реакция «пересобрать» не привязана: узлы записаны, настройки новее
+    // конфига — окно пересоберёт при открытии.
+    // TODO(027F): запись конфига через проверку ядром — после починки
+    // «негодный сервер роняет VPN вне кнопки Start»; до неё будильник не
+    // ставится (kBackgroundUpdateEnabled).
+    await u.maybeUpdateAll(UpdateTrigger.background);
+    final subsChanged = u.lastPass.changed > 0;
+
+    var rs = (changed: false, failed: false);
+    if (!halted) {
+      rs = await RuleSetAutoUpdater.runBackgroundPass(halted: () => halted);
+      if (rs.failed) await BackgroundUpdateBridge.markRuleSetsFailed();
+    }
+
+    if (subsChanged || rs.changed) {
+      await BackgroundUpdateBridge.setNotice(
+        servers: subsChanged
+            ? sub.entries
+                .where((e) => e.enabled)
+                .fold<int>(0, (n, e) => n + e.nodeCount)
+            : null,
+        ruleSets: rs.changed,
+      );
+    }
+    AppLog.I.info('background update: pass done — subscriptions changed: '
+        '${u.lastPass.changed}, failed: ${u.lastPass.failed}; '
+        'rule sets changed: ${rs.changed}${halted ? ' (halted)' : ''}');
+  } catch (e) {
+    AppLog.I.warning('background update: pass error: $e');
+  } finally {
+    await BackgroundUpdateBridge.reschedule();
+    await BackgroundUpdateBridge.passDone();
+  }
+}

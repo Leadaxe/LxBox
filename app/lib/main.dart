@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/home_screen.dart';
 import 'services/app_log.dart';
+import 'services/background_update/background_pass.dart';
+import 'services/background_update/background_update_bridge.dart';
 import 'widgets/app_theme_seed.dart';
 import 'services/l10n/locale_controller.dart';
 import 'services/assistant/assistant_gateway.dart';
@@ -36,6 +38,11 @@ import 'services/startup_timing.dart';
 import 'services/wifi_history_listener.dart';
 import 'widgets/mouse_drag_scroll_behavior.dart';
 import 'widgets/dpad_text_field_exit.dart';
+
+/// 027F — точка входа прохода обновления без окна (будильник
+/// `BackgroundUpdateJobService` поднимает движок без Activity).
+@pragma('vm:entry-point')
+Future<void> backgroundUpdateMain() => runBackgroundUpdatePass();
 
 void main() async {
   // Задача 772 — строка времени холодного старта: отсчёт от первой строки.
@@ -72,6 +79,10 @@ void main() async {
   // покажет диагностику (лучше частично-инициализированного app, чем чёрный
   // экран). Порядок сохранён (зависимости: Identity ← VersionInfo).
   try {
+    // 027F — до первого чтения хранилища: идущий проход обновления без окна
+    // останавливается, окно ждёт его конца; его итог — плашкой.
+    await BackgroundUpdateBridge.awaitIdle();
+    await BackgroundUpdateBridge.restoreNotice();
     // VersionInfo загружает PackageInfo → sync доступ к версии для About /
     // UpdateChecker (см. §066). Раньше версия дублировалась hardcoded const'ом
     // в AboutScreen — поднимать вручную легко забыть (произошло на v1.8.0).
@@ -186,6 +197,9 @@ void main() async {
     // §750 — шлюз ассистента к Debug API (native `assistantCall`). Только
     // приём вызова: на старте ничего не считается.
     registerAssistantGatewayBridge();
+    // 027F — будильник обновления при закрытом окне: ставится при уходе
+    // окна в фон, просьбу будильника о проходе выполняет окно.
+    BackgroundUpdateWindowObserver.I.attach();
     // §605 — вместе с гейтами выставляем receiver'ы по сохранённому тумблеру:
     // бэкап/набор прошлых версий могли развести их с системой.
     unawaited(syncAutomationFromStorage());
