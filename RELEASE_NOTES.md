@@ -240,6 +240,13 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 - **Every node of a pasted list of links gets the default emoji,** not only
   the first; nodes with a flag keep it.
 
+- **An IPv6 address copied from a connection works in a rule.** Pasted
+  into **IP addresses / CIDR** as `[2a00:…]` or `[2a00:…]:443`, it was saved
+  with the brackets and the VPN did not start. Brackets and port are now
+  dropped; a value the core can't read is marked under the field and can't
+  be saved. A rule saved before with brackets is fixed by opening it and
+  saving.
+
 ## ⚠️ Known issues
 
 - The core's memory grows by about 8 MB each time the VPN is turned on again
@@ -457,6 +464,13 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 - **Эмодзи по умолчанию получает каждый узел вставленного списка ссылок,** а
   не только первый; узлы с флагом его сохраняют.
+
+- **IPv6-адрес, скопированный с экрана соединения, работает в правиле.**
+  Вставленный в **IP addresses / CIDR** как `[2a00:…]` или `[2a00:…]:443`,
+  он сохранялся со скобками, и VPN не стартовал. Теперь скобки и порт
+  снимаются; значение, которое ядро не прочтёт, помечается под полем и не
+  сохраняется. Правило, сохранённое раньше со скобками, чинится открытием и
+  сохранением.
 
 ## ⚠️ Известные проблемы
 
