@@ -574,27 +574,47 @@ class HomeController extends ChangeNotifier
         delayByDirection: delayByDirection,
       ));
 
+  /// Счётчик смен состояния туннеля и показанных причин стопа. Поиск имени
+  /// правила для [StopDnsRuleIpOnly] идёт после стопа, асинхронно; новый
+  /// старт или новая причина за это время меняют счётчик, и найденное имя
+  /// уже не ставится. Сравнивать саму причину нельзя: экран, показав
+  /// всплывающую строку, сразу зовёт [clearError], а вместе с `lastError`
+  /// обнуляется и `stopReason`.
+  int _statusEpoch = 0;
+
   /// Ядро отвергло DNS-правило, которое ссылается на набор из одних
   /// IP-адресов (`validate dns rule[N]`). Запись `dns.rules[N]` отправленного
   /// конфига ищется в карте происхождения правил, сохранённой при сборке, и
   /// причина стопа получает имя правила вкладки Rules. Нет карты, записи или
-  /// правила — остаётся общий текст без имени.
-  Future<void> _nameDnsRuleStop(StopDnsRuleIpOnly reason) async {
+  /// правила — остаётся общий текст без имени; причина каждого такого выхода
+  /// пишется в журнал.
+  Future<void> _nameDnsRuleStop(StopDnsRuleIpOnly reason, int epoch) async {
+    void skip(String why) =>
+        AppLog.I.info('DNS rule stop: rule name not shown — $why');
     try {
       final config = _state.configRaw;
-      if (config.isEmpty) return;
+      if (config.isEmpty) return skip('no saved config');
       final origins = await RuleOriginsStore.loadFor(config);
-      final dns = origins?.dns;
-      if (dns == null || reason.index >= dns.length) return;
+      if (origins == null) {
+        return skip('no rule origins map for the saved config');
+      }
+      final dns = origins.dns;
+      if (reason.index >= dns.length) {
+        return skip('dns rule ${reason.index} is out of the map '
+            '(${dns.length} entries)');
+      }
       final owner = dns[reason.index].owner;
-      if (owner == null) return;
+      if (owner == null) {
+        return skip('dns rule ${reason.index} has no Rules tab owner');
+      }
       final rules = await SettingsStorage.getCustomRules();
       final i = rules.indexWhere((r) => r.id == owner);
-      if (i < 0) return;
+      if (i < 0) return skip('rule $owner is not in the Rules tab');
       final titles = ruleDisplayNames(rules, TemplateLoader.cachedOrNull());
       final named = reason.withRuleName(titles[i]);
-      // Пока читали файлы, пришёл новый старт или стоп — его причина главнее.
-      if (_state.stopReason != reason) return;
+      if (_statusEpoch != epoch) {
+        return skip('a new start or stop came while the name was looked up');
+      }
       _emit(_state.copyWith(
         lastError: StopReasonMsg(named),
         stopReason: named,
@@ -608,6 +628,7 @@ class HomeController extends ChangeNotifier
   void _handleStatusEvent(TunnelStatusEvent event) {
     final tunnel = event.status;
     final prevTunnel = _state.tunnel;
+    if (tunnel != prevTunnel) _statusEpoch++;
     // §614 — ошибки ядра при остановке (обрыв всех соединений) не считаются
     // в «Errors (N)»; error/unknown режим не меняют.
     switch (tunnel) {
@@ -796,7 +817,7 @@ class HomeController extends ChangeNotifier
       // Отказ ядра на DNS-правиле с набором из одних IP-адресов: назвать
       // правило вкладки Rules, которое эту запись выпустило.
       if (stopReason is StopDnsRuleIpOnly) {
-        unawaited(_nameDnsRuleStop(stopReason));
+        unawaited(_nameDnsRuleStop(stopReason, _statusEpoch));
       }
       // §047 — outgoing lifecycle events (gated, default OFF). revoked → своё
       // событие; ошибочный stop (errorReason present) → VPN_ERROR + DISCONNECTED;
@@ -2146,6 +2167,7 @@ class HomeController extends ChangeNotifier
   /// она же `lastStartError` (Debug API `last_start_error`): иначе там
   /// оставалась бы ошибка первого старта.
   void showGuardError(StopReason reason) {
+    _statusEpoch++;
     _emit(_state.copyWith(
       lastError: StopReasonMsg(reason),
       stopReason: reason,
