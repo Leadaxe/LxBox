@@ -1,0 +1,145 @@
+# 805 — Server from an AdGuard VPN diagnostics report
+
+| Field | Value |
+|---|---|
+| Status | Draft — waiting for the owner's "yes" |
+| Date | 2026-12-11 |
+| Related tasks | 717 (`tt://` links), contract 1.1.176 (TrustTunnel subscription, `container_link`) |
+| Source | Owner, 2026-12-11: a community guide on moving AdGuard VPN (free plan included) to L×Box by copying four lines of the app's diagnostics report into a hand-made JSON |
+| Owner decision | — |
+
+## Problem
+
+AdGuard VPN servers speak TrustTunnel, and the core runs it. To use them a
+person opens AdGuard VPN → Settings → General → Advanced → Diagnostic data,
+finds four values in a long report and types them into a JSON template.
+Typical mistakes from the guide: the e-mail put as the login (error 407),
+`insecure` left out (certificate check fails). L×Box already reads `tt://`
+links and TrustTunnel subscriptions, but not this report: pasted as is, it
+finds nothing.
+
+## Solution
+
+The report pasted as a whole — into Add server, a folder, anywhere a pasted
+source is accepted — becomes one TrustTunnel server. No line has to be
+picked out by hand.
+
+### Input (real report, values masked)
+
+```
+Tokens
+VPN Token
+Token: 00000000-0000-4000-8000-000000000000
+Expiration time: 17.11.2126 14:29:02
+...
+Credentials
+Auth token: xxxxxxxxxxxxxxxx
+...
+License status: VALID
+
+Current connection
+Location
+Location ID: Z2JfbG9uZG9u
+Country: Великобритания
+City: Лондон
+Premium only: false
+Domain name: asset-7.example.com
+Connected IPv4: 203.0.113.10
+Connected IPv6: —
+Active relay address: null
+Remote identifier: dtpt-gb-lhr-04-xxxxxxxx.adguard.io
+
+Protocol: HTTP/2
+...
+General info
+Username: someone@example.com
+Application id: 0000000000000000
+Operating mode: VPN
+```
+
+Labels are English even when the app runs in Russian; only values (city,
+country, units) follow the app language. Detection goes by labels.
+
+### Output
+
+```json
+{
+  "type": "trusttunnel",
+  "tag": "🇬🇧 Лондон",
+  "server": "203.0.113.10",
+  "server_port": 443,
+  "username": "00000000-0000-4000-8000-000000000000",
+  "password": "xxxxxxxxxxxxxxxx",
+  "tls": {
+    "enabled": true,
+    "server_name": "asset-7.example.com",
+    "insecure": true
+  }
+}
+```
+
+| Server field | Taken from |
+|---|---|
+| `server` | `Connected IPv4` |
+| `server_port` | always 443 |
+| `username` | `Token` in the `Tokens` block |
+| `password` | `Auth token` in the `Credentials` block |
+| `tls.server_name` | `Domain name` |
+| `tls.insecure` | always `true`: the certificate is issued to the service name (`Remote identifier`), not to `Domain name` |
+| `quic` | `true` only when `Protocol` is `HTTP/3` |
+| name | flag from `Location ID` (base64 of `gb_london` → GB) + `City`; no `Location ID` → `City` alone |
+
+Never used: `Username` (the e-mail is not the login), `Application id`,
+`Connected IPv6`, expiry times, traffic counters. They are not stored either:
+the report is turned into a `tt://` link with the fields above, and that link
+is the server's origin — the way a TrustTunnel subscription object is handled
+(`container_link`, contract 1.1.176). The e-mail never reaches L×Box storage,
+a share link or a debug dump.
+
+`detour` is not set. Whether the server needs to go out via WARP, and what
+the user's WARP server is called, is the user's choice, as today.
+
+### Several reports in one paste
+
+Each report starts with the `Tokens` line. Several reports pasted together
+(one per location) give one server each — a folder of countries in one paste.
+
+### Refusals
+
+| Case | Result |
+|---|---|
+| No `Connected IPv4` or it is `—` (not connected when the report was taken) | server not made, `field_missing`: connect in AdGuard VPN first |
+| No `Token` or no `Auth token` | server not made, `field_missing` |
+| `Active relay address` is not `null` | server made from `Connected IPv4`, warning that AdGuard was connected through a relay |
+| `License status` other than `VALID` | server made, warning that the account may be cut off |
+
+## Where the work goes
+
+The rule is part of the shared contract (a new source kind, like the Amnezia
+`vpn://` link and the TrustTunnel subscription object), so the request goes
+to the launcher's contract first, then L×Box takes the contract sync. Both
+apps learn the report. Corpus cases use masked values only — the real report
+the owner sent holds live account tokens and an e-mail.
+
+## Risks and edge cases
+
+- The report format is AdGuard's, undocumented, and may change in any update
+  of their app. Then the paste is refused with "not recognized"; nothing
+  breaks, the rule needs a fix.
+- The tokens give access to the AdGuard account. L×Box only reads them into
+  the server, as with any pasted server.
+- After the user signs out of AdGuard the tokens change; the server stops
+  with 407 and the report has to be pasted again.
+
+## Verification
+
+Contract corpus: the real report (masked), HTTP/3 variant, two reports in one
+paste, no `Connected IPv4`, relay set. Emulator: paste the report into Add
+server, the server appears with the expected fields and connects (via WARP if
+the bench network blocks AdGuard addresses).
+
+## Unresolved / follow-up
+
+- Checking the certificate against `Remote identifier` instead of
+  `insecure: true` needs the core to take a separate verification name from
+  SNI; out of scope.
