@@ -1,3 +1,4 @@
+// ignore_for_file: depend_on_referenced_packages
 // Задача 804 — вкладка Find & replace: предпросмотр, Disable, возврат на Servers.
 import 'dart:io';
 
