@@ -130,11 +130,14 @@
 - **A hop chain and an auto group on the Servers screen have a long-press
   menu with Delete,** like the other rows of the list. Before, a long press
   did nothing, and they could be deleted only from their own screens. The
-  same confirmation as there.
+  same confirmation as there; for a hop chain it now says that chains and
+  groups that use the chain are rebuilt without it (before, it spoke of a
+  node).
   (RU: У цепочки и авто-группы на экране Servers появилось меню долгого
   нажатия с Delete, как у соседних строк. Раньше долгое нажатие ничего не
   делало, удалить их можно было только с их собственных экранов.
-  Подтверждение то же.)
+  Подтверждение то же; у цепочки оно теперь говорит, что цепочки и группы,
+  где она стоит, пересобираются без неё (раньше говорило про узел).)
 - **The Private IPs rule from a launcher file arrives turned on.** The
   launcher names this rule differently, so after Transfer to desktop →
   Import it came turned off, and local network
