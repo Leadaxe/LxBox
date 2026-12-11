@@ -10,6 +10,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/ui_msg.dart';
 import 'package:lxbox/screens/subscriptions_screen/clipboard_analysis.dart';
+import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/source_classify.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -121,6 +122,45 @@ void main() {
     expect(err.key, ErrKey.noServersFoundInInput);
     // 1.1.214 — фраза отказа — текст кода из реестра.
     expect(err.render(), startsWith('AdGuard VPN was not connected'));
+  });
+
+  group('несколько ссылок одной вставкой — одна запись', () {
+    const v1 = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443'
+        '?security=none#A';
+    const v2 = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.5:443'
+        '?security=none#B';
+    List<String> tt() =>
+        (decode(_body('report_two_in_one_paste')) as UriLines).lines;
+
+    Future<UserServer> add(String text) async {
+      final c = SubscriptionController();
+      await c.addFromInput(text);
+      expect(c.lastError, isNull);
+      return c.entries.single.list as UserServer;
+    }
+
+    test('две tt://', () async {
+      final us = await add(tt().join('\n'));
+      expect(us.nodes.map((n) => n.label), ['🇬🇧 Лондон', '🇮🇹 Милан']);
+    });
+
+    test('две vless://', () async {
+      final us = await add('$v1\n$v2');
+      expect(us.nodes, hasLength(2));
+    });
+
+    test('vless + tt вперемешку', () async {
+      final us = await add('$v1\n${tt().first}\n$v2');
+      expect(us.nodes.map((n) => n.protocol),
+          ['vless', 'trusttunnel', 'vless']);
+    });
+
+    test('одна ссылка — как прежде', () async {
+      final us = await add(v1);
+      expect(us.nodes, hasLength(1));
+      expect(us.rawBody, startsWith('vless://'));
+      expect(us.rawBody, isNot(contains('\n')));
+    });
   });
 
   group('превью кнопки буфера', () {

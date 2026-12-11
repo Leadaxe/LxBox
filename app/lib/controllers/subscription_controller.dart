@@ -1253,6 +1253,17 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         _entries.add(SubscriptionEntry(
             list: vpnServer, nodeCount: vpnServer.nodes.length));
         await _persist();
+      } else if (isDirectLink(trimmed) &&
+          _isLinkList(trimmed) &&
+          decode(trimmed) is UriLines) {
+        // Несколько ссылок одной вставкой — общий разбор списка ссылок: одна
+        // запись, узел на ссылку, любые схемы. Разбор всего текста как одной
+        // ссылки отвергал вторую строку (`tt://` — отказ формы целиком).
+        if (await _addUriLines(decode(trimmed) as UriLines, trimmed,
+                origin: origin) ==
+            _JsonAdd.added) {
+          await _persist();
+        }
       } else if (isDirectLink(trimmed)) {
         final verdict = XrayDropVerdict();
         final spec = parseUri(trimmed, dropped: verdict);
@@ -1466,6 +1477,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// список разбирают ветки выше.
   static bool _looksLikeUriList(String text) => text.contains('://');
 
+  /// Больше одной непустой строки — список, а не одна ссылка.
+  static bool _isLinkList(String text) =>
+      text.split('\n').where((l) => l.trim().isNotEmpty).length > 1;
+
   /// §480 Д-4 — список ссылок из снятой оболочки → запись.
   ///
   /// Контейнер выбирается тем же порогом, что и у JSON (§368/§129): один
@@ -1500,7 +1515,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // Документ записей хранится списком ссылок — это та же запись, что у
     // вставки нескольких ссылок: свой сервер с узлом на ссылку, имя — узла
     // (а не служебный адрес файловой подписки `file:<uuid>`).
-    if (nodes.length > 1 && decoded.originText == null) {
+    // Список голых ссылок — тоже свой сервер; файловая подписка остаётся
+    // оболочкам, которые разворачиваются заново (base64-список, объект).
+    if (nodes.length > 1 &&
+        decoded.originText == null &&
+        !_looksLikeUriList(text)) {
       final url = 'file:${newUuidV4()}';
       await HttpCache.save(url, stored, const {});
       _entries.add(SubscriptionEntry(
