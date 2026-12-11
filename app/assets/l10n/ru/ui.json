@@ -487,6 +487,27 @@
   "Hop chains in it move to the top level.": {
     "value": "Цепочки из неё переедут на верхний уровень."
   },
+  "1 server list": {
+    "value": "1 список серверов"
+  },
+  "routing (1 rule)": {
+    "value": "маршрутизация (1 правило)"
+  },
+  "1 app setting": {
+    "value": "1 настройка приложения"
+  },
+  "1 VPN setting": {
+    "value": "1 настройка VPN"
+  },
+  "1 error": {
+    "value": "1 ошибка"
+  },
+  "1 unknown key skipped": {
+    "value": "1 неизвестный ключ пропущен"
+  },
+  "1 node": {
+    "value": "1 узел"
+  },
   "1 hop chain": {
     "value": "1 цепочка"
   },

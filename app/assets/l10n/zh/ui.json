@@ -331,6 +331,27 @@
   "Hop chains in it move to the top level.": {
     "value": "其中的跳转链路将移到顶层。"
   },
+  "1 server list": {
+    "value": "1 个服务器列表"
+  },
+  "routing (1 rule)": {
+    "value": "路由（1 条规则）"
+  },
+  "1 app setting": {
+    "value": "1 项应用设置"
+  },
+  "1 VPN setting": {
+    "value": "1 项 VPN 设置"
+  },
+  "1 error": {
+    "value": "1 个错误"
+  },
+  "1 unknown key skipped": {
+    "value": "已跳过 1 个未知键"
+  },
+  "1 node": {
+    "value": "1 个节点"
+  },
   "1 hop chain": {
     "value": "1 条跳转链路"
   },

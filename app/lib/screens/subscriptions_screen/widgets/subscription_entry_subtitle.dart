@@ -75,7 +75,8 @@ Widget? buildSubscriptionEntrySubtitle(
       // узлов, как «N hops» у строки цепочки.
       final count = recordNodesOf(entry.list.nodes).length;
       if (count > 1) {
-        final nodesText = getLocalText.plural("%d nodes", count);
+        final nodesText = countLabel(count,
+            getLocalText.plural("%d nodes", count), getLocalText.s("1 node"));
         statusText = statusText.isEmpty ? nodesText : '$statusText · $nodesText';
       }
     } else {
@@ -84,8 +85,11 @@ Widget? buildSubscriptionEntrySubtitle(
   } else if (entry.status != null) {
     statusText = entry.status!.render();
   } else {
-    statusText =
-        entry.nodeCount > 0 ? getLocalText.plural("%d nodes", entry.nodeCount) : '';
+    statusText = entry.nodeCount > 0
+        ? countLabel(entry.nodeCount,
+            getLocalText.plural("%d nodes", entry.nodeCount),
+            getLocalText.s("1 node"))
+        : '';
   }
   // Бюджет узлов — выдача обрезана по доле подписки: «N of M nodes».
   final cut = entry.budgetCut;

@@ -14,6 +14,7 @@
 import 'node_warning.dart';
 import 'stop_reason.dart';
 import 'validation.dart';
+import '../services/l10n/count_label.dart';
 import '../services/l10n/get_local_text.dart';
 import '../services/l10n/locale_controller.dart';
 
@@ -425,7 +426,7 @@ final class SubStatusNodes extends UiMsg {
   String renderWith(GetLocalText t) {
     final base = detours > 0
         ? t.plural("%1\$d +%2\$d⚙ nodes", nodes, detours)
-        : t.plural("%d nodes", nodes);
+        : countLabel(nodes, t.plural("%d nodes", nodes), t.s("1 node"));
     return cached ? t.s("%s (cached)", base) : base;
   }
 }
