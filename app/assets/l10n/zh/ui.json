@@ -7091,6 +7091,12 @@
   "Inbound tags": {
     "value": "入站标签"
   },
+  "Not an IP address or range: %s": {
+    "value": "不是 IP 地址或地址段：%s"
+  },
+  "%1$s: not an IP address or range %2$s": {
+    "value": "%1$s：不是 IP 地址或地址段 %2$s"
+  },
   "Invalid regex: %s": {
     "value": "无效的正则表达式：%s"
   },

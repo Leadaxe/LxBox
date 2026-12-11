@@ -317,6 +317,12 @@ class _CondFrameCard extends StatelessWidget {
           .where((r) => !val.isValidRegex(r))
           .firstOrNull;
       if (bad != null) error = getLocalText.s("Invalid regex: %s", bad);
+    } else if (k.field == kCondFieldCidrLines) {
+      final bad = norm
+          .normalizedCidrs(text)
+          .where((v) => !val.isValidCidr(v))
+          .firstOrNull;
+      if (bad != null) error = getLocalText.s("Not an IP address or range: %s", bad);
     } else if (k.isRefs) {
       final bad = norm.splitLines(text).where((u) => !val.isValidUrl(u)).firstOrNull;
       if (bad != null) error = getLocalText.s("Not a URL: %s", bad);
