@@ -155,10 +155,6 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   Hold and balancer groups are left alone. **Next check** no longer makes up
   a time: more than 30 s late it reads `Overdue`.
 
-- **The VPN process no longer keeps memory from earlier core runs.**
-  Every Stop → Start and every config reload used to leave about 9–10 MB
-  behind in the VPN process; now the closed core is released.
-
 - **A VPN start refused over a rule's DNS options names the rule.**
   When the DNS options of a rule point at a rule set of IP addresses only,
   the core refuses to start. Instead of the core's raw line the popup now
@@ -350,10 +346,6 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   (фоновый режим Always; Lazy — после глубокого сна); группы без трафика или
   не на используемом маршруте, Hold и балансер не трогаются. **Next check**
   больше не выдумывает срок: при опоздании больше 30 с пишет `Overdue`.
-
-- **Процесс VPN больше не копит память от прежних запусков ядра.**
-  Каждый Stop → Start и перезапуск конфига оставляли в процессе VPN около
-  9–10 МБ; теперь закрытое ядро освобождается.
 
 - **Отказ старта VPN из-за DNS-опций правила называет правило.**
   Если DNS-опции правила ссылаются на набор из одних IP-адресов, ядро не
