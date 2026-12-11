@@ -21,6 +21,13 @@ at runtime (the `chain` outbound of the sing-box-lx core, core feature
 015-CHAIN). For the rest of the application a chain is a node: Direction
 filters select it, it can be chosen on the main screen.
 
+A chain can also sit in a folder (Move to folder… / Move out of folder on its
+long press, like a standalone server). There it is listed after the folder's
+servers and is not dragged. The folder changes nothing in the route: no
+prefix, no folder detour, the name stays; a turned-off folder turns its
+chains off; deleting the folder moves its chains to the root. Storage and
+backup keep it as a node of the folder's `nodes[]`, as the launcher does.
+
 ## Parameters
 
 | Field | Values | Default | Core key |
@@ -127,3 +134,4 @@ Direction groups; the chain tag in Direction pools; warnings with codes
 | 8 | [594](../../../tasks/594-chain-label-removed-tag-only.md) | Done | The chain name (label) removed again: the tag is the one name |
 | 9 | [609](../../../tasks/609-chain-tag-editable.md) | Done | The tag is editable, like a node's: the place in the list stays, references follow the new tag |
 | 10 | [761](../../../tasks/761-core-rc2-chain-detour.md) | Done (develop, core rc2) | No `idle_timeout`/`strip_evasion`/`strip`; one path per node; a fixed local port past the first position drops the chain; warning when a chain replaces a node's own `detour`, a note when it sets a missing one, Route from the core's effective config |
+| 11 | [803](../../../tasks/803-hop-chain-in-folder.md) | In progress | A chain in a folder: move there and back, stored as a folder node |
