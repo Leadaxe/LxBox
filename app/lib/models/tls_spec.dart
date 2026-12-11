@@ -272,8 +272,8 @@ class RealitySpec {
   final String? keyShare;
 
   /// Версия клиента «A.B.C», которую ClientHello предъявляет серверу
-  /// (`tls.reality.client_version`, ядро 1.14.9-lx.55+). `null` = не задано.
-  /// Значение судит реестр; на ядре младше 1.14.9-lx.55 поле снимает гейт сборки.
+  /// (`tls.reality.client_version`, ядро 1.14.9-lx.54+). `null` = не задано.
+  /// Значение судит реестр; на ядре младше 1.14.9-lx.54 поле снимает гейт сборки.
   final String? clientVersion;
 
   const RealitySpec({
