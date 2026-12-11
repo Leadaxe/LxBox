@@ -8,7 +8,64 @@
 
 ## [Unreleased]
 
+## [2.26.5] — 2026-12-11
+
 ### Added
+
+- **Core sing-box-lx `v1.14.8-lx.53`, on upstream sing-box 1.14.8 ([details](docs/KERNEL.md)).**
+  Closing a Tailscale node on VPN stop or reload can no longer hang inside
+  the core (it was seen on routers, with many open connections on the node).
+  A WireGuard or AWG node whose path died while traffic kept going through it
+  reconnects from a new port in about 15 seconds; before, it could stay dead
+  until the traffic stopped. UDP sessions that come in from the tailnet close
+  after 5 minutes of silence (or the node's `udp_timeout`) instead of living until
+  the VPN stops. The rest of the core release is about the router daemon and
+  does not change the app.
+  (RU: Ядро sing-box-lx `v1.14.8-lx.53` на sing-box 1.14.8. Закрытие узла
+  Tailscale при остановке и перезапуске VPN больше не может зависнуть в
+  ядре (это видели на роутерах, при многих открытых соединениях на узле). Узел WireGuard или AWG,
+  у которого умер путь, пока через него шёл трафик, переподключается с
+  нового порта примерно за 15 секунд; раньше мог оставаться мёртвым, пока
+  трафик не прекратится. UDP-сессии, пришедшие из tailnet, закрываются после
+  5 минут тишины (или `udp_timeout` узла), а не живут до остановки VPN. Остальное
+  в выпуске ядра — про демон для роутеров, приложение не меняется.)
+- **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
+  A share link with `pqv` or an Xray config with `mldsa65Verify` now gives
+  the node the warning `REALITY: ML-DSA-65 signature not checked`. The node
+  is imported and connects as before, with the regular REALITY check; the
+  core of this app has no ML-DSA-65 check, and it is not planned. Before,
+  the key was dropped silently or as an unknown link parameter.
+  (RU: Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная
+  проверка не идёт: у ссылки с `pqv` и у Xray-конфига с `mldsa65Verify`
+  появляется предупреждение `REALITY: ML-DSA-65 signature not checked`. Узел
+  импортируется и подключается как раньше, с обычной проверкой REALITY.
+  Раньше ключ терялся молча или как неизвестный параметр ссылки.)
+
+- **Subscriptions and rule sets update with the app window closed.** Android
+  wakes the app about once an hour when a network is available. A
+  subscription or rule set whose update interval has passed is downloaded
+  without opening the window and without a notification, and the config is
+  rebuilt: the next VPN start, including from the quick settings tile, uses
+  it. A running VPN restarts on it only if the subscription's On update is
+  Rebuild and reload core or Auto-restart VPN on settings change is on (for
+  rule sets, only the latter). When you open the app, a blue banner says what
+  was updated; if the core does not accept the new config, the VPN stops and
+  its notification gives the reason. With Auto-update subscriptions off the
+  app is not woken. Battery saving and the firmware of some phones (Xiaomi,
+  Huawei, Oppo and similar) may delay the wake-up; then the update runs when
+  the app is opened. Before, nothing downloaded while the window was closed.
+  (RU: Подписки и наборы правил обновляются и при закрытом окне приложения:
+  Android будит приложение примерно раз в час при наличии сети; то, у чего
+  прошёл срок обновления, скачивается без окна и без уведомления, конфиг
+  пересобирается, и следующий старт VPN, в том числе из плитки, идёт на нём.
+  Работающий VPN перезапускается, только если у подписки On update — Rebuild
+  and reload core или включён Auto-restart VPN on settings change (для наборов
+  правил — только второе). При открытии приложения синяя плашка говорит, что
+  обновилось; если ядро не приняло новый конфиг, VPN останавливается, причина
+  — в уведомлении. При выключенном Auto-update subscriptions приложение не
+  будится. Экономия батареи и прошивки части телефонов (Xiaomi, Huawei, Oppo и
+  подобные) могут откладывать пробуждение — тогда обновление пройдёт при
+  открытии приложения. Раньше при закрытом окне ничего не скачивалось.)
 
 - **Spinner while an auto group checks its servers.** On the auto group
   screen, a small spinner turns next to **Checking…** in the **Next check**
@@ -70,105 +127,6 @@
   level. (RU: Папка с цепочками показывает их число вместо «Empty folder», а
   диалог её удаления говорит, что цепочки переедут на верхний уровень.)
 
-### Fixed
-
-- **VPN no longer stays on with no traffic when the core rejects a restart.**
-  When the app restarted VPN with a new configuration (for example after a
-  subscription updated itself and brought a server the core does not accept),
-  the core dropped the working configuration, failed on the new one and was
-  left with none, while VPN stayed on: nothing worked, not even direct, and
-  nothing said why. Now VPN turns off, as when a start fails, and the
-  notification gives the core's reply. When the core did not come up, the
-  reason is also shown at the top of the main screen, including when the app
-  is opened later (for example from the notification); it goes away with ×,
-  a new start or VPN coming up. **Start** in the app switches off the
-  rejected server as before. (RU: VPN больше не остаётся включённым без
-  трафика, когда ядро отказало при перезапуске. Перезапуск с новым конфигом —
-  например, после автообновления подписки с сервером, который ядро не
-  принимает, — гасил рабочий конфиг, падал на новом, и ядро оставалось без
-  конфига при включённом VPN: не работало ничего, даже direct, без
-  объяснений. Теперь VPN выключается, как при неудачном старте, в
-  уведомлении — ответ ядра. Если ядро не поднялось, причина видна и сверху
-  главного экрана, в том числе при открытии приложения позже (например, из
-  уведомления); гаснет крестиком, новым стартом или подъёмом VPN. **Start**
-  в приложении выключает негодный сервер, как раньше.)
-- **Restoring your own backup no longer reports "unknown keys skipped"** for
-  the hidden hop chain notice and the support-methods cache, and a hidden
-  hop chain notice stays hidden after the restore. (RU: Восстановление своего
-  бэкапа больше не пишет «unknown keys skipped» про скрытую плашку цепочки и
-  кэш способов поддержки; скрытая плашка цепочки после восстановления не
-  возвращается.)
-- **An auto group (Fastest) no longer goes unchecked while the screen keeps
-  turning on and off.** With the screen off the core pauses and, when the
-  screen comes on, starts the check timer from scratch, so with short
-  screen-on spans the scheduled check never came. Now a Fastest group whose
-  check came due is checked a few seconds after the screen comes on
-  (background mode Always; Lazy — after deep sleep); groups without traffic or
-  off the route in use, Hold and balancer groups are left alone. **Next
-  check** no longer makes up a time: more than 30 s late it reads `Overdue`
-  instead of `in N min` or `Paused, group idle`. (RU: Авто-группа Fastest
-  больше не остаётся без проверки, когда экран то включают, то выключают.
-  При выключенном экране ядро на паузе, а при включении заводит таймер
-  проверки заново, и при коротких включениях плановая проверка не приходила.
-  Теперь группу Fastest, у которой срок проверки прошёл, приложение проверяет
-  через несколько секунд после включения экрана (фоновый режим Always; Lazy —
-  после глубокого сна); группы без трафика или не на используемом маршруте,
-  Hold и балансер не трогаются. **Next check** больше не выдумывает срок:
-  при опоздании больше 30 с пишет `Overdue` вместо `in N min` или
-  `Paused, group idle`.)
-- **The server / group details screen is fully translated.** Parameters,
-  Type, Server, Mode, Pool, Pool tolerance, Endpoint state, Route, Phone,
-  Internet, "current pick", "this node" and "not in config" no longer stay in
-  English in Russian and Chinese. (RU: Экран сведений о сервере и группе
-  переведён целиком: Parameters, Type, Server, Mode, Pool, Pool tolerance,
-  Endpoint state, Route, Phone, Internet, «current pick», «this node» и «not in
-  config» больше не остаются по-английски в русском и китайском.)
-
-### Changed
-
-- **Subscription Filters: Replace now writes into a list item.** A rule
-  whose target path goes through a list index, such as `peers.0.address`
-  of a WireGuard server, used to be skipped without a word; it now changes
-  that value. A subscription that already has such a rule gets it applied
-  the next time its servers are loaded (app start or update). (RU: Фильтры подписки: Replace с путём через индекс
-  списка, например `peers.0.address` у WireGuard, раньше молча не
-  срабатывал, теперь меняет значение; уже заведённое такое правило начнёт
-  действовать при следующей загрузке серверов подписки — запуск
-  приложения или обновление.)
-
-## [2.26.5] — 2026-12-11
-
-### Added
-
-- **Core sing-box-lx `v1.14.8-lx.53`, on upstream sing-box 1.14.8 ([details](docs/KERNEL.md)).**
-  Closing a Tailscale node on VPN stop or reload can no longer hang inside
-  the core (it was seen on routers, with many open connections on the node).
-  A WireGuard or AWG node whose path died while traffic kept going through it
-  reconnects from a new port in about 15 seconds; before, it could stay dead
-  until the traffic stopped. UDP sessions that come in from the tailnet close
-  after 5 minutes of silence (or the node's `udp_timeout`) instead of living until
-  the VPN stops. The rest of the core release is about the router daemon and
-  does not change the app.
-  (RU: Ядро sing-box-lx `v1.14.8-lx.53` на sing-box 1.14.8. Закрытие узла
-  Tailscale при остановке и перезапуске VPN больше не может зависнуть в
-  ядре (это видели на роутерах, при многих открытых соединениях на узле). Узел WireGuard или AWG,
-  у которого умер путь, пока через него шёл трафик, переподключается с
-  нового порта примерно за 15 секунд; раньше мог оставаться мёртвым, пока
-  трафик не прекратится. UDP-сессии, пришедшие из tailnet, закрываются после
-  5 минут тишины (или `udp_timeout` узла), а не живут до остановки VPN. Остальное
-  в выпуске ядра — про демон для роутеров, приложение не меняется.)
-- **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
-  A share link with `pqv` or an Xray config with `mldsa65Verify` now gives
-  the node the warning `REALITY: ML-DSA-65 signature not checked`. The node
-  is imported and connects as before, with the regular REALITY check; the
-  core of this app has no ML-DSA-65 check, and it is not planned. Before,
-  the key was dropped silently or as an unknown link parameter.
-  (RU: Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная
-  проверка не идёт: у ссылки с `pqv` и у Xray-конфига с `mldsa65Verify`
-  появляется предупреждение `REALITY: ML-DSA-65 signature not checked`. Узел
-  импортируется и подключается как раньше, с обычной проверкой REALITY.
-  Раньше ключ терялся молча или как неизвестный параметр ссылки.)
-
 ### Changed
 
 - **An automatic update says what it changed.** When an automatic update
@@ -202,6 +160,16 @@
   DNS, длинные имена больше не обрезаются. Пока счётчиков нет — «Данных по
   правилам нет». Подписи Upload, Download и Connections верхней карточки
   переводятся.)
+
+- **Subscription Filters: Replace now writes into a list item.** A rule
+  whose target path goes through a list index, such as `peers.0.address`
+  of a WireGuard server, used to be skipped without a word; it now changes
+  that value. A subscription that already has such a rule gets it applied
+  the next time its servers are loaded (app start or update). (RU: Фильтры подписки: Replace с путём через индекс
+  списка, например `peers.0.address` у WireGuard, раньше молча не
+  срабатывал, теперь меняет значение; уже заведённое такое правило начнёт
+  действовать при следующей загрузке серверов подписки — запуск
+  приложения или обновление.)
 
 ### Fixed
 
@@ -299,6 +267,72 @@
   говорила, что набор из одних IP просто не совпадает с DNS-запросами; на
   деле такой набор под DNS-опциями не даёт VPN запуститься. Теперь
   подсказка так и говорит.)
+
+- **VPN no longer stays on with no traffic when the core rejects a restart.**
+  When the app restarted VPN with a new configuration (for example after a
+  subscription updated itself and brought a server the core does not accept),
+  the core dropped the working configuration, failed on the new one and was
+  left with none, while VPN stayed on: nothing worked, not even direct, and
+  nothing said why. Now VPN turns off, as when a start fails, and the
+  notification gives the core's reply. When the core did not come up, the
+  reason is also shown at the top of the main screen, including when the app
+  is opened later (for example from the notification); it goes away with ×,
+  a new start or VPN coming up. **Start** in the app switches off the
+  rejected server as before. (RU: VPN больше не остаётся включённым без
+  трафика, когда ядро отказало при перезапуске. Перезапуск с новым конфигом —
+  например, после автообновления подписки с сервером, который ядро не
+  принимает, — гасил рабочий конфиг, падал на новом, и ядро оставалось без
+  конфига при включённом VPN: не работало ничего, даже direct, без
+  объяснений. Теперь VPN выключается, как при неудачном старте, в
+  уведомлении — ответ ядра. Если ядро не поднялось, причина видна и сверху
+  главного экрана, в том числе при открытии приложения позже (например, из
+  уведомления); гаснет крестиком, новым стартом или подъёмом VPN. **Start**
+  в приложении выключает негодный сервер, как раньше.)
+- **Restoring your own backup no longer reports "unknown keys skipped"** for
+  the hidden hop chain notice and the support-methods cache, and a hidden
+  hop chain notice stays hidden after the restore. (RU: Восстановление своего
+  бэкапа больше не пишет «unknown keys skipped» про скрытую плашку цепочки и
+  кэш способов поддержки; скрытая плашка цепочки после восстановления не
+  возвращается.)
+- **An auto group (Fastest) no longer goes unchecked while the screen keeps
+  turning on and off.** With the screen off the core pauses and, when the
+  screen comes on, starts the check timer from scratch, so with short
+  screen-on spans the scheduled check never came. Now a Fastest group whose
+  check came due is checked a few seconds after the screen comes on
+  (background mode Always; Lazy — after deep sleep); groups without traffic or
+  off the route in use, Hold and balancer groups are left alone. **Next
+  check** no longer makes up a time: more than 30 s late it reads `Overdue`
+  instead of `in N min` or `Paused, group idle`. (RU: Авто-группа Fastest
+  больше не остаётся без проверки, когда экран то включают, то выключают.
+  При выключенном экране ядро на паузе, а при включении заводит таймер
+  проверки заново, и при коротких включениях плановая проверка не приходила.
+  Теперь группу Fastest, у которой срок проверки прошёл, приложение проверяет
+  через несколько секунд после включения экрана (фоновый режим Always; Lazy —
+  после глубокого сна); группы без трафика или не на используемом маршруте,
+  Hold и балансер не трогаются. **Next check** больше не выдумывает срок:
+  при опоздании больше 30 с пишет `Overdue` вместо `in N min` или
+  `Paused, group idle`.)
+- **The server / group details screen is fully translated.** Parameters,
+  Type, Server, Mode, Pool, Pool tolerance, Endpoint state, Route, Phone,
+  Internet, "current pick", "this node" and "not in config" no longer stay in
+  English in Russian and Chinese. (RU: Экран сведений о сервере и группе
+  переведён целиком: Parameters, Type, Server, Mode, Pool, Pool tolerance,
+  Endpoint state, Route, Phone, Internet, «current pick», «this node» и «not in
+  config» больше не остаются по-английски в русском и китайском.)
+- **A VPN start refused over a rule's DNS options names the rule.** When the
+  DNS options of a rule point at a rule set of IP addresses only, the core
+  refuses to start; the popup used to show the core's raw line. Now it reads
+  `Rule “…” stops the VPN from starting: its DNS options use a rule-set of IP
+  addresses only. Turn off DNS options in this rule.` (RU: Отказ старта VPN из-за
+  DNS-опций правила называет правило: «Правило «…» не даёт VPN запуститься: его
+  DNS-опции ссылаются на набор из одних IP-адресов. Выключите DNS-опции в этом
+  правиле.» Раньше во всплывашке была сырая строка ядра.)
+- **English counts at one read "1 node", "1 server".** The subscription node
+  count and the summary after restoring a backup (servers, routing rules,
+  settings, errors, skipped keys) no longer say "1 nodes" or "1 servers".
+  (RU: В английском интерфейсе счётчики на единице пишутся «1 node», «1
+  server», а не «1 nodes» — у числа узлов подписки и в итоге восстановления
+  бэкапа.)
 
 ## [2.26.4] — 2026-12-08
 
