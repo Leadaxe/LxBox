@@ -438,6 +438,74 @@ mixin _FolderOpsMixin on ChangeNotifier {
         'Folder deleted: ${list.name} (${keepServers ? 'servers kept' : 'servers removed'})');
   }
 
+  /// 806 — копия папки [index] с её серверами под именем [name] сразу после
+  /// оригинала. Копия выключена (иначе её серверы сразу встали бы во все
+  /// Направления и группы рядом с оригиналом). Ссылки внутри папки (личный
+  /// detour члена, detour папки, явный состав авто-узла) переводятся на
+  /// копию, внешние остаются. Не копируются: свёртка в группу (имя группы в
+  /// конфиге одно), цепочки (своя запись со своим именем) и `state_dir_id`
+  /// (общий каталог сделал бы два узла Tailscale одной машиной). Возвращает
+  /// индекс копии или null.
+  Future<int?> duplicateFolderAt(int index, String name) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final src = _entries[index].list;
+    if (src is! FolderServers) return null;
+    final newId = newUuidV4();
+    NodeLink remap(NodeLink l) =>
+        l.folderId == src.id ? NodeLink(folderId: newId, tag: l.tag) : l;
+    final members = [
+      for (final m in src.members)
+        switch (m.node) {
+          final AutoSelectSpec g => FolderMember.auto(
+              g.copyWith(
+                membership: switch (g.membership) {
+                  ExplicitMembers(:final members) =>
+                    ExplicitMembers([for (final l in members) remap(l)]),
+                  final other => other,
+                },
+              ),
+              enabled: m.enabled,
+              warnings: m.warnings,
+            ),
+          _ => FolderMember(
+              raw: m.raw,
+              dialect: m.dialect,
+              enabled: m.enabled,
+              warnings: m.warnings,
+              detour: remap(m.detour),
+              nameHint: m.nameHint,
+              skipTailscalePresets: m.skipTailscalePresets,
+              allowLocal: m.allowLocal,
+              allowLan: m.allowLan,
+              allowGateway: m.allowGateway,
+              ownRoutes: m.ownRoutes,
+              disableTaildropCommands: m.disableTaildropCommands,
+              disableTaildropAutosave: m.disableTaildropAutosave,
+              tls: m.tls,
+            ),
+        },
+    ];
+    final copy = FolderServers(
+      id: newId,
+      name: name,
+      enabled: false,
+      tagPrefix: src.tagPrefix,
+      detourPolicy: src.detourPolicy
+          .copyWith(overrideDetour: remap(src.detourPolicy.overrideDetour)),
+      tls: src.tls,
+      members: members,
+      pingUrl: src.pingUrl,
+      pingTimeoutMs: src.pingTimeoutMs,
+    );
+    _entries.insert(
+        index + 1, SubscriptionEntry(list: copy, nodeCount: copy.nodes.length));
+    await _persist();
+    notifyListeners();
+    AppLog.I.info('Folder duplicated: ${src.name} → $name '
+        '(${members.length} servers)');
+    return index + 1;
+  }
+
   /// Добавить вход (paste / тело файла) в папку. Вход сплитится на членов
   /// 1:1 по нодам. [nameFallback] — имя для нод без собственного (имя
   /// файла); коллизии внутри вызова получают суффикс « 2», « 3»…

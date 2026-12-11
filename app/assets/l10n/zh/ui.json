@@ -4273,6 +4273,18 @@
   "Rename": {
     "value": "重命名"
   },
+  "Duplicate…": {
+    "value": "复制…"
+  },
+  "Duplicate folder": {
+    "value": "复制文件夹"
+  },
+  "%s copy": {
+    "value": "%s 副本"
+  },
+  "Copy added below, turned off. Turn it on when it's ready.": {
+    "value": "副本已添加在下方，处于关闭状态。准备好后再将其打开。"
+  },
   "Rename folder": {
     "value": "重命名文件夹"
   },

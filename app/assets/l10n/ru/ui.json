@@ -4549,6 +4549,18 @@
   "Rename": {
     "value": "Переименовать"
   },
+  "Duplicate…": {
+    "value": "Дублировать…"
+  },
+  "Duplicate folder": {
+    "value": "Дублировать папку"
+  },
+  "%s copy": {
+    "value": "%s (копия)"
+  },
+  "Copy added below, turned off. Turn it on when it's ready.": {
+    "value": "Копия добавлена ниже и выключена. Включите её, когда будет готова."
+  },
   "Rename folder": {
     "value": "Переименовать папку"
   },
