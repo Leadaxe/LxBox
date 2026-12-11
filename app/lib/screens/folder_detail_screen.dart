@@ -1470,10 +1470,15 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     } else {
       final total = _folder.members.length;
       final off = _folder.disabledCount;
+      final chains = _folderChains.length;
       info = [
-        countLabel(total, getLocalText.plural("%d servers", total),
-            getLocalText.s("1 server")),
+        if (total > 0 || chains == 0)
+          countLabel(total, getLocalText.plural("%d servers", total),
+              getLocalText.s("1 server")),
         if (off > 0) getLocalText.s("%d off", off),
+        if (chains > 0)
+          countLabel(chains, getLocalText.plural("%d hop chains", chains),
+              getLocalText.s("1 hop chain")),
       ].join(' · ');
     }
     return Padding(

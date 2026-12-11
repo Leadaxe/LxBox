@@ -21,8 +21,9 @@ import '../entry_warnings.dart';
 Widget? buildSubscriptionEntrySubtitle(
   BuildContext context,
   SubscriptionEntry entry,
-  SubscriptionController subController,
-) {
+  SubscriptionController subController, {
+  int folderChains = 0,
+}) {
   final scheme = Theme.of(context).colorScheme;
   final muted = entry.enabled ? scheme.onSurfaceVariant : scheme.onSurfaceVariant.withValues(alpha: 0.6);
   final parts = <Widget>[];
@@ -49,12 +50,21 @@ Widget? buildSubscriptionEntrySubtitle(
     final folder = entry.list as FolderServers;
     final total = folder.members.length;
     final off = folder.disabledCount;
-    statusText = total == 0
-        ? getLocalText.s("Empty folder")
+    // Цепочки папки — тоже её содержимое: папка с одной цепочкой не пуста.
+    final chainsText = folderChains > 0
+        ? countLabel(folderChains,
+            getLocalText.plural("%d hop chains", folderChains),
+            getLocalText.s("1 hop chain"))
+        : '';
+    final serversText = total == 0
+        ? ''
         : off > 0
             ? getLocalText.plural("%1\$d servers · %2\$d off", total, off)
             : countLabel(total, getLocalText.plural("%d servers", total),
                 getLocalText.s("1 server"));
+    statusText = total == 0 && folderChains == 0
+        ? getLocalText.s("Empty folder")
+        : [serversText, chainsText].where((t) => t.isNotEmpty).join(' · ');
   } else if (isUser) {
     if (!hideUserProtocol) {
       final node = entry.list.nodes.isNotEmpty ? entry.list.nodes.first : null;

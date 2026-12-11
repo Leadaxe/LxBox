@@ -283,6 +283,11 @@
       "other": "%d 个服务器列表"
     }
   },
+  "%d hop chains": {
+    "value": {
+      "other": "%d 条跳转链路"
+    }
+  },
   "%d servers": {
     "value": {
       "other": "%d 个服务器"
@@ -322,6 +327,9 @@
   },
   "(optional)": {
     "value": "（可选）"
+  },
+  "1 hop chain": {
+    "value": "1 条跳转链路"
   },
   "1 server": {
     "value": "1 个服务器"

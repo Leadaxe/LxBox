@@ -1342,6 +1342,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                 entry: entry,
                 subController: widget.subController,
                 showNewBadge: showNewBadge,
+                folderChains: _chains
+                    .where((c) => c.folderId == entry.id)
+                    .length,
                 onToggle: () {
                   _onUserInteractionDismissHighlight();
                   unawaited(widget.subController.toggleAt(at));
