@@ -414,12 +414,19 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final list = _entries[index].list;
     if (list is! FolderServers) return;
     final before = _lists();
+    // Запись перед папкой в общем списке (может быть цепочкой): вынесенные
+    // серверы встают на диске за неё, на место папки.
+    final diskKeys = await SettingsStorage.getSourceKeys();
+    final folderAt = diskKeys.indexOf(sourceKeyForIdOf(list.id));
+    final prevKey = folderAt > 0 ? diskKeys[folderAt - 1] : null;
     _entries.removeAt(index);
+    final keptIds = <String>[];
     if (keepServers) {
       _entries.insertAll(
         index,
         list.members.where((m) => m.node?.isGroup != true).map((m) {
           final us = _memberToUserServer(m);
+          keptIds.add(us.id);
           return SubscriptionEntry(list: us, nodeCount: us.nodes.length);
         }),
       );
@@ -433,9 +440,29 @@ mixin _FolderOpsMixin on ChangeNotifier {
       subject: NodeLinkSubject.of(list),
     );
     await _persist();
+    if (folderAt >= 0) await _placeOnDiskAfterKey(prevKey, keptIds);
     notifyListeners();
     AppLog.I.info(
         'Folder deleted: ${list.name} (${keepServers ? 'servers kept' : 'servers removed'})');
+  }
+
+  /// Новые записи `_persist` пишет в конец общего списка `sources[]` (там же
+  /// цепочки), хотя в `_entries` они стоят на своём месте: после перезапуска
+  /// запись уезжала вниз. Ставит записи [ids] на диске сразу за записью
+  /// [anchorId].
+  Future<void> _placeOnDiskAfter(String anchorId, List<String> ids) =>
+      _placeOnDiskAfterKey(sourceKeyForIdOf(anchorId), ids);
+
+  /// То же за записью с ключом [anchorKey] любого рода (`chain:` тоже);
+  /// `null` — в начало списка.
+  Future<void> _placeOnDiskAfterKey(String? anchorKey, List<String> ids) async {
+    if (ids.isEmpty) return;
+    final keys = await SettingsStorage.getSourceKeys();
+    final moved = [for (final id in ids) sourceKeyForIdOf(id)];
+    if (anchorKey != null && !keys.contains(anchorKey)) return;
+    keys.removeWhere(moved.contains);
+    keys.insertAll(anchorKey == null ? 0 : keys.indexOf(anchorKey) + 1, moved);
+    await SettingsStorage.reorderSources(keys);
   }
 
   /// 806 — копия папки [index] с её серверами под именем [name] сразу после
@@ -500,16 +527,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     _entries.insert(
         index + 1, SubscriptionEntry(list: copy, nodeCount: copy.nodes.length));
     await _persist();
-    // Новая запись пишется в конец общего списка `sources[]` (там же цепочки):
-    // ставим её ключ сразу за оригиналом, иначе после перезапуска копия
-    // оказалась бы внизу.
-    final keys = await SettingsStorage.getSourceKeys();
-    final copyKey = sourceKeyForIdOf(newId);
-    final at = keys.indexOf(sourceKeyForIdOf(src.id));
-    if (at >= 0 && keys.remove(copyKey)) {
-      keys.insert(at + 1, copyKey);
-      await SettingsStorage.reorderSources(keys);
-    }
+    await _placeOnDiskAfter(src.id, [newId]);
     notifyListeners();
     AppLog.I.info('Folder duplicated: ${src.name} → $name '
         '(${members.length} servers)');
@@ -1005,6 +1023,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §439 (D-113) — член стал корневым узлом: пара → корневой адрес.
     await _relink(before);
     await _persist();
+    await _placeOnDiskAfter(folder.id, [us.id]);
     notifyListeners();
   }
 
