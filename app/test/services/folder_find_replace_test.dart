@@ -108,14 +108,48 @@ void main() {
     expect(json['tag'], 'WARP-3');
   });
 
-  test('empty Replace with changes nothing (found text is not erased)', () {
-    const q = FolderEditQuery(
-      value: 'tribukvy.ltd',
-      action: FolderEditAction.replace,
-      find: 'tribukvy.ltd',
-    );
-    expect(q.replaceWithMissing, isTrue);
-    expect(planFolderEdit(_folder(), q).changes, 0);
+  test('empty Replace with: an address left broken stays as is', () {
+    final plan = planFolderEdit(
+        _folder(),
+        const FolderEditQuery(
+          value: 'tribukvy.ltd',
+          action: FolderEditAction.replace,
+          find: 'tribukvy.ltd',
+        ));
+    expect(plan.matched, 3);
+    expect(plan.changes, 0);
+    for (final it in plan.items) {
+      expect(it.status, FolderEditStatus.stays);
+      expect(it.reason, 'The server address is not valid after the change');
+    }
+  });
+
+  test('empty Replace with removes a piece of the name', () {
+    final plan = planFolderEdit(
+        _folder(),
+        const FolderEditQuery(
+          field: 'tag',
+          value: 'RU-',
+          action: FolderEditAction.replace,
+          targetField: 'tag',
+          find: 'RU-',
+        ));
+    expect(plan.items.single.status, FolderEditStatus.change);
+    expect(plan.items.single.newName, 'Moscow');
+  });
+
+  test('port outside 1..65535 stays as is', () {
+    final plan = planFolderEdit(
+        _folder(),
+        const FolderEditQuery(
+          field: 'tag',
+          value: 'RU-',
+          action: FolderEditAction.replace,
+          targetField: 'server_port',
+          replaceWith: '70000',
+        ));
+    expect(plan.items.single.status, FolderEditStatus.stays);
+    expect(plan.items.single.reason, 'The port is not valid after the change');
   });
 
   test('set jc by field path, other values unchanged', () {

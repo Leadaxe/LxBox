@@ -7956,7 +7956,10 @@
   "Change 1 server": {
     "value": "修改 1 个服务器"
   },
-  "Type what to replace with.": {
-    "value": "请输入替换内容。"
+  "The server address is not valid after the change": {
+    "value": "修改后服务器地址无效"
+  },
+  "The port is not valid after the change": {
+    "value": "修改后端口无效"
   }
 }

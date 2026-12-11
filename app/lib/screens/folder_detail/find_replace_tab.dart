@@ -311,14 +311,12 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
                     ),
                   ],
                 ),
-                if (q.replaceIncomplete || q.replaceWithMissing)
+                if (q.replaceIncomplete)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      q.replaceIncomplete
-                          ? getLocalText.s(
-                              "Choose a field, or type the text to find.")
-                          : getLocalText.s("Type what to replace with."),
+                      getLocalText.s(
+                          "Choose a field, or type the text to find."),
                       style: theme.textTheme.bodySmall
                           ?.copyWith(color: cs.onSurfaceVariant),
                     ),

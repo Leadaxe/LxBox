@@ -8307,7 +8307,10 @@
   "Change 1 server": {
     "value": "Изменить 1 сервер"
   },
-  "Type what to replace with.": {
-    "value": "Впишите, на что заменить."
+  "The server address is not valid after the change": {
+    "value": "после замены адрес сервера негоден"
+  },
+  "The port is not valid after the change": {
+    "value": "после замены порт негоден"
   }
 }

@@ -16,6 +16,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show InternetAddress;
 
 import 'package:collection/collection.dart';
 
@@ -74,11 +75,6 @@ final class FolderEditQuery {
       targetField.trim().isEmpty &&
       find.isEmpty;
 
-  /// Replace с пустым «Replace with»: найденное стёрлось бы молча
-  /// (`de.tribukvy.ltd` → `de.`) — такую замену не применяем.
-  bool get replaceWithMissing =>
-      action == FolderEditAction.replace && replaceWith.isEmpty;
-
   ImportRuleCondition get _condition => value.isEmpty
       // Пустое значение — «все серверы»: условие по всему телу, которое
       // истинно всегда. Паттерн условия в замену не попадает: у Replace
@@ -94,11 +90,7 @@ final class FolderEditQuery {
 
   /// Правило замены. `null` — у действия замены нет.
   ImportRule? get replaceRule {
-    if (action != FolderEditAction.replace ||
-        replaceIncomplete ||
-        replaceWithMissing) {
-      return null;
-    }
+    if (action != FolderEditAction.replace || replaceIncomplete) return null;
     final target = targetField.trim();
     return ImportRule(
       conditions: [_condition],
@@ -199,6 +191,50 @@ Map<String, dynamic>? _bareSingbox(FolderMember m) {
 }
 
 const _eq = DeepCollectionEquality();
+
+/// Имя хоста: метки из букв, цифр, `-` и `_`, через точку, без пустых меток
+/// и без точки в конце.
+final _hostRe = RegExp(
+    r'^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?'
+    r'(\.[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$');
+
+bool _validHost(String v) =>
+    v.isNotEmpty && (InternetAddress.tryParse(v) != null || _hostRe.hasMatch(v));
+
+bool _validPort(Object? v) {
+  final p = v is int ? v : int.tryParse('$v');
+  return p != null && p >= 1 && p <= 65535;
+}
+
+/// Адрес и порт сервера (`server` / `server_port`, у WireGuard
+/// `peers.N.address` / `peers.N.port`), ИЗМЕНЁННЫЕ правкой и ставшие
+/// негодными, → причина; иначе `null`. Прежние значения не судятся.
+String? _brokenEndpoint(
+    Map<String, dynamic> before, Map<String, dynamic> after) {
+  final pairs = <(Object?, Object?, bool)>[
+    (before['server'], after['server'], true),
+    (before['server_port'], after['server_port'], false),
+  ];
+  final pb = before['peers'], pa = after['peers'];
+  if (pa is List) {
+    for (var k = 0; k < pa.length; k++) {
+      final a = pa[k], b = (pb is List && k < pb.length) ? pb[k] : null;
+      if (a is! Map) continue;
+      pairs.add(((b is Map) ? b['address'] : null, a['address'], true));
+      pairs.add(((b is Map) ? b['port'] : null, a['port'], false));
+    }
+  }
+  for (final (was, now, isHost) in pairs) {
+    if (now == null || '$was' == '$now') continue;
+    if (isHost && !_validHost('$now'.trim())) {
+      return getLocalText.s("The server address is not valid after the change");
+    }
+    if (!isHost && !_validPort(now)) {
+      return getLocalText.s("The port is not valid after the change");
+    }
+  }
+  return null;
+}
 
 /// Записать [value] типом по уже существующему пути [path].
 void _setPath(Map<String, dynamic> map, String path, Object value) {
@@ -310,6 +346,13 @@ FolderEditItem _planReplace(int i, FolderMember m, NodeSpec node,
         tag: node.tag,
         status: FolderEditStatus.already,
         reason: getLocalText.s("No change"));
+  }
+  // Пустая замена законна (убрать кусок имени), но адрес и порт сервера
+  // после неё обязаны остаться годными: `de.tribukvy.ltd` без
+  // `tribukvy.ltd` — это `de.`, и разбор такой адрес пропускает молча.
+  final broken = _brokenEndpoint(body, patched);
+  if (broken != null) {
+    return stays(broken, outcome.replacements);
   }
   final lines = outcome.replacements;
   final newTag = (patched['tag'] is String &&
