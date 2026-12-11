@@ -72,6 +72,8 @@ void main() {
   });
 
   tearDown(() async {
+    CoreStopNotice.I.resetForTest();
+    CoreRejectState.I.resetForTest();
     // dispose гасит heartbeat/autoPing/transient/groupsPull таймеры,
     // чтобы plain test() не ловил колбэки после завершения.
     controller.dispose();

@@ -547,14 +547,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           msg is StopReasonMsg &&
           CoreStopNotice.I.message == msg.reason.message();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || shownOnTop) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(msg.render()),
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 5),
-          ));
+        if (!mounted) return;
+        // Прежнюю всплывашку гасим и тогда: после перезапуска, от которого
+        // ядро отказалось, снизу висело бы «…VPN reloaded» рядом с плашкой.
+        final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+        if (shownOnTop) return;
+        messenger.showSnackBar(SnackBar(
+          content: Text(msg.render()),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+        ));
       });
     }
 
