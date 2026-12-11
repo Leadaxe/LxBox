@@ -97,9 +97,15 @@ class BoxService(
         /// предшествующего `runFinalization()` сборку не запускает. Обёртки —
         /// PhantomReference, их отпускает поток gomobile, финализаторы не нужны,
         /// поэтому `runFinalization()` не зовём (он ждал бы чужие финализаторы).
-        /// Отдельный поток-демон: остановка VPN сборку не ждёт.
+        /// Отдельный поток-демон: остановка VPN сборку не ждёт. Пауза перед
+        /// сборкой: вызывающий ещё держит обёртку закрытого `CommandServer` в
+        /// локальной переменной (а она через свой networkManager тоже тянет
+        /// граф экземпляра); сборка до выхода из его кадра её бы не собрала.
+        private const val RELEASE_GC_DELAY_MS = 2_000L
+
         fun releaseClosedCoreInstance(reason: String) {
             Thread({
+                runCatching { Thread.sleep(RELEASE_GC_DELAY_MS) }
                 runCatching { Runtime.getRuntime().gc() }
                 Log.d(TAG, "core instance released ($reason): java gc done")
             }, "lxbox-core-release").apply { isDaemon = true }.start()
