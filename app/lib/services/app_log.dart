@@ -337,10 +337,13 @@ class AppLog extends ChangeNotifier {
     return File('${dir.path}/$name');
   }
 
+  /// Текущий цикл записи файлов журнала; `null` — записи нет.
+  Future<void>? _persistWrite;
+
   void _schedulePersistWrite() {
     if (_persistWriting) return;
     _persistWriting = true;
-    Future.microtask(() async {
+    _persistWrite = Future.microtask(() async {
       try {
         while (_persistDirty.isNotEmpty) {
           // Snapshot pending sources, обнуляем set, обрабатываем каждое.
@@ -437,6 +440,16 @@ class AppLog extends ChangeNotifier {
 
   /// Test-only: clear all in-memory state without touching persist.
   /// Used by unit tests setUp.
+  /// Test-only: дождаться записи файлов журнала, начатой до вызова.
+  /// Запись идёт в фоне в каталог документов; тест, удаляющий свой временный
+  /// каталог, без этого гонится с ней («Directory not empty»).
+  @visibleForTesting
+  Future<void> settlePersistForTesting() async {
+    while (_persistWriting) {
+      await _persistWrite;
+    }
+  }
+
   @visibleForTesting
   void resetForTesting() {
     for (final list in _entriesBySource.values) {

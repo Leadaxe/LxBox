@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/models/home_state.dart';
+import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -77,6 +78,9 @@ void main() {
   tearDown(() async {
     controller.dispose();
     await SettingsStorage.settleSavesForTesting();
+    // Оба теста пишут в журнал предупреждение или ошибку: файл журнала
+    // пишется в фоне в тот же временный каталог.
+    await AppLog.I.settlePersistForTesting();
     messenger.setMockMethodCallHandler(methods, null);
     for (final ch in [ccStatus, ccGroups]) {
       messenger.setMockMethodCallHandler(ch, null);
