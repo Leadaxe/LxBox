@@ -404,6 +404,11 @@ class SettingsStorage {
     'dynamic_color', // §735 — системные цвета (Material You)
     'app_language', // §279 — язык приложения (system|en|ru); НЕ config-var
     'region', // §425 — регион использования (auto|none|<cc>); НЕ config-var
+    // Ключи, которые приложение пишет само: без них импорт своего же бэкапа
+    // называл их «unknown keys skipped», а скрытое предупреждение о цепочке
+    // после восстановления возвращалось.
+    'dismissed_chain_trouble_stamp', // скрытая плашка «цепочка не собралась»
+    'donate_cache_json', // кэш списка способов поддержки проекта
   };
 
   /// Полный allowlist для подключей `vars` при импорте: кодовые флаги ∪ все

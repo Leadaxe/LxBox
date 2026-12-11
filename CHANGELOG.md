@@ -44,6 +44,19 @@
   меняются; выключенная папка выключает и свои цепочки; при удалении папки
   цепочки уходят в корень. Бэкап лаунчера с цепочкой в папке теперь
   восстанавливает эту цепочку, а не теряет её.)
+  A folder holding hop chains shows their count ("1 hop chain") instead of
+  "Empty folder", and its delete dialog says the chains move to the top
+  level. (RU: Папка с цепочками показывает их число вместо «Empty folder», а
+  диалог её удаления говорит, что цепочки переедут на верхний уровень.)
+
+### Fixed
+
+- **Restoring your own backup no longer reports "unknown keys skipped"** for
+  the hidden hop chain notice and the support-methods cache, and a hidden
+  hop chain notice stays hidden after the restore. (RU: Восстановление своего
+  бэкапа больше не пишет «unknown keys skipped» про скрытую плашку цепочки и
+  кэш способов поддержки; скрытая плашка цепочки после восстановления не
+  возвращается.)
 
 ### Changed
 

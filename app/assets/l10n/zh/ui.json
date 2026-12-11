@@ -328,6 +328,9 @@
   "(optional)": {
     "value": "（可选）"
   },
+  "Hop chains in it move to the top level.": {
+    "value": "其中的跳转链路将移到顶层。"
+  },
   "1 hop chain": {
     "value": "1 条跳转链路"
   },
