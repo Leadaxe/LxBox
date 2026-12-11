@@ -470,6 +470,7 @@ on such a member in the list opens the same window.
 While the VPN is on, View details of an auto group shows the check under
 Mode: **Last check** (`just now`, `N s ago`, `N min ago`) and **Next check**
 (`in N s`, `Checking…`, or `Overdue` when the check is more than 30 s late).
+While the check runs, a small spinner turns next to `Checking…`.
 A Fastest group whose check came due while the screen was off is checked a
 few seconds after the screen comes on (background mode Always, or Lazy after
 deep sleep); a group without traffic or not on the route in use is left

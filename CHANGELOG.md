@@ -10,6 +10,13 @@
 
 ### Added
 
+- **Spinner while an auto group checks its servers.** On the auto group
+  screen, a small spinner turns next to **Checking…** in the **Next check**
+  row while the check runs and disappears when it ends. (RU: Кружок, пока
+  авто-группа проверяет серверы: на экране авто-группы рядом с
+  **Checking…** в строке **Next check** крутится маленький кружок, пока
+  идёт проверка; с концом проверки он пропадает.)
+
 - **Detour through a server in any folder.** The **Detour server** picker
   (a server, a folder member, a folder or a subscription) lists, after
   Standalone servers, a collapsed branch for every other enabled folder,

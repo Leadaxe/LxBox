@@ -768,7 +768,9 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _kvRow(context, getLocalText.s("Last check"), lastCheckText(now, st)),
-        if (next != null) _kvRow(context, getLocalText.s("Next check"), next),
+        if (next != null)
+          _kvRow(context, getLocalText.s("Next check"), next,
+              busy: st.checkRunning),
       ],
     );
   }
@@ -1047,7 +1049,10 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     );
   }
 
-  Widget _kvRow(BuildContext context, String k, String v, {Color? color}) {
+  /// [busy] — маленький крутящийся кружок после значения (идёт проверка
+  /// авто-группы, «Checking…»).
+  Widget _kvRow(BuildContext context, String k, String v,
+      {Color? color, bool busy = false}) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1061,9 +1066,27 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           ),
           // §614 — значение выделяется (скопировать адрес, тип).
           Expanded(
-            child: SelectableText(v,
-                style: TextStyle(
-                    fontSize: 13, fontFamily: 'monospace', color: color)),
+            child: busy
+                ? Row(children: [
+                    Flexible(
+                      child: SelectableText(v,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: 'monospace',
+                              color: color)),
+                    ),
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 1.5,
+                          color: color ?? cs.onSurface),
+                    ),
+                  ])
+                : SelectableText(v,
+                    style: TextStyle(
+                        fontSize: 13, fontFamily: 'monospace', color: color)),
           ),
         ],
       ),

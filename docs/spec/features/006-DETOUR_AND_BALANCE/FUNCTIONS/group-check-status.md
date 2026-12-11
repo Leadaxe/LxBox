@@ -35,7 +35,7 @@ Members     5  ▸            (collapsed, as before)
 | Row | Value | Shown |
 |---|---|---|
 | Last check | "Never" before the first check; "just now" under 5 s; "N s ago" under a minute; "N min ago" under an hour; "Nh ago" | tunnel up, core gave the status |
-| Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; "Overdue" when the due time passed more than 30 s ago and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
+| Next check | "in N s" under a minute; "in N min"; "Checking…" while a check runs, "Checking… · forced" for a forced one, "Checking… · urgent switch" when it moved the selection urgently; while any "Checking…" shows, a small spinner follows the text and disappears when the check ends; "Overdue" when the due time passed more than 30 s ago and no check runs | tunnel up, core gave the status; hidden while "Last check" is "Never" and no check runs |
 | Members | as before: count, collapsed; expanding lists the members | always |
 
 The next check is `last_check_time + interval_seconds`. When it is late, the
