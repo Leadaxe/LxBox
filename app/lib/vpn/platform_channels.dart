@@ -33,6 +33,9 @@ class PlatformChannels {
   /// §725 — проба Path MTU мимо туннеля (`PathMtuProbe.kt`).
   static const pathMtu = '$_ns/path_mtu';
 
+  /// 027F — будильник обновления при закрытом окне (`BackgroundUpdate.kt`).
+  static const bgUpdate = '$_ns/bg_update';
+
   /// Wi-Fi history: MethodChannel + native `onWifiSeen` events (§051).
   static const wifiHistory = '$_ns/wifi_history';
 

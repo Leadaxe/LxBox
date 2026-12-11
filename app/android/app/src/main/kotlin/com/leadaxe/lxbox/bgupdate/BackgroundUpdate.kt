@@ -9,6 +9,8 @@ import android.os.Looper
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.Properties
 
 /**
  * Обновление подписок и наборов правил при закрытом окне (спека 027F,
@@ -19,9 +21,9 @@ import io.flutter.plugin.common.MethodChannel
  * не стартует. Правило «пора ли» живёт только в Dart: оно пишет сюда одно
  * число — ближайший срок.
  *
- * Своё маленькое хранилище (`SharedPreferences` `bg_update` процесса `:ui`),
- * а не настройки приложения: запись туда сдвигала бы mtime настроек
- * (пересборка конфига) и попадала бы в резервную копию.
+ * Своё маленькое хранилище (файл `bg_update.properties` в `filesDir`), а не
+ * настройки приложения: запись туда сдвигала бы mtime настроек (пересборка
+ * конфига) и попадала бы в резервную копию.
  *
  * Всё — главный поток процесса `:ui`.
  */
@@ -32,7 +34,7 @@ object BackgroundUpdate {
     const val ENTRYPOINT = "backgroundUpdateMain"
     const val JOB_ID = 7801
 
-    private const val PREFS = "bg_update"
+    private const val STORE_FILE = "bg_update.properties"
     private const val KEY_NEXT_DUE = "next_due_at_ms"
     private const val KEY_NOTICE_SUBS = "notice_servers"
     private const val KEY_NOTICE_RULE_SETS = "notice_rule_sets"
@@ -59,17 +61,31 @@ object BackgroundUpdate {
     /** Окна, ждущие конца прохода ([awaitIdle]). */
     private val idleWaiters = ArrayList<MethodChannel.Result>()
 
-    private fun prefs(ctx: Context) =
-        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun storeFile(ctx: Context) = File(ctx.applicationContext.filesDir, STORE_FILE)
 
-    fun nextDueAtMs(ctx: Context): Long = prefs(ctx).getLong(KEY_NEXT_DUE, Long.MAX_VALUE)
+    private fun load(ctx: Context): Properties = Properties().also { p ->
+        runCatching { storeFile(ctx).inputStream().use { p.load(it) } }
+    }
+
+    /** Прочитать, изменить, записать: несколько ключей, файл крошечный. */
+    private fun edit(ctx: Context, block: (Properties) -> Unit) {
+        val p = load(ctx)
+        block(p)
+        runCatching { storeFile(ctx).outputStream().use { p.store(it, null) } }
+            .onFailure { Log.w(TAG, "store not saved: ${it.message}") }
+    }
+
+    private fun Properties.long(key: String, def: Long): Long =
+        getProperty(key)?.toLongOrNull() ?: def
+
+    fun nextDueAtMs(ctx: Context): Long = load(ctx).long(KEY_NEXT_DUE, Long.MAX_VALUE)
 
     /**
      * Поставить или снять будильник и запомнить ближайший срок. Включённый
      * будильник не переставляется (переустановка сдвигала бы его час).
      */
     fun schedule(ctx: Context, enabled: Boolean, nextDueAtMs: Long) {
-        prefs(ctx).edit().putLong(KEY_NEXT_DUE, nextDueAtMs).apply()
+        edit(ctx) { it.setProperty(KEY_NEXT_DUE, nextDueAtMs.toString()) }
         val js = ctx.getSystemService(JobScheduler::class.java) ?: return
         if (!enabled) {
             if (js.getPendingJob(JOB_ID) != null) {
@@ -127,22 +143,30 @@ object BackgroundUpdate {
             }
             "awaitIdle" -> awaitIdle(result)
             "setNotice" -> {
-                val e = prefs(ctx).edit()
-                call.argument<Number>("servers")?.let { e.putInt(KEY_NOTICE_SUBS, it.toInt()) }
-                if (call.argument<Boolean>("ruleSets") == true) e.putBoolean(KEY_NOTICE_RULE_SETS, true)
-                e.apply()
+                edit(ctx) { p ->
+                    call.argument<Number>("servers")?.let {
+                        p.setProperty(KEY_NOTICE_SUBS, it.toInt().toString())
+                    }
+                    if (call.argument<Boolean>("ruleSets") == true) {
+                        p.setProperty(KEY_NOTICE_RULE_SETS, "true")
+                    }
+                }
                 result.success(null)
             }
             "takeNotice" -> {
-                val p = prefs(ctx)
-                val servers = if (p.contains(KEY_NOTICE_SUBS)) p.getInt(KEY_NOTICE_SUBS, 0) else null
-                val ruleSets = p.getBoolean(KEY_NOTICE_RULE_SETS, false)
-                p.edit().remove(KEY_NOTICE_SUBS).remove(KEY_NOTICE_RULE_SETS).apply()
+                var servers: Int? = null
+                var ruleSets = false
+                edit(ctx) { p ->
+                    servers = p.getProperty(KEY_NOTICE_SUBS)?.toIntOrNull()
+                    ruleSets = p.getProperty(KEY_NOTICE_RULE_SETS) == "true"
+                    p.remove(KEY_NOTICE_SUBS)
+                    p.remove(KEY_NOTICE_RULE_SETS)
+                }
                 result.success(mapOf("servers" to servers, "ruleSets" to ruleSets))
             }
-            "ruleSetsAttemptMs" -> result.success(prefs(ctx).getLong(KEY_RULE_SETS_ATTEMPT, 0L))
+            "ruleSetsAttemptMs" -> result.success(load(ctx).long(KEY_RULE_SETS_ATTEMPT, 0L))
             "markRuleSetsAttempt" -> {
-                prefs(ctx).edit().putLong(KEY_RULE_SETS_ATTEMPT, System.currentTimeMillis()).apply()
+                edit(ctx) { it.setProperty(KEY_RULE_SETS_ATTEMPT, System.currentTimeMillis().toString()) }
                 result.success(null)
             }
             else -> result.notImplemented()
@@ -156,6 +180,12 @@ object BackgroundUpdate {
         val ch = windowChannel ?: return false
         ch.invokeMethod("tick", null)
         return true
+    }
+
+    /** Синхронно в `onStartJob`: окно, закрытое в эти миллисекунды, не
+     *  завершит процесс под стартующим движком. */
+    fun passStarting() {
+        passRunning = true
     }
 
     fun passStarted(channel: MethodChannel) {

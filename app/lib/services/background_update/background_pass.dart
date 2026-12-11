@@ -5,7 +5,6 @@ import '../app_log.dart';
 import '../contract/registry.dart';
 import '../parser/engine/section_loader.dart';
 import '../parser/mappers/draft_sections.dart';
-import '../rule_set_auto_updater.dart';
 import '../settings_storage.dart';
 import '../subscription/auto_updater.dart';
 import '../subscription/subscription_identity.dart';
@@ -67,8 +66,9 @@ Future<void> runBackgroundUpdatePass() async {
 
     var rs = (changed: false, failed: false);
     if (!halted) {
-      rs = await RuleSetAutoUpdater.runBackgroundPass(halted: () => halted);
-      if (rs.failed) await BackgroundUpdateBridge.markRuleSetsFailed();
+      rs = await BackgroundUpdateBridge.runRuleSetsIfAllowed(
+              halted: () => halted) ??
+          rs;
     }
 
     if (subsChanged || rs.changed) {

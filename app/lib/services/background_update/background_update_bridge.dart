@@ -8,6 +8,7 @@ import '../app_log.dart';
 import '../rule_set_auto_updater.dart';
 import '../settings_storage.dart';
 import '../source_update_notice.dart';
+import '../../vpn/platform_channels.dart';
 import '../debug/debug_registry.dart';
 import '../subscription/auto_updater.dart';
 
@@ -25,7 +26,7 @@ const bool kBackgroundUpdateEnabled = false;
 class BackgroundUpdateBridge {
   BackgroundUpdateBridge._();
 
-  static const _ch = MethodChannel('com.leadaxe.lxbox/bg_update');
+  static const _ch = MethodChannel(PlatformChannels.bgUpdate);
 
   /// Наборы правил, не скачавшиеся в фоне, пробуем снова не раньше чем через
   /// сутки: у наборов нет min-retry подписок, а фоновый запуск — каждый час.
@@ -124,15 +125,43 @@ class BackgroundUpdateBridge {
       if (m == null) return;
       final servers = m['servers'];
       final ruleSets = m['ruleSets'] == true;
+      _pendingServers = servers is int ? servers : null;
+      _pendingRuleSets = ruleSets;
       if (ruleSets) {
         // Тихо, как у загрузки набора в окне (801): без плашки «Settings
         // changed», пересборка на старте окна.
         await SettingsStorage.asSourceContentUpdate(
             () async => SettingsStorage.markConfigDirty());
       }
-      if (servers is int) SourceUpdateNotice.I.reportSubscriptions(servers);
-      if (ruleSets) SourceUpdateNotice.I.reportRuleSets();
     } catch (_) {}
+  }
+
+  static int? _pendingServers;
+  static bool _pendingRuleSets = false;
+
+  /// Главный экран после бутстрапа: отметка, снятая [restoreNotice], —
+  /// синяя плашка.
+  static void applyPendingNotice() {
+    final servers = _pendingServers;
+    final ruleSets = _pendingRuleSets;
+    _pendingServers = null;
+    _pendingRuleSets = false;
+    if (servers != null) SourceUpdateNotice.I.reportSubscriptions(servers);
+    if (ruleSets) SourceUpdateNotice.I.reportRuleSets();
+  }
+
+  /// Наборы правил: фоновый проход (окна по просьбе будильника или без
+  /// окна), если после прошлой неудачи прошли сутки. `null` — пропущен.
+  static Future<({bool changed, bool failed})?> runRuleSetsIfAllowed(
+      {required bool Function() halted}) async {
+    final failedAt = await _ruleSetsFailedAt();
+    if (failedAt != null &&
+        DateTime.now().difference(failedAt) < ruleSetsRetryAfterFailure) {
+      return null;
+    }
+    final r = await RuleSetAutoUpdater.runBackgroundPass(halted: halted);
+    if (r.failed) await markRuleSetsFailed();
+    return r;
   }
 
   static Future<DateTime?> _ruleSetsFailedAt() async {
@@ -179,6 +208,13 @@ class BackgroundUpdateWindowObserver with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     BackgroundUpdateBridge.attachWindow(() async {
       await DebugRegistry.I.autoUpdater?.maybeUpdateAll(UpdateTrigger.periodic);
+      // Наборы правил окно само проверяет только на экране; будильник при
+      // свёрнутом окне догоняет их тем же фоновым входом.
+      final rs = DebugRegistry.I.ruleSetAutoUpdater;
+      if (rs == null) return;
+      final r =
+          await BackgroundUpdateBridge.runRuleSetsIfAllowed(halted: () => false);
+      if (r != null && r.changed) await rs.reactToBackgroundChange();
     });
   }
 

@@ -373,6 +373,9 @@ class MainActivity : FlutterActivity() {
         liveWindows++
         hadWindow = true
         exitHandler.removeCallbacks(exitProcess)
+        // §747 — прогрев `:bg` (раньше — в BoxApplication.onCreate стороны
+        // окна; 027F: процесс окна поднимается и будильником без окна).
+        (application as? com.leadaxe.lxbox.vpn.BoxApplication)?.warmUpBg()
         super.onCreate(savedInstanceState)
         // §430 — юзер открыл приложение, а в шторке уведомление от умершего
         // сервиса: короткий bounce сервиса, чтобы AMS его снял.

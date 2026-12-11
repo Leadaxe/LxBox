@@ -242,6 +242,10 @@ class RuleSetAutoUpdater {
     return (changed: changed, failed: failed);
   }
 
+  /// 027F — будильник при свёрнутом окне скачал новые наборы: та же
+  /// реакция, что у прохода окна (пересборка, плашка). No-throw.
+  Future<void> reactToBackgroundChange() => _notifyChanged();
+
   /// No-throw: реакция не должна ронять проход.
   Future<void> _notifyChanged() async {
     final fn = _onChanged;

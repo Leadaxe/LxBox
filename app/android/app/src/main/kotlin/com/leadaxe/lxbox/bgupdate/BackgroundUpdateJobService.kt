@@ -36,23 +36,26 @@ class BackgroundUpdateJobService : JobService() {
     }
 
     override fun onStartJob(params: JobParameters): Boolean {
-        if (MainActivity.hasLiveWindow()) {
-            Log.i(TAG, "window is alive — it runs its own pass")
-            BackgroundUpdate.tickWindow()
-            return false
-        }
         if (BackgroundUpdate.passRunning) return false
         val now = System.currentTimeMillis()
         val due = BackgroundUpdate.nextDueAtMs(this)
         if (now < due) {
             Log.d(TAG, "nothing due (in ${(due - now) / 60000} min)")
+            MainActivity.exitIfWindowless()
+            return false
+        }
+        if (MainActivity.hasLiveWindow()) {
+            Log.i(TAG, "window is alive — it runs its own pass")
+            BackgroundUpdate.tickWindow()
             return false
         }
         if (ConfigFile.isFromOtherVersion(this)) {
             Log.i(TAG, "config from another app version — waiting for the window")
+            MainActivity.exitIfWindowless()
             return false
         }
         this.params = params
+        BackgroundUpdate.passStarting()
         startEngine()
         return true
     }
@@ -103,12 +106,13 @@ class BackgroundUpdateJobService : JobService() {
         if (e == null && p == null) return
         engine = null
         params = null
-        if (e != null) {
-            runCatching { e.destroy() }
-            BackgroundUpdate.passFinished()
-            Log.i(TAG, "background pass finished")
-        }
+        if (e != null) runCatching { e.destroy() }
+        BackgroundUpdate.passFinished()
+        Log.i(TAG, "background pass finished")
         p?.let { runCatching { jobFinished(it, reschedule) } }
+        // Процесс поднят ради задачи и окна в нём нет — завершиться тем же
+        // путём, что после закрытия окна.
+        MainActivity.exitIfWindowless()
     }
 
     companion object {

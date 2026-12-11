@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
+import '../services/background_update/background_update_bridge.dart';
 import '../services/source_update_notice.dart';
 import '../services/core_stop_notice.dart';
 import '../services/chains/chain_trouble_state.dart';
@@ -304,6 +305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     DebugRegistry.I.home = _controller;
     DebugRegistry.I.sub = _subController;
     DebugRegistry.I.autoUpdater = _autoUpdater;
+    DebugRegistry.I.ruleSetAutoUpdater = _ruleSetAutoUpdater;
     // §168 — profiler берёт connections из CommandClient-стрима напрямую
     // (CcChannel.connections + profilerClient), источник внутренний. bindRuntime
     // удалён: пустой Clash-fetcher §122 давал buffer_count=0 (профайлер слеп).
@@ -741,6 +743,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             forceFirstPass: !_subController.stale &&
                 WorkspaceController.I.takePendingSubscriptionRefresh());
       }
+      // 027F — итог обновления при закрытом окне — плашкой. После бутстрапа:
+      // первое «подключено» при открытии окна на работающем VPN гасит
+      // плашку, а обновление этим подключением не применено.
+      if (mounted) BackgroundUpdateBridge.applyPendingNotice();
       StartupTiming.I.bootstrapDone(
           note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }
