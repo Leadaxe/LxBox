@@ -57,6 +57,11 @@ Application id: 0000000000000000
 Operating mode: VPN
 ```
 
+Two real reports (London, Milan, same account, 2026-12-11): `Token` and
+`Auth token` are the same, `Domain name`, `Connected IPv4` and
+`Remote identifier` change, `Location ID` decodes to `gb_london` /
+`it_milan` (base64 with padding `=` in the second one).
+
 Labels are English even when the app runs in Russian; only values (city,
 country, units) follow the app language. Detection goes by labels.
 
