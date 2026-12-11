@@ -1,3 +1,5 @@
+// ignore_for_file: depend_on_referenced_packages
+
 // Контракт 1.1.211 (MAPPER_ENGINE §2.2) — отчёт, вставленный в Add server
 // или в правку источника, хранится ссылками своих записей: почты и
 // Application id в хранилище нет.
