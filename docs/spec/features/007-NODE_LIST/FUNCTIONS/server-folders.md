@@ -123,4 +123,4 @@ the folder record in the single source list.
 | 9 | [568](../../../tasks/568-source-replace-fold.md) | Implemented, awaiting merge | Replace with a group for a folder |
 | 10 | [675](../../../tasks/675-folder-auto-node-silent-drop-and-pool-gates.md) | Done | Auto node: report on an empty or unreachable group, pool gates as in Directions |
 | 11 | [686](../../../tasks/686-folder-auto-node-source-tab.md) | In progress | A member is edited in its card; "Edit…" only for a broken member |
-| 12 | [804](../../../tasks/804-folder-find-and-replace.md) | In progress | Find & replace tab: one condition, Enable / Disable / Replace, preview, Apply |
+| 12 | [804](../../../tasks/804-folder-find-and-replace.md) | Done | Find & replace tab: one condition, Enable / Disable / Replace, preview, Apply |

@@ -117,4 +117,4 @@ AmneziaWG) под одним именем, выключателем и преф�
 | 9 | [568](../../../tasks/568-source-replace-fold.md) | Реализовано, ждёт влития | Replace with a group у папки |
 | 10 | [675](../../../tasks/675-folder-auto-node-silent-drop-and-pool-gates.md) | Done | Auto-узел: отчёт о пустой и недостижимой группе, гейты пула как у Направлений |
 | 11 | [686](../../../tasks/686-folder-auto-node-source-tab.md) | В работе | Член правится в карточке; «Edit…» только у битого члена |
-| 12 | [804](../../../tasks/804-folder-find-and-replace.md) | В работе | Вкладка Find & replace: одно условие, Enable / Disable / Replace, предпросмотр, Apply |
+| 12 | [804](../../../tasks/804-folder-find-and-replace.md) | Done | Вкладка Find & replace: одно условие, Enable / Disable / Replace, предпросмотр, Apply |

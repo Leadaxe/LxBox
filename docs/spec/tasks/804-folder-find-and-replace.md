@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented, emulator-verified (dev.42: domain replace in link / .conf / JSON, Disable with Not, detour kept) |
+| Status | Done — emulator-verified on dev.42 (domain replace in link / .conf / JSON, Disable with Not, detour kept) and dev.48 (empty replacement leaving a bad address stays as is, "1 server") |
 | Date | 2026-12-11 |
 | Related tasks | 234 (folders), 236 (folder test actions), 237 (member settings), 302 / 307 / 332 (subscription import rules), 439 (node links) |
 | Source | GitHub issue #238 |

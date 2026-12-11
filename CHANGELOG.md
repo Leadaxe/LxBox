@@ -45,6 +45,18 @@
   цепочки уходят в корень. Бэкап лаунчера с цепочкой в папке теперь
   восстанавливает эту цепочку, а не теряет её.)
 
+### Changed
+
+- **Subscription Filters: Replace now writes into a list item.** A rule
+  whose target path goes through a list index, such as `peers.0.address`
+  of a WireGuard server, used to be skipped without a word; it now changes
+  that value. A subscription that already has such a rule gets it applied
+  the next time its servers are loaded (app start or update). (RU: Фильтры подписки: Replace с путём через индекс
+  списка, например `peers.0.address` у WireGuard, раньше молча не
+  срабатывал, теперь меняет значение; уже заведённое такое правило начнёт
+  действовать при следующей загрузке серверов подписки — запуск
+  приложения или обновление.)
+
 ## [2.26.5] — 2026-12-11
 
 ### Added
