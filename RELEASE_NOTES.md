@@ -257,6 +257,10 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   example when Start looks for a server the core refuses) leaves memory
   behind in the VPN process until it restarts. It goes away with the move to
   core 1.15.
+- With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
+  can hang when the core builds tunnels on first use and tears down the
+  extra ones. Workaround: **≡ → VPN Settings → Core → WireGuard → Built
+  tunnels limit → 0 (no limit)**. The fix comes with the next core.
 
 </details>
 
@@ -482,6 +486,11 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   (например, когда Start ищет сервер, который ядро не принимает) оставляет
   занятую память в процессе VPN до его перезапуска. Уйдёт с переходом на
   ядро 1.15.
+- При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
+  может зависнуть, когда ядро собирает туннели при первом использовании и
+  разбирает лишние. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
+  собранных туннелей → 0 (без лимита)**. Исправление придёт со следующим
+  ядром.
 
 </details>
 
