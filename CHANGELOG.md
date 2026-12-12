@@ -59,7 +59,8 @@
   reference first.», even when the group itself was off. The group skips
   servers that are off. A group with no enabled servers left is not written
   to the config: DNS Final and Default Domain Resolver chosen on it use the
-  first suitable server of the list meanwhile, the choice itself is kept.
+  first suitable server of your own DNS list meanwhile (servers that presets
+  bring are skipped), the choice itself is kept.
   Its row shows ⚠ «No enabled servers in this group: it is not written to
   the config.» Before, such a group stopped the config from being built.
   A node whose own `domain_resolver` points at a DNS server that is off,
@@ -71,8 +72,8 @@
   the reference first.», даже когда сама группа выключена. Группа
   выключенные серверы пропускает. Группа, в которой не осталось включённых
   серверов, в конфиг не попадает: DNS Final и Default Domain Resolver,
-  выбранные на неё, на это время берут первый подходящий сервер списка,
-  сам выбор сохраняется. В её строке — ⚠ «No enabled servers in this group:
+  выбранные на неё, на это время берут первый подходящий сервер вашего
+  списка DNS (серверы пресетов пропускаются), сам выбор сохраняется. В её строке — ⚠ «No enabled servers in this group:
   it is not written to the config.» Раньше такая группа не давала собрать
   конфиг.
   Узел, у которого свой `domain_resolver` указывает на выключенный или

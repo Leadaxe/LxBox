@@ -1105,6 +1105,8 @@ Future<BuildResult?> _buildConfig({
   final healedResolvers = healDanglingDnsResolvers(
     config,
     defaults: resolverDefaults,
+    // §695 итерация 4 — замена только из списка DNS пользователя.
+    presetTags: unifiedApply.dnsServerPresetIdByTag.keys.toSet(),
   );
   for (final h in healedResolvers) {
     // §695 итерация 4 — группа выпала оттого, что все её члены выключены:

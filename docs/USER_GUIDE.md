@@ -1242,7 +1242,8 @@ After that the app does not add or return servers by itself.
 - **A group member can be turned off.** The group skips a member that is
   off and uses the rest. If no member of an enabled group is on, the group
   is left out of the config: DNS Final and Default Domain Resolver that
-  point at it go to the first suitable server of the list for as long as
+  point at it go to the first suitable server of your own DNS list (servers
+  that presets bring are skipped) for as long as
   that lasts (your choice stays saved), and DNS rules that point at it are
   left out. The row of such a group shows ⚠ «No enabled servers in this
   group: it is not written to the config.» Turn a member back on and

@@ -81,4 +81,29 @@ void main() {
     expect(healDanglingDnsResolvers(<String, dynamic>{'route': {}},
         defaults: defaults), isEmpty);
   });
+
+  // §695 итерация 4 — серверы пресетов заменой не берутся.
+  test('замена из списка пользователя, сервер пресета пропускается', () {
+    const ru = {'tag': 'ru-direct:dns_ru', 'type': 'group',
+      'servers': ['x']};
+    final c = cfg(servers: [ru, fake, cf, local], dnsFinal: 'dns_shield',
+        resolver: 'dns_shield');
+    final healed = healDanglingDnsResolvers(c,
+        defaults: const {'dns_final': 'dns_shield',
+          'dns_default_domain_resolver': 'dns_shield'},
+        presetTags: const {'ru-direct:dns_ru'});
+    expect(c['dns']['final'], 'cloudflare_udp');
+    expect(c['route']['default_domain_resolver'], 'cloudflare_udp');
+    expect(healed, hasLength(2));
+  });
+
+  test('в списке пользователя подходящих нет — не трогаем', () {
+    const ru = {'tag': 'ru-direct:dns_ru', 'type': 'udp', 'server': '7.7.7.7'};
+    final c = cfg(servers: [ru, fake], dnsFinal: 'dns_shield');
+    expect(
+        healDanglingDnsResolvers(c,
+            defaults: defaults, presetTags: const {'ru-direct:dns_ru'}),
+        isEmpty);
+    expect(c['dns']['final'], 'dns_shield');
+  });
 }
