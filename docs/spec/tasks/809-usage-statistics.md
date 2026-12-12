@@ -129,6 +129,17 @@ not shown. The switch works the same in every mode and lives only in Settings
 - A report covers whole local days only: `to` is yesterday. Today stays in the
   new period.
 - A successful send clears the accumulated period.
+- No whole day counted yet — nothing is sent: the server refuses a report
+  without `from` / `to` / `days` / `act` with `400`.
+- The server's answers, as deployed: `200 {"ok":true,"next":N}` — accepted;
+  `200 {"ok":true,"stop":true}` — remote stop, the report is not recorded:
+  the app turns statistics off, erases the ID and the accumulated period and
+  does not turn it on by itself again; `503 {"ok":false,"next":N}` — a pause
+  (also the intake ceiling, the spent budget of new IDs, a database failure):
+  keep accumulating, come back in N days; `429 {"ok":false,"next":N,"newid":1}`
+  — the per-ID limit or an ID with someone else's marks. The server accepts
+  `to` no older than three days before today (UTC) and not in the future; a
+  phone clock more than three days off gets `400` and the period is dropped.
 - Server answers: `400` and `413` — the period is dropped (the report is
   malformed and will never pass); `429`, `503`, any other code and a network error — keep
   accumulating and try later, as above; "stop" — see Remote stop. Paths `/v1/report` and
