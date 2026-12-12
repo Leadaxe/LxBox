@@ -89,7 +89,7 @@ void main() {
               reason: why);
         }
       } else {
-        expect(e.send, anyOf('always', 'once'), reason: why);
+        expect(e.send, anyOf('always', 'once', 'when_read'), reason: why);
       }
       final codes = e.values.map((v) => v.code).toList();
       expect(codes, [...codes]..sort(), reason: '$why: codes ascending');

@@ -58,11 +58,11 @@ class UsageEntry {
   /// (`bucket`), по возрастанию кода.
   final List<UsageValue> values;
 
-  /// Умолчание; `null` — умолчания нет, запись уходит всегда или один раз
-  /// ([send]).
+  /// Умолчание; `null` — умолчания нет, запись уходит всегда, один раз или
+  /// только когда значение достоверно прочитано ([send]).
   final num? defaultValue;
 
-  /// `always` / `once` для записи без умолчания.
+  /// `always` / `once` / `when_read` для записи без умолчания.
   final String? send;
   final UsageEntrySource source;
   final int queue;

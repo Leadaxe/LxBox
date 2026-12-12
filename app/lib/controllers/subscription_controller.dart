@@ -2972,6 +2972,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // Parse hint (night T3-3) диагностирует, что пришло вместо подписки.
       // Бюджет узлов — пусто после обрезки (доля 0) — не пустой ответ.
       if (parsed.totalNodeCount == 0) {
+        // Статистика использования — ответ Clash запоминается и без серверов
+        // (не ждётся, не бросает; обновление остаётся неуспешным).
+        rememberEmptySubscriptionFormat(list.id, result.decoded, result.rawBody);
         final hint = diagnoseEmptyParse(result.rawBody);
         if (hint != null) AppLog.I.warning('Parse hint: $hint');
         AppLog.I.warning(

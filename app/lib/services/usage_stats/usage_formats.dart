@@ -2,11 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path_provider/path_provider.dart';
+
+import '../../models/server_list.dart';
 import '../parser/body_decoder.dart';
+import '../settings_storage.dart';
+import '../workspaces/workspace_store.dart';
 import 'usage_counters.dart';
 
 /// Статистика использования — в каком виде сервер отдаёт список подписки
-/// (записи словаря 701–703).
+/// (записи словаря 701–704, 706).
 ///
 /// Вид ответа подписка не хранит: разбор видит его и забывает. Здесь он
 /// запоминается при каждом успешном обновлении — отдельным файлом рядом со
@@ -15,7 +20,14 @@ import 'usage_counters.dart';
 /// [UsageSubFormat]. Ни адреса, ни имени, ни заголовков ответа.
 ///
 /// Подписка, не обновлявшаяся после появления файла, вида не имеет и в счёт
-/// не идёт: по сохранённым узлам вид не угадывается.
+/// не идёт: по сохранённым узлам вид не угадывается. Исключение из «только
+/// успешное обновление» — Clash: приложение его не читает, обновление с ним
+/// неуспешно, но вид запоминается (поведение подписки то же).
+///
+/// В файле остаются только записи существующих подписок — текущего списка и
+/// сохранённых пространств: чистка идёт при каждой записи и при сборке
+/// отчёта, так что удаление пространства и восстановление бэкапа поверх
+/// списков старые записи тоже убирают.
 ///
 /// Запись не умеет уронить или задержать обновление: вызывающий её не ждёт,
 /// любая ошибка глотается. Записи идут цепочкой — параллельные обновления
@@ -27,7 +39,9 @@ const kUsageFormatsFile = 'sub_formats.json';
 enum UsageSubFormat {
   links('uri', 701),
   singbox('singbox', 702),
-  xray('xray', 703);
+  xray('xray', 703),
+  clash('clash', 704),
+  wireGuard('wg', 706);
 
   const UsageSubFormat(this.code, this.entry);
 
@@ -42,17 +56,28 @@ enum UsageSubFormat {
   }
 }
 
-/// Вид разобранного ответа; `null` — вид вне записей 701–703 (файл
-/// WireGuard, нераспознанное).
+/// Вид разобранного ответа, давшего серверы; `null` — нераспознанное.
 UsageSubFormat? usageFormatOf(DecodedBody decoded) => switch (decoded) {
       UriLines() || AmneziaConfig() => UsageSubFormat.links,
+      IniConfig() => UsageSubFormat.wireGuard,
       JsonConfig(source: final s) when s.mapper == 'singbox' =>
         UsageSubFormat.singbox,
       JsonConfig(source: final s) when s.mapper == 'xray' => UsageSubFormat.xray,
+      JsonConfig(source: final s) when s.kind == SourceKind.clashYaml =>
+        UsageSubFormat.clash,
       _ => null,
     };
 
-/// Записи 701–703 по видам подписок с ID из [ids] (подписки активного
+final _clashYamlKey =
+    RegExp(r'^(proxies|proxy-groups|proxy-providers)\s*:', multiLine: true);
+
+/// Ответ без серверов — Clash (JSON с `proxies` или YAML с ключами Clash в
+/// начале строки)?
+bool usageLooksLikeClash(DecodedBody decoded, String rawBody) =>
+    (decoded is JsonConfig && decoded.source.kind == SourceKind.clashYaml) ||
+    _clashYamlKey.hasMatch(rawBody);
+
+/// Записи 701–704, 706 по видам подписок с ID из [ids] (подписки активного
 /// пространства). Запись удалённой подписки, оставшаяся в файле, в счёт не
 /// идёт.
 Map<int, num> subscriptionFormatFeatures(
@@ -92,6 +117,9 @@ class UsageFormatStore {
   static Future<void> _chain = Future.value();
   static Directory? _located;
 
+  /// Подмена источника существующих ID (тесты).
+  static Future<Set<String>?> Function()? existingIdsForTesting;
+
   static Future<UsageFormatStore?> locate() async {
     final over = dirOverrideForTesting;
     if (over != null) return UsageFormatStore(over);
@@ -126,21 +154,58 @@ class UsageFormatStore {
     await tmp.rename(file.path);
   }
 
-  /// Ставит изменение в цепочку: прочитать — поправить — записать.
-  static Future<void> _enqueue(
-      void Function(Map<String, String> map) change) {
+  /// Ставит изменение в цепочку: прочитать — поправить — убрать записи
+  /// несуществующих подписок (кроме [keep] — её список, может быть, ещё не
+  /// сохранён) — записать.
+  static Future<void> _enqueue(void Function(Map<String, String> map) change,
+      {String? keep}) {
     final next = _chain.then((_) async {
       final store = await locate();
       if (store == null) return;
       final map = await store.read();
       final before = jsonEncode(map);
       change(map);
+      final ids = await (existingIdsForTesting ?? existingSubscriptionIds)();
+      if (ids != null) {
+        map.removeWhere((id, _) => id != keep && !ids.contains(id));
+      }
       if (jsonEncode(map) == before) return;
       await store._write(map);
     }).catchError((Object _) {});
     _chain = next;
     lastWriteForTesting = next;
     return next;
+  }
+}
+
+/// ID подписок, которые существуют сейчас: текущий список и списки
+/// сохранённых пространств (кроме текущего — его слот может отставать от
+/// сцены). `null` — состав не выяснен (переключение пространства в процессе,
+/// ошибка чтения): тогда ничего не чистится.
+Future<Set<String>?> existingSubscriptionIds() async {
+  try {
+    final ids = <String>{
+      for (final l in SettingsStorage.serverListsOf(
+          await SettingsStorage.dumpCache()))
+        if (l is SubscriptionServers) l.id,
+    };
+    final manifest = await WorkspaceStore.I.readManifest();
+    if (manifest.pending != null) return null;
+    final docs = (await getApplicationDocumentsDirectory()).path;
+    for (final slot in manifest.slots) {
+      if (slot.name == manifest.current) continue;
+      final f = File('$docs/${WorkspaceStore.slotsDirName}/${slot.name}/'
+          'lxbox_settings.json');
+      if (!await f.exists()) continue;
+      final doc = jsonDecode(await f.readAsString());
+      if (doc is! Map<String, dynamic>) return null;
+      for (final l in SettingsStorage.serverListsOf(doc)) {
+        if (l is SubscriptionServers) ids.add(l.id);
+      }
+    }
+    return ids;
+  } catch (_) {
+    return null;
   }
 }
 
@@ -155,9 +220,24 @@ void rememberSubscriptionFormat(String id, DecodedBody decoded) {
       } else {
         map[id] = f.code;
       }
-    }));
+    }, keep: id));
   } catch (_) {}
 }
+
+/// Обновление дало ноль серверов: если ответ — Clash, запомнить вид (иначе
+/// запись не трогается). Не ждётся и не бросает.
+void rememberEmptySubscriptionFormat(
+    String id, DecodedBody decoded, String rawBody) {
+  try {
+    if (!usageLooksLikeClash(decoded, rawBody)) return;
+    unawaited(UsageFormatStore._enqueue(
+        (map) => map[id] = UsageSubFormat.clash.code,
+        keep: id));
+  } catch (_) {}
+}
+
+/// Убрать из файла записи подписок, которых больше нет (сборка отчёта).
+Future<void> pruneSubscriptionFormats() => UsageFormatStore._enqueue((_) {});
 
 /// Убрать запись удалённой подписки [id]. Не ждётся и не бросает.
 void forgetSubscriptionFormat(String id) {

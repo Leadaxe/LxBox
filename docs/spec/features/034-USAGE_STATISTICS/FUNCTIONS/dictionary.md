@@ -15,7 +15,7 @@ The full list of dictionary entries: every setting, feature, failure and one-off
 1. **A number is given once and forever.** An entry is never renumbered, and a number never passes to another entry.
 2. **A removed entry stays in the table** marked `retired` in the Queue column; its number is never given again. The dictionary test guards that numbers are unique and that retired ones do not come back.
 3. **Values are numbers only.** Variants are coded by a table in the entry; a list (presets, protocols, condition kinds) is one entry per element.
-4. **Only a value that differs from the default is sent.** A missing number means "default". An entry with no default is sent always or once — the Default column says which.
+4. **Only a value that differs from the default is sent.** A missing number means "default". An entry with no default is sent always, once, or only when its value was read for certain — the Default column says which.
 5. **Every entry carries the app version the number first appeared in** (the Since column). The server uses it to count "share of people with it on" only among versions that know the number. Until the feature ships, the first queue says "2.28.0 (planned)" and the second "later"; at release the real version is put in and never changes again.
 6. **What the person typed is never a value:** addresses, tags, names, domains, SSIDs, packages, keys. It becomes "custom", a count or a "changed" mark.
 7. **Ranges:** 1–999 settings and features, 1000–1999 failures, 2000–2999 one-off actions. Inside 1–999 every area has its own block with room to spare, so a new entry goes next to its relatives.
@@ -284,7 +284,7 @@ All need new counters. The two send-once entries go only in the first report aft
 | 954 | Device kind | `choice` | `0` phone · `1` tablet · `2` TV | no default: always sent | new counter (read from the system) | first | 2.28.0 (planned) |
 | 955 | Device memory | `bucket` | `1` up to 2 GB · `3` 3–4 GB · `5` 5–8 GB · `9` more than 8 GB | no default: always sent | new counter (read from the system) | first | 2.28.0 (planned) |
 | 956 | Battery restriction lifted | `flag` | `0` off · `1` on | `0` | new counter (read from the system) | first | 2.28.0 (planned) |
-| 957 | System Always-on VPN | `flag` | `0` off · `1` on | `0` | new counter (read from the system) | first | 2.28.0 (planned) |
+| 957 | System Always-on VPN | `flag` | `0` off · `1` on | no default: sent only when read | new counter (read from the system while the tunnel is on) | first | 2.28.0 (planned) |
 | 958 | First server came from | `choice` | `1` free WARP · `2` subscription · `3` pasted link · `4` public list · `5` other | no default: sent once | new counter | first | 2.28.0 (planned) |
 | 959 | Days from install to the first connection | `choice` | `0` same day · `1` 1–3 · `4` 4–7 · `8` longer | no default: sent once | new counter | first | 2.28.0 (planned) |
 

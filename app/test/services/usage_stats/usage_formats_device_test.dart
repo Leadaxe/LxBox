@@ -42,12 +42,19 @@ void main() {
 
   const urlMarker = 'zqxsuburlmarker';
   const nameMarker = 'zqxsubnamemarker';
+  const wgBody = '[Interface]\nPrivateKey = '
+      'yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\n'
+      'Address = 10.0.0.2/32\n[Peer]\n'
+      'PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\n'
+      'Endpoint = h.example:51820\nAllowedIPs = 0.0.0.0/0\n';
+  const clashYaml = 'port: 7890\nproxies:\n  - name: a\n    type: ss\n'
+      '    server: h.example\n    port: 443\nproxy-groups: []\n';
   const linksBody =
       'vless://uuid-1@h1.example:443?type=ws&security=tls#$nameMarker\n'
       'vless://uuid-2@h2.example:443?type=ws&security=tls#A2\n';
 
   group('format of the answer', () {
-    test('links, sing-box JSON and Xray JSON; anything else has no format',
+    test('links, sing-box JSON, Xray JSON, WireGuard file, Clash JSON',
         () {
       expect(usageFormatOf(decode(linksBody)), UsageSubFormat.links);
       expect(
@@ -59,19 +66,20 @@ void main() {
           usageFormatOf(decode(
               '{"outbounds":[{"protocol":"vless","settings":{}}]}')),
           UsageSubFormat.xray);
-      expect(usageFormatOf(decode('{"proxies":[]}')), isNull);
-      expect(
-          usageFormatOf(decode('[Interface]\nPrivateKey = x\n'
-              'Address = 10.0.0.2/32\n[Peer]\nPublicKey = y\n'
-              'Endpoint = h.example:51820\nAllowedIPs = 0.0.0.0/0\n')),
-          isNull);
+      expect(usageFormatOf(decode('{"proxies":[]}')), UsageSubFormat.clash);
+      expect(usageFormatOf(decode(wgBody)), UsageSubFormat.wireGuard);
+      expect(usageLooksLikeClash(decode(clashYaml), clashYaml), isTrue);
+      expect(usageLooksLikeClash(decode('<html>stub</html>'), '<html>stub</html>'),
+          isFalse);
+      expect(usageLooksLikeClash(decode(linksBody), linksBody), isFalse);
     });
 
     test('only subscriptions of the current list count', () {
       final f = subscriptionFormatFeatures(
           {'a': 'uri', 'gone': 'xray', 'b': 'singbox'}, ['a', 'b', 'c']);
-      expect(f, {701: 1, 702: 1, 703: 0});
-      expect(subscriptionFormatFeatures({}, ['a']), {701: 0, 702: 0, 703: 0});
+      expect(f, {701: 1, 702: 1, 703: 0, 704: 0, 706: 0});
+      expect(subscriptionFormatFeatures({'a': 'clash', 'b': 'wg'}, ['a', 'b']),
+          {701: 0, 702: 0, 703: 0, 704: 1, 706: 1});
     });
 
     test('public list: address equal to a list of a loaded manifest', () {
@@ -126,20 +134,30 @@ void main() {
       await SettingsStorage.saveServerLists([
         sub('s1', 'https://$urlMarker.example/a'),
         sub('s2', 'https://$urlMarker.example/b'),
+        sub('s3', 'https://$urlMarker.example/c'),
+        sub('s4', 'https://$urlMarker.example/d'),
       ]);
       final c = SubscriptionController();
       await c.init();
       await c.rehydrationDone;
-      c.httpClientForTesting = MockClient((req) async =>
-          req.url.path == '/a'
-              ? http.Response(linksBody, 200)
-              : http.Response('<html>stub</html>', 200));
+      c.httpClientForTesting = MockClient((req) async => switch (req.url.path) {
+            '/a' => http.Response(linksBody, 200),
+            '/c' => http.Response(clashYaml, 200),
+            '/d' => http.Response(wgBody, 200),
+            _ => http.Response('<html>stub</html>', 200),
+          });
 
       expect(await c.refreshEntry(c.entries[0]), isTrue);
       expect(await c.refreshEntry(c.entries[1]), isFalse);
+      expect(await c.refreshEntry(c.entries[2]), isFalse);
+      expect(await c.refreshEntry(c.entries[3]), isTrue);
 
-      expect(await stored(), {'s1': 'uri'},
-          reason: 'failed update of s2 gives it no format');
+      expect(await stored(), {'s1': 'uri', 's3': 'clash', 's4': 'wg'},
+          reason: 'failed update of s2 gives it no format; Clash is kept '
+              'though its update fails');
+      expect((c.entries[2].list as SubscriptionServers).lastUpdateStatus,
+          UpdateStatus.failed,
+          reason: 'a Clash answer still fails the update');
       final text = File('${statsDir.path}/$kUsageFormatsFile').readAsStringSync();
       expect(text, isNot(contains(urlMarker)));
       expect(text, isNot(contains(nameMarker)));
@@ -153,12 +171,51 @@ void main() {
         features: subscriptionFormatFeatures(await stored(), ids),
       );
       expect((report['f'] as Map)['701'], 1);
+      expect((report['f'] as Map)['704'], 1);
+      expect((report['f'] as Map)['706'], 1);
       expect((report['f'] as Map).containsKey('702'), isFalse);
       final json = jsonEncode(report);
       expect(json, isNot(contains(urlMarker)));
       expect(json, isNot(contains(nameMarker)));
 
       await c.removeAt(0);
+      expect(await stored(), {'s3': 'clash', 's4': 'wg'});
+    });
+
+    test('records of subscriptions gone with a workspace or a backup restore '
+        'are cleaned', () async {
+      final docs = '${tempDir.path}/docs';
+      // Сохранённое пространство W2 с подпиской w2.
+      await SettingsStorage.saveServerLists([sub('w2', 'https://x/w2')]);
+      final slotDoc = jsonEncode(await SettingsStorage.dumpCache());
+      final slot = Directory('$docs/workspaces/W2')..createSync(recursive: true);
+      File('${slot.path}/lxbox_settings.json').writeAsStringSync(slotDoc);
+      File('$docs/workspaces.json').writeAsStringSync(jsonEncode({
+        'version': 1,
+        'current': 'Default',
+        'slots': [
+          {'name': 'W2', 'saved_at': '2026-12-13T00:00:00.000'},
+        ],
+      }));
+      // Текущий список — s1.
+      await SettingsStorage.saveServerLists([sub('s1', 'https://x/s1')]);
+      statsDir.createSync(recursive: true);
+      File('${statsDir.path}/$kUsageFormatsFile').writeAsStringSync(
+          jsonEncode({'s1': 'uri', 'w2': 'xray', 'gone': 'singbox'}));
+
+      await pruneSubscriptionFormats();
+      expect(await stored(), {'s1': 'uri', 'w2': 'xray'});
+
+      // Пространство W2 удалено.
+      File('$docs/workspaces.json').writeAsStringSync(jsonEncode(
+          {'version': 1, 'current': 'Default', 'slots': <Object>[]}));
+      slot.deleteSync(recursive: true);
+      await pruneSubscriptionFormats();
+      expect(await stored(), {'s1': 'uri'});
+
+      // Бэкап восстановлен поверх списков: s1 больше нет.
+      await SettingsStorage.saveServerLists([sub('s9', 'https://x/s9')]);
+      await pruneSubscriptionFormats();
       expect(await stored(), isEmpty);
     });
 
@@ -218,7 +275,8 @@ void main() {
         'memTotal': 6 * gib,
         'batteryUnrestricted': true,
       });
-      expect(f.containsKey(957), isFalse);
+      expect(f.containsKey(957), isFalse,
+          reason: 'not read with the tunnel up');
       final report = buildUsageReport(
           dictionary: dict, context: ctx, days: const [], features: f);
       final sent = report['f'] as Map;
@@ -243,6 +301,15 @@ void main() {
                   features: usageDeviceFeatures({'alwaysOn': true}))['f']
               as Map)['957'],
           1);
+      expect(
+          (buildUsageReport(
+                  dictionary: dict,
+                  context: ctx,
+                  days: const [],
+                  features: usageDeviceFeatures({'alwaysOn': false}))['f']
+              as Map)['957'],
+          0,
+          reason: 'no default: a value read with the tunnel up is sent as is');
     });
   });
 }

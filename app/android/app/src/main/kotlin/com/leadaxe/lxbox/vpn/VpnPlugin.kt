@@ -1177,6 +1177,19 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         return true
     }
 
+    /// Поднята ли сеть VPN этого приложения: `NetworkCapabilities.getOwnerUid`
+    /// (API 29+) отдаёт UID только самому владельцу VPN.
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    @Suppress("DEPRECATION")
+    private fun ownVpnUp(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val uid = android.os.Process.myUid()
+        return cm.allNetworks.any { n ->
+            val caps = cm.getNetworkCapabilities(n) ?: return@any false
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) && caps.ownerUid == uid
+        }
+    }
+
     /// Статистика использования — факты об устройстве для отчёта.
     ///
     /// - `tv`: режим телевизора (`UI_MODE_TYPE_TELEVISION` или
@@ -1186,9 +1199,10 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     /// - `batteryUnrestricted` — `PowerManager.isIgnoringBatteryOptimizations`
     ///   (API 23+, всегда при minSdk 24).
     /// - `alwaysOn` — `VpnService.isAlwaysOn()` (API 29+): системный
-    ///   «Always-on VPN» выбран на это приложение. Метод экземпляра, ответ
-    ///   даёт система по UID вызывающего, поэтому годится несвязанный
-    ///   экземпляр в процессе окна. Ниже API 29 и при отказе ключа нет.
+    ///   «Always-on VPN» выбран на это приложение. Система отвечает «да»
+    ///   только владельцу поднятого VPN, поэтому ключ есть лишь при поднятом
+    ///   туннеле L×Box ([ownVpnUp]); ниже API 29, без туннеля и при отказе
+    ///   ключа нет.
     private fun usageDeviceFacts(): Map<String, Any> {
         val out = HashMap<String, Any>()
         try {
@@ -1212,7 +1226,9 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         } catch (_: Throwable) {}
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
-                out["alwaysOn"] = object : VpnService() {}.isAlwaysOn
+                // Ответ достоверен только при поднятом туннеле L×Box: без него
+                // система отвечает «нет» при любой настройке.
+                if (ownVpnUp()) out["alwaysOn"] = object : VpnService() {}.isAlwaysOn
             } catch (_: Throwable) {}
         }
         return out

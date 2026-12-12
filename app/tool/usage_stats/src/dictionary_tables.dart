@@ -40,6 +40,9 @@ String _defaultCell(Map<String, dynamic> e, DictLang lang) {
   return switch (e['send']) {
     'always' => ru ? 'нет умолчания: уходит всегда' : 'no default: always sent',
     'once' => ru ? 'нет умолчания: уходит один раз' : 'no default: sent once',
+    'when_read' => ru
+        ? 'нет умолчания: уходит, только если прочитано'
+        : 'no default: sent only when read',
     _ => throw StateError('entry ${e['n']}: no default and no send rule'),
   };
 }

@@ -99,14 +99,20 @@ Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
     liveLists: liveLists,
     workspaces: workspaces,
   );
-  // Подписки активного пространства: вид ответа (701–703) по ID — только у
+  // Подписки активного пространства: вид ответа (701–704, 706) по ID — только у
   // обновлявшихся после этой версии; публичный список (705) — по адресу.
   final subs = (liveLists ?? SettingsStorage.serverListsOf(doc))
       .whereType<SubscriptionServers>()
       .toList();
+  await pruneSubscriptionFormats();
   final formats =
       await (await UsageFormatStore.locate())?.read() ?? const <String, String>{};
-  features.addAll(subscriptionFormatFeatures(formats, subs.map((s) => s.id)));
+  final fromSubs = subscriptionFormatFeatures(formats, subs.map((s) => s.id));
+  // 706 уже знает серверы из файла WireGuard; подписка с таким ответом — тоже.
+  final wg = (features[706] ?? 0) == 1 || fromSubs[706] == 1;
+  features
+    ..addAll(fromSubs)
+    ..[706] = wg ? 1 : 0;
   features[705] = usagePublicListInUse(
       subs.map((s) => s.url), CommunityServersLoader.loadedSources);
   // Устройство (954–957): спрашивается у Android сейчас, не на старте.

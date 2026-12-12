@@ -21,11 +21,10 @@ import 'usage_dictionary.dart';
 /// имена, домены, SSID, пакеты, ключи): только счёт, «есть / нет» или код из
 /// фиксированного списка.
 ///
-/// Не считаются здесь: виды ответа подписок 701–703 и публичный список 705
+/// Не считаются здесь: виды ответа подписок 701–704 и публичный список 705
 /// (`usage_formats.dart`), устройство 954–957 (`usage_device.dart`) — их
-/// добавляет `buildUsageStatsView`; 704 (Clash) не даёт узлов, обновление с
-/// ним неуспешно — запись остаётся 0; 706 — только по серверам из файла
-/// WireGuard.
+/// добавляет `buildUsageStatsView`; 706 здесь — только по серверам и членам
+/// папок из файла WireGuard, подписку с таким ответом добавляет он же.
 Map<int, num> collectSettingsFeatures({
   required Map<String, dynamic> doc,
   required UsageDictionary dictionary,
