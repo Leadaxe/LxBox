@@ -1244,7 +1244,9 @@ After that the app does not add or return servers by itself.
   is left out of the config: DNS Final and Default Domain Resolver that
   point at it go to the first suitable server of the list for as long as
   that lasts (your choice stays saved), and DNS rules that point at it are
-  left out. Turn a member back on and everything returns to the group.
+  left out. The row of such a group shows ⚠ «No enabled servers in this
+  group: it is not written to the config.» Turn a member back on and
+  everything returns to the group.
 
 ### Group and Shield DNS combine several servers under one tag
 

@@ -60,7 +60,9 @@
   servers that are off. A group with no enabled servers left is not written
   to the config: DNS Final and Default Domain Resolver chosen on it use the
   first suitable server of the list meanwhile, the choice itself is kept.
-  Before, such a group stopped the config from being built. Deleting a group
+  Its row shows ⚠ «No enabled servers in this group: it is not written to
+  the config.» Before, such a group stopped the config from being built.
+  Deleting a group
   member still requires deleting the group first. Same as in the desktop
   launcher. (RU: Сервер, входящий в DNS-группу, выключается. Раньше
   выключатель возвращался с подсказкой «Locked: used by Shield DNS. Remove
@@ -68,7 +70,9 @@
   выключенные серверы пропускает. Группа, в которой не осталось включённых
   серверов, в конфиг не попадает: DNS Final и Default Domain Resolver,
   выбранные на неё, на это время берут первый подходящий сервер списка,
-  сам выбор сохраняется. Раньше такая группа не давала собрать конфиг.
+  сам выбор сохраняется. В её строке — ⚠ «No enabled servers in this group:
+  it is not written to the config.» Раньше такая группа не давала собрать
+  конфиг.
   Удалить участника группы по-прежнему можно только после удаления группы.
   Так же, как в десктопном лаунчере.)
 

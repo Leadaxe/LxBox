@@ -6663,6 +6663,9 @@
   "No members left in the list. Enable or add a member first.": {
     "value": "列表中已没有成员。请先启用或添加成员。"
   },
+  "No enabled servers in this group: it is not written to the config.": {
+    "value": "此组中没有已启用的服务器：它不会写入配置。"
+  },
   "Reset to template": {
     "value": "恢复为模板"
   },

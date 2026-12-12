@@ -180,6 +180,30 @@ class MergedServerTile extends StatelessWidget {
                   ),
                 ],
               ),
+            // §695 итерация 4 (лаунчер SPEC 212) — включённая группа, которую
+            // сборка не выпустит: ни одного включённого члена.
+            if (entry.emptiedInBuild)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 12,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      getLocalText.s(
+                          "No enabled servers in this group: it is not written to the config."),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             // §312 — live-состояние группы (pull на открытии экрана).
             if (liveGroup != null) _LiveGroupLine(liveGroup!),
           ],

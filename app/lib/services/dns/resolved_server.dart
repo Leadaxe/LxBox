@@ -56,6 +56,7 @@ class ResolvedServer {
     this.disableHeldBy = const [],
     this.groupMembersInList = 0,
     this.groupLiveMembers = 0,
+    this.emptiedInBuild = false,
   });
 
   final ServerKind kind;
@@ -102,6 +103,11 @@ class ResolvedServer {
   /// не-группы 0.
   final int groupLiveMembers;
 
+  /// §695 итерация 4 — включённая группа, которую сборка не выпустит: ни
+  /// одного эмитируемого члена ([dnsGroupsEmptiedInBuild]). Строка списка
+  /// рисует ⚠.
+  final bool emptiedInBuild;
+
   bool get isGroup => body['type'] == 'group';
 
   /// §695 — выключенную группу без живых членов включить нельзя: в конфиг
@@ -116,6 +122,7 @@ class ResolvedServer {
     List<String>? disableHeldBy,
     int? groupMembersInList,
     int? groupLiveMembers,
+    bool? emptiedInBuild,
   }) =>
       ResolvedServer(
         kind: kind,
@@ -137,6 +144,7 @@ class ResolvedServer {
             : List.unmodifiable(disableHeldBy),
         groupMembersInList: groupMembersInList ?? this.groupMembersInList,
         groupLiveMembers: groupLiveMembers ?? this.groupLiveMembers,
+        emptiedInBuild: emptiedInBuild ?? this.emptiedInBuild,
       );
 
   bool get isOverridden => kind == ServerKind.inline && overrides != null;

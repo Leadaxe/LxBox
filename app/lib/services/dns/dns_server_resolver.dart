@@ -145,6 +145,10 @@ List<ResolvedServer> resolveDisplayedServers(
     defaultResolverLabel: defaultResolverLabel,
     includeGroups: false,
   );
+  // §695 итерация 4 — включённые группы, которые сборка не выпустит: тот
+  // же критерий эмиссии ([dnsServerRefEmitted]) и та же неподвижная точка,
+  // что у фильтра членов сборки.
+  final emptied = dnsGroupsEmptiedInBuild(out, templateByTag);
   // §695 — члены групп по списку.
   final listTags = {for (final s in out) s.tag};
   final liveTags = {
@@ -159,8 +163,44 @@ List<ResolvedServer> resolveDisplayedServers(
         groupMembersInList:
             s.isGroup ? _groupMembers(s, listTags).length : 0,
         groupLiveMembers: s.isGroup ? _groupMembers(s, liveTags).length : 0,
+        emptiedInBuild: emptied.contains(s.tag),
       ),
   ];
+}
+
+/// §695 итерация 4 (лаунчер SPEC 212, `EmptiedDNSGroups`) — теги групп
+/// [servers], которые сборка эмитит, но снимает: после чистки состава по
+/// эмитируемым записям не осталось ни одного члена. Эмитируется запись,
+/// включённая или force-include (пресет, DNS-опция правила, `required`
+/// шаблона). Неподвижная точка: снятая группа уходит из состава объемлющей.
+/// Ключ `hosts` не учитывается. — pure.
+Set<String> dnsGroupsEmptiedInBuild(
+  List<ResolvedServer> servers,
+  Map<String, Map<String, dynamic>> templateByTag,
+) {
+  final alive = <String>{
+    for (final s in servers)
+      if (s.enabled ||
+          s.forceIncluded ||
+          (s.kind == ServerKind.template &&
+              templateByTag[s.tag]?['required'] == true))
+        s.tag,
+  };
+  final emptied = <String>{};
+  for (var changed = true; changed;) {
+    changed = false;
+    for (final g in servers) {
+      if (!g.isGroup || !alive.contains(g.tag) || emptied.contains(g.tag)) {
+        continue;
+      }
+      if (_groupMembers(g, alive).isEmpty) {
+        alive.remove(g.tag);
+        emptied.add(g.tag);
+        changed = true;
+      }
+    }
+  }
+  return emptied;
 }
 
 /// §695 — члены группы [g] (теги `servers[]`, без себя), которые есть в
