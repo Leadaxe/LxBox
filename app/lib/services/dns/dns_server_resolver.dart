@@ -136,6 +136,15 @@ List<ResolvedServer> resolveDisplayedServers(
     dnsFinalLabel: dnsFinalLabel,
     defaultResolverLabel: defaultResolverLabel,
   );
+  // §695 итерация 4 — те же ссылки без членства в группе: держат выключение.
+  final disableRefs = dnsServerListRefs(
+    out,
+    dnsFinal: dnsFinal,
+    defaultResolver: defaultResolver,
+    dnsFinalLabel: dnsFinalLabel,
+    defaultResolverLabel: defaultResolverLabel,
+    includeGroups: false,
+  );
   // §695 — члены групп по списку.
   final listTags = {for (final s in out) s.tag};
   final liveTags = {
@@ -146,6 +155,7 @@ List<ResolvedServer> resolveDisplayedServers(
     for (final s in out)
       s.withListState(
         usedByList: listRefs[s.tag],
+        disableHeldBy: disableRefs[s.tag],
         groupMembersInList:
             s.isGroup ? _groupMembers(s, listTags).length : 0,
         groupLiveMembers: s.isGroup ? _groupMembers(s, liveTags).length : 0,
@@ -165,13 +175,16 @@ Set<String> _groupMembers(ResolvedServer g, Set<String> tags) => {
 /// здесь только подписи: группа и `domain_resolver` — description
 /// сервера-источника, иначе его тег; [dnsFinal] / [defaultResolver] — метки
 /// [dnsFinalLabel] / [defaultResolverLabel]. Держит любая запись списка,
-/// включённая или нет (§680, §695 правило 3). — pure.
+/// включённая или нет (§680, §695 правило 3). [includeGroups] `false` —
+/// без членства в группе (`servers[]` и `hosts`): так считается, кто держит
+/// выключение (§695 итерация 4). — pure.
 Map<String, List<String>> dnsServerListRefs(
   List<ResolvedServer> servers, {
   String dnsFinal = '',
   String defaultResolver = '',
   String dnsFinalLabel = 'DNS Final',
   String defaultResolverLabel = 'Default Domain Resolver',
+  bool includeGroups = true,
 }) {
   final labelByTag = <String, String>{};
   for (final s in servers) {
@@ -190,6 +203,7 @@ Map<String, List<String>> dnsServerListRefs(
   for (final e in holds.entries) {
     final labels = <String>[];
     for (final h in e.value) {
+      if (!includeGroups && h.kind == DnsHoldKind.group) continue;
       final label = switch (h.kind) {
         DnsHoldKind.dnsFinal => dnsFinalLabel,
         DnsHoldKind.defaultDomainResolver => defaultResolverLabel,
@@ -197,7 +211,7 @@ Map<String, List<String>> dnsServerListRefs(
       };
       if (!labels.contains(label)) labels.add(label);
     }
-    refs[e.key] = labels;
+    if (labels.isNotEmpty) refs[e.key] = labels;
   }
   return refs;
 }

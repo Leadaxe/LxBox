@@ -1031,6 +1031,8 @@ Future<BuildResult?> _buildConfig({
       name: byName[name]?.defaultValue ?? '',
   };
 
+  // §695 итерация 4 — группы без единого включённого члена: не в конфиге.
+  final emptyDnsGroups = <String>{};
   await applyCustomDns(
     config,
     template.dnsOptions,
@@ -1042,6 +1044,7 @@ Future<BuildResult?> _buildConfig({
     dnsMirrors: unifiedApply.dnsMirrors,
     warningsOut: emitWarnings, // §312 — дропы членов DNS-групп
     droppedDnsDetoursOut: droppedDnsDetours, // §784 — SnackBar на Home
+    emptyDnsGroupsOut: emptyDnsGroups, // §695 итерация 4
     resolverDefaults: resolverDefaults, // §441 — Н10
     globalVars: vars, // §555/§570 — тела шаблонных серверов видят весь шаблон
     // §695 правило 5 — выбранное в пикерах включается в списке.
@@ -1104,6 +1107,14 @@ Future<BuildResult?> _buildConfig({
     defaults: resolverDefaults,
   );
   for (final h in healedResolvers) {
+    // §695 итерация 4 — группа выпала оттого, что все её члены выключены:
+    // выбор пользователя цел, замена только в этом конфиге (как у лаунчера,
+    // SPEC 212) — включит члена, и ссылка вернётся к группе.
+    if (emptyDnsGroups.contains(h.from)) {
+      emitWarnings.add('${h.field} switched to "${h.to}" in this config: '
+          'DNS group "${h.from}" has no enabled servers.');
+      continue;
+    }
     generatedVars[h.varName] = h.to;
     emitWarnings.add(
         '${h.field} reset to "${h.to}": DNS server "${h.from}" '

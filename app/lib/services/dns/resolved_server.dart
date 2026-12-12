@@ -53,6 +53,7 @@ class ResolvedServer {
     this.varValues = const {},
     this.usedByRule,
     this.usedByList = const [],
+    this.disableHeldBy = const [],
     this.groupMembersInList = 0,
     this.groupLiveMembers = 0,
   });
@@ -87,6 +88,11 @@ class ResolvedServer {
   /// такой сервер не форсирует (он включён — ссылка жива).
   final List<String> usedByList;
 
+  /// §695 итерация 4 (лаунчер SPEC 212) — те из [usedByList], кто не даёт
+  /// ВЫКЛЮЧИТЬ сервер: всё, кроме членства в группе (группа выключенного
+  /// члена пропускает). Удаление держит полный [usedByList].
+  final List<String> disableHeldBy;
+
   /// §695 — у группы: сколько тегов `servers[]` реально есть в списке
   /// (независимо от `enabled`); у не-группы 0.
   final int groupMembersInList;
@@ -98,8 +104,8 @@ class ResolvedServer {
 
   bool get isGroup => body['type'] == 'group';
 
-  /// §695 — выключенную группу без живых членов включить нельзя: сборка
-  /// получила бы пустую группу (фатальный `EmptyDnsGroup`).
+  /// §695 — выключенную группу без живых членов включить нельзя: в конфиг
+  /// она бы не попала (итерация 4; до неё — фатальный `EmptyDnsGroup`).
   bool get enableBlockedEmptyGroup =>
       isGroup && !enabled && !forceIncluded && groupLiveMembers == 0;
 
@@ -107,6 +113,7 @@ class ResolvedServer {
   /// счётчики членов группы.
   ResolvedServer withListState({
     List<String>? usedByList,
+    List<String>? disableHeldBy,
     int? groupMembersInList,
     int? groupLiveMembers,
   }) =>
@@ -125,6 +132,9 @@ class ResolvedServer {
         usedByList: usedByList == null
             ? this.usedByList
             : List.unmodifiable(usedByList),
+        disableHeldBy: disableHeldBy == null
+            ? this.disableHeldBy
+            : List.unmodifiable(disableHeldBy),
         groupMembersInList: groupMembersInList ?? this.groupMembersInList,
         groupLiveMembers: groupLiveMembers ?? this.groupLiveMembers,
       );
@@ -148,6 +158,18 @@ class ResolvedServer {
   /// выключается / не удаляется независимо.
   bool get locked => forceIncluded || usedByList.isNotEmpty;
 
+  /// §695 итерация 4 — включённый сервер нельзя выключить: держит пресет,
+  /// правило или ссылка списка, кроме членства в группе.
+  bool get disableLocked => forceIncluded || disableHeldBy.isNotEmpty;
+
+  /// Кто держит выключение — для «Locked: used by …» переключателя; формат
+  /// как у [lockedByLabel].
+  String get disableLockedByLabel => _label([
+        if (lockedByPreset) presetLabel ?? 'preset',
+        ?usedByRule,
+        ...disableHeldBy,
+      ]);
+
   /// §680 — все источники ссылки по порядку: пресет, правило, список.
   List<String> get lockedBySources => [
         if (lockedByPreset) presetLabel ?? 'preset',
@@ -157,8 +179,9 @@ class ResolvedServer {
 
   /// Кто ссылается — для «used by <…>» в UI. §680: несколько источников —
   /// через запятую первые два, дальше «+N».
-  String get lockedByLabel {
-    final all = lockedBySources;
+  String get lockedByLabel => _label(lockedBySources);
+
+  static String _label(List<String> all) {
     if (all.length <= 2) return all.join(', ');
     return '${all.take(2).join(', ')} +${all.length - 2}';
   }

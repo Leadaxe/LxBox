@@ -1233,11 +1233,18 @@ After that the app does not add or return servers by itself.
   Save. In the editor of a template or preset server, a changed Tag turns
   Save into **Save as copy**, and the original stays in the list.
 - **Locked servers**: a server something depends on shows **used by …** with
-  a lock — its switch and Delete are unavailable. It is held by a preset, a
-  routing rule's DNS option, a group in the list, the **DNS Final** or
-  **Default Domain Resolver** choice, or another server's name resolver. With
-  several sources the label names two and adds "+N". Remove the reference
-  (delete the group, pick another DNS Final) and the server is free.
+  a lock — Delete is unavailable, and so is its switch, unless the only
+  thing holding it is a group. It is held by a preset, a routing rule's DNS
+  option, a group in the list, the **DNS Final** or **Default Domain
+  Resolver** choice, or another server's name resolver. With several sources
+  the label names two and adds "+N". Remove the reference (delete the group,
+  pick another DNS Final) and the server is free.
+- **A group member can be turned off.** The group skips a member that is
+  off and uses the rest. If no member of an enabled group is on, the group
+  is left out of the config: DNS Final and Default Domain Resolver that
+  point at it go to the first suitable server of the list for as long as
+  that lasts (your choice stays saved), and DNS rules that point at it are
+  left out. Turn a member back on and everything returns to the group.
 
 ### Group and Shield DNS combine several servers under one tag
 

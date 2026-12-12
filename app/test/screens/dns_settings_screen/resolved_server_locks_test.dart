@@ -85,6 +85,24 @@ void main() {
     expect(canDeleteDnsServer(udp), isTrue);
   });
 
+  // §695 итерация 4 (лаунчер SPEC 212) — членство в группе держит
+  // удаление, но не выключение; другой держатель называется в подсказке.
+  test('член группы выключается, удаление залочено; Final держит', () {
+    final list = resolve([
+      t('google_doh'),
+      t('opendns_udp'),
+      t('dns_shield'),
+    ], dnsFinal: 'opendns_udp');
+    final doh = find(list, 'google_doh');
+    expect(doh.disableLocked, isFalse);
+    expect(doh.locked, isTrue);
+    expect(canDeleteDnsServer(doh), isFalse);
+    final udp = find(list, 'opendns_udp');
+    expect(udp.disableLocked, isTrue);
+    expect(udp.disableLockedByLabel, 'DNS Final');
+    expect(udp.lockedByLabel, 'Shield DNS, DNS Final');
+  });
+
   test('группы нет в списке — члены свободны', () {
     final list = resolve([t('google_doh'), t('opendns_udp')]);
     expect(find(list, 'google_doh').locked, isFalse);

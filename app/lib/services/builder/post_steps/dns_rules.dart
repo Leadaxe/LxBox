@@ -48,6 +48,9 @@ Future<void> applyCustomDns(
   List<String>? warningsOut, // §312 — дропы членов DNS-групп → emitWarnings
   // §784 — серверы, выпавшие из-за висячего `detour` (сервер, цель) → Home.
   List<DroppedDnsDetour>? droppedDnsDetoursOut,
+  // §695 итерация 4 — DNS-группы, не попавшие в конфиг без единого члена:
+  // замена ссылок на них (§419) не персистится.
+  Set<String>? emptyDnsGroupsOut,
   // §441/§443 (SPEC 129 Н10) — умолчания шаблона; вторая линия читает
   // `dns_default_domain_resolver` — замену резолверов на сервер, выпавший из-за
   // висячего detour ([healDetourDroppedDnsRefs]). `dns.final` на такой сервер
@@ -127,6 +130,7 @@ Future<void> applyCustomDns(
     tailscaleEndpointTags: tailscaleEndpointTags, // §435
     detourDroppedOut: detourDropped, // §441
     droppedDetoursOut: droppedDnsDetoursOut, // §784
+    emptyGroupsOut: emptyDnsGroupsOut, // §695 итерация 4
     globalVars: globalVars, // §555/§570
     coreVersion: coreVersion, // §699
   );

@@ -14,7 +14,8 @@ import '../contract/body_edit.dart' show editBodyPath;
 import '../contract/body_sanitizer.dart' show fieldAllowedOn;
 import '../app_log.dart';
 import '../core_duration.dart';
-import '../dns/dns_server_holds.dart' show DnsServerHold, dnsServerListHolds;
+import '../dns/dns_server_holds.dart'
+    show DnsHoldKind, DnsServerHold, dnsServerListHolds;
 import '../json_clone.dart';
 import '../parser/uri_utils.dart' show isValidRealityPublicKey;
 import '../parser/utls_fingerprint.dart';

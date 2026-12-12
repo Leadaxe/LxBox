@@ -52,6 +52,26 @@
   правило не ломает. Без выбора правило не попадает в конфиг, предупреждение
   «Rule "Telegram" was left out: its target "@outbound" does not exist.». Так же, как в десктопном лаунчере.)
 
+### Fixed
+
+- **A DNS server that belongs to a DNS group can be turned off.** Before,
+  its switch sprang back with «Locked: used by Shield DNS. Remove the
+  reference first.», even when the group itself was off. The group skips
+  servers that are off. A group with no enabled servers left is not written
+  to the config: DNS Final and Default Domain Resolver chosen on it use the
+  first suitable server of the list meanwhile, the choice itself is kept.
+  Before, such a group stopped the config from being built. Deleting a group
+  member still requires deleting the group first. Same as in the desktop
+  launcher. (RU: Сервер, входящий в DNS-группу, выключается. Раньше
+  выключатель возвращался с подсказкой «Locked: used by Shield DNS. Remove
+  the reference first.», даже когда сама группа выключена. Группа
+  выключенные серверы пропускает. Группа, в которой не осталось включённых
+  серверов, в конфиг не попадает: DNS Final и Default Domain Resolver,
+  выбранные на неё, на это время берут первый подходящий сервер списка,
+  сам выбор сохраняется. Раньше такая группа не давала собрать конфиг.
+  Удалить участника группы по-прежнему можно только после удаления группы.
+  Так же, как в десктопном лаунчере.)
+
 ## [2.26.5] — 2026-12-12
 
 ### Added

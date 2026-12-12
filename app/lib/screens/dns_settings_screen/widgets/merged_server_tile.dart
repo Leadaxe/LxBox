@@ -113,14 +113,15 @@ class MergedServerTile extends StatelessWidget {
             value: switchOn,
             // §680: залоченный включённый — активный и ON (disabled Material
             // рисует серым, строка читалась как выключенная); тап объясняет
-            // лок вместо переключения.
-            onChanged: locked && switchOn
+            // лок вместо переключения. §695 итерация 4 — членство в группе
+            // выключению не мешает (держит только удаление).
+            onChanged: entry.disableLocked && switchOn
                 ? (_) => ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
                   ..showSnackBar(SnackBar(
                     content: Text(getLocalText.s(
                       "Locked: used by %s. Remove the reference first.",
-                      entry.lockedByLabel,
+                      entry.disableLockedByLabel,
                     )),
                   ))
                 // §695 — выключенную группу без живых членов не включаем:
