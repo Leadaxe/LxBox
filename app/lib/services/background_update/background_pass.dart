@@ -8,6 +8,7 @@ import '../parser/mappers/draft_sections.dart';
 import '../settings_storage.dart';
 import '../subscription/auto_updater.dart';
 import '../subscription/subscription_identity.dart';
+import '../usage_stats/usage_events.dart';
 import '../version_info.dart';
 import '../workspaces/workspace_store.dart';
 import 'background_update_bridge.dart';
@@ -51,6 +52,7 @@ Future<void> runBackgroundUpdatePass() async {
     await SubscriptionIdentity.init();
     if (!await SettingsStorage.getAutoUpdateSubs()) return;
     AppLog.I.info('background update: pass started');
+    usageEvent(710); // статистика: фоновый проход обновления подписок
 
     final sub = SubscriptionController();
     await sub.init();

@@ -8,6 +8,7 @@ import '../../services/diagnostics/network_quality.dart';
 import '../../services/diagnostics/network_quality_checker.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/diagnostics/diagnostics_history.dart';
+import '../../services/usage_stats/usage_events.dart';
 import '../../widgets/picker_search.dart';
 import '../../widgets/diagnostics_history_view.dart';
 import '../../widgets/safe_bottom.dart';
@@ -110,6 +111,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
     if (_running) return;
     final tag = _byRules ? '' : _effectiveThrough();
     if (!_byRules && tag.isEmpty) return;
+    usageEvent(2003); // статистика: запуск диагностики
     setState(() {
       _running = true;
       _savedAt = null;

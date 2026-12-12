@@ -37,6 +37,7 @@ import '../services/utf8_decode.dart';
 import '../services/file_export.dart';
 import '../services/file_import.dart';
 import '../services/url_launcher.dart';
+import '../services/usage_stats/usage_events.dart';
 import '../widgets/safe_bottom.dart';
 
 
@@ -203,11 +204,15 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
             files: [XFile(path, mimeType: 'application/json', name: filename)],
             subject: 'LxBox backup',
           ));
+          usageEvent(2001); // статистика: экспорт бэкапа
           if (!mounted) return;
           showSnack(getLocalText.s("Backup exported (%d bytes)", bytes));
           return;
       }
 
+      if (outcome is SavedToFile || outcome is SavedToDownloads) {
+        usageEvent(2001); // статистика: экспорт бэкапа
+      }
       if (!mounted) return;
       final problem = saveProblemText(outcome);
       if (problem != null) {
@@ -338,6 +343,9 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
       final json = await _service.buildExport(include: include);
       final envelope = await sealTransferEnvelope(utf8.encode(json), code.key);
       final result = await TransferSender().send(code, envelope);
+      if (result.status == TransferSendStatus.sent) {
+        usageEvent(2002); // статистика: перенос на другое устройство
+      }
       if (!mounted) return;
       showSnack(transferSendResultText(result));
     } catch (e) {
@@ -481,12 +489,16 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
             files: [XFile(path, mimeType: 'application/json', name: filename)],
             subject: 'LX Backup',
           ));
+          usageEvent(2001); // статистика: экспорт бэкапа
           if (!mounted) return;
           showSnack(getLocalText.s("Backup exported (%d bytes)", bytes));
           _showExportLosses(exportWarnings);
           return;
       }
 
+      if (outcome is SavedToFile || outcome is SavedToDownloads) {
+        usageEvent(2001); // статистика: экспорт бэкапа
+      }
       if (!mounted) return;
       final problem = saveProblemText(outcome);
       if (problem != null) {

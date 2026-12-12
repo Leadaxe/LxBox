@@ -34,6 +34,7 @@ import '../handlers/subs.dart';
 import '../handlers/warp.dart';
 import '../handlers/warp_quick.dart';
 import '../handlers/wifi_history.dart';
+import '../../usage_stats/usage_events.dart';
 import 'config.dart';
 import 'middleware/access_log.dart';
 import 'middleware/auth.dart';
@@ -205,6 +206,12 @@ class DebugServer {
         token: config.token,
         unauthenticatedPaths: config.unauthenticatedPaths,
       ),
+      // Статистика использования: запрос, прошедший проверку (856) — только
+      // счёт, без пути и содержимого.
+      (req, ctx, next) {
+        usageEvent(856);
+        return next();
+      },
       timeoutMiddleware(config.requestTimeout, perPath: {
         '/taildrop/send': config.requestTimeout > kTaildropSendRequestTimeout
             ? config.requestTimeout

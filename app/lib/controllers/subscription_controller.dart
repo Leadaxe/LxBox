@@ -689,6 +689,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// URI/JSON tabs идут через [addFromInput] напрямую — тут только
   /// structured form path.
   Future<void> addUserServer(UserServer us) async {
+    _usageOrigin(UsageFirstServer.other);
     _busy = true;
     _lastError = null;
     notifyListeners();
@@ -732,6 +733,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     int? persistentKeepalive,
     WarpClient? client,
   }) async {
+    _usageOrigin(UsageFirstServer.warp);
     _busy = true;
     _lastError = null;
     notifyListeners();
@@ -844,6 +846,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     bool forceNew = false,
     WarpClient? client,
   }) async {
+    _usageOrigin(UsageFirstServer.warp);
     _busy = true;
     _lastError = null;
     notifyListeners();
@@ -1209,6 +1212,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {String? nameHint, UserSource origin = UserSource.paste}) async {
     final pasted = input.trim();
     if (pasted.isEmpty) return;
+    _usageOrigin(isSubscriptionUrl(pasted)
+        ? UsageFirstServer.subscription
+        : origin == UserSource.paste
+            ? UsageFirstServer.pastedLink
+            : UsageFirstServer.other);
     // Несколько строк, среди них адреса подписок: каждый адрес — своя
     // подписка, как одна вставленная ссылка подписки; остальные строки
     // (ссылки узлов) — одна запись общим разбором списка ссылок. Целиком
@@ -1867,6 +1875,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// Возвращает true, если создана файловая подписка; false — если нод ≤ 1
   /// (caller должен упасть на старое поведение `addFromInput`).
   Future<bool> addFileSubscription(String body, String fileName) async {
+    _usageOrigin(UsageFirstServer.subscription);
     // §652 C — тело подписки разбирается в isolate.
     // Бюджет узлов — новой подписки ещё нет в списке: доля по остальным.
     final probe = SubscriptionServers(
@@ -3387,6 +3396,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return '$tags|$disabled';
   }
 
+  /// Статистика использования (958): откуда первый сервер — отмечается в
+  /// начале добавления, только пока список пуст; запоминается (один раз)
+  /// при первом сохранении непустого списка.
+  int? _usageFirstOrigin;
+  void _usageOrigin(int code) {
+    if (_entries.isEmpty) _usageFirstOrigin = code;
+  }
+
   /// [keepDirtyFlag] — §331: записать на диск, НЕ поднимая `configDirty`.
   /// Единственный законный случай: успешный fetch, в котором состав узлов
   /// оказался тем же. На диск писать всё равно надо (`last_updated`,
@@ -3414,6 +3431,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// заставил бы новый слот пересобирать конфиг из-за чужого хвоста.
   @override
   Future<void> _persist({bool keepDirtyFlag = false}) async {
+    if (_usageFirstOrigin case final o? when _entries.isNotEmpty) {
+      _usageFirstOrigin = null;
+      usageFirstServer(o);
+    }
     if (stale) {
       AppLog.I.warning('workspaces: persist skipped — controller from '
           'generation $_bornGeneration, current '

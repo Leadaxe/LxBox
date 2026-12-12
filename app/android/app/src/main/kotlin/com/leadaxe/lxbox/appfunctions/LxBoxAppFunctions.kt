@@ -247,6 +247,8 @@ abstract class LxBoxAppFunctions : AppFunctionService() {
     /// системы к сервису функций `BgLifecycle` не видит, а функция может
     /// ждать (окно, проверку адреса) дольше задержки самозавершения.
     private suspend fun <T> held(block: suspend () -> T): T {
+        // Статистика использования: обращение AI-помощника (854).
+        UsageEvents.count(applicationContext, 854)
         BgLifecycle.hold()
         try {
             return block()

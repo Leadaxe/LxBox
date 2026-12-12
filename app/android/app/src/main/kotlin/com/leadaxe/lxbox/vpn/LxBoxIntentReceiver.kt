@@ -81,6 +81,8 @@ class LxBoxIntentReceiver : BroadcastReceiver() {
 
     private fun dispatch(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        // Статистика использования: команда автоматизации (852) — только счёт.
+        UsageEvents.count(context, 852)
         // intent.package — поле адресации, выставляемое самим отправителем;
         // не доказывает личность (broadcast не несёт caller-identity), только
         // для лога. Барьер приёма — мастер-toggle (receiver enabled=false).
