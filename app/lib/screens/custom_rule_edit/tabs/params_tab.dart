@@ -102,6 +102,7 @@ class ParamsTab extends StatelessWidget {
             servers: targetServers,
             onChanged: c.setOutbound,
             allowReject: false,
+            blankWhenUnset: true,
             dense: false,
           ),
           const SizedBox(height: 8),

@@ -1251,11 +1251,16 @@ class CustomRuleJson extends CustomRule {
   /// порядку ([jsonRulePartsCaption]); иначе — начало JSON одной строкой
   /// (сырой JSON — wire-данные, не переводятся).
   @override
-  String summary() {
+  String summary() => summaryWith();
+
+  /// [summary] с подписью выбора `@outbound` [outLabel] (подпись Направления
+  /// в строке списка, как у выбора рядом); без неё — тег выбора.
+  String summaryWith({String? outLabel}) {
     final parts = jsonRuleParts(json);
     if (parts != null && parts.length > 1) {
       return getLocalText.plural("%1\$d rules: %2\$s", parts.length,
-          jsonRulePartsCaption(parts, out: out));
+          jsonRulePartsCaption(parts,
+              out: out.isEmpty ? '' : (outLabel ?? out)));
     }
     final oneLine = json.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (oneLine.isEmpty) return '';

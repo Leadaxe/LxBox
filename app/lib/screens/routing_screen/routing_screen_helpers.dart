@@ -247,7 +247,8 @@ class RoutingHelpers {
         CustomRuleKind.inline || CustomRuleKind.srs => true,
       };
 
-  static String ruleSubtitle(CustomRule rule, SelectableRule? preset) {
+  static String ruleSubtitle(CustomRule rule, SelectableRule? preset,
+      {String Function(String tag)? targetLabel}) {
     if (rule.kind == CustomRuleKind.preset) {
       if (preset == null) return getLocalText.s("Preset not found — tap to fix");
       // §045: только non-default vars; preset.label дублирует title (rule.name)
@@ -268,7 +269,10 @@ class RoutingHelpers {
       if (extras.isEmpty) return getLocalText.s("Tap to edit");
       return getLocalText.s("%s — tap to edit", extras.take(2).join(' · '));
     }
-    final summary = rule.summary();
+    // Выбор `@outbound` — подписью Направления, как в выборе цели рядом.
+    final summary = rule is CustomRuleJson && targetLabel != null
+        ? rule.summaryWith(outLabel: targetLabel(rule.out))
+        : rule.summary();
     return summary.isEmpty
         ? getLocalText.s("Tap to add match fields")
         : getLocalText.s("%s — tap to edit", summary);

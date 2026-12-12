@@ -132,6 +132,7 @@ class ServerAwareTargetField extends StatelessWidget {
     required this.label,
     required this.fontSize,
     this.width,
+    this.blankWhenUnset = false,
   });
 
   final String value;
@@ -143,6 +144,10 @@ class ServerAwareTargetField extends StatelessWidget {
   final String label;
   final double fontSize;
   final double? width;
+
+  /// Цель вне пунктов — пустое поле вместо первого пункта
+  /// ([OutboundPicker.blankWhenUnset]).
+  final bool blankWhenUnset;
 
   RuleTargetServer? get _server {
     for (final s in servers) {
@@ -173,7 +178,9 @@ class ServerAwareTargetField extends StatelessWidget {
     for (final e in all) {
       if (e.value == value) return e.child;
     }
-    return all.isNotEmpty ? all.first.child : const SizedBox.shrink();
+    return all.isNotEmpty && !blankWhenUnset
+        ? all.first.child
+        : const SizedBox.shrink();
   }
 
   Future<void> _open(BuildContext context) async {

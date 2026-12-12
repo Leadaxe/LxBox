@@ -1197,7 +1197,11 @@ class _RoutingScreenState extends State<RoutingScreen>
         : null;
     final subtitle = servedTags != null
         ? presetServedNodesLabel(servedTags)
-        : _ruleSubtitle(rule, preset);
+        : RoutingHelpers.ruleSubtitle(rule, preset,
+            targetLabel: (tag) => options
+                .firstWhere((o) => o.tag == tag,
+                    orElse: () => RoutingOutboundOption(label: tag, tag: tag))
+                .label);
     final pickerValue = rule.kind == CustomRuleKind.preset
         ? _presetOut(rule, preset)
         : rule.outbound;
@@ -1527,9 +1531,6 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   String _presetOut(CustomRule rule, SelectableRule? preset) =>
       RoutingHelpers.presetOut(rule, preset);
-
-  String _ruleSubtitle(CustomRule rule, SelectableRule? preset) =>
-      RoutingHelpers.ruleSubtitle(rule, preset);
 
   String _uniqueCustomRuleName(String requested, String selfId) =>
       RoutingHelpers.uniqueCustomRuleName(
