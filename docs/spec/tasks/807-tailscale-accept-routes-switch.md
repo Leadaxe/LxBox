@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress |
+| Status | Done |
 | Date | 2026-12-12 |
 | Related tasks | 581 (Network tab, exit node), 613 (Settings block, advertise exit node) |
 | Source | Telegram support chat, 12.12.2026: `accept_routes` can be set only in the add-server wizard; skipped there, it is turned on later only by editing JSON |
@@ -56,4 +56,8 @@ No new strings: both texts already exist (wizard) with ru/zh translations.
 ## Verification
 
 - Widget tests — added.
-- Emulator — not checked yet.
+- Emulator, CI build 2.26.5-dev.14 (12.12.2026): acceptance 1–3 passed on an own
+  node (on/off in Source and in the running config after a VPN restart, the
+  restart hint, RU texts); a node added from the wizard with Accept routes on
+  shows the switch on. Acceptance 4 (subscription node) not checked: no
+  subscription Tailscale node on the stand; covered by a widget test.
