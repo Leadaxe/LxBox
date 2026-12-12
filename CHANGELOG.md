@@ -8,25 +8,7 @@
 
 ## [Unreleased]
 
-### Changed
-
-- **A Raw JSON rule can hold several core rules ([details](docs/spec/features/004-ROUTING/FUNCTIONS/raw-json-rules.md)).**
-  Paste an array of rule objects into one rule: the parts go into the config
-  in a row at the rule's place, under one name, one switch and one hit
-  counter. The list row reads like `7 rules: route-options ×6, route →
-  warp-v6`. When one part cannot work (its target or rule set is missing),
-  the whole rule is skipped with one warning. Rules that were split into
-  "name", "name #2"… earlier stay separate; to merge them, paste the array
-  into one rule and delete the old ones. A launcher or L×Box version without
-  this change splits such a rule from a backup into "name", "name #2"…
-  (RU: JSON-правило может держать несколько правил ядра: массив — одно
-  правило с одним именем, выключателем и счётчиком, части идут подряд на
-  месте правила; если одна часть не может работать, снимается всё правило.
-  Разложенные раньше «имя #2» не склеиваются — вставьте массив в одно
-  правило и удалите старые. Версия без этой правки делит такое правило из
-  бэкапа на «имя», «имя #2»…)
-
-## [2.26.5] — 2026-12-11
+## [2.26.5] — 2026-12-12
 
 ### Added
 
@@ -191,6 +173,22 @@
   копируются; сервер Tailscale в копии входит как новая машина.)
 
 ### Changed
+
+- **A Raw JSON rule can hold several core rules ([details](docs/spec/features/004-ROUTING/FUNCTIONS/raw-json-rules.md)).**
+  Paste an array of rule objects into one rule: the parts go into the config
+  in a row at the rule's place, under one name, one switch and one hit
+  counter. The list row reads like `7 rules: route-options ×6, route →
+  warp-v6`. When one part cannot work (its target or rule set is missing),
+  the whole rule is skipped with one warning. Rules that were split into
+  "name", "name #2"… earlier stay separate; to merge them, paste the array
+  into one rule and delete the old ones. A launcher or L×Box version without
+  this change splits such a rule from a backup into "name", "name #2"…
+  (RU: JSON-правило может держать несколько правил ядра: массив — одно
+  правило с одним именем, выключателем и счётчиком, части идут подряд на
+  месте правила; если одна часть не может работать, снимается всё правило.
+  Разложенные раньше «имя #2» не склеиваются — вставьте массив в одно
+  правило и удалите старые. Версия без этой правки делит такое правило из
+  бэкапа на «имя», «имя #2»…)
 
 - **An automatic update says what it changed.** When an automatic update
   changes subscriptions or rule sets, the home screen shows a blue banner:
