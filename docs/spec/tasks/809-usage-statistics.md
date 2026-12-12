@@ -337,7 +337,11 @@ kind is sent — never a header value.
   ID; after a refusal the same period goes again with the new ID, at the usual
   time of the next attempt. The app obeys at most once per report: there is no
   immediate resend, so a server that keeps asking gets one new ID per attempt,
-  never a burst. The 12-month term is counted from the new ID's creation. One person over two years
+  never a burst. The 12-month term is counted from the new ID's creation.
+  The first report with an ID created on the server's request carries
+  `"re": 1`, so that the server does not count it as a new person; the mark
+  does not name the old ID. In the week and the month of a replacement the
+  person is counted twice — under the old ID and the new one. One person over two years
   counts as two; daily, weekly and monthly figures are not affected.
 
 ### What stays on the phone
