@@ -135,7 +135,7 @@ void main() {
 
   Future<void> seedFile() => settings().writeAsString(
         const JsonEncoder.withIndent('  ').convert({
-          'storage_version': 2,
+          'storage_version': 3,
           'dns': {'servers': serverRecords, 'rules': ruleRecords},
         }),
       );

@@ -216,6 +216,12 @@
         "server": "my-doh"
       },
       {
+        "rule_set": "Resolve only",
+        "ip_version": 6,
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
         "rule_set": [
           "Geo sets:a",
           "Geo sets:b"
@@ -241,7 +247,6 @@
       }
     ],
     "final": "my-doh",
-    "strategy": "prefer_ipv4",
     "cache_capacity": 4000,
     "optimistic": true
   },
@@ -734,8 +739,7 @@
         "inbound": [
           "tun-in",
           "mixed-in"
-        ],
-        "strategy": "prefer_ipv4"
+        ]
       },
       {
         "rule_set": "Ads",
@@ -775,7 +779,7 @@
           "aa:bb:cc:dd:ee:ff"
         ],
         "action": "resolve",
-        "strategy": "prefer_ipv4",
+        "strategy": "ipv4_only",
         "server": "my-doh",
         "disable_cache": true,
         "disable_optimistic_cache": true,

@@ -1775,7 +1775,6 @@
     }
   ],
   "dns": {
-    "strategy": "ipv4_only",
     "final": "dns_shield",
     "default_domain_resolver": "dns_shield",
     "servers": [
@@ -1920,16 +1919,14 @@
     ]
   },
   "vars": {
-    "dns_strategy": "ipv4_only",
-    "dns_final": "dns_shield",
+    "auto_detect_interface": "true",
     "dns_default_domain_resolver": "dns_shield",
-    "tun_stack": "system",
+    "dns_final": "dns_shield",
+    "dns_strategy": "",
     "log_level": "trace",
-    "ipv6_enabled": "false",
-    "resolve_strategy": "ipv4_only",
-    "tun_mtu": "1420",
     "tun_address6": "fdfe:dcba:9876::2/126",
-    "auto_detect_interface": "true"
+    "tun_mtu": "1420",
+    "tun_stack": "system"
   },
   "route": {
     "final": "vpn-1"

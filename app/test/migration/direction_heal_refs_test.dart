@@ -57,7 +57,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-3',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRuleTree.flat(name: 'r1', domains: const ['x.com'], outbound: 'vpn-3')),
       ],
@@ -130,7 +130,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-1',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRuleTree.flat(name: 'r1', domains: const ['x.com'], outbound: 'vpn-1')),
       ],
@@ -164,7 +164,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-1',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRulePreset(
           name: 'FCM push',
@@ -214,7 +214,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-1',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRulePreset(
           name: 'FCM push',
@@ -357,7 +357,7 @@ void main() {
       bool migrated = true,
     }) async {
       final data = <String, dynamic>{
-        'storage_version': 2,
+        'storage_version': 3,
         if (migrated) 'directions_migrated': true,
         'directions': [
           for (final t in directions)
@@ -588,7 +588,7 @@ void main() {
         Direction(tag: 'vpn-1', label: 'Main', enabled: true).toJson(),
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRuleJson(
             name: 'Telegram', json: kOwnerTelegramViaOut, out: 'vpn-3')),

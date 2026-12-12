@@ -33,6 +33,7 @@ import '../models/source_entry.dart' show sourceKeyForGroupOf;
 import '../models/source_replace.dart';
 import '../models/tls_policy.dart';
 import 'contract/registry.dart' show ContractRegistry, PresetReadAs;
+import 'app_log.dart';
 import 'core_reject/core_reject_backup.dart';
 import 'lx_backup_slice.dart';
 import 'node_link_address.dart';
@@ -42,6 +43,8 @@ import 'parser/json_comments.dart';
 import 'parser/parse_all.dart';
 import 'parser/uri_utils.dart' show newUuidV4;
 import 'record_vars.dart';
+import 'storage_migration/ip_version_not_forced.dart'
+    show liftBackupRootResolveStrategy;
 import 'storage_migration/urltest_mode_names.dart';
 import 'settings_storage.dart' show NativePrefsKeys;
 import 'storage_migration/legacy_autogroup.dart';
@@ -186,6 +189,10 @@ LxBackupFile decodeLxBackup(
   // §773 — файлы до `lx_backup: 4` пишут режим авто-группы прежними
   // именами (`failover` = Hold).
   if (version < kLxBackupFormat12) renameLegacyUrltestModes(decoded);
+  // Корневая `resolve_strategy` (писатели до контракта 1.1.220) — в запись
+  // пресета traffic-processing файла; в журнал — что с ней стало.
+  final liftedResolve = liftBackupRootResolveStrategy(decoded);
+  if (liftedResolve != null) AppLog.I.info('lx backup: $liftedResolve');
   if (version == kLxBackupFormat10 ||
       version == kLxBackupFormat11 ||
       version == kLxBackupFormat12) {

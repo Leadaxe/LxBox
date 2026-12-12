@@ -215,7 +215,9 @@ const Set<String> kLxPortableVars = {
   'dns_strategy',
   'ipv6_enabled',
   'log_level',
-  'resolve_strategy',
+  // Корневая `resolve_strategy` не переносится (реестр: portable=false,
+  // терпимая форма чтения): значение едет в `vars` записи пресета
+  // traffic-processing; импорт корневого имени — `lx_backup_import`.
   'tls_fragment',
   'tls_fragment_fallback_delay',
   'tls_mixed_case_sni',

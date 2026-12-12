@@ -731,7 +731,6 @@
     }
   ],
   "dns": {
-    "strategy": "prefer_ipv4",
     "final": "my-doh",
     "default_domain_resolver": "google_udp",
     "servers": [
@@ -892,18 +891,17 @@
     ]
   },
   "vars": {
+    "dns_default_domain_resolver": "google_udp",
+    "dns_final": "my-doh",
+    "dns_strategy": "",
+    "ipv6_enabled": "true",
     "log_level": "debug",
+    "tls_fragment": "true",
+    "tls_mixed_case_sni": "false",
+    "tls_record_fragment": "false",
     "tun_mtu": "1400",
     "tun_stack": "mixed",
-    "dns_final": "my-doh",
-    "dns_strategy": "prefer_ipv4",
-    "dns_default_domain_resolver": "google_udp",
-    "resolve_strategy": "prefer_ipv4",
-    "tls_fragment": "true",
-    "tls_record_fragment": "false",
-    "tls_mixed_case_sni": "false",
-    "urltest_interval": "10m",
-    "ipv6_enabled": "true"
+    "urltest_interval": "10m"
   },
   "route": {
     "final": "vpn-2"

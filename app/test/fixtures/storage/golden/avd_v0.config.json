@@ -146,7 +146,6 @@
       }
     ],
     "final": "dns_shield",
-    "strategy": "ipv4_only",
     "cache_capacity": 4000,
     "optimistic": true
   },
@@ -156,7 +155,8 @@
       "tag": "tun-in",
       "interface_name": "lxbox",
       "address": [
-        "172.16.0.1/30"
+        "172.16.0.1/30",
+        "fdfe:dcba:9876::2/126"
       ],
       "mtu": 1420,
       "auto_route": true,
@@ -534,8 +534,7 @@
         "action": "resolve",
         "inbound": [
           "tun-in"
-        ],
-        "strategy": "ipv4_only"
+        ]
       }
     ],
     "final": "vpn-1",

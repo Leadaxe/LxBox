@@ -178,7 +178,7 @@ void main() {
 
     // На диске — форма 1.0 без ключей 2.23.2.
     final file = readFile();
-    expect(file['storage_version'], 2);
+    expect(file['storage_version'], 3);
     for (final k in [
       'server_lists',
       'chains',
@@ -218,7 +218,7 @@ void main() {
         path: '/backup/import',
         body: utf8.encode(jsonEncode({
           'storage': {
-            'storage_version': 2, // §773 — текущая форма
+            'storage_version': 3, // §773 — текущая форма
             'vars': {'log_level': 'warn'},
             'rules': [],
           },
@@ -254,7 +254,7 @@ void main() {
     SettingsStorage.resetCacheForTesting();
 
     final live = body(await export({'include': 'storage'}))['storage'] as Map;
-    expect(live['storage_version'], 2);
+    expect(live['storage_version'], 3);
     expect(live.containsKey('server_lists'), isFalse);
 
     final v0 = body(await export({'from': 'v0_bak', 'include': 'storage'}));

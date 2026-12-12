@@ -6,7 +6,10 @@
       "rules: 1 rules → 1 records",
       "dns: 15 servers, 2 rules",
       "dropped keys: preset_ids_remapped",
-      "auto-select modes renamed: 4"
+      "auto-select modes renamed: 4",
+      "ip version: dns_strategy \"ipv4_only\" -> not set",
+      "ip version: resolve_strategy \"ipv4_only\" -> not set",
+      "ip version: ipv6_enabled \"false\" -> default (true)"
     ],
     "warnings": [
       "server \"🏠 home\": detour \"🇫🇮⚪Финляндия (БС-4) ☁️ proxy-wl-176-109-88-214\" matches no node, kept as a root link"

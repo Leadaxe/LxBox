@@ -445,7 +445,10 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
               receiver.dns.servers, receiver.recordVars),
           rules: receiver.dns.rules,
           dnsFinal: receiver.dns.finalServer,
-          strategy: receiver.dns.strategy,
+          // `dns_strategy` корня файла пишется раньше секции: пустое
+          // («не задано») секция без `strategy` не должна вернуть
+          // значение приёмника.
+          strategy: file.vars['dns_strategy'] ?? receiver.dns.strategy,
           defaultDomainResolver: receiver.dns.defaultDomainResolver,
           recordVars: receiver.recordVars,
           knownTargets: known,

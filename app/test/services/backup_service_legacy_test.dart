@@ -122,7 +122,7 @@ void main() {
       final migration = contents.storageMigration!;
       expect(migration.migrated, isTrue);
       final storage = contents.storage!;
-      expect(storage['storage_version'], 2);
+      expect(storage['storage_version'], 3);
       for (final k in ['server_lists', 'chains', 'custom_rules', 'dns_options',
         'excluded_nodes']) {
         expect(storage.containsKey(k), isFalse, reason: k);
@@ -166,7 +166,7 @@ void main() {
           reason: 'цепочки в серверах, порядок записей не тронут');
       expect(servers.containsKey('rules'), isFalse);
       expect(servers.containsKey('dns'), isFalse);
-      expect(servers['storage_version'], 2);
+      expect(servers['storage_version'], 3);
 
       final routing = BackupService.filterStorageForExport(storage,
           include: {BackupCategory.routing});
@@ -174,7 +174,7 @@ void main() {
           reason: 'Routing без sources[] вовсе — правила и DNS');
       expect(routing.containsKey('rules'), isTrue);
       expect(routing.containsKey('dns'), isTrue);
-      expect(routing['storage_version'], 2);
+      expect(routing['storage_version'], 3);
     });
   });
 

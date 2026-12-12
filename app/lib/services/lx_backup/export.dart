@@ -75,8 +75,14 @@ Future<LxBackupExport> buildLxBackup({
 
   // §643 — `internal` в бэкап не экспортируется (у правил-пресетов ключи
   // снимает normalizePresetRulesVars ниже).
+  // «Не задано» у `dns_strategy` (ключа в хранении нет) едет явной пустой
+  // строкой: иначе приёмник оставил бы своё значение. Имена по алфавиту:
+  // файл не зависит от порядка записи в хранении (круг экспорт → импорт →
+  // экспорт даёт тот же файл).
+  final allVars = {'dns_strategy': '', ...vars}.entries.toList()
+    ..sort((a, b) => a.key.compareTo(b.key));
   final portableVars = <String, String>{
-    for (final e in vars.entries)
+    for (final e in allVars)
       if (kLxPortableVars.contains(e.key) &&
           !recordVars.internalGlobals.contains(e.key))
         e.key: e.value,

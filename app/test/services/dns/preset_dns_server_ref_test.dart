@@ -67,7 +67,7 @@ void main() {
       );
 
   Future<void> seed(Map<String, dynamic> dns) => settings().writeAsString(
-      jsonEncode({'storage_version': 2, 'dns': dns}));
+      jsonEncode({'storage_version': 3, 'dns': dns}));
 
   Future<List<dynamic>> fileServers() async =>
       ((jsonDecode(await settings().readAsString()) as Map)['dns']
