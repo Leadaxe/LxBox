@@ -1,0 +1,413 @@
+# 809 — Usage statistics (opt-in)
+
+| Field | Value |
+|---|---|
+| Status | Draft — waiting for the owner to accept the spec; no code yet |
+| Date | 2026-12-12 |
+| Related tasks | 395 (first-run question about the update check), 390 (install channel) |
+| Owner decision | 2026-12-12, in discussion: consent only; through the VPN; two switches; a local summary sent at most once a day; a generated ID for unique users; features sent as numbers; details in "Owner decisions" below |
+
+## Problem
+
+The only audience figures are GitHub download counters. They do not say how
+many people actually use L×Box, on which versions, from which store, which
+features are on, and what breaks. Google Play and F-Droid installs are not
+visible at all.
+
+The app sends nothing about itself today, and says so in public: the privacy
+policy, the store description and the README promise "no analytics, no
+telemetry". Most users are in Russia, where the fact of using a VPN client is
+itself sensitive.
+
+## Owner decisions (verbatim, 2026-12-12)
+
+- «только с согласия, только через включённый VPN. принято.»
+- «настройки простые: 1. разрешить анонимную статистику использования (дать
+  политику) 2. отправлять только через vpn»
+- «статистика должна накапливаться, локально усредняться, отправляться не чаще
+  раза в сутки, если не отправилась накапливаться далее.»
+- «мы должны знать количество уникальных пользователей так что id генерировать
+  надо»
+- «% времени суток как включен впн, сколько запусков, функции с последней
+  отправки, частота действий (не количество) усредненное на сутки»
+- «галочка снимается если только прокси (явно)»
+- «я предлагаю всем функциям дать номера (их сотни могут быть) и передавать
+  номерами f1:2,f2:30»
+- Improvements: «из первой группы беру все 3 из второй 2,3,4,5» — days in the
+  report, failures, install month and the Play cross-check are in; the server
+  keeps no sender address, values are coarsened, the ID has a lifetime and a
+  delete button, the local file stays out of backups and dumps. **Not taken:**
+  checking that the report really left through the server.
+- Subscription domain hash: not collected («да» to "number of subscriptions,
+  no domain hash").
+- «как будет сервер хранить это следующий этап» — the server is a separate task.
+
+## Solution
+
+### What the person sees
+
+**Settings.** A new block **Usage statistics**:
+
+```
+Usage statistics
+
+[ ] Share usage statistics
+    Once a day: app version, Android version, language, which features
+    are on and what failed. A random ID, not linked to you.
+    Privacy policy
+
+[✓] Send only through the VPN or proxy
+    Never send from your real address.
+
+    See what is sent
+    Delete my data
+```
+
+- **Share usage statistics** — off by default, for every install channel.
+- **Send only through the VPN or proxy** — on by default; greyed out while the first
+  switch is off.
+- **Privacy policy** opens the policy section about statistics.
+- **See what is sent** opens a screen with the report that would be sent now:
+  first decoded by the dictionary (`Auto groups, Fastest: 1`), below it the
+  exact JSON. Available with the first switch off too: it shows what the
+  first report would carry, built from the last 2 days; nothing is sent.
+- **Delete my data** — asks the server to delete everything stored under the
+  current ID, then erases the local ID and the accumulated data. Confirmation:
+  **Delete the statistics sent from this device?** [Cancel] [Delete]. If the
+  request cannot be sent now: **Could not reach the server. Try again with the
+  VPN on.**
+
+**One-time question.** New installs see it at first run, after the question
+about the update check; people who update see it once at the first launch of
+the new version. Closing it with Back means Skip.
+
+```
+Share usage statistics?
+
+Once a day, while the VPN is on, L×Box sends the app version, Android
+version, language, which features are on and what failed. A random ID,
+not linked to you. No server addresses, no subscriptions, no sites.
+
+See what is sent                                   [Skip]  [Share]
+```
+
+The word "anonymous" is not used: with a lasting ID the data is pseudonymous,
+and Google Play requires it to be declared as an identifier.
+
+**Proxy-only mode.** There is no tunnel; the report goes through the app's
+own local proxy, that is through the selected server, so the real address is
+not shown. The switch works the same in every mode and lives only in Settings
+(owner, 2026-12-12: «да, галка работает тогда остается только в настройках»).
+
+### When a report is sent
+
+- At most one report per 24 hours.
+- Only when **Share usage statistics** is on.
+- With **Send only through the VPN or proxy** on: only while the tunnel is up,
+  or, in proxy-only mode, while the local proxy is running — then through it. "Up" is
+  the tunnel state; the app does not check which path the request takes. A
+  person's own rule (Cloudflare direct, default route direct, L×Box excluded
+  from the tunnel) can send it past the server — accepted by the owner.
+- With it off: any time there is a network.
+- Not at the moment of connecting: a random delay of 5–60 minutes after the
+  conditions are first met.
+- A failed send changes nothing locally: the data keeps accumulating and the
+  next attempt is made at the next opportunity, no earlier than an hour later.
+- Accumulation ceiling: 30 days. Older days fall out of the window.
+- A successful send clears the accumulated period.
+
+- **Remote stop** (owner: «да»). The server may answer "stop": the app turns
+  **Share usage statistics** off, erases the ID, cuts the counters back to the
+  last 2 days, and
+  sends nothing until the person turns the switch on again. The server can
+  only stop the sending, never start it.
+- **Every build sends** (owner: «нет, все»): official, debug and rebuilt from
+  source alike. Test devices and other people's builds are part of the figures.
+- **Workspaces** (owner: «да»; «по рабочим пространствам могут отличаться так
+  что по ситуации»). Settings are read from the workspace active at the
+  moment of counting; if the person switched workspaces during the period,
+  a `flag` is 1 when it was on in any of them, a `choice` and a `bucket` take
+  the latest value.
+- **No second question when the dictionary grows** (owner: «нет» to asking
+  again for a new kind of data). The question and the policy describe the
+  data in general words; new entries appear with new versions without asking.
+
+### The report
+
+One HTTPS `POST` with a JSON body to the statistics server (host is set in the
+server task; not deployed yet). No cookies; `User-Agent` as in the update check.
+
+```json
+{"p":"lxbox","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
+ "inst":"2026-09",
+ "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,
+ "vpn_on_share":0.6,"starts_per_day":2.3,
+ "f":{"1":1,"14":1,"31":2,"57":0.3,"1001":0.3}}
+```
+
+| Field | Meaning | Coarsening |
+|---|---|---|
+| `p` | product: `lxbox` now, `launcher` later — one format and one dictionary for both (owner, 2026-12-12: «да») | — |
+| `id` | random UUID, see "The ID" | — |
+| `v` | app version | — |
+| `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
+| `sdk` | Android API level | — |
+| `lang` | interface language | — |
+| `inst` | month of first install (from the system's install time) | month |
+| `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
+| `days` | days in the period | — |
+| `active_days` | days on which the VPN was on at all | — |
+| `vpn_on_share` | average share of the day with the VPN on | step 0.05 |
+| `starts_per_day` | VPN starts per day, average | one decimal |
+| `f` | features, actions and failures by dictionary number | per entry type |
+
+Never in a report: server addresses, IPs, domains, subscription URLs or their
+hashes, tags and names, rules' values, SSIDs, package names, keys, `x-hwid`,
+exact times, the country.
+
+### The dictionary of numbers
+
+One file, shared by the app, the server and (later) the launcher. Each entry:
+number, name for the "See what is sent" screen, type, allowed values, default.
+
+Rules:
+1. A number is given once and forever. A removed entry stays in the file as
+   retired; its number is never reused. A test guards uniqueness and that no
+   retired number comes back.
+2. Values are numbers only. Variants are coded by a table in the entry
+   (`vpn`=0, `proxy`=1, `both`=2). A list (presets, protocols) is one entry per
+   element with 0/1.
+3. Only values that differ from the entry's default are sent. The version `v`
+   tells the server which dictionary the client knows; a missing number means
+   "default".
+4. Anything the person typed is never a value: it becomes "custom" or a count.
+
+Entry types:
+
+| Type | What it is | Sent as |
+|---|---|---|
+| `flag` | on/off, was on at least once in the period | 1 |
+| `choice` | one of a fixed list; the latest value in the period | variant code |
+| `bucket` | a count of things the person has | 0, 1, 2 (=2–5), 6 (=6–20), 21 (=21+) |
+| `rate` | how often something happened, per day, averaged over the period | one decimal |
+
+Number ranges: 1–999 settings and features, 1000–1999 failures, 2000–2999
+one-off actions.
+
+**First set.** The settings and features below are visible from data already
+saved. The period figures (`active_days`, `vpn_on_share`, `starts_per_day`) and
+all failures need new counters in the VPN service and the app — that is part
+of this task. Final numbers are fixed in the dictionary file at implementation.
+
+| Area | Entries |
+|---|---|
+| Auto groups | groups created by the person, per mode (Fastest, Load balance, Hold, Failover) — `bucket` each |
+| WARP | WARP account exists; WARP+; MASQUE account exists; MASQUE servers — `flag`/`bucket` |
+| Tailscale | Tailscale servers `bucket`; exit node used; accept routes |
+| WireGuard | WireGuard servers `bucket`; AmneziaWG servers `bucket` |
+| Per-app | Tunnel apps mode (`off`/`allow`/`deny`); apps in that list — buckets 1–5, 6–20, 21–50, more; rules with an app condition `bucket`; apps named across those rules — same app buckets (owner, 2026-12-12: «пользуется ли роутингом по приложениям и как интенсивно») |
+| Rule sets | own srs rules `bucket` |
+| Presets | one `flag` per preset of the template |
+| Rules | own rules built in the form `bucket`; own rules written as JSON `bucket` (owner, 2026-12-12: «да»); one `flag` per condition kind in use |
+| DNS | default DNS server (template list or "custom"); own DNS servers `bucket` |
+| Servers | servers in total, subscriptions' servers included — own buckets: up to 10, 11–100, 101–1000, then in steps of 1000 (1001–2000, 2001–3000, …), sent as the upper bound (owner, 2026-12-12: «и далее шагом в тыщу»); one `flag` per protocol present; subscriptions `bucket`; single servers `bucket`; chains, folders, link groups `bucket` |
+| Subscriptions | auto-update on; format of the answer per kind present (links, sing-box JSON, Xray JSON, Clash) — `flag` each; public test list in use |
+| Anti-DPI | TLS Fragment; Record Fragment; Mixed-case SNI |
+| Mode | VPN / proxy / both; IPv6 on; background mode |
+| App | Workspaces `bucket`; Automation API on; automation commands received per day `rate`; AI assistant control on; assistant calls per day `rate` (owner, 2026-12-12: «да»; only the rate, no command contents, no sender app) |
+
+**Level of change in fine settings** (owner, 2026-12-12: «я бы писал уровень
+изменения, типа поменял от стандартных — 0, поменял до 20%, 50%, 70%, 100%»).
+Fine settings are not sent one by one. For each settings group one entry: the
+share of the group's settings that differ from the default — sent as 0, 20,
+50, 70 or 100 (rounded up to the nearest level; 0 only when nothing is
+changed).
+
+| Where | Groups, one entry each |
+|---|---|
+| VPN settings | General, Network, Auto proxy, DNS, TUN, VPN mode, DPI bypass, Sniff guard, WireGuard, QUIC |
+| App settings | General, Appearance, Subscriptions, Automation, Diagnostics |
+
+A group's list of settings is fixed in the dictionary; a setting that already
+has its own entry above still counts in its group.
+
+**Failures** (1000+, all `rate`): VPN start failed, one entry per cause from a
+fixed list (no network, the core refused the config, start timed out, VPN
+permission revoked, other — owner, 2026-12-12: «да»); tunnel stopped by itself;
+subscription update failed; config build failed; app crash. Only the kind and
+the rate — no texts, no addresses.
+
+**How it works for people** (owner, 2026-12-12: «все берем»; all need new
+counters, part of this task):
+
+| Entry | Type |
+|---|---|
+| Share of VPN time on Wi-Fi and on mobile data | share, step 0.05 |
+| Every failure also split by Wi-Fi / mobile data | `rate` |
+| Auto switches the server, times per day | `rate` |
+| Share of servers that do not answer the check | `choice`: few, about half, almost all |
+| Device kind: phone, tablet, TV | `choice` |
+| Memory of the device | `bucket`: up to 2 GB, 3–4, 5–8, more |
+| Battery restriction lifted for L×Box | `flag` |
+| System "Always-on VPN" is on | `flag` |
+| Where the first server came from: free WARP, subscription, pasted link, public list, other — sent once, in the first report after the first connection | `choice` |
+| Days from install to the first connection: same day, 1–3, 4–7, longer — sent once, in the same report | `choice` |
+
+**Second set** (needs new marks in the code, separate step after the first is
+accepted): recognising WARP servers by the Cloudflare peer key; one-off actions
+(speed test, backup export, transfer, diagnostics) as `rate`; background
+subscription update passes; manual pick versus Auto.
+
+**Panel type.** A guess by marks in the answer's headers, one `flag` per
+kind present among the person's subscriptions: `3x-ui`, `Remnawave`,
+`Marzban family` (Marzban and Marzneshin answer identically), `unknown`.
+Read from the panels' sources on 2026-12-12:
+
+| Kind | Mark | How dependable |
+|---|---|---|
+| 3x-ui | headers `Hide-Settings` or `Routing-Enable` | the best of the three; a seller's proxy can strip them |
+| Remnawave | header `subscription-refill-date` | specific, but present only when the user has a refill date; sellers can add and remove any header |
+| Marzban family | quoted `content-disposition` file name together with `support-url` and `profile-web-page-url` | weak |
+| unknown | none of the above | — |
+
+There is no mark that belongs to one panel for certain, so the figure is an
+estimate with a large `unknown` share, good for "which panels are common", not
+for exact shares. Not verified on live answers: no saved real answer with
+headers was found; checking it takes one real subscription per panel. Only the
+kind is sent — never a header value.
+
+### The ID
+
+- A random UUID v4, created when **Share usage statistics** is turned on.
+  Not `x-hwid`, not derived from the device.
+- Erased when the switch is turned off and on **Delete my data**; a new one is
+  created at the next turn-on.
+- Replaced by a new one 12 months after creation. One person over two years
+  counts as two; daily, weekly and monthly figures are not affected.
+
+### What stays on the phone
+
+- One separate file with the ID, the counters of the current period and the
+  date of the last successful send.
+- Not part of the backup, the transfer to another device, or the dump sent to
+  support.
+- **The counters always run** (owner, 2026-12-13: «суточные счетчики крутиться
+  и набираться всегда должны, если стата выключена — очищаться по прошествии
+  2х суток … галку поставили, а данные за 2 суток уже есть»). With **Share
+  usage statistics** off the app keeps only the last 2 days: anything older is
+  erased. Nothing leaves the phone while the switch is off.
+- When the switch is turned on, the first report already covers those 2 days.
+- With the switch on, the window is the 30 days named above.
+- When the switch is turned off, the ID is erased and the counters are cut
+  back to the last 2 days.
+
+### What the server must do (contract for the server task)
+
+- Does not store or log the address a report came from (it is the address of
+  the person's VPN server). Request logs for this endpoint are off.
+- Rejects unknown numbers and values outside an entry's allowed range.
+- Deletes everything under an ID on a delete request.
+- A report for a period the server already has from the same ID replaces the
+  earlier one, it is not added.
+- Keeping (owner: «срок анонимных данных (дистилята в отчете) — не ограничен,
+  а точные данные — назовем»): the counters distilled from reports, with no
+  ID, are kept without a limit; reports with the ID are kept for a term that
+  is named in the server task and in the privacy policy.
+- Storage, counters, dashboards — the server task.
+
+### Texts and declarations that change
+
+- Privacy policy (EN, RU): a section "Usage statistics" — off by default; the
+  counters are kept on the device for 2 days even while it is off and never
+  leave it until the person turns the statistics on; what
+  is sent, the ID and its lifetime, how to see and delete it, where it goes;
+  the line "No analytics, telemetry or crash reporting services" is replaced by
+  "No third-party analytics, advertising or crash reporting SDKs. Usage
+  statistics are off unless you turn them on".
+- Store description (EN, RU) and README: "no analytics / no telemetry" →
+  "no third-party analytics; optional usage statistics, off by default".
+- Google Play, Data safety (filled by the owner in the console): Device or
+  other IDs; App info and performance → Diagnostics; App activity → App
+  interactions. Collected, not shared, optional, purpose Analytics, encrypted
+  in transit, deletion on request available. Category names to be re-read on
+  the live form when filling it.
+- F-Droid: no build difference (the APK is compared byte for byte). Opt-in and
+  off by default is the documented exemption from the "Tracking" mark; the
+  final word is the maintainer's.
+
+## Risks and edge cases
+
+- **People who never connected are invisible.** A report leaves only with the
+  VPN on, so "installed and never connected" cannot be counted here; a rough
+  estimate is downloads against new IDs per month.
+
+- **Only people who agree are counted.** The share of those who agree is
+  estimated from Google Play: active devices in Play Console against reports
+  with `ch=play`.
+- **Direct path with the VPN on** — see "When a report is sent"; accepted.
+- **Phone clock changed / day skipped.** Days are local calendar days; a
+  period longer than 30 days is cut to the last 30; a clock set back never
+  produces a negative period — the period restarts.
+- **App killed while the VPN runs.** VPN time and starts are counted by the
+  VPN service, not by the window.
+- **Two reports in a day** (reinstall, cleared data): the server task decides
+  how to count; the client guarantees one per 24 hours per install.
+- **Forged reports.** The endpoint is public. The dictionary's types and
+  ranges let the server drop impossible values; rate limits are the server task.
+- **The statistics host is public.** It is written in the open source and seen
+  from outside when a report leaves directly, so a neutral name hides nothing
+  (owner, 2026-12-13). The only protection is sending through the VPN or proxy.
+- **Installed apps are never looked at for statistics.** Whether Tasker or
+  MacroDroid is installed is not collected (owner, 2026-12-12: «да, не
+  берём»): Google treats the list of installed apps as sensitive data, and the
+  privacy policy promises it stays on the device.
+- **Not covered:** the launcher; a service for VPN sellers (reports per
+  subscription at the seller's initiative) — separate topics.
+
+## Verification
+
+1. Fresh install: the question appears once after the update-check question;
+   Skip and Back leave both the switch and the network silent (no request to
+   the statistics host in a capture over 24 h of use).
+2. Update from the previous version: the question appears once; the answer is
+   remembered.
+3. Share on, VPN on: one report within 5–60 minutes, the next no earlier than
+   24 h later; its body equals what **See what is sent** showed.
+4. Share on, VPN off, "only through the VPN" on: nothing is sent for 3 days;
+   after the VPN is turned on one report arrives with `days: 3` and the right
+   `active_days`.
+5. Server unreachable: no data lost, the next report covers the whole period.
+6. Proxy-only mode, proxy running: the report leaves through the local proxy
+   (seen in the core's connections as going out through the selected server);
+   proxy stopped: nothing is sent.
+7. With Share off the counters run and hold no more than the last 2 days
+   (checked after 4 days of use); turning Share on sends a first report that
+   covers those 2 days. Turning Share off erases the ID and cuts the counters
+   to 2 days; turning it on creates a new
+   ID.
+8. **Delete my data** sends the request and erases local data.
+9. The file is absent from a backup, a transfer and a support dump.
+10. Dictionary test: unique numbers, retired numbers not reused, every entry
+    has type, default and allowed values; a report built from default settings
+    has an empty `f`.
+11. No report ever contains a string from the person's settings (test with
+    marker values in servers, rules, subscriptions, SSIDs).
+
+## Order of work
+
+The statistics server is made first (owner, 2026-12-13: «конечно мы сначала
+сервер статистики сделаем»). The question and the switches appear only in a
+version released when the server already accepts reports, and first in a beta
+version: the question is asked once and must not be spent on a dead address.
+
+## Unresolved / follow-up
+
+- Filled in by the author, not by the owner: the 30-day ceiling, the 5–60
+  minute delay, the one-hour retry, the 12-month ID lifetime, the buckets, the
+  number ranges, dropping the word "anonymous".
+
+- Server on Cloudflare Workers: host, storage, counters, dashboard, delete.
+- Second set of dictionary entries.
+- The launcher.
+- A service for VPN sellers.
+- A public page with the summary figures (owner: «потом сделаем»).
