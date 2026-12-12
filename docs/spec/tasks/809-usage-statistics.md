@@ -114,7 +114,15 @@ not shown. The switch works the same in every mode and lives only in Settings
 - A failed send changes nothing locally: the data keeps accumulating and the
   next attempt is made at the next opportunity, no earlier than an hour later.
 - Accumulation ceiling: 30 days. Older days fall out of the window.
+- A report covers whole local days only: `to` is yesterday. Today stays in the
+  new period.
 - A successful send clears the accumulated period.
+- Server answers: `400` and `413` — the period is dropped (the report is
+  malformed and will never pass); `429`, `503` and a network error — keep
+  accumulating and try later; "stop" — see Remote stop. Paths `/v1/report` and
+  `/v1/delete`; the host is fixed in the server spec.
+- No field name and no value in a report contains the words "vpn" or "proxy":
+  the names end up in the server's code, which Cloudflare scans.
 
 - **Remote stop** (owner: «да»). The server may answer "stop": the app turns
   **Share usage statistics** off, erases the ID, cuts the counters back to the
@@ -140,8 +148,8 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 ```json
 {"p":"lxbox","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
  "inst":"2026-09",
- "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,
- "vpn_on_share":0.6,"starts_per_day":2.3,
+ "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
+ "on_share":0.6,"starts_per_day":2.3,
  "f":{"1":1,"14":1,"31":2,"57":0.3,"1001":0.3}}
 ```
 
@@ -157,7 +165,8 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 | `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
 | `days` | days in the period | — |
 | `active_days` | days on which the VPN was on at all | — |
-| `vpn_on_share` | average share of the day with the VPN on | step 0.05 |
+| `act` | one mark per day of the period, from `from` to `to`: `1` — the VPN was on that day, `0` — it was not; lets the server count live users per day, week and month exactly when a report is late | — |
+| `on_share` | average share of the day with the VPN on | step 0.05 |
 | `starts_per_day` | VPN starts per day, average | one decimal |
 | `f` | features, actions and failures by dictionary number | per entry type |
 
@@ -168,7 +177,9 @@ exact times, the country.
 ### The dictionary of numbers
 
 One file, shared by the app, the server and (later) the launcher. Each entry:
-number, name for the "See what is sent" screen, type, allowed values, default.
+number, name for the "See what is sent" screen, type, allowed values, default,
+and the app version the number first appeared in (the server needs it to
+count "share of people with it on" only among versions that know the number).
 
 Rules:
 1. A number is given once and forever. A removed entry stays in the file as
@@ -195,7 +206,7 @@ Number ranges: 1–999 settings and features, 1000–1999 failures, 2000–2999
 one-off actions.
 
 **First set.** The settings and features below are visible from data already
-saved. The period figures (`active_days`, `vpn_on_share`, `starts_per_day`) and
+saved. The period figures (`active_days`, `on_share`, `starts_per_day`) and
 all failures need new counters in the VPN service and the app — that is part
 of this task. Final numbers are fixed in the dictionary file at implementation.
 
