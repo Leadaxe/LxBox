@@ -625,6 +625,7 @@ class BoxService(
             receiverRegistered = false
         }
         if (current && TunnelState.status != VpnStatus.Stopped) {
+            UsageJournal.onStopped(service.applicationContext)
             BoxVpnService.setCurrentStatus(VpnStatus.Stopped)
             runCatching { LxBoxTileService.refreshTile(service.applicationContext) }
                 .onFailure { Log.w(TAG, "refreshTile in onDestroy failed: ${it.message}") }
@@ -1287,6 +1288,8 @@ class BoxService(
         val appCtx = service.applicationContext
         when (newStatus) {
             VpnStatus.Started -> {
+                // Статистика использования — суточные счётчики: старт туннеля.
+                UsageJournal.onStarted(appCtx)
                 LastCoreStop.clear(appCtx)
                 BootReceiver.resetStickyRestarts(appCtx)
                 BootReceiver.setVpnDesired(appCtx, true)
@@ -1296,10 +1299,14 @@ class BoxService(
                     isStarted = { status == VpnStatus.Started },
                     // §223 D — раз в минуту: нет уведомления среди активных →
                     // выставить заново.
-                    onTick = { reshowNotification(NotificationTrace.REASON_TICK) },
+                    onTick = {
+                        reshowNotification(NotificationTrace.REASON_TICK)
+                        UsageJournal.onAlive(appCtx)
+                    },
                 )
             }
             VpnStatus.Stopped -> {
+                UsageJournal.onStopped(appCtx)
                 BgLifecycle.startSettled()
                 BootReceiver.setVpnDesired(appCtx, false)
                 watchdogJob?.cancel()

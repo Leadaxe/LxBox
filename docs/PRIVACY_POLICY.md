@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 14 August 2026
+**Last updated:** 13 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -26,6 +26,10 @@ All application data stays on your device:
 
 None of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
+
+The app also keeps usage counters for the last 2 days on the device: on which
+days the VPN was on, for how long, and how many times it was started. Older days
+are erased. The counters are not sent anywhere and are not part of the backup.
 
 ## Network requests the app makes on its own
 

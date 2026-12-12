@@ -8082,5 +8082,23 @@
   },
   "The port is not valid after the change": {
     "value": "修改后端口无效"
+  },
+  "Usage statistics": {
+    "value": "使用统计"
+  },
+  "Share usage statistics": {
+    "value": "分享使用统计"
+  },
+  "Not available yet. L×Box keeps counters for the last 2 days on this device; nothing is sent.": {
+    "value": "暂不可用。L×Box 在本设备上保存最近 2 天的计数；不会发送任何内容。"
+  },
+  "Send only through the VPN or proxy": {
+    "value": "仅通过 VPN 或代理发送"
+  },
+  "See what is sent": {
+    "value": "查看发送内容"
+  },
+  "No full day counted yet": {
+    "value": "尚无完整一天的计数"
   }
 }

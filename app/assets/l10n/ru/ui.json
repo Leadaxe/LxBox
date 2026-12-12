@@ -8439,5 +8439,23 @@
   },
   "The port is not valid after the change": {
     "value": "после замены порт негоден"
+  },
+  "Usage statistics": {
+    "value": "Статистика использования"
+  },
+  "Share usage statistics": {
+    "value": "Отправлять статистику использования"
+  },
+  "Not available yet. L×Box keeps counters for the last 2 days on this device; nothing is sent.": {
+    "value": "Пока недоступно. L×Box хранит на этом устройстве счётчики за последние 2 дня; ничего не отправляется."
+  },
+  "Send only through the VPN or proxy": {
+    "value": "Отправлять только через VPN или прокси"
+  },
+  "See what is sent": {
+    "value": "Посмотреть, что отправляется"
+  },
+  "No full day counted yet": {
+    "value": "Ещё нет ни одного полного дня счёта"
   }
 }

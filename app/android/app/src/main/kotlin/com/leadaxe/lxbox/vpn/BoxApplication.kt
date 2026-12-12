@@ -79,6 +79,9 @@ class BoxApplication : Application() {
         runCatching { QuickShortcuts.refresh(this) }
             .onFailure { android.util.Log.w(TAG, "QuickShortcuts.refresh failed: ${it.message}") }
 
+        // Статистика использования: журнал туннеля держит только окно хранения.
+        UsageJournal.trimNow(this)
+
         // §747 — посылки вызовов, осиротевшие при гибели процесса.
         sweepXferAsync()
 

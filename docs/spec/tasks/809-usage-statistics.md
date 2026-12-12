@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft — waiting for the owner to accept the spec; no code yet |
+| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent; nothing is sent); stages 2–3 not started |
 | Date | 2026-12-12 |
 | Related tasks | 395 (first-run question about the update check), 390 (install channel) |
 | Owner decision | 2026-12-12, in discussion: consent only; through the VPN; two switches; a local summary sent at most once a day; a generated ID for unique users; features sent as numbers; details in "Owner decisions" below |
@@ -459,6 +459,102 @@ The statistics server is made first (owner, 2026-12-13: «конечно мы с
 сервер статистики сделаем»). The question and the switches appear only in a
 version released when the server already accepts reports, and first in a beta
 version: the question is asked once and must not be spent on a dead address.
+
+## Stage 1 — what was done
+
+Nothing is sent: no network code for statistics exists in this stage.
+
+**Where it lives**
+
+- Dictionary: `app/assets/usage_stats/dictionary.m.json` (`p: m`, `format: 1`,
+  172 entries; each has `n`, `name`, `type`, `values` with English labels and
+  Russian ones for the docs, `default` or `send: always/once`, `source`,
+  `queue`, `since` + `planned`, `same: null`; machine `key` for presets,
+  condition kinds and protocols; `settings` for the template groups 900–909;
+  `step`/`max` for "servers in total"). Model and loader:
+  `app/lib/services/usage_stats/usage_dictionary.dart`. The doc tables are
+  rebuilt from it by `app/tool/usage_stats/dictionary_tables.dart`
+  (`--check` to compare): only the table rows and the three total lines are
+  written, the prose between tables stays hand-written. The run over the
+  current `dictionary.md` / `dictionary.ru.md` gives no difference.
+- Counters: the VPN service writes a journal
+  (`android/.../vpn/UsageJournal.kt`, hooked into `BoxService.setStatus`
+  `Started`/`Stopped`, `onDestroy` and the one-minute watchdog tick) into
+  `noBackupFilesDir/usage_stats/`: `sessions.log` — start (`s`), stop (`e`)
+  and continued-from-the-window-border (`c`) marks with wall and monotonic
+  time; `alive` — the last minute mark of a running tunnel. The service is the
+  only writer and trims the journal to today plus the 2 previous local days on
+  every start and stop, at the first minute mark after midnight and when its
+  process starts (`BoxApplication`); a start after a killed process first closes the
+  dangling session at the last alive mark of the same run. The window reduces
+  the journal by local day (`usage_counters.dart`): duration by the monotonic
+  clock (a clock set back never gives a negative period; after a reboot the
+  wall delta, not below zero), split at local midnights, capped at 86 400 s a
+  day; days after today are ignored. The app writes one more file there,
+  `since` — the moment counting began (first launch of this version).
+- Snapshot of features from saved settings: `usage_features.dart` (pure
+  function over the settings document of the active workspace; subscription
+  servers come from the live subscription list when the home screen has
+  loaded it).
+- Report: `usage_report.dart`; screen data: `usage_stats_service.dart`;
+  screen: `app/lib/screens/usage_stats_screen.dart`; Settings block: App
+  settings → General, after Updates.
+
+**Decisions at the forks**
+
+- "2 days": the file keeps today plus 2 whole previous days; the report
+  covers whole days only (`to` = yesterday), so the first report has 2 days.
+  The day counting began (`since`) is not whole and is left out, so a new
+  install shows "No full day counted yet" until the second day after install.
+- `id` is left out of the report (not `null`): there is no ID until sharing
+  can be turned on.
+- With no whole day the report has no period fields (`from`, `to`, `days`,
+  `active_days`, `act`, `on_share`, `starts_per_day`), only the product,
+  version, channel, SDK, language, install month and `f`.
+- A start of the service by the system (sticky restart) counts as a start.
+  Proxy-only mode goes through the same service status, so "on" there means
+  the local proxy runs.
+- Dictionary names on the screen are English (from the JSON), as in the spec.
+- Workspaces (850): 0 while only one workspace exists, otherwise the number
+  of all workspaces.
+- Default DNS (500): a value equal to `<tag>-dns` of a Tailscale, OpenVPN or
+  OpenConnect server counts as a node's own DNS (30; tags are compared, never
+  sent), any other non-template value as custom (99).
+- x-hwid in the Subscriptions group (922) always counts as unchanged: it is
+  generated at random, "changed" cannot be told.
+
+**Not counted in this stage**
+
+- Subscription formats 701–704 and the public test list 705: the format is
+  not stored with a subscription (it needs the cached answer parsed), the
+  public lists come from a manifest fetched from the network. 706 counts
+  only single servers and folder members from a WireGuard file.
+- Every `counter` entry (failures, Wi-Fi / mobile data, Auto switches,
+  non-answering servers, first server, rates, panel kinds, device kind,
+  memory, battery restriction, system Always-on VPN) — stage 2. Of the device
+  ones only "TV" has an existing call (the TV check of the transfer menu);
+  phone versus tablet, memory, battery and Always-on need new reads, so the
+  four go together in stage 2.
+
+**Checked**
+
+- Dart tests `app/test/services/usage_stats/`: dictionary guard (unique
+  numbers in ranges, issued numbers never dropped, every entry complete, 172
+  = rows of the doc table, doc tables equal the JSON render); reduction
+  (4 simulated days → 2 whole days, midnight while running, clock set back,
+  reboot, alive mark of another run, continued session, `since`); report
+  (step 0.05, one decimal, rate ≤ 1000, servers ≤ 50001, bucket lower bounds,
+  levels, flag on by default sent as 0, no `vpn`/`proxy` in the JSON, no
+  settings entries after first-run seeding, marker strings in servers,
+  subscriptions, folders, rules, JSON rules, DNS, per-app list, proxy
+  credentials and typed variables never reach the report); isolation (backup,
+  transfer and dump code does not know the counters, a built backup does not
+  carry them, the service writes into `noBackupFilesDir`).
+- Kotlin JVM test `UsageJournalTest` (window after 4 days, window border,
+  killed session, reboot, a week idle) — `UsageJournal.kt` and the test
+  compiled and run outside Gradle; the small hooks in `BoxService.kt` and
+  `BoxApplication.kt` are compiled by CI only.
+- Not checked on a device: the journal written by the running service.
 
 ## Unresolved / follow-up
 

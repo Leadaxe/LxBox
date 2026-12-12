@@ -31,6 +31,7 @@ import 'services/settings_storage.dart';
 import 'services/taildrop_tags_sync.dart' show migrateLegacyTaildropPrefs;
 import 'services/template_loader.dart';
 import 'services/url_launcher.dart';
+import 'services/usage_stats/usage_counters.dart';
 import 'services/version_info.dart';
 import 'services/workspaces/workspace_controller.dart';
 import 'services/workspaces/workspace_store.dart';
@@ -241,6 +242,13 @@ void main() async {
   // пишутся), поэтому закрываются до пересоздания.
   WorkspaceController.I.onExternalRemount =
       () => _rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+  // Статистика использования — начало суточного счёта (пишется один раз,
+  // без ожидания: старт не задерживает).
+  unawaited(() async {
+    try {
+      await (await UsageCounterFiles.locate())?.ensureSince(DateTime.now());
+    } catch (_) {}
+  }());
   StartupTiming.I.mark('runApp');
   runApp(const LxBoxApp());
 }

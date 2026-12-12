@@ -1,0 +1,127 @@
+import 'dart:convert';
+
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:package_info_plus/package_info_plus.dart';
+
+import '../../models/server_list.dart';
+import '../debug/debug_registry.dart';
+import '../install_source.dart';
+import '../l10n/locale_controller.dart';
+import '../settings_storage.dart';
+import '../version_info.dart';
+import '../workspaces/workspace_store.dart';
+import 'usage_counters.dart';
+import 'usage_dictionary.dart';
+import 'usage_features.dart';
+import 'usage_report.dart';
+
+/// Статистика использования — то, что ушло бы сейчас: отчёт и его
+/// расшифровка по словарю. В этом этапе ничего не отправляется.
+class UsageStatsView {
+  const UsageStatsView({
+    required this.report,
+    required this.lines,
+    required this.hasFullDays,
+  });
+
+  /// Отчёт ровно в том виде, в каком он уйдёт.
+  final Map<String, Object?> report;
+
+  /// Расшифровка `f`: «Auto groups: Fastest — one».
+  final List<String> lines;
+
+  /// Есть хотя бы одни полные сутки счёта.
+  final bool hasFullDays;
+
+  String get json => const JsonEncoder.withIndent('  ').convert(report);
+}
+
+/// Подпись значения записи для экрана.
+String usageValueLabel(UsageEntry e, num v) {
+  for (final x in e.values) {
+    if (x.code == v) return x.label;
+  }
+  switch (e.type) {
+    case UsageEntryType.bucket:
+      final step = e.step;
+      if (step != null) {
+        if (e.max != null && v >= e.max!) return 'more than ${e.max! - 1}';
+        return '$v–${v + step - 1}';
+      }
+      return '$v';
+    case UsageEntryType.rate:
+      return '$v per day';
+    case UsageEntryType.share:
+      return '${(v * 100).round()} %';
+    default:
+      return '$v';
+  }
+}
+
+/// Расшифровка поля `f` отчёта по словарю.
+List<String> describeUsageFeatures(
+  UsageDictionary dictionary,
+  Map<String, num> f,
+) =>
+    [
+      for (final e in f.entries)
+        if (dictionary[int.parse(e.key)] case final entry?)
+          '${entry.name} — ${usageValueLabel(entry, e.value)}',
+    ];
+
+Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
+  final at = now ?? DateTime.now();
+  final dictionary = await UsageDictionary.load();
+  final files = await UsageCounterFiles.locate();
+  final days = files == null ? const <UsageDay>[] : await files.read(at);
+
+  final doc = await SettingsStorage.dumpCache();
+  final template = jsonDecode(
+          await rootBundle.loadString('assets/wizard_template.json'))
+      as Map<String, dynamic>;
+  // Живые списки знают узлы подписок (в файле настроек их нет).
+  final live = DebugRegistry.I.sub;
+  final List<ServerList>? liveLists =
+      live?.entries.map((e) => e.list).toList();
+  var workspaces = 0;
+  try {
+    final names = (await WorkspaceStore.I.readManifest()).names;
+    if (names.length > 1) workspaces = names.length;
+  } catch (_) {}
+  final features = collectSettingsFeatures(
+    doc: doc,
+    dictionary: dictionary,
+    template: template,
+    liveLists: liveLists,
+    workspaces: workspaces,
+  );
+
+  var sdk = 0;
+  try {
+    sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+  } catch (_) {}
+  DateTime? installed;
+  try {
+    installed = (await PackageInfo.fromPlatform()).installTime;
+  } catch (_) {}
+
+  final report = buildUsageReport(
+    dictionary: dictionary,
+    context: UsageReportContext(
+      version: VersionInfo.I.version,
+      channel: InstallSourceResolver.current.name,
+      sdk: sdk,
+      lang: LocaleController.I.effectiveTag,
+      installed: installed,
+    ),
+    days: days,
+    features: features,
+  );
+  return UsageStatsView(
+    report: report,
+    lines: describeUsageFeatures(
+        dictionary, (report['f'] as Map).cast<String, num>()),
+    hasFullDays: days.isNotEmpty,
+  );
+}

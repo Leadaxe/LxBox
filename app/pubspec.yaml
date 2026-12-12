@@ -60,6 +60,7 @@ flutter:
     - assets/nudges.json # §356/§422/§776 — лента сообщений автора: источник, бандлится и раздаётся с GitHub (копия assets/support.json — только раздача старым версиям, не в APK)
     - assets/warp_endpoints.json # §136 — WARP endpoint/SNI random pools
     - assets/diagnostics_targets.json # §774 — готовые цели диагностики (URL check, STUN): копия файла лаунчера
+    - assets/usage_stats/dictionary.m.json # статистика использования: словарь номеров L×Box (источник таблиц в docs)
     # §460 — реестр контракта (зеркало app/contract/registry, кладёт
     # tool/sync_contract.sh). Каталоги Flutter не рекурсивны — protocols/
     # объявлен отдельно. Читает ContractRegistry: схема тела узла и тексты
