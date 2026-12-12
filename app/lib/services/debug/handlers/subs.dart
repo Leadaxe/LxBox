@@ -278,6 +278,32 @@ Future<DebugResponse> _update(
   if (idx < 0) throw NotFound('sub: $id');
   final entry = sub.entries[idx];
   final tls = fieldTlsPatch(body, entry.tls); // §636
+  // Главное Направление не должно остаться без серверов: detour-поля тела,
+  // наложенные на текущую политику, проверяются до первых записей (409).
+  final patchedOverride = fieldNodeLink(body, 'override_detour');
+  final patchedUse = fieldBool(body, 'use_detour_servers');
+  final patchedReplace = fieldBool(body, 'replace_detour_chain');
+  if (patchedOverride != null ||
+      patchedUse != null ||
+      patchedReplace != null) {
+    final list = entry.list;
+    final policy = entry.detourPolicy.copyWith(
+      overrideDetour: patchedOverride == null
+          ? null
+          : list is FolderServers
+              ? liftSiblingLink(
+                  patchedOverride, list.id, containerRawTagSet(list))
+              : patchedOverride,
+      useDetourServers: patchedUse,
+      replaceDetourChain: patchedReplace,
+    );
+    final active = policy.useDetourServers || policy.replaceDetourChain;
+    if (active) {
+      final err = await sub.mainDirectionDetourCheck(
+          entry.withDetourPolicy(policy), [policy.overrideDetour]);
+      if (err != null) throw Conflict(err.renderEn());
+    }
+  }
 
   // Простые setter'ы через SubscriptionEntry — они мутируют wrapped list
   // через copyWith, после всех изменений дёргаем persistSources().

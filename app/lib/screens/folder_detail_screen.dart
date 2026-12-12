@@ -1798,6 +1798,20 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       currentFolder: _folder,
     );
     if (chosen == null || !mounted) return;
+    // Главное Направление не должно остаться без серверов: отказ —
+    // SnackBar'ом, прежнее значение остаётся.
+    final entry = widget.entry;
+    final err = await widget.controller.mainDirectionDetourCheck(
+        entry.withDetourPolicy(entry.detourPolicy.copyWith(
+            overrideDetour: chosen.link,
+            useDetourServers: chosen.link.isNotEmpty ? true : null)),
+        [chosen.link]);
+    if (!mounted) return;
+    if (err != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.render())));
+      return;
+    }
     setState(() {
       widget.entry.overrideDetour = chosen.link;
       if (chosen.link.isNotEmpty) widget.entry.useDetourServers = true;

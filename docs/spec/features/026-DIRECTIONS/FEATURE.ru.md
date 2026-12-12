@@ -143,9 +143,10 @@
   ничего не рвёт.
 - **P18. Detour-Направление — разрешение, не роль.** В пикере detour секция Directions содержит
   только включённые Направления с «Use as detour»; они же остаются законной целью правил и
-  `route.final`; `vpn-1` detour-Направлением не бывает ни через UI, ни через бэкап.
-  **Свидетель:** юниты «обычное Направление скрыто, detour виден, disabled detour скрыт», «vpn-1
-  + detour:true → isDetour коэрсится в false», «custom-rule на detour-Направление → конфиг
+  `route.final`; флаг может нести и `vpn-1`, а сохранение detour, оставляющее его без
+  серверов, отклоняется. **Свидетель:** юниты «обычное Направление скрыто, detour виден,
+  disabled detour скрыт», «vpn-1 + detour:true → читается как записан», «каждый сервер через
+  главное Направление → отказ», «custom-rule на detour-Направление → конфиг
   валиден», «route_final = detour-Направление остаётся». **Мутация:** вычесть detour-Направления
   из целей правил.
 - **P19. Выбывшая прослойка не оставляет висячих detour-ссылок.** Выключение, удаление
@@ -176,7 +177,7 @@
 | Node filter (regex) / Exclude matching / Default (regex) | регистронезависимо | пусто / выкл / пусто | `outbounds`, `default` |
 | Interrupt connections on switch | вкл/выкл | вкл | `interrupt_exist_connections` |
 | Include auto (urltest): Test URL, Interval, Tolerance, Idle timeout, Interrupt, Mode, Pool size, Pool tolerance, Sticky session by | см. [группы](FUNCTIONS/direction-groups-in-config.ru.md) | выкл | группа `<tag>-auto` |
-| Use as detour | вкл/выкл, у `vpn-1` скрыта | выкл | — (роль клиента) |
+| Use as detour | вкл/выкл | выкл | — (роль клиента) |
 | Default traffic | `direct` · Направление · `block` | `vpn-1` | `route.final` |
 | Direction (выпадающий список главного экрана) | selector-группы снимка, `NETWORKS` | последнее выбранное, иначе первое | RPC `SelectOutbound` |
 | Переопределение URL / таймаута пинга | на Направление | глобальные | — (009) |
@@ -306,5 +307,5 @@ flowchart LR
   опущенном туннеле
   ([674](../../tasks/674-direction-filter-preview-without-tunnel.md)). Пока пул считается,
   строка говорит «all nodes» или «filtered».
-- **`vpn-1` — продуктовое решение, захардкоженное намеренно:** обязательное, не detour, цель
+- **`vpn-1` — продуктовое решение, захардкоженное намеренно:** обязательное, всегда включено, цель
   каждого лечения; все пути загрузки проходят через одну миграцию, которая его страхует.

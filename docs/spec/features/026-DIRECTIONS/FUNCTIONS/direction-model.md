@@ -45,11 +45,11 @@ the selection lists — [012-LIVE_STATE · P19](../../012-LIVE_STATE/FEATURE.md#
 | Default (regex) | "first matching node becomes default" | empty | `default` |
 | Interrupt connections on switch | on/off | on | `interrupt_exist_connections` |
 | Include auto (urltest) + its fields | see [groups](direction-groups-in-config.md) | off | `<tag>-auto` |
-| Use as detour | checkbox (hidden for `vpn-1`) | off | [detour layer](direction-as-detour.md) |
+| Use as detour | checkbox | off | [detour layer](direction-as-detour.md) |
 | Default traffic (no rule matched) — on the Rules tab since 676, not a Direction field | `direct` · Direction · `block` | `vpn-1` | `route.final` |
 
 Debug API: `GET/POST /directions`, `GET/PATCH/DELETE /directions/{tag}`,
-`POST /directions/reorder`; a `PATCH` setting the flag on `vpn-1` gets 409. A reorder that
+`POST /directions/reorder`. A reorder that
 puts an "Other directions" reference below its Direction, and an `include` in `POST`/`PATCH`
 naming a Direction not above, the Direction itself or a tag that is neither a Direction nor
 a source replace group, get 409 with the

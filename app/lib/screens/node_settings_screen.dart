@@ -591,7 +591,22 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       }
       return;
     }
-    widget.entry.overrideDetour = value;
+    // Главное Направление не должно остаться без серверов: отказ — тем же
+    // SnackBar'ом, что у отказа члена папки выше, выбор откатывается.
+    final entry = widget.entry;
+    final err = await widget.subController.mainDirectionDetourCheck(
+        entry.withDetourPolicy(
+            entry.detourPolicy.copyWith(overrideDetour: value)),
+        [value]);
+    if (err != null) {
+      if (mounted) {
+        setState(() => _detour = entry.overrideDetour);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(err.render())));
+      }
+      return;
+    }
+    entry.overrideDetour = value;
     await widget.subController.persistSources();
   }
 

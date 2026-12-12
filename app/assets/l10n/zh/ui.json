@@ -5224,6 +5224,9 @@
   "This would create a detour loop inside the folder": {
     "value": "这会在文件夹内造成 detour 回环"
   },
+  "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.": {
+    "value": "这样 %s 将没有服务器：其中每个服务器都会经过它自身。请在 %s 中至少保留一个不把它用作 detour 的服务器。"
+  },
   "Through this node in a temporary core session": {
     "value": "在临时内核会话中经此节点"
   },

@@ -4,18 +4,22 @@ import 'package:lxbox/models/direction.dart';
 
 /// §248/§274 — parse-гейт detour-инвариантов в Direction.fromJson: restore из
 /// backup и ручная правка файла пишут raw JSON мимо UI/storage/API — read-time
-/// коэрс единственная точка, которую не обойти. После §274 гейт остался один:
-/// «vpn-1 не detour». Комбинация detour × include_block легальна — detour
+/// коэрс единственная точка, которую не обойти. Гейт «vpn-1 не detour» снят
+/// 13.12.2026 — флаг читается как записан. Комбинация detour × include_block легальна — detour
 /// теперь разрешение, а не роль-исключение.
 void main() {
   group('§248/§274 — Direction.fromJson parse-гейт', () {
-    test('vpn-1 + detour:true → isDetour коэрсится в false', () {
+    test('vpn-1 + detour:true → читается как записано, ⚙ в label', () {
+      // Решение владельца 13.12.2026: главное Направление тоже может быть
+      // detour-мишенью; прежний парс-гейт «vpn-1 не detour» снят.
       final c = Direction.fromJson({
         'tag': 'vpn-1',
         'label': 'Main',
         'detour': true,
       });
-      expect(c.isDetour, false);
+      expect(c.isDetour, true);
+      expect(c.label, Direction.normalizeLabel('Main', true));
+      expect(c.isRequired, true);
     });
 
     test('detour:true + include_block:true → оба поля true (легально, §274)',

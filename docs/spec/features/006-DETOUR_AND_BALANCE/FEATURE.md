@@ -155,7 +155,7 @@ are hidden from node selection.
 | Subscription / folder | Detour servers (mode) | Use … own detours · Add detour · Don't use | Use | `detour` of links |
 | ↳ Add detour | Outbound + Replace all / Fill missing | reference · mode | — · Fill missing | `detour` of the tail |
 | ↳ Use / Fill missing | Register detour servers / in auto group | on/off | off/off | links in `selector` / `<tag>-auto` |
-| Direction | Use as detour | on/off (hidden for `vpn-1`) | off | — |
+| Direction | Use as detour | on/off | off | — |
 | Direction | Include auto (urltest): Mode | Fastest · Load balance | Fastest | `urltest.mode` |
 | Auto-select (Direction, node, fold) | Pool size / Pool tolerance / Sticky session by | ≥1 / ms, 0 = the whole live pool / process, domain, source ip, dest ip, dest port | 3 / 0 / process+domain | `balancer{…}` |
 | same | Test URL / Interval / Tolerance / Idle timeout / Interrupt | — | cp.cloudflare.com/generate_204 / 15m / 50 / 30m / off | `url` … `interrupt_exist_connections` |

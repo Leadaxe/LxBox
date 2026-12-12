@@ -5512,6 +5512,9 @@
   "This would create a detour loop inside the folder": {
     "value": "Это создало бы detour-петлю внутри папки"
   },
+  "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.": {
+    "value": "Тогда в %s не останется серверов: каждый сервер в нём шёл бы через него самого. Оставьте в %s хотя бы один сервер, который не использует его как detour."
+  },
   "Through this node in a temporary core session": {
     "value": "Через этот узел во временной сессии ядра"
   },

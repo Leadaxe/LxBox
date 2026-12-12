@@ -1475,11 +1475,13 @@ pinned to one server.
 The checkbox takes no other role away from the direction: it stays a target
 for rules and for Default traffic. Pickers mark it with the ⚙ icon.
 
-`vpn-1` has no Use as detour checkbox. It is the main direction: the
-default exit, and the place where references go when another direction is
-deleted, so it stays a plain exit and never becomes an intermediate server.
-Use `vpn-2` or a direction of your own as the switchable intermediate
-server.
+`vpn-1` has the checkbox too. It stays the main direction: the default
+exit and the place where references go when another direction is deleted.
+A server that goes through `vpn-1` and also belongs to it is left out of
+`vpn-1` in the built config and keeps its detour. A detour on a server,
+folder, subscription or chain position is not saved if every server in
+`vpn-1` would then go through `vpn-1` itself: keep at least one server in
+it that does not use it as detour.
 
 ### The whole detour chain runs inside one tunnel
 

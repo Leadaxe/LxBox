@@ -1075,10 +1075,33 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
     final members = [...folder.members];
     members[memberIndex] = members[memberIndex].copyWith(detour: detour);
-    entry._replaceList(folder.copyWith(members: members));
+    final next = folder.copyWith(members: members);
+    final refusal = await mainDirectionDetourCheck(next, [detour]);
+    if (refusal != null) return refusal;
+    entry._replaceList(next);
     await _persist();
     notifyListeners();
     return null;
+  }
+
+  /// Отказ сохранения detour'а на главное Направление: источник с id
+  /// [proposed] заменён на [proposed], одна из ссылок [targets] — главное
+  /// Направление, и оно осталось бы без серверов
+  /// (`mainDirectionDetourRefusal`). null — сохранять можно. Направления,
+  /// цепочки и группы из ссылок — из хранилища.
+  Future<UiMsg?> mainDirectionDetourCheck(
+      ServerList proposed, Iterable<NodeLink> targets) async {
+    if (!targets.any((l) => l.isRoot && l.isNotEmpty)) return null;
+    final after = [
+      for (final l in _lists()) l.id == proposed.id ? proposed : l,
+    ];
+    return mainDirectionDetourRefusal(
+      targets: targets,
+      lists: after,
+      directions: await SettingsStorage.getDirections(),
+      chains: await SettingsStorage.getChains(),
+      linkGroups: await SettingsStorage.getLinkGroups(),
+    );
   }
 
   /// §636 — узловая TLS-политика члена папки. Возвращает null при успехе,

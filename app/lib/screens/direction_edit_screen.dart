@@ -583,30 +583,30 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
             _sectionHeader(theme, getLocalText.s("Behavior"),
                 getLocalText.s("how this direction acts when used")),
             // §248/§274 — detour-флаг = разрешение выбирать Направление как
-            // detour-мишень; роль в правилах ортогональна. vpn-1 — главный
-            // Направление и heal-резерв, detour для него запрещён → галку не
-            // показываем вовсе. Include block с detour совместим (§274 снял
-            // запрет Q1).
-            if (!c.isRequired)
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                visualDensity: VisualDensity.compact,
-                title: Text(getLocalText.s("Use as detour"),
-                    style: const TextStyle(fontSize: 14)),
-                subtitle: Text(getLocalText.s("can be picked as a detour target for servers and folders"),
-                    style: const TextStyle(fontSize: 11)),
-                value: _isDetour,
-                // §274 — ⚙ живёт в самом label: переименовываем поле СРАЗУ,
-                // не дожидаясь Save (нормализация в _snapshot/copyWith —
-                // страховка). Пустой label не трогаем: display-фолбэк на tag.
-                onChanged: (v) => setState(() {
-                  _isDetour = v ?? false;
-                  _labelCtrl.text = Direction.normalizeLabel(
-                      _labelCtrl.text.trim(), _isDetour);
-                }),
-              ),
+            // detour-мишень; роль в правилах ортогональна. Галка есть и у
+            // главного Направления: она не меняет его роль цели правил по
+            // умолчанию, только пускает его в пикеры «go through» (сохранение,
+            // оставляющее его без серверов, отклоняет main_direction_guard).
+            // Include block с detour совместим (§274 снял запрет Q1).
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              visualDensity: VisualDensity.compact,
+              title: Text(getLocalText.s("Use as detour"),
+                  style: const TextStyle(fontSize: 14)),
+              subtitle: Text(getLocalText.s("can be picked as a detour target for servers and folders"),
+                  style: const TextStyle(fontSize: 11)),
+              value: _isDetour,
+              // §274 — ⚙ живёт в самом label: переименовываем поле СРАЗУ,
+              // не дожидаясь Save (нормализация в _snapshot/copyWith —
+              // страховка). Пустой label не трогаем: display-фолбэк на tag.
+              onChanged: (v) => setState(() {
+                _isDetour = v ?? false;
+                _labelCtrl.text = Direction.normalizeLabel(
+                    _labelCtrl.text.trim(), _isDetour);
+              }),
+            ),
             CheckboxListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,

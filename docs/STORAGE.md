@@ -1632,9 +1632,9 @@ After the migration the set of directions lives in `directions[]` and is edited 
   offers only flagged directions). Its role in rules is orthogonal: a flagged direction
   remains a valid target for `route_final` and for a custom rule's outbound (§274
   removed both the mutual exclusion of the roles and the `detour ⇒ include_block=false`
-  invariant). The one invariant left: `vpn-1` is never a detour (it is the main direction,
-  the default target and the heal reserve) — enforced on read (`Direction.fromJson`), so
-  neither a backup restore nor hand-editing the file can get around it.
+  invariant). Since 2026-12-13 `vpn-1` may carry the flag too and it is read as written;
+  older versions drop it on read. A detour save that would leave `vpn-1` without servers
+  is refused at save time (UI and Debug API), not on read.
 - **Resolution in the builder**: every enabled direction emits a selector `<tag>` holding
   the nodes that survive `node_filter` (a regex over the final tag, §048 style) plus the
   `direct-out` and `block` options (per `include_direct` / `include_block`, §201); when

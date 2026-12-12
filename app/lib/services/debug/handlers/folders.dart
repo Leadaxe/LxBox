@@ -1,5 +1,6 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
+import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
 import '../../../models/server_list.dart';
 import '../../node_link_address.dart';
 import '../../probe/probe_controller.dart' show ProbeController;
@@ -265,6 +266,8 @@ Future<DebugResponse> _updateMember(
         detourField, current.id, containerRawTagSet(current));
     // §239 — контроллер отклоняет self/цикл интра-рёбер; пробрасываем отказ.
     final err = await sub.setMemberDetour(idx, i, detour);
+    // Главное Направление осталось бы без серверов — 409, как в UI отказ.
+    if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
     if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
   }
   if (tlsField != null) {

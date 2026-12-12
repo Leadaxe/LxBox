@@ -330,14 +330,10 @@ Direction? _applyPatch(Direction ch, Map<String, dynamic> body,
 
   // §248/§274 — detour-флаг = разрешение выбирать Направление как detour-мишень;
   // роль в правилах ортогональна, include_block совместим (запрет Q1 снят
-  // §274). vpn-1 — главное Направление (дефолтная мишень всего и heal-резерв),
-  // detour ему запрещён: продуктовое решение.
+  // §274). У главного Направления флаг тоже допустим (решение владельца
+  // 13.12.2026); отказ «главное без серверов» — у сохранения detour'а
+  // источника/члена/позиции, не здесь.
   final detour = fieldBool(body, 'detour');
-  if (detour == true && ch.isRequired) {
-    throw Conflict(
-      'direction ${ch.tag} is the primary direction and cannot be a detour direction',
-    );
-  }
 
   final changed = label != null ||
       enabled != null ||

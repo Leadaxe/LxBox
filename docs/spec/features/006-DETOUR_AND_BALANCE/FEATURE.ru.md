@@ -147,7 +147,7 @@ sing-box `detour`), Направления как переключаемый ups
 | Подписка / папка | Detour servers (mode) | Use … own detours · Add detour · Don't use | Use | `detour` звеньев |
 | ↳ Add detour | Outbound + Replace all / Fill missing | ссылка · режим | — · Fill missing | `detour` хвоста |
 | ↳ Use / Fill missing | Register detour servers / in auto group | вкл/выкл | выкл/выкл | звенья в `selector` / `<tag>-auto` |
-| Направление | Use as detour | вкл/выкл (скрыто у `vpn-1`) | выкл | — |
+| Направление | Use as detour | вкл/выкл | выкл | — |
 | Направление | Include auto (urltest): Mode | Fastest · Load balance | Fastest | `urltest.mode` |
 | Автовыбор (Направление, узел, свёртка) | Pool size / Pool tolerance / Sticky session by | ≥1 / мс, 0 = весь живой пул / process, domain, source ip, dest ip, dest port | 3 / 0 / process+domain | `balancer{…}` |
 | то же | Test URL / Interval / Tolerance / Idle timeout / Interrupt | — | cp.cloudflare.com/generate_204 / 15m / 50 / 30m / выкл | `url` … `interrupt_exist_connections` |

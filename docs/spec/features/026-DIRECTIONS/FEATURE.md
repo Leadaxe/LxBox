@@ -142,9 +142,10 @@ no detour layers, no auto twins.
   **Mutation:** emit the flag `false` regardless of the Direction — nothing breaks on switch.
 - **P18. A detour Direction is a permission, not a role.** In the detour picker the Directions
   section contains only enabled Directions with "Use as detour"; they also remain a legitimate
-  target of rules and `route.final`; `vpn-1` is never a detour Direction, neither via the UI
-  nor via a backup. **Witness:** units "ordinary Direction hidden, detour one visible, disabled
-  detour hidden", "vpn-1 + detour:true → isDetour coerced to false", "custom rule to a detour
+  target of rules and `route.final`; `vpn-1` may carry the flag too, and a detour save that
+  would leave it without servers is refused. **Witness:** units "ordinary Direction hidden,
+  detour one visible, disabled detour hidden", "vpn-1 + detour:true → read as written", "every
+  server through the main Direction → refused", "custom rule to a detour
   Direction → config valid", "route_final = detour Direction stays". **Mutation:** subtract
   detour Directions from rule targets.
 - **P19. A retired layer leaves no dangling detour references.** Disabling or deleting a
@@ -177,7 +178,7 @@ no detour layers, no auto twins.
 | Node filter (regex) / Exclude matching / Default (regex) | case-insensitive | empty / off / empty | `outbounds`, `default` |
 | Interrupt connections on switch | on/off | on | `interrupt_exist_connections` |
 | Include auto (urltest): Test URL, Interval, Tolerance, Idle timeout, Interrupt, Mode, Pool size, Pool tolerance, Sticky session by | see [groups](FUNCTIONS/direction-groups-in-config.md) | off | the `<tag>-auto` group |
-| Use as detour | on/off, hidden for `vpn-1` | off | — (client role) |
+| Use as detour | on/off | off | — (client role) |
 | Default traffic | `direct` · Direction · `block` | `vpn-1` | `route.final` |
 | Direction (home screen dropdown) | selector groups of the snapshot, `NETWORKS` | the one picked last, otherwise the first | RPC `SelectOutbound` |
 | Ping URL / timeout override | per Direction | global | — (009) |
@@ -307,5 +308,5 @@ core groups ─► home screen dropdown (P16) ─► SelectOutbound (P15) ─►
   with the tunnel down
   ([674](../../tasks/674-direction-filter-preview-without-tunnel.md)). While the pool is being
   computed the row says "all nodes" or "filtered".
-- **`vpn-1` is a product decision hard-coded on purpose:** required, non-detour, the target of
+- **`vpn-1` is a product decision hard-coded on purpose:** required, always on, the target of
   every heal; every load path passes through the one migration that insures it.

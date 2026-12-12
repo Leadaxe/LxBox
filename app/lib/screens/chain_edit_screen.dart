@@ -29,6 +29,7 @@ import '../models/link_group.dart';
 import '../models/node_link.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
+import '../services/main_direction_guard.dart';
 import '../services/builder/node_link_pool.dart';
 import '../services/builder/node_link_resolve.dart';
 import '../services/l10n/locale_controller.dart';
@@ -272,7 +273,29 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
       showSnack(blockers.first.message);
       return;
     }
-    Navigator.pop(context, ChainEditResult.saved(_snapshot()));
+    // Позиция на главное Направление не должна оставить его без серверов.
+    // Проверяются только позиции, добавленные этим сохранением: прежние уже
+    // были приняты (переименование не упирается в чужое опустение).
+    final next = _snapshot();
+    final refusal = mainDirectionDetourRefusal(
+      targets: [
+        for (final h in next.hops)
+          if (!widget.initial.hops.contains(h)) h,
+      ],
+      lists: widget.lists,
+      directions: widget.directions,
+      chains: [
+        for (final c in widget.chains)
+          c.tag == widget.initial.tag ? next : c,
+        if (!widget.chains.any((c) => c.tag == widget.initial.tag)) next,
+      ],
+      linkGroups: widget.linkGroups,
+    );
+    if (refusal != null) {
+      showSnack(refusal.render());
+      return;
+    }
+    Navigator.pop(context, ChainEditResult.saved(next));
   }
 
   Future<void> _delete() async {

@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/debug/context.dart';
@@ -206,6 +207,63 @@ void main() {
     expect(await patch({'folder_id': id, 'tag': ''}), isNull);
 
     await expectLater(patch(42), throwsA(isA<BadRequest>()));
+  });
+
+  // Главное Направление как цель detour: член папки и политика папки,
+  // оставляющие vpn-1 без серверов, — 409, прежнее значение остаётся.
+  // Префикс папки и фильтр vpn-1 по финальному тегу — как у сборки.
+  test('detour на vpn-1: последний сервер vpn-1 → 409, предпоследний — можно',
+      () async {
+    await SettingsStorage.setDirections(const [
+      Direction(
+          tag: 'vpn-1', label: 'VPN ①', nodeFilter: '^F ', isDetour: true),
+    ]);
+    final id = await createFolder('F');
+    await foldersHandler(
+      req('POST', '/folders/$id/members', body: {'input': '$uriA\n$uriB'}),
+      ctx(),
+    );
+    await subsHandler(
+        req('PATCH', '/subs/$id', body: {'tag_prefix': 'F'}), ctx());
+    FolderServers folder() => controller.entries.single.list as FolderServers;
+
+    // Политика папки — все её серверы через vpn-1: отказ.
+    await expectLater(
+      subsHandler(
+          req('PATCH', '/subs/$id', body: {'override_detour': 'vpn-1'}),
+          ctx()),
+      throwsA(isA<Conflict>()),
+    );
+    expect(folder().detourPolicy.overrideDetour, NodeLink.none);
+
+    // Первый член — можно: второй остаётся в vpn-1.
+    await foldersHandler(
+      req('PATCH', '/folders/$id/members/0', body: {'detour': 'vpn-1'}),
+      ctx(),
+    );
+    expect(folder().members[0].detour, const NodeLink(tag: 'vpn-1'));
+
+    // Второй — последний сервер vpn-1: 409, не 400.
+    await expectLater(
+      foldersHandler(
+        req('PATCH', '/folders/$id/members/1', body: {'detour': 'vpn-1'}),
+        ctx(),
+      ),
+      throwsA(isA<Conflict>().having(
+          (c) => c.message, 'message', contains('VPN ① without servers'))),
+    );
+    expect(folder().members[1].detour, NodeLink.none);
+
+    // Фильтр vpn-1 не отбирает ничего — vpn-1 уже пуст, отказа нет.
+    await SettingsStorage.setDirections(const [
+      Direction(
+          tag: 'vpn-1', label: 'VPN ①', nodeFilter: '^nope', isDetour: true),
+    ]);
+    await foldersHandler(
+      req('PATCH', '/folders/$id/members/1', body: {'detour': 'vpn-1'}),
+      ctx(),
+    );
+    expect(folder().members[1].detour, const NodeLink(tag: 'vpn-1'));
   });
 
   test('PATCH member: enabled / detour / raw; битый raw → 400', () async {

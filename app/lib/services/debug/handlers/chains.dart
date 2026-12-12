@@ -1,11 +1,13 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/config_node.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
+import '../../../models/node_link.dart';
 import '../../../models/source_chain.dart';
 import '../../chains/chain_form_validation.dart';
 import '../../chains/chain_hop_candidate.dart';
 import '../../chains/chain_hop_targets.dart';
 import '../../builder/node_link_pool.dart';
+import '../../main_direction_guard.dart';
 import '../../probe/chain_layer_probe.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
@@ -232,6 +234,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   // позиций меньше двух. Запретить пустую здесь значило бы сделать
   // `POST /chains` без тела невозможным.
   if (chain.hops.isNotEmpty) await _requireValid(chain, ctx, isNew: true);
+  await _requireMainDirectionKept(chain, null, existing, ctx);
 
   final SourceChain created;
   try {
@@ -261,6 +264,7 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   // Пустая цепочка (0 позиций) — законное промежуточное состояние, как в UI:
   // запись создана, маршрут ещё не набран. Всё остальное — через рубеж.
   if (next.hops.isNotEmpty) await _requireValid(next, ctx, originalTag: tag);
+  await _requireMainDirectionKept(next, tag, chains, ctx);
   final SourceChain saved;
   try {
     // §609 — тот же путь, что у формы: переименование на месте с
@@ -272,6 +276,34 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   if (saved.tag != tag) ctx.sub?.syncDetourRefsRetargeted({tag: saved.tag});
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({...serializeChain(saved), ...extras});
+}
+
+/// Позиция на главное Направление не должна оставить его без серверов —
+/// тот же отказ, что у формы цепочки (409). [originalTag] — тег правимой
+/// записи в [chains] (null — новая).
+Future<void> _requireMainDirectionKept(SourceChain next, String? originalTag,
+    List<SourceChain> chains, DebugContext ctx) async {
+  final sub = ctx.sub;
+  if (sub == null) return;
+  // Только позиции, добавленные этим сохранением (как у формы).
+  final before = originalTag == null
+      ? const <NodeLink>[]
+      : chains.where((c) => c.tag == originalTag).firstOrNull?.hops ??
+          const <NodeLink>[];
+  final refusal = mainDirectionDetourRefusal(
+    targets: [
+      for (final h in next.hops)
+        if (!before.contains(h)) h,
+    ],
+    lists: [for (final e in sub.entries) e.list],
+    directions: await SettingsStorage.getDirections(),
+    chains: [
+      for (final c in chains) c.tag == originalTag ? next : c,
+      if (originalTag == null) next,
+    ],
+    linkGroups: await SettingsStorage.getLinkGroups(),
+  );
+  if (refusal != null) throw Conflict(refusal.renderEn());
 }
 
 Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) async {

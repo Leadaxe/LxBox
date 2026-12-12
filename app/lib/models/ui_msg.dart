@@ -288,6 +288,23 @@ final class ErrMsg extends UiMsg {
       };
 }
 
+/// Отказ сохранить detour: главное Направление осталось бы без серверов —
+/// каждый отобранный его фильтром сервер шёл бы через него самого.
+/// [direction] — название Направления, как в списке (`displayLabel`).
+final class MainDirectionWithoutServers extends UiMsg {
+  final String direction;
+  const MainDirectionWithoutServers(this.direction);
+
+  @override
+  List<Object?> get props => [direction];
+
+  @override
+  String renderWith(GetLocalText t) => t.s(
+      "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.",
+      direction,
+      direction);
+}
+
 /// `humanizeError(SocketException)` с извлечённым хостом.
 final class NoConnectionToHost extends UiMsg {
   final String host;

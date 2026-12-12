@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/server_list.dart';
@@ -83,6 +84,47 @@ void main() {
     } on FileSystemException {
       // ignore
     }
+  });
+
+  // Главное Направление как цель detour: сохранение, оставляющее его без
+  // серверов, Debug API отклоняет 409 тем же текстом, что и экран.
+  group('detour на главное Направление', () {
+    DebugRequest patch(String path, Map<String, dynamic> body) =>
+        DebugRequest.forTest(
+          method: 'PATCH',
+          path: path,
+          query: const {},
+          body: utf8.encode(jsonEncode(body)),
+        );
+
+    setUp(() => SettingsStorage.setDirections(
+        const [Direction(tag: 'vpn-1', label: 'VPN ①', isDetour: true)]));
+
+    test('единственный сервер через vpn-1 → 409, detour прежний', () async {
+      await controller.addFromInput(uri);
+      final e = controller.entries.single;
+      final tag = e.list.nodes.single.tag;
+      await expectLater(
+        nodesHandler(patch('/nodes/$tag', {'detour': 'vpn-1'}), ctx()),
+        throwsA(isA<Conflict>().having((c) => c.message, 'message',
+            contains('without servers'))),
+      );
+      await expectLater(
+        subsHandler(patch('/subs/${e.id}', {'override_detour': 'vpn-1'}),
+            ctx()),
+        throwsA(isA<Conflict>()),
+      );
+      expect(controller.entries.single.overrideDetour.isEmpty, isTrue);
+    });
+
+    test('второй сервер без detour остаётся → сохраняется', () async {
+      await controller.addFromInput(uri);
+      await controller.addFromInput(
+          'vless://u2@h2.example:443?type=ws&security=tls#Beta');
+      final tag = controller.entries.first.list.nodes.single.tag;
+      await nodesHandler(patch('/nodes/$tag', {'detour': 'vpn-1'}), ctx());
+      expect(controller.entries.first.overrideDetour.tag, 'vpn-1');
+    });
   });
 
   group('GET /nodes/link', () {

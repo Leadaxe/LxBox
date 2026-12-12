@@ -750,12 +750,11 @@ class Direction {
   factory Direction.fromJson(Map<String, dynamic> json) {
     final rawAuto = json['auto'];
     final tag = json['tag'] as String? ?? '';
-    // §248/§274 — parse-гейт (единственная точка, которую не обходит restore
-    // из backup / ручная правка файла): vpn-1 — главное Направление, дефолтная
-    // мишень всего и heal-резерв, detour-флаг ему запрещён (продуктовое
-    // решение). Коэрция include_block у detour-Направления снята §274 —
+    // §248/§274 — detour-флаг читается как записан, у главного Направления
+    // тоже (решение владельца 13.12.2026: галка «Use as detour» есть и у
+    // vpn-1). Коэрция include_block у detour-Направления снята §274 —
     // комбинация легальна.
-    final isDetour = tag != 'vpn-1' && (json['detour'] as bool? ?? false);
+    final isDetour = json['detour'] as bool? ?? false;
     return Direction(
       tag: tag,
       // §274 — read-time нормализация ⚙-префикса (restore/ручная правка).

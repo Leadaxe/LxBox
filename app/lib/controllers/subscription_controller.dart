@@ -61,6 +61,7 @@ import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_target_servers.dart';
 import '../services/settings_storage.dart';
+import '../services/main_direction_guard.dart';
 import '../services/startup_timing.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/subscription/http_cache.dart';
