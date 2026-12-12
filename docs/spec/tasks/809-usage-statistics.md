@@ -228,14 +228,14 @@ of this task. Final numbers are fixed in the dictionary file at implementation.
 | WireGuard | WireGuard servers `bucket`; AmneziaWG servers `bucket` |
 | Per-app | Tunnel apps mode (`off`/`allow`/`deny`); apps in that list — buckets 1–5, 6–20, 21–50, more; rules with an app condition `bucket`; apps named across those rules — same app buckets (owner, 2026-12-12: «пользуется ли роутингом по приложениям и как интенсивно») |
 | Rule sets | own srs rules `bucket` |
-| Presets | one `flag` per preset of the template, except the one that is always on |
-| Rules | own rules built in the form `bucket`; own rules written as JSON `bucket` (owner, 2026-12-12: «да»); one `flag` per condition kind in use |
+| Presets | one `flag` per preset of the template, except the one that is always on (Traffic Processing) — for it a `level`: the share of its settings changed from the defaults (owner, 2026-12-13) |
+| Rules | own rules built in the form `bucket`; own rules written as JSON `bucket` (owner, 2026-12-12: «да»); one `flag` per condition kind in use, the kinds only the form offers included (source ports, process names and paths — owner, 2026-12-13) |
 | DNS | default DNS server (template list or "custom"); own DNS servers `bucket` |
 | Servers | servers in total, subscriptions' servers included — own buckets: up to 10, 11–100, 101–1000, then in steps of 1000 (1001–2000, 2001–3000, …), sent as the lower bound like every bucket (owner, 2026-12-12: «и далее шагом в тыщу»); one `flag` per protocol present; subscriptions `bucket`; single servers `bucket`; chains, folders, link groups `bucket` |
-| Subscriptions | auto-update on; format of the answer per kind present (links, sing-box JSON, Xray JSON, Clash) — `flag` each; public test list in use |
+| Subscriptions | auto-update on; format of the answer per kind present (links, sing-box JSON, Xray JSON, Clash, WireGuard file — owner, 2026-12-13: «да, добавляй») — `flag` each; public test list in use |
 | Anti-DPI | TLS Fragment; Record Fragment; Mixed-case SNI |
 | Mode | VPN / proxy / both; IPv6 on; background mode |
-| App | Workspaces `bucket`; Automation API on; automation commands received per day `rate`; AI assistant control on; assistant calls per day `rate` (owner, 2026-12-12: «да»; only the rate, no command contents, no sender app) |
+| App | Workspaces `bucket`; Automation API on; automation commands received per day `rate`; AI assistant control on; assistant calls per day `rate`; Debug API on; Debug API requests per day `rate` (owner, 2026-12-13: «пользуются ли Debug API») (owner, 2026-12-12: «да»; only the rate, no command contents, no sender app) |
 
 **Level of change in fine settings** (owner, 2026-12-12: «я бы писал уровень
 изменения, типа поменял от стандартных — 0, поменял до 20%, 50%, 70%, 100%»).

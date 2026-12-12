@@ -103,6 +103,7 @@ Presets 400–449 in the template's order, without the locked Traffic Processing
 | 411 | Preset: Unknown traffic | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
 | 412 | Preset: VoWiFi (carrier calling) | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
 | 413 | Preset: Google push (FCM) | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 414 | Preset settings changed: Traffic Processing | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
 | 450 | Own rules built in the form | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
 | 451 | Own rules written as JSON | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
 | 452 | Own rule-set (srs) rules | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
@@ -125,6 +126,11 @@ Presets 400–449 in the template's order, without the locked Traffic Processing
 | 476 | Rule condition: BSSID | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
 | 477 | Rule condition: Network types | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
 | 478 | Rule condition: Metered network | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 479 | Rule condition: Source ports | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 480 | Rule condition: Source port ranges | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 481 | Rule condition: Process names | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 482 | Rule condition: Process paths | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 483 | Rule condition: Process path regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
 
 Presets by `preset_id`: 400 `block-https`, 401 `block-ads`, 402 `tg-ipv6`, 403 `ru-direct`, 404 `fakeip`, 405 `ru-inside`, 406 `bittorrent`, 407 `tunnel-ingress`, 408 `tunnel-routes`, 409 `tailscale`, 410 `private-ip`, 411 `unknown-traffic`, 412 `vowifi`, 413 `fcm-push`.
 
@@ -182,6 +188,7 @@ Formats are read from the saved subscription answers. Panel kinds (720–723) ar
 | 703 | Subscription format: Xray JSON | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
 | 704 | Subscription format: Clash | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
 | 705 | Public test servers list | `flag` | `0` off · `1` on | `0` | saved settings (subscription address equals a list of the manifest) | first | 2.28.0 (planned) |
+| 706 | Subscription format: WireGuard file | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer or server file) | first | 2.28.0 (planned) |
 | 710 | Background subscription updates | `rate` | ≥ 0, one decimal | `0` | new counter (passes with the window closed) | second | later |
 | 720 | Panel: 3x-ui | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
 | 721 | Panel: Remnawave | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
@@ -215,6 +222,8 @@ Command contents and the sending app are never recorded, only how often.
 | 852 | Automation commands per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
 | 853 | AI assistant control | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
 | 854 | AI assistant calls per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 855 | Debug API | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 856 | Debug API requests per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
 
 ### Level of change in fine settings (900–949)
 
@@ -328,9 +337,6 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 ## Not in the table, and why
 
 - **Which public servers list** (index in the manifest): the manifest's lists have no lasting ID, an index would shift when the manifest is edited. Only entry 705 "in use / not" is taken.
-- **WireGuard INI answer format** (`wg_ini`): not in the spec's list — not added without the owner's decision.
-- **Condition keys the form offers that are not among the app's rule keys:** `source_port`, `source_port_range`, `process_name`, `process_path`, `process_path_regex` (contract condition registry). The task takes the condition kinds from the app's constants (19); these five are candidates, numbers 479–483 are free.
-- **Traffic Processing preset:** locked on, it cannot be turned off — its flag says nothing. No number taken.
 - **Debug API token:** generated at random, with no default — "changed" cannot be told, so it is not in the Diagnostics group.
 
 ## Picked by the author, for the owner to approve
@@ -344,9 +350,11 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 
 ## Totals
 
-- Entries in total: **163** (none retired).
-- By type: `flag` — 74, `choice` — 9, `bucket` — 24, `rate` — 38, `share` — 2, `level` — 16.
-- By queue: first — 156, second — 7.
+Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 is the share of changed settings of the Traffic Processing preset; the preset itself is locked on, so it has no flag.
+
+- Entries in total: **172** (none retired).
+- By type: `flag` — 81, `choice` — 9, `bucket` — 24, `rate` — 39, `share` — 2, `level` — 17.
+- By queue: first — 165, second — 7.
 
 ## Revisions
 
