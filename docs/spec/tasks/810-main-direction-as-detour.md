@@ -1,6 +1,6 @@
 # 810 — The main direction can be used as detour
 
-Status: implemented, not verified on the emulator.
+Status: implemented, accepted on the emulator (13.12.2026).
 Owner decision: 13.12.2026 00:15 — "принято" on showing the "Use as detour"
 checkbox on vpn-1, and "да, принято" on refusing a detour that would leave
 vpn-1 without servers. It replaces the answer given in issue #188 (01.11.2026).
@@ -179,3 +179,28 @@ they are not covered by widget tests.
 ## Unresolved / follow-up
 
 - "Delete or switch off vpn-1" and "change the tag" — not decided.
+
+Checked on the emulator (13.12.2026, develop build with this change):
+
+- the checkbox is shown on `vpn-1`, the label gets the ⚙ mark; `vpn-1` still
+  cannot be disabled or deleted; the detour pickers of a server, a folder, a
+  subscription and a chain position offer it;
+- a server through `vpn-1` is saved, the VPN starts, the core log shows its
+  traffic going through the server selected in `vpn-1`;
+- the refusal, EN and RU text as written here: on the server, folder and
+  subscription screens at the moment of picking, in the chain editor on Save;
+  the previous value stays;
+- no refusal when the `vpn-1` filter selects nothing, for another direction,
+  and for a direction that only holds `vpn-1`;
+- a backup made before this change restores with `vpn-1` unchanged;
+- the corrected texts: one entry named by the direction title at a folder;
+  the chain editor names the direction that includes the server.
+
+Not checked on the emulator: the stored warning parameter (no Debug API call
+returns build warnings with parameters; covered by a unit test) and the
+broken-chain banner text for this case (the banner showed another broken
+chain of the test setup; covered by unit tests).
+
+Seen there and left as is: a server outside folders and subscriptions that
+was left out of `vpn-1` has no mark on its own card — the mark is on its row
+in another direction's list and in the log.
