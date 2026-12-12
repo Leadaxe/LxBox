@@ -288,7 +288,8 @@ Future<({int rules, int dnsServers})> _retargetOutboundRefs(
   // custom-rule outbounds: inline/srs — поле `outbound`; preset — переменные
   // типа `outbound` в `varsValues` (§033 Expansion §5, §441), без heal они
   // уезжали в expandPreset dangling-тегом → fatal DanglingOutboundRef, VPN не
-  // стартует; json — '' (ключи retarget всегда непустые, не сматчит).
+  // стартует; json — выбор `@out` (контракт 1.1.216) или '' (ключи retarget
+  // всегда непустые, не сматчит).
   // reject/direct-out — не теги Направлений/цепочек, под retarget не подпадут.
   // Build-time страховки для rule-outbound НЕТ (healDanglingDetours §172 чинит
   // только detour-поля, валидатор §141 P0.1 блокирует, не лечит) —

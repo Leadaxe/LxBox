@@ -143,6 +143,43 @@ void main() {
       expect(file.warnings.map((w) => w.code), contains(kWarnUnknownOutbound));
     });
 
+    // Контракт 1.1.216 (BACKUP.md §2 «Правило из нескольких частей» п. 7):
+    // цель правила с `@out` — выбор `vars.out`. Без выбора правило приезжает
+    // включённым (сборка снимет его сама), с неизвестным — выключенным.
+    test('правило с @out: без выбора включено, неизвестный выбор выключает',
+        () {
+      String raw(Map<String, dynamic>? vars) => jsonEncode({
+            'lx_backup': 2,
+            'rules': [
+              {
+                'kind': 'inline',
+                'name': 'Tg',
+                'num': 1,
+                'vars': ?vars,
+                'body': [
+                  {'ip_cidr': ['203.0.113.60/32'], 'action': 'route-options',
+                    'override_address': '2001:db8::a'},
+                  {'ip_cidr': ['2001:db8::/48'], 'action': 'route',
+                    'outbound': '@out'},
+                ],
+              },
+            ],
+          });
+      final none = parseLxBackup(raw(null), knownOutbounds: {'proxy'});
+      expect(none.rules.single.enabled, isTrue);
+      expect(none.warnings.map((w) => w.code),
+          isNot(contains(kWarnUnknownOutbound)));
+      final known =
+          parseLxBackup(raw({'out': 'proxy'}), knownOutbounds: {'proxy'});
+      expect(known.rules.single.enabled, isTrue);
+      expect((known.rules.single as CustomRuleJson).out, 'proxy');
+      final unknown =
+          parseLxBackup(raw({'out': 'vpn-de'}), knownOutbounds: {'proxy'});
+      expect(unknown.rules.single.enabled, isFalse);
+      expect(unknown.warnings.map((w) => w.detail),
+          contains('Tg → vpn-de'));
+    });
+
     test('route.final в другом регистре отбрасывается', () {
       const raw = '''
 {

@@ -152,6 +152,16 @@ void main() {
               'outbound': 'vpn-1',
             })),
         contains('@out'));
+    // Reject — не Направление: на месте `@out` он стал бы висячей целью.
+    expect(
+        await reject(() => call('POST', '/rules', {
+              'kind': 'json',
+              'name': 'Telegram',
+              'json': kOwnerTelegramViaOut,
+              'outbound': 'reject',
+            })),
+        contains('reject'));
+    expect(mainFile().existsSync() ? recordsOnDisk() : const [], isEmpty);
   });
 
   test('POST: пустой массив, не-объект и refs в части → 400 с текстом '
