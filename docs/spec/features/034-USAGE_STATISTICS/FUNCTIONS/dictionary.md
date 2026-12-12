@@ -339,15 +339,6 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 - **Which public servers list** (index in the manifest): the manifest's lists have no lasting ID, an index would shift when the manifest is edited. Only entry 705 "in use / not" is taken.
 - **Debug API token:** generated at random, with no default — "changed" cannot be told, so it is not in the Diagnostics group.
 
-## Picked by the author, for the owner to approve
-
-- The variant codes of every `choice` entry (300, 500, 800, 802, 953, 954, 958, 959, 10) and the spare numbers between blocks.
-- App buckets (301, 303): 1–5, 6–20, 21–50, 51+ — the bounds are the owner's, the codes (lower bounds) the author's.
-- Memory buckets (955): up to 2 GB, 3–4, 5–8, more than 8 — codes `1`, `3`, `5`, `9`.
-- Thresholds of entry 953: "few" under 30 %, "about half" 30–70 %, "almost all" over 70 %.
-- DNS codes 20–23 for servers that presets bring, and `30` for a node's own DNS.
-- Background mode (its own entry 802) put in the Optimization group: it sits on the same screen.
-
 ## Totals
 
 Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 is the share of changed settings of the Traffic Processing preset; the preset itself is locked on, so it has no flag.
