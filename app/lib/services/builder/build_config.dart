@@ -1273,6 +1273,11 @@ Future<BuildResult?> _buildConfig({
         for (final cr in customRules) cr.id: cr.name.trim(),
       },
       laterTags: mixinTags,
+      // Правило из нескольких частей снимается целиком.
+      wholeRuleOwners: {
+        for (final cr in customRules)
+          if (cr is CustomRuleJson) cr.id,
+      },
     ));
   }
 

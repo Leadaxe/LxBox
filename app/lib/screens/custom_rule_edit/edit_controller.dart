@@ -1273,8 +1273,9 @@ class CustomRuleEditController extends ChangeNotifier {
   /// описание. Пустой ввод считается «ещё не заполнено» (ошибка), т.к.
   /// сохранять пустое json-правило смысла нет.
   ///
-  /// §439 В2 — массив не сохраняется: запись правила держит один объект
-  /// sing-box, несколько правил заводятся отдельно.
+  /// Массив — правило из нескольких частей (решение владельца 12.12.2026):
+  /// сохраняется, если в нём есть объекты, все элементы — объекты и ни в
+  /// одном нет `refs` ([jsonRuleArrayError]). Форма его не показывает.
   String? get jsonError {
     if (kind != CustomRuleKind.json) return null;
     final text = jsonCtrl.text.trim();
@@ -1286,10 +1287,7 @@ class CustomRuleEditController extends ChangeNotifier {
       return 'Invalid JSON.';
     }
     if (decoded is Map) return null;
-    if (decoded is List) {
-      return getLocalText.s(
-          "One rule holds one JSON object. Add each object of the array as a separate rule.");
-    }
+    if (decoded is List) return jsonRuleArrayError(decoded, getLocalText);
     return 'Expected a JSON object.';
   }
 }

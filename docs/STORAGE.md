@@ -297,7 +297,7 @@ cannot leave or get lost silently.
 | `server_lists[]` with `type: subscription\|user\|folder` | `sources[]` with `kind: subscription\|server\|folder` |
 | `chains[]` with `order` | `kind: chain` records at the tail of `sources[]`; the place is the record index |
 | `custom_rules[]`, matchers in camelCase (`domainSuffixes`, `srsUrl`, `presetId`, `varsValues`) | `rules[]`, `body` with sing-box keys, `refs[]`, `ref`, `vars` |
-| rule `kind: json` with the text in `json` | `kind: inline` + `verbatim: true`, the object in `body`; a JSON array is split into one record per object (`name`, `name #2`, …) |
+| rule `kind: json` with the text in `json` | `kind: inline` + `verbatim: true`, the object in `body`; a JSON array of several objects stays one record with the array in `body` |
 | `dns_options{servers[], rules[], rules_json}` | `dns{servers[], rules[]}`; `rules_json` removed |
 | DNS `kind: inline` with `rule` / `varValues` / preset `tag` | `kind: user` with `body` / `vars` / preset `ref: "<preset_id>:<tag>"` |
 | `tag_prefix: "PR"` | `tag_policy: {prefix: "PR "}` — one trailing space added on write, exactly one removed on read |
@@ -1107,9 +1107,11 @@ OR semantics inside a category, AND between them. `protocol` and `ip_is_private`
 
 The former rule kind `json` (the model `CustomRuleJson`). The body goes to the config as
 is: `method: drop`, actions other than `reject`, logical rules, `rule_set` in the body.
-One record holds **one** object: a JSON array is split before the codec into one record
-per object (`name`, `name #2`, …; the first keeps `id`, `enabled` and `num` are shared),
-and the rule editor refuses to save an array. Text that does not parse into an object is
+`body` is one object or, for a rule of several parts (contract 1.1.215), an array of
+objects: the parts go to `route.rules` in a row at the rule's place, under one name,
+`enabled` and `num`. An array of one object is written as the object; non-objects in
+an array are dropped on read, an array without objects drops the record. Text that
+parses into neither an object nor an array of objects is
 kept as `verbatim: true` without `body` (the build skips it; the text itself is in
 `.v0.bak` when it came from 2.23.2).
 

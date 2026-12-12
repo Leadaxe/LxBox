@@ -360,8 +360,8 @@ void _checkRules(_State state, Map<String, dynamic> expected) {
       expect(_outboundView(got), wantOutbound,
           reason: 'цель правила ${want['name']}');
     }
-    // D-111 — тело правила deep-equal: у json-правила — его текст, у
-    // остальных — `body` записи хранения.
+    // Тело правила deep-equal: у json-правила — его текст (объект или массив
+    // частей), у остальных — `body` записи хранения.
     if (want.containsKey('body')) {
       final gotBody = got is CustomRuleJson
           ? jsonDecode(got.json)

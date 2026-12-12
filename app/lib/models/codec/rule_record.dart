@@ -17,10 +17,11 @@
 /// конфиге (§439 §2.3 п. 12).
 ///
 /// Вид `json` (§225) в записи не живёт: [CustomRuleJson] пишется как
-/// `inline` + `verbatim: true`, тело-объект — в `body`; текст, который
-/// объектом не разбирается (битый JSON, массив), — маркер без `body`. Массив
-/// раскладывает на записи вызывающий до кодека ([splitJsonRuleArrays], §439
-/// В2).
+/// `inline` + `verbatim: true`, тело — в `body`: объект либо массив объектов
+/// (правило из нескольких частей, контракт 1.1.215, решение владельца
+/// 12.12.2026 — отмена В2). Массив из одного объекта пишется объектом, а
+/// текст, который ни объектом, ни массивом с объектами не разбирается, —
+/// маркер без `body`.
 ///
 /// Чтение терпимо: чужой `kind` и битая форма — [RecordRead.dropped], не
 /// исключение; скаляр вместо списка читается списком; незнакомые ключи корня
@@ -39,55 +40,6 @@ import 'record_read.dart';
 
 /// Текст тела [CustomRuleJson], прочитанного из записи.
 const JsonEncoder _verbatimText = JsonEncoder.withIndent('  ');
-
-/// §439 В2 — запись правила держит один объект sing-box, поэтому правило
-/// вида json с массивом, в котором есть объекты, раскладывается до кодека на
-/// правила по объекту: первое сохраняет `id` и имя, следующие — `<имя> #2`,
-/// `<имя> #3`… с новым `id`; `enabled` и `num` общие (как экспорт 438).
-/// Элементы-не-объекты отбрасываются (сборка их и так не эмитит), строка об
-/// этом уходит в [notes]. Прочие правила, включая json, который массивом с
-/// объектами не разбирается, идут как есть. Порядок сохраняется.
-///
-/// Один путь деления на хранение и миграцию формы 2.23.2.
-List<CustomRule> splitJsonRuleArrays(
-  Iterable<CustomRule> rules, {
-  List<String>? notes,
-}) {
-  final out = <CustomRule>[];
-  for (final r in rules) {
-    final array = r is CustomRuleJson ? _arrayOf(r.json) : null;
-    final items = array?.whereType<Map>().toList() ?? const <Map>[];
-    if (items.isEmpty) {
-      out.add(r);
-      continue;
-    }
-    final skipped = array!.length - items.length;
-    if (skipped > 0) {
-      notes?.add('rule "${r.name}": $skipped non-object element(s) of the '
-          'JSON array dropped');
-    }
-    for (var i = 0; i < items.length; i++) {
-      out.add(CustomRuleJson(
-        id: i == 0 ? r.id : null,
-        name: i == 0 ? r.name : '${r.name} #${i + 1}',
-        enabled: r.enabled,
-        orderNum: r.orderNum,
-        json: _verbatimText.convert(items[i]),
-      ));
-    }
-  }
-  return out;
-}
-
-/// Массив из текста json-правила; прочее — null.
-List<dynamic>? _arrayOf(String text) {
-  try {
-    final decoded = jsonDecode(text);
-    return decoded is List ? decoded : null;
-  } on FormatException {
-    return null;
-  }
-}
 
 /// Правило LxBox → запись 1.0.
 Map<String, dynamic> ruleToRecord(CustomRule r) {
@@ -119,7 +71,7 @@ Map<String, dynamic> ruleToRecord(CustomRule r) {
       }
     case CustomRuleJson():
       out['verbatim'] = true;
-      final body = _objectOf(r.json);
+      final body = _bodyOf(r.json);
       if (body != null) out['body'] = body;
   }
   if (r.dns != null) out['dns'] = r.dns!.toJson();
@@ -153,7 +105,32 @@ RecordRead<CustomRule> ruleFromRecord(
   switch (kind) {
     case 'inline':
     case 'srs':
-      final rawBody = j['body'];
+      var rawBody = j['body'];
+      // Правило из нескольких частей (контракт 1.1.215): массив объектов —
+      // одно json-правило; не-объекты отброшены (бэкап называет их до
+      // кодека), без объектов — запись отброшена, один объект — объект.
+      if (rawBody is List) {
+        final parts = [
+          for (final e in rawBody)
+            if (e is Map) e.cast<String, dynamic>(),
+        ];
+        if (kind != 'inline') {
+          return RecordRead.drop('rule "$name": body array in a "$kind" rule');
+        }
+        if (parts.isEmpty) {
+          return RecordRead.drop('rule "$name": body array has no objects');
+        }
+        if (parts.length > 1) {
+          return RecordRead.ok(CustomRuleJson(
+            id: id,
+            name: name,
+            enabled: enabled,
+            orderNum: orderNum,
+            json: _verbatimText.convert(parts),
+          ));
+        }
+        rawBody = parts.single;
+      }
       final body = rawBody is Map ? rawBody.cast<String, dynamic>() : null;
       if (rawBody != null && body == null) {
         return RecordRead.drop('rule "$name": body is not an object');
@@ -254,11 +231,22 @@ String _outboundOf(Map<String, dynamic> body) {
   return o is String ? o : kDirectOutboundTag;
 }
 
-/// Текст правила вида json → объект тела; массив, скаляр и мусор → null.
-Map<String, dynamic>? _objectOf(String text) {
+/// Текст правила вида json → `body` записи: объект; массив с двумя и более
+/// объектами — массив объектов (не-объекты отброшены), с одним — этот
+/// объект; скаляр, массив без объектов и мусор → null.
+Object? _bodyOf(String text) {
   try {
     final decoded = jsonDecode(text);
-    return decoded is Map ? decoded.cast<String, dynamic>() : null;
+    if (decoded is Map) return decoded.cast<String, dynamic>();
+    if (decoded is List) {
+      final parts = [
+        for (final e in decoded)
+          if (e is Map) e.cast<String, dynamic>(),
+      ];
+      if (parts.isEmpty) return null;
+      return parts.length == 1 ? parts.single : parts;
+    }
+    return null;
   } on FormatException {
     return null;
   }

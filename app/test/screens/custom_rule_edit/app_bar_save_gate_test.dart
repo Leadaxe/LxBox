@@ -5,7 +5,8 @@ import 'package:lxbox/screens/custom_rule_edit_screen.dart';
 import 'package:lxbox/widgets/lx_code_editor.dart';
 
 // §447 — Save в AppBar редактора правила идёт через ту же проверку, что Save
-// формы: массив или невалидный JSON не сохраняются, набранный текст остаётся
+// формы: невалидный JSON и массив с ошибкой (пустой, элемент не объект) не
+// сохраняются, набранный текст остаётся
 // в поле. Проверяется поведение (нет результата, текст на месте), не текст
 // сообщения (AGENTS.md).
 
@@ -68,8 +69,8 @@ void main() {
   const valid = '{"domain":"a.test","action":"reject"}';
 
   for (final (label, body) in [
-    ('массив', '[{"domain":"a.test","action":"reject"},'
-        '{"domain":"b.test","action":"reject"}]'),
+    ('пустой массив', '[]'),
+    ('массив с не-объектом', '[{"domain":"a.test","action":"reject"}, 7]'),
     ('невалидный JSON', '{"domain":"c.test",'),
   ]) {
     testWidgets('$label: Save в AppBar заблокирован, текст на месте',
@@ -115,6 +116,27 @@ void main() {
       expect(_fieldText(tester), body);
     });
   }
+
+  // Правило из нескольких частей (решение владельца 12.12.2026): массив
+  // объектов сохраняется одним правилом.
+  testWidgets('массив объектов: Save в AppBar сохраняет одно правило',
+      (tester) async {
+    final host = await _open(
+        tester, CustomRuleJson(id: 'r1', name: 'Rule 2', json: valid));
+
+    const edited = '[{"domain":"a.test","action":"reject"},'
+        '{"domain":"b.test","action":"reject"}]';
+    await _type(tester, edited);
+    await tester.pump();
+
+    expect(tester.widget<IconButton>(_appBarSave).onPressed, isNotNull);
+    await tester.tap(_appBarSave);
+    await tester.pumpAndSettle();
+
+    expect(host.closed, isTrue);
+    expect(host.result?.saved?.id, 'r1');
+    expect(host.result?.saved?.json, edited);
+  });
 
   testWidgets('валидный объект: Save в AppBar сохраняет', (tester) async {
     final host = await _open(

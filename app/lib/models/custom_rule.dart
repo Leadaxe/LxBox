@@ -8,6 +8,7 @@ import '../services/contract/registry.dart' show ContractRegistry;
 import '../services/contract/rule_conditions.dart';
 import '../services/parser/uri_utils.dart' show newUuidV4;
 import '../services/l10n/count_label.dart';
+import '../services/l10n/get_local_text.dart';
 import '../services/l10n/locale_controller.dart';
 import 'rule_tree.dart';
 
@@ -1223,16 +1224,25 @@ class CustomRuleJson extends CustomRule {
     this.json = '',
   });
 
-  /// Сырой текст правила: JSON-объект `{...}` или массив объектов `[{...}]`.
+  /// Сырой текст правила: JSON-объект `{...}` или массив объектов `[{...}]`
+  /// — правило из нескольких частей (решение владельца 12.12.2026, контракт
+  /// 1.1.215): части идут в `route.rules` подряд на месте правила.
   @override
   final String json;
 
   @override
   CustomRuleKind get kind => CustomRuleKind.json;
 
+  /// Правило из нескольких частей: подпись — число частей и их действия по
+  /// порядку ([jsonRulePartsCaption]); иначе — начало JSON одной строкой
+  /// (сырой JSON — wire-данные, не переводятся).
   @override
   String summary() {
-    // `l` не нужен: сырой JSON — wire-данные, не переводятся.
+    final parts = jsonRuleParts(json);
+    if (parts != null && parts.length > 1) {
+      return getLocalText.plural(
+          "%1\$d rules: %2\$s", parts.length, jsonRulePartsCaption(parts));
+    }
     final oneLine = json.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (oneLine.isEmpty) return '';
     return oneLine.length <= 48 ? oneLine : '${oneLine.substring(0, 48)}…';
@@ -1274,6 +1284,85 @@ class CustomRuleJson extends CustomRule {
   /// json-правило не имеет outbound-поля (действие внутри тела) — no-op.
   @override
   CustomRuleJson withOutbound(String outbound) => this;
+}
+
+// ─── правило из нескольких частей ───────────────────────────────────────
+
+/// Части тела json-правила [text], если оно массив: объекты массива по
+/// порядку, не-объекты отброшены. Не массив, не разбирается — null.
+List<Map<String, dynamic>>? jsonRuleParts(String text) {
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+  if (decoded is! List) return null;
+  return [
+    for (final e in decoded)
+      if (e is Map) e.cast<String, dynamic>(),
+  ];
+}
+
+/// Есть ли ключ `refs` где-нибудь в части [node] (корень или вложенные
+/// правила `logical`). `refs` — ключ приложения: ядро его не знает, а снять
+/// его из части нельзя — часть без условий поймала бы весь трафик.
+bool jsonRulePartHoldsRefs(Object? node) {
+  if (node is Map) {
+    if (node.containsKey('refs')) return true;
+    return node.values.any(jsonRulePartHoldsRefs);
+  }
+  if (node is List) return node.any(jsonRulePartHoldsRefs);
+  return false;
+}
+
+/// Проверка тела-массива json-правила (редактор и Debug API, один текст):
+/// пустой массив, элемент не объект, `refs` в элементе. Номер элемента — с
+/// единицы. `null` — сохранять можно.
+String? jsonRuleArrayError(List<dynamic> items, GetLocalText t) {
+  if (items.isEmpty) return t.s("Enter at least one rule object.");
+  for (var i = 0; i < items.length; i++) {
+    if (items[i] is! Map) {
+      return t.s("Element %d is not a JSON object.", i + 1);
+    }
+  }
+  for (var i = 0; i < items.length; i++) {
+    if (jsonRulePartHoldsRefs(items[i])) {
+      return t.s(
+          "Element %d: \"refs\" works only in a single-rule body.", i + 1);
+    }
+  }
+  return null;
+}
+
+/// [jsonRuleArrayError] пиненным английским — ответ Debug API.
+String? jsonRuleArrayErrorEn(List<dynamic> items) =>
+    jsonRuleArrayError(items, GetLocalText.en);
+
+/// Действия частей по порядку: `route → <outbound>`, `reject`, имя прочего
+/// действия; одинаковые подряд свёрнуты `×N`. Без `action` у части —
+/// `route` (действие ядра по умолчанию). Ключи ядра не переводятся.
+String jsonRulePartsCaption(List<Map<String, dynamic>> parts) {
+  final labels = <String>[];
+  final counts = <int>[];
+  for (final p in parts) {
+    final action = p['action'];
+    final verb = action is String && action.isNotEmpty ? action : 'route';
+    final out = p['outbound'];
+    final label = verb == 'route' && out is String && out.isNotEmpty
+        ? 'route → $out'
+        : verb;
+    if (labels.isNotEmpty && labels.last == label) {
+      counts[counts.length - 1]++;
+    } else {
+      labels.add(label);
+      counts.add(1);
+    }
+  }
+  return [
+    for (var i = 0; i < labels.length; i++)
+      counts[i] > 1 ? '${labels[i]} ×${counts[i]}' : labels[i],
+  ].join(', ');
 }
 
 // ─── helpers ───────────────────────────────────────────────────────────

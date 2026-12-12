@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/services/builder/build_config.dart';
+import 'package:lxbox/services/builder/post_steps.dart' show applyAllCustomRules;
 import 'package:lxbox/services/builder/rule_origins.dart';
 import 'package:lxbox/services/builder/rule_set_registry.dart';
 import 'package:lxbox/services/json_clone.dart';
@@ -9,6 +10,7 @@ import 'package:lxbox/services/rule_hits.dart';
 import 'package:lxbox/vpn/cc_channel.dart';
 
 import '../parser/engine_test_setup.dart';
+import '../support/multi_part_rule.dart';
 
 // §771 — счётчики срабатываний правил: карта «запись конфига → правило
 // вкладки Rules» и раскладка ответа GetRules ядра по правилам.
@@ -123,6 +125,31 @@ void main() {
       final j2 = owners.indexOf('j2');
       expect(result.ruleOrigins.route[j2].verb, 'reject');
     });
+  });
+
+  // Правило из нескольких частей (решение владельца 12.12.2026): одна
+  // строка счёта — сумма завершающих частей; подмены (route-options) только
+  // пропускают соединение дальше и в счёт не идут.
+  test('правило из частей: 6 route-options + route → счёт седьмой части',
+      () {
+    final reg = RuleSetRegistry();
+    applyAllCustomRules(
+      reg,
+      [CustomRuleJson(id: 'tg', name: 'Telegram v6', json: kOwnerTelegramV6)],
+      const [],
+    );
+    final o = RuleOrigins.of({
+      'route': {'rules': reg.getRules()},
+    });
+    expect([for (final e in o.route) e.owner], List.filled(7, 'tg'));
+    final s = matchRuleHits(o, [
+      for (var i = 0; i < 6; i++) r(i, 'route-options', 100 + i),
+      r(6, 'route(warp-v6)', 42),
+      r(7, 'route', 5, type: 'final'),
+    ]);
+    expect(s.status, RuleHitsStatus.ready);
+    expect(s.byRule.keys, ['tg']);
+    expect(s.byRule['tg']!.route, 42);
   });
 
   group('match', () {

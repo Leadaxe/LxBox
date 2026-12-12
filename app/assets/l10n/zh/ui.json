@@ -20,6 +20,11 @@
       "other": "%1$d 个出站（%2$s）"
     }
   },
+  "%1$d rules: %2$s": {
+    "value": {
+      "other": "%1$d 条规则：%2$s"
+    }
+  },
   "%1$d selected · %2$d shown": {
     "value": "已选 %1$d · 显示 %2$d"
   },
@@ -659,6 +664,15 @@
   },
   "Edit the Source tab": {
     "value": "请编辑 Source 标签页"
+  },
+  "Element %d is not a JSON object.": {
+    "value": "第 %d 个元素不是 JSON 对象。"
+  },
+  "Element %d: \"refs\" works only in a single-rule body.": {
+    "value": "第 %d 个元素：\"refs\" 只能用于单条规则的正文。"
+  },
+  "Enter at least one rule object.": {
+    "value": "请至少添加一个规则对象。"
   },
   "Get free WARP servers": {
     "value": "获取免费 WARP 服务器"
@@ -3788,9 +3802,6 @@
   },
   "One node routes traffic back into its own chain. Tap it to open its source, change or remove its detour, then start again.": {
     "value": "有一个节点的流量回环到自身链路。点击它打开来源，修改或删除其 detour，然后重新启动。"
-  },
-  "One rule holds one JSON object. Add each object of the array as a separate rule.": {
-    "value": "一条规则对应一个 JSON 对象。请把数组中的每个对象分别添加为独立规则。"
   },
   "One-way": {
     "value": "单向"

@@ -172,7 +172,7 @@ void main() {
     expect(report.containsKey('found_version'), isFalse);
     expect((report['info'] as List).join('\n'),
         allOf(contains('1 subscriptions'), contains('1 chains'),
-            contains('"Raw" → 2'), contains('excluded_nodes')));
+            contains('2 rules → 2 records'), contains('excluded_nodes')));
     expect(applied.containsKey('dropped_keys'), isFalse,
         reason: 'мёртвые ключи снимает миграция, а не allowlist');
 
@@ -199,8 +199,10 @@ void main() {
     expect(lists[1].nodes.single.tag, 'Tokyo');
     expect((await SettingsStorage.getChains()).single.hops, const [NodeLink(tag: 'Tokyo'), NodeLink(tag: 'vpn-1')]);
     final rules = await SettingsStorage.getCustomRules();
-    expect(rules.map((x) => x.name), ['Ads', 'Raw', 'Raw #2']);
-    expect(rules.map((x) => x.orderNum), [1000, 1001, 1001]);
+    // Правило из нескольких частей — одно правило (решение владельца
+    // 12.12.2026).
+    expect(rules.map((x) => x.name), ['Ads', 'Raw']);
+    expect(rules.map((x) => x.orderNum), [1000, 1001]);
     expect(rules[0].outbound, kOutboundReject);
     final servers = await SettingsStorage.getDnsServers();
     expect((servers[1] as DnsServerTemplate).varValues, {'outbound': 'vpn-1'});

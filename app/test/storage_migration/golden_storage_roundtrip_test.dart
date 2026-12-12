@@ -19,8 +19,7 @@ import '../parser/engine_test_setup.dart';
 //   • `migration` — отчёт `migrateStorageDoc` над фикстурой (что сделано и
 //     что прочитано не дословно);
 //   • `migrated_file_is_report_doc` — файл, записанный `_load`, равен
-//     документу отчёта (кроме `id` второй и следующих записей разделённого
-//     json-массива: они новые при каждой миграции);
+//     документу отчёта;
 //   • `content_diff` / `bytes_identical` — файл после круга через модели
 //     против файла сразу после миграции. Пустая разница и совпадение байтов —
 //     форма 1.0 проходит модели дословно.
@@ -123,31 +122,11 @@ void main() {
       final expectation = {
         'migration': report.toReportJson(),
         'migrated_file_is_report_doc':
-            jsonEncode(_withoutSplitIds(jsonDecode(migratedText))) ==
-                jsonEncode(_withoutSplitIds(report.doc)),
+            jsonEncode(jsonDecode(migratedText)) == jsonEncode(report.doc),
         'content_diff': jsonDiff(jsonDecode(migratedText), reread),
         'bytes_identical': written == migratedText,
       };
       expectGolden('$name.storage_roundtrip.json', prettyJson(expectation));
     });
   }
-}
-
-/// Документ без `id` записей `rules[]`, заведённых делением json-массива
-/// (`<имя> #N`): миграция выдаёт им новый `id` при каждом прогоне.
-Object? _withoutSplitIds(Object? doc) {
-  if (doc is! Map) return doc;
-  final rules = doc['rules'];
-  if (rules is! List) return doc;
-  final split = RegExp(r' #\d+$');
-  return {
-    ...doc,
-    'rules': [
-      for (final r in rules)
-        if (r is Map && r['name'] is String && split.hasMatch(r['name'] as String))
-          {...r}..remove('id')
-        else
-          r,
-    ],
-  };
 }
