@@ -33,6 +33,7 @@ import '../services/config_dirty_check.dart';
 import '../services/error_humanize.dart';
 import '../services/folder_find_replace.dart';
 import '../services/parse_hints.dart';
+import '../services/usage_stats/usage_formats.dart';
 import '../services/relative_time.dart';
 import '../services/node_emoji.dart';
 import '../services/node_hash.dart';
@@ -1814,6 +1815,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final before = _lists();
     final gone = _entries.removeAt(index);
     final list = gone.list;
+    // Статистика использования — вид ответа удалённой подписки забывается.
+    if (list is SubscriptionServers) forgetSubscriptionFormat(list.id);
     if (targets.isNotEmpty) {
       await SettingsStorage.retargetOutboundRefs({for (final t in targets) t: to});
       configDirty = true;
@@ -1904,6 +1907,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final entry = SubscriptionEntry(list: list, nodeCount: result.nodes.length)
       .._budgetQuota = quota;
     _entries.add(entry);
+    // Статистика использования — вид ответа (не ждётся, не бросает).
+    rememberSubscriptionFormat(list.id, result.decoded);
     await _persist();
     notifyListeners();
     AppLog.I.info('Added file subscription "$name": ${result.nodes.length} nodes');
@@ -1986,6 +1991,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         nodes: result.nodes,
       );
       entry._replaceList(next);
+      // Статистика использования — вид ответа (не ждётся, не бросает).
+      rememberSubscriptionFormat(next.id, result.decoded);
       entry._budgetQuota = budget.quota;
       entry.nodeCount = result.nodes.length;
       await _persist();
@@ -3025,6 +3032,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       entry.nodeCount = result.nodes.length;
       final detours = result.nodes.where((n) => n.chained != null).length;
       entry.status = SubStatusNodes(result.nodes.length, detours: detours);
+      // Статистика использования — вид ответа (не ждётся, не бросает).
+      rememberSubscriptionFormat(list.id, result.decoded);
 
       final current = entry.list as SubscriptionServers;
       final nextName = current.name.isEmpty && result.meta?.profileTitle != null

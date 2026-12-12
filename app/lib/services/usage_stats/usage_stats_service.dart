@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../models/server_list.dart';
+import '../community_servers_loader.dart';
 import '../debug/debug_registry.dart';
 import '../install_source.dart';
 import '../l10n/locale_controller.dart';
@@ -12,8 +13,10 @@ import '../settings_storage.dart';
 import '../version_info.dart';
 import '../workspaces/workspace_store.dart';
 import 'usage_counters.dart';
+import 'usage_device.dart';
 import 'usage_dictionary.dart';
 import 'usage_features.dart';
+import 'usage_formats.dart';
 import 'usage_report.dart';
 
 /// Статистика использования — то, что ушло бы сейчас: отчёт и его
@@ -96,6 +99,18 @@ Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
     liveLists: liveLists,
     workspaces: workspaces,
   );
+  // Подписки активного пространства: вид ответа (701–703) по ID — только у
+  // обновлявшихся после этой версии; публичный список (705) — по адресу.
+  final subs = (liveLists ?? SettingsStorage.serverListsOf(doc))
+      .whereType<SubscriptionServers>()
+      .toList();
+  final formats =
+      await (await UsageFormatStore.locate())?.read() ?? const <String, String>{};
+  features.addAll(subscriptionFormatFeatures(formats, subs.map((s) => s.id)));
+  features[705] = usagePublicListInUse(
+      subs.map((s) => s.url), CommunityServersLoader.loadedSources);
+  // Устройство (954–957): спрашивается у Android сейчас, не на старте.
+  features.addAll(usageDeviceFeatures(await readUsageDeviceFacts()));
 
   var sdk = 0;
   try {

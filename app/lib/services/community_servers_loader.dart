@@ -45,6 +45,11 @@ class CommunityServersLoader {
 
   static CommunityManifest? _cached;
 
+  /// Адреса списков уже загруженного манифеста; пусто — манифест в этом
+  /// процессе не загружался (статистика сама его не запрашивает).
+  static List<String> get loadedSources =>
+      [for (final l in _cached?.lists ?? const <CommunityServerList>[]) l.source];
+
   /// Грузит манифест. 404 / timeout / parse-error → пробрасывается наверх,
   /// UI решает как сообщить пользователю.
   static Future<CommunityManifest> load({http.Client? client}) async {

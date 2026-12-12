@@ -676,6 +676,17 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
+  /// Статистика использования — факты об устройстве (ключ есть, только
+  /// если система его отдала); `null` — канал не ответил.
+  Future<Map<String, Object?>?> getUsageDeviceFacts() async {
+    final r = await _invoke<Map<dynamic, dynamic>>(
+      _Methods.getUsageDeviceFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return r?.map((k, v) => MapEntry('$k', v));
+  }
+
   /// Open system dialog / settings page для whitelist'а от battery opt'а.
   Future<bool> openBatteryOptimizationSettings() async {
     final ok = await _invoke<bool>(

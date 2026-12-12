@@ -29,7 +29,9 @@ can export a backup yourself; that file goes wherever you send it.
 
 The app also keeps usage counters for the last 2 days on the device: on which
 days the VPN was on, for how long, and how many times it was started. Older days
-are erased. The counters are not sent anywhere and are not part of the backup.
+are erased. For each subscription it also keeps the format of its last response
+(a list of links, sing-box JSON or Xray JSON) for as long as the subscription
+exists. The counters are not sent anywhere and are not part of the backup.
 
 ## Network requests the app makes on its own
 

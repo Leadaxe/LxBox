@@ -530,6 +530,55 @@ Nothing is sent: no network code for statistics exists in this stage.
   function over the settings document of the active workspace; subscription
   servers come from the live subscription list when the home screen has
   loaded it).
+- Subscription response format (701–703): `usage_formats.dart`. The
+  subscription list forgets the format of an answer once it is parsed, so it
+  is remembered on every successful update — a network refresh, a file
+  subscription being added, a new source through Edit source — in
+  `usage_stats/sub_formats.json` next to the counters (`noBackupFilesDir`,
+  outside the settings, the backup, the transfer, the dump and the launcher
+  contract). The file maps the subscription ID (a random UUID) to a format
+  code: `uri` (a list of links, a `vpn://` link too), `singbox`, `xray`.
+  Nothing else: no address, no name, no response headers. An answer in any
+  other form (a WireGuard file) removes the subscription's record. Deleting a
+  subscription removes its record. The write is not awaited and swallows any
+  error, so it can neither fail nor delay an update; writes go through one
+  queue, so subscriptions updated at once do not lose each other's records.
+  A subscription not updated since this version has no format and does not
+  count; the format is never guessed from stored servers. The report counts
+  only subscriptions of the active workspace's list; records of other
+  workspaces stay in the file. Deleting a whole workspace or restoring a
+  backup over the lists does not go through the subscription delete, so the
+  records of those subscriptions stay in the file (a UUID and a format code,
+  never counted again).
+- Public test servers list (705): 1 when a subscription address equals a list
+  of the public servers manifest already loaded by the app. Statistics never
+  fetches the manifest, and the Get Public Test Servers picker is turned off
+  in this version, so the manifest is never loaded and 705 is 0 for everyone.
+- Device (954–957): `usage_device.dart` asks Android through one method of
+  the VPN plugin channel, `getUsageDeviceFacts`, when the report is built (on
+  the See what is sent screen), not at app start. What the system does not
+  give leaves no key, and the entry is not sent at all:
+  - kind (954): TV by `UI_MODE_TYPE_TELEVISION` or `FEATURE_LEANBACK` (the
+    same test as the window's), tablet from a smallest width of 600 dp
+    (`Configuration.smallestScreenWidthDp`), otherwise phone; every version;
+  - memory (955): `ActivityManager.MemoryInfo.advertisedMem` (the nominal
+    size, Android 14 / API 34+,
+    <https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo#advertisedMem>),
+    below that `totalMem` (memory left after the kernel, so a bit under the
+    nominal size); whole GB rounded up, then the dictionary bucket;
+  - battery restriction lifted (956):
+    `PowerManager.isIgnoringBatteryOptimizations` (API 23+, every supported
+    version, <https://developer.android.com/reference/android/os/PowerManager#isIgnoringBatteryOptimizations(java.lang.String)>);
+  - system Always-on VPN (957): `VpnService.isAlwaysOn()` (Android 10 / API
+    29+, <https://developer.android.com/reference/android/net/VpnService#isAlwaysOn()>),
+    asked of an unbound instance in the window process. The system answers
+    `true` only for the app that owns the running VPN, so the value is 1
+    only when the report is built while L×Box's tunnel is on; with the tunnel
+    off it reads `false`. Android 7–9 give an app no public way to read it,
+    so there the entry is not sent. Its default is 0, so "off" is not sent
+    either: the server cannot tell "off" from "not readable" or "read with
+    the tunnel off" — a bias to settle before the sending stage. "Block connections without VPN"
+    (`isLockdownEnabled`) has no dictionary entry and is not read.
 - Report: `usage_report.dart`; screen data: `usage_stats_service.dart`;
   screen: `app/lib/screens/usage_stats_screen.dart`; Settings block: App
   settings → General, after Updates.
@@ -559,16 +608,12 @@ Nothing is sent: no network code for statistics exists in this stage.
 
 **Not counted in this stage**
 
-- Subscription formats 701–704 and the public test list 705: the format is
-  not stored with a subscription (it needs the cached answer parsed), the
-  public lists come from a manifest fetched from the network. 706 counts
-  only single servers and folder members from a WireGuard file.
-- Every `counter` entry (failures, Wi-Fi / mobile data, Auto switches,
-  non-answering servers, first server, rates, panel kinds, device kind,
-  memory, battery restriction, system Always-on VPN) — stage 2. Of the device
-  ones only "TV" has an existing call (the TV check of the transfer menu);
-  phone versus tablet, memory, battery and Always-on need new reads, so the
-  four go together in stage 2.
+- Clash (704): the app does not read Clash, an answer in it gives no servers
+  and the update fails, so no format is remembered and 704 stays 0.
+- 706 counts only single servers and folder members from a WireGuard file; a
+  subscription answering with a WireGuard file is not counted there.
+- Every other `counter` entry (failures, Wi-Fi / mobile data, Auto switches,
+  non-answering servers, first server, rates, panel kinds) — stage 2.
 
 **Checked**
 
@@ -582,13 +627,20 @@ Nothing is sent: no network code for statistics exists in this stage.
   settings entries after first-run seeding, marker strings in servers,
   subscriptions, folders, rules, JSON rules, DNS, per-app list, proxy
   credentials and typed variables never reach the report); isolation (backup,
-  transfer and dump code does not know the counters, a built backup does not
-  carry them, the service writes into `noBackupFilesDir`).
+  transfer and dump code does not know the counters or the formats file, a
+  built backup does not carry them, the service writes into
+  `noBackupFilesDir`); formats and device
+  (`usage_formats_device_test.dart`: a refresh remembers the format, a failed
+  one gives none, deleting the subscription removes the record, URL and name
+  markers are in neither the file nor the report, memory buckets on their
+  borders, phone / tablet / TV, a value the system did not give is not
+  sent).
 - Kotlin JVM test `UsageJournalTest` (window after 4 days, window border,
   killed session, reboot, a week idle) — `UsageJournal.kt` and the test
   compiled and run outside Gradle; the small hooks in `BoxService.kt` and
   `BoxApplication.kt` are compiled by CI only.
-- Not checked on a device: the journal written by the running service.
+- Not checked on a device: the journal written by the running service; the
+  device facts method (`VpnPlugin.kt`) is compiled by CI only.
 
 ## Unresolved / follow-up
 

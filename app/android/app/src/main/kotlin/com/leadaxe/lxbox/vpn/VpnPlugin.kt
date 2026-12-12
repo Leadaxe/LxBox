@@ -702,6 +702,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
                 result.success(pm.isIgnoringBatteryOptimizations(context.packageName))
             }
+            "getUsageDeviceFacts" -> {
+                // Статистика использования (записи 954–957): только то, что
+                // система отдаёт приложению; чего нет — ключа нет.
+                result.success(usageDeviceFacts())
+            }
             "openBatteryOptimizationSettings" -> {
                 // Primary — system one-tap prompt («Allow L×Box to ignore
                 // battery optimizations?»). It targets exactly our package via
@@ -1170,5 +1175,46 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             r?.success(false)
         }
         return true
+    }
+
+    /// Статистика использования — факты об устройстве для отчёта.
+    ///
+    /// - `tv`: режим телевизора (`UI_MODE_TYPE_TELEVISION` или
+    ///   `FEATURE_LEANBACK`, как у окна); `smallestWidthDp` — для «планшет».
+    /// - `memTotal` — `ActivityManager.MemoryInfo.totalMem` (без памяти ядра),
+    ///   `memAdvertised` — `MemoryInfo.advertisedMem` (API 34+, номинал).
+    /// - `batteryUnrestricted` — `PowerManager.isIgnoringBatteryOptimizations`
+    ///   (API 23+, всегда при minSdk 24).
+    /// - `alwaysOn` — `VpnService.isAlwaysOn()` (API 29+): системный
+    ///   «Always-on VPN» выбран на это приложение. Метод экземпляра, ответ
+    ///   даёт система по UID вызывающего, поэтому годится несвязанный
+    ///   экземпляр в процессе окна. Ниже API 29 и при отказе ключа нет.
+    private fun usageDeviceFacts(): Map<String, Any> {
+        val out = HashMap<String, Any>()
+        try {
+            val ui = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            out["tv"] = ui?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+                context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+            out["smallestWidthDp"] = context.resources.configuration.smallestScreenWidthDp
+        } catch (_: Throwable) {}
+        try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            if (mi.totalMem > 0) out["memTotal"] = mi.totalMem
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && mi.advertisedMem > 0) {
+                out["memAdvertised"] = mi.advertisedMem
+            }
+        } catch (_: Throwable) {}
+        try {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            out["batteryUnrestricted"] = pm.isIgnoringBatteryOptimizations(context.packageName)
+        } catch (_: Throwable) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                out["alwaysOn"] = object : VpnService() {}.isAlwaysOn
+            } catch (_: Throwable) {}
+        }
+        return out
     }
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/usage_stats/usage_counters.dart';
+import 'package:lxbox/services/usage_stats/usage_formats.dart';
 
 /// Статистика использования — файлы счётчиков не попадают в бэкап, в перенос
 /// на другое устройство и в дамп для поддержки.
@@ -43,6 +44,9 @@ void main() {
         'no_backup',
         kUsageJournalFile,
         'UsageCounter',
+        kUsageFormatsFile,
+        'UsageFormat',
+        'usage_formats',
       ]) {
         expect(src.contains(needle), isFalse, reason: '$p mentions $needle');
       }
@@ -76,6 +80,8 @@ void main() {
       await counters.journal.writeAsString('s 1 1 $marker\n');
       await counters.alive.writeAsString('a 2 2 $marker\n');
       await counters.since.writeAsString(marker);
+      await File('${counters.dir.path}/$kUsageFormatsFile')
+          .writeAsString('{"$marker":"uri"}');
     });
     tearDown(() async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -94,12 +100,18 @@ void main() {
         nativePrefs: await SettingsStorage.exportNativePrefsBackup(),
       );
       expect(jsonDecode(built.json), isA<Map>());
-      for (final needle in [marker, kUsageJournalFile, kUsageStatsDir]) {
+      for (final needle in [
+        marker,
+        kUsageJournalFile,
+        kUsageStatsDir,
+        kUsageFormatsFile,
+      ]) {
         expect(built.json.contains(needle), isFalse, reason: needle);
       }
       // Документ настроек (из него же берут `vars` дамп и перенос) тоже.
       final doc = jsonEncode(await SettingsStorage.dumpCache());
       expect(doc.contains(marker), isFalse);
+      expect(doc.contains(kUsageFormatsFile), isFalse);
     });
   });
 }
