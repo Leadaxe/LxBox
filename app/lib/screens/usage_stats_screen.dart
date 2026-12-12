@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/l10n/locale_controller.dart';
 import '../services/usage_stats/usage_stats_service.dart';
+import '../widgets/safe_bottom.dart';
 
 /// Статистика использования — «See what is sent»: отчёт, который ушёл бы
 /// сейчас. Сверху расшифровка по словарю, ниже точный JSON. Ничего не
@@ -58,7 +59,7 @@ class _UsageStatsScreenState extends State<UsageStatsScreen> {
   Widget _body(BuildContext context, UsageStatsView view) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16).withSafeBottom(context),
       children: [
         if (!view.hasFullDays)
           Padding(
