@@ -557,19 +557,14 @@
  "outbound": {
   "value": "出站"
  },
-<<<<<<< HEAD
- "system (default). On this core gvisor and mixed both run the core's own stack.": {
-  "value": "system（默认）。在此内核上，gvisor 和 mixed 都使用内核自己的协议栈。"
-=======
  "prefer_ipv4": {
   "value": "prefer_ipv4"
  },
  "prefer_ipv6": {
   "value": "prefer_ipv6"
  },
- "system (default), gvisor (userspace), mixed": {
-  "value": "system（默认）、gvisor（用户态）、mixed"
->>>>>>> 2cf6e3806 (feat(dns): the IP version is not forced by default — Enable IPv6 on and address only, DNS strategy and the Traffic Processing Resolve strategy «Not set», «IPv4 only» inside ru-direct, ru-inside, vowifi and fcm-push, a rule's «IP version» list (IPv4 only / IPv6 only / Prefer) in place of Force IPv4, as in the launcher)
+ "system (default). On this core gvisor and mixed both run the core's own stack.": {
+  "value": "system（默认）。在此内核上，gvisor 和 mixed 都使用内核自己的协议栈。"
  },
  "system name": {
   "value": "系统名称"
