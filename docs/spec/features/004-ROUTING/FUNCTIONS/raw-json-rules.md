@@ -66,7 +66,8 @@ order; the parts of an array go in a row, in array order.
   choice it shows the warning icon instead. The choice is stored as
   `vars.out` of the record, like `out` of a preset. The build puts it in
   place of `@out` before the target check; with no choice the whole rule is
-  dropped with "target @out not found". Renaming a Direction keeps the
+  dropped with the usual warning, for example
+  "Rule "Telegram" was left out: its target "@out" does not exist." Renaming a Direction keeps the
   choice; disabling or deleting it moves the choice with the other rule
   targets. The Debug API reads and writes the choice as `outbound`.
 - **Build:** an empty body, broken JSON, a scalar — the rule is skipped with
