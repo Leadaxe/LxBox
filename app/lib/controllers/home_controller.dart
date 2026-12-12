@@ -28,6 +28,7 @@ import '../services/workspaces/workspace_controller.dart';
 import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
+import '../services/usage_stats/usage_events.dart';
 import '../services/rule_set_auto_updater.dart';
 import '../services/source_update_notice.dart';
 import '../services/core_stop_notice.dart';
@@ -2037,6 +2038,7 @@ class HomeController extends ChangeNotifier
   /// Вызывается из стрима И из `reloadProxies` (pull-refresh / после switchNode).
   @override
   void _applyGroups(List<CcGroup> ccGroups) {
+    _usageGroups(ccGroups);
     // §251 — снапшот «тег группы → её текущий выбор» для fold'а
     // «селектор (выбор)» в routing-строках и пикере detour. Все группы
     // (selector + urltest): detour-ссылка может указывать и на двойник.
@@ -2068,6 +2070,32 @@ class HomeController extends ChangeNotifier
     // §355 — выбор групп сменился → пересчитать граф зависимостей (мёртвая
     // нода могла стать/перестать быть корнем беды через выбор Направления).
     _recomputeDependencyHealth();
+  }
+
+  /// Статистика использования: переключения Auto (952) — сравнение с
+  /// прошлым снимком того же туннеля; выбор сервера в показанном
+  /// Направлении (10) — запоминается при смене. Не бросает.
+  int? _usageLastPick;
+  void _usageGroups(List<CcGroup> ccGroups) {
+    try {
+      final prev = _state;
+      if (!prev.tunnelUp) return;
+      Map<String, String> sel(List<CcGroup> gs) =>
+          {for (final g in gs) g.tag: g.selected};
+      final after = sel(ccGroups);
+      for (var i = usageAutoSwitches(
+              sel(prev.ccGroups), after, prev.directionAutoTags);
+          i > 0;
+          i--) {
+        usageEvent(952);
+      }
+      final dir = prev.selectedGroup;
+      final pick = usagePickCode(dir, after[dir]);
+      if (pick != null && pick != _usageLastPick) {
+        _usageLastPick = pick;
+        usageState('pick', pick);
+      }
+    } catch (_) {}
   }
 
   /// Переприменение после switchNode|groupUrltest. §122 — данные текут стримом;

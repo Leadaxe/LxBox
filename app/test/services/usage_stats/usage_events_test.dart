@@ -201,6 +201,25 @@ void main() {
       expect(f(usageStateFeatures({'pick': 0, 'silent': 0})), isEmpty);
     });
 
+    test('Auto switches: only Direction auto groups, a real change', () {
+      const auto = {'vpn-1-auto', 'vpn-2-auto'};
+      expect(
+          usageAutoSwitches({'vpn-1-auto': 'a', 'vpn-2-auto': 'x', 'sub-auto': 'p'},
+              {'vpn-1-auto': 'b', 'vpn-2-auto': 'x', 'sub-auto': 'q'}, auto),
+          1);
+      // После остановки снимок пуст; группа без выбора — не переключение.
+      expect(usageAutoSwitches({}, {'vpn-1-auto': 'b'}, auto), 0);
+      expect(usageAutoSwitches({'vpn-1-auto': ''}, {'vpn-1-auto': 'b'}, auto), 0);
+    });
+
+    test('server pick: Auto, by hand, direct', () {
+      expect(usagePickCode('vpn-1', 'vpn-1-auto'), 0);
+      expect(usagePickCode('vpn-1', 'my server'), 1);
+      expect(usagePickCode('vpn-1', 'direct-out'), 2);
+      expect(usagePickCode('vpn-1', ''), isNull);
+      expect(usagePickCode(null, 'x'), isNull);
+    });
+
     test('non-answering share by the last check', () {
       expect(usageSilentShareCode(const []), isNull);
       expect(usageSilentShareCode(const [100, 200, -1, 300]), 0);

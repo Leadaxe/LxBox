@@ -184,3 +184,31 @@ int? usageSilentShareCode(Iterable<int> delays) {
   if (share <= 0.7) return 1;
   return 2;
 }
+
+/// Переключения Auto (952) между двумя снимками групп ядра: число
+/// автогрупп Направлений ([autoTags]), у которых выбранный сервер сменился.
+/// Снимок до — тот же туннель ([before] пуст после остановки), пустой выбор
+/// (группа ещё не проверена) не в счёт.
+int usageAutoSwitches(
+  Map<String, String> before,
+  Map<String, String> after,
+  Set<String> autoTags,
+) {
+  var n = 0;
+  for (final tag in autoTags) {
+    final was = before[tag], now = after[tag];
+    if (was == null || now == null || was.isEmpty || now.isEmpty) continue;
+    if (was != now) n++;
+  }
+  return n;
+}
+
+/// Выбор сервера в Направлении [direction] (10): 0 — Auto (её автогруппа
+/// `<тег>-auto`), 2 — напрямую, 1 — сервер выбран руками; `null` — выбора
+/// нет.
+int? usagePickCode(String? direction, String? selected) {
+  if (direction == null || selected == null || selected.isEmpty) return null;
+  if (selected == '$direction-auto') return 0;
+  if (selected == 'direct-out') return 2;
+  return 1;
+}
