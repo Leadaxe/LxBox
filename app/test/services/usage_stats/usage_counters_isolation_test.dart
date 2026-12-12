@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/usage_stats/usage_counters.dart';
+import 'package:lxbox/services/usage_stats/usage_events.dart';
 import 'package:lxbox/services/usage_stats/usage_formats.dart';
 
 /// Статистика использования — файлы счётчиков не попадают в бэкап, в перенос
@@ -38,7 +39,14 @@ void main() {
     ];
     expect(paths.length, greaterThan(15));
     for (final p in paths) {
-      final src = File(p).readAsStringSync();
+      // Счёт события (экспорт бэкапа, перенос) — только запись номера через
+      // канал: строка счёта и её импорт ничего не читают.
+      final src = File(p)
+          .readAsLinesSync()
+          .where((l) =>
+              !l.contains("usage_stats/usage_events.dart';") &&
+              !l.contains('usageEvent('))
+          .join('\n');
       for (final needle in [
         'usage_stats',
         'no_backup',
@@ -47,6 +55,11 @@ void main() {
         kUsageFormatsFile,
         'UsageFormat',
         'usage_formats',
+        'usage_events',
+        'UsageEvents',
+        ...kUsageEventFiles,
+        kUsageStateFile,
+        kUsageFirstStartFile,
       ]) {
         expect(src.contains(needle), isFalse, reason: '$p mentions $needle');
       }
@@ -61,6 +74,17 @@ void main() {
     expect(kt, contains('const val DIR = "$kUsageStatsDir"'));
     expect(kt, contains('const val LOG = "$kUsageJournalFile"'));
     expect(kt, contains('const val ALIVE = "$kUsageAliveFile"'));
+    expect(kt, contains('const val NEWBIE = "$kUsageNewbieFile"'));
+    expect(kt, contains('const val FIRST_START = "$kUsageFirstStartFile"'));
+    // Этап 2: события и последние значения — тот же каталог.
+    final ev = File('android/app/src/main/kotlin/com/leadaxe/lxbox/vpn/'
+            'UsageEvents.kt')
+        .readAsStringSync();
+    expect(ev, contains('File(ctx.noBackupFilesDir, UsageJournal.DIR)'));
+    expect(ev, contains('File(app.noBackupFilesDir, UsageJournal.DIR)'));
+    expect(ev, contains('const val FILE_BG = "${kUsageEventFiles[0]}"'));
+    expect(ev, contains('const val FILE_UI = "${kUsageEventFiles[1]}"'));
+    expect(ev, contains('const val FILE = "$kUsageStateFile"'));
   });
 
   group('built backup', () {
@@ -82,6 +106,15 @@ void main() {
       await counters.since.writeAsString(marker);
       await File('${counters.dir.path}/$kUsageFormatsFile')
           .writeAsString('{"$marker":"uri"}');
+      for (final name in [
+        ...kUsageEventFiles,
+        kUsageStateFile,
+        kUsageNewbieFile,
+        kUsageFirstStartFile,
+      ]) {
+        await File('${counters.dir.path}/$name')
+            .writeAsString('2026-12-12 1200 1 $marker\n');
+      }
     });
     tearDown(() async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -105,6 +138,9 @@ void main() {
         kUsageJournalFile,
         kUsageStatsDir,
         kUsageFormatsFile,
+        ...kUsageEventFiles,
+        kUsageStateFile,
+        kUsageFirstStartFile,
       ]) {
         expect(built.json.contains(needle), isFalse, reason: needle);
       }

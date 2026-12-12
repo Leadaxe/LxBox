@@ -194,6 +194,30 @@ void main() {
       expect(r['f'], isEmpty);
     });
 
+    test('WARP servers are WireGuard servers with the Cloudflare peer key',
+        () async {
+      UserServer wg(String id, String peer) => UserServer(
+            id: id,
+            name: '',
+            enabled: true,
+            tagPrefix: '',
+            detourPolicy: DetourPolicy.defaults,
+            origin: UserSource.manual,
+            rawBody: '[Interface]\nPrivateKey = '
+                'yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\n'
+                'Address = 172.16.0.2/32\n[Peer]\nPublicKey = $peer\n'
+                'Endpoint = 162.159.192.1:2408\nAllowedIPs = 0.0.0.0/0\n',
+          );
+      await SettingsStorage.saveServerLists([
+        wg('w1', kWarpPeerPublicKey),
+        wg('w2', kWarpPeerPublicKey),
+        wg('w3', 'xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg='),
+      ]);
+      final f = (await reportOfStorage())['f'] as Map;
+      expect(f['110'], 2);
+      expect(f['250'], 2);
+    });
+
     test('nothing the person typed reaches the report', () async {
       const m = 'zqxmarker';
       await SettingsStorage.seedDefaultPresets(

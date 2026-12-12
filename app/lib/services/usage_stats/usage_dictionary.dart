@@ -22,6 +22,17 @@ enum UsageEntrySource {
   counter,
 }
 
+/// Записи `counter`, которые приложение не считает, — с причиной. Тест-гард
+/// словаря (`usage_counters_guard_test.dart`) требует у каждой записи
+/// `counter` место счёта в коде либо строку здесь.
+const kUsageNotCounted = <int, String>{
+  1000: 'VPN start failed: no network — the app has no check of the network '
+      'before a start and the core start does not report it as a separate '
+      'cause; such failures fall into "core refused" or "other"',
+  1001: 'see 1000',
+  1002: 'see 1000',
+};
+
 class UsageValue {
   const UsageValue(this.code, this.label);
 

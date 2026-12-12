@@ -109,6 +109,8 @@ Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
   final formats =
       await (await UsageFormatStore.locate())?.read() ?? const <String, String>{};
   final fromSubs = subscriptionFormatFeatures(formats, subs.map((s) => s.id));
+  // Тип панели (720–723) — рядом с видом ответа.
+  features.addAll(subscriptionPanelFeatures(formats, subs.map((s) => s.id)));
   // 706 уже знает серверы из файла WireGuard; подписка с таким ответом — тоже.
   final wg = (features[706] ?? 0) == 1 || fromSubs[706] == 1;
   features

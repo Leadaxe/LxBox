@@ -48,7 +48,7 @@ Only groups the person made: link groups, auto nodes in folders, automatic repla
 | 2 | Auto groups: Load balance | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
 | 3 | Auto groups: Hold | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
 | 4 | Auto groups: Failover | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 10 | Server pick: Auto or manual | `choice` | `0` Auto · `1` a server picked by hand · `2` direct | `0` | new counter (snapshot of the Direction's selection while the VPN is on) | second | later |
+| 10 | Server pick: Auto or manual | `choice` | `0` Auto · `1` a server picked by hand · `2` direct | `0` | new counter (snapshot of the Direction's selection while the VPN is on) | first | 2.28.0 (planned) |
 
 ### WARP (100–199)
 
@@ -58,7 +58,7 @@ Only groups the person made: link groups, auto nodes in folders, automatic repla
 | 101 | WARP+ | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
 | 102 | MASQUE account | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
 | 103 | MASQUE servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 110 | WARP servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | new counter (WireGuard servers recognised by the Cloudflare peer key) | second | later |
+| 110 | WARP servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings (WireGuard servers recognised by the Cloudflare peer key) | first | 2.28.0 (planned) |
 
 ### Tailscale and WireGuard (200–299)
 
@@ -189,7 +189,7 @@ Formats are read from the saved subscription answers. Panel kinds (720–723) ar
 | 704 | Subscription format: Clash | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
 | 705 | Public test servers list | `flag` | `0` off · `1` on | `0` | saved settings (subscription address equals a list of the manifest) | first | 2.28.0 (planned) |
 | 706 | Subscription format: WireGuard file | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer or server file) | first | 2.28.0 (planned) |
-| 710 | Background subscription updates | `rate` | ≥ 0, one decimal | `0` | new counter (passes with the window closed) | second | later |
+| 710 | Background subscription updates | `rate` | ≥ 0, one decimal | `0` | new counter (passes with the window closed) | first | 2.28.0 (planned) |
 | 720 | Panel: 3x-ui | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
 | 721 | Panel: Remnawave | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
 | 722 | Panel: Marzban family | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
@@ -329,10 +329,10 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 2000 | Speed tests per day | `rate` | ≥ 0, one decimal | `0` | new counter | second | later |
-| 2001 | Backup exports per day | `rate` | ≥ 0, one decimal | `0` | new counter | second | later |
-| 2002 | Transfers to another device per day | `rate` | ≥ 0, one decimal | `0` | new counter | second | later |
-| 2003 | Diagnostics runs per day | `rate` | ≥ 0, one decimal | `0` | new counter | second | later |
+| 2000 | Speed tests per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 2001 | Backup exports per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 2002 | Transfers to another device per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 2003 | Diagnostics runs per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
 
 ## Not in the table, and why
 
@@ -345,7 +345,7 @@ Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 
 
 - Entries in total: **172** (none retired).
 - By type: `flag` — 81, `choice` — 9, `bucket` — 24, `rate` — 39, `share` — 2, `level` — 17.
-- By queue: first — 165, second — 7.
+- By queue: first — 172, second — 0.
 
 ## Revisions
 

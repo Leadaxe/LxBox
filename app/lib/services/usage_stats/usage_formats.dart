@@ -29,6 +29,11 @@ import 'usage_counters.dart';
 /// отчёта, так что удаление пространства и восстановление бэкапа поверх
 /// списков старые записи тоже убирают.
 ///
+/// Тип панели (записи 720–723, этап 2) — рядом, ключом `p:<ID>`: код
+/// [UsagePanel] по именам заголовков ответа сетевого обновления. Ни сами
+/// заголовки, ни их значения не хранятся. Подписка из файла и ответ из кэша
+/// заголовков не дают — записи нет.
+///
 /// Запись не умеет уронить или задержать обновление: вызывающий её не ждёт,
 /// любая ошибка глотается. Записи идут цепочкой — параллельные обновления
 /// подписок не теряют чужие ключи.
@@ -54,6 +59,62 @@ enum UsageSubFormat {
     }
     return null;
   }
+}
+
+/// Тип панели подписки — догадка по заголовкам ответа (раздел «Panel type»
+/// задачи статистики). Признаков, принадлежащих одной панели наверняка,
+/// нет: продавец может убрать или добавить любой заголовок.
+enum UsagePanel {
+  threeXui('3x-ui', 720),
+  remnawave('remnawave', 721),
+  marzban('marzban', 722),
+  unknown('unknown', 723);
+
+  const UsagePanel(this.code, this.entry);
+
+  final String code;
+  final int entry;
+
+  static UsagePanel? fromCode(Object? code) {
+    for (final p in values) {
+      if (p.code == code) return p;
+    }
+    return null;
+  }
+}
+
+/// Ключ записи панели подписки [id] в файле.
+String usagePanelKey(String id) => 'p:$id';
+
+/// Панель по заголовкам ответа [headers] (имена без учёта регистра):
+/// 3x-ui — `Hide-Settings` или `Routing-Enable`; Remnawave —
+/// `subscription-refill-date`; семейство Marzban — имя файла в кавычках в
+/// `content-disposition` вместе с `support-url` и `profile-web-page-url`;
+/// иначе — неизвестная.
+UsagePanel usagePanelOf(Map<String, String> headers) {
+  final h = {for (final e in headers.entries) e.key.toLowerCase(): e.value};
+  if (h.containsKey('hide-settings') || h.containsKey('routing-enable')) {
+    return UsagePanel.threeXui;
+  }
+  if (h.containsKey('subscription-refill-date')) return UsagePanel.remnawave;
+  final cd = h['content-disposition'] ?? '';
+  if (RegExp(r'filename\*?="').hasMatch(cd) &&
+      h.containsKey('support-url') &&
+      h.containsKey('profile-web-page-url')) {
+    return UsagePanel.marzban;
+  }
+  return UsagePanel.unknown;
+}
+
+/// Записи 720–723 по подпискам с ID из [ids]: 1 — такая панель есть.
+Map<int, num> subscriptionPanelFeatures(
+    Map<String, String> formats, Iterable<String> ids) {
+  final out = <int, num>{for (final p in UsagePanel.values) p.entry: 0};
+  for (final id in ids) {
+    final p = UsagePanel.fromCode(formats[usagePanelKey(id)]);
+    if (p != null) out[p.entry] = 1;
+  }
+  return out;
 }
 
 /// Вид разобранного ответа, давшего серверы; `null` — нераспознанное.
@@ -167,7 +228,10 @@ class UsageFormatStore {
       change(map);
       final ids = await (existingIdsForTesting ?? existingSubscriptionIds)();
       if (ids != null) {
-        map.removeWhere((id, _) => id != keep && !ids.contains(id));
+        map.removeWhere((key, _) {
+          final id = key.startsWith('p:') ? key.substring(2) : key;
+          return id != keep && !ids.contains(id);
+        });
       }
       if (jsonEncode(map) == before) return;
       await store._write(map);
@@ -209,17 +273,21 @@ Future<Set<String>?> existingSubscriptionIds() async {
   }
 }
 
-/// Запомнить вид ответа подписки [id] после успешного обновления. Не ждётся
-/// и не бросает.
-void rememberSubscriptionFormat(String id, DecodedBody decoded) {
+/// Запомнить вид ответа подписки [id] после успешного обновления, а с
+/// заголовками сетевого ответа [headers] — и тип панели. Не ждётся и не
+/// бросает.
+void rememberSubscriptionFormat(String id, DecodedBody decoded,
+    {Map<String, String>? headers}) {
   try {
     final f = usageFormatOf(decoded);
+    final panel = headers == null ? null : usagePanelOf(headers);
     unawaited(UsageFormatStore._enqueue((map) {
       if (f == null) {
         map.remove(id);
       } else {
         map[id] = f.code;
       }
+      if (panel != null) map[usagePanelKey(id)] = panel.code;
     }, keep: id));
   } catch (_) {}
 }
@@ -242,6 +310,8 @@ Future<void> pruneSubscriptionFormats() => UsageFormatStore._enqueue((_) {});
 /// Убрать запись удалённой подписки [id]. Не ждётся и не бросает.
 void forgetSubscriptionFormat(String id) {
   try {
-    unawaited(UsageFormatStore._enqueue((map) => map.remove(id)));
+    unawaited(UsageFormatStore._enqueue((map) => map
+      ..remove(id)
+      ..remove(usagePanelKey(id))));
   } catch (_) {}
 }

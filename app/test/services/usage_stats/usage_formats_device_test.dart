@@ -124,9 +124,12 @@ void main() {
       }
     });
 
+    // Только виды ответа: записи типа панели (`p:<ID>`) проверяет
+    // usage_panels_test.dart.
     Future<Map<String, String>> stored() async {
       await UsageFormatStore.lastWriteForTesting;
-      return UsageFormatStore(statsDir).read();
+      return (await UsageFormatStore(statsDir).read())
+        ..removeWhere((k, _) => k.startsWith('p:'));
     }
 
     test('an update remembers the format, a deletion forgets it; '

@@ -10,6 +10,9 @@ import '../../models/source_entry.dart';
 import '../settings_storage.dart';
 import 'usage_dictionary.dart';
 
+/// Открытый ключ пира WARP Cloudflare — общий у всех серверов WARP.
+const kWarpPeerPublicKey = 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=';
+
 /// Статистика использования — снимок функций из сохранённых настроек.
 ///
 /// Чистая функция: документ настроек активного рабочего пространства →
@@ -109,6 +112,11 @@ Map<int, num> collectSettingsFeatures({
   final wg = nodes.whereType<WireguardSpec>();
   out[250] = wg.where((n) => n.awg == null).length;
   out[251] = wg.where((n) => n.awg != null).length;
+  // WARP (110) — WireGuard-серверы с ключом пира Cloudflare: один на все
+  // серверы WARP, откуда бы они ни пришли (своя регистрация, подписка, папка).
+  out[110] = wg
+      .where((n) => n.peers.any((p) => p.publicKey == kWarpPeerPublicKey))
+      .length;
 
   // --- Приложения (300–303) ----------------------------------------------------
   final tunApps = (doc['tun_apps'] as Map?) ?? const {};

@@ -2002,7 +2002,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       );
       entry._replaceList(next);
       // Статистика использования — вид ответа (не ждётся, не бросает).
-      rememberSubscriptionFormat(next.id, result.decoded);
+      rememberSubscriptionFormat(next.id, result.decoded,
+          headers: result.headers);
       entry._budgetQuota = budget.quota;
       entry.nodeCount = result.nodes.length;
       await _persist();
@@ -3048,7 +3049,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       final detours = result.nodes.where((n) => n.chained != null).length;
       entry.status = SubStatusNodes(result.nodes.length, detours: detours);
       // Статистика использования — вид ответа (не ждётся, не бросает).
-      rememberSubscriptionFormat(list.id, result.decoded);
+      rememberSubscriptionFormat(list.id, result.decoded,
+          headers: local ? null : result.headers);
 
       final current = entry.list as SubscriptionServers;
       final nextName = current.name.isEmpty && result.meta?.profileTitle != null
