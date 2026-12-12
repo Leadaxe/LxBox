@@ -62,7 +62,9 @@
   first suitable server of the list meanwhile, the choice itself is kept.
   Its row shows ⚠ «No enabled servers in this group: it is not written to
   the config.» Before, such a group stopped the config from being built.
-  Deleting a group
+  A node whose own `domain_resolver` points at a DNS server that is off,
+  removed or an emptied group uses the Default Domain Resolver in the config
+  instead; the node itself is not changed. Deleting a group
   member still requires deleting the group first. Same as in the desktop
   launcher. (RU: Сервер, входящий в DNS-группу, выключается. Раньше
   выключатель возвращался с подсказкой «Locked: used by Shield DNS. Remove
@@ -73,6 +75,9 @@
   сам выбор сохраняется. В её строке — ⚠ «No enabled servers in this group:
   it is not written to the config.» Раньше такая группа не давала собрать
   конфиг.
+  Узел, у которого свой `domain_resolver` указывает на выключенный или
+  удалённый DNS-сервер либо на опустевшую группу, в конфиге берёт Default
+  Domain Resolver; сам узел не меняется.
   Удалить участника группы по-прежнему можно только после удаления группы.
   Так же, как в десктопном лаунчере.)
 

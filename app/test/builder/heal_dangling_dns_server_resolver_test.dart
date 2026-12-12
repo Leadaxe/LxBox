@@ -61,4 +61,44 @@ void main() {
   test('нет dns.servers — no-op', () {
     expect(healDanglingDnsServerResolvers(<String, dynamic>{}), isEmpty);
   });
+
+  // §695 итерация 4 — `domain_resolver` узла на сервер вне конфига.
+  group('healDanglingNodeDomainResolvers', () {
+    Map<String, dynamic> nodeCfg(Object? resolver, {Object? fallback}) => {
+          'dns': {
+            'servers': [
+              {'tag': 'google_doh', 'type': 'https', 'server': '8.8.8.8'},
+              {'tag': 'local_dns_resolver', 'type': 'local'},
+            ],
+          },
+          'route': {'default_domain_resolver': ?fallback},
+          'outbounds': [
+            {'tag': 'ok', 'type': 'direct', 'domain_resolver': 'google_doh'},
+            {'tag': 'n1', 'type': 'vless', 'domain_resolver': resolver},
+          ],
+          'endpoints': [
+            {'tag': 'wg', 'type': 'wireguard', 'domain_resolver': 'dns_shield'},
+          ],
+        };
+
+    test('строка и объект → резолвер по умолчанию, форма сохраняется', () {
+      final c = nodeCfg({'server': 'dns_shield', 'strategy': 'ipv4_only'},
+          fallback: {'server': 'local_dns_resolver'});
+      final w = healDanglingNodeDomainResolvers(c);
+      final outs = c['outbounds'] as List;
+      expect(outs[0]['domain_resolver'], 'google_doh');
+      expect(outs[1]['domain_resolver'],
+          {'server': 'local_dns_resolver', 'strategy': 'ipv4_only'});
+      expect((c['endpoints'] as List)[0]['domain_resolver'],
+          'local_dns_resolver');
+      expect(w, hasLength(2));
+    });
+
+    test('резолвера по умолчанию нет — ключ снимается', () {
+      final c = nodeCfg('off_server');
+      healDanglingNodeDomainResolvers(c);
+      expect((c['outbounds'] as List)[1].containsKey('domain_resolver'),
+          isFalse);
+    });
+  });
 }

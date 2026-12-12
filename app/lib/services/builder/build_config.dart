@@ -1121,6 +1121,11 @@ Future<BuildResult?> _buildConfig({
         'is not in the list.');
   }
 
+  // §695 итерация 4 — `domain_resolver` узла на сервер вне конфига
+  // (выключен, удалён, опустевшая группа) → резолвер по умолчанию этого
+  // конфига, без записи в настройки.
+  emitWarnings.addAll(healDanglingNodeDomainResolvers(config));
+
   // §246 hotfix — легаси `strategy` в dns.rules × query_type/ip_version
   // (FakeIP §228, Force IPv4 §253) = fatal у ядра 1.14 на старте. Снимаем
   // strategy, если несовместимая пара присутствует (деградация вместо
