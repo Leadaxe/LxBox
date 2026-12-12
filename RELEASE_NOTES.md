@@ -278,6 +278,10 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Known issues
 
+- With an OpenConnect or OpenVPN node in the config, every config check (for
+  example when Start looks for a server the core refuses) leaves memory
+  behind in the VPN process until it restarts. Core 1.15 is expected to fix
+  this; it has not been measured yet.
 - With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
   can hang in the core when it builds tunnels on first use and tears down the
   extra ones. The hang is no longer endless: within 4 min 20 s at most the
@@ -527,6 +531,10 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Известные проблемы
 
+- Если в конфиге есть узел OpenConnect или OpenVPN, каждая проверка конфига
+  (например, когда Start ищет сервер, который ядро не принимает) оставляет
+  занятую память в процессе VPN до его перезапуска. Ожидается, что ядро 1.15
+  это исправит; замера пока не было.
 - При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
   может зависнуть в ядре, когда оно собирает туннели при первом
   использовании и разбирает лишние. Зависание больше не бесконечное: не
