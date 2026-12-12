@@ -187,7 +187,10 @@ translation is written to the app log with the old and new values.
 Where the translation runs: the settings document on disk, every Workspaces
 slot (when the slot is read — the mark is the slot's own `storage_version`),
 the `storage` block of the app's internal backup, the body of Debug
-`POST /backup/import`. Idempotent; a version-3 document is not touched.
+`POST /backup/import`. Idempotent; a version-3 document is not touched: a root `resolve_strategy`
+written into a version-3 internal snapshot by hand is an unknown name there
+and is dropped on import (the move into the preset is done for version-2
+documents and for LX Backup files).
 
 ### 7. Backup and rule files exchanged with the launcher
 
