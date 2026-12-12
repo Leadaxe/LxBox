@@ -327,7 +327,8 @@ kind is sent — never a header value.
   **Delete my data**, the app's data cleared or the app reinstalled, and the
   12-month replacement. The server limits how many new IDs it accepts per day,
   so every needless new ID costs a real person a place in that budget.
-- Replaced by a new one 12 months after creation. One person over two years
+- Replaced by a new one 12 months after creation (owner, 2026-12-13:
+  «согласен»). One person over two years
   counts as two; daily, weekly and monthly figures are not affected.
 
 ### What stays on the phone
@@ -579,7 +580,7 @@ Nothing is sent: no network code for statistics exists in this stage.
 ## Unresolved / follow-up
 
 - Filled in by the author, not by the owner: the 30-day ceiling, the 5–60
-  minute delay, the one-hour retry after no answer, the 12-month ID lifetime, the buckets, the
+  minute delay, the one-hour retry after no answer, the buckets, the
   number ranges, dropping the word "anonymous".
 
 - Server on Cloudflare Workers: host, storage, counters, dashboard, delete.
