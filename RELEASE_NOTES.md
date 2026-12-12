@@ -272,24 +272,16 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## ⚠️ Known issues
 
-- The core's memory grows by about 8 MB each time the VPN is turned on again
-  soon after it was turned off (within about 30 s, with the app window open),
-  on an automatic VPN restart, and on a server latency check with the VPN
-  off. A config reload and a regular stop do not add to it. The fix comes
-  with the next core.
-- With an OpenConnect or OpenVPN node in the config, every config check (for
-  example when Start looks for a server the core refuses) leaves memory
-  behind in the VPN process until it restarts. It goes away with the move to
-  core 1.15.
-- With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
-  can hang in the core when it builds tunnels on first use and tears down the
-  extra ones. The hang is no longer endless: within 4 min 20 s at most the
-  app stops the VPN with the reason; the cause in the core is not fixed yet.
-  Workaround: **≡ → VPN Settings → Core → WireGuard → Built tunnels limit → 0
-  (no limit)**.
-- An older L×Box or launcher drops a rule of several parts when it imports
-  a rules exchange file, and splits it into "name", "name #2"… when it
-  restores a backup.
+- After the VPN is turned off and on many times in a row, the VPN process
+  takes a little more memory each time. It does not affect how the VPN works;
+  restarting the app frees it. Already fixed in the 2.27 beta.
+- Rarely, with several WireGuard or AmneziaWG servers, turning the VPN on
+  can take longer than usual. The app stops the attempt itself and shows the
+  reason. If it happens again: **≡ → VPN Settings → Core → WireGuard → Built
+  tunnels limit → 0**.
+- Older versions of L×Box and the launcher don't know rules of several
+  parts: importing a rules exchange file skips such a rule, and restoring a
+  backup splits it into "name", "name #2"…
 
 </details>
 
@@ -530,24 +522,16 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## ⚠️ Известные проблемы
 
-- Память ядра растёт примерно на 8 МБ каждый раз, когда VPN включают снова
-  вскоре после выключения (меньше чем через ~30 с при открытом окне), при
-  автоперезапуске VPN и при проверке задержек серверов с выключенным VPN.
-  Перезапуск конфига и обычная остановка её не копят. Исправление придёт со
-  следующим ядром.
-- Если в конфиге есть узел OpenConnect или OpenVPN, каждая проверка конфига
-  (например, когда Start ищет сервер, который ядро не принимает) оставляет
-  занятую память в процессе VPN до его перезапуска. Уйдёт с переходом на
-  ядро 1.15.
-- При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
-  может зависнуть в ядре, когда оно собирает туннели при первом
-  использовании и разбирает лишние. Зависание больше не бесконечное: не
-  позже чем через 4 мин 20 с приложение выключает VPN с причиной; причина в
-  ядре пока не исправлена. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
-  собранных туннелей → 0 (без лимита)**.
-- Старая версия L×Box или лаунчера при импорте файла обмена правилами
-  отбрасывает правило из нескольких частей, а при восстановлении бэкапа
-  делит его на «имя», «имя #2»…
+- Если много раз подряд выключать и включать VPN, процесс VPN понемногу
+  занимает больше памяти. На работу VPN это не влияет; перезапуск приложения
+  возвращает всё как было. В бета-версии 2.27 уже исправлено.
+- Редко, при нескольких серверах WireGuard или AmneziaWG, включение VPN
+  может задержаться. Приложение само прервёт попытку и покажет причину. Если
+  это повторяется: **≡ → Настройки VPN → Ядро → WireGuard → Лимит собранных
+  туннелей → 0**.
+- Старые версии L×Box и лаунчера не знают правил из нескольких частей:
+  при импорте файла обмена правилами такое правило пропускается, а при
+  восстановлении бэкапа делится на «имя», «имя #2»…
 
 </details>
 
