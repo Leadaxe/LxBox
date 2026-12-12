@@ -1,0 +1,211 @@
+[English](FEATURE.md) · [Русский](FEATURE.ru.md)
+
+# Usage statistics — an opt-in daily summary of how the app is used
+
+With the person's consent, once a day, L×Box sends a short summary: the app
+version, the Android version, the language, which features are on and what
+failed. Features and failures go as numbers from a shared dictionary; nothing
+the person typed is ever sent. By default the summary leaves only through the
+VPN or the app's own proxy.
+
+| Field | Value |
+|------|----------|
+| Feature | 034-USAGE_STATISTICS |
+| Type | Product feature |
+| Absorbed | — (new; owner's decisions 2026-12-12 and 2026-12-13) |
+| State | ✍ Draft, 2026-12-13; not implemented. The statistics server is a separate step and comes first |
+
+## Purpose
+
+The only audience figures are download counters on GitHub. They do not say how
+many people actually use L×Box, on which versions, from which store, which
+features are on and what breaks; Google Play and F-Droid installs are not
+visible at all. Without that, the choice of what to fix and what to keep is
+made blind.
+
+Most users are in Russia, where the fact of using a VPN client is itself
+sensitive, and the app has promised in public that it sends nothing about
+itself. The feature has to answer the questions above without breaking that
+trust.
+
+Principles:
+
+- **Only with consent.** Off by default on every install channel. Nothing
+  leaves the phone until the person turns it on.
+- **Never from the real address.** By default a summary leaves only through
+  the tunnel or the app's own local proxy, that is through the person's
+  server.
+- **Numbers, not strings.** Every feature, failure and action is a number from
+  a fixed dictionary; values are numbers too. Addresses, tags, names, domains,
+  SSIDs, packages and keys never become a value.
+- **Coarse, not exact.** Counts go in buckets, shares and rates are rounded,
+  dates have no time and no zone.
+- **Visible.** The person can see the exact summary that would leave now,
+  decoded and as raw data, and can delete what was sent.
+- **Pseudonymous, said plainly.** A lasting random ID makes the data
+  pseudonymous; the word "anonymous" is not used.
+
+Out of the box: statistics are off, the second switch ("only through the VPN
+or proxy") is on.
+
+## Promises
+
+The feature is not implemented: every promise is `no witness`, with the
+planned check named.
+
+- **P1. Nothing leaves without consent.** **Share usage statistics** is off
+  on a fresh install and after an update, on every channel. Skip and Back on
+  the one-time question leave it off. **Witness:** `no witness`; manual check
+  — fresh install, Skip; no request to the statistics host in a capture over
+  24 h of use; the same after an update. **Mutation:** the switch on by
+  default, or Back read as Share.
+- **P2. With "only through the VPN or proxy" on, a summary leaves only while
+  the tunnel is up or the local proxy runs.** In proxy-only mode it goes
+  through the local proxy. The app does not check the path a request takes:
+  a person's own rule can send it past the server (accepted by the owner).
+  **Witness:** `no witness`; manual check — VPN off for 3 days, nothing sent;
+  VPN on, one summary with `days: 3`; proxy-only mode, the summary is seen in
+  the core's connections going out through the selected server; proxy
+  stopped, nothing sent. **Mutation:** a summary sent directly while the
+  switch is on.
+- **P3. A summary never carries a string from the person's settings.** Only
+  dictionary numbers, the fixed fields of the summary and their coarse values.
+  **Witness:** `no witness`; unit — marker values in servers, rules,
+  subscriptions and SSIDs, none of them in the built summary. **Mutation:** a
+  tag, domain or SSID in a value.
+- **P4. "See what is sent" shows exactly what would leave.** Decoded by the
+  dictionary on top, the exact data below; the summary that leaves equals what
+  the screen showed. Works with statistics off too, built from the last 2
+  days, without sending. **Witness:** `no witness`; manual check — the body of
+  the sent summary equals the screen. **Mutation:** the screen built by a
+  separate path that drifts from the sent body.
+- **P5. A dictionary number means one thing forever.** Numbers are unique; a
+  removed entry stays as retired and its number is never reused; only values
+  that differ from the entry's default are sent, so default settings send no
+  settings entry; only the few entries with no default (device facts, the
+  two send-once entries) go regardless. **Witness:** `no witness`; unit — unique numbers, no
+  retired number reused, every entry has a type, a default and allowed
+  values; a summary from default settings carries in `f` only the entries
+  with no default. **Mutation:** a
+  renumbered entry.
+- **P6. At most one summary in 24 hours, and a failed send loses nothing.**
+  The first attempt waits a random 5–60 minutes after the conditions are met;
+  after a failure the data keeps accumulating and the next attempt comes no
+  earlier than an hour later; a successful send clears the period; the period
+  never exceeds 30 days and covers whole days only, up to yesterday; a
+  summary the server rejects as malformed is dropped, not retried. **Witness:** `no witness`; manual check — one summary
+  within 5–60 minutes, the next no earlier than 24 h; server unreachable, the
+  next summary covers the whole period. **Mutation:** a summary at the moment
+  of connecting, or a lost period after a failed send.
+- **P7. The counters always run.** With statistics off the phone keeps only
+  the last 2 days and sends nothing; turning statistics on makes the first
+  summary cover those 2 days; with statistics on the window is 30 days.
+  **Witness:** `no witness`; manual check — 4 days with statistics off, no
+  more than 2 days kept; turn on, the first summary covers 2 days.
+  **Mutation:** counters that start only at turn-on, or more than 2 days kept
+  while off.
+- **P8. The ID is random, short-lived and erasable.** Created when statistics
+  are turned on, not derived from the device; erased when they are turned off
+  and on **Delete my data**; replaced after 12 months. **Delete my data** asks
+  the server to delete everything under the ID, then erases the ID and the
+  local data. **Witness:** `no witness`; manual check — off and on gives a new
+  ID; Delete sends the request and erases local data. **Mutation:** an ID that
+  survives turning off.
+- **P9. The local statistics data never leaves in a backup, a transfer or a
+  support dump.** **Witness:** `no witness`; manual check — the data is absent
+  from a backup, a transfer and a dump. **Mutation:** the statistics file in a
+  backup.
+- **P10. The server can only stop the sending.** A "stop" answer turns the
+  statistics off, erases the ID and cuts the counters to 2 days; nothing from
+  the server can turn the statistics on. **Witness:** `no witness`; manual
+  check — a stop answer from a test server turns the switch off and erases
+  the ID. **Mutation:** an answer that turns the switch on.
+
+## Controlled parameters
+
+| Where | Knob | Values | Default |
+|---|---|---|---|
+| Settings → Usage statistics | Share usage statistics | on / off | off |
+| Settings → Usage statistics | Send only through the VPN or proxy | on / off; greyed out while the first switch is off | on |
+
+Fixed by the feature (filled in by the author, not by the owner): at most one
+summary in 24 hours; first attempt after a random 5–60 minutes; retry no
+earlier than an hour; a 30-day period ceiling; 2 days kept while off; the ID
+replaced after 12 months.
+
+## Inputs / Outputs
+
+**Inputs:** the person's saved settings (read as numbers by the dictionary);
+counters of the VPN service and the app (VPN time and starts, failures,
+switches, actions); system facts (device kind, memory, battery restriction,
+system Always-on VPN, install month); the tunnel and proxy state; the
+server's answer.
+
+**Outputs:** one HTTPS request a day to the statistics server; the "See what
+is sent" screen; the delete request; the switch turned off on a stop answer.
+
+## Data flow
+
+```
+settings ──► dictionary: numbers and coarse values ─┐
+counters ──► per-day records, 2 or 30 days kept ────┼─► summary for the period
+system facts ───────────────────────────────────────┘         │
+                                                              ▼
+                       "See what is sent" ◄─── the same body ──► send (conditions met,
+                                                                  at most once in 24 h)
+                                                              ▼
+                                       ok: period cleared · failure: keep, retry ≥ 1 h
+                                       stop: switch off, ID erased, 2 days kept
+```
+
+## Rules and guarantees
+
+- The summary format, its fields and their coarsening are fixed in the
+  [report function](FUNCTIONS/report.md); the numbers in the
+  [dictionary](FUNCTIONS/dictionary.md).
+- Every build sends the same way: official, debug and rebuilt from source.
+- Settings are read from the workspace active at the moment of counting.
+- The dictionary grows with new versions without asking the person again;
+  the question and the policy describe the data in general words.
+- Installed apps are never looked at for statistics.
+
+## Boundaries
+
+- People who never connected are not counted: a summary leaves only with the
+  VPN or proxy on (with the second switch on).
+- Only people who agreed are counted; their share is estimated outside the
+  app.
+- The statistics server, its storage, counters and dashboards are a separate
+  task; so are the desktop launcher and any service for VPN sellers.
+- The app does not check which path the request takes: "through the VPN"
+  means the tunnel is up.
+- The statistics host is public; sending through the VPN or proxy is the only
+  protection of the fact of sending.
+
+## Functions
+
+| Function | What it does | Promises | File |
+|---|---|---|---|
+| Consent | The one-time question, the two switches, the privacy policy link, "See what is sent", "Delete my data". | P1 P2 P4 P8 | [consent.md](FUNCTIONS/consent.md) |
+| Report | When a summary leaves, what it carries, coarsening, the ID, the remote stop. | P2 P3 P6 P8 P10 | [report.md](FUNCTIONS/report.md) |
+| Local counters | Per-day counters that always run; 2 days kept while off, up to 30 while on; kept out of backups, transfers and dumps. | P7 P9 | [local-counters.md](FUNCTIONS/local-counters.md) |
+| Dictionary of numbers | Every entry with its number, type, allowed values, default and source. | P3 P4 P5 | [dictionary.md](FUNCTIONS/dictionary.md) |
+
+## Related features
+
+- [010-VPN_SERVICE](../010-VPN_SERVICE/FEATURE.md) — VPN time, starts and stops, start failures are counted there; the tunnel state gates sending.
+- [017-BACKUP_AND_STORAGE](../017-BACKUP_AND_STORAGE/FEATURE.md) — the statistics data stays out of the backup.
+- [031-DEVICE_TRANSFER](../031-DEVICE_TRANSFER/FEATURE.md) — the statistics data stays out of the transfer.
+- [013-DIAGNOSTICS](../013-DIAGNOSTICS/FEATURE.md) — the statistics data stays out of the support dump.
+- [018-WORKSPACES](../018-WORKSPACES/FEATURE.md) — which workspace settings are read from.
+- [020-APP_SHELL](../020-APP_SHELL/FEATURE.md) — the first-run questions, the order after the update-check question.
+
+## Maintenance notes
+
+- A dictionary number is a contract with the server and the launcher: never
+  renumber, never reuse; retire instead.
+- "See what is sent" and the sending must share one builder, or P4 breaks
+  silently.
+- A new entry must not read anything the person typed. If a figure needs such
+  a value, it becomes "custom", a count or a "changed" mark — or it is not
+  collected.

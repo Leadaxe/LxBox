@@ -197,13 +197,18 @@ Entry types:
 
 | Type | What it is | Sent as |
 |---|---|---|
-| `flag` | on/off, was on at least once in the period | 1 |
+| `flag` | on/off; on when it was on at least once in the period | 1 or 0 — sent when it differs from the entry's default, so turning off something that is on by default is sent as 0 |
 | `choice` | one of a fixed list; the latest value in the period | variant code |
-| `bucket` | a count of things the person has | 0, 1, 2 (=2–5), 6 (=6–20), 21 (=21+) |
+| `bucket` | a count of things the person has | the lower bound of the bucket: 0, 1, 2 (=2–5), 6 (=6–20), 21 (=21+); an entry may name its own buckets |
 | `rate` | how often something happened, per day, averaged over the period | one decimal |
+| `share` | a share of time, 0–1 | step 0.05 |
+| `level` | share of a settings group changed from the defaults | 0, 20, 50, 70, 100 |
 
 Number ranges: 1–999 settings and features, 1000–1999 failures, 2000–2999
 one-off actions.
+
+The full table, one row per number:
+[the dictionary](../features/034-USAGE_STATISTICS/FUNCTIONS/dictionary.md).
 
 **First set.** The settings and features below are visible from data already
 saved. The period figures (`active_days`, `on_share`, `starts_per_day`) and
@@ -218,10 +223,10 @@ of this task. Final numbers are fixed in the dictionary file at implementation.
 | WireGuard | WireGuard servers `bucket`; AmneziaWG servers `bucket` |
 | Per-app | Tunnel apps mode (`off`/`allow`/`deny`); apps in that list — buckets 1–5, 6–20, 21–50, more; rules with an app condition `bucket`; apps named across those rules — same app buckets (owner, 2026-12-12: «пользуется ли роутингом по приложениям и как интенсивно») |
 | Rule sets | own srs rules `bucket` |
-| Presets | one `flag` per preset of the template |
+| Presets | one `flag` per preset of the template, except the one that is always on |
 | Rules | own rules built in the form `bucket`; own rules written as JSON `bucket` (owner, 2026-12-12: «да»); one `flag` per condition kind in use |
 | DNS | default DNS server (template list or "custom"); own DNS servers `bucket` |
-| Servers | servers in total, subscriptions' servers included — own buckets: up to 10, 11–100, 101–1000, then in steps of 1000 (1001–2000, 2001–3000, …), sent as the upper bound (owner, 2026-12-12: «и далее шагом в тыщу»); one `flag` per protocol present; subscriptions `bucket`; single servers `bucket`; chains, folders, link groups `bucket` |
+| Servers | servers in total, subscriptions' servers included — own buckets: up to 10, 11–100, 101–1000, then in steps of 1000 (1001–2000, 2001–3000, …), sent as the lower bound like every bucket (owner, 2026-12-12: «и далее шагом в тыщу»); one `flag` per protocol present; subscriptions `bucket`; single servers `bucket`; chains, folders, link groups `bucket` |
 | Subscriptions | auto-update on; format of the answer per kind present (links, sing-box JSON, Xray JSON, Clash) — `flag` each; public test list in use |
 | Anti-DPI | TLS Fragment; Record Fragment; Mixed-case SNI |
 | Mode | VPN / proxy / both; IPv6 on; background mode |
@@ -236,7 +241,7 @@ changed).
 
 | Where | Groups, one entry each |
 |---|---|
-| VPN settings | General, Network, Auto proxy, DNS, TUN, VPN mode, DPI bypass, Sniff guard, WireGuard, QUIC |
+| VPN settings | General, Network, Auto proxy, DNS, TUN, VPN mode, DPI bypass, Sniff guard, WireGuard, QUIC, Optimization (memory limit, keep the VPN on exit, allow VPN bypass, root redirect) |
 | App settings | General, Appearance, Subscriptions, Automation, Diagnostics |
 
 A group's list of settings is fixed in the dictionary; a setting that already
@@ -244,7 +249,7 @@ has its own entry above still counts in its group.
 
 **Failures** (1000+, all `rate`): VPN start failed, one entry per cause from a
 fixed list (no network, the core refused the config, start timed out, VPN
-permission revoked, other — owner, 2026-12-12: «да»); tunnel stopped by itself;
+permission revoked, no location permission for Wi-Fi rules, other — owner, 2026-12-12: «да»); tunnel stopped by itself;
 subscription update failed; config build failed; app crash. Only the kind and
 the rate — no texts, no addresses.
 
@@ -269,7 +274,7 @@ accepted): recognising WARP servers by the Cloudflare peer key; one-off actions
 (speed test, backup export, transfer, diagnostics) as `rate`; background
 subscription update passes; manual pick versus Auto.
 
-**Panel type.** A guess by marks in the answer's headers, one `flag` per
+**Panel type** (first set). A guess by marks in the answer's headers, one `flag` per
 kind present among the person's subscriptions: `3x-ui`, `Remnawave`,
 `Marzban family` (Marzban and Marzneshin answer identically), `unknown`.
 Read from the panels' sources on 2026-12-12:
@@ -399,8 +404,9 @@ kind is sent — never a header value.
 8. **Delete my data** sends the request and erases local data.
 9. The file is absent from a backup, a transfer and a support dump.
 10. Dictionary test: unique numbers, retired numbers not reused, every entry
-    has type, default and allowed values; a report built from default settings
-    has an empty `f`.
+    has type, allowed values and the version it appeared in; a report built
+    from default settings carries no settings entries (entries with no
+    default — device kind, memory, the "sent once" pair — are still there).
 11. No report ever contains a string from the person's settings (test with
     marker values in servers, rules, subscriptions, SSIDs).
 
