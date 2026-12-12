@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress |
+| Status | Done |
 | Date | 2026-12-12 |
 | Related tasks | 232 (IPv6 opt-in and the cascade), 249 (IPv4 default strategy), 256/257 (Force IPv4 of a rule), 263/264/265 (Traffic Processing, ref vars), 683 (rule DNS section), 711 (ru-direct resolve) |
 | Source | Launcher work accepted by the owner: `singbox-launcher` `SPECS/210-F-N-IP_VERSION_NOT_FORCED_BY_DEFAULT`, contract 1.1.218–1.1.220 |
@@ -278,7 +278,31 @@ interfaces cannot be read, the answer is IPv4.
 
 ## Verification
 
-Local, on the task branch (CI and emulator are not run yet):
+CI: checks green on `441180015` and `e6b58748a` (develop); full local run
+9248 tests, analyze and l10n gates clean.
+
+Emulator (2026-12-12, build-fast of `441180015`, app 2.27.0-rc.1-dev.33,
+core 1.15.0-lx.1-rc.3, installed over the data of 2.26.4-dev.105) — all
+items passed:
+
+- the core accepts the config, the VPN starts, with FakeIP and without;
+- update over old data: `storage_version` 3, `dns_strategy "ipv4_only" ->
+  not set` in the app log, two TUN addresses, no `dns.strategy`; Workspaces
+  slots translate when read, once; a manual `prefer_ipv6` / `ipv6_only`
+  survives, the resolve strategy moves into the Traffic Processing record;
+- DNS screen shows `Not set (default)`; Resolve strategy is greyed under a
+  switched-off Resolve destination IP; «IPv4 only» in four presets adds and
+  removes its pair of rules;
+- a site through direct opens over IPv4, `ipv6.google.com` opens through
+  WARP, the exit address through WARP is IPv6;
+- rule window: the «IP version» list, `ipv6_only` answers IPv4 queries
+  empty, `ipv4_only` + saved checkbox give one rule of each kind;
+- LX Backup both ways, a root `resolve_strategy` lands in the preset, a
+  backup of the old build brings `ipv4_only` back as an explicit value;
+- WARP quick start on a network without global IPv6 picks IPv4 server
+  addresses.
+
+Local tests:
 
 - `app/test/storage_migration/ip_version_not_forced_test.dart` — the real
   template and a stored profile of 2.23.2 (`ipv4_only`, IPv6 off) built into
