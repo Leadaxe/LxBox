@@ -33,10 +33,36 @@ here: they are read when the summary is built.
 - Days are local calendar days. A clock set back never gives a negative
   period: the period restarts.
 
+- **Event counters** (failures, rates): per local day, "dictionary number →
+  count". Each process writes only its own file — the VPN service its own,
+  the app window side its own — and the window adds them up when the summary
+  is built. A file is rewritten whole through a temporary file; an unreadable
+  file counts as empty and is overwritten. A count can neither fail nor delay
+  what it counts.
+- A rate is the sum over the whole days of the period divided by the number
+  of days, one decimal, capped by the dictionary; zero is not sent.
+- **Network kind of a failure**: Wi-Fi or mobile data at the moment of the
+  failure (the network under the tunnel, never the VPN itself); other kinds
+  count only in the "all networks" entry. A failure found later (the VPN
+  service died, the core crashed) has no network kind.
+- **VPN time by network kind**: the service journal also marks the kind of
+  network under the tunnel when a session starts and when the kind changes —
+  only the kind (Wi-Fi, mobile data, other, none), never a network name.
+- **Latest values** (server pick: Auto or by hand; share of servers that did
+  not answer the last check) are kept as the latest value, not summed.
+- **Sent once** (where the first server came from, days from install to the
+  first connection): only for an install whose first launch was a fresh
+  install of a version with these counters; decided once and never
+  re-determined. An older install never sends them.
+
 ## Where it lives
 
 - One separate file: the ID, the counters of the current period, the date of
   the last successful send.
+- Today (before the sending stage): the service journal, one events file per
+  process, the latest values, two once-marks (fresh install; first
+  connection), the subscription format and panel kind file — all in the app's
+  no-backup folder.
 - Not part of the backup, the transfer to another device or the dump sent to
   support.
 

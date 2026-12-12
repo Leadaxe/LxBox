@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent; nothing is sent); stages 2–3 not started |
+| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent; nothing is sent); stage 2 done (event counters: failures, rates, network kind, Auto switches, newcomers, panel kind); stage 3 not started |
 | Date | 2026-12-12 |
 | Related tasks | 395 (first-run question about the update check), 390 (install channel) |
 | Owner decision | 2026-12-12, in discussion: consent only; through the VPN; two switches; a local summary sent at most once a day; a generated ID for unique users; features sent as numbers; details in "Owner decisions" below |
@@ -664,6 +664,115 @@ Nothing is sent: no network code for statistics exists in this stage.
   `BoxApplication.kt` are compiled by CI only.
 - Not checked on a device: the journal written by the running service; the
   device facts method (`VpnPlugin.kt`) is compiled by CI only.
+
+## Stage 2 — what was done
+
+Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
+
+**How it is stored**
+
+- Event counters: one file per process, one writer each, in the same
+  no-backup folder: `events.bg` — the VPN service process; `events.ui` — the
+  window process (the window's own native code, and the Dart code of the
+  window and of the background subscription pass, which hand an event to
+  native code through one channel method and never wait for it). A line is
+  `<local day> <number> <count>`. The writer keeps events in memory, writes
+  them in its own thread (several events between writes go in one write),
+  rewrites the file whole through a temporary file and a rename, and keeps
+  today plus the window's past days (the same window as the journal; stage 3
+  raises it). Unreadable lines are dropped, so a broken file counts as empty
+  and is overwritten. A count is one line at the place of the event, in
+  `try`, not awaited.
+- A failure is counted three times when the network is known: the entry
+  (+0), and +1 on Wi-Fi or +2 on mobile data. The network is the one under the
+  tunnel at that moment (the VPN network itself is skipped; the service with
+  the tunnel up asks its own default-network monitor); other kinds and "no
+  network" go into +0 only. A failure found later (a dead service process, a
+  core crash) has no network kind.
+- Latest values of the window (server pick, non-answering share, first
+  server) — `state.ui`, `<key> <number>`, written by the window process.
+- Newcomers: the window process writes `newbie` once at its first start in
+  this version — `1` when the install was never updated (first install time
+  equals last update time), else `0`; the service writes `first_start` once
+  at the first tunnel start — `<time> <install time>` for a newcomer, `-`
+  otherwise. Neither is trimmed by the window. Stage 3 marks the once report
+  sent (`once_sent` in `state.ui`); after that 958/959 are never sent or
+  re-determined.
+- VPN time by network kind: the service journal gets marks `W`/`M`/`O`/`N`
+  (Wi-Fi, mobile data, other, none) right after a start and when the kind
+  under the tunnel changes (default-network callback; written only on a
+  change and only while a session is open). Trimming carries the kind in
+  force to the window border. 950/951 are the share of VPN time, not of the
+  day; without VPN time nothing is sent.
+- The report sums the event files over the whole days of the period and
+  divides by the number of days (rate entries only).
+
+**What is counted, and where (by meaning)**
+
+| Entries | Where it is counted |
+|---|---|
+| 1010 core refused the config | the core's start call threw (any error of that call: the app does not tell a config error from a busy port or a locked cache file) |
+| 1020 start timed out | the service's own start limit fired |
+| 1030 VPN permission | the system VPN consent was not given: refused in the dialog (window or quick start), or a start without a window (Debug API / automation, AI assistant) found no permission |
+| 1040 other | core library did not load, empty config, no command server |
+| 1050 no location permission | the config needs Wi-Fi state, the location permission is missing |
+| 1100 tunnel stopped by itself | the core restart over its limit or refused on a running tunnel; the service process died with the tunnel up (found at the next start), except a phone restart, an app update and — on Android 11+ — a stop by the person in system settings, the process's own exit and a crash. Not counted: a stop command (button, notification, automation, tile), another VPN app taking the slot |
+| 1200 subscription update failed | the two failure exits of one update attempt (zero servers parsed; any error) — manual, periodic and background alike; retries inside one attempt are one count |
+| 1300 config build failed | the config builder failed (a dropped build of a stale workspace controller and a locked config are not failures) |
+| 1400 app crash | an unhandled asynchronous Dart error of the window; a core panic of the previous service process (the core's crash file); a crash of the service process found in the system exit list (Android 11+) — one count per death |
+| 952 Auto switches | the window compares two snapshots of the core's groups of the same tunnel: a Direction's auto group changed its server |
+| 10 server pick | the window, at the same snapshot: the shown Direction's selection — its auto group (Auto), `direct-out` (direct), otherwise by hand; kept on change |
+| 953 non-answering servers | the end of a finished mass check of a Direction: share of checked servers with no answer |
+| 958 first server | the first add while the server list is empty: Get WARP / MASQUE (free WARP), a subscription address or file (subscription), a pasted text (pasted link), QR, file, the manual form (other); remembered at the first save |
+| 959 days to the first connection | install time and the first tunnel start of a newcomer |
+| 710 background passes | a background pass that starts updating |
+| 852 automation commands | every intent command and every Tasker/Locale setting received |
+| 854 AI assistant calls | every app function call |
+| 856 Debug API requests | every request that passed the token check |
+| 2000–2003 | speed test started; backup saved or shared; transfer sent and accepted; a diagnostics run started (URL check, network quality, STUN) |
+| 720–723 panel kind | next to the subscription format, from the header names of a network update (file subscriptions and cached answers give none); only the panel code is kept |
+| 110 WARP servers | from saved settings: WireGuard servers with the Cloudflare peer key; its source in the dictionary is now `settings` |
+
+**Not counted, or counted as something else**
+
+- 1000–1002 "no network": the app does not check the network before a start
+  and the core does not name it as a cause; listed in `kUsageNotCounted`
+  (`usage_dictionary.dart`) with the reason, so the entry is never sent.
+  Such failures land in 1010 or 1040.
+- 1010 also covers every other error of the core's start call; telling a
+  config refusal apart would need the core's error kind.
+- 1030 also counts a person who closes the consent dialog the first time.
+- 1100 on Android 7–10: a stop by the person in system settings and a core
+  exit after a panic cannot be told from a kill; they count.
+- 952 and 10 are counted only while the window process is alive (the service
+  side does not watch group selection).
+- 958 "public list" (4): the public servers picker is off in this version, so
+  it never happens.
+- An uncaught Kotlin error of the window process and Flutter framework errors
+  (layout and build errors, which do not stop the app) are not counted.
+
+**Dictionary changes**
+
+- 10, 110, 710, 2000–2003 moved from the second queue to the first
+  (`since: 2.28.0`, planned), as they are now counted.
+- 110: `source` `counter` → `settings`.
+- Doc tables regenerated.
+
+**Checked**
+
+- Dart: `usage_events_test.dart` (window and whole days, rates with one
+  decimal and ceiling, zero not sent, unreadable file, Wi-Fi / mobile split,
+  VPN time by network kind over midnight and from the window border, sent
+  once for newcomers only and never after `once_sent`, Auto switches, pick
+  codes, non-answering share, marker strings in neither files nor report);
+  `usage_panels_test.dart`; `usage_counters_guard_test.dart` (every counter
+  entry is counted or listed); WARP in `usage_report_test.dart`; isolation
+  test extended to the new files.
+- Kotlin JVM (outside Gradle): `UsageJournalTest` (network marks, carry over
+  the border, dangling session behind a mark), `UsageEventsTest` (merge,
+  window, unreadable lines, local day, latest values).
+- Not checked on a device: every native hook (service, window plugin,
+  background pass channel, AppFunctions, receivers) is compiled by CI only.
 
 ## Unresolved / follow-up
 

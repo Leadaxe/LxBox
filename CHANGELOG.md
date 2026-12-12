@@ -50,6 +50,21 @@
   устройстве счётчики за последние 2 дня — в какие дни работал VPN или
   локальный прокси, сколько времени и сколько раз его запускали; более старые
   дни стираются, в резервную копию, перенос и дамп счётчики не входят.)
+- **See what is sent also shows failures, server switches and how often
+  actions are used.** The counters on the device now count, per day: a VPN
+  start that failed (by cause), the tunnel stopping by itself, a subscription
+  that did not update, a config that did not build, an app crash — each also
+  split by Wi-Fi and mobile data; Auto server switches; background
+  subscription updates, automation commands, AI assistant calls, Debug API
+  requests, speed tests, backup exports, transfers and diagnostics runs. Also:
+  the share of VPN time on Wi-Fi and on mobile data, whether the server was
+  picked by Auto or by hand, how many servers did not answer the last check,
+  the subscription panel kind, and for a new install where the first server
+  came from and how many days passed before the first connection. Only
+  numbers: no error texts, addresses or network names. Nothing is sent. (RU:
+  «Посмотреть, что отправляется» показывает и сбои, переключения серверов и
+  частоту действий — только числа, без текстов ошибок, адресов и названий
+  сетей; ничего не отправляется.)
 
 - **A rule of several parts can take its Direction from the list.** In a
   Raw JSON rule written as an array, a part with `"outbound": "@outbound"` goes to

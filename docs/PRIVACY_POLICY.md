@@ -31,8 +31,11 @@ The app also keeps usage counters for the last 2 days on the device: on which
 days the VPN was on, for how long, and how many times it was started. Older days
 are erased. For each subscription it also keeps the format of its last response
 (a list of links, sing-box JSON, Xray JSON, a WireGuard file or Clash) for as
-long as the subscription exists. The counters are not sent anywhere and are not
-part of the backup.
+long as the subscription exists. It also counts failures (a VPN start that did
+not succeed, a subscription that did not update), server switches and how often
+some actions are used, and whether this was on Wi-Fi or mobile data — only
+numbers, with no error texts, addresses or network names. The counters are not
+sent anywhere and are not part of the backup.
 
 ## Network requests the app makes on its own
 
