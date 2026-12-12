@@ -523,7 +523,7 @@
     "value": "позиция %d"
   },
   "position %d (direction \"%s\" includes \"%s\")": {
-    "value": "позиция %d (Направление «%s» включает «%s»)"
+    "value": "позиция %d (направление «%s» включает «%s»)"
   },
   "position %d (group \"%s\" includes \"%s\")": {
     "value": "позиция %d (группа «%s» включает «%s»)"
