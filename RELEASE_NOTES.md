@@ -104,8 +104,11 @@ any folder, and an auto group is checked when the screen comes on.
   The new upstream line (sing-box `1.15.0-alpha.18`) with every L×Box core
   change up to `v1.14.9-lx.54`. The core's TUN, WireGuard, Tailscale,
   OpenVPN and OpenConnect run on its own TCP/IP stack; gVisor is gone. A VPN
-  stop and start no longer leaves the previous core in memory (about
-  9–10 MB each time). Carried over from `lx.54`:
+  stop and start no longer leaves the previous core in memory: on an
+  emulator five Stop → Start cycles added 13 MB, almost all on the first
+  (v2.26.5: 36 MB, growing on every cycle). Config checks with an
+  OpenConnect node no longer pile up memory either: after the first round
+  the VPN process stays flat. Carried over from `lx.54`:
   A MASQUE node whose server never answers CONNECT-IP fails after 15 s
   instead of hanging, so its group can switch. A DNS query over UDP is no
   longer lost when a neighbour query resets the shared connection — most
@@ -287,10 +290,6 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Known issues
 
-- With an OpenConnect or OpenVPN node in the config, every config check (for
-  example when Start looks for a server the core refuses) leaves memory
-  behind in the VPN process until it restarts. Core 1.15 is expected to fix
-  this; it has not been measured yet.
 - With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
   can hang in the core when it builds tunnels on first use and tears down the
   extra ones. The hang is no longer endless: within 4 min 20 s at most the
@@ -368,8 +367,11 @@ any folder, and an auto group is checked when the screen comes on.
   Новая линия апстрима (sing-box `1.15.0-alpha.18`) со всеми доработками
   ядра L×Box по `v1.14.9-lx.54`. TUN, WireGuard, Tailscale, OpenVPN и
   OpenConnect в ядре работают на его собственном стеке TCP/IP, gVisor убран.
-  Остановка и запуск VPN больше не оставляют прошлое ядро в памяти (около
-  9–10 МБ за раз). Перенесено из `lx.54`:
+  Остановка и запуск VPN больше не оставляют прошлое ядро в памяти: на
+  эмуляторе пять циклов Stop → Start добавили 13 МБ, почти всё на первом
+  (v2.26.5: 36 МБ, рост на каждом цикле). Проверки конфига с узлом
+  OpenConnect тоже больше не копят память: после первой серии процесс VPN
+  держится ровно. Перенесено из `lx.54`:
   Узел MASQUE, чей сервер не отвечает на CONNECT-IP, через 15 с выдаёт
   ошибку, а не виснет, и группа может переключиться. DNS-запрос по UDP
   больше не теряется, когда соседний запрос сбрасывает общее соединение, —
@@ -549,10 +551,6 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Известные проблемы
 
-- Если в конфиге есть узел OpenConnect или OpenVPN, каждая проверка конфига
-  (например, когда Start ищет сервер, который ядро не принимает) оставляет
-  занятую память в процессе VPN до его перезапуска. Ожидается, что ядро 1.15
-  это исправит; замера пока не было.
 - При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
   может зависнуть в ядре, когда оно собирает туннели при первом
   использовании и разбирает лишние. Зависание больше не бесконечное: не
