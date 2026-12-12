@@ -138,14 +138,14 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🔄 Changed
 
-- **A Raw JSON rule can hold several core rules.** Paste an array of rule
-  objects into one rule: the parts go into the config in a row at the rule's
-  place, under one name, one switch and one hit counter. The list row reads
-  like `7 rules: route-options ×6, route → warp-v6`. When one part cannot work
-  (its target or rule set is missing), the whole rule is skipped with one
-  warning. Rules split into "name", "name #2"… earlier stay separate; to merge
-  them, paste the array into one rule and delete the old ones. An older
-  L×Box or launcher splits such a rule from a backup into "name", "name #2"….
+- **A Raw JSON rule can hold several core rules.**
+  Paste an array of rule objects into one rule: the parts go into the config
+  in a row at the rule's place, under one name, one switch and one hit
+  counter; the list row reads like `7 rules: route-options ×6, route →
+  warp-v6`. When one part cannot work (its target or rule set is missing),
+  the whole rule is skipped with one warning. Rules split earlier into
+  "name", "name #2"… stay separate; to merge them, paste the array into one
+  rule and delete the old ones.
 
 - **Settings that work differently on core 1.15.**
   TUN `Stack`: `system` works as before, while `gvisor` and `mixed` both run
@@ -296,6 +296,9 @@ any folder, and an auto group is checked when the screen comes on.
   app stops the VPN with the reason; the cause in the core is not fixed yet.
   Workaround: **≡ → VPN Settings → Core → WireGuard → Built tunnels limit → 0
   (no limit)**.
+- An older L×Box or launcher drops a rule of several parts when it imports
+  a rules exchange file, and splits it into "name", "name #2"… when it
+  restores a backup.
 
 </details>
 
@@ -400,14 +403,14 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🔄 Изменено
 
-- **JSON-правило может держать несколько правил ядра.** Массив объектов
-  правил, вставленный в одно правило, идёт в конфиг подряд на месте правила,
-  с одним именем, одним выключателем и одним счётчиком. Строка в списке
+- **JSON-правило может держать несколько правил ядра.**
+  Массив объектов правил, вставленный в одно правило, идёт в конфиг подряд
+  на месте правила, с одним именем, выключателем и счётчиком; строка списка
   выглядит как `7 rules: route-options ×6, route → warp-v6`. Если одна часть
   не может работать (нет её цели или набора правил), снимается всё правило с
-  одним предупреждением. Разложенные раньше «имя», «имя #2»… не склеиваются:
-  вставьте массив в одно правило и удалите старые. Старая версия L×Box или
-  лаунчера делит такое правило из бэкапа на «имя», «имя #2»….
+  одним предупреждением. Разложенные раньше «имя», «имя #2»… остаются
+  отдельными; чтобы склеить, вставьте массив в одно правило и удалите
+  старые.
 
 - **Настройки, которые на ядре 1.15 работают иначе.**
   TUN `Stack`: `system` работает как раньше, а `gvisor` и `mixed` оба
@@ -557,6 +560,9 @@ any folder, and an auto group is checked when the screen comes on.
   позже чем через 4 мин 20 с приложение выключает VPN с причиной; причина в
   ядре пока не исправлена. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
   собранных туннелей → 0 (без лимита)**.
+- Старая версия L×Box или лаунчера при импорте файла обмена правилами
+  отбрасывает правило из нескольких частей, а при восстановлении бэкапа
+  делит его на «имя», «имя #2»…
 
 </details>
 

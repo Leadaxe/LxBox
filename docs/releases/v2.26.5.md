@@ -126,6 +126,15 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## 🔄 Changed
 
+- **A Raw JSON rule can hold several core rules.**
+  Paste an array of rule objects into one rule: the parts go into the config
+  in a row at the rule's place, under one name, one switch and one hit
+  counter; the list row reads like `7 rules: route-options ×6, route →
+  warp-v6`. When one part cannot work (its target or rule set is missing),
+  the whole rule is skipped with one warning. Rules split earlier into
+  "name", "name #2"… stay separate; to merge them, paste the array into one
+  rule and delete the old ones.
+
 - **An automatic update says what it changed.**
   When an automatic update changes subscriptions or rule sets, the home
   screen shows a blue banner: `Subscriptions updated: N servers`, `Rule sets
@@ -278,6 +287,9 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   app stops the VPN with the reason; the cause in the core is not fixed yet.
   Workaround: **≡ → VPN Settings → Core → WireGuard → Built tunnels limit → 0
   (no limit)**.
+- An older L×Box or launcher drops a rule of several parts when it imports
+  a rules exchange file, and splits it into "name", "name #2"… when it
+  restores a backup.
 
 </details>
 
@@ -373,6 +385,15 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   Значение не из трёх чисел 0–255 снимается с пометкой.
 
 ## 🔄 Изменено
+
+- **JSON-правило может держать несколько правил ядра.**
+  Массив объектов правил, вставленный в одно правило, идёт в конфиг подряд
+  на месте правила, с одним именем, выключателем и счётчиком; строка списка
+  выглядит как `7 rules: route-options ×6, route → warp-v6`. Если одна часть
+  не может работать (нет её цели или набора правил), снимается всё правило с
+  одним предупреждением. Разложенные раньше «имя», «имя #2»… остаются
+  отдельными; чтобы склеить, вставьте массив в одно правило и удалите
+  старые.
 
 - **Автоматическое обновление говорит, что изменилось.**
   Когда автоматическое обновление меняет подписки или наборы правил, на
@@ -524,6 +545,9 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   позже чем через 4 мин 20 с приложение выключает VPN с причиной; причина в
   ядре пока не исправлена. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
   собранных туннелей → 0 (без лимита)**.
+- Старая версия L×Box или лаунчера при импорте файла обмена правилами
+  отбрасывает правило из нескольких частей, а при восстановлении бэкапа
+  делит его на «имя», «имя #2»…
 
 </details>
 

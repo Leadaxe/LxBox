@@ -34,9 +34,9 @@ class JsonSection extends StatelessWidget {
       children: [
         const SectionHeader(
           title: 'Rule body',
-          hint: 'A raw sing-box route rule as one JSON object. The action '
-              '(route / reject / hijack-dns / sniff / resolve …) is part of '
-              'the body.',
+          hint: 'A raw sing-box route rule as a JSON object, or an array of '
+              'rules that go into the config in a row. Each rule carries its '
+              'own action (route / route-options / reject / sniff / resolve …).',
         ),
         const SizedBox(height: 8),
         // §614 — редактор JSON с подсветкой; высота растёт от 6 до 20
