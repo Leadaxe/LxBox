@@ -319,6 +319,14 @@ kind is sent — never a header value.
   Not `x-hwid`, not derived from the device.
 - Erased when the switch is turned off and on **Delete my data**; a new one is
   created at the next turn-on.
+- **Stable** (owner, 2026-12-13: «идентификатор надо чтобы не часто менялся и
+  не менялся при обновлении — это важно т.к. будет защита от наплыва подделок
+  работать»). The ID survives an app update, a restart of the phone, a change
+  of the active workspace, a settings restore from backup and clearing the
+  cache. It changes only in the cases listed here: the switch turned off,
+  **Delete my data**, the app's data cleared or the app reinstalled, and the
+  12-month replacement. The server limits how many new IDs it accepts per day,
+  so every needless new ID costs a real person a place in that budget.
 - Replaced by a new one 12 months after creation. One person over two years
   counts as two; daily, weekly and monthly figures are not affected.
 
