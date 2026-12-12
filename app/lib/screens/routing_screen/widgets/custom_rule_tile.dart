@@ -22,6 +22,7 @@ class CustomRuleTile extends StatelessWidget {
     required this.pickerValue,
     required this.pickerDisabled,
     this.showOutbound = true,
+    this.allowReject = true,
     this.touchesDns = false,
     this.locked = false,
     this.sortable = true,
@@ -53,6 +54,9 @@ class CustomRuleTile extends StatelessWidget {
   /// которым нечего роутить — picker был бы мёртвым (см.
   /// [SelectableRule.hasOutboundAffordance]).
   final bool showOutbound;
+
+  /// Пункт Reject в пикере ([OutboundPicker.allowReject]).
+  final bool allowReject;
 
   /// §231 — правило вносит изменения в DNS (DNS-сервер/правило). Рисует чип
   /// «DNS» рядом с именем: глядя на список, видно, что правило связано с DNS
@@ -141,6 +145,7 @@ class CustomRuleTile extends StatelessWidget {
                             OutboundOption(value: o.tag, label: o.label))
                         .toList(),
                     servers: targetServers,
+                    allowReject: allowReject,
                     onChanged: onOutboundChanged,
                   ),
               ],

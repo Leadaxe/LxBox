@@ -32,6 +32,8 @@ void main() {
     String value, {
     List<RuleTargetServer>? list = servers,
     bool dense = false,
+    bool allowReject = true,
+    bool blankWhenUnset = false,
     ValueChanged<String>? onChanged,
   }) async {
     await tester.pumpWidget(
@@ -45,6 +47,8 @@ void main() {
                 options: options,
                 servers: list,
                 dense: dense,
+                allowReject: allowReject,
+                blankWhenUnset: blankWhenUnset,
                 onChanged: onChanged ?? (_) {},
               ),
             ),
@@ -53,6 +57,22 @@ void main() {
       ),
     );
   }
+
+  // Выбор `@outbound` у правила из частей (контракт 1.1.216): «нет выбора» —
+  // законное состояние; первый пункт («direct») выдал бы себя за цель.
+  testWidgets('blankWhenUnset: пусто и Reject без пункта — поле пустое',
+      (tester) async {
+    for (final v in ['', 'reject']) {
+      await pump(tester, v, allowReject: false, blankWhenUnset: true);
+      expect(find.text('direct'), findsNothing, reason: v);
+      expect(find.text('vpn-1'), findsNothing, reason: v);
+    }
+    await pump(tester, 'vpn-1', allowReject: false, blankWhenUnset: true);
+    expect(find.text('vpn-1'), findsOneWidget);
+    // Без флага — прежний вид: первый пункт.
+    await pump(tester, '', allowReject: false);
+    expect(find.text('direct'), findsOneWidget);
+  });
 
   testWidgets('servers: null — прежний dropdown, групп нет', (tester) async {
     await pump(tester, 'vpn-1', list: null);

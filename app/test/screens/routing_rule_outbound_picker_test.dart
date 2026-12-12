@@ -25,6 +25,41 @@ void main() {
     }
   });
 
+  // Контракт 1.1.216 — правило из частей с `@outbound`: обычный выбор Direction.
+  test('json-правило из частей с @outbound — пикер есть; без @outbound — нет', () {
+    final viaOut = '[{"ip_cidr":["192.0.2.1/32"],"action":"route-options",'
+        '"override_address":"2001:db8::1"},'
+        '{"ip_cidr":["2001:db8::/32"],"outbound":"@outbound"}]';
+    expect(
+        RoutingHelpers.showsOutboundPicker(
+            CustomRuleJson(name: 'raw', json: viaOut), null),
+        isTrue);
+    expect(
+        RoutingHelpers.showsOutboundPicker(
+            CustomRuleJson(
+                name: 'raw', json: viaOut.replaceFirst('@outbound', 'vpn-1')),
+            null),
+        isFalse);
+  });
+
+  // Подпись частей — подписью Направления, как выбор цели рядом, не тегом.
+  test('@outbound: подпись строки — подпись выбранного Направления', () {
+    const viaOut = '[{"ip_cidr":["192.0.2.1/32"],"action":"route-options",'
+        '"override_address":"2001:db8::1"},'
+        '{"ip_cidr":["2001:db8::/32"],"outbound":"@outbound"}]';
+    final rule = CustomRuleJson(name: 'raw', json: viaOut, out: 'vpn-3');
+    final subtitle = RoutingHelpers.ruleSubtitle(rule, null,
+        targetLabel: (tag) => tag == 'vpn-3' ? 'Tg dir' : tag);
+    expect(subtitle, contains('route → Tg dir'));
+    expect(subtitle, isNot(contains('vpn-3')));
+    // Без выбора — `@outbound` как есть.
+    expect(
+        RoutingHelpers.ruleSubtitle(
+            CustomRuleJson(name: 'raw', json: viaOut), null,
+            targetLabel: (tag) => 'X'),
+        contains('route → @outbound'));
+  });
+
   test('inline и srs — пикер есть, reject тоже', () {
     expect(
       RoutingHelpers.showsOutboundPicker(
