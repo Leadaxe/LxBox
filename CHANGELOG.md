@@ -381,16 +381,58 @@
 
 - **Several links pasted at once into Add server all become servers.** A
   paste of several links gives one server record with a node per link, for
-  any scheme; two `tt://` links were refused as one broken link. A single
-  link behaves as before. (RU: Несколько ссылок, вставленных разом в Add
-  server, становятся серверами: одна запись с узлом на каждую ссылку, для
-  любой схемы; две ссылки `tt://` отвергались как одна битая. Одна ссылка —
+  any scheme; two `tt://` links were refused as one broken link. Each
+  subscription address (http/https) in the paste becomes a subscription of
+  its own; several of them went as one address and the server answered 404.
+  A single link behaves as before. (RU: Несколько ссылок, вставленных разом
+  в Add server, становятся серверами: одна запись с узлом на каждую ссылку,
+  для любой схемы; две ссылки `tt://` отвергались как одна битая. Каждый
+  адрес подписки (http/https) во вставке становится своей подпиской;
+  несколько таких уходили одним адресом, и сервер отвечал 404. Одна ссылка —
   как раньше.)
 
 - **Every node of a pasted list of links gets the default emoji**, as a
   single link does, not only the first; nodes with a flag keep it. (RU: Эмодзи
   по умолчанию получает каждый узел вставленного списка ссылок, как одна
   ссылка, а не только первый; узлы с флагом его сохраняют.)
+
+- **An IPv6 address copied from a connection works in a rule.** The
+  connection screen shows an IPv6 address as `[2a00:…]` (or with `:443`);
+  pasted into **IP addresses / CIDR**, it was saved with the brackets, the
+  core refused the rule and the VPN did not start. Brackets and port are now
+  dropped, and a value the core can't read is marked under the field and
+  can't be saved. A rule saved before with brackets works after the update as
+  is. (RU: IPv6-адрес, скопированный с экрана соединения, работает
+  в правиле. Экран соединения показывает IPv6 как `[2a00:…]` (или с
+  `:443`); вставленный в **IP addresses / CIDR**, он сохранялся со
+  скобками, ядро не принимало правило, и VPN не стартовал. Теперь скобки и
+  порт снимаются, а значение, которое ядро не прочтёт, помечается под полем
+  и не сохраняется. Правило, сохранённое раньше со скобками, после
+  обновления работает как есть.)
+
+- **A core start or restart that hangs no longer leaves the VPN on with no
+  traffic.** A restart on a live VPN (settings change, restart button,
+  background update) and a start without the window (tile, autostart,
+  automation) are limited in time: the start's allowance plus 20 s for a
+  restart, at most 4 min 20 s. Past it the VPN stops with `Stopped: Core
+  restart did not finish in N s` (or `Core start …`). A stop that abandons a
+  stuck core ends the VPN process, so the next start runs in a clean process.
+  (RU: Зависший старт или перезапуск ядра больше не оставляет VPN включённым
+  без трафика. Перезапуск на живом VPN (смена настроек, кнопка перезапуска,
+  фоновое обновление) и старт без окна (плитка, автозапуск, автоматизация)
+  ограничены по времени: запас старта плюс 20 с на перезапуск, не больше
+  4 мин 20 с. После него VPN останавливается с `Stopped: Core restart
+  did not finish in N s` (или `Core start …`). Остановка, бросившая
+  зависшее ядро, завершает процесс VPN, и следующий старт идёт в чистом
+  процессе.)
+
+- **A server moved out of a folder stays next to it after a restart.** Move
+  out of folder, and Keep servers when a folder is deleted, put the servers
+  at the folder's place, but after the app restarted they were at the bottom
+  of the Servers list. (RU: Сервер, вынесенный из папки, остаётся рядом с
+  ней и после перезапуска. Move out of folder и Keep servers при удалении
+  папки ставили серверы на место папки, но после перезапуска приложения они
+  оказывались внизу списка Servers.)
 
 ## [2.26.4] — 2026-12-08
 

@@ -199,6 +199,20 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
+  /// Debug API: точный срок, за который ядро должно подняться на старте и на
+  /// перезапуске ([ms] > 0), или формула ([ms] = 0). Лежит файлом в процессе
+  /// VPN до `ms = 0`. Возвращает применённое значение (0 — формула), `null` — мост не
+  /// ответил.
+  Future<int?> setCoreHangLimit(int ms) async {
+    final r = await _invoke<Object?>(
+      _Methods.setCoreHangLimit,
+      args: {'ms': ms},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return r is num ? r.toInt() : null;
+  }
+
   /// Pull-запрос текущего статуса. Нужен на init — `onStatusChanged` шлёт
   /// только переходы; если Flutter-процесс перезапустился, а сервис всё ещё
   /// `Started` — без явного pull'а UI останется в `Disconnected`.

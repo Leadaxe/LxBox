@@ -627,6 +627,15 @@ the notification does it) and the same reason is shown at the top of the main
 screen. Press **Start**: the app switches off the server the core named, as
 described above.
 
+The same happens when the core does not come up in time — on a start, or on a
+restart after a settings or subscription change. The time allowed grows with
+the profile: 15 seconds, or 0.1 s per server if that is more, plus 10 seconds
+per WireGuard / WARP / AmneziaWG server, at most 4 minutes; a start gets 10
+seconds more, a restart 20 seconds more. Past that, VPN turns off with
+"Core start did not finish in N s" or "Core restart did not finish in N s".
+If the core did not close either, the app's VPN process closes itself, so
+the next **Start** begins clean.
+
 You can bring such a server back in two ways. The first is to turn it on
 with its switch: the core checks the server at the next start and, if it
 refuses again, the server goes off again with the same explanation. The

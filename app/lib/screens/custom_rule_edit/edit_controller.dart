@@ -1211,6 +1211,7 @@ class CustomRuleEditController extends ChangeNotifier {
   String? get saveBlockReason =>
       jsonError ??
       regexError ??
+      cidrError ??
       // §757 — правило без условий (как у формы лаунчера).
       (_formKind && _stack.toNode() == null
           ? getLocalText.s("The rule has no conditions")
@@ -1240,6 +1241,27 @@ class CustomRuleEditController extends ChangeNotifier {
         if (bad != null) {
           return getLocalText.s(
               "%1\$s: invalid regex %2\$s", condKeyLabel(k), bad);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Первый адрес в полях IP/CIDR, который ядро не разберёт (скобки после
+  /// нормализации уже сняты, остаётся мусор): на нём VPN не стартует, Save
+  /// блокируется.
+  String? get cidrError {
+    if (!_formKind) return null;
+    for (final f in _stack.allFrames) {
+      for (final k in f.cond.keys) {
+        if (k.field != kCondFieldCidrLines) continue;
+        final bad = norm
+            .normalizedCidrs(f.text(k.key))
+            .where((v) => !val.isValidCidr(v))
+            .firstOrNull;
+        if (bad != null) {
+          return getLocalText.s(
+              "%1\$s: not an IP address or range %2\$s", condKeyLabel(k), bad);
         }
       }
     }

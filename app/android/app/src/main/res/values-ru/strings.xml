@@ -28,6 +28,8 @@
     <string name="stop_alert_config_from_other_version">L×Box обновлён. Откройте приложение один раз, чтобы завершить обновление, — после этого VPN запустится.</string>
     <string name="stop_alert_no_command_server">CommandServer не инициализирован</string>
     <string name="stop_alert_start_failed">Не удалось запустить сервис: %1$s</string>
+    <string name="stop_alert_start_timeout">Запуск ядра не завершился за %1$d с</string>
+    <string name="stop_alert_restart_timeout">Перезапуск ядра не завершился за %1$d с</string>
 
     <!-- QS tile subtitles -->
     <string name="tile_status_connecting">Подключение…</string>

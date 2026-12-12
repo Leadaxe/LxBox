@@ -7391,6 +7391,12 @@
   "Inbound tags": {
     "value": "Теги входов"
   },
+  "Not an IP address or range: %s": {
+    "value": "Не IP-адрес и не диапазон: %s"
+  },
+  "%1$s: not an IP address or range %2$s": {
+    "value": "%1$s: не IP-адрес и не диапазон %2$s"
+  },
   "Invalid regex: %s": {
     "value": "Неверная регулярка: %s"
   },

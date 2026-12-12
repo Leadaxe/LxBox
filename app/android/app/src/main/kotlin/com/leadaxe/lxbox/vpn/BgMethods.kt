@@ -64,6 +64,10 @@ object BgMethods {
             // VPN остановлен, потому что ядро не поднялось: причина для плашки.
             "getLastCoreStop" -> LastCoreStop.read(ctx)
             "clearLastCoreStop" -> { LastCoreStop.clear(ctx); true }
+            // Debug API: точный срок старта и перезапуска ядра (0 — по формуле).
+            "setCoreHangLimit" -> {
+                CoreHangLimits.setOverride(ctx, a.get<Number>("ms")?.toLong() ?: 0L)
+            }
 
             // ───────────── команды сервису ─────────────
             // Идут той же полосой, что запись настроек и «конфиг сохранён»:

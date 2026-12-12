@@ -135,6 +135,14 @@ void main() {
       NodeLink(folderId: copy.id, tag: 'fr'),
     ]);
 
+    // На диске копия тоже сразу за оригиналом: новая запись иначе уходит в
+    // конец общего списка, и после перезапуска копия оказывалась внизу.
+    expect(await SettingsStorage.getSourceKeys(), [
+      SettingsStorage.sourceKeyForId('f1'),
+      SettingsStorage.sourceKeyForId(copy.id),
+      SettingsStorage.sourceKeyForId('f9'),
+    ]);
+
     // Оригинал не тронут.
     expect(ctrl.entries[0].list, before);
     expect((ctrl.entries[0].list as FolderServers).members[0].stateDirId,
@@ -156,6 +164,43 @@ void main() {
     expect(copy.enabled, isFalse);
     expect(copy.members.length, 4);
     expect(copy.members[1].detour, NodeLink(folderId: copyId, tag: 'de'));
+  });
+
+  // Тот же сдвиг был у вынесенных из папки серверов: на экране рядом с
+  // папкой, на диске — в конце списка, после перезапуска — внизу.
+  test('Move out of folder: сервер на диске сразу за папкой', () async {
+    final ctrl = await boot([source, other]);
+    await ctrl.ungroupMemberAt(0, 0);
+    final outId = ctrl.entries[1].list.id;
+    expect(ctrl.entries[1].list, isA<UserServer>());
+    expect(await SettingsStorage.getSourceKeys(), [
+      SettingsStorage.sourceKeyForId('f1'),
+      SettingsStorage.sourceKeyForId(outId),
+      SettingsStorage.sourceKeyForId('f9'),
+    ]);
+  });
+
+  test('удаление папки с Keep servers: серверы на диске на месте папки',
+      () async {
+    final ctrl = await boot([
+      source,
+      other,
+      FolderServers(
+        id: 'f8',
+        name: 'Last',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: const DetourPolicy(),
+      ),
+    ]);
+    // Порядок: f1 (source), f9, f8. Удаляем f9 с серверами.
+    await ctrl.deleteFolderAt(1, keepServers: true);
+    final keptId = ctrl.entries[1].list.id;
+    expect(await SettingsStorage.getSourceKeys(), [
+      SettingsStorage.sourceKeyForId('f1'),
+      SettingsStorage.sourceKeyForId(keptId),
+      SettingsStorage.sourceKeyForId('f8'),
+    ]);
   });
 
   test('не папка → null, ничего не меняется', () async {
