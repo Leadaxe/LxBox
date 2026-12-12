@@ -10,6 +10,7 @@ import '../models/server_list.dart';
 import '../models/template_vars.dart';
 import '../models/tls_spec.dart';
 import '../services/contract/registry_form.dart' hide FormState;
+import '../services/node_emoji.dart' show isLoopbackServer;
 import '../services/parser/uri_utils.dart' show newUuidV4;
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
@@ -67,12 +68,24 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   static const _kDefaultSocksTag = 'local-socks5-out';
   static const _kDefaultHttpTag = 'local-http-out';
 
+  /// Имя по умолчанию со значком по адресу: 🔁 свой компьютер, ⚡ внешний
+  /// сервер. Поле Tag заполнено им заранее (решение владельца 12.12.2026:
+  /// значок по умолчанию стоит в поле, человек видит его и может стереть;
+  /// сохраняется ровно то, что в поле).
+  static String _proxyAutoTag(String base, String host) =>
+      '${isLoopbackServer(host) ? '🔁' : '⚡'} $base';
+
+  // Последнее имя по умолчанию, поставленное в поле Tag. Пока поле равно
+  // ему (человек его не правил), значок следует за адресом.
+  late String _socksAutoTag = _proxyAutoTag(_kDefaultSocksTag, _socksHost.text);
+  late String _httpAutoTag = _proxyAutoTag(_kDefaultHttpTag, _httpHost.text);
+
   // SOCKS5 tab controllers.
   //
   // §243 — отдельного поля «Display name» (= UserServer.name) больше нет:
   // заголовок записи в списке Servers — это tag узла (displayName игнорирует
   // UserServer.name), поэтому поле Tag — единственный источник имени. Поле
-  // опционально: пусто → _kDefaultSocksTag. SocksSpec.label = tag для
+  // заполнено заранее [_socksAutoTag], пусто → оно же. SocksSpec.label = tag для
   // lossless serialization через JSON outbound (parseSingboxEntry читает
   // tag, label = tag) — tag переживает рестарт через re-parse rawBody.
   final _socksTag = TextEditingController();
@@ -102,7 +115,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   // endpoint'а собирается из полей как есть: пустые не пишутся, булевы —
   // только `true` (дефолт ядра — false). Auth key — секрет: в лог не идёт,
   // поле маскировано с show/hide.
-  static const _kDefaultTailscaleTag = 'tailscale';
+  static const _kDefaultTailscaleTag = '🕸️ tailscale';
   final _tsTag = TextEditingController();
   final _tsAuthKey = TextEditingController();
   final _tsControlUrl = TextEditingController();
@@ -117,7 +130,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   // §654 B — OpenConnect tab. Поля — общий виджет [OpenConnectForm] (модель
   // формы реестра + подписи), экран держит Tag и тело [_ocBody]; виджет
   // отдаёт новое тело после правки поля (пустое поле ключ не пишет).
-  static const _kDefaultOcTag = 'openconnect';
+  static const _kDefaultOcTag = '⚡ openconnect';
   static const _kOcScheme = kOpenConnectScheme;
   static const _kOcDefaultFlavor = 'fortinet';
   late final FormLayout? _ocLayout = formLayoutFor(_kOcScheme);
@@ -137,6 +150,22 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
     _tsHostname.text = defaultTailscaleHostname(
       SubscriptionIdentity.effectiveDeviceModel,
     );
+    _socksTag.text = _socksAutoTag;
+    _httpTag.text = _httpAutoTag;
+    _tsTag.text = _kDefaultTailscaleTag;
+    _ocTag.text = _kDefaultOcTag;
+    _socksHost.addListener(() {
+      final next = _proxyAutoTag(_kDefaultSocksTag, _socksHost.text);
+      if (next == _socksAutoTag) return;
+      if (_socksTag.text == _socksAutoTag) _socksTag.text = next;
+      setState(() => _socksAutoTag = next);
+    });
+    _httpHost.addListener(() {
+      final next = _proxyAutoTag(_kDefaultHttpTag, _httpHost.text);
+      if (next == _httpAutoTag) return;
+      if (_httpTag.text == _httpAutoTag) _httpTag.text = next;
+      setState(() => _httpAutoTag = next);
+    });
   }
 
   @override
@@ -264,8 +293,9 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
     if (!(_socksFormKey.currentState?.validate() ?? false)) return;
     // §243 — пустое поле Tag → дефолтный tag (поле опционально).
     final tagInput = _socksTag.text.trim();
-    final tag = tagInput.isNotEmpty ? tagInput : _kDefaultSocksTag;
     final host = _socksHost.text.trim();
+    final tag =
+        tagInput.isNotEmpty ? tagInput : _proxyAutoTag(_kDefaultSocksTag, host);
     // Defensive parse — validator уже отфильтровал, но int.parse бросит
     // на любой raceconditional edge. tryParse ?? 0 + дополнительная
     // проверка returns раньше чем мы упрёмся в SocksSpec assertion'ы.
@@ -317,8 +347,9 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
     if (!(_httpFormKey.currentState?.validate() ?? false)) return;
     // §243 — пустое поле Tag → дефолтный tag (поле опционально).
     final tagInput = _httpTag.text.trim();
-    final tag = tagInput.isNotEmpty ? tagInput : _kDefaultHttpTag;
     final host = _httpHost.text.trim();
+    final tag =
+        tagInput.isNotEmpty ? tagInput : _proxyAutoTag(_kDefaultHttpTag, host);
     final port = int.tryParse(_httpPort.text.trim()) ?? 0;
     if (port < 1 || port > 65535) {
       showSnack(getLocalText.s("Invalid port"));
@@ -669,7 +700,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
             _label(getLocalText.s("Tag (optional)")),
             TextFormField(
               controller: _socksTag,
-              decoration: _input(_kDefaultSocksTag).copyWith(
+              decoration: _input(_socksAutoTag).copyWith(
                 suffixIcon: EmojiPickerButton(onPick: _insertSocksTagEmoji),
               ),
             ),
@@ -677,7 +708,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
             Text(
               getLocalText.s(
                 "Shown as the server title in the Servers list. If empty, \"%s\" is used.",
-                _kDefaultSocksTag,
+                _socksAutoTag,
               ),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -754,7 +785,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
             _label(getLocalText.s("Tag (optional)")),
             TextFormField(
               controller: _httpTag,
-              decoration: _input(_kDefaultHttpTag).copyWith(
+              decoration: _input(_httpAutoTag).copyWith(
                 suffixIcon: EmojiPickerButton(onPick: _insertHttpTagEmoji),
               ),
             ),
@@ -762,7 +793,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
             Text(
               getLocalText.s(
                 "Shown as the server title in the Servers list. If empty, \"%s\" is used.",
-                _kDefaultHttpTag,
+                _httpAutoTag,
               ),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

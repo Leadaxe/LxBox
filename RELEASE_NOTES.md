@@ -1,10 +1,23 @@
-# L×Box v2.27.0-rc.1
+# L×Box v2.27.0-rc.2
 
-**A release candidate on core 1.15, on top of [v2.26.4](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.4).**
+**The second release candidate on core 1.15, on top of [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+
+What is new since [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.1):
+
+- **Core `v1.15.0-lx.1-rc.3`: turning the VPN on with several WireGuard or
+  AmneziaWG servers no longer hangs.** With tunnels built on first use and a
+  limit on built tunnels, the core could get stuck while starting. The
+  workaround of setting the limit to 0 is no longer needed.
+- **A server name you set yourself is kept exactly as written.** The default
+  emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes up. A
+  server added as `warp-v6` stays `warp-v6`, so a rule with that target finds
+  it. Servers added before keep their names.
+
+The lists below cover everything since v2.26.4, the stable v2.26.5 included.
 
 This is a pre-release on GitHub; in Google Play it goes to Open testing. It is
-not offered to users of the stable release. It carries everything prepared
-for v2.26.5 and moves the app to **core `v1.15.0-lx.1-rc.2`** on upstream
+not offered to users of the stable release. It carries everything from
+v2.26.5 and moves the app to **core `v1.15.0-lx.1-rc.3`** on upstream
 sing-box 1.15: every L×Box core change up to `v1.14.9-lx.54` is carried over,
 the core has its own TCP/IP stack (gVisor is gone from it), and a VPN stop and
 start no longer leaves the previous core in memory. The 1.15 core is itself a
@@ -17,11 +30,25 @@ can be duplicated and can hold hop chains, an **AdGuard VPN diagnostics
 report** pasted whole becomes a server, a detour can go through a server of
 any folder, and an auto group is checked when the screen comes on.
 
-**Релиз-кандидат на ядре 1.15 поверх [v2.26.4](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.4).**
+**Второй релиз-кандидат на ядре 1.15 поверх [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+
+Что нового после [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.1):
+
+- **Ядро `v1.15.0-lx.1-rc.3`: включение VPN с несколькими серверами
+  WireGuard или AmneziaWG больше не зависает.** Когда туннели собираются при
+  первом использовании и число собранных туннелей ограничено, ядро могло
+  застрять на старте. Обход с лимитом 0 больше не нужен.
+- **Имя сервера, которое вы задали сами, сохраняется как написано.** Значок
+  по умолчанию (⚡, 🏠, 🚀 и др.) ставится только имени, которое придумывает
+  приложение. Сервер, добавленный как `warp-v6`, остаётся `warp-v6`, и
+  правило с такой целью его находит. Уже добавленные серверы сохраняют свои
+  имена.
+
+Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
 
 На GitHub это pre-release; в Google Play он уходит в открытое тестирование.
-Пользователям стабильной версии не предлагается. В нём всё, что готовилось
-к v2.26.5, и переход на **ядро `v1.15.0-lx.1-rc.2`** на апстримном sing-box
+Пользователям стабильной версии не предлагается. В нём всё из v2.26.5
+и переход на **ядро `v1.15.0-lx.1-rc.3`** на апстримном sing-box
 1.15: все доработки ядра L×Box по `v1.14.9-lx.54` перенесены, у ядра
 собственный стек TCP/IP (gVisor из него убран), а остановка и запуск VPN
 больше не оставляют прошлое ядро в памяти. Ядро 1.15 само пока
@@ -100,7 +127,7 @@ any folder, and an auto group is checked when the screen comes on.
   On the auto group screen a small spinner turns next to **Checking…** in the
   **Next check** row while the check runs.
 
-- **Core sing-box-lx `v1.15.0-lx.1-rc.2`, on upstream sing-box 1.15.**
+- **Core sing-box-lx `v1.15.0-lx.1-rc.3`, on upstream sing-box 1.15.**
   The new upstream line (sing-box `1.15.0-alpha.18`) with every L×Box core
   change up to `v1.14.9-lx.54`. The core's TUN, WireGuard, Tailscale,
   OpenVPN and OpenConnect run on its own TCP/IP stack; gVisor is gone. A VPN
@@ -290,15 +317,9 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Known issues
 
-- With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
-  can hang in the core when it builds tunnels on first use and tears down the
-  extra ones. The hang is no longer endless: within 4 min 20 s at most the
-  app stops the VPN with the reason; the cause in the core is not fixed yet.
-  Workaround: **≡ → VPN Settings → Core → WireGuard → Built tunnels limit → 0
-  (no limit)**.
-- An older L×Box or launcher drops a rule of several parts when it imports
-  a rules exchange file, and splits it into "name", "name #2"… when it
-  restores a backup.
+- Older versions of L×Box and the launcher don't know rules of several
+  parts: importing a rules exchange file skips such a rule, and restoring a
+  backup splits it into "name", "name #2"…
 
 </details>
 
@@ -366,7 +387,7 @@ any folder, and an auto group is checked when the screen comes on.
   На экране авто-группы рядом с **Checking…** в строке **Next check**
   крутится маленький кружок, пока идёт проверка.
 
-- **Ядро sing-box-lx `v1.15.0-lx.1-rc.2` на апстримном sing-box 1.15.**
+- **Ядро sing-box-lx `v1.15.0-lx.1-rc.3` на апстримном sing-box 1.15.**
   Новая линия апстрима (sing-box `1.15.0-alpha.18`) со всеми доработками
   ядра L×Box по `v1.14.9-lx.54`. TUN, WireGuard, Tailscale, OpenVPN и
   OpenConnect в ядре работают на его собственном стеке TCP/IP, gVisor убран.
@@ -554,15 +575,9 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Известные проблемы
 
-- При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
-  может зависнуть в ядре, когда оно собирает туннели при первом
-  использовании и разбирает лишние. Зависание больше не бесконечное: не
-  позже чем через 4 мин 20 с приложение выключает VPN с причиной; причина в
-  ядре пока не исправлена. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
-  собранных туннелей → 0 (без лимита)**.
-- Старая версия L×Box или лаунчера при импорте файла обмена правилами
-  отбрасывает правило из нескольких частей, а при восстановлении бэкапа
-  делит его на «имя», «имя #2»…
+- Старые версии L×Box и лаунчера не знают правил из нескольких частей:
+  при импорте файла обмена правилами такое правило пропускается, а при
+  восстановлении бэкапа делится на «имя», «имя #2»…
 
 </details>
 
@@ -571,7 +586,7 @@ any folder, and an auto group is checked when the screen comes on.
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.27.0-rc.1-arm64-v8a.apk
+adb install -r LxBox-v2.27.0-rc.2-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -581,4 +596,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.26.4](docs/releases/v2.26.4.md).
+Previous release / Предыдущий релиз: [v2.26.5](docs/releases/v2.26.5.md).

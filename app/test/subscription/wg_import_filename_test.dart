@@ -75,7 +75,7 @@ void main() {
   });
 
   group('§243 одиночный импорт .conf (B1)', () {
-    test('nameHint → tag = имя файла (с авто-эмодзи 🏠), entry.name пуст',
+    test('nameHint → tag = имя файла буква в букву, entry.name пуст',
         () async {
       final c = SubscriptionController();
       await c.addFromInput(wgIni, nameHint: 'proton-nl-42');
@@ -83,9 +83,10 @@ void main() {
       final entry = c.entries.single;
       expect(entry.list, isA<UserServer>());
       expect(entry.name, ''); // §234-renameAt в name больше нет
-      // §090 G2b — авто-эмодзи: WG без эмодзи в теге получает 🏠-префикс.
-      expect(entry.list.nodes.single.tag, '🏠 proton-nl-42');
-      expect(entry.displayName, '🏠 proton-nl-42');
+      // Имя файла — явное имя: значок по умолчанию не дописывается
+      // (решение владельца 12.12.2026).
+      expect(entry.list.nodes.single.tag, 'proton-nl-42');
+      expect(entry.displayName, 'proton-nl-42');
     });
 
     test('без nameHint (вставка INI-текста) → прежний WireGuard', () async {
@@ -99,7 +100,7 @@ void main() {
       final c = SubscriptionController();
       await c.addFromInput(wgIni, nameHint: 'Мой конфиг (дом)');
       final tag = c.entries.single.list.nodes.single.tag;
-      expect(tag, '🏠 Мой конфиг (дом)');
+      expect(tag, 'Мой конфиг (дом)');
       expect(tag, isNot(contains('%')));
     });
 
@@ -110,7 +111,7 @@ void main() {
       // Путь рестарта: UserServer персистит только rawBody, ноды ре-деривятся.
       final reloaded =
           sourceFromRecord(sourceToRecord(us)).value! as UserServer;
-      expect(reloaded.nodes.single.tag, '🏠 home-wg');
+      expect(reloaded.nodes.single.tag, 'home-wg');
     });
 
     test(
@@ -133,7 +134,7 @@ void main() {
       // Симуляция старой записи: v2.11.0-импорт писал имя файла в name.
       await c.renameAt(0, 'legacy-file-name');
       expect(c.entries.single.name, 'legacy-file-name');
-      expect(c.entries.single.displayName, '🏠 home-wg');
+      expect(c.entries.single.displayName, 'home-wg');
       // Пересохранение сервера затирает залежавшийся name.
       const json = '{"type":"vless","tag":"Fresh","server":"h.example",'
           '"server_port":443,"uuid":"u-1"}';

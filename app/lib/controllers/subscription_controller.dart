@@ -46,7 +46,8 @@ import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;
 import '../vpn/box_vpn_client.dart';
-import '../services/parser/amnezia_link.dart' show withAmneziaProfileName;
+import '../services/parser/amnezia_link.dart'
+    show amneziaLinkHasOwnName, withAmneziaProfileName;
 import '../services/parser/body_decoder.dart';
 import '../services/parser/ini_parser.dart';
 import '../services/parser/json_comments.dart';
@@ -90,6 +91,10 @@ part 'subscription_controller/link_notice.dart';
 /// узнали» и «форму узнали, но узлов не собралось» дают разные сообщения, и
 /// bool заставлял вызывающего затирать более точную ошибку общей.
 enum _JsonAdd { added, empty, notJson }
+
+/// Имя узла WireGuard-конфига, у которого нет ни комментария-имени под
+/// `[Peer]`, ни имени файла (последнее звено цепочки имени INI).
+const _kIniDefaultName = 'WireGuard';
 
 /// Основной контроллер подписок. Владеет `List<ServerList>`, делает
 /// fetch/parse через `parseFromSource`, собирает конфиг через `buildConfig`.
@@ -684,9 +689,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     _lastError = null;
     notifyListeners();
     try {
-      final tagged = _autoEmoji(us);
-      _entries
-          .add(SubscriptionEntry(list: tagged, nodeCount: tagged.nodes.length));
+      // Имя узла — ровно то, что в поле формы: значок по умолчанию форма
+      // ставит в само поле, человек видит его и может стереть.
+      _entries.add(SubscriptionEntry(list: us, nodeCount: us.nodes.length));
       await _persist();
       AppLog.I.info(
           'addUserServer: ${us.id} ${us.name} (${us.nodes.length} node)');
@@ -1059,11 +1064,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     await _persist();
   }
 
-  /// §090 G2b — авто-эмодзи при создании UserServer: если в теге первой ноды
-  /// нет эмодзи, кладём дефолтный (по протоколу/серверу) в name-часть rawBody
+  /// §090 G2b — авто-эмодзи при создании UserServer: если имя первой ноды
+  /// придумало приложение (своего имени у текста нет) и эмодзи в нём нет,
+  /// кладём дефолтный (по протоколу/серверу) в name-часть rawBody
   /// и ре-деривим nodes из него (UserServer персистит только rawBody). На
   /// ошибку парса / отсутствие изменений — возвращаем исходный.
-  UserServer _autoEmoji(UserServer us) {
+  ///
+  /// [generatedName] — вызывающий уже знает, что имя придумал разбор, хотя
+  /// в `rawBody` оно записано (узел Tailscale, выделенный из вставки).
+  UserServer _autoEmoji(UserServer us, {bool generatedName = false}) {
     if (us.nodes.isEmpty || us.rawBody.isEmpty) return us;
     if (keepsTagAsWritten(us.nodes.first)) return us; // §762 — impair
     // `vpn://`: эмодзи — имя первого узла (`tag` записи), ссылка не меняется:
@@ -1084,7 +1093,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
             ? [
                 for (final l in us.rawBody.split('\n')) _linkWithDefaultEmoji(l)
               ].join('\n')
-            : withDefaultEmoji(us.rawBody, us.nodes.first);
+            : generatedName && !hasEmoji(us.nodes.first.tag)
+                ? prependEmojiToRawBody(
+                    us.rawBody, defaultEmojiFor(us.nodes.first))
+                : withDefaultEmoji(us.rawBody, us.nodes.first);
     if (newRaw == us.rawBody) return us;
     try {
       final newNodes = parseAll(decode(newRaw), own: true);
@@ -1092,6 +1104,24 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     } catch (_) {
       return us;
     }
+  }
+
+  /// Все значения `tag` в JSON-тексте (на любой глубине); не JSON — пусто.
+  static Set<String> _writtenTags(String text) {
+    final out = <String>{};
+    void walk(Object? v) {
+      if (v is Map) {
+        final t = v['tag'];
+        if (t is String) out.add(t);
+        v.values.forEach(walk);
+      } else if (v is List) {
+        v.forEach(walk);
+      }
+    }
+    try {
+      walk(jsonDecode(jsonSourceText(text)));
+    } catch (_) {}
+    return out;
   }
 
   /// Строка списка ссылок со значком по умолчанию для её узла; не ссылка или
@@ -1121,10 +1151,19 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   static String _documentWithDefaultEmoji(
       String raw, SourceDialect dialect, NodeSpec owner) {
     if (hasEmoji(owner.tag)) return raw;
-    final emoji = defaultEmojiFor(owner);
     // §741 — документ с комментариями пересобирается без них (известное
     // ограничение: переименование узла документа текст не правит).
     final doc = (jsonDecode(jsonSourceText(raw)) as Map).cast<String, dynamic>();
+    // Тег, записанный в документе, — явное имя: остаётся как есть. Значок
+    // только имени, которое придумал разбор (`vless-host-443`).
+    final written = [
+      for (final k in nodeArrayKeysOf(dialect))
+        if (doc[k] is List)
+          for (final n in doc[k] as List)
+            if (n is Map && n['tag'] is String) n['tag'] as String,
+    ];
+    if (written.contains(owner.tag)) return raw;
+    final emoji = defaultEmojiFor(owner);
     final renamed = renameNodeInDocument(
         doc, dialect, owner.tag.isEmpty ? emoji : '$emoji ${owner.tag}',
         oldTag: owner.tag);
@@ -1229,8 +1268,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         // §090 G2b × §456 — в INI тега нет, эмодзи некуда дописать (как в
         // ссылку или JSON), поэтому оно ставится прямо в тег узла. Тег —
         // поле записи, так что эмодзи переживает рестарт: при чтении узел
-        // разбирается с ним как с nameHint.
-        if (!hasEmoji(spec.tag)) {
+        // разбирается с ним как с nameHint. Только имени по умолчанию
+        // (`WireGuard`): имя файла и имя из комментария под `[Peer]` —
+        // явные, остаются как есть.
+        final generatedName = (nameHint == null || nameHint.trim().isEmpty) &&
+            spec.tag == _kIniDefaultName;
+        if (generatedName && !hasEmoji(spec.tag)) {
           final emoji = defaultEmojiFor(spec);
           spec = WireguardSpec(
             id: spec.id,
@@ -1274,7 +1317,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           _lastError = const ErrMsg(ErrKey.noWgInVpnLink);
           return;
         }
-        final vpnServer = _autoEmoji(UserServer(
+        final added = UserServer(
           id: newUuidV4(),
           name: '',
           enabled: true,
@@ -1283,7 +1326,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           origin: origin,
           rawBody: link,
           nodes: nodes,
-        ));
+        );
+        // Имя после `#`, имя профиля и комментарий-имя под `[Peer]` в
+        // конфиге ключа — явные; значок только имени, которое подставили мы:
+        // адрес сервера (`hostName`) или `WireGuard`.
+        final named = amneziaLinkHasOwnName(trimmed) ||
+            (link == trimmed && nodes.first.tag != _kIniDefaultName);
+        final vpnServer = named ? added : _autoEmoji(added);
         _entries.add(SubscriptionEntry(
             list: vpnServer, nodeCount: vpnServer.nodes.length));
         await _persist();
@@ -1394,9 +1443,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // перечитывается на старте, и узел вернулся бы дублем.
     if (nodes.length > 1 && nodes.any((n) => n is TailscaleSpec)) {
       final rest = textWithoutTailscale(decoded);
+      // Тег, записанный во вставке, — явное имя; без него имя придумал
+      // разбор, и узел получает значок по умолчанию.
+      final written = _writtenTags(text);
       var added = false;
       for (final n in nodes.whereType<TailscaleSpec>()) {
-        final srv = _autoEmoji(UserServer(
+        final srv = _autoEmoji(generatedName: !written.contains(n.tag), UserServer(
           id: newUuidV4(),
           name: '',
           enabled: true,

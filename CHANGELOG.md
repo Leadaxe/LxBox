@@ -8,6 +8,33 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **A server name you set yourself is kept exactly as written.** The
+  default emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes
+  up: a link with no name after `#`, a JSON node with no `tag`, a `vpn://`
+  key with no profile name, a WireGuard config with no name. A tag in pasted
+  JSON, a name after `#` in a link, the profile name in a `vpn://` key, a
+  WireGuard file name and a name sent through the Debug API stay as they are.
+  So a rule whose target is `warp-v6` finds a server added as `warp-v6`.
+  Before, such a server became «⚡ warp-v6» and the rule was dropped with
+  «target warp-v6 not found». The SOCKS5, HTTP, Tailscale and OpenConnect
+  forms now open with the default name and its emoji already in the Tag
+  field. What is in the field is saved; if you delete the emoji, the name
+  stays without it. Servers added before keep their names. (RU: Имя
+  сервера, которое вы задали сами, сохраняется как написано. Значок по
+  умолчанию (⚡, 🏠, 🚀 и др.) ставится только имени, которое придумывает
+  приложение: ссылке без имени после `#`, JSON-узлу без `tag`, ключу
+  `vpn://` без имени профиля, WireGuard-конфигу без имени. Тег во
+  вставленном JSON, имя после `#` в ссылке, имя профиля в ключе `vpn://`,
+  имя файла WireGuard и имя, переданное через Debug API, не меняются.
+  Поэтому правило с целью `warp-v6` находит сервер, добавленный как
+  `warp-v6`. Раньше такой сервер становился «⚡ warp-v6», и правило
+  снималось с предупреждением «target warp-v6 not found». Формы SOCKS5, HTTP,
+  Tailscale и OpenConnect открываются с именем по умолчанию и значком уже в
+  поле Tag. Сохраняется то, что в поле; если стереть значок, имя останется
+  без него. Уже добавленные серверы сохраняют свои имена.)
+
 ## [2.26.5] — 2026-12-12
 
 ### Added
