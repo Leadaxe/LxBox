@@ -101,7 +101,13 @@ not shown. The switch works the same in every mode and lives only in Settings
 
 ### When a report is sent
 
-- At most one report per 24 hours.
+- At most one report per 24 hours — or less often when the server asks: its
+  answers `200`, `429` and `503` carry `next`, a whole number of days 1…7.
+  After `200` the next report goes no earlier than `next` days later; no field
+  or a value outside 1…7 means one day. This lets the server lower its load
+  without a new app release; accuracy is not lost — the days of the period are
+  marked in `act` and the 30-day window stays (owner, 2026-12-13: «да»; «можно
+  поставить будет хоть раз в 1 неделю и так сэкономить статистику и нагрузку»).
 - Only when **Share usage statistics** is on.
 - With **Send only through the VPN or proxy** on: only while the tunnel is up,
   or, in proxy-only mode, while the local proxy is running — then through it. "Up" is
@@ -112,14 +118,20 @@ not shown. The switch works the same in every mode and lives only in Settings
 - Not at the moment of connecting: a random delay of 5–60 minutes after the
   conditions are first met.
 - A failed send changes nothing locally: the data keeps accumulating and the
-  next attempt is made at the next opportunity, no earlier than an hour later.
+  next attempt is made no earlier than a day later (or `next` days, when the
+  answer has it). This covers every answer except `200`, `400` and `413`,
+  including unknown codes (500, 502, 520, 403) and Cloudflare's own error page
+  with a non-JSON body. Only when there was no answer at all (network error,
+  timeout) the retry is no earlier than an hour later. Why: with the server
+  closed for a day, hourly retries from 10 thousand installs would exhaust
+  the account's daily request limit (owner, 2026-12-13: «да»).
 - Accumulation ceiling: 30 days. Older days fall out of the window.
 - A report covers whole local days only: `to` is yesterday. Today stays in the
   new period.
 - A successful send clears the accumulated period.
 - Server answers: `400` and `413` — the period is dropped (the report is
-  malformed and will never pass); `429`, `503` and a network error — keep
-  accumulating and try later; "stop" — see Remote stop. Paths `/v1/report` and
+  malformed and will never pass); `429`, `503`, any other code and a network error — keep
+  accumulating and try later, as above; "stop" — see Remote stop. Paths `/v1/report` and
   `/v1/delete`; the host is fixed in the server spec.
 - No field name and no value in a report contains the words "vpn" or "proxy":
   the names end up in the server's code, which Cloudflare scans.
@@ -559,7 +571,7 @@ Nothing is sent: no network code for statistics exists in this stage.
 ## Unresolved / follow-up
 
 - Filled in by the author, not by the owner: the 30-day ceiling, the 5–60
-  minute delay, the one-hour retry, the 12-month ID lifetime, the buckets, the
+  minute delay, the one-hour retry after no answer, the 12-month ID lifetime, the buckets, the
   number ranges, dropping the word "anonymous".
 
 - Server on Cloudflare Workers: host, storage, counters, dashboard, delete.
