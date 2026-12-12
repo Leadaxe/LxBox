@@ -195,6 +195,7 @@ tailnet выглядит с телефона.
 | Пресет «Tailscale networks» (`tailscale`) | вкл/выкл, сортируемый, `num` 945; переменная «DNS» (`dns_enable`) | вкл · DNS вкл |
 | DNS-сервер типа `tailscale` | `endpoint` (узел Tailscale, обязателен), `accept_default_resolvers` | — |
 | Вкладка Network → Exit node | пир с `ExitNodeOption` или None; «Save choice» | из тела |
+| Вкладка Network → Settings: Accept routes | переключатель, как в мастере | из тела (выкл) |
 | Вкладка Network → Settings: Advertise this device as exit node | переключатель; заблокирован при записанном `exit_node` | из тела (выкл) |
 | Вкладка Network → Log out | после подтверждения | — |
 
@@ -203,8 +204,8 @@ tailscale, tag, …тело, state_directory}`; от пресета — запи
 `preferred_by`, `action: resolve`, `server`, `outbound`; запись `dns.servers`
 `{type: tailscale, tag: <узел>-dns, endpoint: <узел>}`; запись `dns.rules` с
 `preferred_by` и `server`. Save choice пишет `exit_node` в тело узла,
-переключатель Settings — `advertise_exit_node` (выключенный убирает
-ключ). С ядра lx.12 поток состояния несёт
+переключатели Settings — `accept_routes` и `advertise_exit_node`
+(выключенный убирает свой ключ). С ядра lx.12 поток состояния несёт
 путь до каждого устройства (`direct <ip:port>` / `peer relay` /
 `relay <регион>`) и предупреждения бэкенда `health`: вкладка Network
 показывает путь под устройством и под действующим выходом, предупреждения —
