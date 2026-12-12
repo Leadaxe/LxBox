@@ -95,7 +95,7 @@ domains (with the `ru-direct` preset, enabled by default) get their own
   banner with a fatal.
 - **P8. Defaults come from the template, one place.** On a clean install the
   screen and the build show/build the same thing: Final and Default Domain
-  Resolver — `dns_shield`, Strategy — `ipv4_only`. **Witness:** unit "clean
+  Resolver — `dns_shield`, Strategy — «Not set (default)». **Witness:** unit "clean
   install — Final/Resolver/Strategy = template default_value".
   **Mutation:** a literal default on the screen that differs from the
   template.
@@ -157,7 +157,7 @@ domains (with the `ru-direct` preset, enabled by default) get their own
 | Setting (Routing → DNS tab) | Values | Default | Core config key |
 |---|---|---|---|
 | Servers: on/off, custom, overrides | list | template catalog (see [servers](FUNCTIONS/dns-servers.md)) | `dns.servers[]` |
-| Strategy | `prefer_ipv4` · `prefer_ipv6` · `ipv4_only` · `ipv6_only` | `ipv4_only` | `dns.strategy` |
+| Strategy | Not set (default) · `prefer_ipv4` · `prefer_ipv6` · `ipv4_only` · `ipv6_only` | Not set: no `dns.strategy` key; an app gets the address type it asked for | `dns.strategy` |
 | DNS Final | tag of an enabled server, not `fakeip`/`hosts` | `dns_shield` | `dns.final` |
 | Default Domain Resolver | same | `dns_shield` | `route.default_domain_resolver` |
 | DNS rules | custom / template / preset / by rule-set | preset mirrors | `dns.rules[]` |
@@ -270,7 +270,7 @@ template (servers, presets)   user records   routing rules
 | DNS groups | Combines servers into a `group` with `stable`/`fastest`/`parallel` mode, filters out unavailable members and shows live state. | P5 P6 P15 | [dns-groups.md](FUNCTIONS/dns-groups.md) |
 | DNS rules | Builds one ordered `dns.rules` list from custom, template and rule set rules plus mirrors of presets and routing rules. | P4 P9 P11 | [dns-rules.md](FUNCTIONS/dns-rules.md) |
 | Default resolvers and strategy | Sets `dns.final`, the core resolver and the IP strategy, and heals references to vanished servers. | P6 P7 P8 | [resolvers-and-strategy.md](FUNCTIONS/resolvers-and-strategy.md) |
-| Built-in DNS sets | Provides the encrypted `dns_shield` group by default and the `dns_ru` group with Force IPv4 in the `ru-direct` preset. | P16 P17 | [builtin-dns-sets.md](FUNCTIONS/builtin-dns-sets.md) |
+| Built-in DNS sets | Provides the encrypted `dns_shield` group by default and the `dns_ru` group with IPv4 only in the `ru-direct` preset. | P16 P17 | [builtin-dns-sets.md](FUNCTIONS/builtin-dns-sets.md) |
 | FakeIP | Answers name queries with substitute addresses from a reserved pool and turns off destination IP resolving. | P6 P11 P12 | [fakeip.md](FUNCTIONS/fakeip.md) |
 | DNS cache | Sets cache size, stale answers and persistence across restarts, and clears the cached answers on request. | P13 P14 | [dns-cache.md](FUNCTIONS/dns-cache.md) |
 

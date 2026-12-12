@@ -135,11 +135,28 @@ Record field `resolve.strategy` (`prefer_ipv4` / `prefer_ipv6` / `ipv4_only`
   corpus `rule_tree/block_https_over_tree`, `rule_tree/invert_block_https`).
   Was: only the empty answer to IPv6 queries.
 
-Editor (minimum, no rebuild of the screen): the first item of the Strategy
-list under «Resolve before routing» is `Not set (default)` instead of
-`(inherit DNS strategy)` — there is no common strategy to inherit any more.
-The «Force IPv4 (drop AAAA)» checkbox stays. Replacing both with the
-launcher's single «IP version» list is a separate decision of the owner.
+Editor, as in the launcher (owner's decision 12.12.2026): in the DNS tab of
+the rule window the «Force IPv4 (drop AAAA)» checkbox is replaced by one
+«IP version» list — `Not set (default)` / `IPv4 only` / `IPv6 only` /
+`Prefer IPv4` / `Prefer IPv6`. It writes `resolve.strategy`; its width
+follows the longest item; it is disabled in Fixed IP mode and without a
+domain condition. The Strategy list under «Resolve before routing» is
+removed:
+
+- a chosen version means resolve before the rule (the «Resolve before
+  routing» checkbox shows on and is locked while a version is chosen);
+- `Not set` removes the strategy, and removes `resolve` too when the entry
+  existed only for the version (created by the list, or loaded with nothing
+  but a strategy and the Advanced fields empty); a `resolve` the user set up
+  himself stays;
+- a saved `dns.forceIpv4` without `resolve.strategy` shows as `IPv4 only`;
+  choosing `IPv4 only` also writes `dns.forceIpv4: true` (older builds read
+  it), any other value removes it.
+
+Switching the answer from Default to Dedicated server ticks Block HTTPS/SVCB.
+On the DNS screen the rule aspect row reads «IPv4 only» or «IPv6 only»
+(also for `ipv6_only`); removing it clears the rule's version. Debug API:
+`force_ipv4` is still accepted on input; the output gives `resolve.strategy`.
 
 ### 6. Saved settings of existing users
 
@@ -214,6 +231,11 @@ network would get a dead server address. These sites stop reading the
 switch; an IPv6 server address is allowed only when a non-tunnel network
 interface of the device has a global IPv6 address (`2000::/3`).
 
+This is checked when the server address is chosen — a WARP node is created
+or re-created, the scanner takes its seed — and not at config build. An
+address already chosen is not revisited when the network changes. If the
+interfaces cannot be read, the answer is IPv4.
+
 ## Edge cases
 
 - Proxy-only mode (no TUN): no tunnel address; §2–§5 work the same.
@@ -232,8 +254,6 @@ interface of the device has a global IPv6 address (`2000::/3`).
 
 - The composition and names of the Russian presets; a `games` preset.
 - Per-outbound strategy (`domain_resolver.strategy`), any core change.
-- Rebuilding the DNS tab of the rule window to the launcher's «IP version»
-  list (owner's decision pending).
 
 ## Acceptance
 
@@ -258,4 +278,23 @@ interface of the device has a global IPv6 address (`2000::/3`).
 
 ## Verification
 
-Filled in after implementation: tests, CI run, emulator report.
+Local, on the task branch (CI and emulator are not run yet):
+
+- `app/test/storage_migration/ip_version_not_forced_test.dart` — the real
+  template and a stored profile of 2.23.2 (`ipv4_only`, IPv6 off) built into
+  a config: defaults (item 1, also `vowifi`, `fcm-push`; `ru-inside` through
+  the preset expansion), checkbox off (4), explicit strategies and back
+  (3), Enable IPv6 (2), translation table, preset record, form-3 no-op,
+  repeat run (5), rule versions and the launcher record (6), backup both
+  ways (7) — 22 cases pass.
+- `test/services/warp/device_ipv6_test.dart` (global IPv6 outside the
+  tunnel, failure → IPv4), `test/screens/custom_rule_edit/preset_var_enable_test.dart`
+  (Resolve strategy greyed with resolution off).
+- Contract corpus runner, registry guards, golden storage tests (goldens
+  regenerated; the diff reviewed), backup and preset expansion tests pass;
+  l10n checkers `--strict` clean.
+- `sing-box check` (core `1.14.7-lx.1` from `sing-box-lx`) accepts the
+  built config with `ru-direct`, `vowifi`, `fcm-push` and a rule with
+  `ipv6_only`, with FakeIP and without; with FakeIP the empty IPv6 answers
+  stand before the `A/AAAA → fakeip` rule.
+- Not done: item 8 on a device (VPN start, sites through direct and WARP).

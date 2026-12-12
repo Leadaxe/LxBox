@@ -977,6 +977,7 @@ warp/                        # §025/§130 WARP plus the MASQUE transport (it fe
   warp_client.dart           #   registration with Cloudflare (POST /reg): the X25519 private key never leaves the device
   warp_account.dart          #   the WARP account (client_id→reserved, the keys)
   warp_endpoint_picker.dart  #   the pool of WARP endpoints plus a random endpoint/SNI (§148, curated)
+  device_ipv6.dart           #   may the server address be IPv6: a global IPv6 (2000::/3) on a non-tunnel interface; failure → IPv4
   scan/                      #   the §284/§305 node generator: random seeding (IP × port × protocol)
   masque_account.dart · masque_keys.dart · masquerade_params.dart  #   §130 MASQUE (Cloudflare QUIC/CONNECT-IP)
 settings_storage_keys.dart   # §439 the top-level storage keys (storage_version, sources, rules, dns)
@@ -985,6 +986,7 @@ storage_migration/           # §439 — the 2.23.2 form → contract 1.0 record
   migrate_storage.dart       #   migrateStorageDoc — a pure function over the document; dead keys, channels rename, report
   migrate_node_links.dart    #   final tags → NodeLinks by the pre-migration state (sub_cache bodies for subscriptions)
   legacy_autogroup.dart      #   the frozen autogroup:// reader: members keyed by identity → pairs (migration and 0.x import)
+  ip_version_not_forced.dart #   form 3: strategies set by the old IPv6 switch → not set; root resolve_strategy → the traffic-processing record (also for a backup file)
 node_link_address.dart       # §439 node addresses of containers (raw tags) for the registry and the pickers
 lx_backup_slice.dart         # §439 the LX Backup 1.0 slice table: contract / setting / runtime per record key; declared = LxBox field of contract 1.0.1
 app_log.dart                 # AppLog ChangeNotifier-singleton: per-source ring buffers + persistent warn/error (§043)

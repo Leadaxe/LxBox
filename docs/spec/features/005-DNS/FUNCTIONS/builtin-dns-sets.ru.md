@@ -42,7 +42,7 @@ DNS работает без настройки: шифрованная груп�
 | `dns_dot_ip` («DoT server IP») | адрес DoT-члена: Base / Safe / Family или Off | `77.88.8.88` |
 | `dns_doh_ip` («DoH server IP») | адрес DoH-члена: Base / Safe / Family или Off | `77.88.8.88` |
 | `dns_encrypted_via_outbound` («Encrypted DNS via Outbound») | DoT и DoH через канал пресета, а не напрямую | выкл |
-| `force_ipv4` («Force IPv4») | AAAA для ru-доменов не отдавать | вкл |
+| `force_ipv4` («IPv4 only») | AAAA для ru-доменов не отдавать | вкл |
 | `outbound` | канал пресета (и UDP-члена) | `direct-out` |
 
 Профиль Яндекса (Base / Safe / Family) задаёт IP сервера, а не имя в TLS:

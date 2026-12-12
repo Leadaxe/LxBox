@@ -15,7 +15,7 @@ User state lives in `lxbox_settings.json`; the catalog of presets, vars and sect
 ```
 lxbox_settings.json                          # SettingsStorage (Dart), the main state file
 │
-├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773).
+├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773), 3 = the IP version is not forced (strategies set by the old IPv6 switch read as «not set», the resolve strategy in the `traffic-processing` record).
 │                                                No key = the 2.23.2 form, migrated on the next _load()
 │
 ├─ vars                          object          template-vars override + app feature flags
@@ -217,7 +217,7 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 
 ```jsonc
 {
-  "storage_version":    2,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
+  "storage_version":    3,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
   "vars":               { … },     // Map<String,String>
   "sources":            [ … ],     // §439 — subscription / server / folder records, then chain records
   "rules":              [ … ],     // §439 — route rule records: inline / srs / preset
@@ -326,8 +326,15 @@ start, a workspace load (`clearCache` → `_load`) and tests all pass through it
    node references → NodeLinks (`migrate_node_links.dart`, below); `autogroup://`
    members → `kind: auto` records (`migrateAutogroupMembers`); keys with no readers
    removed; `channels`/`channels_migrated` renamed to `directions`/`directions_migrated`
-   when the new names are absent; auto-group modes renamed to form 2;
-   `storage_version: 2`.
+   when the new names are absent; auto-group modes renamed to form 2; the IP
+   version step of form 3 (`ip_version_not_forced.dart`: `prefer_ipv4`, and
+   `ipv4_only` with `ipv6_enabled` false or absent, become «not set» for
+   `dns_strategy` and the root `resolve_strategy`; `ipv6_enabled` false is
+   removed; a surviving root `resolve_strategy` moves into the `vars` of the
+   `traffic-processing` record); `storage_version: 3`. The step is decided by the
+   document's version, so a form-2 document (also a Workspaces slot, the
+   `storage` block of the internal backup, the body of Debug `POST
+   /backup/import`) gets only this step.
 3. A copy of the original bytes goes to `lxbox_settings.json.v0.bak` — only when there
    is no copy yet (tmp + rename; the first original is never overwritten).
 4. The new document is written by `_atomicSave` (§072); `.bak` then holds the old file.
@@ -485,7 +492,7 @@ A flat `Map<String, String>` (values are stringified on read). It serves both **
 | `allow_rotation` | `'false'` | [§220] | Releases the portrait lock: `'true'` yields an empty preferred-orientations list (the system's auto-rotate decides). The default is a hard portrait lock. |
 | `dynamic_color` | `'false'` | §735 | Material You: `'true'` takes the theme seed from the system palette (`system_accent1_500`, Android 12+, not on TV); otherwise the app's indigo. App Settings → Appearance; the switch is hidden where the system has no palette. Not mirrored to Kotlin, not in LX Backup (an app flag, not a portable var). |
 | `resolve_enabled` | template | §263/§265 | The gate for the route-resolve rule of the `traffic-processing` preset. A var of the `internal` section (not visible in VPN Settings), edited inside the rule through a ref-var. |
-| `resolve_strategy` | template | §249/§265 | The IP version for route-resolve (`ipv4_only` / `prefer_ipv4` / …). A var of the `internal` section, used as a ref-var in `traffic-processing`. |
+| `resolve_strategy` | — | — | Not stored at the root since form 3: the IP version of the common route-resolve is a var of the `traffic-processing` record (`rules[]` → `vars.resolve_strategy`, absent — «not set»). A root value of an older document or backup moves there. |
 | `app_language` | `'system'` | §279 | The app language: `system` \| `en` \| `ru`. **The single source of truth** — this var, not SharedPreferences. |
 | `<custom>` | — | — | Any user template vars set through the UI or `PUT /settings/vars/<key>`. |
 
@@ -1094,7 +1101,7 @@ OR semantics inside a category, AND between them. `protocol` and `ip_is_private`
 
 `dns.blockHttps` ([§755], Block HTTPS/SVCB records) is optional: a serverless rule `{rule_set|match, query_type: [HTTPS, SVCB], action: predefined, rcode: NOERROR}` emitted first among the rule's DNS rules (then Force IPv4, then the server or Fixed IP). Apps get no ECH config and send a plain SNI, so the domain rule sees the site name. It takes effect only when the rule has a domain condition (`domain`/`domain_suffix`/`domain_keyword`/`domain_regex`, or any srs rule); otherwise the stored value is kept but ignored. Absent → `false`.
 
-`dns.forceIpv4` ([§256], Force IPv4) is optional: it suppresses AAAA (IPv6) for the rule's match through a serverless rule `{rule_set|match, ip_version: 6, action: predefined, rcode: NOERROR}` (so the app cleanly takes the A record). It is **orthogonal** to `enabled` and `serverTag` — the suppressor answers locally and needs no DNS server, so a rule may carry `forceIpv4` alone (`enabled: false`, `serverTag: ""`). It is emitted BEFORE the server mirror (the §253 order), after Block HTTPS (§755). No port gate since §755.
+`dns.forceIpv4` ([§256], the older form of IP version «IPv4 only») is optional and is read as `resolve.strategy: ipv4_only` when `resolve.strategy` is absent or `prefer_*`; the editor writes it next to `resolve.strategy: ipv4_only` for older builds and removes it otherwise. The rule's IP version (`resolve.strategy`): `ipv4_only` / `ipv6_only` add an empty answer to IPv6 / IPv4 queries (`ip_version: 6` / `4`) and a `resolve` with that strategy before the route rule; `prefer_*` — the `resolve` only. One empty-answer rule and one `resolve` even when both fields are present. The empty answer suppresses AAAA (IPv6) for the rule's match through a serverless rule `{rule_set|match, ip_version: 6, action: predefined, rcode: NOERROR}` (so the app cleanly takes the A record). It is **orthogonal** to `enabled` and `serverTag` — the suppressor answers locally and needs no DNS server, so a rule may carry `forceIpv4` alone (`enabled: false`, `serverTag: ""`). It is emitted BEFORE the server mirror (the §253 order), after Block HTTPS (§755). No port gate since §755.
 
 `resolve` ([§247]) is optional: the builder emits a non-terminal route rule `{rule_set: <the same headless one>, action: resolve, …}` either BEFORE the terminal route (`only: false`, the flagship case — forcing `ipv4_only` for direct branches) or INSTEAD of it (`only: true`, an advanced fall-through). The gate: for inline rules it is emitted only when the domain group is non-empty (`resolveEligible`); for srs it is always emitted, since a `.srs` may contain domains.
 

@@ -109,7 +109,7 @@ wizard_template.json
 │   │   ├─ servers[]               list          [] — filled in from the storage dns.servers plus selectable_rules
 │   │   ├─ rules[]                 list          [] — the same
 │   │   ├─ final                   "@dns_final"
-│   │   ├─ strategy                "@dns_strategy"
+│   │   ├─ {#if @dns_strategy #notEmpty → strategy: "@dns_strategy"}  empty («Not set», the default) — no key
 │   │   ├─ cache_capacity          "@dns_cache_capacity"   §580 — entries, 1024..65535
 │   │   └─ optimistic              "@dns_optimistic"       §580 — serve stale answers
 │   ├─ inbounds[]                  list[1]       tun definition
@@ -117,7 +117,7 @@ wizard_template.json
 │   │       ├─ type                "tun"
 │   │       ├─ tag                 "tun-in"
 │   │       ├─ interface_name      "@tun_name"
-│   │       ├─ address             ["@tun_address", {#if @ipv6_enabled → "@tun_address6"}]  §227/§232 — v6 behind a checkbox
+│   │       ├─ address             ["@tun_address", {#if @ipv6_enabled → "@tun_address6"}]  §227/§232 — v6 behind a checkbox, on by default
 │   │       ├─ {#if @route_address_enable → route_address: ["0.0.0.0/1","128.0.0.0/1","::/1","8000::/1"]}  §232 — behind a checkbox
 │   │       ├─ {#if @tun_route_exclude #notEmpty → route_exclude_address: "@tun_route_exclude"}  §691 — «Bypass the tunnel», text_list; not-CIDR and the TUN's own address are dropped at build (heal_tun_route_exclude)
 │   │       ├─ mtu                 "@tun_mtu"
@@ -521,13 +521,12 @@ Settings but must exist globally: the builder substitutes them, and presets refe
 through a **ref-var** `{"ref":"<name>"}` (§265, see `selectable_rules`). No screen requests
 the `internal` chapter, so the section is never rendered; meanwhile the vars sit in
 `template.vars`, so `@name` substitution and ref resolution work. The user edits them
-**through the owning preset** (for example `resolve_enabled` and `resolve_strategy` live in
-the `traffic-processing` rule, which pulls them in as ref-vars).
+**through the owning preset** (for example `resolve_enabled` lives in the
+`traffic-processing` rule, which pulls it in as a ref-var).
 
 | Var | Type | Purpose |
 |---|---|---|
 | `resolve_enabled` | bool | §263 — the gate for the route-resolve rule of the `traffic-processing` preset (turn it off for FakeIP). Changed through the rule. |
-| `resolve_strategy` | enum | The IP version for route-resolve (`ipv4_only` / `prefer_ipv4` / …). Written by the toggle's on_change. |
 
 > **Why `internal` rather than `wizard_ui: hidden`.** `hidden` conceals a var inside its
 > chapter's section, but the section still belongs to a screen that renders (VPN
@@ -637,33 +636,26 @@ section-level variant (§232, in memory); the preset-level one (§266, the globa
 `userVars`) is described under “A preset's `on_change`”.
 
 ```jsonc
-{
-  "name": "ipv6_enabled", "type": "bool", "default_value": "false",
-  "#on_change": {
-    "#set": {
-      "@dns_strategy":     {"#if": {"#and": ["@ipv6_enabled"], "#value": "prefer_ipv4", "#else": "ipv4_only"}},
-      "@resolve_strategy": {"#if": {"#and": ["@ipv6_enabled"], "#value": "prefer_ipv4", "#else": "ipv4_only"}}
-    }
-  }
+{ "name": "rule_enable", "type": "bool", "wizard_ui": "hidden", "default_value": "true",
+  "#on_change": {"#set": {
+    "@resolve_enabled": {"#if": {"#and": ["@rule_enable", "@dns_enable"], "#value": "false", "#else": "true"}}
+  }}
 }
 ```
 
-> **§264/§265 — `resolve_strategy` lives globally in the `internal` section**, while
-> the route-resolve rule moved into the locked `traffic-processing` preset (see §264
-> below). The preset references it through the ref-var `{"ref": "resolve_strategy"}`
-> (§265): both the metadata and the value come from that global, and `@resolve_strategy`
-> inside the rule resolves globally. The `on_change` above (the IPv6 toggle, chapter
-> `core`) still writes it globally into `userVars`, and the preset sees the effect. The
-> `sniff_enabled` var became a var of the `traffic-processing` preset itself, and
-> `resolve_enabled` moved into `internal` (§265) — its §263 toggle is edited inside the
-> preset's rule rather than in a section.
+The example is the FakeIP preset: turning it on switches off the destination
+resolution of `traffic-processing`.
 
-The current semantics of the IPv6 toggle (§249): both strategy vars default to
-`ipv4_only` (IPv6 on the tun is off by default — applications do not need AAAA); enabling
-IPv6 moves resolution to `prefer_ipv4` (v6 is available, but v4 first — on networks with
-half-working v6, `prefer_ipv6` produced dead direct connections, see §246); disabling it
-forces `ipv4_only`. Fine tuning lives in Routing → DNS → Strategy (the toggle is a one-off
-effect, not a lock).
+The IP version is not forced by default. `ipv6_enabled` (default `true`) only gives
+the tunnel its IPv6 address and has no `on_change`. `dns_strategy` (DNS screen) and
+`resolve_strategy` — a var of the `traffic-processing` preset itself, right after
+`{"ref": "resolve_enabled"}`, greyed out while resolution is off (`#enable`) — both
+default to `""` («Not set (default)»): the `strategy` key is then left out of
+`config.dns` and of the common resolve rule (`#if … #notEmpty`). «IPv4 only» lives in
+the presets that send domain traffic direct (`ru-direct`, `ru-inside`, `vowifi`,
+`fcm-push`): the `force_ipv4` checkbox (on by default) adds an empty answer to IPv6
+queries for the preset's domains and a `resolve` + `ipv4_only` rule before the
+preset's rule.
 
 The semantics:
 
@@ -764,7 +756,7 @@ The base of the final sing-box config. It carries `@var` placeholders; the subst
     "servers":  [],                              // empty; filled in from the storage dns.servers plus selectable_rules[].dns_servers
     "rules":    [],                              // empty; filled in from the storage dns.rules plus selectable_rules[].dns_rules
     "final":    "@dns_final",
-    "strategy": "@dns_strategy",
+    "#if dns_strategy": {"#and": [{"@dns_strategy": "#notEmpty"}], "#value": {"strategy": "@dns_strategy"}},  // no key when «Not set»
     "cache_capacity": "@dns_cache_capacity",      // §580
     "optimistic":     "@dns_optimistic"           // §580
   },
@@ -864,20 +856,20 @@ the base sniff/hijack-dns/resolve rules.
 
 | `preset_id` | `ui.default` | `ui.locked` | `ui.num` | `vars` | `rule_set` | `rule(s)` | `dns_rule(s)` | `dns_servers` |
 |---|---|---|---|---|---|---|---|---|
-| `traffic-processing` | true | true | 0 | ✓ (sniff_enabled, sniff_timeout §264 enum 100ms/300ms/500ms/1s/3s, hijack_dns_enabled §264 bool with a WARNING tooltip, `{"ref":"resolve_enabled"}` + `{"ref":"resolve_strategy"}` §265 — both ref the `internal` section) | — | ✓ an array: `[sniff #if @sniff_enabled, hijack-dns, resolve strategy:@resolve_strategy #if @resolve_enabled]` | — | — |
+| `traffic-processing` | true | true | 0 | ✓ (sniff_enabled, sniff_timeout §264 enum 100ms/300ms/500ms/1s/3s, hijack_dns_enabled §264 bool with a WARNING tooltip, `{"ref":"resolve_enabled"}` §265 — refs the `internal` section, `resolve_strategy` — own enum, default «Not set», `#enable: [@resolve_enabled]`) | — | ✓ an array: `[sniff #if @sniff_enabled, hijack-dns, resolve (strategy only when set) #if @resolve_enabled]` | — | — |
 | `block-https` | false | — | 10 | — | — | — | ✓ (§755: `query_type [HTTPS, SVCB]` → `predefined NOERROR`) | — |
 | `block-ads` | false | — | — | — | ✓ (remote ads-all) | ✓ (action: reject) | — | — |
 | `ru-direct` | true | — | — | ✓ (outbound, dns_enable §257, dns_server, dns_ip, dns_dot_ip, dns_doh_ip §697 (IP или `off`; `off` снимает сервер `#enable` и член группы `#if`), dns_encrypted_via_outbound §684 (UDP — через `outbound` пресета, DoT/DoH — галочкой туда же), geoip_enabled, force_ipv4) | ✓ (inline `.ru` suffixes) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ an array: `[predefined-NOERROR ip_version:6 #if @force_ipv4, → @dns_server]` (§253) | ✓ (yandex_udp/doh/dot) |
 | `fakeip` | false | — | — | ✓ (rule_enable §266 pseudo + on_change, dns_enable §257 + on_change, dns_server — **hidden**, inet4_range / inet6_range §690 — пулы, inet6_enabled — тумблер фейковых AAAA) | — | — | ✓ (`query_type: [A,AAAA]` → `@dns_server`) | ✓ (type `fakeip`, ranges `@inet4_range` / `@inet6_range`, defaults 198.18/15 + fc00::/18; `inet6_range` под map-spread `#if @inet6_enabled`) |
-| `ru-inside` | (false) | — | — | ✓ (outbound, force_ipv4) | ✓ (remote ru-inside) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | — | — |
+| `ru-inside` | (false) | — | — | ✓ (outbound, force_ipv4) | ✓ (remote ru-inside) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ (`ip_version: 6` → `predefined NOERROR` #if @force_ipv4) | — |
 | `bittorrent` | true | — | — | ✓ (outbound) | — | ✓ (`protocol: bittorrent` → `@outbound`) | — | — |
 | `private-ip` | (false) | — | — | ✓ (outbound) | — | ✓ (`ip_is_private` → `@outbound`) | — | — |
 | `unknown-traffic` | true | — | — | ✓ (`outbound`=direct) | ✓ (inline `unknown-apps`, invert `package_name_regex: "^"`) | ✓ (`@outbound`) | — | — |
 | `tunnel-routes` (§718) | true | — | 943 | ✓ (dns_enable) | — | ✓ per node with `own_routes` (wireguard / openvpn-client / openconnect): `[resolve → <node>-dns #if @dns_enable and not wireguard, preferred_by → @node]` | ✓ per node (`preferred_by` → `<node>-dns`, #if @dns_enable, openvpn-client / openconnect) | ✓ per node (type `openvpn` / `openconnect`, `endpoint: @node`, #if @dns_enable) |
 | `tailscale` (§578) | true | — | 945 | ✓ (dns_enable) | — | ✓ per node: `[resolve → <node>-dns #if @dns_enable, preferred_by → @node]` | ✓ per node (`preferred_by` → `<node>-dns`, #if @dns_enable) | ✓ per node (type `tailscale`, `endpoint: @node`, #if @dns_enable) |
 | `tg-ipv6` | false | — | 965 | ✓ (outbound=vpn-1) | — | ✓ an array: 12 × `ip_cidr` (Telegram IPv4) → `action: route-options`, `override_address` (its IPv6 pair), exact addresses before networks (the websites' `149.154.167.99` → `2001:67c:4e8:f004::9` is the last exact one, above the ranges); then `ip_cidr` Telegram IPv6 networks → `@outbound` | — | — |
-| `fcm-push` (§364) | false | — | 970 | ✓ (outbound=direct-out, gms_only) | — | ✓ one logical `and` rule: `[package_name gms #if @gms_only, or(domain mtalk/android.apis, domain_suffix firebase…)]` → `@outbound` | — | — |
-| `vowifi` (§371) | true | — | 990 | ✓ (outbound=direct-out, ike_ports) | ✓ (inline `vowifi-epdg`: `domain_suffix pub.3gppnetwork.org`) | ✓ an array: `[rule_set vowifi-epdg → @outbound, udp 500/4500 → @outbound #if @ike_ports]` | — | — |
+| `fcm-push` (§364) | false | — | 970 | ✓ (outbound=direct-out, gms_only, force_ipv4) | — | ✓ an array: `[resolve ipv4_only over the domain conditions #if @force_ipv4, logical and(package_name gms #if @gms_only, or(domain mtalk/android.apis, domain_suffix firebase…)) → @outbound]` | ✓ (domain conditions, `ip_version: 6` → `predefined NOERROR` #if @force_ipv4) | — |
+| `vowifi` (§371) | true | — | 990 | ✓ (outbound=direct-out, ike_ports, force_ipv4) | ✓ (inline `vowifi-epdg`: `domain_suffix pub.3gppnetwork.org`) | ✓ an array: `[resolve ipv4_only vowifi-epdg #if @force_ipv4, rule_set vowifi-epdg → @outbound, udp 500/4500 → @outbound #if @ike_ports]` | ✓ (`vowifi-epdg`, `ip_version: 6` → `predefined NOERROR` #if @force_ipv4) | — |
 
 **`traffic-processing` (§264/§370)** is a locked, unsortable preset and the FIRST in `selectable_rules`. It carries the base route rules `sniff`, `hijack-dns` and `resolve`, which before §264 lived directly in `config.route.rules` (now empty). `num:0` plus `isSortable:false` guarantee its rules come first.
 

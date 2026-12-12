@@ -43,7 +43,7 @@ not by editing bodies.
 | `dns_dot_ip` ("DoT server IP") | address of the DoT member: Base / Safe / Family, or Off | `77.88.8.88` |
 | `dns_doh_ip` ("DoH server IP") | address of the DoH member: Base / Safe / Family, or Off | `77.88.8.88` |
 | `dns_encrypted_via_outbound` ("Encrypted DNS via Outbound") | DoT and DoH through the preset's channel instead of direct | off |
-| `force_ipv4` ("Force IPv4") | do not return AAAA for ru domains | on |
+| `force_ipv4` ("IPv4 only") | do not return AAAA for ru domains | on |
 | `outbound` | the preset's channel (and the UDP member's) | `direct-out` |
 
 The Yandex profile (Base / Safe / Family) is set by the server's IP, not by
