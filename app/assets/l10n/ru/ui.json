@@ -7198,11 +7198,11 @@
   "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down.": {
     "value": "Ядро: lx.wg.idle.build_max. Сверх лимита разбирается эндпоинт, простаивающий дольше всех."
   },
-  "Core: lx.wg.buffers.read_datagram_count. Datagrams one read of a tunnel without a detour takes; below 128 the socket also gives up kernel receive coalescing (UDP GRO). Ignored outside Linux and Android.": {
-    "value": "Ядро: lx.wg.buffers.read_datagram_count. Сколько датаграмм за одно чтение берёт туннель без detour; ниже 128 сокет ещё и отказывается от склейки приёма в ядре (UDP GRO). Вне Linux и Android не действует."
+  "Core: lx.wg.buffers.read_datagram_count. No effect on core 1.15.": {
+    "value": "Ядро: lx.wg.buffers.read_datagram_count. На ядре 1.15 не действует."
   },
-  "Core: lx.wg.buffers.send_by_mtu. Off puts the send buffers back at 64 KiB per packet.": {
-    "value": "Ядро: lx.wg.buffers.send_by_mtu. Выключение возвращает буферы отправки по 64 КБ на пакет."
+  "Core: lx.wg.buffers.send_by_mtu. On writes send_by_mtu: true; Off leaves the core's default, its shared buffer.": {
+    "value": "Ядро: lx.wg.buffers.send_by_mtu. Вкл. пишет send_by_mtu: true; выкл. оставляет умолчание ядра — общий буфер."
   },
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "Ядро: lx.wg.connected_socket. Сокет туннеля подключается к серверу; неудачная отправка или смена маршрута его отключает, а сервер, сменивший адрес, слышен только после следующего повтора рукопожатия."

@@ -1,35 +1,88 @@
-# L×Box v2.26.5
+# L×Box v2.27.0-rc.2
 
-**A stable release on top of [v2.26.4](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.4).**
+**The second release candidate on core 1.15, on top of [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+
+What is new since [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.1):
+
+- **Core `v1.15.0-lx.1-rc.3`: turning the VPN on with several WireGuard or
+  AmneziaWG servers no longer hangs.** With tunnels built on first use and a
+  limit on built tunnels, the core could get stuck while starting. The
+  workaround of setting the limit to 0 is no longer needed.
+- **A server name you set yourself is kept exactly as written.** The default
+  emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes up. A
+  server added as `warp-v6` stays `warp-v6`, so a rule with that target finds
+  it. Servers added before keep their names.
+- **New preset «Tg => ipv6» for Telegram through WARP.** Through WARP
+  Telegram answers over IPv6 and not over IPv4. The preset sends Telegram
+  to the IPv6 addresses of its servers and its websites (web.telegram.org,
+  telegram.org, t.me) through the Direction you pick, for example WARP.
+  IPv6 on your own connection is not needed. Off by default.
+- **A rule of several parts can take its Direction from the list.** In a
+  Raw JSON rule written as an array, a part with `"outbound": "@outbound"`
+  goes to the Direction chosen for the rule, with the usual picker in the
+  rule's row and window. The choice is kept in backups and survives a
+  renamed Direction. With no Direction chosen the rule is left out of the
+  config with a warning. Same as in the desktop launcher.
+
+The lists below cover everything since v2.26.4, the stable v2.26.5 included.
+
+This is a pre-release on GitHub; in Google Play it goes to Open testing. It is
+not offered to users of the stable release. It carries everything from
+v2.26.5 and moves the app to **core `v1.15.0-lx.1-rc.3`** on upstream
+sing-box 1.15: every L×Box core change up to `v1.14.9-lx.54` is carried over,
+the core has its own TCP/IP stack (gVisor is gone from it), and a VPN stop and
+start no longer leaves the previous core in memory. The 1.15 core is itself a
+pre-release and was checked on emulators only.
 
 **Subscriptions and rule sets now update with the app window closed.**
 **When the core refuses a restart, the VPN stops and the main screen says
 why**, instead of staying on with no traffic. Folders get **Find & replace**,
 can be duplicated and can hold hop chains, an **AdGuard VPN diagnostics
-report** pasted whole becomes a server, a detour can go through a server of any folder, and
-an auto group is checked when the screen comes on. **Core `v1.14.9-lx.54`**
-on sing-box 1.14.9: closing a Tailscale node can no longer hang, a WireGuard or
-AWG node whose path died under traffic reconnects in about 15 seconds, a
-REALITY node can set its client version, and a DNS query over UDP is no
-longer lost when the connection is reset under it. Also: an OpenConnect
-node shows why it is not connected, Get WARP (Auto) notices another VPN, and
-an automatic update says what it changed.
+report** pasted whole becomes a server, a detour can go through a server of
+any folder, and an auto group is checked when the screen comes on.
 
-**Стабильный релиз поверх [v2.26.4](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.4).**
+**Второй релиз-кандидат на ядре 1.15 поверх [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+
+Что нового после [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.1):
+
+- **Ядро `v1.15.0-lx.1-rc.3`: включение VPN с несколькими серверами
+  WireGuard или AmneziaWG больше не зависает.** Когда туннели собираются при
+  первом использовании и число собранных туннелей ограничено, ядро могло
+  застрять на старте. Обход с лимитом 0 больше не нужен.
+- **Имя сервера, которое вы задали сами, сохраняется как написано.** Значок
+  по умолчанию (⚡, 🏠, 🚀 и др.) ставится только имени, которое придумывает
+  приложение. Сервер, добавленный как `warp-v6`, остаётся `warp-v6`, и
+  правило с такой целью его находит. Уже добавленные серверы сохраняют свои
+  имена.
+- **Новый пресет «Tg => ipv6» для Telegram через WARP.** Через WARP
+  Telegram отвечает по IPv6 и не отвечает по IPv4. Пресет ведёт Telegram на
+  IPv6-адреса его серверов и сайтов (web.telegram.org, telegram.org, t.me)
+  через выбранное Направление, например WARP. IPv6 у вашего подключения не
+  нужен. По умолчанию выключен.
+- **Правило из нескольких частей может брать Направление из списка.** В
+  правиле Raw JSON, записанном массивом, часть с `"outbound": "@outbound"`
+  ведёт в Направление, выбранное у правила, — обычный выбор в строке и в
+  окне правила. Выбор сохраняется в бэкапе и переживает переименование
+  Направления. Без выбора правило не попадает в конфиг, с предупреждением.
+  Так же, как в десктопном лаунчере.
+
+Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
+
+На GitHub это pre-release; в Google Play он уходит в открытое тестирование.
+Пользователям стабильной версии не предлагается. В нём всё из v2.26.5
+и переход на **ядро `v1.15.0-lx.1-rc.3`** на апстримном sing-box
+1.15: все доработки ядра L×Box по `v1.14.9-lx.54` перенесены, у ядра
+собственный стек TCP/IP (gVisor из него убран), а остановка и запуск VPN
+больше не оставляют прошлое ядро в памяти. Ядро 1.15 само пока
+пре-релиз и проверено только на эмуляторах.
 
 **Подписки и наборы правил теперь обновляются и при закрытом окне
 приложения.** **Если ядро отказало при перезапуске, VPN останавливается, а
 главный экран говорит почему**, вместо того чтобы оставаться включённым без
 трафика. У папок появились **Find & replace**, копия и цепочки внутри, **отчёт
-диагностики AdGuard VPN**, вставленный целиком, становится сервером, detour можно
-вести через сервер любой папки, а авто-группа проверяется при включении
-экрана. **Ядро `v1.14.9-lx.54`** на sing-box 1.14.9: закрытие узла
-Tailscale больше не виснет, узел WireGuard или AWG с умершим под трафиком
-путём переподключается примерно за 15 секунд, узел REALITY может задать
-версию клиента, а DNS-запрос по UDP больше не теряется при сбросе
-соединения под ним. А ещё: узел OpenConnect показывает, почему не
-подключился, Get WARP (Auto) замечает другой VPN, а автоматическое
-обновление говорит, что изменилось.
+диагностики AdGuard VPN**, вставленный целиком, становится сервером, detour
+можно вести через сервер любой папки, а авто-группа проверяется при включении
+экрана.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
@@ -96,7 +149,15 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   On the auto group screen a small spinner turns next to **Checking…** in the
   **Next check** row while the check runs.
 
-- **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9.**
+- **Core sing-box-lx `v1.15.0-lx.1-rc.3`, on upstream sing-box 1.15.**
+  The new upstream line (sing-box `1.15.0-alpha.18`) with every L×Box core
+  change up to `v1.14.9-lx.54`. The core's TUN, WireGuard, Tailscale,
+  OpenVPN and OpenConnect run on its own TCP/IP stack; gVisor is gone. A VPN
+  stop and start no longer leaves the previous core in memory: on an
+  emulator five Stop → Start cycles added 13 MB, almost all on the first
+  (v2.26.5: 36 MB, growing on every cycle). Config checks with an
+  OpenConnect node no longer pile up memory either: after the first round
+  the VPN process stays flat. Carried over from `lx.54`:
   A MASQUE node whose server never answers CONNECT-IP fails after 15 s
   instead of hanging, so its group can switch. A DNS query over UDP is no
   longer lost when a neighbour query resets the shared connection — most
@@ -134,6 +195,12 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   the whole rule is skipped with one warning. Rules split earlier into
   "name", "name #2"… stay separate; to merge them, paste the array into one
   rule and delete the old ones.
+
+- **Settings that work differently on core 1.15.**
+  TUN `Stack`: `system` works as before, while `gvisor` and `mixed` both run
+  the core's own stack. WireGuard `Datagrams per read` has no effect on this
+  core. `MTU-sized send buffers` is now off by default, as the core's own
+  default; On writes it to the config. The hints say so.
 
 - **An automatic update says what it changed.**
   When an automatic update changes subscriptions or rule sets, the home
@@ -272,13 +339,6 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## ⚠️ Known issues
 
-- After the VPN is turned off and on many times in a row, the VPN process
-  takes a little more memory each time. It does not affect how the VPN works;
-  restarting the app frees it. Already fixed in the 2.27 beta.
-- Rarely, with several WireGuard or AmneziaWG servers, turning the VPN on
-  can take longer than usual. The app stops the attempt itself and shows the
-  reason. If it happens again: **≡ → VPN Settings → Core → WireGuard → Built
-  tunnels limit → 0**.
 - Older versions of L×Box and the launcher don't know rules of several
   parts: importing a rules exchange file skips such a rule, and restoring a
   backup splits it into "name", "name #2"…
@@ -349,7 +409,15 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   На экране авто-группы рядом с **Checking…** в строке **Next check**
   крутится маленький кружок, пока идёт проверка.
 
-- **Ядро sing-box-lx `v1.14.9-lx.54` на апстримном sing-box 1.14.9.**
+- **Ядро sing-box-lx `v1.15.0-lx.1-rc.3` на апстримном sing-box 1.15.**
+  Новая линия апстрима (sing-box `1.15.0-alpha.18`) со всеми доработками
+  ядра L×Box по `v1.14.9-lx.54`. TUN, WireGuard, Tailscale, OpenVPN и
+  OpenConnect в ядре работают на его собственном стеке TCP/IP, gVisor убран.
+  Остановка и запуск VPN больше не оставляют прошлое ядро в памяти: на
+  эмуляторе пять циклов Stop → Start добавили 13 МБ, почти всё на первом
+  (v2.26.5: 36 МБ, рост на каждом цикле). Проверки конфига с узлом
+  OpenConnect тоже больше не копят память: после первой серии процесс VPN
+  держится ровно. Перенесено из `lx.54`:
   Узел MASQUE, чей сервер не отвечает на CONNECT-IP, через 15 с выдаёт
   ошибку, а не виснет, и группа может переключиться. DNS-запрос по UDP
   больше не теряется, когда соседний запрос сбрасывает общее соединение, —
@@ -386,6 +454,13 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
   одним предупреждением. Разложенные раньше «имя», «имя #2»… остаются
   отдельными; чтобы склеить, вставьте массив в одно правило и удалите
   старые.
+
+- **Настройки, которые на ядре 1.15 работают иначе.**
+  TUN `Stack`: `system` работает как раньше, а `gvisor` и `mixed` оба
+  работают на собственном стеке ядра. `Datagrams per read` у WireGuard на
+  этом ядре не действует. `MTU-sized send buffers` теперь по умолчанию
+  выключен, как и в самом ядре; включённый пишется в конфиг. Подсказки
+  говорят об этом.
 
 - **Автоматическое обновление говорит, что изменилось.**
   Когда автоматическое обновление меняет подписки или наборы правил, на
@@ -522,13 +597,6 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 
 ## ⚠️ Известные проблемы
 
-- Если много раз подряд выключать и включать VPN, процесс VPN понемногу
-  занимает больше памяти. На работу VPN это не влияет; перезапуск приложения
-  возвращает всё как было. В бета-версии 2.27 уже исправлено.
-- Редко, при нескольких серверах WireGuard или AmneziaWG, включение VPN
-  может задержаться. Приложение само прервёт попытку и покажет причину. Если
-  это повторяется: **≡ → Настройки VPN → Ядро → WireGuard → Лимит собранных
-  туннелей → 0**.
 - Старые версии L×Box и лаунчера не знают правил из нескольких частей:
   при импорте файла обмена правилами такое правило пропускается, а при
   восстановлении бэкапа делится на «имя», «имя #2»…
@@ -540,7 +608,7 @@ Tailscale больше не виснет, узел WireGuard или AWG с ум�
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.26.5-arm64-v8a.apk
+adb install -r LxBox-v2.27.0-rc.2-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -550,4 +618,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.26.4](docs/releases/v2.26.4.md).
+Previous release / Предыдущий релиз: [v2.26.5](docs/releases/v2.26.5.md).

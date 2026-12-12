@@ -177,7 +177,7 @@ void main() {
   test('758 — ядро lx.36: прежние плоские ключи сна не пишутся (ошибка загрузки)', () {
     for (final vars in <Map<String, String>>[
       {},
-      {'wg_read_datagram_count': '8', 'wg_send_by_mtu': 'false', 'wg_connected_socket': 'true'},
+      {'wg_read_datagram_count': '8', 'wg_send_by_mtu': 'true', 'wg_connected_socket': 'true'},
     ]) {
       final wg = (lx(vars) as Map)['wg'] as Map;
       for (final old in [
@@ -194,19 +194,26 @@ void main() {
   });
 
   test('758 — buffers и connected_socket: пишутся только при отличии от дефолта ядра', () {
+    // Ядро 1.15: без ключа send_by_mtu = false (общий slab), шаблон пишет
+    // только true.
     final r = lx({
       'wg_read_datagram_count': '8',
-      'wg_send_by_mtu': 'false',
+      'wg_send_by_mtu': 'true',
       'wg_connected_socket': 'true',
     }) as Map;
-    expect((r['wg'] as Map)['buffers'], {'read_datagram_count': 8, 'send_by_mtu': false});
+    expect((r['wg'] as Map)['buffers'], {'read_datagram_count': 8, 'send_by_mtu': true});
     expect((r['wg'] as Map)['connected_socket'], true);
     expect(((lx({'wg_read_datagram_count': '1'}) as Map)['wg'] as Map)['buffers'],
         {'read_datagram_count': 1});
     expect(
-        ((lx({'wg_read_datagram_count': '128', 'wg_send_by_mtu': 'false'}) as Map)['wg']
+        ((lx({'wg_read_datagram_count': '128', 'wg_send_by_mtu': 'true'}) as Map)['wg']
             as Map)['buffers'],
-        {'send_by_mtu': false});
+        {'send_by_mtu': true});
+    expect(
+        ((lx({'wg_read_datagram_count': '128', 'wg_send_by_mtu': 'false'}) as Map)['wg']
+                as Map)
+            .containsKey('buffers'),
+        isFalse);
     // Умолчание LxBox — 8 (решение владельца 24.11): ключ пишется всегда,
     // кроме выбранного 128 — умолчания самого ядра.
     final def = (lx({}) as Map)['wg'] as Map;

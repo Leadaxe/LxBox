@@ -1387,7 +1387,7 @@ They are baked in `cmd/internal/build_libbox/main.go` (`sharedTags`), NOT in the
 client:
 
 ```
-with_gvisor, with_quic, with_wireguard, with_utls, with_naive_outbound,
+with_quic, with_wireguard, with_utls, with_naive_outbound,
 badlinkname, tfogo_checklinkname0,
 with_xhttp, with_awg, with_lx_command, with_lx_idle_suspend, with_lx_chain,
 with_openvpn, with_openconnect, with_trusttunnel, with_lx_impair,
