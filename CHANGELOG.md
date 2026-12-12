@@ -59,13 +59,16 @@
 - **Routing preset «Tg => ipv6».** Through WARP Telegram's servers do not
   answer over IPv4 but answer over IPv6. The preset swaps Telegram's IPv4
   server addresses for their IPv6 pairs and sends Telegram's IPv6 networks to
-  the chosen direction. IPv6 on your own network is not needed: the direction
-  carries it, and plain WARP does. Off by default; it sits above user rules,
+  the chosen direction. The Telegram websites (web.telegram.org,
+  telegram.org, t.me) go to their own IPv6 address, so they keep opening.
+  IPv6 on your own network is not needed: the direction carries it, and
+  plain WARP does. Off by default; it sits above user rules,
   so a Telegram rule of your own does not catch the traffic first. (RU:
   Пресет маршрутизации «Tg => ipv6». Через WARP серверы Telegram не отвечают
   по IPv4, а по IPv6 отвечают. Пресет подменяет IPv4-адреса серверов Telegram
   их IPv6-парами и отправляет IPv6-сети Telegram в выбранное направление.
-  IPv6 в вашей сети не нужен: его пропускает направление, обычный WARP
+  Сайты Telegram (web.telegram.org, telegram.org, t.me) идут на свой
+  IPv6-адрес и продолжают открываться. IPv6 в вашей сети не нужен: его пропускает направление, обычный WARP
   подходит. По умолчанию выключен; стоит выше пользовательских правил, так
   что ваше собственное правило для Telegram не перехватит трафик раньше.)
 

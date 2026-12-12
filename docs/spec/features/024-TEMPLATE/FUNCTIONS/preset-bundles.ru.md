@@ -47,7 +47,7 @@ DNS-серверы и DNS-правила.
 | Tailscale networks | вкл | 945 | на каждый узел Tailscale: `preferred_by` → узел, резолв его DNS | DNS |
 | Private IPs | выкл | 950 | `ip_is_private` | Outbound (`direct-out`) |
 | Block Ads | выкл | 960 | внешний `ads-all` → reject | — |
-| Tg => ipv6 | выкл | 965 | одиннадцать правил `route-options` в заданном порядке (сначала точные адреса, потом сети) подменяют IPv4-адреса серверов Telegram их IPv6-парами (`override_address`); последнее правило отправляет IPv6-сети Telegram `2001:b28:f23d::/48`, `2001:67c:4e8::/48`, `2001:b28:f23f::/48`, `2001:b28:f23c::/48`, `2a0a:f280::/32` в направление. Через WARP Telegram отвечает по IPv6 и не отвечает по IPv4; IPv6 у пользователя не нужен, его должно пропускать направление | Outbound (`vpn-1`) |
+| Tg => ipv6 | выкл | 965 | двенадцать правил `route-options` в заданном порядке (сначала точные адреса, потом сети) подменяют IPv4-адреса серверов Telegram их IPv6-парами (`override_address`); адрес сайтов Telegram `149.154.167.99` (web.telegram.org, telegram.org, t.me) уходит на их собственный IPv6 `2001:67c:4e8:f004::9` выше широких диапазонов, чтобы сайты открывались; последнее правило отправляет IPv6-сети Telegram `2001:b28:f23d::/48`, `2001:67c:4e8::/48`, `2001:b28:f23f::/48`, `2001:b28:f23c::/48`, `2a0a:f280::/32` в направление. Через WARP Telegram отвечает по IPv6 и не отвечает по IPv4; IPv6 у пользователя не нужен, его должно пропускать направление | Outbound (`vpn-1`) |
 | Google push (FCM) | выкл | 970 | хосты FCM и порты 5228–5230 | Outbound, Limit to Google Play Services |
 | BitTorrent | вкл | 980 | `protocol: bittorrent` | Outbound (`direct-out`) |
 | VoWiFi (carrier calling) | вкл | 990 | `pub.3gppnetwork.org`, UDP 500/4500 | Outbound, Match IKE ports |

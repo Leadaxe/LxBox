@@ -13,7 +13,7 @@ import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
 
-/// Пресет «Tg => ipv6» (`tg-ipv6`) в сборке на боевом шаблоне: 11 подмен
+/// Пресет «Tg => ipv6» (`tg-ipv6`) в сборке на боевом шаблоне: 12 подмен
 /// IPv4 → IPv6 (`route-options` + `override_address`) подряд и в заданном
 /// порядке, последним — `route` IPv6-сетей Telegram в выбранное направление.
 void main() {
@@ -55,6 +55,9 @@ void main() {
     (['149.154.167.41/32', '149.154.167.51/32', '95.161.76.100/32'],
         '2001:67c:4e8:f002::a'),
     (['91.108.56.185/32', '149.154.171.5/32'], '2001:b28:f23f:f005::a'),
+    // Сайты Telegram (web.telegram.org, telegram.org, t.me) — на свой
+    // IPv6, выше широких диапазонов (решение владельца 12.12.2026).
+    (['149.154.167.99/32'], '2001:67c:4e8:f004::9'),
     (['149.154.172.0/22', '91.108.12.0/22'], '2001:b28:f23d:f001::a'),
     (['149.154.164.0/23', '149.154.166.0/24'], '2001:67c:4e8:f004::a'),
     (
@@ -130,8 +133,8 @@ void main() {
   List<Map<String, dynamic>> presetRules(List<Map<String, dynamic>> all) {
     final start = all.indexWhere((r) => r.containsKey('override_address'));
     expect(start, isNonNegative);
-    expect(all.length, greaterThanOrEqualTo(start + 12));
-    return all.sublist(start, start + 12);
+    expect(all.length, greaterThanOrEqualTo(start + 13));
+    return all.sublist(start, start + 13);
   }
 
   void expectShape(List<Map<String, dynamic>> rules, String out) {
@@ -143,9 +146,9 @@ void main() {
         'override_address': addr,
       }, reason: 'подмена №${i + 1}');
     }
-    expect(rules[11]['ip_cidr'], v6Nets);
-    expect(rules[11]['outbound'], out);
-    expect(rules[11].containsKey('override_address'), isFalse);
+    expect(rules[12]['ip_cidr'], v6Nets);
+    expect(rules[12]['outbound'], out);
+    expect(rules[12].containsKey('override_address'), isFalse);
   }
 
   test('шаблон: пресет выключен по умолчанию, место 965 на оси', () {
@@ -156,7 +159,7 @@ void main() {
     expect(preset.isSortable, isTrue);
   });
 
-  test('без выбора: 12 правил подряд, последнее — в направление по умолчанию',
+  test('без выбора: 13 правил подряд, последнее — в направление по умолчанию',
       () async {
     expectShape(presetRules(await build()), 'vpn-1');
   });
