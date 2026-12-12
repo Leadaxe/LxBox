@@ -8,5 +8,5 @@
   "DNS group 'dns-group': member 'off-dns' dropped (disabled)",
   "DNS group 'dns_shield': member 'opendns_doh' dropped (unknown)",
   "DNS group 'dns_shield': member 'yandex_dot' dropped (unknown)",
-  "1 node(s) left out of vpn-3: VLESS Reality [node_detour_through_group]"
+  "1 node(s) left out of ⚙ Detour: VLESS Reality [node_detour_through_group]"
 ]

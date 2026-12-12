@@ -1311,7 +1311,7 @@ Future<BuildResult?> _buildConfig({
   // на пару (источник, цель), бейдж источника и карточка каждого узла.
   final detourCodes = [
     ..._sourceNodeCodes(
-      detourThroughGroup,
+      directionGroupsByLabel(detourThroughGroup, directions),
       code: kNodeDetourThroughGroupCode,
       subjectParam: 'group',
       sourceOfTag: sourceOfTag,
@@ -1518,6 +1518,33 @@ String _buildCodeLine(RegistryWarning w) {
     }
   }
   return '${w.renderEn()}${tags == null ? '' : ': $tags'} [${w.code}]';
+}
+
+/// Пары «узел, группа» правила 4 для показа: группа-Направление названа
+/// подписью ([Direction.displayLabel], как в списке), а не тегом; запись по
+/// двойнику `<tag>-auto` сливается с записью самого Направления (у узла,
+/// вынутого из обоих, — одна строка). Двойник без пары с Направлением —
+/// подпись с пометкой `(auto)`: узел вынут только из автовыбора. Прочие
+/// группы — тегом, как были.
+List<(String, String)> directionGroupsByLabel(
+    List<(String, String)> pairs, List<Direction> directions) {
+  final byTag = {for (final d in directions) d.tag: d};
+  final byTwin = {for (final d in directions) d.autoTag: d};
+  final withDirection = {
+    for (final (node, group) in pairs)
+      if (byTag.containsKey(group)) (node, group),
+  };
+  return [
+    for (final (node, group) in pairs)
+      if (byTag[group] case final d?)
+        (node, d.displayLabel)
+      else if (byTwin[group] case final d?)
+        withDirection.contains((node, d.tag))
+            ? (node, d.displayLabel)
+            : (node, '${d.displayLabel} (auto)')
+      else
+        (node, group),
+  ];
 }
 
 /// §612 / §739 — пары «узел, предмет» (группа правила 4 либо недоступная цель

@@ -360,6 +360,15 @@
   "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
     "value": "在路由前将此规则的域名解析为所选 IP 版本。“仅 IPv4”和“仅 IPv6”还会对另一版本的 DNS 查询返回空应答。"
   },
+  "position %d": {
+    "value": "位置 %d"
+  },
+  "position %d (direction \"%s\" includes \"%s\")": {
+    "value": "位置 %d（方向“%s”包含“%s”）"
+  },
+  "position %d (group \"%s\" includes \"%s\")": {
+    "value": "位置 %d（组“%s”包含“%s”）"
+  },
   "routing (1 rule)": {
     "value": "路由（1 条规则）"
   },
@@ -7297,8 +7306,8 @@
   "Open chain": {
     "value": "打开跳转链路"
   },
-  "\"%s\" is used in chain \"%s\" (position %d) and in chain \"%s\" (position %d) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
-    "value": "“%s”已在链“%s”（位置 %d）和链“%s”（位置 %d）中使用——请为其中之一复制“%s”（及其节点；WireGuard 副本需要其他密钥）。"
+  "\"%s\" is used in chain \"%s\" (%s) and in chain \"%s\" (%s) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
+    "value": "“%s”已在链“%s”（%s）和链“%s”（%s）中使用——请为其中之一复制“%s”（及其节点；WireGuard 副本需要其他密钥）。"
   },
   "In chain \"%s\" the detour of \"%s\" at the entry leads to \"%s\", which the chain takes over higher up — remove that detour or take \"%s\" out of the chain.": {
     "value": "在链“%s”中，入口处“%s”的 detour 指向“%s”，而该链在更高位置接管了它——请删除该 detour，或把“%s”移出该链。"

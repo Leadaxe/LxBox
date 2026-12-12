@@ -249,11 +249,12 @@ void main() {
       expect(cyclesOf(r), isEmpty, reason: '§254-fatal больше не нужен');
       expect(byTag(r, 'Relay Berlin')['detour'], 'vpn-2',
           reason: 'fail-open: detour пользователя сохранён');
-      // §612 (контракт 1.1.113) — код `node_detour_through_group`.
+      // §612 (контракт 1.1.113) — код `node_detour_through_group`; группа-
+      // Направление названа подписью, как в списке.
       expect(
           r.emitWarnings,
           contains(contains(
-              'left out of vpn-2: Relay Berlin [node_detour_through_group]')));
+              'left out of ⚙ Relay: Relay Berlin [node_detour_through_group]')));
       // Единственный член ушёл → Направление в block-fallback (§201/§274).
       expect(byTag(r, 'vpn-2')['outbounds'], ['block', 'direct-out']);
       expect(byTag(r, 'vpn-2')['default'], 'block');
@@ -285,7 +286,7 @@ void main() {
       final codes = r.sourceBuildCodes['sub-1'];
       expect(codes, hasLength(1), reason: 'одна запись на пару источник × группа');
       expect(codes!.single.code, kNodeDetourThroughGroupCode);
-      expect(codes.single.params['group'], 'vpn-2');
+      expect(codes.single.params['group'], '⚙ Relay');
       expect(codes.single.params['count'], '2');
 
       final entry = SubscriptionEntry(list: sub);
@@ -456,7 +457,7 @@ void main() {
       expect(
           r.emitWarnings,
           contains(contains(
-              'left out of vpn-2: Node X [node_detour_through_group]')));
+              'left out of Plain: Node X [node_detour_through_group]')));
       expect(byTag(r, 'Node X')['detour'], 'vpn-2');
     });
 
@@ -485,20 +486,21 @@ void main() {
       // состав не входили и ничего не потеряли.
       // §612 (контракт 1.1.113) — `node_detour_through_group`: одна запись
       // на пару (источник, группа). Relay выброшен и из селектора
-      // Направления, и из его auto-двойника — две группы, две записи; узлы
-      // клиентов в них не названы.
+      // Направления, и из его auto-двойника — запись двойника слита с
+      // записью Направления (одна строка, подпись Направления, без «…» в
+      // шторке источника); узлы клиентов не названы.
       final cyclicLines = r.emitWarnings
           .where((w) => w.contains('[node_detour_through_group]'))
           .toList();
-      expect(cyclicLines, hasLength(2));
-      expect(cyclicLines, everyElement(contains(': Relay Berlin [')));
-      expect(cyclicLines.join('\n'), contains('left out of vpn-2:'));
-      expect(cyclicLines.join('\n'), contains('left out of vpn-2-auto:'));
+      expect(cyclicLines, [
+        '1 node(s) left out of ⚙ Relay: Relay Berlin '
+            '[node_detour_through_group]',
+      ]);
       expect(
           r.nodeBuildWarningsByEmittedTag['Relay Berlin']
               ?.whereType<RegistryWarning>()
               .where((w) => w.code == 'node_detour_through_group'),
-          hasLength(2),
+          hasLength(1),
           reason: 'запись ложится в предупреждения узла (карточка)');
       for (final tag in ['Relay Berlin', 'Client A', 'Client B']) {
         expect(byTag(r, tag)['detour'], 'vpn-2', reason: '$tag: detour цел');
@@ -754,5 +756,27 @@ void main() {
       );
       expect((r.config['route'] as Map)['final'], 'vpn-2');
     });
+  });
+
+  // Подсказка у источника: запись по двойнику `-auto` слита с Направлением,
+  // группа названа подписью; двойник без Направления — подпись с `(auto)`,
+  // прочие группы — тегом.
+  test('directionGroupsByLabel: двойник слит, подпись вместо тега', () {
+    const directions = [
+      Direction(tag: 'vpn-2', label: 'VPN ②', isDetour: true),
+    ];
+    expect(
+        directionGroupsByLabel(const [
+          ('A', 'vpn-2'),
+          ('A', 'vpn-2-auto'),
+          ('B', 'vpn-2-auto'),
+          ('C', 'group-1'),
+        ], directions),
+        const [
+          ('A', '⚙ VPN ②'),
+          ('A', '⚙ VPN ②'),
+          ('B', '⚙ VPN ② (auto)'),
+          ('C', 'group-1'),
+        ]);
   });
 }

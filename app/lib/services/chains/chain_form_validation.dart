@@ -12,6 +12,7 @@
 // Модуль чистый: ни виджетов, ни BuildContext, ни storage. Он и есть предмет
 // тестов C6 — вёрстка и тексты не тестируются (AGENTS.md).
 
+import '../../models/direction.dart';
 import '../../models/server_list.dart';
 import '../../models/source_chain.dart';
 import '../builder/node_link_pool.dart';
@@ -499,7 +500,12 @@ String chainDetourOverrideMessage(ChainDetourOverride o) => o.viaGroup
 /// вложенная цепочка): на плашку он не идёт.
 ///
 /// Обе цепочки называются по тегу — одинаково в редакторе и на плашке.
-String? chainOnePathMessage(ChainTakeoverFailure f) {
+///
+/// [directionLabel] — подпись Направления по его тегу (или тегу двойника),
+/// null — не Направление: место конфликта, где узел стоит не позицией, а
+/// внутри Направления или группы, называет и её, а не выдаёт узел за позицию.
+String? chainOnePathMessage(ChainTakeoverFailure f,
+    {String? Function(String tag)? directionLabel}) {
   final p = f.position + 1;
   final op = f.otherPosition + 1;
   final hint = f.copyHint;
@@ -515,8 +521,13 @@ String? chainOnePathMessage(ChainTakeoverFailure f) {
         "\"%s\" is at positions %d and %d — make a copy of \"%s\" without \"%s\" for position %d.",
         f.tag, op, p, hint.group, f.tag, hint.position + 1),
     ChainTakeoverFault.otherChain => getLocalText.s(
-        "\"%s\" is used in chain \"%s\" (position %d) and in chain \"%s\" (position %d) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.",
-        f.tag, f.otherChain, op, f.chain, p, f.tag),
+        "\"%s\" is used in chain \"%s\" (%s) and in chain \"%s\" (%s) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.",
+        f.tag,
+        f.otherChain,
+        _chainPlace(op, f.otherVia, f.tag, directionLabel),
+        f.chain,
+        _chainPlace(p, f.via, f.tag, directionLabel),
+        f.tag),
     ChainTakeoverFault.detourRing => getLocalText.s(
         "In chain \"%s\" the detour of \"%s\" at the entry leads to \"%s\", which the chain takes over higher up — remove that detour or take \"%s\" out of the chain.",
         f.chain, f.tag, f.via, f.via),
@@ -535,11 +546,44 @@ String? chainOnePathMessage(ChainTakeoverFailure f) {
   };
 }
 
+/// Место узла [tag] в цепочке: позиция [position] (с 1), а если узел стоит
+/// там не сам, а внутри [via] — и кто его туда приводит.
+String _chainPlace(int position, String via, String tag,
+    String? Function(String tag)? directionLabel) {
+  if (via.isEmpty || via == tag) {
+    return getLocalText.s("position %d", position);
+  }
+  final label = directionLabel?.call(via);
+  return label != null
+      ? getLocalText.s("position %d (direction \"%s\" includes \"%s\")",
+          position, label, tag)
+      : getLocalText.s(
+          "position %d (group \"%s\" includes \"%s\")", position, via, tag);
+}
+
+/// Подписи Направлений для [chainOnePathMessage]: тег и тег двойника →
+/// [Direction.displayLabel].
+String? Function(String tag) directionLabelLookup(
+    Iterable<Direction> directions) {
+  final map = {
+    for (final d in directions) ...{
+      d.tag: d.displayLabel,
+      d.autoTag: d.displayLabel,
+    },
+  };
+  return (tag) => map[tag];
+}
+
 ChainFormIssue? _onePathIssue(ChainFormState state, ChainFormContext ctx) {
   final f =
       chainOnePathFailure(state, ctx.bodies, originalTag: ctx.originalTag);
   if (f == null) return null;
-  final message = chainOnePathMessage(f);
+  final message = chainOnePathMessage(f, directionLabel: (tag) {
+    final c = ctx.candidates[tag];
+    return c != null && c.kind == ChainHopKind.direction
+        ? c.displayLabel
+        : null;
+  });
   if (message == null) return null;
   return ChainFormIssue(
     code: ChainIssueCode.onePath,

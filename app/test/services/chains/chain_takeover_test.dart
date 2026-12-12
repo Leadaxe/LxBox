@@ -2,6 +2,9 @@
 // v1.14.4-lx.37-rc.2: одному узлу или группе нужен один путь. Решение
 // владельца 26.11: клиент копий не делает — цепочка выпадает с подсказкой.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/services/chains/chain_form_validation.dart'
+    show chainOnePathMessage, directionLabelLookup;
 import 'package:lxbox/services/chains/chain_takeover.dart';
 
 Map<String, dynamic> _cfg(List<Map<String, dynamic>> outbounds,
@@ -441,5 +444,31 @@ void main() {
           ]),
           isEmpty);
     });
+  });
+
+  // Эмулятор 13.12: узел на позиции 1 стоит не сам — его включает
+  // Направление по фильтру. Текст обязан назвать Направление подписью и
+  // узел внутри него, а не выдавать узел за позицию.
+  test('конфликт через Направление: место называет Направление и узел', () {
+    final c = _cfg([
+      _n('E'),
+      _n('J730'),
+      _n('J1'),
+      _g('vpn-2', ['J730', 'J1']),
+      _c('ch731', ['E', 'J730']),
+      _c('chain-1', ['vpn-2', 'J1']),
+    ]);
+    final f = checkChainTakeover(chainBodiesOf(c), ['ch731', 'chain-1'])
+        .firstWhere((f) => f.fault == ChainTakeoverFault.otherChain);
+    final label = directionLabelLookup(
+        const [Direction(tag: 'vpn-2', label: 'VPN ②', isDetour: true)]);
+    final msg = chainOnePathMessage(f, directionLabel: label)!;
+    expect(msg, contains('(position 1 (direction "⚙ VPN ②" includes "J730"))'));
+    expect(msg, contains('in chain "ch731" (position 2)'));
+    // Группа, которая не Направление, — названа тегом.
+    final plain = chainOnePathMessage(f)!;
+    expect(plain, contains('position 1 (group "vpn-2" includes "J730")'));
+    // Строка журнала сборки — тоже с местом внутри группы.
+    expect(f.warning, contains('position 1, inside "vpn-2"'));
   });
 }
