@@ -32,16 +32,10 @@
         "type": "group",
         "servers": [
           "my-doh",
-          "google_udp",
-          "off-dns"
+          "google_udp"
         ],
         "mode": "fastest",
         "tag": "dns-group"
-      },
-      {
-        "type": "udp",
-        "server": "192.0.2.53",
-        "tag": "off-dns"
       },
       {
         "type": "local",
