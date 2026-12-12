@@ -255,6 +255,10 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🐛 Fixed
 
+- **A rule edit is saved at once on Save.** Before, it was written only
+  when you left the Rules screen, and if the app was closed by the system
+  before that, the edit was lost.
+
 - **The VPN no longer stays on with no traffic when the core refuses a restart.**
   When the app restarted the VPN with a new config (for example after a
   subscription updated itself and brought a server the core does not
@@ -532,6 +536,10 @@ any folder, and an auto group is checked when the screen comes on.
   серверов подписки.
 
 ## 🐛 Исправлено
+
+- **Правка правила сохраняется сразу по Save.** Раньше она записывалась
+  только при уходе с экрана правил, и если система закрывала приложение
+  раньше, правка терялась.
 
 - **VPN больше не остаётся включённым без трафика, когда ядро отказало при перезапуске.**
   Перезапуск с новым конфигом — например, после автообновления подписки с
