@@ -146,7 +146,7 @@ One HTTPS `POST` with a JSON body to the statistics server (host is set in the
 server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 
 ```json
-{"p":"lxbox","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
+{"p":"m","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
  "inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
@@ -155,7 +155,7 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 
 | Field | Meaning | Coarsening |
 |---|---|---|
-| `p` | product: `lxbox` now, `launcher` later — one format and one dictionary for both (owner, 2026-12-12: «да») | — |
+| `p` | product: `m` — L×Box (mobile), `d` — the desktop launcher. One protocol for both; each product has its own dictionary of numbers (owner, 2026-12-13: «M … mobile … и D, desktop … протокол общий, но свой набор фич») | — |
 | `id` | random UUID, see "The ID" | — |
 | `v` | app version | — |
 | `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
@@ -176,7 +176,11 @@ exact times, the country.
 
 ### The dictionary of numbers
 
-One file, shared by the app, the server and (later) the launcher. Each entry:
+One file per product, read by that product and by the server. A number is
+written with the product letter wherever people read it — `M414`, `D12`; in
+the report the keys of `f` are bare numbers, the product is in `p`. An entry
+may name its twin in the other product (`same`), so that the two can be
+compared later. Each entry:
 number, name for the "See what is sent" screen, type, allowed values, default,
 and the app version the number first appeared in (the server needs it to
 count "share of people with it on" only among versions that know the number).
@@ -416,6 +420,40 @@ kind is sent — never a header value.
     marker values in servers, rules, subscriptions, SSIDs).
 
 ## Order of work
+
+**Stage 1 — before the server exists** (owner, 2026-12-13: «запускай
+исполнителя, пока собираете статистику за 2 дня, чтобы она во внутреннем
+хранилище уже была. Делай интерфейс, галочка «Отправлять статистику» пока
+недоступна, пока сервера нету. То есть все подготавливай. Формат JSON»):
+
+- the dictionary as a JSON file in the app;
+- the counters in internal storage with the 2-day window: the period figures
+  (days with the VPN on, share of the day, starts) and every entry read from
+  saved settings; entries that need new counters (failures, Wi-Fi / mobile
+  data, Auto switches, first server, rates) come with stage 2;
+- the report built as JSON exactly as it would be sent;
+- the Settings block, with both switches greyed out, and **See what is sent**
+  working on real local data:
+
+```
+Usage statistics
+
+[ ] Share usage statistics                               (greyed out)
+    Not available yet. L×Box keeps counters for the last 2 days on this
+    device; nothing is sent.
+
+[✓] Send only through the VPN or proxy                   (greyed out)
+
+    See what is sent
+```
+
+- no one-time question, no **Delete my data**, no network code: nothing can
+  leave the device in this stage;
+- the privacy policy gets the line about counters kept on the device.
+
+**Stage 2** — the remaining counters. **Stage 3** — sending, the question,
+**Delete my data**, the remote stop; released only when the server works.
+
 
 The statistics server is made first (owner, 2026-12-13: «конечно мы сначала
 сервер статистики сделаем»). The question and the switches appear only in a
