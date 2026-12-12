@@ -31,6 +31,12 @@ class UsageDay {
   int seconds = 0;
   int starts = 0;
 
+  /// Из [seconds] — на Wi-Fi и на мобильной сети (отметки вида сети в
+  /// журнале, этап 2; время до первой отметки и на прочих сетях — ни там,
+  /// ни там).
+  int wifiSeconds = 0;
+  int cellSeconds = 0;
+
   /// Туннель (или локальный прокси) работал в эти сутки.
   bool get active => seconds > 0 || starts > 0;
 }
@@ -42,6 +48,9 @@ class _Mark {
   final int elapsed;
 
   bool get opens => kind == 's' || kind == 'c';
+
+  /// Отметка вида сети: `W` Wi-Fi, `M` мобильная, `O` прочая, `N` нет сети.
+  bool get net => kind == 'W' || kind == 'M' || kind == 'O' || kind == 'N';
 
   static _Mark? parse(String line) {
     final p = line.trim().split(' ');
@@ -83,7 +92,7 @@ List<UsageDay> reduceUsageJournal({
   }
   if (days.isEmpty) return const [];
 
-  void addInterval(int startWall, int durationMs) {
+  void addInterval(int startWall, int durationMs, String? net) {
     if (durationMs <= 0) return;
     var cur = DateTime.fromMillisecondsSinceEpoch(startWall);
     final end = DateTime.fromMillisecondsSinceEpoch(startWall + durationMs);
@@ -93,7 +102,10 @@ List<UsageDay> reduceUsageJournal({
       final stop = next.isBefore(end) ? next : end;
       final bucket = days[d];
       if (bucket != null) {
-        bucket.seconds += stop.difference(cur).inMilliseconds ~/ 1000;
+        final sec = stop.difference(cur).inMilliseconds ~/ 1000;
+        bucket.seconds += sec;
+        if (net == 'W') bucket.wifiSeconds += sec;
+        if (net == 'M') bucket.cellSeconds += sec;
       }
       cur = stop;
     }
@@ -108,7 +120,11 @@ List<UsageDay> reduceUsageJournal({
     return wall > 0 ? wall : 0;
   }
 
+  // Сессия делится отметками вида сети на отрезки; отрезок относится к виду
+  // сети с его начала.
   _Mark? open;
+  _Mark? seg;
+  String? net;
   for (final line in journal.split('\n')) {
     final m = _Mark.parse(line);
     if (m == null) continue;
@@ -117,19 +133,36 @@ List<UsageDay> reduceUsageJournal({
         days[_dayOf(DateTime.fromMillisecondsSinceEpoch(m.wall))]?.starts++;
       }
       open = m;
+      seg = m;
+      net = null;
     } else if (m.kind == 'e') {
-      final s = open;
-      if (s != null) addInterval(s.wall, duration(s, m));
+      final s = seg;
+      if (open != null && s != null) addInterval(s.wall, duration(s, m), net);
       open = null;
+      seg = null;
+      net = null;
+    } else if (m.net && open != null) {
+      final s = seg;
+      if (s != null) addInterval(s.wall, duration(s, m), net);
+      seg = m;
+      net = m.kind;
     }
   }
   final s = open;
+  final g = seg;
   final a = alive == null ? null : _Mark.parse(alive);
-  if (s != null && a != null && a.elapsed >= s.elapsed && a.wall >= s.wall) {
-    addInterval(s.wall, a.elapsed - s.elapsed);
+  if (s != null &&
+      g != null &&
+      a != null &&
+      a.elapsed >= s.elapsed &&
+      a.wall >= s.wall &&
+      a.elapsed >= g.elapsed) {
+    addInterval(g.wall, a.elapsed - g.elapsed, net);
   }
   for (final d in days.values) {
     if (d.seconds > 86400) d.seconds = 86400;
+    if (d.wifiSeconds > d.seconds) d.wifiSeconds = d.seconds;
+    if (d.cellSeconds > d.seconds) d.cellSeconds = d.seconds;
   }
   return days.values.toList()..sort((x, y) => x.day.compareTo(y.day));
 }
@@ -143,6 +176,16 @@ class UsageCounterFiles {
   File get journal => File('${dir.path}/$kUsageJournalFile');
   File get alive => File('${dir.path}/$kUsageAliveFile');
   File get since => File('${dir.path}/$kUsageSinceFile');
+
+  /// Текст файла каталога счётчиков (события, последние значения, отметки
+  /// первого подключения); нет файла или не читается — `null`.
+  Future<String?> readText(String name) async {
+    try {
+      final f = File('${dir.path}/$name');
+      if (await f.exists()) return await f.readAsString();
+    } catch (_) {}
+    return null;
+  }
 
   /// Каталог `no_backup/usage_stats` — сосед `filesDir` (так его строит
   /// Android: `dataDir/no_backup`). Без канала (юнит-тесты) — null.

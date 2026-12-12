@@ -96,4 +96,56 @@ class UsageJournalTest {
         assertEquals(1, kept.size)
         assertTrue(kept[0].startsWith("s "))
     }
+
+    // ───────────── этап 2: вид сети, отметки после старта ─────────────
+
+    @Test
+    fun `network marks inside the window are kept in order`() {
+        val lines = listOf(
+            "s ${at(13, 9)} 1000",
+            "W ${at(13, 9)} 1000",
+            "M ${at(13, 10)} 3601000",
+            "e ${at(13, 11)} 7201000",
+        )
+        assertEquals(lines, UsageJournal.trim(lines, at(13, 12), 2, tz))
+    }
+
+    @Test
+    fun `network kind of a session older than the window is carried to its border`() {
+        val lines = listOf(
+            "s ${at(9, 23)} 1000",
+            "W ${at(9, 23)} 1000",
+            "M ${at(10, 1)} 7201000",
+            "W ${at(11, 2)} 99999000",
+        )
+        val kept = UsageJournal.trim(lines, at(13, 12), 2, tz)
+        val from = UsageJournal.cutoff(at(13, 12), 2, tz)
+        // Граница окна — 11-е 00:00: продолжение сессии и вид сети на неё (M).
+        assertEquals("c $from", kept[0].substringBeforeLast(' '))
+        assertEquals("M $from", kept[1].substringBeforeLast(' '))
+        assertEquals("W ${at(11, 2)} 99999000", kept[2])
+    }
+
+    @Test
+    fun `stray network mark without a session is not kept at the start`() {
+        val kept = UsageJournal.trim(
+            listOf("W ${at(13, 8)} 1", "s ${at(13, 9)} 2"), at(13, 12), 2, tz)
+        assertEquals(listOf("s ${at(13, 9)} 2"), kept)
+    }
+
+    @Test
+    fun `killed session is found behind a trailing network mark`() {
+        val lines = mutableListOf("s ${at(12, 9)} 5000", "W ${at(12, 9)} 5000")
+        val open = UsageJournal.closeDangling(lines, UsageJournal.Mark('a', at(12, 9, 30), 5000 + 1_800_000))
+        assertEquals('s', open?.kind)
+        assertEquals("e ${at(12, 9, 30)} ${5000 + 1_800_000}", lines.last())
+        assertEquals('e', UsageJournal.lastSession(lines)?.kind)
+    }
+
+    @Test
+    fun `closed session gives nothing to close`() {
+        val lines = mutableListOf("s ${at(12, 9)} 5000", "e ${at(12, 10)} 9000", "M ${at(12, 11)} 1")
+        assertEquals(null, UsageJournal.closeDangling(lines, null))
+        assertEquals(3, lines.size)
+    }
 }

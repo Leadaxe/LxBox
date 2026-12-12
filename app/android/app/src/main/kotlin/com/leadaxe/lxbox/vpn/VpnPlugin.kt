@@ -702,6 +702,22 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
                 result.success(pm.isIgnoringBatteryOptimizations(context.packageName))
             }
+            "usageEvent" -> {
+                // Статистика использования, этап 2: событие окна (Dart) —
+                // только номер словаря; запись в файл стороны окна.
+                val n = call.argument<Int>("n")
+                if (n != null) UsageEvents.count(context, n, split = call.argument<Boolean>("split") == true)
+                result.success(null)
+            }
+            "usageState" -> {
+                // Снимок окна (10, 953) и откуда первый сервер (958).
+                val key = call.argument<String>("key")
+                val value = call.argument<Int>("value")
+                if (key != null && value != null) {
+                    UsageState.put(context, key, value, once = call.argument<Boolean>("once") == true)
+                }
+                result.success(null)
+            }
             "getUsageDeviceFacts" -> {
                 // Статистика использования (записи 954–957): только то, что
                 // система отдаёт приложению; чего нет — ключа нет.
@@ -1172,6 +1188,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 BgClient.onMain { r?.success(ok) }
             }
         } else {
+            // Статистика использования: старт без разрешения VPN (1030).
+            UsageEvents.count(context, 1030, split = true)
             r?.success(false)
         }
         return true

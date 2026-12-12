@@ -18,6 +18,7 @@ import android.widget.Toast
 import com.leadaxe.lxbox.vpn.BgClient
 import com.leadaxe.lxbox.vpn.BgEvents
 import com.leadaxe.lxbox.vpn.BoxApplication
+import com.leadaxe.lxbox.vpn.UsageEvents
 import com.leadaxe.lxbox.vpn.PathMtuProbe
 import com.leadaxe.lxbox.vpn.PermissionUtils
 import com.leadaxe.lxbox.vpn.UiLaunchRequests
@@ -859,6 +860,8 @@ class MainActivity : FlutterActivity() {
         if (resultCode == Activity.RESULT_OK) {
             bg("startVpnService") { finishIfQuick() }
         } else {
+            // Статистика использования: старт без разрешения VPN (1030).
+            UsageEvents.count(this, 1030, split = true)
             toastL10n(R.string.qc_consent_denied) { finishIfQuick() }
         }
     }

@@ -61,6 +61,15 @@ class BoxService(
     companion object {
         private const val TAG = "BoxService"
 
+        // Статистика использования — номера словаря (`dictionary.m.json`):
+        // старт не удался по причине; туннель остановился сам. +1/+2 к
+        // номеру — Wi-Fi / мобильная сеть ([UsageEvents.count]).
+        const val USAGE_CORE_REFUSED = 1010
+        const val USAGE_START_TIMEOUT = 1020
+        const val USAGE_START_OTHER = 1040
+        const val USAGE_NO_LOCATION = 1050
+        const val USAGE_STOPPED_ITSELF = 1100
+
         /// §345 — live-режим verbose core-логов: true = TRACE/DEBUG-фильтр в
         /// `writeDebugMessage` снят. Меняется на лету из VpnPlugin
         /// (setCoreLogsVerbose) без перезапуска VPN; при старте сервиса
@@ -770,7 +779,7 @@ class BoxService(
         // отметкой (задача 797).
         if (ConfigFile.isFromOtherVersion(service)) {
             ConfigFile.markStartAfterRebuild(service)
-            stopAndAlert(L10n.str(service, R.string.stop_alert_config_from_other_version))
+            stopAndAlert(L10n.str(service, R.string.stop_alert_config_from_other_version), usage = 0)
             return
         }
 
@@ -817,6 +826,7 @@ class BoxService(
             stopAndAlert(
                 L10n.str(service, R.string.stop_alert_start_failed, core),
                 coreError = core,
+                usage = USAGE_CORE_REFUSED,
             )
             return
         }
@@ -859,7 +869,7 @@ class BoxService(
                 Log.e(TAG, "[vpn] config requires WIFI state but missing: $missing")
                 // Structured alert: `alert:<type>:<details>` — Flutter parses
                 // type and shows AlertDialog with "Open Settings" button.
-                stopAndAlert("alert:permission_location:${missing.joinToString(",")}")
+                stopAndAlert("alert:permission_location:${missing.joinToString(",")}", usage = USAGE_NO_LOCATION)
                 return
             }
             Log.d(TAG, "[vpn] sing-box uses WIFI state, all permissions granted: $needed")
@@ -1180,6 +1190,7 @@ class BoxService(
                 if (destroyed || status != VpnStatus.Starting || !ledger.owns(gen)) return@withContext
                 hungStart = gen
                 appLogLine("WARN [vpn] core start did not finish in ${limit}ms — force stop")
+                UsageEvents.count(service, USAGE_START_TIMEOUT, split = true)
                 doForceStop(
                     alert = L10n.str(service, R.string.stop_alert_start_timeout,
                         CoreHangLimits.seconds(limit).toInt()),
@@ -1202,6 +1213,7 @@ class BoxService(
                 if (destroyed || status != VpnStatus.Started || reloadSeq.get() != seq) return@withContext
                 hungReload = seq
                 appLogLine("WARN [vpn] core restart did not finish in ${limit}ms — force stop")
+                UsageEvents.count(service, USAGE_STOPPED_ITSELF, split = true)
                 doForceStop(
                     alert = L10n.str(service, R.string.stop_alert_restart_timeout,
                         CoreHangLimits.seconds(limit).toInt()),
@@ -1213,13 +1225,28 @@ class BoxService(
     /// [coreError] — Фича 478 / Д-1: сырой текст ядра без обёрток, если отказ
     /// пришёл ОТ ЯДРА. [message] для него — лишь локализованная витрина;
     /// страховка разбирает именно сырой.
-    private suspend fun stopAndAlert(message: String, coreError: String? = null) {
+    ///
+    /// [usage] — статистика использования: номер причины несостоявшегося
+    /// старта (по умолчанию «прочее»; 0 — не считать). Отказ на поднятом
+    /// туннеле (перезапуск ядра) — «туннель остановился сам».
+    private suspend fun stopAndAlert(
+        message: String,
+        coreError: String? = null,
+        usage: Int = USAGE_START_OTHER,
+    ) {
         if (hungStart == ledger.generation) {
             // Старт уже остановлен по сроку с причиной; запоздалый отказ того же
             // вызова ядра («VPN is stopping») — его следствие, а не причина.
             Log.w(TAG, "stopAndAlert after the start limit — ignored: $message")
             appLogLine("WARN [vpn] core start failed after its limit — ignored: $message")
             return
+        }
+        if (usage != 0) {
+            UsageEvents.count(
+                service,
+                if (status == VpnStatus.Started) USAGE_STOPPED_ITSELF else usage,
+                split = true,
+            )
         }
         Log.e(TAG, "stopAndAlert: $message")
         // Ядро не поднялось: причина ждёт окно, которое откроют позже.

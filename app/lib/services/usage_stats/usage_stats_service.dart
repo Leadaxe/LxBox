@@ -15,6 +15,7 @@ import '../workspaces/workspace_store.dart';
 import 'usage_counters.dart';
 import 'usage_device.dart';
 import 'usage_dictionary.dart';
+import 'usage_events.dart';
 import 'usage_features.dart';
 import 'usage_formats.dart';
 import 'usage_report.dart';
@@ -117,6 +118,24 @@ Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
       subs.map((s) => s.url), CommunityServersLoader.loadedSources);
   // Устройство (954–957): спрашивается у Android сейчас, не на старте.
   features.addAll(usageDeviceFeatures(await readUsageDeviceFacts()));
+  // Этап 2: события по полным суткам периода (частоты), доли времени по
+  // виду сети, последние значения окна и «один раз» новичка.
+  if (files != null) {
+    final texts = [
+      for (final name in kUsageEventFiles) await files.readText(name) ?? '',
+    ];
+    for (final e in usageEventRates(texts, days).entries) {
+      if (dictionary[e.key]?.type == UsageEntryType.rate) features[e.key] = e.value;
+    }
+    features.addAll(usageNetworkShares(days));
+    final state = parseUsageState(await files.readText(kUsageStateFile) ?? '');
+    features.addAll(usageStateFeatures(state));
+    features.addAll(usageOnceFeatures(
+      newbie: await files.readText(kUsageNewbieFile),
+      firstStart: await files.readText(kUsageFirstStartFile),
+      state: state,
+    ));
+  }
 
   var sdk = 0;
   try {

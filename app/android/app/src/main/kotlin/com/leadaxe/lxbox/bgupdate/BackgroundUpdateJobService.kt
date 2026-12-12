@@ -86,8 +86,21 @@ class BackgroundUpdateJobService : JobService() {
             // из него нужен только каталог конфига.
             MethodChannel(e.dartExecutor.binaryMessenger, VPN_METHODS_CHANNEL)
                 .setMethodCallHandler { call, result ->
-                    if (call.method == "getFilesDir") result.success(filesDir.path)
-                    else result.notImplemented()
+                    when (call.method) {
+                        "getFilesDir" -> result.success(filesDir.path)
+                        // Статистика использования: события прохода (710,
+                        // 1200, 1300) — в файл стороны окна этого процесса.
+                        "usageEvent" -> {
+                            val n = call.argument<Int>("n")
+                            if (n != null) {
+                                com.leadaxe.lxbox.vpn.UsageEvents.count(
+                                    applicationContext, n, split = call.argument<Boolean>("split") == true,
+                                )
+                            }
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
                 }
             BackgroundUpdate.passStarted(channel)
             main.postDelayed(deadline, PASS_BUDGET_MS)

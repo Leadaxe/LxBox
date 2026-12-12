@@ -87,8 +87,16 @@ class BoxApplication : Application() {
 
         // §747 — смерти прежних `:bg` без метки штатного выхода — в своё
         // кольцо: системный журнал (16 записей) вытесняют закрытия окна.
+        // Статистика использования (1400): падение прошлого `:bg` — паника ядра
+        // (непустой crash-файл ядра) или падение процесса из кольца смертей;
+        // одна смерть — один счёт: при панике ядра запись кольца не считается.
+        val corePanic = runCatching { CrashRecovery.crashedOnPreviousLaunch(filesDir) }.getOrDefault(false)
+        if (corePanic) UsageEvents.count(this, 1400)
         @Suppress("OPT_IN_USAGE")
-        GlobalScope.launch(Dispatchers.IO) { ExitMarks.collectBgDeaths(this@BoxApplication) }
+        GlobalScope.launch(Dispatchers.IO) {
+            val crashes = ExitMarks.collectBgDeaths(this@BoxApplication)
+            if (!corePanic) crashes.forEach { UsageEvents.count(this@BoxApplication, 1400, at = it) }
+        }
 
         // §707 итер. 3 — принятое во входящие узлов с автосохранением (без
         // галки, до её включения, неудачи прошлых попыток) уходит в Downloads.
@@ -122,6 +130,9 @@ class BoxApplication : Application() {
      * выключает его Dart, `setAutoRecordWifi`). Ядро здесь не грузится.
      */
     private fun initUiSide() {
+        // Статистика использования (958/959): установка новая — один раз.
+        UsageJournal.markInstall(this)
+
         // §051 Phase 3 — singleton observer. start()/stop() driven by
         // `auto_record_wifi_history` storage flag. Dart запускает на
         // app init если flag true; toggle в Diagnostics дёргает на лету.

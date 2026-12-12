@@ -78,6 +78,8 @@ object BgMethods {
                 // VPN). Стартуем напрямую, консент не требуется.
                 val needConsent = BootReceiver.hasTun(ctx) && VpnService.prepare(ctx) != null
                 if (needConsent) {
+                    // Статистика использования: старт без разрешения VPN (1030).
+                    UsageEvents.count(ctx, 1030, split = true)
                     mapOf("started" to false, "needs_consent" to true)
                 } else {
                     BoxVpnService.start(ctx)

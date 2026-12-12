@@ -32,6 +32,7 @@ import 'services/taildrop_tags_sync.dart' show migrateLegacyTaildropPrefs;
 import 'services/template_loader.dart';
 import 'services/url_launcher.dart';
 import 'services/usage_stats/usage_counters.dart';
+import 'services/usage_stats/usage_events.dart';
 import 'services/version_info.dart';
 import 'services/workspaces/workspace_controller.dart';
 import 'services/workspaces/workspace_store.dart';
@@ -70,6 +71,8 @@ void main() async {
     if (kDebugMode) prevOnError?.call(details);
   };
   PlatformDispatcher.instance.onError = (error, stack) {
+    // Статистика использования: необработанное исключение (1400).
+    usageEvent(1400, split: true);
     AppLog.I.error('Uncaught async: $error');
     return true;
   };

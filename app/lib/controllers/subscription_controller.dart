@@ -33,6 +33,7 @@ import '../services/config_dirty_check.dart';
 import '../services/error_humanize.dart';
 import '../services/folder_find_replace.dart';
 import '../services/parse_hints.dart';
+import '../services/usage_stats/usage_events.dart';
 import '../services/usage_stats/usage_formats.dart';
 import '../services/relative_time.dart';
 import '../services/node_emoji.dart';
@@ -2549,6 +2550,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           'generation $_bornGeneration');
       return null;
     } catch (e) {
+      usageEvent(1300, split: true); // статистика: конфигурация не собралась
       _lastError = humanizeError(e);
       // 797 — сбой сборки в экспортируемый лог (раньше — только снек).
       _logBuildProblemOnce(
@@ -3007,6 +3009,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
               'Persist failed after empty fetch: ${humanizeError(e).renderEn()}');
         }
         if (trigger == UpdateTrigger.manual) HapticService.I.onFetchError();
+        usageEvent(1200, split: true); // статистика: подписка не обновилась
         // §047 — outgoing subscription event (gated, default OFF, throttled).
         AutomationEventEmitter.I
             .emitSubRefreshFailed(shortUrl, '0 nodes parsed');
@@ -3230,6 +3233,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         await _persist(keepDirtyFlag: true);
       }
       if (trigger == UpdateTrigger.manual) HapticService.I.onFetchError();
+      usageEvent(1200, split: true); // статистика: подписка не обновилась
       // §047 — outgoing subscription event (gated, default OFF; throttled
       // 1/min на sub_id в эмиттере, чтобы network-outage не заспамил Tasker).
       AutomationEventEmitter.I

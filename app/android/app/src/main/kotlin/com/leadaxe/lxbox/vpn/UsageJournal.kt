@@ -16,7 +16,11 @@ import java.util.TimeZone
 ///   «только прокси» — заработал локальный прокси: это тот же статус сервиса);
 ///   `e <wall_ms> <elapsed_ms>` — туннель остановлен;
 ///   `c <wall_ms> <elapsed_ms>` — сессия, начатая до окна хранения, с границы
-///   окна (не старт: запусков не добавляет).
+///   окна (не старт: запусков не добавляет);
+///   `W|M|O|N <wall_ms> <elapsed_ms>` — вид сети под туннелем с этого момента
+///   (Wi-Fi, мобильная, прочая, нет сети; этап 2, записи 950/951): пишется
+///   после старта и при смене вида, только пока сессия открыта. Только вид —
+///   ни имени сети, ни адресов.
 /// Файл `alive` — одна строка `a <wall_ms> <elapsed_ms>`, переписывается раз в
 /// минуту, пока туннель поднят: процесс, убитый без `Stopped`, теряет не
 /// больше минуты. `elapsed_ms` — `SystemClock.elapsedRealtime()`: длительность
@@ -40,18 +44,39 @@ object UsageJournal {
     @Synchronized
     fun onStarted(ctx: Context) = write(ctx) { log, alive, wall, el ->
         val lines = readLines(log).toMutableList()
-        closeDangling(lines, readAlive(alive))
+        val dangling = closeDangling(lines, readAlive(alive))
         lines.add("s $wall $el")
+        // Этап 2: вид сети с начала сессии (950/951).
+        val net = UsageEvents.markOf(UsageEvents.netKind(ctx))
+        lines.add("$net $wall $el")
         val kept = trim(lines, wall, WINDOW_DAYS, TimeZone.getDefault())
         log.writeText(kept.joinToString("\n", postfix = "\n"))
         alive.writeText("a $wall $el\n")
+        lastNet = net
+        if (dangling != null) countDangling(ctx, dangling, el)
+        markFirstStart(ctx, log.parentFile!!, wall)
+    }
+
+    /// Сеть под туннелем сменилась (колбэк [DefaultNetworkMonitor]): отметка
+    /// вида сети дописывается, только если вид другой и сессия открыта.
+    @Volatile private var lastNet: Char? = null
+
+    @Synchronized
+    fun onNetwork(ctx: Context) = write(ctx) { log, _, wall, el ->
+        val net = UsageEvents.markOf(UsageEvents.netKind(ctx))
+        if (net == lastNet) return@write
+        val lines = readLines(log)
+        if (lastSession(lines)?.opens != true) return@write
+        lastNet = net
+        log.appendText("$net $wall $el\n")
     }
 
     @Synchronized
     fun onStopped(ctx: Context) = write(ctx) { log, alive, wall, el ->
         val lines = readLines(log).toMutableList()
         // Остановка без старта (повторный Stopped) журнал не трогает.
-        if (lines.lastOrNull()?.let(::parse)?.opens != true) return@write
+        if (lastSession(lines)?.opens != true) return@write
+        lastNet = null
         lines.add("e $wall $el")
         val kept = trim(lines, wall, WINDOW_DAYS, TimeZone.getDefault())
         log.writeText(kept.joinToString("\n", postfix = "\n"))
@@ -113,7 +138,17 @@ object UsageJournal {
 
     data class Mark(val kind: Char, val wall: Long, val elapsed: Long) {
         val opens get() = kind == 's' || kind == 'c'
+
+        /// Отметка сессии (старт, продолжение, остановка), не вида сети.
+        val session get() = kind == 's' || kind == 'c' || kind == 'e'
+
+        /// Отметка вида сети: `W` Wi-Fi, `M` мобильная, `O` прочая, `N` нет.
+        val net get() = kind == 'W' || kind == 'M' || kind == 'O' || kind == 'N'
     }
+
+    /// Последняя отметка сессии (отметки вида сети пропускаются).
+    fun lastSession(lines: List<String>): Mark? =
+        lines.asReversed().asSequence().mapNotNull(::parse).firstOrNull { it.session }
 
     fun parse(line: String): Mark? {
         val p = line.trim().split(' ')
@@ -125,15 +160,67 @@ object UsageJournal {
 
     /// Прошлый старт без остановки (процесс убит): закрыть его последней
     /// отметкой «жив», если она того же запуска, иначе — нулевой длиной.
-    fun closeDangling(lines: MutableList<String>, alive: Mark?) {
-        val last = lines.lastOrNull()?.let(::parse) ?: return
-        if (!last.opens) return
+    /// Возвращает открытую отметку закрытой сессии (`null` — закрывать нечего).
+    fun closeDangling(lines: MutableList<String>, alive: Mark?): Mark? {
+        val last = lastSession(lines) ?: return null
+        if (!last.opens) return null
         val end = if (alive != null && alive.elapsed >= last.elapsed && alive.wall >= last.wall) {
             alive
         } else {
             last
         }
         lines.add("e ${end.wall} ${end.elapsed}")
+        return last
+    }
+
+    /// Этап 2: туннель, оставшийся открытым в журнале, — процесс сервиса
+    /// умер с поднятым туннелем: «туннель остановился сам» (1100), в сутки
+    /// начала сессии, без вида сети (момент смерти неизвестен). Не считается,
+    /// когда это заведомо не сбой: перезагрузка телефона (монотонные часы
+    /// начались заново), обновление приложения, принудительная остановка
+    /// человеком в настройках системы, падение (его считает 1400) — две
+    /// последние различимы только на Android 11+ (`ApplicationExitInfo`).
+    private fun countDangling(ctx: Context, start: Mark, elapsedNow: Long) {
+        runCatching {
+            if (elapsedNow < start.elapsed) return
+            val updated = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
+            if (updated >= start.wall) return
+            if (ExitMarks.bgDeathIsNotFailure(ctx, start.wall)) return
+            UsageEvents.count(ctx, 1100, at = start.wall)
+        }
+    }
+
+    // ───────────── первое подключение (958/959) ─────────────
+
+    /// Файл стороны окна: `1` — первый запуск окна был запуском этой
+    /// установки (установка не обновлялась), `0` — нет. Пишется один раз.
+    const val NEWBIE = "newbie"
+
+    /// Файл сервиса: `<wall_ms> <install_ms>` первого поднятого туннеля
+    /// новичка, `-` — первое подключение не узнать (установка старше счёта).
+    /// Пишется один раз и окном хранения не подрезается.
+    const val FIRST_START = "first_start"
+
+    /// Сторона окна при старте процесса.
+    fun markInstall(ctx: Context) {
+        runCatching {
+            val d = dir(ctx)
+            val f = File(d, NEWBIE)
+            if (f.exists()) return
+            d.mkdirs()
+            val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            f.writeText(if (pi.firstInstallTime == pi.lastUpdateTime) "1\n" else "0\n")
+        }.onFailure { Log.w(TAG, "install mark failed: ${it.message}") }
+    }
+
+    private fun markFirstStart(ctx: Context, d: File, wall: Long) {
+        runCatching {
+            val f = File(d, FIRST_START)
+            if (f.exists()) return
+            val newbie = File(d, NEWBIE).takeIf { it.exists() }?.readText()?.trim() == "1"
+            val installed = ctx.packageManager.getPackageInfo(ctx.packageName, 0).firstInstallTime
+            f.writeText(if (newbie) "$wall $installed\n" else "-\n")
+        }
     }
 
     /// Начало локальных суток [windowDays] дней назад от суток [nowWall].
@@ -154,28 +241,40 @@ object UsageJournal {
     fun trim(lines: List<String>, nowWall: Long, windowDays: Int, tz: TimeZone): List<String> {
         val from = cutoff(nowWall, windowDays, tz)
         val out = mutableListOf<String>()
+        // Сессия, начатая до окна, и вид сети в ней на границу окна.
         var open: Mark? = null
+        var net: Mark? = null
+        fun carry() {
+            val s = open ?: return
+            val el = s.elapsed + (from - s.wall)
+            out.add("c $from $el")
+            net?.let { out.add("${it.kind} $from $el") }
+            open = null
+            net = null
+        }
         for (line in lines) {
             val m = parse(line) ?: continue
-            when (m.kind) {
-                's', 'c' -> {
+            if (m.wall >= from) carry()
+            when {
+                m.opens -> {
                     if (m.wall >= from) out.add(line)
                     open = if (m.wall >= from) null else m
+                    net = null
                 }
-                'e' -> {
-                    val s = open
-                    if (s != null && m.wall >= from) {
-                        out.add("c $from ${s.elapsed + (from - s.wall)}")
-                    }
-                    open = null
+                m.kind == 'e' -> {
                     if (m.wall >= from) out.add(line)
+                    open = null
+                    net = null
+                }
+                m.net -> {
+                    if (m.wall >= from) out.add(line) else if (open != null) net = m
                 }
             }
         }
         // Сессия, начатая до окна и ещё идущая.
-        open?.let { out.add("c $from ${it.elapsed + (from - it.wall)}") }
-        // Остановка в начале окна без своего старта не нужна.
-        while (out.firstOrNull()?.startsWith("e ") == true) out.removeAt(0)
+        carry()
+        // В начале окна — только старт или продолжение сессии.
+        while (out.firstOrNull()?.let(::parse)?.opens == false) out.removeAt(0)
         return out
     }
 }
