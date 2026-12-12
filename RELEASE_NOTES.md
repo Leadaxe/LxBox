@@ -12,6 +12,17 @@ What is new since [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v
   emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes up. A
   server added as `warp-v6` stays `warp-v6`, so a rule with that target finds
   it. Servers added before keep their names.
+- **New preset «Tg => ipv6» for Telegram through WARP.** Through WARP
+  Telegram answers over IPv6 and not over IPv4. The preset sends Telegram
+  to the IPv6 addresses of its servers and its websites (web.telegram.org,
+  telegram.org, t.me) through the Direction you pick, for example WARP.
+  IPv6 on your own connection is not needed. Off by default.
+- **A rule of several parts can take its Direction from the list.** In a
+  Raw JSON rule written as an array, a part with `"outbound": "@outbound"`
+  goes to the Direction chosen for the rule, with the usual picker in the
+  rule's row and window. The choice is kept in backups and survives a
+  renamed Direction. With no Direction chosen the rule is left out of the
+  config with a warning. Same as in the desktop launcher.
 
 The lists below cover everything since v2.26.4, the stable v2.26.5 included.
 
@@ -43,6 +54,17 @@ any folder, and an auto group is checked when the screen comes on.
   приложение. Сервер, добавленный как `warp-v6`, остаётся `warp-v6`, и
   правило с такой целью его находит. Уже добавленные серверы сохраняют свои
   имена.
+- **Новый пресет «Tg => ipv6» для Telegram через WARP.** Через WARP
+  Telegram отвечает по IPv6 и не отвечает по IPv4. Пресет ведёт Telegram на
+  IPv6-адреса его серверов и сайтов (web.telegram.org, telegram.org, t.me)
+  через выбранное Направление, например WARP. IPv6 у вашего подключения не
+  нужен. По умолчанию выключен.
+- **Правило из нескольких частей может брать Направление из списка.** В
+  правиле Raw JSON, записанном массивом, часть с `"outbound": "@outbound"`
+  ведёт в Направление, выбранное у правила, — обычный выбор в строке и в
+  окне правила. Выбор сохраняется в бэкапе и переживает переименование
+  Направления. Без выбора правило не попадает в конфиг, с предупреждением.
+  Так же, как в десктопном лаунчере.
 
 Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
 
