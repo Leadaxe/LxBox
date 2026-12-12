@@ -110,6 +110,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Текст первого поля формы (Tag).
+  TextEditingController tagField(WidgetTester tester) =>
+      tester.widget<TextFormField>(find.byType(TextFormField).first).controller!;
+
   group('§243 SOCKS5 form', () {
     testWidgets('заполненный Tag → tag узла = введённое, name пуст',
         (tester) async {
@@ -127,26 +131,66 @@ void main() {
       expect(entry.displayName, '🚀 My proxy');
     });
 
-    testWidgets('пустое поле Tag → дефолтный tag (как раньше)',
+    testWidgets('поле Tag заранее заполнено именем со значком, оно и сохраняется',
         (tester) async {
       final c = await openWizard(tester);
+      // Дефолтный host = 127.0.0.1 → значок 🔁 (свой компьютер) — в самом
+      // поле, человек его видит до сохранения.
+      expect(tagField(tester).text, '🔁 local-socks5-out');
       await submit(tester, c);
 
       expect(c.lastError, isNull);
       final us = c.entries.single.list as UserServer;
       expect(us.name, '');
-      // Дефолтный host = 127.0.0.1 → авто-эмодзи 🔁 (localhost).
       expect(us.nodes.single.tag, '🔁 local-socks5-out');
     });
 
-    testWidgets('tag без эмодзи получает дефолтный префикс, текст цел',
+    testWidgets('стёртый значок не возвращается: имя сохраняется как в поле',
         (tester) async {
       final c = await openWizard(tester);
-      await tester.enterText(find.byType(TextFormField).first, 'team proxy');
+      await tester.enterText(find.byType(TextFormField).first, 'local-socks5-out');
       await submit(tester, c);
 
       final us = c.entries.single.list as UserServer;
-      expect(us.nodes.single.tag, '🔁 team proxy');
+      expect(us.nodes.single.tag, 'local-socks5-out');
+    });
+
+    testWidgets('введённое имя без эмодзи сохраняется буква в букву',
+        (tester) async {
+      final c = await openWizard(tester);
+      await tester.enterText(find.byType(TextFormField).first, 'warp-v6');
+      await submit(tester, c);
+
+      final us = c.entries.single.list as UserServer;
+      expect(us.nodes.single.tag, 'warp-v6');
+    });
+
+    testWidgets('пустое поле Tag → имя по умолчанию со значком',
+        (tester) async {
+      final c = await openWizard(tester);
+      await tester.enterText(find.byType(TextFormField).first, '');
+      await submit(tester, c);
+
+      final us = c.entries.single.list as UserServer;
+      expect(us.nodes.single.tag, '🔁 local-socks5-out');
+    });
+
+    testWidgets('значок в неправленом поле следует за адресом, правленое не трогается',
+        (tester) async {
+      final c = await openWizard(tester);
+      // Поля SOCKS-формы по порядку: Tag, Host, Port, …
+      await tester.enterText(find.byType(TextFormField).at(1), 'proxy.example');
+      await tester.pump();
+      expect(tagField(tester).text, '⚡ local-socks5-out');
+
+      await tester.enterText(find.byType(TextFormField).first, 'mine');
+      await tester.enterText(find.byType(TextFormField).at(1), '127.0.0.1');
+      await tester.pump();
+      expect(tagField(tester).text, 'mine');
+      await submit(tester, c);
+
+      final us = c.entries.single.list as UserServer;
+      expect(us.nodes.single.tag, 'mine');
     });
 
     testWidgets('введённый tag переживает persist round-trip (rawBody)',

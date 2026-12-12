@@ -29,7 +29,7 @@ changes.
 | WireGuard `.conf` from a file | the file name without the extension, if the INI has no name of its own ([002-NODE_IMPORT](../../002-NODE_IMPORT/FEATURE.md)) |
 | the node screen's Tag field | on Save it is written as the record's tag; the source does not change. The record's tag beats the name inside the source |
 
-Auto emoji on record creation, if the tag has no emoji:
+Auto emoji on record creation, only for a name the app makes up and only if it has no emoji:
 
 | Node | Emoji |
 |---|---|
@@ -54,9 +54,18 @@ rewritten references to the node.
 - The record name of a custom server is neither written nor shown; an old
   name from version v2.11.0 is ignored and erased on the first re-save (P3).
   For subscriptions and folders the record name works as before.
-- The emoji is set only when the record is created (wizard, paste, file) and
-  as a prefix followed by a space: `⚡ my-node`. A tag that already has an
-  emoji anywhere is not touched; a repeat does not duplicate (P4).
+- The emoji is set only when the record is created and only for a name the
+  app makes up: a link with no name after `#`, a JSON node with no `tag`, a
+  name the parser builds (`vless-host-443`), a `vpn://` key with only a
+  server address or no name at all, a WireGuard config with no name. It goes
+  in as a prefix followed by a space: `⚡ my-node`. A name set explicitly is
+  kept exactly as written: a JSON `tag`, a name after `#`, the profile name
+  or the `[Peer]` comment name in a `vpn://` key, a WireGuard file name or
+  `[Peer]` comment name. A tag that already has an emoji anywhere is not
+  touched; a repeat does not duplicate (P4).
+- The wizard forms (SOCKS5, HTTP, Tailscale, OpenConnect) open with the
+  default name and its emoji already in the Tag field; the text of the field
+  is saved as is (P2).
 - The tag in the wizard is not checked for uniqueness. On a collision the
   build gives the next node a suffix `-1`, `-2`… — the final tag is visible
   in the node list, the wizard message shows the entered one.

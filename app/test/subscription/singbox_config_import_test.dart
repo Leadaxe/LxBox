@@ -242,8 +242,8 @@ void main() {
       final rest = c.entries.firstWhere((e) => e != tsEntry);
       expect(rest.list, isA<UserServer>());
       // §722 — в источнике документ, обрезанный до узловых массивов;
-      // дефолтный эмодзи ставится узлу-владельцу, а не в корень документа.
-      expect(rest.list.nodes.single.label, '⚡ DE');
+      // тег узла записан в документе — явное имя, значок не дописывается.
+      expect(rest.list.nodes.single.label, 'DE');
       final restRaw = (rest.list as UserServer).rawBody;
       expect(sourceKindOf(restRaw), 'singbox_config');
       expect(restRaw, isNot(contains('route')));

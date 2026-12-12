@@ -96,13 +96,37 @@ void main() {
   });
 
   group('withDefaultEmoji / prependEmojiToRawBody — round-trip через парсер', () {
-    test('URI без эмодзи → tag получает дефолт (re-parse подтверждает)', () {
-      const uri = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443?security=none#MyServer';
+    test('URI без имени → имя по умолчанию — значок (re-parse подтверждает)', () {
+      const uri = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443?security=none';
       final node = parse(uri);
       final out = withDefaultEmoji(uri, node);
       expect(out, isNot(uri)); // изменился
-      expect(parse(out).tag.startsWith('⚡'), isTrue);
-      expect(parse(out).tag.contains('MyServer'), isTrue);
+      expect(parse(out).tag, '⚡');
+    });
+
+    test('URI с явным именем после # → без изменений, имя буква в букву', () {
+      const uri = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443?security=none#warp-v6';
+      expect(withDefaultEmoji(uri, parse(uri)), uri);
+      expect(parse(uri).tag, 'warp-v6');
+    });
+
+    test('JSON с явным tag → без изменений; без tag → значок', () {
+      const named = '{"type":"vless","tag":"warp-v6","server":"1.2.3.4",'
+          '"server_port":443,"uuid":"00000000-0000-0000-0000-000000000000"}';
+      // Узел — любой без эмодзи: решает имя в тексте.
+      final node = parse('vless://u@1.2.3.4:443?security=none');
+      expect(withDefaultEmoji(named, node), named);
+      const bare = '{"type":"vless","server":"1.2.3.4",'
+          '"server_port":443,"uuid":"00000000-0000-0000-0000-000000000000"}';
+      expect(withDefaultEmoji(bare, node), contains('"tag":"⚡"'));
+    });
+
+    test('rawBodyHasOwnName: пустой фрагмент и пустой tag — имени нет', () {
+      expect(rawBodyHasOwnName('vless://u@h:1#'), isFalse);
+      expect(rawBodyHasOwnName('vless://u@h:1#%20'), isFalse);
+      expect(rawBodyHasOwnName('vless://u@h:1#A'), isTrue);
+      expect(rawBodyHasOwnName('{"type":"vless","tag":""}'), isFalse);
+      expect(rawBodyHasOwnName('[{"type":"vless","tag":"x"}]'), isTrue);
     });
 
     test('URI уже с эмодзи в имени → без изменений', () {
@@ -126,7 +150,7 @@ void main() {
     });
 
     test('idempotent: повторная вставка не дублирует', () {
-      const uri = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443?security=none#MyServer';
+      const uri = 'vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443?security=none';
       final once = withDefaultEmoji(uri, parse(uri));
       final twice = withDefaultEmoji(once, parse(once));
       expect(twice, once);
