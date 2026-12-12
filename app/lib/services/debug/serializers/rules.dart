@@ -158,7 +158,7 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
       return {
         ...base,
         'json': r.json,
-        // Контракт 1.1.216 — Направление частей с `@out` (пусто — не выбрано).
+        // Контракт 1.1.216 — Направление частей с `@outbound` (пусто — не выбрано).
         if (r.usesOut) 'outbound': r.out,
       };
   }

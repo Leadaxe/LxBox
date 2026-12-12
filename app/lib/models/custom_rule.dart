@@ -281,7 +281,7 @@ sealed class CustomRule {
         CustomRulePreset(:final varsValues) => varsValues['outbound'] ?? '',
         // §225 — у json-правила действие внутри сырого тела; отдельного
         // outbound-tag нет. Исключение — правило из нескольких частей с
-        // `@out` (контракт 1.1.216): его цель — выбранное Направление, оно
+        // `@outbound` (контракт 1.1.216): его цель — выбранное Направление, оно
         // участвует в пикере и в переименовании Направлений.
         CustomRuleJson(:final usesOut, :final out) => usesOut ? out : '',
       };
@@ -1228,12 +1228,12 @@ class CustomRuleJson extends CustomRule {
   }) : out = jsonRuleUsesOut(json) ? out : '';
 
   /// Направление правила из нескольких частей для частей с
-  /// `"outbound": "@out"` (контракт 1.1.216, решение владельца 12.12.2026):
-  /// `vars.out` записи. Без `@out` в частях не держится (пусто). Пусто при
-  /// `@out` — выбора нет, сборка правило не выпускает.
+  /// `"outbound": "@outbound"` (контракт 1.1.216, решение владельца 12.12.2026):
+  /// `vars.outbound` записи. Без `@outbound` в частях не держится (пусто). Пусто при
+  /// `@outbound` — выбора нет, сборка правило не выпускает.
   final String out;
 
-  /// Хоть одна часть тела-массива ведёт в Направление правила (`@out`).
+  /// Хоть одна часть тела-массива ведёт в Направление правила (`@outbound`).
   bool get usesOut => jsonRuleUsesOut(json);
 
   /// Сырой текст правила: JSON-объект `{...}` или массив объектов `[{...}]`
@@ -1301,7 +1301,7 @@ class CustomRuleJson extends CustomRule {
   CustomRuleJson withName(String name) => copyWith(name: name);
 
   /// json-правило не имеет outbound-поля (действие внутри тела) — no-op;
-  /// у правила из частей с `@out` — выбор Направления ([out]).
+  /// у правила из частей с `@outbound` — выбор Направления ([out]).
   @override
   CustomRuleJson withOutbound(String outbound) =>
       usesOut ? copyWith(out: outbound) : this;
@@ -1309,13 +1309,13 @@ class CustomRuleJson extends CustomRule {
 
 /// Значение `outbound` части, ведущей в Направление правила (контракт
 /// 1.1.216). Ровно эта строка, целиком; других `@имён` в частях нет.
-const String kRulePartOutRef = '@out';
+const String kRulePartOutRef = '@outbound';
 
-/// Имя переменной записи с выбранным Направлением (`vars.out`).
-const String kRulePartOutVar = 'out';
+/// Имя переменной записи с выбранным Направлением (`vars.outbound`).
+const String kRulePartOutVar = 'outbound';
 
 /// Тело [text] — массив из двух и более объектов, и хоть одна часть ведёт в
-/// Направление правила (`"outbound": "@out"`).
+/// Направление правила (`"outbound": "@outbound"`).
 bool jsonRuleUsesOut(String text) {
   final parts = jsonRuleParts(text);
   return parts != null &&
@@ -1323,7 +1323,7 @@ bool jsonRuleUsesOut(String text) {
       parts.any((p) => p['outbound'] == kRulePartOutRef);
 }
 
-/// `@out` в `outbound` частей [parts] заменяется на [out] (части меняются на
+/// `@outbound` в `outbound` частей [parts] заменяется на [out] (части меняются на
 /// месте). Пустой [out] — части не трогаются.
 void substituteRulePartsOut(List<Map<String, dynamic>> parts, String out) {
   if (out.isEmpty) return;
@@ -1388,7 +1388,7 @@ String? jsonRuleArrayErrorEn(List<dynamic> items) =>
 /// Действия частей по порядку: `route → <outbound>`, `reject`, имя прочего
 /// действия; одинаковые подряд свёрнуты `×N`. Без `action` у части —
 /// `route` (действие ядра по умолчанию). Ключи ядра не переводятся. Цель
-/// `@out` подписана выбранным Направлением [out] (без выбора — `@out`).
+/// `@outbound` подписана выбранным Направлением [out] (без выбора — `@outbound`).
 String jsonRulePartsCaption(List<Map<String, dynamic>> parts,
     {String out = ''}) {
   final labels = <String>[];

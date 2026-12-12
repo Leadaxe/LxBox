@@ -25,11 +25,11 @@ void main() {
     }
   });
 
-  // Контракт 1.1.216 — правило из частей с `@out`: обычный выбор Direction.
-  test('json-правило из частей с @out — пикер есть; без @out — нет', () {
+  // Контракт 1.1.216 — правило из частей с `@outbound`: обычный выбор Direction.
+  test('json-правило из частей с @outbound — пикер есть; без @outbound — нет', () {
     final viaOut = '[{"ip_cidr":["192.0.2.1/32"],"action":"route-options",'
         '"override_address":"2001:db8::1"},'
-        '{"ip_cidr":["2001:db8::/32"],"outbound":"@out"}]';
+        '{"ip_cidr":["2001:db8::/32"],"outbound":"@outbound"}]';
     expect(
         RoutingHelpers.showsOutboundPicker(
             CustomRuleJson(name: 'raw', json: viaOut), null),
@@ -37,7 +37,7 @@ void main() {
     expect(
         RoutingHelpers.showsOutboundPicker(
             CustomRuleJson(
-                name: 'raw', json: viaOut.replaceFirst('@out', 'vpn-1')),
+                name: 'raw', json: viaOut.replaceFirst('@outbound', 'vpn-1')),
             null),
         isFalse);
   });

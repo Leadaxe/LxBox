@@ -113,8 +113,8 @@ void main() {
     expect(patched['body'], jsonDecode(kOwnerTelegramV6));
   });
 
-  // Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@out`.
-  test('POST с @out и outbound: выбор в vars.out; GET отдаёт outbound; PATCH '
+  // Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@outbound`.
+  test('POST с @outbound и outbound: выбор в vars.out; GET отдаёт outbound; PATCH '
       'меняет и снимает выбор', () async {
     final created = await call('POST', '/rules', {
       'kind': 'json',
@@ -124,9 +124,9 @@ void main() {
     }) as Map<String, dynamic>;
     final id = created['id'] as String;
     expect(created['outbound'], 'vpn-1');
-    expect(recordsOnDisk().single['vars'], {'out': 'vpn-1'});
+    expect(recordsOnDisk().single['vars'], {'outbound': 'vpn-1'});
     await call('PATCH', '/rules/$id', {'outbound': 'vpn-2'});
-    expect(recordsOnDisk().single['vars'], {'out': 'vpn-2'});
+    expect(recordsOnDisk().single['vars'], {'outbound': 'vpn-2'});
     final cleared =
         await call('PATCH', '/rules/$id', {'outbound': ''}) as Map;
     expect(cleared['outbound'], '');
@@ -134,7 +134,7 @@ void main() {
     expect(recordsOnDisk().single['body'], hasLength(7));
   });
 
-  test('outbound у json-правила без @out → 400', () async {
+  test('outbound у json-правила без @outbound → 400', () async {
     Future<Object?> reject(Future<Object?> Function() f) async {
       try {
         await f();
@@ -151,8 +151,8 @@ void main() {
               'json': kOwnerTelegramV6,
               'outbound': 'vpn-1',
             })),
-        contains('@out'));
-    // Reject — не Направление: на месте `@out` он стал бы висячей целью.
+        contains('@outbound'));
+    // Reject — не Направление: на месте `@outbound` он стал бы висячей целью.
     expect(
         await reject(() => call('POST', '/rules', {
               'kind': 'json',

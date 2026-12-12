@@ -38,19 +38,19 @@
 ### Added
 
 - **A rule of several parts can take its Direction from the list.** In a
-  Raw JSON rule written as an array, a part with `"outbound": "@out"` goes to
+  Raw JSON rule written as an array, a part with `"outbound": "@outbound"` goes to
   the Direction chosen for the rule. Such a rule gets the usual Direction
   picker in its row and in the rule window, and the choice is kept in
   backups. Renaming the Direction keeps the rule working. With no Direction
   chosen the rule is left out of the config with the warning
-  «Rule "Telegram" was left out: its target "@out" does not exist.»
+  «Rule "Telegram" was left out: its target "@outbound" does not exist.»
   Same as in the desktop launcher. (RU: Правило из нескольких частей может
   брать Направление из списка. В правиле Raw JSON, записанном массивом,
-  часть с `"outbound": "@out"` ведёт в Направление, выбранное у правила. У
+  часть с `"outbound": "@outbound"` ведёт в Направление, выбранное у правила. У
   такого правила появляется обычный выбор Направления в строке списка и в
   окне правила, выбор сохраняется в бэкапе. Переименование Направления
   правило не ломает. Без выбора правило не попадает в конфиг, предупреждение
-  «Rule "Telegram" was left out: its target "@out" does not exist.». Так же, как в десктопном лаунчере.)
+  «Rule "Telegram" was left out: its target "@outbound" does not exist.». Так же, как в десктопном лаунчере.)
 
 ## [2.26.5] — 2026-12-12
 

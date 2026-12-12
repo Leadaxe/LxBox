@@ -1201,7 +1201,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     final pickerValue = rule.kind == CustomRuleKind.preset
         ? _presetOut(rule, preset)
         : rule.outbound;
-    // Правило из частей с `@out` без выбора Направления сборка не выпускает:
+    // Правило из частей с `@outbound` без выбора Направления сборка не выпускает:
     // вместо пикера, который показал бы первый пункт как цель, — значок
     // предупреждения, выбор — в окне правила.
     final pickerDisabled = (rule.kind == CustomRuleKind.preset && preset == null) ||
@@ -1240,7 +1240,7 @@ class _RoutingScreenState extends State<RoutingScreen>
       pickerValue: pickerValue,
       pickerDisabled: pickerDisabled,
       showOutbound: showOutbound,
-      // Части с `@out` ведут в Направление: Reject — не Направление.
+      // Части с `@outbound` ведут в Направление: Reject — не Направление.
       allowReject: rule is! CustomRuleJson,
       touchesDns: touchesDns,
       locked: preset?.locked ?? false,

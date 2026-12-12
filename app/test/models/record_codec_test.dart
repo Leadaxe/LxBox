@@ -368,50 +368,50 @@ void main() {
           isFalse);
     });
 
-    // Контракт 1.1.216 — `@out` в частях: Направление правила в `vars.out`.
-    test('@out: vars.out читается и пишется; без @out снимается; '
+    // Контракт 1.1.216 — `@outbound` в частях: Направление правила в `vars.out`.
+    test('@outbound: vars.out читается и пишется; без @outbound снимается; '
         'один объект — выбор прямо в теле', () {
       final rule = CustomRuleJson(
           id: 'tg', name: 'Telegram', json: kOwnerTelegramViaOut, out: 'vpn-2');
       expect(rule.usesOut, isTrue);
       expect(rule.outbound, 'vpn-2');
       final rec = ruleToRecord(rule);
-      expect(rec['vars'], {'out': 'vpn-2'});
-      expect((rec['body'] as List).last['outbound'], '@out');
+      expect(rec['vars'], {'outbound': 'vpn-2'});
+      expect((rec['body'] as List).last['outbound'], '@outbound');
       final back = viaStorage(rule) as CustomRuleJson;
       expect(back.out, 'vpn-2');
       expect(back, rule);
 
-      // Без выбора — `vars` нет, `@out` на месте.
+      // Без выбора — `vars` нет, `@outbound` на месте.
       final none = CustomRuleJson(name: 'n', json: kOwnerTelegramViaOut);
       expect(ruleToRecord(none).containsKey('vars'), isFalse);
       expect((viaStorage(none) as CustomRuleJson).out, '');
 
-      // `vars.out` у правила без `@out` в частях снимается молча.
+      // `vars.out` у правила без `@outbound` в частях снимается молча.
       final stray = ruleFromRecord({
         'kind': 'inline',
         'name': 's',
-        'vars': {'out': 'vpn-2'},
+        'vars': {'outbound': 'vpn-2'},
         'body': jsonDecode(kOwnerTelegramV6),
       }, unknownAsVerbatim: true).value as CustomRuleJson;
       expect(stray.out, '');
       expect(ruleToRecord(stray).containsKey('vars'), isFalse);
 
-      // Массив из одного объекта с `@out` — объект с выбором на месте `@out`.
+      // Массив из одного объекта с `@outbound` — объект с выбором на месте `@outbound`.
       final single = ruleFromRecord({
         'kind': 'inline',
         'name': 'one',
-        'vars': {'out': 'vpn-2'},
+        'vars': {'outbound': 'vpn-2'},
         'body': [
-          {'domain': ['a.example'], 'outbound': '@out'},
+          {'domain': ['a.example'], 'outbound': '@outbound'},
         ],
       }, unknownAsVerbatim: true).value;
       expect(single, isA<CustomRuleTree>());
       expect(single!.outbound, 'vpn-2');
     });
 
-    test('@out: подпись частей — выбранное Направление; смена выбора — '
-        'withOutbound; без @out withOutbound ничего не меняет', () {
+    test('@outbound: подпись частей — выбранное Направление; смена выбора — '
+        'withOutbound; без @outbound withOutbound ничего не меняет', () {
       final rule = CustomRuleJson(name: 't', json: kOwnerTelegramViaOut);
       expect(rule.outbound, '');
       final chosen = rule.withOutbound('vpn-3');

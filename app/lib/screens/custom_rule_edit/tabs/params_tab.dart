@@ -93,7 +93,7 @@ class ParamsTab extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        // Контракт 1.1.216 — части с `"outbound": "@out"` ведут в
+        // Контракт 1.1.216 — части с `"outbound": "@outbound"` ведут в
         // Направление правила: тот же выбор, без Reject и Resolve only.
         if (c.partsUseOut) ...[
           OutboundPicker(

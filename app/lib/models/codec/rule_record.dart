@@ -73,7 +73,7 @@ Map<String, dynamic> ruleToRecord(CustomRule r) {
       out['verbatim'] = true;
       final body = _bodyOf(r.json);
       if (body is List && r.out.isNotEmpty) {
-        // Контракт 1.1.216 — выбранное Направление частей с `@out`.
+        // Контракт 1.1.216 — выбранное Направление частей с `@outbound`.
         out['vars'] = {kRulePartOutVar: r.out};
       }
       if (body != null) out['body'] = body;
@@ -124,8 +124,8 @@ RecordRead<CustomRule> ruleFromRecord(
         if (parts.isEmpty) {
           return RecordRead.drop('rule "$name": body array has no objects');
         }
-        // Контракт 1.1.216 — `vars.out`: Направление частей с `@out`. У
-        // правила без `@out` в частях снимается молча (модель его не держит).
+        // Контракт 1.1.216 — `vars.outbound`: Направление частей с `@outbound`. У
+        // правила без `@outbound` в частях снимается молча (модель его не держит).
         final vars = j['vars'];
         final varOut = vars is Map ? vars[kRulePartOutVar] : null;
         final out = varOut is String ? varOut : '';
@@ -139,7 +139,7 @@ RecordRead<CustomRule> ruleFromRecord(
             out: out,
           ));
         }
-        // Массив из одного объекта — сам объект; `@out` в нём становится
+        // Массив из одного объекта — сам объект; `@outbound` в нём становится
         // выбранным Направлением прямо в теле.
         substituteRulePartsOut(parts, out);
         rawBody = parts.single;

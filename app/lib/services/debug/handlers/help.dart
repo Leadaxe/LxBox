@@ -224,9 +224,9 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  kind=json: "json" is the rule text — an object, or an array of
                                                  objects = ONE rule of several parts (they go to route.rules in a
                                                  row). Empty array, non-object element or "refs" in an element → 400.
-                                                 A part with "outbound": "@out" goes to the rule's Direction: field
+                                                 A part with "outbound": "@outbound" goes to the rule's Direction: field
                                                  "outbound" of the rule (POST and PATCH; "" = none chosen, the build
-                                                 leaves the rule out). "outbound" on a json rule without "@out" → 400.
+                                                 leaves the rule out). "outbound" on a json rule without "@outbound" → 400.
 PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields)
 DELETE /rules/{id}[?rebuild=true]              Delete. Rule-set files of the rule go only with rebuild=true
                                                  (the saved config uses them until rebuilt)

@@ -619,7 +619,7 @@ class _JsonEmitted {
 /// отбрасывается. Часть с `refs` (ключ приложения, ядро его не знает) —
 /// правило не выпускается целиком. Dangling `outbound` внутри тела снимает
 /// сборка тем же путём, что и у обычных правил (`dropDanglingRuleTargets`,
-/// §784; у правила из частей — всё правило). `@out` в частях — выбранное
+/// §784; у правила из частей — всё правило). `@outbound` в частях — выбранное
 /// Направление правила ([CustomRuleJson.out], контракт 1.1.216).
 _JsonEmitted _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
   final name = cr.name.trim().isEmpty ? 'unnamed' : cr.name.trim();
@@ -679,8 +679,8 @@ _JsonEmitted _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
           .add('Raw-JSON rule "$name" skipped: array has no rule objects.');
       return out;
     }
-    // Контракт 1.1.216 — части с `@out` ведут в Направление правила: его
-    // тег встаёт до проверки целей. Без выбора `@out` остаётся висячей
+    // Контракт 1.1.216 — части с `@outbound` ведут в Направление правила: его
+    // тег встаёт до проверки целей. Без выбора `@outbound` остаётся висячей
     // целью, и проверка целей снимает правило целиком (как у лаунчера).
     if (parts.length > 1) substituteRulePartsOut(parts, cr.out);
     for (final p in parts) {

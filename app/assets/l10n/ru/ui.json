@@ -866,8 +866,8 @@
   "Element %d: \"refs\" works only in a single-rule body.": {
     "value": "Элемент %d: «refs» работает только в теле из одного правила."
   },
-  "Choose a Direction for the parts with \"outbound\": \"@out\".": {
-    "value": "Выберите Направление для частей с \"outbound\": \"@out\"."
+  "Choose a Direction for the parts with \"outbound\": \"@outbound\".": {
+    "value": "Выберите Направление для частей с \"outbound\": \"@outbound\"."
   },
   "Enter at least one rule object.": {
     "value": "Добавьте хотя бы один объект правила."

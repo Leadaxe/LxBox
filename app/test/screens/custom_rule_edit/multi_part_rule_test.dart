@@ -48,28 +48,28 @@ void main() {
       expect(c.jsonMode, isTrue);
     });
 
-    // Контракт 1.1.216 — части с `@out`: выбор Direction у правила.
-    test('@out: выбор Direction обязателен, сохраняется в правило; '
+    // Контракт 1.1.216 — части с `@outbound`: выбор Direction у правила.
+    test('@outbound: выбор Direction обязателен, сохраняется в правило; '
         'Reject — не Направление', () {
       final c = _ctrl(CustomRuleJson(id: 'tg', name: 'Telegram'));
       c.jsonCtrl.text = kOwnerTelegramViaOut;
       expect(c.partsUseOut, isTrue);
-      expect(c.jsonError, contains('@out'));
+      expect(c.jsonError, contains('@outbound'));
       expect(c.saveBlockReason, isNotNull);
       c.setOutbound(kOutboundReject);
-      expect(c.jsonError, contains('@out'));
+      expect(c.jsonError, contains('@outbound'));
       c.setOutbound('vpn-2');
       expect(c.jsonError, isNull);
       final snap = c.snapshot() as CustomRuleJson;
       expect(snap.out, 'vpn-2');
-      expect(ruleToRecord(snap)['vars'], {'out': 'vpn-2'});
-      // Без `@out` выбора нет.
+      expect(ruleToRecord(snap)['vars'], {'outbound': 'vpn-2'});
+      // Без `@outbound` выбора нет.
       c.jsonCtrl.text = kOwnerTelegramV6;
       expect(c.partsUseOut, isFalse);
       expect((c.snapshot() as CustomRuleJson).out, '');
     });
 
-    test('@out в новом правиле: выбор формы переходит в правило', () {
+    test('@outbound в новом правиле: выбор формы переходит в правило', () {
       final c = _ctrl(CustomRuleTree.flat(id: 'n', name: 'New', outbound: 'vpn-1'));
       c.enterJsonMode();
       c.jsonCtrl.text = kOwnerTelegramViaOut;
@@ -77,7 +77,7 @@ void main() {
       expect((c.snapshot() as CustomRuleJson).out, 'vpn-1');
     });
 
-    test('@out: открыть правило с выбором — правок нет', () {
+    test('@outbound: открыть правило с выбором — правок нет', () {
       final rule = CustomRuleJson(
           id: 'tg', name: 'Telegram', json: kOwnerTelegramViaOut, out: 'vpn-2');
       final c = _ctrl(rule);

@@ -925,13 +925,13 @@ Set<String>? lxImportKnownTargets({
 }
 
 /// Цель правила так, как её называет файл: `outbound` правила inline/srs
-/// (`reject` у отказа), `outbound` тела правила вида json, `vars.out`
-/// правила из частей с `@out`. У пресета цели
+/// (`reject` у отказа), `outbound` тела правила вида json, `vars.outbound`
+/// правила из частей с `@outbound`. У пресета цели
 /// нет — она из шаблона. Пустая строка — цели нет, проверять нечего.
 String _ruleTarget(CustomRule r) => switch (r) {
       CustomRuleTree(:final outbound) => outbound,
       CustomRulePreset() => '',
-      // Контракт 1.1.216 — части с `@out` ведут в выбранное Направление.
+      // Контракт 1.1.216 — части с `@outbound` ведут в выбранное Направление.
       CustomRuleJson(:final usesOut, :final out) when usesOut => out,
       CustomRuleJson(:final json) => switch (_tryDecodeObject(json.trim())) {
           {'outbound': final String o} => o,

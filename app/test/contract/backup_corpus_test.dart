@@ -371,7 +371,7 @@ void _checkRules(_State state, Map<String, dynamic> expected) {
     }
     // §438 — переменные ЭТОГО правила (preset), не глобальные `vars`.
     // Контракт 1.1.216 — у правила из частей `vars.out` — Направление
-    // частей с `@out`; без `@out` в частях его нет.
+    // частей с `@outbound`; без `@outbound` в частях его нет.
     final wantVars = want['vars'];
     final gotVars = switch (got) {
       CustomRulePreset(:final varsValues) => varsValues,

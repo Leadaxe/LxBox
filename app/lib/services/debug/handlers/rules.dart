@@ -239,8 +239,8 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> body) {
   };
 }
 
-/// Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@out`
-/// (`vars.out` записи); `""` снимает выбор. У правила без `@out` в частях
+/// Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@outbound`
+/// (`vars.outbound` записи); `""` снимает выбор. У правила без `@outbound` в частях
 /// поля нет — 400, а не молчаливое «принято».
 CustomRuleJson _withPartsOut(CustomRuleJson r, String? outbound) {
   if (outbound == null) return r;
@@ -248,7 +248,7 @@ CustomRuleJson _withPartsOut(CustomRuleJson r, String? outbound) {
     throw const BadRequest('field "outbound" applies to a json rule only '
         'when its parts hold "outbound": "$kRulePartOutRef"');
   }
-  // Reject — действие, не Направление: на месте `@out` оно стало бы висячей
+  // Reject — действие, не Направление: на месте `@outbound` оно стало бы висячей
   // целью, как и в окне правила, где его нет в выборе.
   if (outbound == kOutboundReject) {
     throw const BadRequest('"outbound" of a json rule with '
