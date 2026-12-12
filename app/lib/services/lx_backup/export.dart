@@ -85,8 +85,9 @@ Future<LxBackupExport> buildLxBackup({
   final ruleRecords = <Map<String, dynamic>>[];
   for (final r in normalizePresetRulesVars(rules, recordVars)) {
     final stored = ruleToRecord(r);
-    // Правило вида json, чей текст объектом не разбирается: тела у записи
-    // нет, и в 1.0 ей дома нет (массивы хранение уже разложило, §439 В2).
+    // Правило вида json, чей текст ни объектом, ни массивом объектов не
+    // разбирается: тела у записи нет, и в 1.0 ей дома нет. Массив объектов
+    // едет одной записью с массивом в `body` (правило из нескольких частей).
     if (r is CustomRuleJson && stored['body'] == null) {
       _noteLocalOnly(warnings, r.name, const ['json']);
       continue;

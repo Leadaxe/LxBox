@@ -6,6 +6,8 @@ import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/record_codec.dart';
 
+import '../support/multi_part_rule.dart';
+
 /// §435 — кодек записей ONE_NAMESPACE §1–§2: метаданные + `body` sing-box.
 void main() {
   group('§435 ruleToRecord / ruleFromRecord — inline', () {
@@ -325,23 +327,69 @@ void main() {
       });
     }
 
-    test('json-массив: запись держит один объект — splitJsonRuleArrays до '
-        'кодека, каждая часть проходит круг', () {
-      final split = splitJsonRuleArrays([
-        CustomRuleJson(
-          id: 'arr',
-          name: 'Json array',
-          orderNum: 1021,
-          json: '[{"action":"sniff"},{"domain_suffix":[".y"],"outbound":"direct-out"}]',
-        ),
+    // Правило из нескольких частей (решение владельца 12.12.2026, контракт
+    // 1.1.215): массив — одна запись с массивом в `body`, круг без потерь.
+    test('json-массив: одна запись с массивом в body, круг даёт то же '
+        'правило', () {
+      final rule = CustomRuleJson(
+        id: 'arr',
+        name: 'Telegram v6',
+        orderNum: 1021,
+        json: kOwnerTelegramV6,
+      );
+      final rec = ruleToRecord(rule);
+      expect(rec['kind'], 'inline');
+      expect(rec['verbatim'], isTrue);
+      expect(rec['body'], isA<List>());
+      expect(rec['body'], hasLength(7));
+      final back = viaStorage(rule);
+      expect(back, rule);
+      expect(back.id, 'arr');
+      expect(jsonEncode(ruleToRecord(back)), jsonEncode(rec));
+    });
+
+    test('json-массив: из одного объекта — объект; не-объекты отброшены; без '
+        'объектов — маркер без тела', () {
+      expect(
+          ruleToRecord(CustomRuleJson(name: 'one', json: '[{"action":"sniff"}]'))[
+              'body'],
+          {'action': 'sniff'});
+      expect(
+          ruleToRecord(CustomRuleJson(
+              name: 'mix',
+              json: '[{"action":"sniff"},1,{"action":"reject"}]'))['body'],
+          [
+            {'action': 'sniff'},
+            {'action': 'reject'},
+          ]);
+      expect(
+          ruleToRecord(CustomRuleJson(name: 'none', json: '[1, "x"]'))
+              .containsKey('body'),
+          isFalse);
+    });
+
+    test('запись с массивом читается и без verbatim; не-объекты, пустой '
+        'массив и srs', () {
+      RecordRead<CustomRule> read(Object body, {String kind = 'inline'}) =>
+          ruleFromRecord({'kind': kind, 'name': 'r', 'body': body},
+              unknownAsVerbatim: true);
+      final two = read([
+        {'action': 'sniff'},
+        'junk',
+        {'domain': ['a'], 'outbound': 'x'},
+      ]).value;
+      expect(two, isA<CustomRuleJson>());
+      expect(jsonDecode((two as CustomRuleJson).json), [
+        {'action': 'sniff'},
+        {'domain': ['a'], 'outbound': 'x'},
       ]);
-      expect(split.map((x) => x.name), ['Json array', 'Json array #2']);
-      for (final part in split) {
-        expect(viaStorage(part), part);
-      }
-      // Без деления массив не пережил бы запись: тела у маркера нет.
-      final unsplit = CustomRuleJson(name: 'raw', json: '[{"action":"sniff"}]');
-      expect(ruleToRecord(unsplit).containsKey('body'), isFalse);
+      expect(read(<Object>[]).dropped, isNotNull);
+      expect(read(['junk']).dropped, isNotNull);
+      expect(read([{'action': 'sniff'}, {'action': 'reject'}], kind: 'srs')
+          .dropped, isNotNull);
+      // Один объект в массиве — как объект: типизированное правило.
+      expect(read([{'domain': ['a'], 'outbound': 'x'}]).value,
+          isA<CustomRuleTree>());
     });
   });
 

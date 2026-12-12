@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../models/custom_rule.dart';
 import '../../../models/parser_config.dart'
@@ -617,6 +619,18 @@ CustomRule _ruleFromJsonStrict(Map<String, dynamic> j) {
       final body = fieldString(j, 'json') ?? '';
       if (body.trim().isEmpty) {
         throw const BadRequest('field "json" required for json rules');
+      }
+      // Правило из нескольких частей: массив — одно правило; проверка та
+      // же, что в редакторе, текст ошибки — английский.
+      Object? decoded;
+      try {
+        decoded = jsonDecode(body);
+      } on FormatException {
+        // Битый текст сохраняется как есть (как раньше): сборка пропустит.
+      }
+      if (decoded is List) {
+        final err = jsonRuleArrayErrorEn(decoded);
+        if (err != null) throw BadRequest(err);
       }
       return CustomRuleJson(name: name, enabled: enabled, json: body);
   }

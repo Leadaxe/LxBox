@@ -338,7 +338,7 @@ Rules матчатся **first-wins** сверху вниз, так что reord
 {
   "name": "string",                 // required, non-empty
   "enabled": true,
-  "kind": "inline|srs|preset|json", // default inline; json — сырое тело route.rule в поле "json"
+  "kind": "inline|srs|preset|json", // default inline; json — сырое тело route.rule в поле "json": объект или массив объектов = ОДНО правило из нескольких частей (пустой массив, элемент не объект, "refs" в элементе → 400)
   "num": 42,                        // только в ответе (ось порядка; null — ещё не размечено); двигать — /rules/move
   "preset_id": "<id>",              // required при kind=preset
   "vars_values": {"var":"val"},     // preset-only: overrides шаблонных vars

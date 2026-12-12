@@ -29,6 +29,14 @@
       "other": "%1$d исходящего канала (%2$s)"
     }
   },
+  "%1$d rules: %2$s": {
+    "value": {
+      "one": "%1$d правило: %2$s",
+      "few": "%1$d правила: %2$s",
+      "many": "%1$d правил: %2$s",
+      "other": "%1$d правила: %2$s"
+    }
+  },
   "%1$d selected · %2$d shown": {
     "value": "%1$d выбрано · %2$d показано"
   },
@@ -851,6 +859,15 @@
   },
   "Edit the Source tab": {
     "value": "Правьте вкладку Source"
+  },
+  "Element %d is not a JSON object.": {
+    "value": "Элемент %d — не JSON-объект."
+  },
+  "Element %d: \"refs\" works only in a single-rule body.": {
+    "value": "Элемент %d: «refs» работает только в теле из одного правила."
+  },
+  "Enter at least one rule object.": {
+    "value": "Добавьте хотя бы один объект правила."
   },
   "Get free WARP servers": {
     "value": "Получить бесплатные серверы WARP"
@@ -4058,9 +4075,6 @@
   },
   "One node routes traffic back into its own chain. Tap it to open its source, change or remove its detour, then start again.": {
     "value": "Один узел ведёт трафик обратно в собственную цепочку. Нажмите на него, чтобы открыть источник, измените или уберите его detour, затем запустите снова."
-  },
-  "One rule holds one JSON object. Add each object of the array as a separate rule.": {
-    "value": "Одно правило — один JSON-объект. Добавьте каждый объект массива отдельным правилом."
   },
   "One-way": {
     "value": "Одностороннее"

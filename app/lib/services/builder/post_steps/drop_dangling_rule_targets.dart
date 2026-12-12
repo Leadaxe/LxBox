@@ -69,11 +69,18 @@ class DroppedDnsDetour {
 /// правило на такой тег живое. Зовётся лениво, только когда нашлась
 /// висячая на этот момент цель.
 ///
+/// [wholeRuleOwners] — id правил, чьи записи снимаются только вместе
+/// (json-правила: правило из нескольких частей, решение владельца
+/// 12.12.2026). Висячая цель одной записи такого владельца снимает все его
+/// записи, строка одна — по первой висячей цели. Пресеты и правила-деревья
+/// сюда не входят: у них снимается только запись с висячей целью.
+///
 /// Мутирует [config]. Возвращает снятые правила в порядке списка.
 List<DroppedRuleTarget> dropDanglingRuleTargets(
   Map<String, dynamic> config, {
   Map<String, String> ruleNameById = const {},
   Set<String> Function()? laterTags,
+  Set<String> wholeRuleOwners = const {},
 }) {
   final route = config['route'];
   if (route is! Map) return const [];
@@ -87,6 +94,7 @@ List<DroppedRuleTarget> dropDanglingRuleTargets(
   Set<String>? later;
   final dropped = <DroppedRuleTarget>[];
   final gone = <int>{};
+  final goneOwners = <String>{};
   for (var i = 0; i < rules.length; i++) {
     final r = rules[i];
     final out = r is Map ? r['outbound'] : null;
@@ -95,11 +103,22 @@ List<DroppedRuleTarget> dropDanglingRuleTargets(
     if (later.contains(out)) continue;
     gone.add(i);
     final owner = ruleOwner[r as Object];
+    if (owner != null && wholeRuleOwners.contains(owner)) {
+      // Правило из частей: строка одна на правило.
+      if (!goneOwners.add(owner)) continue;
+    }
     final name = owner == null ? null : ruleNameById[owner];
     dropped.add(DroppedRuleTarget(
       rule: name == null || name.isEmpty ? 'Route rule #$i' : name,
       target: out,
     ));
+  }
+  // Части правила из частей уходят вместе с висячей: и до неё, и после.
+  if (goneOwners.isNotEmpty) {
+    for (var i = 0; i < rules.length; i++) {
+      final r = rules[i];
+      if (r is Map && goneOwners.contains(ruleOwner[r])) gone.add(i);
+    }
   }
   // Новый список из тех же объектов: метки владельца (§771) при них.
   // Исходный список может быть неизменяемым (ответ реестра правил).

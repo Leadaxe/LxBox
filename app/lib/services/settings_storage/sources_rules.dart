@@ -431,8 +431,8 @@ List<CustomRule> _customRulesOf(
   return out;
 }
 
-/// §439 В2 — json-правило с массивом раскладывается на правила по элементу
-/// до кодека: запись держит один объект sing-box.
+/// json-правило с массивом — одна запись (правило из нескольких частей,
+/// решение владельца 12.12.2026; раскладки «имя #2» нет).
 ///
 /// §441 — `vars` правила-пресета пишутся по нормам Н2–Н4 против шаблона
 /// ([normalizePresetRulesVars]): необъявленное имя и значение, равное
@@ -442,8 +442,7 @@ Future<void> _saveCustomRules(List<CustomRule> rules,
   final decls = await loadRecordVarDecls();
   final data = await _load();
   data[kRulesKey] = [
-    for (final r in splitJsonRuleArrays(normalizePresetRulesVars(rules, decls)))
-      ruleToRecord(r),
+    for (final r in normalizePresetRulesVars(rules, decls)) ruleToRecord(r),
   ];
   SettingsStorage._cache = data;
   SettingsStorage.markConfigDirty(); // §113

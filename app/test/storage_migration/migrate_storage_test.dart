@@ -9,6 +9,7 @@ import 'package:lxbox/models/codec/dns_record.dart';
 import 'package:lxbox/models/codec/rule_record.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/debug_entry.dart';
+import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/services/app_log.dart';
@@ -395,7 +396,7 @@ void main() {
     });
   });
 
-  group('json-правило (§2.3 п. 3, В2)', () {
+  group('json-правило (§2.3 п. 3, правило из нескольких частей)', () {
     Map<String, dynamic> withRule(String json) => {
           'custom_rules': [
             {
@@ -409,25 +410,30 @@ void main() {
           ],
         };
 
-    test('массив делится по объекту: имя #N, общий num и enabled, первый '
-        'держит id; не-объекты отброшены с отметкой', () {
+    // Правило из нескольких частей (решение владельца 12.12.2026, отмена
+    // В2): массив — одна запись, `body` — массив объектов.
+    test('массив — одна запись: имя, num, enabled и id правила, body — '
+        'объекты по порядку; не-объекты отброшены с отметкой', () {
       final r = migrateStorageDoc(withRule(
           '[{"action":"sniff"}, 42, {"domain_suffix":[".x"],"outbound":"vpn-1"}]'));
-      final rules = _records(r.doc['rules']);
-      expect(rules.map((x) => x['name']), ['Raw', 'Raw #2']);
-      expect(rules.map((x) => x['num']), [1021, 1021]);
-      expect(rules.map((x) => x['enabled']), [false, false]);
-      expect(rules.map((x) => x['verbatim']), [true, true]);
-      expect(rules[0]['id'], 'r-json');
-      expect(rules[1]['id'], isA<String>());
-      expect(rules[1]['id'], isNot('r-json'));
-      expect(rules[0]['body'], {'action': 'sniff'});
-      expect(rules[1]['body'], {
-        'domain_suffix': ['.x'],
-        'outbound': 'vpn-1',
-      });
-      expect(r.info, contains('json rules split: "Raw" → 2'));
+      final rule = _records(r.doc['rules']).single;
+      expect(rule['name'], 'Raw');
+      expect(rule['num'], 1021);
+      expect(rule['enabled'], false);
+      expect(rule['verbatim'], true);
+      expect(rule['id'], 'r-json');
+      expect(rule['body'], [
+        {'action': 'sniff'},
+        {
+          'domain_suffix': ['.x'],
+          'outbound': 'vpn-1',
+        },
+      ]);
+      expect(r.info.join('\n'), isNot(contains('json rules split')));
       expect(r.warnings.single, contains('1 non-object element'));
+      final back = ruleFromRecord(rule, unknownAsVerbatim: true).value;
+      expect(back, isA<CustomRuleJson>());
+      expect(jsonDecode((back as CustomRuleJson).json), rule['body']);
     });
 
     test('объект — одна verbatim-запись, ключи `//` сохраняются в теле', () {

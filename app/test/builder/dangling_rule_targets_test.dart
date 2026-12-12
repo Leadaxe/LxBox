@@ -12,11 +12,13 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/validation.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/post_steps.dart';
+import 'package:lxbox/services/builder/rule_set_registry.dart';
 import 'package:lxbox/services/builder/validator.dart';
 import 'package:lxbox/services/parser/uri_parsers.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
+import '../support/multi_part_rule.dart';
 
 // §784 — правило с целью, которой нет в конфиге, не роняет сборку: оно
 // снимается из конфига (хранилище не трогается), сборка отдаёт его имя и
@@ -131,6 +133,77 @@ void main() {
             (x['domain_suffix'] as List).contains('kept.example')),
         hasLength(1));
     expect(r.routeFinalMissing, isNull);
+  });
+
+  // Правило из нескольких частей (решение владельца 12.12.2026): висячая
+  // цель одной части снимает ВСЕ части правила, строка одна.
+  test('правило из частей: нет warp-v6 — сняты все 7 частей одной строкой, '
+      'соседи до и после на месте', () async {
+    final r = await build(rules: [
+      CustomRuleJson(
+          id: 'before',
+          name: 'Before',
+          json: '{"domain_suffix": ["before.example"], "outbound": "vpn-1"}'),
+      CustomRuleJson(id: 'tg', name: 'Telegram v6', json: kOwnerTelegramV6),
+      CustomRuleJson(
+          id: 'after',
+          name: 'After',
+          json: '{"domain_suffix": ["after.example"], "outbound": "vpn-1"}'),
+    ]);
+    expect(r.droppedRuleTargets,
+        [const DroppedRuleTarget(rule: 'Telegram v6', target: 'warp-v6')]);
+    final rules = routeRules(r);
+    expect(rules.where((x) => x['action'] == 'route-options'), isEmpty,
+        reason: 'подмены без седьмой части не остаются');
+    expect(rules.where((x) => x['outbound'] == 'warp-v6'), isEmpty);
+    final suffixes = [
+      for (final x in rules)
+        if (x['domain_suffix'] is List) ...(x['domain_suffix'] as List),
+    ];
+    expect(suffixes, containsAllInOrder(['before.example', 'after.example']));
+  });
+
+  test('правило из частей: warp-v6 есть — 7 частей подряд между соседями, '
+      'ничего не снято', () async {
+    final r = await buildConfig(
+      lists: [
+        server(),
+        UserServer(
+          id: 'w',
+          name: 'w',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          origin: UserSource.paste,
+          nodes: [parseUri('vless://u@w.com:443?type=ws&security=tls#warp-v6')!],
+        ),
+      ],
+      template: template(),
+      settings: BuildSettings(
+        directions: const [Direction(tag: 'vpn-1', label: 'Main')],
+        customRules: [
+          CustomRuleJson(
+              id: 'before',
+              name: 'Before',
+              json: '{"domain_suffix": ["before.example"], "outbound": "vpn-1"}'),
+          CustomRuleJson(id: 'tg', name: 'Telegram v6', json: kOwnerTelegramV6),
+          CustomRuleJson(
+              id: 'after',
+              name: 'After',
+              json: '{"domain_suffix": ["after.example"], "outbound": "vpn-1"}'),
+        ],
+      ),
+    );
+    expect(r.validation.isOk, true, reason: r.validation.issues.join('\n'));
+    expect(r.droppedRuleTargets, isEmpty);
+    final rules = routeRules(r);
+    final before = rules.indexWhere((x) =>
+        (x['domain_suffix'] as List?)?.contains('before.example') ?? false);
+    final after = rules.indexWhere((x) =>
+        (x['domain_suffix'] as List?)?.contains('after.example') ?? false);
+    expect(before, greaterThanOrEqualTo(0));
+    expect(after - before, 8, reason: 'семь частей подряд между соседями');
+    expect(rules.sublist(before + 1, after), jsonDecode(kOwnerTelegramV6));
   });
 
   test('пресет с переменной outbound на несуществующее Направление снят',
@@ -270,6 +343,34 @@ void main() {
       expect((config['route'] as Map)['rules'], hasLength(3));
       expect(validateConfig(config).issues.whereType<DanglingOutboundRef>(),
           isEmpty);
+    });
+  });
+
+  group('dropDanglingRuleTargets: правило из частей', () {
+    test('висячая цель одной части снимает все записи владельца; пресет '
+        'теряет только свою запись', () {
+      final reg = RuleSetRegistry();
+      reg.addRule({'action': 'route-options', 'override_address': '::1'},
+          owner: 'tg');
+      reg.addRule({'ip_cidr': ['::/0'], 'outbound': 'warp-v6'}, owner: 'tg');
+      reg.addRule({'domain': ['p1'], 'outbound': 'a'}, owner: 'preset');
+      reg.addRule({'domain': ['p2'], 'outbound': 'gone'}, owner: 'preset');
+      final config = <String, dynamic>{
+        'outbounds': [
+          {'tag': 'a', 'type': 'direct'},
+        ],
+        'route': <String, dynamic>{'rules': reg.getRules()},
+      };
+      final dropped = dropDanglingRuleTargets(config,
+          ruleNameById: const {'tg': 'Telegram v6', 'preset': 'P'},
+          wholeRuleOwners: const {'tg'});
+      expect(dropped, const [
+        DroppedRuleTarget(rule: 'Telegram v6', target: 'warp-v6'),
+        DroppedRuleTarget(rule: 'P', target: 'gone'),
+      ]);
+      expect((config['route'] as Map)['rules'], [
+        {'domain': ['p1'], 'outbound': 'a'},
+      ]);
     });
   });
 

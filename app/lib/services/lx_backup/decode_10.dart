@@ -503,7 +503,8 @@ LxFolder _folder10(Map<String, dynamic> j, int position) {
 }
 
 
-/// Правило 1.0 → правила LxBox через кодек записей (массив тел — D-111).
+/// Правило 1.0 → правила LxBox через кодек записей (массив тел — одно
+/// правило из нескольких частей, [_ruleBodyParts]).
 ///
 /// `inline` с ключами тела, которых типизированное правило не держит
 /// (`method: drop`, самостоятельный `action`, незнакомый матчер), переносится
@@ -525,12 +526,11 @@ List<CustomRule> _rule10(
     warnings.add(LxBackupWarning(kWarnUnknownField, 'rules[].kind=$kind'));
     return const [];
   }
-  final record = stripUndeclaredBackupFields(BackupRecord.rule, j);
-  return [
-    for (final part in _splitRuleBodies(
-        record, record['body'], 'rules[$label].body', warnings))
-      ?_ruleRecord10(part, kind, knownPresets, warnings),
-  ];
+  final stripped = stripUndeclaredBackupFields(BackupRecord.rule, j);
+  final record = _ruleBodyParts(
+      stripped, stripped['body'], 'rules[$label].body', warnings);
+  if (record == null) return const [];
+  return [?_ruleRecord10(record, kind, knownPresets, warnings)];
 }
 
 /// Контракт 1.1.204 (`registry/presets.json` `read_as`, BACKUP.md §5 строка

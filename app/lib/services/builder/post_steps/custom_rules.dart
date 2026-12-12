@@ -329,7 +329,7 @@ List<String> applyCustomRules(
                 table: table, dnsMirrors: dnsMirrors)
             .warnings);
       case CustomRuleJson():
-        warnings.addAll(_applyJsonSingle(cr, registry));
+        warnings.addAll(_applyJsonSingle(cr, registry).warnings);
     }
   }
   return warnings;
@@ -525,6 +525,7 @@ UnifiedApplyResult applyAllCustomRules(
     table: table,
   );
   final trees = <_TreeEmitted>[];
+  final multiPart = <_JsonEmitted>[];
   for (final cr in rules) {
     switch (cr) {
       case CustomRulePreset():
@@ -549,12 +550,17 @@ UnifiedApplyResult applyAllCustomRules(
         trees.add(e);
       case CustomRuleJson():
         if (!cr.enabled) continue;
-        warnings.addAll(_applyJsonSingle(cr, registry));
+        final e = _applyJsonSingle(cr, registry);
+        warnings.addAll(e.warnings);
+        if (e.multiPart && e.routeRules.isNotEmpty) multiPart.add(e);
     }
   }
   // §757 — итоговый `route.rule_set` известен только после всех правил и
   // пресетов.
   warnings.addAll(_dropDanglingTreeRules(registry, trees, state.dnsMirrors));
+  // Правило из нескольких частей — после деревьев: снятое дерево
+  // освобождает свои наборы.
+  warnings.addAll(_dropDanglingMultiPartRules(registry, multiPart));
   return UnifiedApplyResult(
     extraDnsServers: state.dnsServers,
     dnsServerPresetIdByTag: state.dnsServerPresetIdByTag,
@@ -594,65 +600,138 @@ class UnifiedApplyResult {
   });
 }
 
+/// Что выпустило одно json-правило: записи `route.rules` (по ним правило
+/// снимается целиком) и признак тела-массива — правила из нескольких частей.
+class _JsonEmitted {
+  _JsonEmitted(this.rule, {this.multiPart = false});
+
+  final CustomRuleJson rule;
+  final bool multiPart;
+  final List<Map<String, dynamic>> routeRules = [];
+  final List<String> warnings = [];
+}
+
 /// §225 (#17) — одно raw-JSON правило. Тело — JSON-объект `{...}` (один rule)
-/// или массив объектов `[{...}, ...]` (несколько, порядок сохраняется). Битый
-/// JSON / скаляр / не-Map-элемент → skip + warning (сборка не падает: правило
-/// деградирует, остальной конфиг цел). Dangling `outbound` внутри тела
-/// снимает сборка тем же путём, что и у обычных правил
-/// (`dropDanglingRuleTargets`, §784).
-List<String> _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
-  final warnings = <String>[];
+/// или массив объектов `[{...}, ...]` — правило из нескольких частей
+/// (решение владельца 12.12.2026): части подряд, в порядке массива, все с
+/// владельцем [cr]. Битый JSON / скаляр → skip + warning (сборка не падает:
+/// правило деградирует, остальной конфиг цел); не-Map-элемент массива
+/// отбрасывается. Часть с `refs` (ключ приложения, ядро его не знает) —
+/// правило не выпускается целиком. Dangling `outbound` внутри тела снимает
+/// сборка тем же путём, что и у обычных правил (`dropDanglingRuleTargets`,
+/// §784; у правила из частей — всё правило).
+_JsonEmitted _applyJsonSingle(CustomRuleJson cr, RuleSetRegistry registry) {
   final name = cr.name.trim().isEmpty ? 'unnamed' : cr.name.trim();
   final text = cr.json.trim();
   if (text.isEmpty) {
-    warnings.add('Raw-JSON rule "$name" skipped: empty body.');
-    return warnings;
+    return _JsonEmitted(cr)
+      ..warnings.add('Raw-JSON rule "$name" skipped: empty body.');
   }
   final dynamic decoded;
   try {
     decoded = jsonDecode(text);
   } catch (_) {
-    warnings.add('Raw-JSON rule "$name" skipped: invalid JSON.');
-    return warnings;
+    return _JsonEmitted(cr)
+      ..warnings.add('Raw-JSON rule "$name" skipped: invalid JSON.');
   }
   if (decoded is Map<String, dynamic>) {
+    final out = _JsonEmitted(cr);
     final dropped = _stripCommentKeys(decoded);
     if (dropped > 0) {
-      warnings.add('Raw-JSON rule "$name": $dropped comment key(s) ("//...") '
-          'dropped — the core rejects unknown fields.');
+      out.warnings.add('Raw-JSON rule "$name": $dropped comment key(s) '
+          '("//...") dropped — the core rejects unknown fields.');
     }
     if (decoded.isEmpty) {
-      warnings.add(
+      out.warnings.add(
           'Raw-JSON rule "$name" skipped: empty after dropping comment keys.');
-      return warnings;
+      return out;
     }
-    registry.addRule(decoded, owner: cr.id);
-  } else if (decoded is List) {
-    var added = 0;
+    out.routeRules.add(registry.addRule(decoded, owner: cr.id));
+    return out;
+  }
+  if (decoded is List) {
+    final out = _JsonEmitted(cr, multiPart: true);
+    for (var i = 0; i < decoded.length; i++) {
+      if (jsonRulePartHoldsRefs(decoded[i])) {
+        out.warnings.add('Raw-JSON rule "$name" skipped: element ${i + 1} '
+            'holds "refs", which works only in a single-rule body.');
+        return out;
+      }
+    }
     var dropped = 0;
+    final parts = <Map<String, dynamic>>[];
     for (final e in decoded) {
       if (e is Map<String, dynamic>) {
         dropped += _stripCommentKeys(e);
         // Правило целиком из комментариев → пустой объект в route.rules ядру
         // тоже не нужен (нет ни матчеров, ни action) — пропускаем.
         if (e.isEmpty) continue;
-        registry.addRule(e, owner: cr.id);
-        added++;
+        parts.add(e);
       }
     }
     if (dropped > 0) {
-      warnings.add('Raw-JSON rule "$name": $dropped comment key(s) ("//...") '
-          'dropped — the core rejects unknown fields.');
+      out.warnings.add('Raw-JSON rule "$name": $dropped comment key(s) '
+          '("//...") dropped — the core rejects unknown fields.');
     }
-    if (added == 0) {
-      warnings.add(
-          'Raw-JSON rule "$name" skipped: array has no rule objects.');
+    if (parts.isEmpty) {
+      out.warnings
+          .add('Raw-JSON rule "$name" skipped: array has no rule objects.');
+      return out;
     }
-  } else {
-    warnings.add(
-        'Raw-JSON rule "$name" skipped: expected an object or array of objects.');
+    for (final p in parts) {
+      out.routeRules.add(registry.addRule(p, owner: cr.id));
+    }
+    return out;
+  }
+  return _JsonEmitted(cr)
+    ..warnings.add('Raw-JSON rule "$name" skipped: expected an object or '
+        'array of objects.');
+}
+
+/// Правило из нескольких частей, хоть одна часть которого ссылается на
+/// `rule_set`, которого нет в итоговом `route.rule_set`, снимается целиком:
+/// части работают вместе, остаток без одной из них меняет смысл. Текст —
+/// как у правила-дерева ([_dropDanglingTreeRules]). Правило из одного
+/// объекта не трогается (как было).
+List<String> _dropDanglingMultiPartRules(
+  RuleSetRegistry registry,
+  List<_JsonEmitted> emitted,
+) {
+  if (emitted.isEmpty) return const [];
+  final finalTags = {
+    for (final rs in registry.getRuleSets())
+      if (rs['tag'] is String) rs['tag'] as String,
+  };
+  final warnings = <String>[];
+  for (final e in emitted) {
+    final used = <String>{};
+    for (final p in e.routeRules) {
+      _collectRuleSetTags(p, used);
+    }
+    final dangling = used.difference(finalTags);
+    if (dangling.isEmpty) continue;
+    registry.removeRules(e.routeRules);
+    final name = e.rule.name.trim().isEmpty ? 'unnamed' : e.rule.name.trim();
+    final tags = (dangling.toList()..sort()).map((t) => '"$t"').join(', ');
+    warnings.add('Rule "$name" skipped: rule_set $tags not found in the '
+        'config.');
   }
   return warnings;
+}
+
+/// Теги `rule_set` узла [node] и вложенных правил (`logical`).
+void _collectRuleSetTags(Object? node, Set<String> out) {
+  if (node is Map) {
+    final rs = node['rule_set'];
+    if (rs is String) out.add(rs);
+    if (rs is List) out.addAll(rs.whereType<String>());
+    final children = node['rules'];
+    if (children is List) {
+      for (final c in children) {
+        _collectRuleSetTags(c, out);
+      }
+    }
+  }
 }
 
 /// §350 — рекурсивно снимает ключи-комментарии (`//...`) из тела raw-JSON

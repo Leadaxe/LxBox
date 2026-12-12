@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/codec/rule_record.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/services/builder/post_steps.dart';
+import 'package:lxbox/services/builder/rule_origins.dart';
 import 'package:lxbox/services/builder/rule_set_registry.dart';
 import 'package:lxbox/services/storage_migration/legacy_form_v0.dart';
+
+import '../support/multi_part_rule.dart';
 
 /// §757 — srsPaths ключуются id кэша набора по ссылке.
 Map<String, String> _paths(String id, Map<String, String> byUrl) => {
@@ -871,6 +874,72 @@ void main() {
         {'action': 'sniff'},
         {'protocol': 'dns', 'action': 'hijack-dns'},
       ]);
+    });
+
+    // Правило из нескольких частей (решение владельца 12.12.2026).
+    test('пример владельца: 7 частей подряд в порядке массива на месте '
+        'правила, все с одним владельцем', () {
+      final reg = RuleSetRegistry();
+      final result = applyAllCustomRules(
+        reg,
+        [
+          CustomRuleJson(
+              id: 'before',
+              name: 'Before',
+              json: '{"domain":["b.example"],"outbound":"direct-out"}'),
+          CustomRuleJson(id: 'tg', name: 'Telegram v6', json: kOwnerTelegramV6),
+          CustomRuleJson(
+              id: 'after',
+              name: 'After',
+              json: '{"domain":["a.example"],"outbound":"direct-out"}'),
+        ],
+        const [],
+      );
+      expect(result.warnings, isEmpty);
+      final rules = reg.getRules();
+      expect(rules, hasLength(9));
+      expect(rules.first['domain'], ['b.example']);
+      expect(rules.last['domain'], ['a.example']);
+      expect(rules.sublist(1, 8), jsonDecode(kOwnerTelegramV6));
+      expect([for (final r in rules.sublist(1, 8)) ruleOwner[r]],
+          List.filled(7, 'tg'));
+    });
+
+    test('часть с refs — правило не выпущено целиком, предупреждение', () {
+      final reg = RuleSetRegistry();
+      final result = applyAllCustomRules(
+        reg,
+        [
+          CustomRuleJson(
+            name: 'With refs',
+            json: '[{"action":"route-options","override_address":"::1"},'
+                '{"refs":["https://x/a.srs"],"outbound":"direct-out"}]',
+          ),
+        ],
+        const [],
+      );
+      expect(reg.getRules(), isEmpty);
+      expect(result.warnings.single, contains('element 2'));
+      expect(result.warnings.single, contains('"refs"'));
+    });
+
+    test('часть ссылается на невыпущенный rule_set — правило снято '
+        'целиком; набор есть — выпущено', () {
+      final parts = '[{"action":"route-options","override_address":"::1"},'
+          '{"rule_set":["geo-x"],"outbound":"direct-out"}]';
+      final gone = RuleSetRegistry();
+      final r1 = applyAllCustomRules(
+          gone, [CustomRuleJson(name: 'Geo', json: parts)], const []);
+      expect(gone.getRules(), isEmpty);
+      expect(r1.warnings.single,
+          'Rule "Geo" skipped: rule_set "geo-x" not found in the config.');
+      final kept = RuleSetRegistry(initialRuleSets: [
+        {'tag': 'geo-x', 'type': 'local', 'format': 'binary', 'path': 'x'},
+      ]);
+      final r2 = applyAllCustomRules(
+          kept, [CustomRuleJson(name: 'Geo', json: parts)], const []);
+      expect(r2.warnings, isEmpty);
+      expect(kept.getRules(), hasLength(2));
     });
 
     test('битый JSON → skip + warning, конфиг не падает', () {

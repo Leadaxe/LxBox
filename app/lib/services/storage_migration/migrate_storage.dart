@@ -10,6 +10,8 @@
 /// называется в [StorageMigrationResult.warnings] с именами записей.
 library;
 
+import 'dart:convert';
+
 import '../../models/codec/auto_group_record.dart';
 import '../../models/codec/chain_record.dart';
 import '../../models/codec/dns_record.dart';
@@ -596,7 +598,6 @@ List<Map<String, dynamic>> _convertRules(
   }
   final out = <Map<String, dynamic>>[];
   var read = 0;
-  final split = <String>[];
   for (var i = 0; i < raw.length; i++) {
     final e = raw[i];
     if (e is! Map) {
@@ -614,9 +615,7 @@ List<Map<String, dynamic>> _convertRules(
     read++;
     try {
       if (rule is CustomRuleJson) {
-        final records = _jsonRuleRecords(rule, warnings);
-        if (records.length > 1) split.add('"${rule.name}" → ${records.length}');
-        out.addAll(records);
+        out.add(_jsonRuleRecord(rule, warnings));
         continue;
       }
       // §757 — модель хранит порты числами (нечисловые отброшены уже при
@@ -637,7 +636,6 @@ List<Map<String, dynamic>> _convertRules(
     }
   }
   info.add('$kRulesKey: $read rules → ${out.length} records');
-  if (split.isNotEmpty) info.add('json rules split: ${split.join(', ')}');
   return out;
 }
 
@@ -646,24 +644,29 @@ bool _isPort(String p) {
   return n != null && n >= 0 && n <= 65535;
 }
 
-/// §439 §2.3 п. 3, В2 — json-правило: объект → одна запись `verbatim` с
-/// телом; массив с объектами → по записи на объект ([splitJsonRuleArrays] —
-/// тот же путь, что у сохранения правил); прочее → маркер `verbatim` без тела.
-List<Map<String, dynamic>> _jsonRuleRecords(
+/// §439 §2.3 п. 3 — json-правило: объект → одна запись `verbatim` с телом;
+/// массив с объектами → тоже одна запись, `body` — массив (правило из
+/// нескольких частей, решение владельца 12.12.2026; раскладки «имя #2» нет),
+/// не-объекты массива отброшены со строкой в [warnings]; прочее → маркер
+/// `verbatim` без тела.
+Map<String, dynamic> _jsonRuleRecord(
   CustomRuleJson rule,
   List<String> warnings,
 ) {
-  final records = [
-    for (final r in splitJsonRuleArrays([rule], notes: warnings))
-      ruleToRecord(r),
-  ];
-  if (records.length == 1 &&
-      !records.single.containsKey('body') &&
-      rule.json.trim().isNotEmpty) {
+  final record = ruleToRecord(rule);
+  final parts = jsonRuleParts(rule.json);
+  if (parts != null && parts.isNotEmpty) {
+    final skipped = (jsonDecode(rule.json) as List).length - parts.length;
+    if (skipped > 0) {
+      warnings.add('rule "${rule.name}": $skipped non-object element(s) of '
+          'the JSON array dropped');
+    }
+  }
+  if (!record.containsKey('body') && rule.json.trim().isNotEmpty) {
     warnings.add('rule "${rule.name}": raw JSON is not an object or an array '
         'of objects, kept without body (the text stays in .v0.bak)');
   }
-  return records;
+  return record;
 }
 
 // ─── dns ────────────────────────────────────────────────────────────────────
