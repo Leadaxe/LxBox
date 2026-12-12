@@ -236,10 +236,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
 
     // Посев → URI-узлы (пропускаем протоколы без аккаунта) → папка.
-    // §305 — v6-кандидаты только если в системе включён IPv6 (иначе мёртвы).
-    final allowV6 =
-        (await SettingsStorage.getVar('ipv6_enabled', 'false')).toLowerCase() ==
-            'true';
+    // §305 — v6-кандидаты только если у сети устройства есть IPv6 (иначе
+    // мёртвы); галка Enable IPv6 — об адресе туннеля, не о сети.
+    final allowV6 = await DeviceIpv6.available();
     final gen = CandidateGenerator(pool, rng: rng, allowV6: allowV6);
     final seedUris = _candidatesToUris(gen.seed(seedCount), builder);
     if (seedUris.isEmpty) return null;

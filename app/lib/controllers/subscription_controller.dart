@@ -79,6 +79,7 @@ import '../services/warp/scan/scan_node_builder.dart';
 import '../services/warp/scan/scan_pool.dart';
 import '../services/workspaces/workspace_controller.dart';
 import '../services/workspaces/workspace_store.dart';
+import '../services/warp/device_ipv6.dart';
 
 // Та же библиотека (`part`), поэтому library-private доступ
 // (`_replaceList`, `_formatAgo`) к/между основным файлом и part'ом доступен.
@@ -754,10 +755,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // (любой, включая дефолт — §386) → он; не выбрал + обфускация →
       // рандомный §136; иначе дефолт (у свежей регистрации — host из ответа).
       final userPicked = endpoint != null;
-      // §305 — v6-endpoint только если в системе включён IPv6 (иначе мёртв).
-      final allowV6 = (await SettingsStorage.getVar('ipv6_enabled', 'false'))
-              .toLowerCase() ==
-          'true';
+      // §305 — v6-endpoint только если у сети устройства есть IPv6 (иначе
+      // мёртв); галка Enable IPv6 — об адресе туннеля, не о сети.
+      final allowV6 = await DeviceIpv6.available();
       final String resolvedEndpoint = endpoint ??
           (obfuscate
               ? (picker.randomEndpoint(allowV6: allowV6) ??

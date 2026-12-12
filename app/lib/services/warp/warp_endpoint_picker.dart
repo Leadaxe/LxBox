@@ -62,8 +62,9 @@ class WarpEndpointPicker {
   /// §136 — случайный WG-endpoint `ip:port`. IP из v4/v6-блока, порт из
   /// `ports`∪`ports_extra`. null если нет WG-данных (caller оставляет дефолт).
   ///
-  /// §305 — [allowV6]: подставлять v6-блок разрешено ТОЛЬКО если в системе
-  /// включён IPv6 (`ipv6_enabled`). Иначе v6-endpoint мёртв (нет маршрута).
+  /// §305 — [allowV6]: подставлять v6-блок разрешено ТОЛЬКО если у сети
+  /// устройства есть IPv6 ([DeviceIpv6]). Иначе v6-endpoint мёртв (нет
+  /// маршрута).
   /// Дефолт false — безопасный (v4-only).
   String? randomEndpoint({bool allowV6 = false}) {
     final s = _scan;
