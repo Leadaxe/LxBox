@@ -187,6 +187,18 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🔄 Changed
 
+- **The app no longer forces the IP version.** Enable IPv6 is on by
+  default and only gives the tunnel an IPv6 address, so IPv6 traffic can go
+  through WARP even when your own network has no IPv6. The DNS strategy and
+  the Resolve strategy of Traffic Processing are «Not set» by default: an app
+  gets the address type it asked for. «IPv4 only» moved into the presets
+  that send traffic direct (Russian sites, Russia inside, VoWiFi, FCM push),
+  on by default. A rule's DNS tab has one «IP version» list (IPv4 only, IPv6
+  only, Prefer IPv4, Prefer IPv6) in place of Force IPv4. Strategies the old
+  IPv6 switch set become «Not set» once; a choice made by hand stays. A
+  random WARP server address is IPv6 only when your network has IPv6. Same
+  as in the desktop launcher.
+
 - **A Raw JSON rule can hold several core rules.**
   Paste an array of rule objects into one rule: the parts go into the config
   in a row at the rule's place, under one name, one switch and one hit
@@ -445,6 +457,19 @@ any folder, and an auto group is checked when the screen comes on.
   Значение не из трёх чисел 0–255 снимается с пометкой.
 
 ## 🔄 Изменено
+
+- **Приложение больше не навязывает версию IP.** Enable IPv6 включён по
+  умолчанию и только даёт туннелю IPv6-адрес, поэтому IPv6-трафик может идти
+  через WARP, даже если у вашей сети IPv6 нет. Стратегия DNS и Resolve
+  strategy у Traffic Processing по умолчанию «Not set»: приложение получает
+  тот тип адреса, который запросило. «IPv4 only» переехал в пресеты, которые
+  ведут трафик напрямую (российские сайты, Russia inside, VoWiFi, FCM push),
+  и включён по умолчанию. На вкладке DNS правила вместо Force IPv4 один
+  список «IP version» (IPv4 only, IPv6 only, Prefer IPv4, Prefer IPv6).
+  Стратегии, которые ставил старый переключатель IPv6, один раз становятся
+  «Not set»; выбранное вручную остаётся. Случайный адрес сервера WARP
+  бывает IPv6, только если у вашей сети есть IPv6. Так же, как в
+  десктопном лаунчере.
 
 - **JSON-правило может держать несколько правил ядра.**
   Массив объектов правил, вставленный в одно правило, идёт в конфиг подряд

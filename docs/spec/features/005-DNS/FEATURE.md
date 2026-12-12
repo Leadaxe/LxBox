@@ -112,7 +112,7 @@ domains (with the `ru-direct` preset, enabled by default) get their own
   **Witness:** unit "cascade: domain_resolver, dns_servers vars, §061 rules,
   resolvers". **Mutation:** rename without cascade.
 - **P11. A legacy `strategy` in DNS rules does not break start.** If the
-  config contains `query_type` or `ip_version` (FakeIP, Force IPv4),
+  config contains `query_type` or `ip_version` (FakeIP, IP version of a rule or preset: IPv4 only, IPv6 only),
   `strategy` is removed from all DNS rules. **Witness:** unit "strategy +
   query_type in config (FakeIP) → strategy removed". **Mutation:** do not
   remove it — core 1.14 fatal.
@@ -146,7 +146,7 @@ domains (with the `ru-direct` preset, enabled by default) get their own
   list.
 - **P17. Russian domains — through a group of three independent paths.**
   `ru-direct` gives `dns_ru` (`fastest`) over UDP through the preset's
-  channel, DoT through `vpn-1` and DoH direct; with Force IPv4, AAAA for ru
+  channel, DoT through `vpn-1` and DoH direct; with IPv4 only, AAAA for ru
   domains is suppressed. **Witness:** units "ru-direct (defaults) → dns_ru +
   three members over different paths", "ru-direct: force_ipv4=false → route
   without resolve, DNS without AAAA gate". **Mutation:** a single server

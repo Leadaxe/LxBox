@@ -56,11 +56,11 @@ channel), `yandex_dot` (`@dns_dot_ip`), `yandex_doh` (`@dns_doh_ip`); DoT and
 DoH go direct unless "Encrypted DNS via Outbound" is on. A member set to Off
 is not emitted and is not in the group; the group is declared after its
 members. With all three Off there is no group: the preset's DNS rule is
-dropped as pointing to a missing server, and the Force IPv4 `resolve` loses
+dropped as pointing to a missing server, and the IPv4 only `resolve` loses
 its `server` and resolves through the general DNS. The preset's DNS rules: for
-`ru-domains` + `ru-services` with Force IPv4 —
+`ru-domains` + `ru-services` with IPv4 only —
 `{ip_version: 6, action: predefined, rcode: NOERROR}`, then
-`{server: dns_ru, action: route}`. In routing, Force IPv4 adds `resolve`
+`{server: dns_ru, action: route}`. In routing, IPv4 only adds `resolve`
 with `strategy: ipv4_only` before the route.
 
 ## Inputs / Outputs
@@ -78,7 +78,7 @@ preset servers live in the preset namespace (`ru-direct:dns_ru`,
   group lives as long as at least one member is alive.
 - `dns_enable` off — the preset gives neither `dns_ru` nor its rules;
   `ru-direct` routing works.
-- Force IPv4 works through the preset's DNS rule: with `dns_enable` off the
+- IPv4 only works through the preset's DNS rule: with `dns_enable` off the
   AAAA suppressor does not act.
 - A disabled `ru-direct` (routing) removes the entire DNS part.
 - Preset servers on the DNS screen are read-only, with a "used by <preset>"

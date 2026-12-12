@@ -1209,12 +1209,15 @@ placeholder or a nested `#if` is expanded; pure literals may be squeezed.
 The keys keep the order they have in the file; the layout only decides where a line breaks.
 
 ```jsonc
-{ "name": "resolve_strategy", "type": "enum", "wizard_ui": "edit", "title": "Resolve strategy", "tooltip": "IP version preference for DNS resolution",
-  "default_value": "ipv4_only",
-  "options": ["prefer_ipv4", "prefer_ipv6", "ipv4_only", "ipv6_only"]
+{ "name": "dns_strategy", "type": "enum", "wizard_ui": "edit", "title": "Preferred IP version", "tooltip": "...",
+  "default_value": "", "required": false,
+  "options": [
+    {"title": "Not set (default)", "value": ""},
+    {"title": "Prefer IPv4", "value": "prefer_ipv4"}
+  ]
 },
 { "name": "sniff_enabled", "type": "bool", "default_value": "true", "wizard_ui": "edit", "title": "Packet sniffing", "tooltip": "..." },
-{ "ref": "resolve_strategy" }
+{ "ref": "resolve_enabled" }
 ```
 
 ### A preset's `ui` object (§264)

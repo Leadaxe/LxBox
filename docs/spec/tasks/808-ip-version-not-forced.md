@@ -293,7 +293,8 @@ Local, on the task branch (CI and emulator are not run yet):
 - Contract corpus runner, registry guards, golden storage tests (goldens
   regenerated; the diff reviewed), backup and preset expansion tests pass;
   l10n checkers `--strict` clean.
-- `sing-box check` (core `1.14.7-lx.1` from `sing-box-lx`) accepts the
+- `sing-box check` (an older local core, `1.14.7-lx.1` from `sing-box-lx`;
+  the app ships a newer one) accepts the
   built config with `ru-direct`, `vowifi`, `fcm-push` and a rule with
   `ipv6_only`, with FakeIP and without; with FakeIP the empty IPv6 answers
   stand before the `A/AAAA → fakeip` rule.
