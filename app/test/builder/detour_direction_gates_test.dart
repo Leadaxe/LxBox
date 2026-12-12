@@ -8,7 +8,10 @@ import 'package:lxbox/models/node_warning.dart' show RegistryWarning;
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/validation.dart';
+import 'package:lxbox/screens/subscription_detail_screen/widgets/node_notifications_view.dart'
+    show mergeGroupSubstitutions;
 import 'package:lxbox/screens/subscriptions_screen/entry_warnings.dart';
+import 'package:lxbox/services/l10n/get_local_text.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/parser/uri_parsers.dart';
 
@@ -286,7 +289,11 @@ void main() {
       final codes = r.sourceBuildCodes['sub-1'];
       expect(codes, hasLength(1), reason: 'одна запись на пару источник × группа');
       expect(codes!.single.code, kNodeDetourThroughGroupCode);
-      expect(codes.single.params['group'], '⚙ Relay');
+      // Параметр контракта — ТЕГ (лаунчер читает тег); подпись — только в
+      // тексте для человека.
+      expect(codes.single.params['group'], 'vpn-2');
+      expect(codes.single.displayParams['group'], '⚙ Relay');
+      expect(codes.single.renderEn(), '2 node(s) left out of ⚙ Relay');
       expect(codes.single.params['count'], '2');
 
       final entry = SubscriptionEntry(list: sub);
@@ -758,25 +765,43 @@ void main() {
     });
   });
 
-  // Подсказка у источника: запись по двойнику `-auto` слита с Направлением,
-  // группа названа подписью; двойник без Направления — подпись с `(auto)`,
-  // прочие группы — тегом.
-  test('directionGroupsByLabel: двойник слит, подпись вместо тега', () {
+  // Подсказка у источника: запись по двойнику `-auto` слита с Направлением
+  // (параметр — тег), подпись — только для показа; двойник без Направления —
+  // подпись с `(auto)`, прочие группы — тегом и без подписи.
+  test('mergeDirectionTwinGroups / withDirectionGroupLabel', () {
     const directions = [
       Direction(tag: 'vpn-2', label: 'VPN ②', isDetour: true),
     ];
     expect(
-        directionGroupsByLabel(const [
+        mergeDirectionTwinGroups(const [
           ('A', 'vpn-2'),
           ('A', 'vpn-2-auto'),
           ('B', 'vpn-2-auto'),
           ('C', 'group-1'),
         ], directions),
         const [
-          ('A', '⚙ VPN ②'),
-          ('A', '⚙ VPN ②'),
-          ('B', '⚙ VPN ② (auto)'),
+          ('A', 'vpn-2'),
+          ('A', 'vpn-2'),
+          ('B', 'vpn-2-auto'),
           ('C', 'group-1'),
         ]);
+    RegistryWarning w(String group) => withDirectionGroupLabel(
+        RegistryWarning(
+            code: kNodeDetourThroughGroupCode,
+            params: {'group': group, 'count': '1', 'tags': 'A'}),
+        directions);
+    expect(w('vpn-2').params['group'], 'vpn-2');
+    expect(w('vpn-2').renderEn(), '1 node(s) left out of ⚙ VPN ②');
+    expect(w('vpn-2-auto').params['group'], 'vpn-2-auto');
+    expect(w('vpn-2-auto').renderEn(), '1 node(s) left out of ⚙ VPN ② (auto)');
+    expect(w('group-1').displayParams, isEmpty);
+    expect(w('group-1').renderEn(), '1 node(s) left out of group-1');
+    // Подсказка источника (текст и шторка, две записи одной группы): подпись,
+    // а не «…» и не тег.
+    expect(w('vpn-2').detailWith(GetLocalText.en),
+        startsWith('Group ⚙ VPN ② did not take 1 node(s)'));
+    final merged = mergeGroupSubstitutions([w('vpn-2'), w('vpn-2')])!;
+    expect(merged.params['group'], 'vpn-2');
+    expect(merged.shownParams['group'], '⚙ VPN ②');
   });
 }

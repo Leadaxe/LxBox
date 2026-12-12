@@ -1310,12 +1310,13 @@ Future<BuildResult?> _buildConfig({
   // detour снят, узел остался и ходит напрямую. Та же адресация: одна запись
   // на пару (источник, цель), бейдж источника и карточка каждого узла.
   final detourCodes = [
-    ..._sourceNodeCodes(
-      directionGroupsByLabel(detourThroughGroup, directions),
+    for (final (w, tags) in _sourceNodeCodes(
+      mergeDirectionTwinGroups(detourThroughGroup, directions),
       code: kNodeDetourThroughGroupCode,
       subjectParam: 'group',
       sourceOfTag: sourceOfTag,
-    ),
+    ))
+      (withDirectionGroupLabel(w, directions), tags),
     ..._sourceNodeCodes(
       detourUnavailable,
       code: kDetourUnavailableCode,
@@ -1520,31 +1521,45 @@ String _buildCodeLine(RegistryWarning w) {
   return '${w.renderEn()}${tags == null ? '' : ': $tags'} [${w.code}]';
 }
 
-/// Пары «узел, группа» правила 4 для показа: группа-Направление названа
-/// подписью ([Direction.displayLabel], как в списке), а не тегом; запись по
-/// двойнику `<tag>-auto` сливается с записью самого Направления (у узла,
-/// вынутого из обоих, — одна строка). Двойник без пары с Направлением —
-/// подпись с пометкой `(auto)`: узел вынут только из автовыбора. Прочие
-/// группы — тегом, как были.
-List<(String, String)> directionGroupsByLabel(
+/// Пары «узел, группа» правила 4: запись по двойнику `<tag>-auto` у узла,
+/// вынутого и из самого Направления, сливается с ней (одна запись на пару
+/// «узел, Направление»). Группа остаётся ТЕГОМ — параметр `group` контракта
+/// машинный (лаунчер читает тег); подпись ставит [withDirectionGroupLabel].
+List<(String, String)> mergeDirectionTwinGroups(
     List<(String, String)> pairs, List<Direction> directions) {
-  final byTag = {for (final d in directions) d.tag: d};
-  final byTwin = {for (final d in directions) d.autoTag: d};
-  final withDirection = {
-    for (final (node, group) in pairs)
-      if (byTag.containsKey(group)) (node, group),
-  };
+  final byTwin = {for (final d in directions) d.autoTag: d.tag};
+  final direct = {for (final p in pairs) p};
   return [
     for (final (node, group) in pairs)
-      if (byTag[group] case final d?)
-        (node, d.displayLabel)
-      else if (byTwin[group] case final d?)
-        withDirection.contains((node, d.tag))
-            ? (node, d.displayLabel)
-            : (node, '${d.displayLabel} (auto)')
+      if (byTwin[group] case final parent?
+          when direct.contains((node, parent)))
+        (node, parent)
       else
         (node, group),
   ];
+}
+
+/// Подпись Направления для показа человеку поверх тега в `group`
+/// ([RegistryWarning.displayParams]): Направление — [Direction.displayLabel],
+/// двойник — она же с `(auto)`; прочие группы — без подписи (тег и есть имя).
+RegistryWarning withDirectionGroupLabel(
+    RegistryWarning w, List<Direction> directions) {
+  final group = w.params['group'];
+  String? label;
+  for (final d in directions) {
+    if (group == d.tag) label = d.displayLabel;
+    if (group == d.autoTag) label = '${d.displayLabel} (auto)';
+  }
+  if (label == null) return w;
+  return RegistryWarning(
+    code: w.code,
+    path: w.path,
+    value: w.value,
+    params: w.params,
+    ownerTag: w.ownerTag,
+    applied: w.applied,
+    displayParams: {'group': label},
+  );
 }
 
 /// §612 / §739 — пары «узел, предмет» (группа правила 4 либо недоступная цель
