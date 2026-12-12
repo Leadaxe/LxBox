@@ -498,6 +498,27 @@
   "1 server list": {
     "value": "1 список серверов"
   },
+  "IP version": {
+    "value": "Версия IP"
+  },
+  "IPv4 only": {
+    "value": "Только IPv4"
+  },
+  "IPv6 only": {
+    "value": "Только IPv6"
+  },
+  "Not set (default)": {
+    "value": "Не задано (по умолчанию)"
+  },
+  "Prefer IPv4": {
+    "value": "Предпочитать IPv4"
+  },
+  "Prefer IPv6": {
+    "value": "Предпочитать IPv6"
+  },
+  "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
+    "value": "Определяет адреса доменов этого правила в выбранной версии IP перед маршрутизацией. «Только IPv4» и «Только IPv6» также отвечают пустым ответом на DNS-запросы другой версии."
+  },
   "routing (1 rule)": {
     "value": "маршрутизация (1 правило)"
   },
@@ -673,9 +694,6 @@
   "Answer": {
     "value": "Ответ"
   },
-  "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
-    "value": "Отвечать на AAAA-запросы (IPv6) локально, чтобы совпавший трафик шёл по IPv4."
-  },
   "By using WARP you agree to the %s.": {
     "value": "Используя WARP, вы соглашаетесь с %s."
   },
@@ -737,9 +755,6 @@
   },
   "(event)": {
     "value": "(событие)"
-  },
-  "(inherit DNS strategy)": {
-    "value": "(наследовать стратегию DNS)"
   },
   "(no conditions)": {
     "value": "(нет условий)"
@@ -2972,9 +2987,6 @@
   },
   "For routing · resolves hostnames inside sing-box (outbound endpoints, routing rules)": {
     "value": "Для маршрутизации · резолвит имена хостов внутри sing-box (адреса исходящих серверов, правила маршрутизации)"
-  },
-  "Force IPv4 (drop AAAA)": {
-    "value": "Принудительно IPv4 (отбрасывать AAAA)"
   },
   "Forward sing-box logs": {
     "value": "Пересылать логи sing-box"

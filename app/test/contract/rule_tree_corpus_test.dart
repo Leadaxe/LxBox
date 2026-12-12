@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lxbox/models/custom_rule.dart' show RuleDns;
+import 'package:lxbox/models/custom_rule.dart'
+    show RuleDns, RuleResolve, ruleIpStrategy;
 import 'package:lxbox/models/rule_tree.dart';
 import 'package:lxbox/services/builder/post_steps.dart' show dnsMirrorRule;
 import 'package:lxbox/services/builder/rule_tree_emit.dart';
@@ -175,14 +176,28 @@ Map<String, List<Object?>> _runCase(
     );
 
     final matcher = ruleTreeMirrorMatcher(res.match!, res.inlineSets, table);
+    final dns = RuleDns.fromJson(record['dns']);
+    final ruleResolve = RuleResolve.fromJson(record['resolve']);
+    // Версия IP правила (контракт 1.1.219): как в сборке — `resolve` со
+    // стратегией перед правилом маршрута, сохранённая галка `dns.forceIpv4`
+    // = `ipv4_only`.
+    final ipStrategy = ruleIpStrategy(ruleResolve, dns);
     final mirrors = ruleTreeDnsMirrors(
       ruleId: ruleName,
       ruleName: ruleName,
       enabled: true,
-      dns: RuleDns.fromJson(record['dns']),
+      dns: dns,
       mirror: matcher,
       hasRefsOrDomain: ruleTreeHasRefsOrDomain(body.root, table),
+      ipStrategy: ipStrategy,
     );
+    final resolveOpts = ruleResolve == null
+        ? (ipStrategy.isEmpty ? null : RuleResolve(strategy: ipStrategy))
+        : ruleResolve.copyWith(strategy: ipStrategy);
+    final resolveRule =
+        resolveOpts != null && ruleTreeHasRefsOrDomain(body.root, table)
+            ? ruleTreeResolveRule(res.match!, resolveOpts)
+            : null;
     if (mirrors.emptyWithDnsOption) mirrorEmpty.add(ruleName);
     final servers = {
       for (final m in mirrors.entries)
@@ -210,6 +225,7 @@ Map<String, List<Object?>> _runCase(
       );
       folded.add(s.tag);
       _foldTag(route, s.tag, s.keys);
+      if (resolveRule != null) _foldTag(resolveRule, s.tag, s.keys);
       final dnsKeys = {
         for (final e in s.keys.entries)
           if (table.key(e.key)?.dns ?? false) e.key: e.value,
@@ -225,7 +241,10 @@ Map<String, List<Object?>> _runCase(
           if (e.key != 'path' && e.key != 'url') e.key: e.value,
       });
     }
-    routeRules.add(route);
+    if (resolveRule != null) routeRules.add(resolveRule);
+    if (!(resolveOpts?.only ?? false) || resolveRule == null) {
+      routeRules.add(route);
+    }
     dnsRules.addAll(ruleDns);
   }
 

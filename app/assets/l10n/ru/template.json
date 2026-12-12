@@ -68,9 +68,6 @@
   "AdGuard · ad block": {
     "value": "AdGuard · блокировка рекламы"
   },
-  "Add an IPv6 address to the tunnel. Off by default — turn on only if your network has working IPv6. Turning on sets resolution to prefer IPv4, turning off forces IPv4-only — you can change the strategy in DNS Settings.": {
-    "value": "Добавить туннелю IPv6-адрес. По умолчанию выключено — включайте, только если в вашей сети работает IPv6. Включение переводит резолв в режим «предпочитать IPv4», выключение — в «только IPv4»; стратегию можно поменять в настройках DNS."
-  },
   "Announce a local HTTP proxy to the VPN network (Android 10+).": {
     "value": "Объявить локальный HTTP-прокси в сети VPN (Android 10+)."
   },
@@ -128,9 +125,6 @@
   "DNS final": {
     "value": "Финальный DNS"
   },
-  "DNS resolution strategy": {
-    "value": "Стратегия резолва DNS"
-  },
   "DNS server used to resolve the Safe DNS hostname itself (AdGuard profiles use a domain address).": {
     "value": "DNS-сервер, который резолвит сам домен безопасного DNS (профили AdGuard используют доменный адрес)."
   },
@@ -182,17 +176,35 @@
   "Firefox": {
     "value": "Firefox"
   },
-  "Force IPv4": {
-    "value": "Принудительно IPv4"
-  },
   "General": {
     "value": "Общие"
   },
   "GeoIP IP-range fallback": {
     "value": "GeoIP-диапазоны (резерв)"
   },
+  "Give the tunnel an IPv6 address, so IPv6 traffic can reach an outbound that has IPv6 (WARP, for example) even when your own network has none. Which IP version a domain resolves to is not decided here: see the DNS strategy, the Resolve strategy of Traffic Processing and the IPv4 only option of the rule presets. Turned off, the tunnel has no IPv6 address: an app may still get an IPv6 answer, but its connection will not go through the tunnel over IPv6.": {
+    "value": "Дать туннелю IPv6-адрес, чтобы IPv6-трафик доходил до выхода с IPv6 (например, WARP), даже если у вашей сети IPv6 нет. Какую версию IP получит домен, решается не здесь: см. стратегию DNS, стратегию resolve в Traffic Processing и опцию «Только IPv4» у пресетов правил. Выключено — у туннеля нет IPv6-адреса: приложение может получить IPv6-ответ, но его соединение по IPv6 через туннель не пойдёт."
+  },
+  "IP version for destination address resolution, applied to connections from every inbound. Not set: the core looks up both IPv4 and IPv6 addresses and tries IPv4 first. A value set here applies to every destination at once; to limit one group of sites, use the IPv4 only option of a rule preset or a rule of your own instead.": {
+    "value": "Версия IP при определении адреса назначения, для соединений со всех входов. Не задано: ядро ищет и IPv4, и IPv6-адреса и сначала пробует IPv4. Заданное здесь значение действует сразу на все адреса назначения; чтобы ограничить одну группу сайтов, используйте опцию «Только IPv4» пресета правила или своё правило."
+  },
+  "IP version of DNS answers (sing-box dns.strategy). Not set: an app gets the address type it asked for, and when the core looks up a name itself it takes both IPv4 and IPv6, IPv4 first. A value set here applies to every domain at once; to limit one group of sites, use the IPv4 only option of a rule preset or a rule of your own instead.": {
+    "value": "Версия IP в ответах DNS (sing-box dns.strategy). Не задано: приложение получает тот тип адреса, который запросило, а когда ядро само ищет имя, оно берёт и IPv4, и IPv6, сначала IPv4. Заданное здесь значение действует сразу на все домены; чтобы ограничить одну группу сайтов, используйте опцию «Только IPv4» пресета правила или своё правило."
+  },
+  "IPv4 only": {
+    "value": "Только IPv4"
+  },
   "Loopback port of the system HTTP proxy inbound.": {
     "value": "Loopback-порт входящего подключения системного HTTP-прокси."
+  },
+  "Not set (default)": {
+    "value": "Не задано (по умолчанию)"
+  },
+  "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Turn off if your network has working IPv6.": {
+    "value": "Определять адреса этих доменов только как IPv4. Так они работают в сетях без рабочего IPv6. Выключите, если в вашей сети IPv6 работает."
+  },
+  "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Works through this preset's DNS rule — keep the DNS toggle on. Turn off if your network has working IPv6.": {
+    "value": "Определять адреса этих доменов только как IPv4. Так они работают в сетях без рабочего IPv6. Работает через DNS-правило этого пресета — не выключайте переключатель DNS. Выключите, если в вашей сети IPv6 работает."
   },
   "Russian apps by package": {
     "value": "Российские приложения по пакету"
@@ -244,9 +256,6 @@
   },
   "How the core captures traffic. Set from VPN Settings → Mode.": {
     "value": "Как ядро перехватывает трафик. Задаётся в настройках VPN → Режим."
-  },
-  "IP version preference for DNS resolution": {
-    "value": "Предпочтение версии IP при резолве DNS"
   },
   "IPv4 address": {
     "value": "IPv4-адрес"
@@ -359,6 +368,9 @@
   "Reject ad-related connections. Downloads rule set (~1 MB).": {
     "value": "Блокирует рекламные подключения. Загружает набор правил (~1 МБ)."
   },
+  "Send matched domains to this preset's DNS server and apply DNS-level options like IPv4 only. Turn off to keep routing without DNS changes.": {
+    "value": "Отправлять совпавшие домены на DNS-сервер этого пресета и применять DNS-опции вроде «Только IPv4». Выключите, чтобы маршрутизировать без изменений DNS."
+  },
   "Traffic in the tunnel not attributed to any installed app (background/foreign processes) goes direct, bypassing the VPN, so a process that binds to the tunnel cannot learn the server address. Pick Reject to drop it instead.": {
     "value": "Трафик в туннеле, не отнесённый ни к одному установленному приложению (фоновые/чужие процессы), идёт напрямую, минуя VPN: процесс, привязавшийся к туннелю, не узнаёт адрес сервера. Выберите «Блокировка», чтобы вместо этого отбрасывать его."
   },
@@ -368,9 +380,6 @@
   "Require auth": {
     "value": "Требовать авторизацию"
   },
-  "Resolve Russian domains to IPv4 only. Prevents dead IPv6 connections on networks without working global IPv6. Works through this preset's DNS rule — keep the DNS toggle on. Turn off if your network has functional IPv6.": {
-    "value": "Резолвить российские домены только в IPv4. Предотвращает мёртвые IPv6-подключения в сетях без рабочего глобального IPv6. Работает через DNS-правило этого пресета — держите переключатель DNS включённым. Выключите, если в вашей сети IPv6 работает."
-  },
   "Resolve destination IP": {
     "value": "Резолвить IP назначения"
   },
@@ -379,9 +388,6 @@
   },
   "Resolve the sniffed domain to an IP before routing, so GeoIP and IP rules can match. Turn off when using FakeIP — the fake IP already carries the domain, and a real lookup here would bypass FakeIP and can fail on a broken resolver.": {
     "value": "Резолвить обнаруженный домен в IP до маршрутизации, чтобы срабатывали правила GeoIP и IP. Выключите при использовании FakeIP — фиктивный IP уже несёт домен, а реальный запрос здесь обойдёт FakeIP и может не сработать на неисправном резолвере."
-  },
-  "Resolve these domains to IPv4 only. Prevents dead IPv6 connections on networks without working global IPv6. Turn off if your network has functional IPv6.": {
-    "value": "Резолвить эти домены только в IPv4. Предотвращает мёртвые IPv6-подключения в сетях без рабочего глобального IPv6. Выключите, если в вашей сети IPv6 работает."
   },
   "Route BitTorrent traffic. Direct by default, or send it to a separate direction.": {
     "value": "Маршрутизация BitTorrent-трафика. По умолчанию — напрямую; можно направить в отдельное Направление."
@@ -409,9 +415,6 @@
   },
   "Selectel (RU)": {
     "value": "Selectel (RU)"
-  },
-  "Send matched domains to this preset's DNS server and apply DNS-level options like Force IPv4. Turn off to keep routing without DNS changes.": {
-    "value": "Отправлять совпавшие домены на DNS-сервер этого пресета и применять DNS-опции вроде «Принудительно IPv4». Выключите, чтобы сохранить маршрутизацию без изменений DNS."
   },
   "Services available only inside Russia. Direct by default, or route via a direction to reach them from abroad.": {
     "value": "Сервисы, доступные только внутри России. По умолчанию — напрямую; можно направить через Направление, чтобы пользоваться ими из-за рубежа."
@@ -545,8 +548,20 @@
   "Yandex": {
     "value": "Яндекс"
   },
+  "ipv4_only": {
+    "value": "ipv4_only"
+  },
+  "ipv6_only": {
+    "value": "ipv6_only"
+  },
   "outbound": {
     "value": "исходящий канал"
+  },
+  "prefer_ipv4": {
+    "value": "prefer_ipv4"
+  },
+  "prefer_ipv6": {
+    "value": "prefer_ipv6"
   },
   "system (default). On this core gvisor and mixed both run the core's own stack.": {
     "value": "system (по умолчанию). На этом ядре gvisor и mixed оба работают на собственном стеке ядра."

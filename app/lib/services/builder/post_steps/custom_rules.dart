@@ -433,11 +433,15 @@ _TreeEmitted _applyTreeSingle(
   // §247 — нетерминальное resolve-правило ПЕРЕД терминальным (тот же матч и
   // теги); resolve-only — терминальное не выпускается (трафик проваливается
   // к следующим правилам / route.final).
-  if (cr.resolveActive) {
-    out.routeRules.add(registry
-        .addRule(ruleTreeResolveRule(match, cr.resolve!), owner: cr.id));
+  // Версия IP правила ставит `resolve` со своей стратегией и без
+  // включённого руками «Resolve before routing» (галка `dns.forceIpv4`
+  // старых записей — тоже, как `ipv4_only`).
+  final resolve = cr.resolveActive ? cr.effectiveResolve : null;
+  if (resolve != null) {
+    out.routeRules.add(
+        registry.addRule(ruleTreeResolveRule(match, resolve), owner: cr.id));
   }
-  if (!(cr.resolveActive && cr.resolve!.only)) {
+  if (!(resolve?.only ?? false)) {
     out.routeRules.add(registry.addRule(res.routeRule!, owner: cr.id));
   }
   if (dnsMirrors != null) {
@@ -449,6 +453,7 @@ _TreeEmitted _applyTreeSingle(
       dns: cr.dns,
       mirror: ruleTreeMirrorMatcher(match, res.inlineSets, table),
       hasRefsOrDomain: ruleTreeHasRefsOrDomain(cr.root, table),
+      ipStrategy: cr.ipStrategy,
     ).entries);
   }
   return out;

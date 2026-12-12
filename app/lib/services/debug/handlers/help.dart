@@ -798,6 +798,9 @@ curl -H "Authorization: Bearer \$TOKEN" 'http://127.0.0.1:9269/logs?level=error,
   disable_cache, disable_optimistic_cache, rewrite_ttl, timeout, client_subnet}.
   only=false emits a non-terminal resolve rule BEFORE the route rule; only=true
   emits resolve without routing (fall-through). "resolve": null clears it.
+  strategy is the rule's IP version: ipv4_only / ipv6_only also answer DNS
+  queries for the other IP version empty. dns.force_ipv4 (older form) is read
+  as strategy ipv4_only; GET returns it as resolve.strategy.
 - All timestamps are ISO-8601 UTC.
 - Token stays stable until you Regenerate it in the UI — stable for curl sessions.
 ''';

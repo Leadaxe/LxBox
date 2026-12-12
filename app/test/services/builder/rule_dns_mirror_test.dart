@@ -642,7 +642,10 @@ void main() {
         'action': 'predefined',
         'rcode': 'NOERROR',
       });
-      expect(reg.getRules().single['outbound'], 'direct-out',
+      // Сохранённая галка = версия IP ipv4_only: resolve перед правилом.
+      expect(reg.getRules().first,
+          {'rule_set': 'ru', 'action': 'resolve', 'strategy': 'ipv4_only'});
+      expect(reg.getRules().last['outbound'], 'direct-out',
           reason: 'routing-сторона живёт независимо');
     });
 

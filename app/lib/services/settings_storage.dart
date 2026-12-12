@@ -256,7 +256,6 @@ class SettingsStorage {
     'proxy_type',
     'proxy_user',
     'resolve_enabled',
-    'resolve_strategy',
     'route_address_enable',
     'sniff_guard_persist',
     'sniff_guard_quic',

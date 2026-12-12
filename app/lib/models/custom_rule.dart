@@ -169,9 +169,11 @@ sealed class CustomRule {
   /// (⚠ «DNS options have no effect…» в окне правила и в строке списка).
   bool get dnsOptionsWithoutEffect {
     final d = dns;
-    if (d == null) return false;
+    if (d == null) {
+      return ruleBlockedIpVersion(ipStrategy) != null && !dnsLayerEligible;
+    }
     final on = (d.enabled && d.serverTag.isNotEmpty) ||
-        d.forceIpv4 ||
+        ruleBlockedIpVersion(ipStrategy) != null ||
         d.blockHttps ||
         d.fixedMode;
     return on && !dnsLayerEligible;
@@ -188,10 +190,12 @@ sealed class CustomRule {
   /// локально, серверу не нужна.
   bool get forceIpv4Eligible => enabled && dnsLayerEligible; // §692
 
-  /// §256: Force IPv4 **активна** — [forceIpv4Eligible] И галка включена.
+  /// Пустой ответ на запрос другой версии IP **активен** —
+  /// [forceIpv4Eligible] И версия IP `ipv4_only` / `ipv6_only` (в том числе
+  /// сохранённая галка Force IPv4) И не Fixed IP.
   bool get forceIpv4Active =>
       forceIpv4Eligible &&
-      (dns?.forceIpv4 ?? false) &&
+      ruleBlockedIpVersion(ipStrategy) != null &&
       !(dns?.fixedMode ?? false);
 
   /// §755 / §757: у правила есть условие по домену — `refs` или доменный
@@ -222,8 +226,23 @@ sealed class CustomRule {
   /// хоть в одном простом узле дерева.
   bool get resolveEligible => hasDomainMatch;
 
-  /// §247: resolve **активен** — опция задана И правило resolve-способно.
-  bool get resolveActive => resolve != null && resolveEligible;
+  /// Версия IP правила ([ruleIpStrategy]): `resolve.strategy`, иначе
+  /// сохранённая галка `dns.forceIpv4` → `ipv4_only`. Пусто — не задано.
+  String get ipStrategy => ruleIpStrategy(resolve, dns);
+
+  /// `resolve`, который ставится перед правилом маршрута: опции записи со
+  /// стратегией [ipStrategy]; записи нет, а версия IP задана (галка
+  /// `dns.forceIpv4` старых записей) — `resolve` только со стратегией.
+  RuleResolve? get effectiveResolve {
+    final s = ipStrategy;
+    final r = resolve;
+    if (r == null) return s.isEmpty ? null : RuleResolve(strategy: s);
+    return r.strategy == s ? r : r.copyWith(strategy: s);
+  }
+
+  /// §247: resolve **активен** — опция задана (или версия IP) И правило
+  /// resolve-способно.
+  bool get resolveActive => effectiveResolve != null && resolveEligible;
 
   /// Первая ссылка корня (простого узла); пусто — нет.
   String get srsUrl {
@@ -1480,3 +1499,24 @@ List<String> _normalizeBssids(List<String> bssids) {
   if (bssids.isEmpty) return const [];
   return bssids.map((b) => b.trim().toLowerCase()).toList(growable: false);
 }
+
+/// Версия IP правила (контракт 1.1.219, BACKUP.md §2): `resolve.strategy`;
+/// сохранённая галка `dns.forceIpv4` читается как `ipv4_only`. Пусто — не
+/// задано. Старые записи L×Box несли галку и стратегию порознь: галка рядом
+/// с `prefer_*` глушила IPv6-ответы, то есть давала IPv4 only, — так и
+/// читается; рядом с `ipv4_only` / `ipv6_only` действует стратегия.
+String ruleIpStrategy(RuleResolve? resolve, RuleDns? dns) {
+  final s = resolve?.strategy ?? '';
+  final force = dns?.forceIpv4 ?? false;
+  if (force && (s.isEmpty || s.startsWith('prefer_'))) return 'ipv4_only';
+  return s;
+}
+
+/// Версия IP-запроса, на который версия [ipStrategy] отвечает пусто:
+/// `ipv4_only` → 6, `ipv6_only` → 4, иначе null (`prefer_*` — только
+/// `resolve`).
+int? ruleBlockedIpVersion(String ipStrategy) => switch (ipStrategy) {
+      'ipv4_only' => 6,
+      'ipv6_only' => 4,
+      _ => null,
+    };

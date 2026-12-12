@@ -68,9 +68,6 @@
  "AdGuard · ad block": {
   "value": "AdGuard · 广告拦截"
  },
- "Add an IPv6 address to the tunnel. Off by default — turn on only if your network has working IPv6. Turning on sets resolution to prefer IPv4, turning off forces IPv4-only — you can change the strategy in DNS Settings.": {
-  "value": "为隧道添加 IPv6 地址。默认关闭——只有当你的网络 IPv6 可用时才开启。开启会把解析改为「优先 IPv4」，关闭则强制仅 IPv4；策略可在 DNS 设置中更改。"
- },
  "Announce a local HTTP proxy to the VPN network (Android 10+).": {
   "value": "向 VPN 网络声明本地 HTTP 代理（Android 10+）。"
  },
@@ -128,9 +125,6 @@
  "DNS final": {
   "value": "最终 DNS"
  },
- "DNS resolution strategy": {
-  "value": "DNS 解析策略"
- },
  "DNS server used to resolve the Safe DNS hostname itself (AdGuard profiles use a domain address).": {
   "value": "用于解析安全 DNS 域名本身的 DNS 服务器（AdGuard 配置使用域名地址）。"
  },
@@ -182,17 +176,35 @@
  "Firefox": {
   "value": "Firefox"
  },
- "Force IPv4": {
-  "value": "强制 IPv4"
- },
  "General": {
   "value": "通用"
  },
  "GeoIP IP-range fallback": {
   "value": "GeoIP IP 段兜底"
  },
+ "Give the tunnel an IPv6 address, so IPv6 traffic can reach an outbound that has IPv6 (WARP, for example) even when your own network has none. Which IP version a domain resolves to is not decided here: see the DNS strategy, the Resolve strategy of Traffic Processing and the IPv4 only option of the rule presets. Turned off, the tunnel has no IPv6 address: an app may still get an IPv6 answer, but its connection will not go through the tunnel over IPv6.": {
+  "value": "为隧道分配 IPv6 地址，使 IPv6 流量即使在您的网络没有 IPv6 时也能到达具备 IPv6 的出站（例如 WARP）。域名解析为哪个 IP 版本不在此处决定：请参阅 DNS 策略、Traffic Processing 的解析策略以及规则预设的“仅 IPv4”选项。关闭后隧道没有 IPv6 地址：应用仍可能得到 IPv6 应答，但其连接不会通过隧道走 IPv6。"
+ },
+ "IP version for destination address resolution, applied to connections from every inbound. Not set: the core looks up both IPv4 and IPv6 addresses and tries IPv4 first. A value set here applies to every destination at once; to limit one group of sites, use the IPv4 only option of a rule preset or a rule of your own instead.": {
+  "value": "解析目标地址时使用的 IP 版本，作用于所有入站的连接。未设置：内核同时查找 IPv4 和 IPv6 地址，优先尝试 IPv4。此处设置的值一次作用于所有目标；若只想限制某一组网站，请改用规则预设的“仅 IPv4”选项或自定义规则。"
+ },
+ "IP version of DNS answers (sing-box dns.strategy). Not set: an app gets the address type it asked for, and when the core looks up a name itself it takes both IPv4 and IPv6, IPv4 first. A value set here applies to every domain at once; to limit one group of sites, use the IPv4 only option of a rule preset or a rule of your own instead.": {
+  "value": "DNS 应答的 IP 版本（sing-box dns.strategy）。未设置：应用得到它所请求的地址类型；内核自行解析名称时同时获取 IPv4 和 IPv6，优先 IPv4。此处设置的值一次作用于所有域名；若只想限制某一组网站，请改用规则预设的“仅 IPv4”选项或自定义规则。"
+ },
+ "IPv4 only": {
+  "value": "仅 IPv4"
+ },
  "Loopback port of the system HTTP proxy inbound.": {
   "value": "系统 HTTP 代理入站的回环端口。"
+ },
+ "Not set (default)": {
+  "value": "未设置（默认）"
+ },
+ "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Turn off if your network has working IPv6.": {
+  "value": "将这些域名仅解析为 IPv4。使其在没有可用 IPv6 的网络中也能正常工作。如果您的网络 IPv6 可用，请关闭。"
+ },
+ "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Works through this preset's DNS rule — keep the DNS toggle on. Turn off if your network has working IPv6.": {
+  "value": "将这些域名仅解析为 IPv4。使其在没有可用 IPv6 的网络中也能正常工作。通过此预设的 DNS 规则生效——请保持 DNS 开关开启。如果您的网络 IPv6 可用，请关闭。"
  },
  "Russian apps by package": {
   "value": "按包名匹配俄罗斯应用"
@@ -244,9 +256,6 @@
  },
  "How the core captures traffic. Set from VPN Settings → Mode.": {
   "value": "内核如何捕获流量。在 VPN 设置 → 模式 中设置。"
- },
- "IP version preference for DNS resolution": {
-  "value": "DNS 解析的 IP 版本偏好"
  },
  "IPv4 address": {
   "value": "IPv4 地址"
@@ -359,6 +368,9 @@
  "Reject ad-related connections. Downloads rule set (~1 MB).": {
   "value": "拦截与广告相关的连接。会下载规则集（约 1 MB）。"
  },
+ "Send matched domains to this preset's DNS server and apply DNS-level options like IPv4 only. Turn off to keep routing without DNS changes.": {
+  "value": "将匹配的域名发送到此预设的 DNS 服务器，并应用“仅 IPv4”等 DNS 级选项。关闭后保留路由但不更改 DNS。"
+ },
  "Traffic in the tunnel not attributed to any installed app (background/foreign processes) goes direct, bypassing the VPN, so a process that binds to the tunnel cannot learn the server address. Pick Reject to drop it instead.": {
   "value": "隧道内无法归属到任何已安装应用的流量（后台/外来进程）会直连并绕过 VPN，这样绑定到隧道的进程无法得知服务器地址。可改选「拦截」将其丢弃。"
  },
@@ -368,9 +380,6 @@
  "Require auth": {
   "value": "要求认证"
  },
- "Resolve Russian domains to IPv4 only. Prevents dead IPv6 connections on networks without working global IPv6. Works through this preset's DNS rule — keep the DNS toggle on. Turn off if your network has functional IPv6.": {
-  "value": "把俄罗斯域名只解析为 IPv4。可避免在没有可用全球 IPv6 的网络中产生失效的 IPv6 连接。通过该预设的 DNS 规则生效——请保持 DNS 开关开启。若你的网络 IPv6 可用则关闭。"
- },
  "Resolve destination IP": {
   "value": "解析目标 IP"
  },
@@ -379,9 +388,6 @@
  },
  "Resolve the sniffed domain to an IP before routing, so GeoIP and IP rules can match. Turn off when using FakeIP — the fake IP already carries the domain, and a real lookup here would bypass FakeIP and can fail on a broken resolver.": {
   "value": "路由前先把嗅探到的域名解析成 IP，以便 GeoIP 和 IP 规则能匹配。使用 FakeIP 时请关闭——假 IP 已携带域名，此处再做真实解析会绕过 FakeIP，且解析器异常时会失败。"
- },
- "Resolve these domains to IPv4 only. Prevents dead IPv6 connections on networks without working global IPv6. Turn off if your network has functional IPv6.": {
-  "value": "把这些域名只解析为 IPv4。可避免在没有可用全球 IPv6 的网络中产生失效的 IPv6 连接。若你的网络 IPv6 可用则关闭。"
  },
  "Route BitTorrent traffic. Direct by default, or send it to a separate direction.": {
   "value": "路由 BitTorrent 流量。默认直连，也可送往单独的方向。"
@@ -409,9 +415,6 @@
  },
  "Selectel (RU)": {
   "value": "Selectel（俄罗斯）"
- },
- "Send matched domains to this preset's DNS server and apply DNS-level options like Force IPv4. Turn off to keep routing without DNS changes.": {
-  "value": "把匹配的域名发往该预设的 DNS 服务器，并应用「强制 IPv4」等 DNS 层选项。关闭则只做路由、不改动 DNS。"
  },
  "Services available only inside Russia. Direct by default, or route via a direction to reach them from abroad.": {
   "value": "仅限俄罗斯境内可用的服务。默认直连，也可经某个方向转发，以便从境外访问。"
@@ -545,11 +548,28 @@
  "Yandex": {
   "value": "Yandex"
  },
+ "ipv4_only": {
+  "value": "ipv4_only"
+ },
+ "ipv6_only": {
+  "value": "ipv6_only"
+ },
  "outbound": {
   "value": "出站"
  },
+<<<<<<< HEAD
  "system (default). On this core gvisor and mixed both run the core's own stack.": {
   "value": "system（默认）。在此内核上，gvisor 和 mixed 都使用内核自己的协议栈。"
+=======
+ "prefer_ipv4": {
+  "value": "prefer_ipv4"
+ },
+ "prefer_ipv6": {
+  "value": "prefer_ipv6"
+ },
+ "system (default), gvisor (userspace), mixed": {
+  "value": "system（默认）、gvisor（用户态）、mixed"
+>>>>>>> 2cf6e3806 (feat(dns): the IP version is not forced by default — Enable IPv6 on and address only, DNS strategy and the Traffic Processing Resolve strategy «Not set», «IPv4 only» inside ru-direct, ru-inside, vowifi and fcm-push, a rule's «IP version» list (IPv4 only / IPv6 only / Prefer) in place of Force IPv4, as in the launcher)
  },
  "system name": {
   "value": "系统名称"

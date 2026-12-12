@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/parser_config.dart' show WizardVar;
+import '../../../services/builder/if_engine.dart' show evalCond, makeResolver;
 import '../../../widgets/outbound_picker.dart';
 import '../../../widgets/template_var_list.dart'
     show VarMultiSelect, VarTextField;
@@ -103,6 +104,7 @@ class PresetParamsTab extends StatelessWidget {
           tooltip: g.tooltip,
           required: g.required,
           unique: g.unique,
+          enable: g.enable,
           ref: v.ref, // помечаем как ref → контрол пойдёт в globalVars
         ));
       } else {
@@ -241,12 +243,25 @@ class PresetParamsTab extends StatelessWidget {
               style: theme.textTheme.titleSmall
                   ?.copyWith(color: cs.primary, fontWeight: FontWeight.w600)),
           const Divider(),
-          for (final v in visibleVars)
+          for (final (i, v) in visibleVars.indexed)
             _PresetVarWidget(
               v: v,
               outboundOptions: outboundOptions,
               targetServers: targetServers,
               onBoolVarFailed: actions.onBoolVarFailed,
+              // `#enable` переменной — по текущим значениям формы, до
+              // сохранения; сохранённое значение не трогается.
+              enabled: presetVarEnabled(
+                v,
+                presetVars: preset.vars,
+                varsValues: c.varsValues,
+                globalVars: c.globalVars,
+                refVarDefs: c.refVarDefs,
+              ),
+              // Поле, чей `#enable` смотрит на переменную прямо над ним, —
+              // её подчинённое: с отступом.
+              nested: i > 0 &&
+                  presetVarEnableRefs(v).contains(visibleVars[i - 1].name),
             ),
         ],
         // Задача 792 — наборы пресета: строка с «глазом», как у своего
@@ -292,6 +307,54 @@ class PresetParamsTab extends StatelessWidget {
   }
 }
 
+/// Имена переменных, на которые смотрит `#enable` объявления [v].
+Set<String> presetVarEnableRefs(WizardVar v) {
+  final out = <String>{};
+  void walk(dynamic n) {
+    if (n is String && n.startsWith('@')) out.add(n.substring(1));
+    if (n is List) n.forEach(walk);
+    if (n is Map) {
+      for (final e in n.entries) {
+        walk(e.key);
+        walk(e.value);
+      }
+    }
+  }
+
+  walk(v.enable);
+  return out;
+}
+
+/// Доступно ли поле переменной пресета [v]: условие `#enable` объявления по
+/// текущим значениям формы — переменные пресета ([varsValues], нет ключа —
+/// умолчание объявления) поверх глобальных ([globalVars], у ссылок —
+/// умолчания [refVarDefs]), как в сборке. Нет условия — доступно.
+bool presetVarEnabled(
+  WizardVar v, {
+  required List<WizardVar> presetVars,
+  required Map<String, String> varsValues,
+  required Map<String, String> globalVars,
+  required Map<String, WizardVar> refVarDefs,
+}) {
+  final cond = v.enable;
+  if (cond == null) return true;
+  final values = <String, String>{};
+  final nodes = <String, WizardVar>{};
+  for (final e in refVarDefs.entries) {
+    values[e.key] = globalVars[e.key] ?? e.value.defaultValue;
+    nodes[e.key] = e.value;
+  }
+  for (final e in globalVars.entries) {
+    values.putIfAbsent(e.key, () => e.value);
+  }
+  for (final pv in presetVars) {
+    if (pv.isRef) continue;
+    values[pv.name] = varsValues[pv.name] ?? pv.defaultValue;
+    nodes[pv.name] = pv;
+  }
+  return evalCond(cond, makeResolver(values, nodes));
+}
+
 /// Один var-widget из preset (одно поле PARAMETERS-секции). Тип решается
 /// `v.type`: outbound / dns_servers / enum / bool. Unsupported тип →
 /// error-text (видим в Params tab — пресет шаблона требует апдейт).
@@ -301,7 +364,15 @@ class _PresetVarWidget extends StatelessWidget {
     required this.outboundOptions,
     required this.onBoolVarFailed,
     this.targetServers = const [],
+    this.enabled = true,
+    this.nested = false,
   });
+
+  /// Ложное `#enable`: поле недоступно, подпись приглушена.
+  final bool enabled;
+
+  /// Подчинённое поле переменной над ним: отступ на ширину переключателя.
+  final bool nested;
 
   final WizardVar v;
   final List<OutboundOption> outboundOptions;
@@ -310,6 +381,20 @@ class _PresetVarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final field = _build(context);
+    return Padding(
+      padding: EdgeInsets.only(left: nested ? 24 : 0),
+      child: enabled
+          ? field
+          : ExcludeFocus(
+              child: IgnorePointer(
+                child: Opacity(opacity: 0.45, child: field),
+              ),
+            ),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     final c = CustomRuleEditScope.of(context);
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
@@ -460,7 +545,9 @@ class _PresetVarWidget extends StatelessWidget {
           currentKey = hasExplicit ? (stored ?? '') : v.defaultValue;
         }
         final items = <DropdownMenuItem<String>>[];
-        if (!v.required) {
+        // Вариант с пустым значением («Not set (default)») уже в списке —
+        // второй пункт с тем же значением не добавляется.
+        if (!v.required && !v.options.any((o) => o.value.isEmpty)) {
           items.add(DropdownMenuItem<String>(
             value: '',
             child: Text(getLocalText.s("— (none)"),

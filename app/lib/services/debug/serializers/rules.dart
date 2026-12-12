@@ -77,8 +77,11 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
         'outbound': r.outbound,
         // §117 задача 3 — DNS-опция правила (DNS follows the rule).
         if (r.dns != null) 'dns': _serializeRuleDns(r.dns!),
-        // §247 — resolve-опция (route action resolve).
-        if (r.resolve != null) 'resolve': _serializeRuleResolve(r.resolve!),
+        // §247 — resolve-опция (route action resolve) со стратегией версии
+        // IP правила: сохранённая галка `force_ipv4` отдаётся как
+        // `resolve.strategy: ipv4_only` — так правило и собирается.
+        if (r.effectiveResolve case final res?)
+          'resolve': _serializeRuleResolve(res),
         if (refs.isNotEmpty)
           'srs': {
             'cached': cachedPath != null,

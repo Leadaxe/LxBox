@@ -151,6 +151,11 @@ class CustomRuleEditController extends ChangeNotifier {
   /// §683 — была ли «Resolve before routing» включена до выбора Resolve
   /// only в Action (возврат к направлению восстанавливает её).
   bool _firstBeforeOnly = false;
+
+  /// `resolve` включён только ради версии IP (список IP version), а не
+  /// галкой «Resolve before routing» и не опциями Advanced: «Not set»
+  /// снимает его вместе со стратегией.
+  bool _resolveForIpVersion = false;
   List<String> _dnsServerTags = const [];
 
   /// §030/new_fields — есть ли в текущем vpn_mode `mixed-in` inbound (режимы
@@ -163,7 +168,7 @@ class CustomRuleEditController extends ChangeNotifier {
   bool _hasSystemProxy = false;
 
   /// §264 — глобальные vars для превью пресета в View-табе (expandPreset
-  /// globalVars): `@vpn_mode`/`@resolve_strategy` в правилах пресета
+  /// globalVars): `@vpn_mode`/`@resolve_enabled` в правилах пресета
   /// (traffic-processing) резолвятся из глобали, иначе `#if @vpn_mode` не
   /// срабатывает → inbound[] пустеет в превью. Заполняется в `_loadVpnMode`.
   Map<String, String> _globalVars = const {};
@@ -367,6 +372,13 @@ class CustomRuleEditController extends ChangeNotifier {
     _fixedChosen = r.dns?.fixedMode ?? false;
     _resolve = r.resolve;
     if (_resolve != null) _resolveKeep = _resolve!;
+    // `resolve` записи, у которого кроме стратегии ничего нет, стоит ради
+    // версии IP (так его пишут список IP version и лаунчер): «Not set»
+    // снимает его целиком.
+    _resolveForIpVersion = _resolve != null &&
+        !_resolve!.only &&
+        _resolve!.strategy.isNotEmpty &&
+        _resolve!.copyWith(strategy: '') == const RuleResolve();
     fixedIpCtrl =
         TextEditingController(text: (r.dns?.fixedIps ?? const []).join('\n'));
     resolveTtlCtrl =
@@ -654,7 +666,7 @@ class CustomRuleEditController extends ChangeNotifier {
 
   /// §265 — запись значения ref-var (глобальной) в userVars. В отличие от
   /// [setVarValue] (varsValues пресета), пишет в глобальный storage —
-  /// единый источник (напр. resolve_strategy питает и config.dns.strategy).
+  /// единый источник (напр. resolve_enabled ставит и пресет FakeIP).
   Future<void> setGlobalVar(String name, String val) async {
     await SettingsStorage.setVar(name, val);
     _globalVars = {..._globalVars, name: val};
@@ -740,6 +752,7 @@ class CustomRuleEditController extends ChangeNotifier {
   void setResolveFirst(bool v) {
     if (resolveOnly) return;
     if (v == (_resolve != null)) return;
+    _resolveForIpVersion = false;
     if (v) {
       _resolve = _resolveKeep.copyWith(only: false);
     } else {
@@ -754,6 +767,7 @@ class CustomRuleEditController extends ChangeNotifier {
   void updateResolve(RuleResolve Function(RuleResolve r) edit) {
     final cur = _resolve;
     if (cur == null) return;
+    _resolveForIpVersion = false;
     _resolve = edit(cur);
     _resolveKeep = _resolve!;
     notifyListeners();
@@ -861,8 +875,9 @@ class CustomRuleEditController extends ChangeNotifier {
   /// `enabled`. Первый выбор Dedicated без сервера — преселект дефолтного
   /// (§117).
   void setDnsAnswerMode(DnsAnswerMode m) {
+    final prev = dnsAnswerMode;
     final cur = _dns ?? const RuleDns();
-    final RuleDns next;
+    RuleDns next;
     switch (m) {
       case DnsAnswerMode.defaultDns:
         next = cur.copyWith(enabled: false, fixedIps: const []);
@@ -874,6 +889,13 @@ class CustomRuleEditController extends ChangeNotifier {
         );
       case DnsAnswerMode.fixedIp:
         next = cur.copyWith(enabled: false);
+    }
+    // Ответ с Default на выделенный сервер: Block HTTPS/SVCB ставится сам
+    // (снять можно; сохранённые правила не трогаются), как в лаунчере.
+    if (prev == DnsAnswerMode.defaultDns &&
+        m == DnsAnswerMode.dedicated &&
+        blockHttpsAvailable) {
+      next = next.copyWith(blockHttps: true);
     }
     _fixedChosen = m == DnsAnswerMode.fixedIp;
     if (!_fixedChosen && fixedIpCtrl.text.isNotEmpty) fixedIpCtrl.clear();
@@ -889,6 +911,7 @@ class CustomRuleEditController extends ChangeNotifier {
   /// доменам — в snapshot). Гидрация правила сюда не ходит.
   void _linkResolveToAnswer(String serverTag) {
     if (!_formKind) return;
+    _resolveForIpVersion = false;
     final base = _resolve ?? _resolveKeep.copyWith(only: false);
     _resolve = base.copyWith(serverTag: serverTag);
     _resolveKeep = _resolve!;
@@ -939,15 +962,46 @@ class CustomRuleEditController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// §256: галка Force IPv4 (AAAA-глушилка). Ортогональна enabled/serverTag —
-  /// `RuleDns` может существовать только из-за неё (enabled=false, serverTag='').
-  /// Снятие галки на «пустой» dns (без dedicated-сервера) обнуляет _dns целиком
-  /// — иначе в storage/backup остаётся мёртвый `RuleDns{}` (шумит isDirty).
-  void setForceIpv4(bool v) {
-    final next = (_dns ?? const RuleDns()).copyWith(forceIpv4: v);
-    _dns = next.isEmpty ? null : next;
+  /// Версия IP правила (список IP version): `resolve.strategy`; нет —
+  /// сохранённая галка `dns.forceIpv4` = `ipv4_only`. Пусто — не задано.
+  String get ipVersion => ruleIpStrategy(_resolve, _dns);
+
+  /// Выбор версии IP. Задана — `resolve` перед правилом (режим route +
+  /// resolve; Resolve only не трогается) с этой стратегией; `dns.forceIpv4`
+  /// пишется при `ipv4_only` (для сборок без `resolve.strategy`) и снимается
+  /// при любом другом значении. «Not set» снимает стратегию; `resolve`,
+  /// включённый только ради неё, снимается целиком, включённый руками —
+  /// остаётся со своими опциями. Пустой `dns` обнуляется (§256-инвариант).
+  void setIpVersion(String v) {
+    final d = (_dns ?? const RuleDns()).copyWith(forceIpv4: v == 'ipv4_only');
+    _dns = d.isEmpty ? null : d;
+    final cur = _resolve;
+    if (v.isEmpty) {
+      if (cur != null) {
+        final rest = cur.copyWith(strategy: '');
+        _resolve = _resolveForIpVersion && !rest.only &&
+                rest == const RuleResolve() &&
+                _resolveTextFieldsEmpty
+            ? null
+            : rest;
+        _resolveKeep = _resolveKeep.copyWith(strategy: '');
+      }
+      _resolveForIpVersion = false;
+    } else if (cur == null) {
+      _resolve = RuleResolve(strategy: v);
+      _resolveForIpVersion = true;
+    } else {
+      _resolve = cur.copyWith(strategy: v);
+    }
+    if (_resolve != null) _resolveKeep = _resolve!;
     notifyListeners();
   }
+
+  /// Поля Advanced (TTL, timeout, subnet) пусты — `resolve` ими не занят.
+  bool get _resolveTextFieldsEmpty =>
+      resolveTtlCtrl.text.trim().isEmpty &&
+      resolveTimeoutCtrl.text.trim().isEmpty &&
+      resolveSubnetCtrl.text.trim().isEmpty;
 
   // ─── SRS download (used by SrsSection cloud-button) ──────────────────
 

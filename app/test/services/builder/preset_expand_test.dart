@@ -1192,14 +1192,28 @@ void main() {
         preset,
       );
 
-      expect(f.routingRules.length, 2,
-          reason: 'домен + IKE-порты; 1 = #if-ветка портов потеряна');
-      final byDomain = f.routingRules[0];
+      expect(f.routingRules.length, 3,
+          reason: 'resolve IPv4 only + домен + IKE-порты; 2 = #if-ветка '
+              'портов потеряна');
+      // «IPv4 only» (force_ipv4 по умолчанию): resolve перед правилом и
+      // пустой ответ на IPv6-запрос домена ePDG.
+      expect(f.routingRules[0], {
+        'rule_set': 'vowifi:vowifi-epdg',
+        'action': 'resolve',
+        'strategy': 'ipv4_only',
+      });
+      expect(f.dnsRules.single, {
+        'rule_set': 'vowifi:vowifi-epdg',
+        'ip_version': 6,
+        'action': 'predefined',
+        'rcode': 'NOERROR',
+      });
+      final byDomain = f.routingRules[1];
       // Одноэлементный rule_set движок сворачивает в строку.
       expect(byDomain['rule_set'], 'vowifi:vowifi-epdg');
       expect(byDomain['outbound'], 'direct-out');
 
-      final byPort = f.routingRules[1];
+      final byPort = f.routingRules[2];
       expect(byPort['network'], ['udp']);
       expect(byPort['port'], [500, 4500]);
       expect(byPort['outbound'], 'direct-out');
@@ -1223,8 +1237,8 @@ void main() {
         preset,
       );
 
-      expect(f.routingRules.length, 1);
-      expect(f.routingRules.single['rule_set'], 'vowifi:vowifi-epdg');
+      expect(f.routingRules.length, 2);
+      expect(f.routingRules.last['rule_set'], 'vowifi:vowifi-epdg');
     });
 
     test('ru-direct несёт mcc250-суффикс ePDG (РФ-операторы)', () {
@@ -1525,9 +1539,27 @@ void main() {
 
       expect(f.warnings, isEmpty);
       expect(tw.items, isEmpty);
-      expect(f.routingRules.length, 1);
+      expect(f.routingRules.length, 2);
 
-      final r = f.routingRules.single;
+      // «IPv4 only» (force_ipv4 по умолчанию): resolve по доменным условиям
+      // пресета (без портов и приложения) перед правилом маршрута.
+      const domains = {
+        'domain': [
+          'mtalk.google.com',
+          'mtalk4.google.com',
+          'android.apis.google.com',
+        ],
+        'domain_suffix': [
+          'firebaseinstallations.googleapis.com',
+          'device-provisioning.googleapis.com',
+          'iid.googleapis.com',
+        ],
+        'domain_regex': [r'^alt\d+-mtalk\.google\.com$'],
+      };
+      expect(f.routingRules.first,
+          {...domains, 'action': 'resolve', 'strategy': 'ipv4_only'});
+
+      final r = f.routingRules.last;
       expect(r['type'], 'logical');
       expect(r['mode'], 'and');
       expect(r['outbound'], 'direct-out');
@@ -1555,9 +1587,14 @@ void main() {
       expect(or[2]['domain_regex'], [r'^alt\d+-mtalk\.google\.com$']);
       expect(or[3]['port_range'], ['5228:5230']);
 
-      // Пресет чисто маршрутный: ни rule_set, ни DNS-слоя.
+      // Наборов и серверов нет; DNS-слой — пустой ответ на IPv6-запрос.
       expect(f.ruleSets, isEmpty);
-      expect(f.dnsRules, isEmpty);
+      expect(f.dnsRules.single, {
+        ...domains,
+        'ip_version': 6,
+        'action': 'predefined',
+        'rcode': 'NOERROR',
+      });
       expect(f.dnsServers, isEmpty);
     });
 
@@ -1577,7 +1614,7 @@ void main() {
               ));
       expect(tw.items, isEmpty);
 
-      final r = f.routingRules.single;
+      final r = f.routingRules.last;
       expect(r['mode'], 'and', reason: 'сужение = И, а И = вложенность');
       expect(r.containsKey('package_name'), isFalse,
           reason: 'на верхнем уровне logical это unknown field → ядро '
@@ -1601,7 +1638,7 @@ void main() {
         realPreset('fcm-push'),
       );
 
-      expect(f.routingRules.single['outbound'], 'vpn-1');
+      expect(f.routingRules.last['outbound'], 'vpn-1');
     });
   });
 

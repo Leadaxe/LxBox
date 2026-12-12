@@ -550,8 +550,8 @@ class WizardVar {
   /// §232 — декларативный side-effect при переключении этой var. Форма:
   /// `{"set": {"@target": <#if-node>, ...}}`. При изменении значения var
   /// каждый `@target` пере-вычисляется через #if-движок (резолвер отдаёт
-  /// НОВОЕ значение этой var) и записывается. Пример: галка `ipv6_enabled`
-  /// ставит `dns_strategy`/`resolve_strategy` в prefer_ipv6/ipv4. `null` —
+  /// НОВОЕ значение этой var) и записывается. Пример: `rule_enable` /
+  /// `dns_enable` пресета FakeIP ставят `resolve_enabled`. `null` —
   /// нет side-effect (обычная var). Значения — литералы (юзер потом волен
   /// переопределить вручную; это разовый эффект переключения, не форс).
   final Map<String, dynamic>? onChange;
@@ -566,7 +566,8 @@ class WizardVar {
   /// живёт в глобальном `userVars[ref]`, НЕ в `rule.varsValues`; метаданные
   /// (type/options/title/tooltip/default) подтягиваются из целевой var через
   /// [WizardTemplate.globalVar]. Пресет ссылается на общую настройку, не
-  /// заводя копию (пример: `resolve_strategy` — она же питает `dns.strategy`).
+  /// заводя копию (пример: `resolve_enabled` у traffic-processing — её же
+  /// ставит пресет FakeIP).
   final String ref;
 
   /// §265 — эта var-запись есть ссылка на глобальную (не собственная декларация).
@@ -638,7 +639,10 @@ class WizardVar {
       wizardUI: json['wizard_ui'] as String? ?? 'edit',
       options: (json['options'] as List<dynamic>?)
               ?.map(WizardOption.fromAny)
-              .where((o) => o.value.isNotEmpty)
+              // Пустое значение живёт только как вариант с подписью
+              // («Not set (default)» стратегий версии IP): мусор без
+              // value и title отбрасывается.
+              .where((o) => o.value.isNotEmpty || o.title.isNotEmpty)
               .toList() ??
           const [],
       optionsOpen: json['options_open'] == true,

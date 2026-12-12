@@ -339,6 +339,27 @@
   "1 server list": {
     "value": "1 个服务器列表"
   },
+  "IP version": {
+    "value": "IP 版本"
+  },
+  "IPv4 only": {
+    "value": "仅 IPv4"
+  },
+  "IPv6 only": {
+    "value": "仅 IPv6"
+  },
+  "Not set (default)": {
+    "value": "未设置（默认）"
+  },
+  "Prefer IPv4": {
+    "value": "优先 IPv4"
+  },
+  "Prefer IPv6": {
+    "value": "优先 IPv6"
+  },
+  "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
+    "value": "在路由前将此规则的域名解析为所选 IP 版本。“仅 IPv4”和“仅 IPv6”还会对另一版本的 DNS 查询返回空应答。"
+  },
   "routing (1 rule)": {
     "value": "路由（1 条规则）"
   },
@@ -484,9 +505,6 @@
   "Answer": {
     "value": "应答"
   },
-  "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
-    "value": "本地应答 AAAA（IPv6）查询，使匹配的流量走 IPv4。"
-  },
   "By using WARP you agree to the %s.": {
     "value": "使用 WARP 即表示您同意%s。"
   },
@@ -545,9 +563,6 @@
   },
   "(event)": {
     "value": "（事件）"
-  },
-  "(inherit DNS strategy)": {
-    "value": "（继承 DNS 策略）"
   },
   "(no conditions)": {
     "value": "（无条件）"
@@ -2720,9 +2735,6 @@
   },
   "For routing · resolves hostnames inside sing-box (outbound endpoints, routing rules)": {
     "value": "用于路由 · 在 sing-box 内解析主机名（出站地址、路由规则）"
-  },
-  "Force IPv4 (drop AAAA)": {
-    "value": "强制 IPv4（丢弃 AAAA）"
   },
   "Forward sing-box logs": {
     "value": "转发 sing-box 日志"
