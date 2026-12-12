@@ -135,6 +135,15 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🔄 Changed
 
+- **A Raw JSON rule can hold several core rules.** Paste an array of rule
+  objects into one rule: the parts go into the config in a row at the rule's
+  place, under one name, one switch and one hit counter. The list row reads
+  like `7 rules: route-options ×6, route → warp-v6`. When one part cannot work
+  (its target or rule set is missing), the whole rule is skipped with one
+  warning. Rules split into "name", "name #2"… earlier stay separate; to merge
+  them, paste the array into one rule and delete the old ones. An older
+  L×Box or launcher splits such a rule from a backup into "name", "name #2"….
+
 - **Settings that work differently on core 1.15.**
   TUN `Stack`: `system` works as before, while `gvisor` and `mixed` both run
   the core's own stack. WireGuard `Datagrams per read` has no effect on this
@@ -388,6 +397,15 @@ any folder, and an auto group is checked when the screen comes on.
   Значение не из трёх чисел 0–255 снимается с пометкой.
 
 ## 🔄 Изменено
+
+- **JSON-правило может держать несколько правил ядра.** Массив объектов
+  правил, вставленный в одно правило, идёт в конфиг подряд на месте правила,
+  с одним именем, одним выключателем и одним счётчиком. Строка в списке
+  выглядит как `7 rules: route-options ×6, route → warp-v6`. Если одна часть
+  не может работать (нет её цели или набора правил), снимается всё правило с
+  одним предупреждением. Разложенные раньше «имя», «имя #2»… не склеиваются:
+  вставьте массив в одно правило и удалите старые. Старая версия L×Box или
+  лаунчера делит такое правило из бэкапа на «имя», «имя #2»….
 
 - **Настройки, которые на ядре 1.15 работают иначе.**
   TUN `Stack`: `system` работает как раньше, а `gvisor` и `mixed` оба
