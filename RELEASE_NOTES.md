@@ -23,6 +23,14 @@ What is new since [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v
   rule's row and window. The choice is kept in backups and survives a
   renamed Direction. With no Direction chosen the rule is left out of the
   config with a warning. Same as in the desktop launcher.
+- **The app no longer forces the IP version.** The tunnel gets an IPv6
+  address by default, so IPv6 traffic can go through WARP even when your
+  network has no IPv6. The DNS and Resolve strategies are «Not set» by
+  default; «IPv4 only» moved into the presets that send traffic direct. A
+  rule's DNS tab has one «IP version» list in place of Force IPv4. Details
+  under Changed.
+- **Tailscale: an Accept routes switch on the server's Network tab.**
+  Before, it could be set only when adding the server.
 
 The lists below cover everything since v2.26.4, the stable v2.26.5 included.
 
@@ -65,6 +73,14 @@ any folder, and an auto group is checked when the screen comes on.
   окне правила. Выбор сохраняется в бэкапе и переживает переименование
   Направления. Без выбора правило не попадает в конфиг, с предупреждением.
   Так же, как в десктопном лаунчере.
+- **Приложение больше не навязывает версию IP.** Туннель по умолчанию
+  получает IPv6-адрес, поэтому IPv6-трафик может идти через WARP, даже если
+  у вашей сети IPv6 нет. Стратегии DNS и Resolve по умолчанию «Not set»;
+  «IPv4 only» переехал в пресеты, которые ведут трафик напрямую. На вкладке
+  DNS правила вместо Force IPv4 один список «IP version». Подробнее — в
+  разделе «Изменено».
+- **Tailscale: переключатель Accept routes на вкладке Network сервера.**
+  Раньше его можно было задать только при добавлении сервера.
 
 Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
 
@@ -354,6 +370,10 @@ any folder, and an auto group is checked when the screen comes on.
 - Older versions of L×Box and the launcher don't know rules of several
   parts: importing a rules exchange file skips such a rule, and restoring a
   backup splits it into "name", "name #2"…
+- A config mixin aimed at the common resolve rule by its strategy
+  (`route.rules[action=resolve,strategy=prefer_ipv4]`, as in the older
+  docs) no longer finds its target: the common resolve has no strategy by
+  default now. Such a mixin needs to be edited by hand.
 
 </details>
 
@@ -625,6 +645,10 @@ any folder, and an auto group is checked when the screen comes on.
 - Старые версии L×Box и лаунчера не знают правил из нескольких частей:
   при импорте файла обмена правилами такое правило пропускается, а при
   восстановлении бэкапа делится на «имя», «имя #2»…
+- Миксин конфига, нацеленный на общее правило resolve по стратегии
+  (`route.rules[action=resolve,strategy=prefer_ipv4]`, как в прежней
+  документации), больше не находит цель: у общего resolve теперь по
+  умолчанию нет стратегии. Такой миксин нужно поправить вручную.
 
 </details>
 
