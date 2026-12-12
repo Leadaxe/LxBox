@@ -20,6 +20,8 @@ The full list of dictionary entries: every setting, feature, failure and one-off
 6. **What the person typed is never a value:** addresses, tags, names, domains, SSIDs, packages, keys. It becomes "custom", a count or a "changed" mark.
 7. **Ranges:** 1–999 settings and features, 1000–1999 failures, 2000–2999 one-off actions. Inside 1–999 every area has its own block with room to spare, so a new entry goes next to its relatives.
 8. Settings are read from the workspace active at the moment of counting. If the workspace changed during the period: a `flag` is 1 when it was on in any of them; a `choice` and a `bucket` take the latest value.
+9. **Upper bounds.** Any `rate` is at most `1000` per day: the app sends a larger value as `1000`, the server drops anything above it. "Servers in total" is at most `50001` (that is, "more than 50,000").
+10. **The source of truth is the machine-readable dictionary file in the app** (JSON). This table is built from it; the app takes the names for the "See what is sent" screen from it, the server takes the rules for checking a report.
 
 ## Entry types
 

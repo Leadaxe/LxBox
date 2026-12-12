@@ -192,6 +192,11 @@ Rules:
    tells the server which dictionary the client knows; a missing number means
    "default".
 4. Anything the person typed is never a value: it becomes "custom" or a count.
+5. Upper bounds: a `rate` is at most 1000 per day (a larger value is sent as
+   1000); "servers in total" is at most 50001 ("more than 50,000"). The server
+   drops anything above.
+6. The dictionary lives in the app as a machine-readable JSON file; the table
+   in the feature docs is built from it, the server reads the same file.
 
 Entry types:
 
