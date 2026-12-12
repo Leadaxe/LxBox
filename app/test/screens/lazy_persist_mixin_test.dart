@@ -116,6 +116,32 @@ void main() {
     expect(staged, 1);
   });
 
+  testWidgets('flushNow: запись сразу, pending снят; уход с экрана не '
+      'пишет второй раз; новая мутация снова ждёт записи', (tester) async {
+    final ctrl = SubscriptionController();
+    var staged = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: _Probe(controller: ctrl, onStage: () => staged++),
+    ));
+    final state = tester.state<_ProbeState>(find.byType(_Probe));
+    await state.flushNow(); // нечего писать
+    expect(staged, 0);
+
+    state.markDirty();
+    expect(state.hasPendingChanges, true);
+    await state.flushNow();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(state.hasPendingChanges, false, reason: 'сохранённое записано');
+    expect(staged, 1, reason: 'flushNow ждёт staging мутации, не повторяет');
+
+    state.markDirty();
+    expect(state.hasPendingChanges, true);
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(staged, 2);
+  });
+
   testWidgets('НЕ flush на dispose если нет pending', (tester) async {
     final ctrl = SubscriptionController();
     var staged = 0;

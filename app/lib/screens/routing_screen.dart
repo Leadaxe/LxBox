@@ -1429,6 +1429,8 @@ class _RoutingScreenState extends State<RoutingScreen>
           ..addAll(sorted);
         _markDirty();
       });
+      // Save в окне правила — запись на диск сразу, не при уходе с экрана.
+      unawaited(flushNow());
     }
   }
 
@@ -1468,6 +1470,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         _customRules.removeAt(index);
         _markDirty();
       });
+      unawaited(flushNow()); // удаление из окна правила — тоже явное действие
     } else if (result.saved != null) {
       final saved = result.saved!;
       // §757 — все ссылки дерева (кэш набора — по ссылке).
@@ -1485,6 +1488,8 @@ class _RoutingScreenState extends State<RoutingScreen>
         if (urlChanged || kindChanged) _srsCached.remove(current.id);
         _markDirty();
       });
+      // Save в окне правила — запись на диск сразу, не при уходе с экрана.
+      unawaited(flushNow());
       if (urlChanged || kindChanged) {
         // ## 12 — старые файлы всех наборов прежнего правила.
         // §757 — файлы ссылок, которых в новом правиле нет (id кэша — по

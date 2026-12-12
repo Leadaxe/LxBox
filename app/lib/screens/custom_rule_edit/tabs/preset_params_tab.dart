@@ -402,7 +402,10 @@ class _PresetVarWidget extends StatelessWidget {
     final label = v.title.isNotEmpty ? v.title : v.name;
     // У переключателя пустого значения не бывает — пометка «(optional)»
     // ему ни к чему (§588: `required` без ключа = false).
-    final subtitle = (v.required || v.type == 'bool')
+    // Список со своим пунктом пустого значения («Not set (default)») уже
+    // говорит, что выбирать не обязательно.
+    final hasEmptyOption = v.options.any((o) => o.value.isEmpty);
+    final subtitle = (v.required || v.type == 'bool' || hasEmptyOption)
         ? v.tooltip
         : (v.tooltip.isEmpty
             ? getLocalText.s("(optional)")
