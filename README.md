@@ -214,11 +214,11 @@ Tap **Get WARP** on the servers screen → a tunnel to Cloudflare is registered 
 </details>
 
 <details>
-<summary><strong>Subscription auto-update</strong> — 6 triggers, hard gates against spam</summary>
+<summary><strong>Subscription auto-update</strong> — 7 triggers, hard gates against spam</summary>
 
-Subscriptions refresh in the background without spamming providers. Every request is gated; nothing runs off the rails.
+Subscriptions refresh on their own without spamming providers. Every request is gated; nothing runs off the rails. With the app window closed, Android wakes the app about once an hour, and subscriptions and rule sets whose interval has passed are downloaded and the config rebuilt without opening the window — see [When subscriptions and rule sets update](docs/USER_GUIDE.md#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them).
 
-- **Triggers**: app start · app resumed from background · 2 min after VPN connected · every hour · immediately on VPN disconnected · manual ⟳ (force)
+- **Triggers**: app start · app resumed from background · 2 min after VPN connected · every hour · immediately on VPN disconnected · manual ⟳ (force) · hourly wake-up with the window closed (JobScheduler, only when something is due)
 - **Gates**: `minRetryInterval=15min` (persists via `lastUpdateAttempt`), `maxFailsPerSession=5`, `10s ± 2s` between subscriptions, dedup flags against concurrent runs and double-clicks
 - Crash-safe init sweep: a stuck `inProgress` on disk resets to `failed`
 - Rebuilding the config **never** triggers HTTP — only local assembly from already-loaded nodes
@@ -261,7 +261,7 @@ Block ads, route Russian domains directly, send BitTorrent through a chosen dire
 - **Action** — a direction, direct or Reject; **Resolve only** (for rules with domains) only resolves and lets later rules pick the route
 - **DNS & Resolve** section — Answer: Default (DNS Final) / **Dedicated server** (a paired DNS rule resolves the rule's domains) / **Fixed IP** (answers the rule's domains with given addresses, like a hosts entry); **Force IPv4 (drop AAAA)**; **Resolve before routing** with Strategy and the full sing-box resolve option set (DNS server, cache, TTL, client subnet, timeout)
 - **Raw-JSON rule** — a rule can be written as a raw `route.rules` fragment for fields the form doesn't expose; syntax is validated as you type
-- **SRS is local-only** — no auto-update, manual download via the ☁ icon, the rule stays disabled until it is cached
+- **SRS is cached locally** — first download via the ☁ icon or the rule's switch, the rule stays disabled until it is cached; afterwards the list is re-checked at its Check for updates interval 30 s after the app window opens and 30 s after the VPN connects while the window is on screen, and by the hourly wake-up with the window closed
 - Drag-reorder, long-press → Delete with confirmation, dirty-aware save ("Discard changes?"), a View tab with the exact sing-box fragment
 - Default traffic fallback (`route.final`)
 - See [custom rules spec](docs/spec/tasks/030F-custom-routing-rules/spec.md), [rule-set cache spec](docs/spec/tasks/011F-local-ruleset-cache/spec.md)
@@ -307,7 +307,7 @@ A chain is a **third kind of source**, next to subscriptions and servers: an exp
 - **Layered diagnostics** — a chain's node → Diagnostics: every hop with cumulative latency and its own price (`67 ms → 91 ms (+24) → 96 ms (+5)`). A hop's price is the difference between neighbouring layers, never a measurement of its own. A dead layer shows the core's error text and marks everything behind it "not reached"
 - **Deleting a source cleans its positions** out of chains, with a visible counter; a chain that drops below two positions stops being emitted until repaired. A subscription refresh never touches positions
 - **Field notes** — MASQUE placed after a TCP hop needs `vhttp: auto`; WireGuard behind a TCP hop requires a server that actually proxies UDP
-- Requires core **sing-box-lx v1.14.0-lx.27** or newer (pinned at `v1.14.8-lx.52`)
+- Requires core **sing-box-lx v1.14.0-lx.27** or newer (pinned at `v1.14.9-lx.54`)
 </details>
 
 <details>

@@ -97,7 +97,14 @@ NodeRuleOutcome applyRulesToNode(NodeSpec node, List<ImportRule> rules,
   // а не `emit`: тот отдаёт прошлый патч, и правила читали бы собственный
   // предыдущий результат как исходник — повторное применение накапливалось
   // бы. Прогон всех правил с нуля на каждом применении = детерминизм.
-  final json = node.emitRaw(vars).map;
+  return applyRulesToJson(node.emitRaw(vars).map, rules);
+}
+
+/// Задача 804 — то же над готовой картой тела [json] (правится на месте):
+/// Find & replace папки прогоняет правило по дословному телу sing-box
+/// источника, а не по эмиссии модели.
+NodeRuleOutcome applyRulesToJson(
+    Map<String, dynamic> json, List<ImportRule> rules) {
   var patched = false;
   // §332 — тристейт: правила идут по порядку, последнее сработавшее
   // enable/disable перекрывает предыдущие («выключить всё → включить NL»).

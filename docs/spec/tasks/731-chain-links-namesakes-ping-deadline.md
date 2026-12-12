@@ -82,7 +82,8 @@ NODE_LINK §6 п. 3: ссылка не переуказывается на др�
 group» в настройках подписки и папки (`DetourPolicy.registerDetourServers`,
 `registerDetourInAuto`). Пикер detour (`detour_target_picker.dart`) предлагает
 одиночные серверы, членов своей папки и detour-Направления; чужие папки
-закрыты решением [239](239-folder-detour-symmetry.md): «Чужие папки — НЕЛЬЗЯ».
+закрыты решением [239](239-folder-detour-symmetry.md): «Чужие папки — НЕЛЬЗЯ»
+(снято 11.12.2026 — члены других папок в пикере есть, см. update в 239).
 Формат ссылки (`NODE_LINK`) узел чужого контейнера допускает.
 
 ## Solution

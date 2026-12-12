@@ -1,113 +1,295 @@
-# L×Box v2.26.4
+# L×Box v2.26.5
 
-**A stable release on top of [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
+**A stable release on top of [v2.26.4](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.4).**
 
-**Core `v1.14.8-lx.52`** on upstream sing-box 1.14.8: a corrupt Tailscale
-state or a Tailscale node that fails to start no longer stops the VPN, and a
-lost DNS packet is sent again after 1 second instead of a 10-second wait.
-**The screen of an auto group shows its check**: when the group was last
-checked, when the next check comes, the ping and the penalties of each member.
-**The QR scanner reads codes anywhere in the camera frame**, Start no
-longer loops after an update with a locked config, and subscription updates
-are quiet.
+**Subscriptions and rule sets now update with the app window closed.**
+**When the core refuses a restart, the VPN stops and the main screen says
+why**, instead of staying on with no traffic. Folders get **Find & replace**,
+can be duplicated and can hold hop chains, an **AdGuard VPN diagnostics
+report** pasted whole becomes a server, a detour can go through a server of any folder, and
+an auto group is checked when the screen comes on. **Core `v1.14.9-lx.54`**
+on sing-box 1.14.9: closing a Tailscale node can no longer hang, a WireGuard or
+AWG node whose path died under traffic reconnects in about 15 seconds, a
+REALITY node can set its client version, and a DNS query over UDP is no
+longer lost when the connection is reset under it. Also: an OpenConnect
+node shows why it is not connected, Get WARP (Auto) notices another VPN, and
+an automatic update says what it changed.
 
-**Стабильный релиз поверх [v2.26.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3).**
+**Стабильный релиз поверх [v2.26.4](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.4).**
 
-**Ядро `v1.14.8-lx.52`** на апстримном sing-box 1.14.8: испорченное состояние
-Tailscale или узел Tailscale, который не стартовал, больше не останавливают
-VPN, а потерянный DNS-пакет уходит повторно через 1 секунду вместо ожидания в
-10 секунд. **Экран авто-группы показывает её проверку**: когда группу
-проверяли последний раз, когда следующая проверка, пинг и штрафы каждого
-участника. **QR-сканер читает код в любом месте кадра**, Start больше не
-зацикливается после обновления с заблокированным конфигом, а обновление
-подписок проходит тихо.
+**Подписки и наборы правил теперь обновляются и при закрытом окне
+приложения.** **Если ядро отказало при перезапуске, VPN останавливается, а
+главный экран говорит почему**, вместо того чтобы оставаться включённым без
+трафика. У папок появились **Find & replace**, копия и цепочки внутри, **отчёт
+диагностики AdGuard VPN**, вставленный целиком, становится сервером, detour можно
+вести через сервер любой папки, а авто-группа проверяется при включении
+экрана. **Ядро `v1.14.9-lx.54`** на sing-box 1.14.9: закрытие узла
+Tailscale больше не виснет, узел WireGuard или AWG с умершим под трафиком
+путём переподключается примерно за 15 секунд, узел REALITY может задать
+версию клиента, а DNS-запрос по UDP больше не теряется при сбросе
+соединения под ним. А ещё: узел OpenConnect показывает, почему не
+подключился, Get WARP (Auto) замечает другой VPN, а автоматическое
+обновление говорит, что изменилось.
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
 
 ## ✨ New
 
-- **Core sing-box-lx `v1.14.8-lx.52`, on upstream sing-box 1.14.8.**
-  A `tailscaled.state` that does not parse no longer stops the core: it is
-  set aside, and the node starts unregistered and logs in again with its
-  auth key or through the login link. A Tailscale node that fails to start
-  fails alone: the other servers keep working, and connections through that
-  node report the error.
+- **Subscriptions and rule sets update with the app window closed.**
+  Android wakes the app about once an hour when a network is available. A
+  subscription or rule set whose update interval has passed is downloaded
+  without opening the window and without a notification, and the config is
+  rebuilt: the next VPN start, including from the quick settings tile, uses
+  it. A running VPN restarts on it only if the subscription's On update is
+  Rebuild and reload core or Auto-restart VPN on settings change is on (for
+  rule sets, only the latter). When you open the app, a blue banner says what
+  was updated. With Auto-update subscriptions off the app is not woken.
+  Battery saving and the firmware of some phones (Xiaomi, Huawei, Oppo and
+  similar) may delay the wake-up; then the update runs when you open the app.
+  Before, nothing downloaded while the window was closed.
 
-  A DNS query over plain UDP that gets no answer is sent again after 1
-  second, then after 2 and 4 more. Before, one lost packet left the name
-  unresolved for 10 seconds.
+- **Find & replace in a folder.**
+  A folder gets a **Find & replace** tab between Servers and Settings: pick
+  servers by a field and value (contains / equals / matches, with Not), then
+  Enable, Disable or Replace. The preview lists every server it hits and what
+  changes, and the button says how many will change. Replace edits the
+  servers in place, like a hand edit: a link stays a link, a `.conf` stays a
+  `.conf`, and detours, hop chains and groups keep pointing at the server,
+  also after a rename. A change a server's form can't keep stays out, with
+  the reason in the preview.
 
-  A server with a uTLS fingerprint and ALPN `http/1.1` (WebSocket and
-  HTTPUpgrade) no longer announces `h2` application settings in its
-  handshake, and an ECH rejection makes it repeat the handshake with the
-  server's configs. A MASQUE node whose JSON carries `tls` keys MASQUE does
-  not use (`utls`, `ech`, `reality`) now starts; before, such a key stopped
-  the whole config from loading.
+- **A server from an AdGuard VPN diagnostics report.**
+  Paste the whole report from AdGuard VPN (Settings → General → Advanced →
+  Diagnostic data) into Add server, a folder or the clipboard button, and it
+  becomes a TrustTunnel server named by the flag and city. No line has to be
+  picked out by hand. Several reports in one paste give one record with a
+  node per report. The e-mail and application id from the report are not
+  kept; a report with no current connection is refused with the reason.
 
-  From upstream 1.14.8: TLS fragmentation also splits the second ClientHello
-  after a HelloRetryRequest, UDP through the tunnel no longer drops bursts,
-  and sniffing of UDP and QUIC waits within one deadline.
+- **Duplicate a folder.**
+  **Duplicate…** in a folder's long-press menu on the Servers screen copies
+  the folder with its servers, auto nodes and settings right below the
+  original, under a name you give. The copy starts turned off, so its servers
+  join no direction or group until you turn it on. A detour or auto node that
+  points at a server of the folder points at the same server of the copy.
+  Replace with a group and hop chains in the folder are not copied; a
+  Tailscale server of the copy signs in as a new machine.
 
-  The core now sends a short list of each group, and the app reads the full
-  membership of a group separately, so groups of any size keep every node on
-  the main screen, in Tasker and for the assistant.
+- **A hop chain can go into a folder and back.**
+  Long press on a chain on Servers gives **Move to folder…**; inside a folder
+  the chain is listed after the servers, and its long press has **Move out of
+  folder**. A turned-off folder turns its chains off too; deleting a folder
+  moves its chains to the top level, and the delete dialog says so. A folder
+  holding only chains shows their count instead of "Empty folder". A launcher
+  backup with a chain inside a folder now brings that chain in instead of
+  dropping it.
 
-  A balancer no longer loses a pool slot for up to a whole check when two
-  servers outside the pool answer at the same moment. A `fastest` group that
-  holds its server now counts each scheduled check of that server as a check.
+- **Detour through a server in any folder.**
+  The **Detour server** picker lists, after Standalone servers, a collapsed
+  branch for every other enabled folder. The choice follows the server when
+  it is renamed or moved; if the server is deleted the detour is cleared with
+  a notice. A server whose path would come back to the one being set up is
+  muted with "leads back here".
 
-- **The screen of an auto group shows its check.**
-  The Overview tab of an auto group (the Direction's Auto, an auto-select
-  node, an auto group) has two rows under Mode while the VPN runs:
-  `Last check` (`2 min ago`) and `Next check` (`in 1 min`, `Checking…` while
-  a check runs, `Paused, group idle` when the core stopped checking a group
-  without traffic). The times tick while the screen is open. In the Members
-  list each member shows its last ping (dimmed when it is old), the node in use is marked with a dot, and a
-  member with penalties shows them; from 3 penalties the row turns red.
+- **A spinner while an auto group checks its servers.**
+  On the auto group screen a small spinner turns next to **Checking…** in the
+  **Next check** row while the check runs.
 
-- **Current speed on the home screen and in Statistics.**
-  A tap on the traffic bar of the home screen switches its ↑ / ↓ chips
-  between volume and speed (`128.0 KB/s`); the choice survives a restart. A
-  long press on the bar opens Statistics (before, a tap did). In Statistics,
-  Upload and Download show the speed, with the session volume under it.
+- **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9.**
+  A MASQUE node whose server never answers CONNECT-IP fails after 15 s
+  instead of hanging, so its group can switch. A DNS query over UDP is no
+  longer lost when a neighbour query resets the shared connection — most
+  often the first A + AAAA pair on a fresh transport. The v2ray HTTP/2 and
+  gRPC lite transports no longer leak on a failed dial.
+  Closing a Tailscale node on VPN stop or reload can no longer hang inside
+  the core (it was seen on routers, with many open connections on the node).
+  A WireGuard or AWG node whose path died while traffic kept going through it
+  reconnects from a new port in about 15 seconds; before, it could stay dead
+  until the traffic stopped. UDP sessions that come in from the tailnet close
+  after 5 minutes of silence (or the node's `udp_timeout`) instead of living
+  until the VPN stops.
 
-- **Clear a folder: delete all its servers and keep the folder.**
-  `Clear folder…` in the ⋮ menu above a folder's server list, or
-  `Clear folder` in the Delete folder? dialog, deletes every server of the
-  folder after a confirmation. The folder keeps its name, settings, auto
-  nodes and its place in Directions, so a fresh set of servers can be added
-  to it. Links to the deleted servers go as on any server deletion.
+- **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
+  A share link with `pqv` or an Xray config with `mldsa65Verify` now gives the
+  node the warning `REALITY: ML-DSA-65 signature not checked`. The node
+  connects as before, with the regular REALITY check. Before, the key was
+  dropped silently or as an unknown link parameter.
 
-- **Subscription and rule-set updates no longer show the Settings changed banner.**
-  The config is rebuilt quietly after an update, and with the VPN on the new
-  servers apply on the next start, without the restart banner (unless the
-  subscription or auto-reload is set to reload the tunnel). A manual update
-  ends with a short message: how many servers there are now, that the
-  subscriptions are up to date, or that the update failed. Downloading a rule
-  set on Routing is quiet too. A change you make yourself still shows the
-  banners.
+- **A REALITY node can set the client version it declares to the server.**
+  A sing-box JSON node with `tls.reality.client_version` (for example
+  `0.0.1`) keeps it on import and edit, and the server sees that version.
+  Before, the client always declared `26.3.27`, and a server that wants
+  another version sent the node to its camouflage site (`reality
+  verification failed`). A value that is not three numbers 0–255 is removed
+  with a note.
 
-- **Long member lists open with the first 50 rows.**
-  In Add member, a folder or subscription with more than 50 servers shows 50
-  and `Show all N…`, which searches the tree by its name. In View details of
-  a group with more than 50 members, Members shows 50, the members in use
-  first, and `View all N…` opens the full list. Lists of 50 or fewer look as
-  before.
+## 🔄 Changed
 
-## 🩹 Fixed
+- **A Raw JSON rule can hold several core rules.**
+  Paste an array of rule objects into one rule: the parts go into the config
+  in a row at the rule's place, under one name, one switch and one hit
+  counter; the list row reads like `7 rules: route-options ×6, route →
+  warp-v6`. When one part cannot work (its target or rule set is missing),
+  the whole rule is skipped with one warning. Rules split earlier into
+  "name", "name #2"… stay separate; to merge them, paste the array into one
+  rule and delete the old ones.
 
-- **After an update, Start no longer loops on "L×Box was updated. Open the app once" when Lock config (debug) is on.**
-  The pinned config starts, and Start says it was not rebuilt. A failed
-  config rebuild after an update now shows its reason and is written to the
-  log.
+- **An automatic update says what it changed.**
+  When an automatic update changes subscriptions or rule sets, the home
+  screen shows a blue banner: `Subscriptions updated: N servers`, `Rule sets
+  updated`, or `Subscriptions and rule sets updated: N servers`. A tap or the
+  close button hides it; starting or reloading the VPN clears it. If the VPN
+  reloaded by itself during the update, a 5-second message `Subscriptions
+  updated, VPN reloaded` (or `Rule sets updated, VPN reloaded`) comes
+  instead. Messages of a manual update stay for 5 seconds, have a close
+  button and no longer end with "applies on next VPN start".
 
-- **The saved log (Debug → Log, exported debug log) keeps warnings and errors of earlier app runs instead of only the last one.**
+- **Clearer labels on the Statistics screen.**
+  `Traffic by Rule` is now `Open now, by rule`; the card with the core's rule
+  counters is `All rules`, its subtitle reads `⚡ connections · since …`. A
+  rule row in All rules takes two lines, so long names are no longer cut to a
+  few letters. Until the first counters come, the card says `No rule data`.
+  Upload, Download and Connections of the top card are translated.
 
-- **The QR scanner reads codes anywhere in the camera frame.**
-  Before, it looked only inside the central square, and a dense code held a
-  little off-center was not read. The square is gone; the scan still asks
-  before importing.
+- **Subscription Filters: Replace writes into a list item.**
+  A rule whose target path goes through a list index, such as
+  `peers.0.address` of a WireGuard server, used to be skipped without a word;
+  now it changes that value. An existing rule of this kind applies the next
+  time the subscription's servers are loaded.
+
+## 🐛 Fixed
+
+- **The VPN no longer stays on with no traffic when the core refuses a restart.**
+  When the app restarted the VPN with a new config (for example after a
+  subscription updated itself and brought a server the core does not
+  accept), the core dropped the working config, failed on the new one and was
+  left with none: nothing worked, not even direct, and nothing said why. Now
+  the VPN turns off, as when a start fails, and the notification gives the
+  core's reply. The reason is also shown at the top of the main screen,
+  including when the app is opened later; it goes away with ×, a new start or
+  the VPN coming up.
+
+- **Stop pressed while the VPN restarts after a settings change no longer leaves the system VPN on.**
+  If Stop came in the same moment as the automatic restart, the app showed
+  Stopped, but Android kept the VPN up and no traffic passed until the next
+  Start and Stop. Now a tunnel opened after Stop is closed at once.
+
+- **An auto group (Fastest) no longer goes unchecked while the screen keeps turning on and off.**
+  With the screen off the core pauses, and with short screen-on spans the
+  scheduled check never came. Now a Fastest group whose check came due is
+  checked a few seconds after the screen comes on (background mode Always;
+  Lazy — after deep sleep); groups without traffic or off the route in use,
+  Hold and balancer groups are left alone. **Next check** no longer makes up
+  a time: more than 30 s late it reads `Overdue`.
+
+- **A VPN start refused over a rule's DNS options names the rule.**
+  When the DNS options of a rule point at a rule set of IP addresses only,
+  the core refuses to start. Instead of the core's raw line the popup now
+  reads `Rule “…” stops the VPN from starting: its DNS options use a rule-set
+  of IP addresses only. Turn off DNS options in this rule.` The hint under
+  the DNS options of such a rule says the same: `Works only with rule-sets
+  that contain domains. An IP-only rule-set here stops the VPN from
+  starting.`
+
+- **An OpenConnect node shows why it is not connected.**
+  The node screen opened from Home has a `Status` line on Overview:
+  Connected, Connecting…, Waiting for sign-in or Error. On an error the
+  core's text is shown under it; when the gateway's certificate is not
+  trusted, also `The server's certificate is not trusted. Pin it on the
+  OpenConnect tab of the node.` Before, the reason was only in the log.
+
+- **Get WARP (Auto) says when another VPN holds the phone's network.**
+  If the L×Box VPN is off but the phone's traffic still goes through a VPN,
+  the test stops at once with `Not ready: another VPN is using this phone's
+  network. Turn it off, then try again.` instead of ending with "no working
+  WARP server". The screen also stays on while the candidates are tested:
+  with the screen off the phone put the app to sleep and the test stalled.
+
+- **An Amnezia `vpn://` key without a `#name` keeps the server's name**
+  from the key itself (its description, else its host) instead of being
+  called `WireGuard`. Servers added before keep their name.
+
+- **Import from file says when the file is a zip archive.**
+  Instead of `No valid outbounds in JSON`: `This is a zip archive. Extract
+  the .conf files from it first, then import them.` — for example, for
+  WireGuard's "Export tunnels to zip file". The guide
+  [Moving to L×Box from WireGuard and AmneziaVPN](https://github.com/Leadaxe/LxBox/blob/main/docs/MIGRATION.md) shows
+  the steps.
+
+- **A hop chain and an auto group on the Servers screen have a long-press menu with Delete,**
+  like the other rows. The confirmation of a hop chain says that chains and
+  groups using it are rebuilt without it.
+
+- **The server / group details screen is fully translated.** Parameters,
+  Type, Server, Mode, Pool, Route and the other labels no longer stay in
+  English in Russian and Chinese.
+
+- **English counts at one read "1 node", "1 server",** not "1 nodes" — in
+  the subscription node count, Find & replace and the summary after
+  restoring a backup.
+
+- **Restoring your own backup no longer reports "unknown keys skipped"** for
+  the hidden hop chain notice and the support-methods cache, and a hidden
+  hop chain notice stays hidden.
+
+- **The Private IPs rule from a launcher file arrives turned on,** with the
+  same outbound. Before, after Transfer to desktop → Import it came turned
+  off, and local network traffic went through the proxy.
+
+- **A rule set whose server sends the same file again no longer counts as updated**
+  and no longer shows `Rule sets updated`.
+
+- **The Statistics screen no longer polls the rule counters while the app is in the background.**
+
+- **Several links pasted at once into Add server all become servers** — one
+  record with a node per link, for any scheme. Two `tt://` links were refused
+  as one broken link. Each subscription address (http/https) in the paste
+  becomes a subscription of its own; several of them went as one address and
+  got a 404.
+
+- **Every node of a pasted list of links gets the default emoji,** not only
+  the first; nodes with a flag keep it.
+
+- **An IPv6 address copied from a connection works in a rule.** Pasted
+  into **IP addresses / CIDR** as `[2a00:…]` or `[2a00:…]:443`, it was saved
+  with the brackets and the VPN did not start. Brackets and port are now
+  dropped; a value the core can't read is marked under the field and can't
+  be saved. A rule saved before with brackets works after the update as is.
+
+- **A core start or restart that hangs no longer leaves the VPN "on" with
+  no traffic.** A restart after a settings change or a background update,
+  and a start from the tile, autostart or automation, now have a time limit
+  (the start's own allowance plus 20 s for a restart, at most 4 min
+  20 s). Past it the VPN stops, and the main screen and the notification
+  say `Stopped: Core restart did not finish in N s` (or `Core start …`). After
+  a stuck core is abandoned, the VPN process exits, so the next start runs in
+  a clean process.
+
+- **A server moved out of a folder stays next to it after a restart.** Move
+  out of folder and Keep servers on folder delete put the servers at the
+  folder's place, but after a restart they were at the bottom of the list.
+
+## ⚠️ Known issues
+
+- The core's memory grows by about 8 MB each time the VPN is turned on again
+  soon after it was turned off (within about 30 s, with the app window open),
+  on an automatic VPN restart, and on a server latency check with the VPN
+  off. A config reload and a regular stop do not add to it. The fix comes
+  with the next core.
+- With an OpenConnect or OpenVPN node in the config, every config check (for
+  example when Start looks for a server the core refuses) leaves memory
+  behind in the VPN process until it restarts. It goes away with the move to
+  core 1.15.
+- With several WireGuard or AmneziaWG nodes, starting or restarting the VPN
+  can hang in the core when it builds tunnels on first use and tears down the
+  extra ones. The hang is no longer endless: within 4 min 20 s at most the
+  app stops the VPN with the reason; the cause in the core is not fixed yet.
+  Workaround: **≡ → VPN Settings → Core → WireGuard → Built tunnels limit → 0
+  (no limit)**.
+- An older L×Box or launcher drops a rule of several parts when it imports
+  a rules exchange file, and splits it into "name", "name #2"… when it
+  restores a backup.
 
 </details>
 
@@ -116,87 +298,256 @@ VPN, а потерянный DNS-пакет уходит повторно чер
 
 ## ✨ Новое
 
-- **Ядро sing-box-lx `v1.14.8-lx.52` на апстримном sing-box 1.14.8.**
-  `tailscaled.state`, который не разбирается, больше не останавливает ядро:
-  файл откладывается, узел стартует без регистрации и входит заново по
-  ключу или по ссылке входа. Узел Tailscale, который не стартовал, отказывает
-  один: остальные серверы работают, а соединения через этот узел получают
-  ошибку.
+- **Подписки и наборы правил обновляются и при закрытом окне приложения.**
+  Android будит приложение примерно раз в час, когда есть сеть. Подписка или
+  набор правил, у которых прошёл срок обновления, скачиваются без открытия
+  окна и без уведомления, конфиг пересобирается, и следующий старт VPN, в том
+  числе из плитки быстрых настроек, идёт на нём. Работающий VPN
+  перезапускается, только если у подписки On update — Rebuild and reload core
+  или включён Auto-restart VPN on settings change (для наборов правил —
+  только второе). При открытии приложения синяя плашка говорит, что
+  обновилось. При выключенном Auto-update subscriptions приложение не
+  будится. Экономия батареи и прошивки части телефонов (Xiaomi, Huawei, Oppo
+  и подобные) могут откладывать пробуждение — тогда обновление пройдёт при
+  открытии приложения. Раньше при закрытом окне ничего не скачивалось.
 
-  DNS-запрос по обычному UDP без ответа уходит повторно через 1 секунду,
-  потом ещё через 2 и 4. Раньше один потерянный пакет оставлял имя без
-  ответа на 10 секунд.
+- **Find & replace в папке.**
+  У папки между Servers и Settings появилась вкладка **Find & replace**:
+  выбрать серверы по полю и значению (contains / equals / matches, с Not) и
+  включить, выключить или заменить значение. Предпросмотр показывает каждый
+  задетый сервер и что в нём изменится, кнопка — сколько серверов
+  изменится. Замена правит серверы на месте, как правка руками: ссылка
+  остаётся ссылкой, `.conf` — `.conf`, detour, цепочки и группы продолжают
+  указывать на сервер и после переименования. Правка, которую вид сервера не
+  может сохранить, не применяется, причина видна в предпросмотре.
 
-  Сервер с отпечатком uTLS и ALPN `http/1.1` (WebSocket и HTTPUpgrade)
-  больше не объявляет в рукопожатии настройки приложения для `h2`, а отказ
-  ECH заставляет повторить рукопожатие с конфигами сервера. Узел MASQUE, в
-  JSON которого есть ключи `tls`, не используемые MASQUE (`utls`, `ech`,
-  `reality`), теперь стартует; раньше такой ключ не давал загрузиться всему
-  конфигу.
+- **Сервер из отчёта диагностики AdGuard VPN.**
+  Отчёт из AdGuard VPN (Настройки → Основное → Расширенные → Диагностические
+  данные), вставленный целиком в Add server, папку или кнопкой буфера обмена,
+  становится сервером TrustTunnel с флагом и городом в имени. Выбирать
+  строки руками не нужно. Несколько отчётов в одной вставке дают одну запись
+  с узлом на каждый. Почта и идентификатор приложения из отчёта не
+  сохраняются; отчёт без текущего подключения отклоняется с причиной.
 
-  Из апстрима 1.14.8: TLS-фрагментация режет и второй ClientHello после
-  HelloRetryRequest, UDP через туннель больше не теряет пачки пакетов,
-  сниффинг UDP и QUIC укладывается в один срок.
+- **Копия папки.**
+  **Duplicate…** в меню долгого нажатия на папку на экране Servers копирует
+  папку с серверами, авто-узлами и настройками сразу под оригиналом, под
+  заданным именем. Копия создаётся выключенной, и её серверы не попадают в
+  направления и группы, пока её не включить. Detour или авто-узел,
+  указывающие на сервер папки, в копии указывают на тот же сервер копии.
+  Свёртка в группу и цепочки в папке не копируются; сервер Tailscale в копии
+  входит как новая машина.
 
-  Ядро теперь отдаёт короткий список каждой группы, а полный состав группы
-  приложение читает отдельно, поэтому группы любого размера сохраняют все
-  узлы на главной, в Tasker и для ассистента.
+- **Цепочку можно перенести в папку и обратно.**
+  Долгое нажатие на цепочку на экране Servers — **Move to folder…**; в папке
+  цепочка стоит после серверов, у неё есть **Move out of folder**.
+  Выключенная папка выключает и свои цепочки; при удалении папки цепочки
+  уходят на верхний уровень, и диалог удаления это говорит. Папка, где только
+  цепочки, показывает их число вместо «Empty folder». Бэкап лаунчера с
+  цепочкой в папке теперь восстанавливает эту цепочку, а не теряет её.
 
-  Балансер больше не теряет слот пула на время целой проверки, когда два
-  сервера вне пула отвечают одновременно. Группа `fastest`, которая
-  удерживает сервер, теперь считает проверкой каждую плановую проверку этого
-  сервера.
+- **Detour через сервер любой папки.**
+  В пикере **Detour server** после Standalone servers — свёрнутая ветка на
+  каждую другую включённую папку. Выбор идёт за сервером при переименовании и
+  переносе; удаление сервера снимает detour с уведомлением. Сервер, путь
+  которого вернулся бы к настраиваемому, приглушён с пометкой «leads back
+  here».
 
-- **Экран авто-группы показывает её проверку.**
-  На вкладке Overview авто-группы (Auto Направления, узел автовыбора,
-  авто-группа) под Mode, пока VPN работает, две строки: `Last check`
-  (`2 min ago`) и `Next check` (`in 1 min`, `Checking…` во время проверки,
-  `Paused, group idle`, когда ядро перестало проверять группу без трафика).
-  Время тикает, пока экран открыт. В списке Members у каждого участника
-  последний пинг (бледный, если он старый), узел в работе отмечен точкой, а у участника со штрафами они
-  показаны; с 3 штрафов строка красная.
+- **Кружок, пока авто-группа проверяет серверы.**
+  На экране авто-группы рядом с **Checking…** в строке **Next check**
+  крутится маленький кружок, пока идёт проверка.
 
-- **Текущая скорость на главной и в Statistics.**
-  Тап по панели трафика на главной переключает её ↑ / ↓ между объёмом и
-  скоростью (`128.0 KB/s`); выбор сохраняется после перезапуска. Долгое
-  нажатие на панель открывает Statistics (раньше — тап). В Statistics у
-  Upload и Download показана скорость, под ней объём за сессию.
+- **Ядро sing-box-lx `v1.14.9-lx.54` на апстримном sing-box 1.14.9.**
+  Узел MASQUE, чей сервер не отвечает на CONNECT-IP, через 15 с выдаёт
+  ошибку, а не виснет, и группа может переключиться. DNS-запрос по UDP
+  больше не теряется, когда соседний запрос сбрасывает общее соединение, —
+  чаще всего первая пара A + AAAA на свежем транспорте. Транспорты v2ray
+  HTTP/2 и gRPC lite больше не текут при неудачном соединении.
+  Закрытие узла Tailscale при остановке и перезапуске VPN больше не может
+  зависнуть в ядре (это видели на роутерах, при многих открытых соединениях
+  на узле). Узел WireGuard или AWG, у которого умер путь, пока через него шёл
+  трафик, переподключается с нового порта примерно за 15 секунд; раньше мог
+  оставаться мёртвым, пока трафик не прекратится. UDP-сессии, пришедшие из
+  tailnet, закрываются после 5 минут тишины (или `udp_timeout` узла), а не
+  живут до остановки VPN.
 
-- **Очистка папки: удалить все её серверы, папку оставить.**
-  `Clear folder…` в меню ⋮ над списком серверов папки или `Clear folder` в
-  диалоге Delete folder? удаляет все серверы папки после подтверждения.
-  Папка сохраняет имя, настройки, авто-узлы и место в Направлениях, и в неё
-  можно залить новый набор серверов. Ссылки на удалённые серверы снимаются,
-  как при любом удалении сервера.
+- **Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная проверка не идёт.**
+  У ссылки с `pqv` и у Xray-конфига с `mldsa65Verify` появляется
+  предупреждение `REALITY: ML-DSA-65 signature not checked`. Узел подключается
+  как раньше, с обычной проверкой REALITY. Раньше ключ терялся молча или как
+  неизвестный параметр ссылки.
 
-- **Обновление подписок и rule-set больше не показывает баннер Settings changed.**
-  После обновления конфиг пересобирается тихо, а при включённом VPN новые
-  серверы применяются при следующем старте, без баннера перезапуска (если
-  подписка или автоперезагрузка не настроены перезапускать туннель). Ручное
-  обновление заканчивается коротким сообщением: сколько теперь серверов,
-  что подписки актуальны или что обновить не удалось. Скачивание rule set на
-  Routing тоже тихое. Изменение, сделанное вами, по-прежнему показывает
-  баннеры.
+- **Узел REALITY может задать версию клиента, которую объявляет серверу.**
+  Узел sing-box JSON с `tls.reality.client_version` (например, `0.0.1`)
+  сохраняет поле при импорте и правке, и сервер видит эту версию. Раньше
+  клиент всегда объявлял `26.3.27`, и сервер, которому нужна другая версия,
+  уводил узел на камуфляжный сайт (`reality verification failed`).
+  Значение не из трёх чисел 0–255 снимается с пометкой.
 
-- **Длинные списки участников открываются первыми 50 строками.**
-  В Add member папка или подписка, где больше 50 серверов, показывает 50 и
-  `Show all N…`, которая ищет по её имени в дереве. В View details группы,
-  где больше 50 участников, Members показывает 50, первыми те, что в работе,
-  а `View all N…` открывает полный список. Списки до 50 выглядят как раньше.
+## 🔄 Изменено
 
-## 🩹 Исправлено
+- **JSON-правило может держать несколько правил ядра.**
+  Массив объектов правил, вставленный в одно правило, идёт в конфиг подряд
+  на месте правила, с одним именем, выключателем и счётчиком; строка списка
+  выглядит как `7 rules: route-options ×6, route → warp-v6`. Если одна часть
+  не может работать (нет её цели или набора правил), снимается всё правило с
+  одним предупреждением. Разложенные раньше «имя», «имя #2»… остаются
+  отдельными; чтобы склеить, вставьте массив в одно правило и удалите
+  старые.
 
-- **После обновления Start больше не зацикливается на «L×Box обновлён. Откройте приложение один раз», когда включён «Блокировать конфиг (debug)».**
-  Стартует закреплённый конфиг, а Start сообщает, что он не пересобран.
-  Неудачная пересборка конфига после обновления теперь показывает причину и
-  пишется в лог.
+- **Автоматическое обновление говорит, что изменилось.**
+  Когда автоматическое обновление меняет подписки или наборы правил, на
+  главном экране появляется синяя плашка: «Подписки обновлены: N серверов»,
+  «Наборы правил обновлены» или «Подписки и наборы правил обновлены: N
+  серверов». Тап или крестик скрывают её, старт или перезапуск VPN убирают.
+  Если VPN перезапустился сам во время обновления, вместо плашки — сообщение
+  на 5 секунд «Подписки обновлены, VPN перезапущен» (или «Наборы правил
+  обновлены, VPN перезапущен»). Сообщения ручного обновления держатся 5
+  секунд, с крестиком и без хвоста «применится при следующем запуске VPN».
 
-- **Сохранённый лог (Debug → Log, экспорт отладочного лога) хранит предупреждения и ошибки прошлых запусков приложения, а не только последнего.**
+- **Понятнее подписи на экране статистики.**
+  «Трафик по правилам» стал «Открытые сейчас, по правилам»; карточка со
+  счётчиками правил ядра — «Все правила», её подзаголовок — «⚡ соединения ·
+  с …». Строка правила в «Все правила» занимает две строки, поэтому длинные
+  имена больше не обрезаются до нескольких букв. Пока счётчиков нет,
+  карточка пишет «Данных по правилам нет». Подписи «Отдача», «Загрузка» и
+  «Соединения» верхней карточки теперь переводятся.
 
-- **QR-сканер читает код в любом месте кадра.**
-  Раньше он искал только внутри центрального квадрата, и плотный код чуть
-  в стороне от центра не читался. Квадрата больше нет; перед импортом скан
-  по-прежнему спрашивает подтверждение.
+- **Фильтры подписки: Replace пишет в элемент списка.**
+  Правило с путём через индекс списка, например `peers.0.address` у
+  WireGuard, раньше молча пропускалось, теперь меняет значение. Уже
+  заведённое такое правило начнёт действовать при следующей загрузке
+  серверов подписки.
+
+## 🐛 Исправлено
+
+- **VPN больше не остаётся включённым без трафика, когда ядро отказало при перезапуске.**
+  Перезапуск с новым конфигом — например, после автообновления подписки с
+  сервером, который ядро не принимает, — гасил рабочий конфиг, падал на
+  новом, и ядро оставалось без конфига: не работало ничего, даже direct, и
+  без объяснений. Теперь VPN выключается, как при неудачном старте, в
+  уведомлении — ответ ядра. Причина видна и сверху главного экрана, в том
+  числе при открытии приложения позже; гаснет крестиком, новым стартом или
+  подъёмом VPN.
+
+- **Stop во время автоперезапуска после смены настроек больше не оставляет системный VPN включённым.**
+  Если Stop совпадал с автоматическим перезапуском, приложение показывало
+  Stopped, а Android держал VPN, и трафик не шёл до следующих Start и Stop.
+  Теперь туннель, открытый после Stop, сразу закрывается.
+
+- **Авто-группа Fastest больше не остаётся без проверки, когда экран то включают, то выключают.**
+  При выключенном экране ядро на паузе, и при коротких включениях плановая
+  проверка не приходила. Теперь группу Fastest, у которой срок проверки
+  прошёл, приложение проверяет через несколько секунд после включения экрана
+  (фоновый режим Always; Lazy — после глубокого сна); группы без трафика или
+  не на используемом маршруте, Hold и балансер не трогаются. **Next check**
+  больше не выдумывает срок: при опоздании больше 30 с пишет `Overdue`.
+
+- **Отказ старта VPN из-за DNS-опций правила называет правило.**
+  Если DNS-опции правила ссылаются на набор из одних IP-адресов, ядро не
+  запускается. Вместо сырой строки ядра всплывашка теперь пишет: «Правило
+  «…» не даёт VPN запуститься: его DNS-опции ссылаются на набор из одних
+  IP-адресов. Выключите DNS-опции в этом правиле.» Подсказка под DNS-опциями
+  такого правила говорит то же самое.
+
+- **Узел OpenConnect показывает, почему не подключился.**
+  На экране узла, открытом с главного экрана, во вкладке Overview есть
+  строка `Status`: Connected, Connecting…, Waiting for sign-in или Error. При
+  ошибке под ней текст ядра, а если сертификату шлюза нет доверия — ещё и
+  подсказка закрепить его на вкладке OpenConnect узла. Раньше причина была
+  только в журнале.
+
+- **Get WARP (Auto) говорит, что сеть телефона занята другим VPN.**
+  Если VPN L×Box выключен, а трафик телефона всё равно идёт через VPN,
+  проверка сразу останавливается с текстом «Не готово: сеть телефона занята
+  другим VPN. Выключите его и попробуйте снова.», а не идёт вслепую до «нет
+  рабочего сервера WARP». Пока идёт проверка кандидатов, экран не гаснет: с
+  погасшим экраном телефон усыплял приложение, и проверка вставала.
+
+- **Ключ Amnezia `vpn://` без `#имя` сохраняет имя сервера** из самого ключа
+  (описание, иначе адрес), а не «WireGuard». Уже добавленные серверы имя не
+  меняют.
+
+- **Импорт из файла говорит, что файл — zip-архив.**
+  Вместо ложного «No valid outbounds in JSON» — что это архив и из него
+  сначала нужно извлечь файлы .conf; например, для выгрузки туннелей
+  WireGuard в zip. Как перенести туннели, описано в
+  [Переезд на L×Box из WireGuard и AmneziaVPN](https://github.com/Leadaxe/LxBox/blob/main/docs/MIGRATION.ru.md).
+
+- **У цепочки и авто-группы на экране Servers появилось меню долгого нажатия с Delete,**
+  как у соседних строк. Подтверждение у цепочки говорит, что цепочки и
+  группы, где она используется, пересобираются без неё.
+
+- **Экран сведений о сервере и группе переведён целиком:** Parameters, Type,
+  Server, Mode, Pool, Route и другие подписи больше не остаются
+  по-английски в русском и китайском.
+
+- **В английском интерфейсе счётчики на единице пишутся «1 node», «1
+  server»,** а не «1 nodes» — у числа узлов подписки, в Find & replace и в
+  итоге восстановления бэкапа.
+
+- **Восстановление своего бэкапа больше не пишет «unknown keys skipped»**
+  про скрытую плашку цепочки и кэш способов поддержки; скрытая плашка
+  цепочки не возвращается.
+
+- **Правило Private IPs из файла лаунчера приходит включённым,** с тем же
+  выходом. Раньше после Transfer to desktop → Import оно приходило
+  выключенным, и трафик локальной сети шёл в прокси.
+
+- **Набор правил, сервер которого присылает тот же файл, больше не считается обновлённым**
+  и не показывает «Наборы правил обновлены».
+
+- **Экран статистики больше не опрашивает счётчики правил, пока приложение в фоне.**
+
+- **Несколько ссылок, вставленных разом в Add server, становятся серверами** —
+  одна запись с узлом на каждую ссылку, для любой схемы. Две ссылки `tt://`
+  отвергались как одна битая. Каждый адрес подписки (http/https) во вставке
+  становится своей подпиской; несколько таких уходили одним адресом и
+  получали 404.
+
+- **Эмодзи по умолчанию получает каждый узел вставленного списка ссылок,** а
+  не только первый; узлы с флагом его сохраняют.
+
+- **IPv6-адрес, скопированный с экрана соединения, работает в правиле.**
+  Вставленный в **IP addresses / CIDR** как `[2a00:…]` или `[2a00:…]:443`,
+  он сохранялся со скобками, и VPN не стартовал. Теперь скобки и порт
+  снимаются; значение, которое ядро не прочтёт, помечается под полем и не
+  сохраняется. Правило, сохранённое раньше со скобками, после обновления
+  работает как есть.
+
+- **Зависший старт или перезапуск ядра больше не оставляет VPN «включённым»
+  без трафика.** У перезапуска после смены настроек или фонового обновления
+  и у старта из плитки, автозапуска или автоматизации теперь есть предел
+  времени (запас старта плюс 20 с на перезапуск, не больше 4 мин
+  20 с). После него VPN останавливается, а главный экран и уведомление
+  пишут `Stopped: Core restart did not finish in N s` (или `Core start …`).
+  Брошенное зависшее ядро завершает процесс VPN, и следующий старт идёт в
+  чистом процессе.
+
+- **Сервер, вынесенный из папки, остаётся рядом с ней и после перезапуска.**
+  Move out of folder и Keep servers при удалении папки ставили серверы на
+  место папки, но после перезапуска они оказывались внизу списка.
+
+## ⚠️ Известные проблемы
+
+- Память ядра растёт примерно на 8 МБ каждый раз, когда VPN включают снова
+  вскоре после выключения (меньше чем через ~30 с при открытом окне), при
+  автоперезапуске VPN и при проверке задержек серверов с выключенным VPN.
+  Перезапуск конфига и обычная остановка её не копят. Исправление придёт со
+  следующим ядром.
+- Если в конфиге есть узел OpenConnect или OpenVPN, каждая проверка конфига
+  (например, когда Start ищет сервер, который ядро не принимает) оставляет
+  занятую память в процессе VPN до его перезапуска. Уйдёт с переходом на
+  ядро 1.15.
+- При нескольких узлах WireGuard или AmneziaWG старт или перезапуск VPN
+  может зависнуть в ядре, когда оно собирает туннели при первом
+  использовании и разбирает лишние. Зависание больше не бесконечное: не
+  позже чем через 4 мин 20 с приложение выключает VPN с причиной; причина в
+  ядре пока не исправлена. Обход: **≡ → Настройки VPN → Ядро → WireGuard → Лимит
+  собранных туннелей → 0 (без лимита)**.
+- Старая версия L×Box или лаунчера при импорте файла обмена правилами
+  отбрасывает правило из нескольких частей, а при восстановлении бэкапа
+  делит его на «имя», «имя #2»…
 
 </details>
 
@@ -205,7 +556,7 @@ VPN, а потерянный DNS-пакет уходит повторно чер
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.26.4-arm64-v8a.apk
+adb install -r LxBox-v2.26.5-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -215,4 +566,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.26.3](docs/releases/v2.26.3.md).
+Previous release / Предыдущий релиз: [v2.26.4](docs/releases/v2.26.4.md).

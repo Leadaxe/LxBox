@@ -108,6 +108,63 @@ void main() {
     });
   });
 
+  group('цепочка в папке', () {
+    test('запись импорта кладёт цепочку узлом своей новой папки', () async {
+      final box = await StorageSandbox.create();
+      addTearDown(box.dispose);
+      await freshInstall();
+
+      const importer = LxBackupImportService();
+      final result = await importer.apply(await importer.prepare(jsonEncode({
+        'lx_backup': 2,
+        'exported_by': {'app': 'launcher', 'version': '2.4.8'},
+        'exported_at': '2026-12-11T00:00:00Z',
+        'sources': [
+          {
+            'kind': 'folder',
+            'id': '01FLDCHAIN0000000000000000',
+            'name': 'Work',
+            'nodes': [
+              {
+                'kind': 'server',
+                'tag': 'de-1',
+                'enabled': true,
+                'body': {
+                  'type': 'trojan',
+                  'server': 'example-1.com',
+                  'server_port': 443,
+                  'password': 'testpass1',
+                },
+              },
+              {
+                'kind': 'chain',
+                'tag': 'via-de',
+                'enabled': true,
+                'body': {'type': 'chain'},
+                'hops': [
+                  {'tag': 'direct-out'},
+                  {'folder_id': '01FLDCHAIN0000000000000000', 'tag': 'de-1'},
+                ],
+              },
+            ],
+          },
+        ],
+      })));
+      expect(result.appliedChains, 1);
+
+      final sources = ((jsonDecode(box.settingsFile.readAsStringSync())
+              as Map)['sources'] as List)
+          .cast<Map>();
+      expect(sources.where((r) => r['kind'] == 'chain'), isEmpty,
+          reason: 'в корне цепочки нет');
+      final folder = sources.singleWhere((r) => r['kind'] == 'folder');
+      expect((folder['nodes'] as List).map((n) => (n as Map)['tag']),
+          ['de-1', 'via-de']);
+      final chain = (await SettingsStorage.getChains()).single;
+      expect(chain.folderId, folder['id']);
+    });
+  });
+
   group('P13 живая регистрация WARP', () {
     test('регистрация есть → запись файла не применяется', () async {
       final box = await StorageSandbox.create();

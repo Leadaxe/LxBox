@@ -88,6 +88,25 @@ void main() {
     });
   });
 
+  group('normalizedCidrs: адрес соединения со скобками и портом', () {
+    // Адрес соединения IPv6 показывается и копируется как `[v6]` или
+    // `[v6]:порт`; со скобками ядро правило не принимало и VPN не стартовал.
+    test('снимает скобки у IPv6', () {
+      expect(normalizedCidrs('[2a00:1450:4001:82a::200e]'),
+          ['2a00:1450:4001:82a::200e/128']);
+    });
+    test('снимает скобки и порт', () {
+      expect(normalizedCidrs('[2a00:1450:4001:82a::200e]:443'),
+          ['2a00:1450:4001:82a::200e/128']);
+    });
+    test('скобки с маской', () {
+      expect(normalizedCidrs('[2a00:1450:4001::]/48'), ['2a00:1450:4001::/48']);
+    });
+    test('IPv4 с портом', () {
+      expect(normalizedCidrs('142.250.185.78:443'), ['142.250.185.78/32']);
+    });
+  });
+
   group('normalizedRegexes (§712)', () {
     test('splits on newline only, keeps commas and case', () {
       expect(normalizedRegexes(' ^A{1,3}\n\n  b,c  \n'), ['^A{1,3}', 'b,c']);

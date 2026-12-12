@@ -208,7 +208,10 @@ SourceClassification classifySource(String text) {
 
   final d = dialectOfDecoded(decoded);
   if (d == null) return const SourceClassification(dialect: null, items: []);
-  return SourceClassification(dialect: d, items: [SourceItem(trimmed, d)]);
+  // Контракт 1.1.211 (§2.2) — документ записей: элемент — его ссылки.
+  final origin = decoded is UriLines ? decoded.originText : null;
+  return SourceClassification(
+      dialect: d, items: [SourceItem(origin ?? trimmed, d)]);
 }
 
 /// Документ, обрезанный до узловых массивов. [asTyped] — исходный текст:

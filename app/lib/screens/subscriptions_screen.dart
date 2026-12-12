@@ -434,6 +434,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     await _regenerateAndSave();
   }
 
+  /// Долгое нажатие на группу: Delete тем же путём, что меню экрана группы,
+  /// и те же уведомления и пересборка.
+  Future<void> _showLinkGroupMenu(LinkGroup group) async {
+    final outcome = await showLinkGroupContextMenu(context, group,
+        subController: widget.subController,
+        homeController: widget.homeController);
+    if (outcome == null || !mounted) return;
+    await _loadSourceOrder();
+    if (!mounted) return;
+    if (outcome.healed case final h?) _notifyLinkGroupDeleted(group.tag, h);
+    await _regenerateAndSave();
+  }
+
   /// Удаление группы: что в хранении перестало на неё ссылаться.
   void _notifyLinkGroupDeleted(String tag, LinkGroupDeleteResult h) {
     final parts = [
@@ -548,6 +561,19 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     for (final notice in ctrl.takeLinkNotices()) {
       _notifyLinksCleared(notice);
     }
+  }
+
+  /// Долгое нажатие на цепочку: Delete тем же путём, что корзина экрана
+  /// цепочки, и те же уведомления и пересборка, что после редактора.
+  Future<void> _showChainMenu(SourceChain chain) async {
+    final outcome = await showChainContextMenu(context, chain,
+        subController: widget.subController);
+    if (outcome == null || !mounted) return;
+    await _loadSourceOrder();
+    if (!mounted) return;
+    _notifyChainPositionsRemoved(outcome.positionsRemoved,
+        linkGroups: outcome.linkGroups);
+    await _regenerateAndSave();
   }
 
   Future<void> _toggleChain(SourceChain chain) async {
@@ -839,6 +865,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         }
         return;
       }
+      final zip = zipArchiveRefusalText(outcome.files);
+      if (zip != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(zip)));
+        }
+        return;
+      }
       if (outcome.files.length > 1) {
         await _importFilesIntoFolder(outcome.files);
         return;
@@ -963,8 +997,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         failed: pass.failed,
         servers: widget.subController.entries
             .where((e) => e.enabled)
-            .fold<int>(0, (s, e) => s + e.nodeCount),
-        waitsForNextStart: widget.subController.updateWaitsForNextStart);
+            .fold<int>(0, (s, e) => s + e.nodeCount));
   }
 
   @override
@@ -1189,8 +1222,13 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       ];
     }
     final rows = <_SourceRow>[];
+    final folders = _folderIdsOf(_sources);
     for (final e in _sources) {
       switch (e) {
+        case ChainEntry(:final chain)
+            when chain.inFolder && folders.contains(chain.folderId):
+          // Цепочка папки — строкой на экране папки, не здесь.
+          break;
         case ChainEntry(:final chain):
           rows.add(_SourceRow.chain(chain));
         case ContainerEntry(:final list):
@@ -1253,6 +1291,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               group: group,
               onTap: () => unawaited(_editLinkGroup(group)),
               onToggle: () => unawaited(_toggleLinkGroup(group)),
+              onLongPress: () => unawaited(_showLinkGroupMenu(group)),
             ),
           );
         }
@@ -1265,6 +1304,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
               chain: chain,
               onTap: () => unawaited(_editChain(chain)),
               onToggle: () => unawaited(_toggleChain(chain)),
+              onLongPress: () => unawaited(_showChainMenu(chain)),
             ),
           );
         }
@@ -1302,6 +1342,9 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                 entry: entry,
                 subController: widget.subController,
                 showNewBadge: showNewBadge,
+                folderChains: _chains
+                    .where((c) => c.folderId == entry.id)
+                    .length,
                 onToggle: () {
                   _onUserInteractionDismissHighlight();
                   unawaited(widget.subController.toggleAt(at));
@@ -1318,6 +1361,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                         builder: (_) => FolderDetailScreen(
                           entry: entry,
                           controller: widget.subController,
+                          homeController: widget.homeController,
                         ),
                       ),
                     );
@@ -1375,8 +1419,21 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final oldChainTags = [for (final r in rows) ?orderKey(r)];
     final newChainTags = [for (final r in moved) ?orderKey(r)];
 
+    // Цепочки папки едут за своей папкой: их место в общем порядке — место
+    // папки (так они и лежат в файле — узлами папки).
+    final folderChains = <String, List<String>>{};
+    for (final e in _sources) {
+      if (e case ChainEntry(:final chain) when chain.inFolder) {
+        folderChains
+            .putIfAbsent(chain.folderId, () => [])
+            .add(sourceKeyForChainOf(chain.tag));
+      }
+    }
     await ctrl.applySourceOrder([
-      for (final r in moved) orderKey(r) ?? sourceKeyForIdOf(r.entry!.id),
+      for (final r in moved) ...[
+        orderKey(r) ?? sourceKeyForIdOf(r.entry!.id),
+        if (r.entry != null) ...?folderChains[r.entry!.id],
+      ],
     ]);
     await _loadSourceOrder();
     if (!mounted) return;
@@ -1392,6 +1449,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     if (chainsMoved) await _regenerateAndSave();
   }
 }
+
+/// `id` папок списка источников.
+Set<String> _folderIdsOf(List<SourceEntry> sources) => {
+      for (final e in sources)
+        if (e case ContainerEntry(list: FolderServers(:final id))) id,
+    };
 
 /// §255 — навигация из detour-cycle sheet. §504 — свежедобавленная запись.
 enum _HighlightMode { none, focus, newEntry }

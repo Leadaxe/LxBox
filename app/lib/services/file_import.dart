@@ -48,6 +48,24 @@ class PickedFile {
   /// Содержимое как текст. utf8 с `allowMalformed`, не `fromCharCodes`:
   /// тот трактовал байты как UTF-16 code units и ломал кириллицу (§333).
   String get text => utf8.decode(bytes, allowMalformed: true);
+
+  /// Zip-архив (сигнатура `PK\x03\x04` или пустой `PK\x05\x06`) — например
+  /// «Export tunnels to zip file» из WireGuard. Как текст его разбирать
+  /// бессмысленно: разбор отвечал ложным «No valid outbounds in JSON».
+  bool get isZipArchive =>
+      bytes.length >= 4 &&
+      bytes[0] == 0x50 &&
+      bytes[1] == 0x4B &&
+      ((bytes[2] == 0x03 && bytes[3] == 0x04) ||
+          (bytes[2] == 0x05 && bytes[3] == 0x06));
+}
+
+/// Текст отказа, если среди выбранных для импорта серверов есть zip-архив;
+/// `null` — архивов нет.
+String? zipArchiveRefusalText(List<PickedFile> files) {
+  if (!files.any((f) => f.isZipArchive)) return null;
+  return getLocalText.s(
+      "This is a zip archive. Extract the .conf files from it first, then import them.");
 }
 
 /// Результат попытки выбрать файл.

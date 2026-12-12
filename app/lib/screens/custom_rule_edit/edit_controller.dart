@@ -1211,6 +1211,7 @@ class CustomRuleEditController extends ChangeNotifier {
   String? get saveBlockReason =>
       jsonError ??
       regexError ??
+      cidrError ??
       // §757 — правило без условий (как у формы лаунчера).
       (_formKind && _stack.toNode() == null
           ? getLocalText.s("The rule has no conditions")
@@ -1246,13 +1247,35 @@ class CustomRuleEditController extends ChangeNotifier {
     return null;
   }
 
+  /// Первый адрес в полях IP/CIDR, который ядро не разберёт (скобки после
+  /// нормализации уже сняты, остаётся мусор): на нём VPN не стартует, Save
+  /// блокируется.
+  String? get cidrError {
+    if (!_formKind) return null;
+    for (final f in _stack.allFrames) {
+      for (final k in f.cond.keys) {
+        if (k.field != kCondFieldCidrLines) continue;
+        final bad = norm
+            .normalizedCidrs(f.text(k.key))
+            .where((v) => !val.isValidCidr(v))
+            .firstOrNull;
+        if (bad != null) {
+          return getLocalText.s(
+              "%1\$s: not an IP address or range %2\$s", condKeyLabel(k), bad);
+        }
+      }
+    }
+    return null;
+  }
+
   /// §225 — валиден ли текущий текст json-правила (для inline-хелпера в
   /// JsonSection и гейта Save). `null` = ок (нет ошибки), иначе краткое
   /// описание. Пустой ввод считается «ещё не заполнено» (ошибка), т.к.
   /// сохранять пустое json-правило смысла нет.
   ///
-  /// §439 В2 — массив не сохраняется: запись правила держит один объект
-  /// sing-box, несколько правил заводятся отдельно.
+  /// Массив — правило из нескольких частей (решение владельца 12.12.2026):
+  /// сохраняется, если в нём есть объекты, все элементы — объекты и ни в
+  /// одном нет `refs` ([jsonRuleArrayError]). Форма его не показывает.
   String? get jsonError {
     if (kind != CustomRuleKind.json) return null;
     final text = jsonCtrl.text.trim();
@@ -1264,10 +1287,7 @@ class CustomRuleEditController extends ChangeNotifier {
       return 'Invalid JSON.';
     }
     if (decoded is Map) return null;
-    if (decoded is List) {
-      return getLocalText.s(
-          "One rule holds one JSON object. Add each object of the array as a separate rule.");
-    }
+    if (decoded is List) return jsonRuleArrayError(decoded, getLocalText);
     return 'Expected a JSON object.';
   }
 }

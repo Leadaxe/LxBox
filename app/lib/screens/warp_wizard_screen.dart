@@ -11,6 +11,7 @@ import '../services/warp/masque_account.dart';
 import '../services/warp/warp_endpoint_picker.dart';
 import '../services/warp/scan/scan_pool.dart';
 import '../services/settings_storage.dart';
+import '../services/url_launcher.dart';
 import 'folder_detail_screen.dart';
 import 'warp_experiment_screen.dart';
 import '../services/l10n/locale_controller.dart';
@@ -313,10 +314,23 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     if (mounted) setState(() {});
   }
 
-  Future<void> _startQuick() => _afterQuick(_quick.run());
+  Future<void> _startQuick() => _afterQuick(_awake(_quick.run));
 
-  Future<void> _retryQuick(QuickTransport? t) =>
-      _afterQuick(t == null ? _quick.run() : _quick.retry(t));
+  Future<void> _retryQuick(QuickTransport? t) => _afterQuick(
+      _awake(t == null ? _quick.run : () => _quick.retry(t)));
+
+  /// The screen stays on while the candidates are tested: with the screen off
+  /// the phone puts the app to sleep and the test stalls (owner 2026-12-10).
+  /// Released as soon as the run ends, also when the wizard was closed.
+  Future<QuickStartState> _awake(Future<QuickStartState> Function() run) async {
+    if (_quickRunning) return run();
+    await UrlLauncher.setKeepScreenOn(true);
+    try {
+      return await run();
+    } finally {
+      await UrlLauncher.setKeepScreenOn(false);
+    }
+  }
 
   /// After a run that added nodes: rebuild and save the config (the same
   /// [WarpWizardScreen.onAdded] as the manual path), `Connect` waits for it.

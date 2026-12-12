@@ -8,9 +8,8 @@ import 'l10n/locale_controller.dart';
 /// Чистые функции: `now` — unix-секунды по часам устройства, время ядра —
 /// [CcGroupCheckStatus]. Локализатор [t] инъектируется для тестов.
 
-/// Срок, после которого просроченная проверка читается как простой группы:
-/// ядро останавливает таймер группы без трафика (`idle_timeout`) и признака
-/// этого не отдаёт.
+/// Опоздание проверки, после которого «Next check» пишет «Overdue» вместо
+/// «in 0 s».
 const int kGroupCheckOverdueSeconds = 30;
 
 /// С какого числа штрафов узел плохой (SPEC 168 §2).
@@ -46,10 +45,11 @@ String lastCheckText(int now, CcGroupCheckStatus s, {GetLocalText? t}) {
 
 /// «Next check»: `null` — строку не показывать (проверки ещё не было и она
 /// не идёт). Идёт проверка — «Checking…» с пометкой forced / urgent switch;
-/// срок впереди — «in N s» / «in N min»; срок прошёл больше
-/// [kGroupCheckOverdueSeconds] назад — отсчёт до следующего тика (ядро
-/// пропускает тик сразу после внеплановой проверки); и он прошёл больше
-/// [kGroupCheckOverdueSeconds] назад — «Paused, group idle»; иначе «in 0 s».
+/// срок впереди — «in N s» / «in N min»; срок прошёл не больше
+/// [kGroupCheckOverdueSeconds] назад — «in 0 s»; дальше — «Overdue» без срока:
+/// когда придёт проверка, приложение не знает (пауза ядра при выключенном
+/// экране, простой группы, группа вне пути, тик, пропущенный после срочной
+/// проверки).
 String? nextCheckText(int now, CcGroupCheckStatus s, {GetLocalText? t}) {
   final loc = t ?? getLocalText;
   if (s.checkRunning) {
@@ -58,14 +58,8 @@ String? nextCheckText(int now, CcGroupCheckStatus s, {GetLocalText? t}) {
     return loc.s("Checking…");
   }
   if (s.lastCheckTime <= 0) return null;
-  var left = s.lastCheckTime + s.intervalSeconds - now;
-  if (left < -kGroupCheckOverdueSeconds) {
-    // Тик таймера, пришедший слишком скоро после прошлой проверки (срочное
-    // переключение между тиками), ядро пропускает: следующая проверка — на
-    // интервал позже. Один пропуск — ещё не простой группы.
-    left += s.intervalSeconds;
-    if (left < -kGroupCheckOverdueSeconds) return loc.s("Paused, group idle");
-  }
+  final left = s.lastCheckTime + s.intervalSeconds - now;
+  if (left < -kGroupCheckOverdueSeconds) return loc.s("Overdue");
   final secs = left < 0 ? 0 : left;
   if (secs < 60) return loc.plural("in %d s", secs);
   // округление вверх: «in 1 min» до последней секунды минуты, не «in 0 min»

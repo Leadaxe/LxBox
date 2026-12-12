@@ -38,8 +38,8 @@ build stores next to the config.
 | Block | Content |
 |-------|---------|
 | Summary | Upload, Download (current speed in the large line, session volume under it), Connections (number of live ones; tap → Conns), LxBox (memory; tap → breakdown) |
-| Traffic by Rule | a card per rule: ↑/↓ total, number of connections, under the name — the `↳ via …` detour chain; sorted by volume; expanding — connections `host:port`, TCP/UDP, rule, age, ↑/↓ |
-| By routing rule | every rule that matched since the core started: name, ⚡ hits (connections the rule decided; `· DNS N` — DNS queries by its DNS entries), ↑/↓ traffic of its connections, closed and open; sorted by traffic; the last row — "Default traffic (no rule matched)" (the route final). Subtitle "Hits since HH:MM" |
+| Open now, by rule | a card per rule: ↑/↓ total, number of connections, under the name — the `↳ via …` detour chain; sorted by volume; expanding — connections `host:port`, TCP/UDP, rule, age, ↑/↓ |
+| All rules | every rule that matched since the core started: name, ⚡ hits (connections the rule decided; `· DNS N` — DNS queries by its DNS entries), ↑/↓ traffic of its connections, closed and open; two lines per rule (the name over the numbers); sorted by traffic; the last row — "Default traffic" (the route final). Subtitle "⚡ connections · since HH:MM" |
 | Numbers ↔ % | a tap on the numbers of any row switches all rows between numbers and shares: hits, DNS queries and traffic as a percent of the sum over the shown rows (rules and the final); below 1% — `<1%` |
 | Never matched (N) | a filter chip in the same card: rules that are in the running config and never matched — neither a connection nor a DNS query |
 | "Rule hits are counted for the config the VPN started with — reconnect to see them for the current rules." | instead of the rows, when the counters cannot be laid onto the current rules (rules below) |
@@ -64,10 +64,10 @@ build stores next to the config.
   is hidden.
 - Cards are recomputed at most once per 0.7 s, the window counts from the end
   of the previous recomputation; the first snapshot — at once.
-- **Rule counters (By routing rule) come from the core, not from the live
+- **Rule counters (All rules) come from the core, not from the live
   connections:** a rule whose connections are already closed stays in the
   card. The count starts at the core start and restarts on a config reload;
-  "Hits since" shows the VPN start or the last successful reload; a restart
+  "since HH:MM" shows the VPN start or the last successful reload; a restart
   this app process did not see (the sum went down) — the moment it was
   noticed.
 - **One rule — several config entries.** A rule hit is the sum of its
@@ -105,5 +105,5 @@ build stores next to the config.
 | 3 | [165](../../../tasks/165-rule-name-registry.md) | Implemented | Rule name from the catalog + cache |
 | 4 | [176](../../../tasks/176-connections-filterstate-all-consumer-side-filter.md) | Implemented, device-verified | Stats — a slice of live ones only |
 | 5 | [242](../../../tasks/242-stats-memory-detail-popup.md) | — | Memory breakdown, navigation by tapping the chips |
-| 6 | [771](../../../tasks/771-rule-hit-counters.md) | Done | By routing rule from the core counters: hits and traffic since the VPN start, Never matched filter |
+| 6 | [771](../../../tasks/771-rule-hit-counters.md) | Done | All rules (formerly By routing rule) from the core counters: hits and traffic since the VPN start, Never matched filter |
 | 7 | [800](../../../tasks/800-current-speed-home-stats.md) | Implemented | Summary: speed and volume under Upload / Download, smaller font |

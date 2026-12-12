@@ -18,6 +18,8 @@ import '../services/config_staleness.dart';
 import '../services/error_format.dart';
 import '../services/file_import.dart';
 import '../services/probe/probe_lifecycle.dart';
+import '../services/rule_display_names.dart';
+import '../services/rule_hits.dart' show RuleOriginsStore;
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
@@ -27,6 +29,8 @@ import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_set_auto_updater.dart';
+import '../services/source_update_notice.dart';
+import '../services/core_stop_notice.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/core_reject/core_reject_state.dart';
 
@@ -308,6 +312,9 @@ class HomeController extends ChangeNotifier
     // через тот же handler — он сам решит что эмитить.
     final pulled = await _vpn.getVpnStatus();
     _handleStatusEvent(TunnelStatusEvent(status: pulled, raw: pulled.name));
+    // Окно открылось при опущенном VPN (в т.ч. тапом по уведомлению об
+    // ошибке): служба могла сохранить причину, по которой ядро не поднялось.
+    if (!_state.tunnelUp) unawaited(CoreStopNotice.I.pull(vpn: _vpn));
     // §654 C — подписку openconnect держит натив; здесь только слушатель и
     // текущий снапшот (висящий челлендж при открытии приложения).
     _openConnectSub ??= _cc.openConnectStatus.listen(_onOpenConnect,
@@ -545,6 +552,13 @@ class HomeController extends ChangeNotifier
   void debugHandleStatusEvent(TunnelStatusEvent event) =>
       _handleStatusEvent(event);
 
+  /// Тестовый мост к приватному [_onCcStatus]: тик status-стрима без
+  /// канала. Подписка `CcChannel` на канал одна на процесс и живёт в зоне
+  /// файла, который её поднял, — в общей сборке тик через канал до теста в
+  /// `fakeAsync` вовремя не доходит.
+  @visibleForTesting
+  void debugCcStatusTick(CcStatus s) => _onCcStatus(s);
+
   /// Задача 772 — снимок групп так, как его отдаёт стрим ядра (с
   /// ограничением частоты применения).
   @visibleForTesting
@@ -571,9 +585,61 @@ class HomeController extends ChangeNotifier
         delayByDirection: delayByDirection,
       ));
 
+  /// Счётчик смен состояния туннеля и показанных причин стопа. Поиск имени
+  /// правила для [StopDnsRuleIpOnly] идёт после стопа, асинхронно; новый
+  /// старт или новая причина за это время меняют счётчик, и найденное имя
+  /// уже не ставится. Сравнивать саму причину нельзя: экран, показав
+  /// всплывающую строку, сразу зовёт [clearError], а вместе с `lastError`
+  /// обнуляется и `stopReason`.
+  int _statusEpoch = 0;
+
+  /// Ядро отвергло DNS-правило, которое ссылается на набор из одних
+  /// IP-адресов (`validate dns rule[N]`). Запись `dns.rules[N]` отправленного
+  /// конфига ищется в карте происхождения правил, сохранённой при сборке, и
+  /// причина стопа получает имя правила вкладки Rules. Нет карты, записи или
+  /// правила — остаётся общий текст без имени; причина каждого такого выхода
+  /// пишется в журнал.
+  Future<void> _nameDnsRuleStop(StopDnsRuleIpOnly reason, int epoch) async {
+    void skip(String why) =>
+        AppLog.I.info('DNS rule stop: rule name not shown — $why');
+    try {
+      final config = _state.configRaw;
+      if (config.isEmpty) return skip('no saved config');
+      final origins = await RuleOriginsStore.loadFor(config);
+      if (origins == null) {
+        return skip('no rule origins map for the saved config');
+      }
+      final dns = origins.dns;
+      if (reason.index >= dns.length) {
+        return skip('dns rule ${reason.index} is out of the map '
+            '(${dns.length} entries)');
+      }
+      final owner = dns[reason.index].owner;
+      if (owner == null) {
+        return skip('dns rule ${reason.index} has no Rules tab owner');
+      }
+      final rules = await SettingsStorage.getCustomRules();
+      final i = rules.indexWhere((r) => r.id == owner);
+      if (i < 0) return skip('rule $owner is not in the Rules tab');
+      final titles = ruleDisplayNames(rules, TemplateLoader.cachedOrNull());
+      final named = reason.withRuleName(titles[i]);
+      if (_statusEpoch != epoch) {
+        return skip('a new start or stop came while the name was looked up');
+      }
+      _emit(_state.copyWith(
+        lastError: StopReasonMsg(named),
+        stopReason: named,
+        lastStartError: named.renderEn(),
+      ));
+    } catch (e) {
+      AppLog.I.warning('DNS rule stop: rule name not resolved: $e');
+    }
+  }
+
   void _handleStatusEvent(TunnelStatusEvent event) {
     final tunnel = event.status;
     final prevTunnel = _state.tunnel;
+    if (tunnel != prevTunnel) _statusEpoch++;
     // §614 — ошибки ядра при остановке (обрыв всех соединений) не считаются
     // в «Errors (N)»; error/unknown режим не меняют.
     switch (tunnel) {
@@ -640,6 +706,10 @@ class HomeController extends ChangeNotifier
       _startHeartbeat();
       _heartbeatFailNotified = false;
       HapticService.I.onVpnConnected();
+      // 801 — плашка «обновились подписки / наборы правил»: VPN поднят на
+      // свежем конфиге, обновление применено.
+      SourceUpdateNotice.I.clear();
+      CoreStopNotice.I.hide(); // ядро поднялось — прошлая причина неактуальна
       // AutoUpdater триггер #2: через 2 мин после connected.
       _autoUpdater?.onVpnConnected();
       // §366 — проверка TTL rule-set'ов через 30с после connected.
@@ -697,7 +767,8 @@ class HomeController extends ChangeNotifier
       // (рендер в build); машинный дубль (Debug API/AppLog) — renderEn().
       final stopReason = StopReason.fromEvent(
           revoked: tunnel == TunnelStatus.revoked,
-          errorReason: event.errorReason);
+          errorReason: event.errorReason,
+          coreError: event.coreError);
       final reasonEn = stopReason?.renderEn() ?? '';
       // Фича 478 — отказ ядра: отдать его текст ждущей страховке. Берём
       // ДОСЛОВНЫЙ текст native-события, а не отрендеренную строку: разбор
@@ -710,6 +781,14 @@ class HomeController extends ChangeNotifier
       // этого поля: разбор грамматику §9 находит в нём по вхождению, а не с
       // начала строки.
       _settleStartOutcome(event.coreError ?? event.errorReason ?? '');
+      // VPN остановлен, потому что ядро не поднялось (старт с плитки,
+      // перезапуск после обновления подписки…) — плашка сверху с причиной.
+      // Идущий прогон страховки Start свою ошибку показывает сам: его
+      // сигнальный старт падает штатно.
+      if ((stopReason is StopError || stopReason is StopDnsRuleIpOnly) &&
+          !CoreRejectState.I.guardActive) {
+        CoreStopNotice.I.show(stopReason!.message());
+      }
       // §557 — VPN опущен: выключатели узлов живут только в сеансе (А1).
       _disabledEndpoints.clear();
       _emit(
@@ -755,6 +834,11 @@ class HomeController extends ChangeNotifier
       }
       if (reasonEn.isNotEmpty) {
         _addDebug(DebugSource.core, reasonEn);
+      }
+      // Отказ ядра на DNS-правиле с набором из одних IP-адресов: назвать
+      // правило вкладки Rules, которое эту запись выпустило.
+      if (stopReason is StopDnsRuleIpOnly) {
+        unawaited(_nameDnsRuleStop(stopReason, _statusEpoch));
       }
       // §047 — outgoing lifecycle events (gated, default OFF). revoked → своё
       // событие; ошибочный stop (errorReason present) → VPN_ERROR + DISCONNECTED;
@@ -1194,6 +1278,7 @@ class HomeController extends ChangeNotifier
   }
 
   Future<void> start() async {
+    CoreStopNotice.I.hide(); // новая попытка — прошлая причина не к ней
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _startInternal();
@@ -1242,6 +1327,11 @@ class HomeController extends ChangeNotifier
       (_lastReloadTap == null ||
           DateTime.now().difference(_lastReloadTap!) > _recoveryCooldown);
 
+  /// 801 — число успешных reload'ов: по разнице до и после реакции на
+  /// автообновление экран решает, перезапускался ли туннель.
+  int get reloadCount => _reloadCount;
+  int _reloadCount = 0;
+
   /// In-place reload sing-box runtime через `commandServer.startOrReloadService`.
   /// Tunnel дропается на ~3s, Android Service не убивается. См. spec 030.
   Future<void> reloadVpn() async {
@@ -1269,6 +1359,8 @@ class HomeController extends ChangeNotifier
       // конфигом — жать было нечего. Только при ok: провалившийся reload
       // оставил ядро на старом конфиге, плашка там честная.
       if (ok && !_disposed) {
+        _reloadCount++;
+        SourceUpdateNotice.I.clear(); // 801 — обновление применено
         _coreCountingSince = DateTime.now(); // §771 — счётчики ядра с нуля
         _emit(_state.copyWith(configChangedNeedRestart: false));
       }
@@ -1829,10 +1921,10 @@ class HomeController extends ChangeNotifier
     unawaited(_cc.disconnectScreen());
   }
 
-  /// §122 — status-стрим тикает часто (0.1с). На главном экране скорость в
+  /// §122 — status-стрим тикает часто (0.2с на Stats). На главном экране скорость в
   /// шапке не нужна с такой частотой, а `_emit` ребилдит весь HomeScreen
   /// (node-list 95 нод) → 10 ребилдов/сек = лаги/батарея. Эмитим traffic не
-  /// чаще [_trafficEmitThrottle]; Stats/Conns берут полный 0.1с-поток напрямую.
+  /// чаще [_trafficEmitThrottle]; Stats/Conns берут полный 0.2с-поток напрямую.
   static const _trafficEmitThrottle = Duration(seconds: 1);
   DateTime? _lastTrafficEmitAt;
 
@@ -2097,6 +2189,7 @@ class HomeController extends ChangeNotifier
   /// она же `lastStartError` (Debug API `last_start_error`): иначе там
   /// оставалась бы ошибка первого старта.
   void showGuardError(StopReason reason) {
+    _statusEpoch++;
     _emit(_state.copyWith(
       lastError: StopReasonMsg(reason),
       stopReason: reason,

@@ -131,7 +131,7 @@ The feature protects four principles:
   global toggle. The flag belongs to
   [026-DIRECTIONS](../026-DIRECTIONS/FEATURE.md).
 - **P23. Rule statistics count every rule since the core started, or say
-  why they cannot.** "By routing rule" shows the core counters of each rule —
+  why they cannot.** "All rules" shows the core counters of each rule —
   hits and traffic since the core start, closed connections included, zero
   rules behind the "Never matched" filter; counters are laid onto rules only
   when the core runs the saved config and the config map matches the core's

@@ -17,6 +17,7 @@ import '../../models/custom_rule.dart'
         kRuleKeyPackageNameRegex,
         kRuleKeyWifiBssid;
 import 'punycode.dart';
+import '../../services/cidr_text.dart';
 
 /// Split по `\n` и `,` — оба разделителя поддерживаются, чтобы юзер мог
 /// вставлять из clipboard любой формы. Trim'ит и отбрасывает empty.
@@ -64,12 +65,10 @@ List<String> normalizedDomains(
 List<String> normalizedKeywords(String raw) =>
     splitRaw(raw).map((s) => s.toLowerCase()).toList();
 
-/// CIDRs — авто-добавляет /32 (IPv4) или /128 (IPv6) если юзер указал
-/// голый IP без mask. Sing-box требует mask explicit.
-List<String> normalizedCidrs(String raw) => splitRaw(raw).map((s) {
-      if (!s.contains('/')) return s.contains(':') ? '$s/128' : '$s/32';
-      return s;
-    }).toList();
+/// CIDRs — по строке через [cidrOfAddressText]: скобки и порт адреса
+/// соединения снимаются, голому IP дописывается /32 или /128.
+List<String> normalizedCidrs(String raw) =>
+    splitRaw(raw).map(cidrOfAddressText).toList();
 
 /// Ports / port ranges — pass-through split (validation отдельно через
 /// validators.isValidPort / isValidPortRange).

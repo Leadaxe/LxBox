@@ -254,6 +254,12 @@ enum QuickOutcomeKind {
   /// flow stops before registering; nothing is added.
   vpnRunning,
 
+  /// Our VPN is off, yet the phone's network goes through a VPN — another
+  /// app's or one of ours left behind. The test would go into that tunnel and
+  /// report every candidate silent, so the flow stops before registering;
+  /// nothing is added. `Try again` runs the whole flow.
+  otherVpn,
+
   /// The test or the adding of nodes failed for a reason other than the
   /// candidates (probe session did not start, storage write failed). The
   /// failed step carries the reason.
@@ -269,6 +275,9 @@ enum QuickOutcomeKind {
           "Not ready: couldn't register with Cloudflare",
         QuickOutcomeKind.vpnRunning =>
           'Not ready: turn the VPN off to test servers',
+        QuickOutcomeKind.otherVpn =>
+          "Not ready: another VPN is using this phone's network. "
+              'Turn it off, then try again.',
         QuickOutcomeKind.failed => 'Not ready',
       };
 
@@ -278,6 +287,7 @@ enum QuickOutcomeKind {
         QuickOutcomeKind.noWorkingServer => 'no_working_server',
         QuickOutcomeKind.couldNotRegister => 'could_not_register',
         QuickOutcomeKind.vpnRunning => 'vpn_running',
+        QuickOutcomeKind.otherVpn => 'other_vpn',
         QuickOutcomeKind.failed => 'failed',
       };
 }
@@ -414,6 +424,10 @@ class QuickRegistration<T> {
 /// Everything the flow needs from the platform.
 abstract class WarpQuickStartHost {
   Future<bool> vpnRunning();
+
+  /// Our VPN is off, yet the app's network goes through a VPN (another app's
+  /// or ours left behind); never throws.
+  Future<bool> otherVpnOnNetwork();
   Future<ScanPool?> loadPool();
   Future<bool> allowV6();
   Future<WarpAccount?> cachedWarp();
@@ -635,6 +649,11 @@ class WarpQuickStart extends ChangeNotifier {
         AppLog.I.info('WARP quick start: VPN is on — stopped before registering');
         return _finish(QuickOutcomeKind.vpnRunning);
       }
+      if (await _host.otherVpnOnNetwork()) {
+        AppLog.I.info('WARP quick start: the network goes through another '
+            'VPN — stopped before registering');
+        return _finish(QuickOutcomeKind.otherVpn);
+      }
       for (final t in QuickTransport.values) {
         await _register(t);
       }
@@ -662,6 +681,11 @@ class WarpQuickStart extends ChangeNotifier {
     try {
       if (await _host.vpnRunning()) {
         return _finish(QuickOutcomeKind.vpnRunning);
+      }
+      if (await _host.otherVpnOnNetwork()) {
+        AppLog.I.info('WARP quick start: the network goes through another '
+            'VPN — stopped before registering');
+        return _finish(QuickOutcomeKind.otherVpn);
       }
       if (!_hasAccount(t)) await _register(t);
       if (_hasAccount(t)) {

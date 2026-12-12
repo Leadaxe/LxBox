@@ -44,6 +44,7 @@ const _pairs = <({String en, String ru})>[
   (en: 'docs/SECURITY.md', ru: 'docs/SECURITY.ru.md'),
   (en: 'docs/AUTOMATION.md', ru: 'docs/AUTOMATION.ru.md'),
   (en: 'docs/AI_ASSISTANT.md', ru: 'docs/AI_ASSISTANT.ru.md'),
+  (en: 'docs/MIGRATION.md', ru: 'docs/MIGRATION.ru.md'),
 ];
 
 void main(List<String> args) {

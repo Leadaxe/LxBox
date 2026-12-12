@@ -117,8 +117,8 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   ☁ spins → the file is downloaded → the rule is enabled. **Mutation:** the screen
   writes `enabled=false` for a rule without a file — auto-update skips it forever.
 - **P12. Raw JSON does not break the build:** a broken/empty body — skipped with
-  a warning, `//…` keys are removed; the editor does not save invalid JSON or
-  an array. **Witness:** unit tests "broken JSON → skip + warning", "§350: //-keys
+  a warning, `//…` keys are removed; the editor does not save invalid JSON; an
+  array is one rule of several parts, skipped whole when a part cannot work. **Witness:** unit tests "broken JSON → skip + warning", "§350: //-keys
   are cleaned recursively", widget "Save in the AppBar is blocked, the text stays in
   place". **Mutation:** `//` in the config — the core rejects it.
 - **P13.** moved to [024-TEMPLATE · P8](../024-TEMPLATE/FEATURE.md#promises)

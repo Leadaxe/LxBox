@@ -333,6 +333,7 @@ List<NodeSpec> _parseAll(
     // §302/§454/§456 — источник узла (`rawSource`) проставляют сами парсеры:
     // для URI-строк это строка, для INI — сам INI-текст (тег — поле записи),
     // для JSON — объект outbound'а.
+    UriLines(records: final rs?) => _parseRecords(rs, dropped),
     UriLines(lines: final ls) => _parseUriLines(ls, dropped),
     IniConfig(text: final t) => _parseIniConfigs([t], nameHint: nameHint, dropped: dropped),
     // §110 — Amnezia vpn://: каждый контейнер → INI → нода (null-skip).
@@ -376,6 +377,37 @@ List<NodeSpec> _parseUriLines(List<String> lines, List<NodeWarning>? dropped) {
     return pre.nodes;
   }
   return parseUriLinesPart(lines, dropped);
+}
+
+/// Контракт 1.1.211 (MAPPER_ENGINE §2.2) — записи документа `label_records`
+/// по порядку: принятая — узел из своей ссылки с предупреждениями записи,
+/// отвергнутая — отбраковка кодом записи, владелец — исходник отказа
+/// (строка начала и прочитанные строки записи).
+List<NodeSpec> _parseRecords(
+    List<PrintedRecord> records, List<NodeWarning>? dropped) {
+  final nodes = <NodeSpec>[];
+  for (final p in records) {
+    final r = p.record;
+    final link = p.link;
+    if (link == null) {
+      final field = r.field;
+      dropped?.add(RegistryWarning(
+        // Объект ссылкой не выразился — отказ формы, а не пропажа записи.
+        code: r.code ?? 'form_unrecognized',
+        params: field == null ? const {} : {'field': field},
+        ownerTag: r.excerpt,
+      ));
+      continue;
+    }
+    final got = parseUriLinesPart([link], dropped);
+    for (final n in got) {
+      for (final w in r.warnings) {
+        n.warnings.add(RegistryWarning(code: w.code, params: w.params));
+      }
+    }
+    nodes.addAll(got);
+  }
+  return nodes;
 }
 
 /// Строки списка ссылок по одной, в порядке строк. Каждая строка

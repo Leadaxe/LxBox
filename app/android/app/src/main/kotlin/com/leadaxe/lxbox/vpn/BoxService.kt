@@ -78,6 +78,13 @@ class BoxService(
         /// (сумма сроков её шагов).
         private const val FORCE_TEARDOWN_WAIT_MS = 6_500L
 
+        /// Брошенное ядро: сколько процесс ждёт записи дампа горутин перед
+        /// завершением ([afterCoreAbandoned]). Вызовы окна в это время получают
+        /// `BG_EXITING` и повторяются: ожидание короче запаса повторов
+        /// `BgClient` (~3,7 с). Дамп снимается с момента зависания шага, к
+        /// концу остановки он обычно уже записан.
+        private const val ABANDON_DUMP_WAIT_MS = 2_500L
+
         /// §707 итер. 4 — работающий сервис: строка в журнал приложения
         /// (AppLog) из нативных разборов вне сервиса (служебные файлы Taildrop).
         @Volatile
@@ -145,8 +152,14 @@ class BoxService(
     /// §049 F2 — `AtomicReference` вместо `@Volatile`. `getAndSet(null)?.close()`
     /// гарантирует что только один поток выполнит close(); остальные — no-op.
     /// Главный fix для §047 race condition на mutations `fileDescriptor`.
-    /// Public для `BoxVpnService.openTun()` которому нужен `set(pfd)`.
-    val fileDescriptor = AtomicReference<ParcelFileDescriptor?>(null)
+    /// Дескриптор туннеля и запрет открывать новый после остановки
+    /// ([TunFdGate]): `BoxVpnService.openTun()` кладёт сюда через `adopt`,
+    /// пути остановки забирают через [closeFileDescriptor].
+    val tunFd = TunFdGate<ParcelFileDescriptor> { pfd ->
+        val fd = pfd.runCatching { fd }.getOrNull()
+        Log.w(TAG, "[fd §329] close(late, opened after stop or replaced) fd=$fd at=${SystemClock.elapsedRealtime()}ms")
+        pfd.close()
+    }
 
     /// §049 F2/F3 — same atomic CAS pattern для commandServer.
     private val commandServer = AtomicReference<CommandServer?>(null)
@@ -180,6 +193,14 @@ class BoxService(
     @Volatile private var lastWakeAt = 0L
     @Volatile private var lastResetNetworkAt = 0L
     @Volatile private var lastReloadAt = 0L
+
+    /// Номер перезапуска ядра; [hungReload] — номер перезапуска, брошенного по
+    /// сроку ([CoreHangLimits]): его поздний возврат ничего не трогает.
+    private val reloadSeq = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var hungReload = -1
+    /// Поколение старта, остановленного по сроку: поздний отказ его вызова
+    /// ядра (`stopAndAlert`) не перебивает причину «не уложился в срок».
+    @Volatile private var hungStart = -1
 
     private val notification: ServiceNotification by lazy { ServiceNotification(service) }
 
@@ -272,7 +293,10 @@ class BoxService(
                 Intent.ACTION_SCREEN_OFF -> {
                     Log.d(TAG, "[vpn] SCREEN_OFF → pause")
                     lastPauseAt = SystemClock.elapsedRealtime()
-                    powerLane.post("pause(SCREEN_OFF)") { commandServer.get()?.pause() }
+                    powerLane.post("pause(SCREEN_OFF)") {
+                        commandServer.get()?.pause()
+                        WakeGroupCheck.log.paused()
+                    }
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     // wake() — только в BG_MODE_ALWAYS: пара к SCREEN_OFF → pause
@@ -280,7 +304,11 @@ class BoxService(
                     if (BootReceiver.getBackgroundMode(service) == BootReceiver.BG_MODE_ALWAYS) {
                         Log.d(TAG, "[vpn] SCREEN_ON → wake")
                         lastWakeAt = SystemClock.elapsedRealtime()
-                        powerLane.post("wake(SCREEN_ON)") { commandServer.get()?.wake() }
+                        powerLane.post("wake(SCREEN_ON)") {
+                            commandServer.get()?.wake()
+                            WakeGroupCheck.log.woke()
+                        }
+                        scheduleWakeGroupCheck()
                     }
                     // §340 — wake-нудж SPEC 041 v2: ядро ребиндит только доказуемо
                     // стухшие WG/AWG-сессии (стале-предикат + дебаунс 90 с — в ядре,
@@ -515,6 +543,7 @@ class BoxService(
         ledger.begin()
         val previousTeardown = forceTeardown
         resetScope()
+        tunFd.allow()
         setStatus(VpnStatus.Starting)
         // §345 — подтянуть persist-значение verbose (live-изменения дальше
         // приходят напрямую в volatile из VpnPlugin).
@@ -549,6 +578,7 @@ class BoxService(
             receiverRegistered = true
         }
 
+        armStartLimit(ledger.generation)
         serviceScope.launch {
             try {
                 // Force-stop прошлого туннеля объявляет Stopped раньше, чем
@@ -650,7 +680,7 @@ class BoxService(
     /// сопоставляются с `[fd §329] openTun` и с warn'ом ядра о смерти acceptLoop.
     /// Единообразно с соседним `closeCommandServerAtomic(reason)`.
     private fun closeFileDescriptor(reason: String) {
-        val pfd = fileDescriptor.getAndSet(null)
+        val pfd = tunFd.closeForStop()
         // Номер читаем ДО close() — после закрытия `pfd.fd` уже невалиден.
         // no-op (уже закрыт другим потоком) логируем тоже: он говорит, что
         // этот путь пришёл вторым, и называет победителя гонки по времени.
@@ -674,6 +704,7 @@ class BoxService(
         runCatching { CoreSession.client?.shutdownAll() }
             .onFailure { Log.w(TAG, "closeCommandServerAtomic($reason): commandClient shutdown failed: ${it.message}") }
         CoreSession.close()
+        WakeGroupCheck.log.stopped()
         if (current === this) {
             current = null
             CommandLane.warningSink = null
@@ -887,6 +918,7 @@ class BoxService(
         runCatching {
             val cc = ServiceCommandClient(commandClientHost)
             CoreSession.open(cc)
+            WakeGroupCheck.log.started()
             current = this
             CommandLane.warningSink = laneWarningSink
             // §654 C — статус openconnect (второй фактор / SSO): подписка, если
@@ -990,10 +1022,14 @@ class BoxService(
                 // номер ([StartLedger.stopToken]) страхует обратный порядок —
                 // старт, запрошенный раньше (плитка, приёмник), остановку
                 // отменяет и исполняется на этом же экземпляре.
+                // Вторая линия к [TunFdGate]: дескриптор, который всё же
+                // оказался открыт к концу остановки, закрывается до Stopped.
+                if (tunFd.peek() != null) closeFileDescriptor("doStop-final")
                 trace.mark("cleanup done → stopSelf(${ledger.stopToken()}) + setStatus(Stopped)")
                 service.stopSelf(ledger.stopToken())
                 setStatus(VpnStatus.Stopped)
             }
+            if (trace.abandoned) afterCoreAbandoned(trace)
         }
     }
 
@@ -1049,11 +1085,22 @@ class BoxService(
     ///
     /// Идемпотентно: если уже `Stopped` — no-op. Teardown-функции тоже идемпотентны
     /// (`AtomicReference.getAndSet(null)`), повторный вызов безопасен.
-    private fun doForceStop() {
-        Log.w(TAG, "[vpn] doForceStop ENTER status=${status.name} receiverRegistered=$receiverRegistered")
+    ///
+    /// [alert] — причина для человека (ядро не поднялось в срок): уведомление
+    /// «Error», запись [LastCoreStop] и `Stopped` с причиной — плашка окна.
+    /// [coreStuck] — вызов ядра заведомо висит (старт или перезапуск не
+    /// вернулся): ядро брошено, даже если шаги остановки уложатся в потолки.
+    private fun doForceStop(alert: String? = null, coreStuck: Boolean = false) {
+        Log.w(TAG, "[vpn] doForceStop ENTER status=${status.name} receiverRegistered=$receiverRegistered alert=${alert != null}")
         if (status == VpnStatus.Stopped) {
             Log.d(TAG, "[vpn] doForceStop — already Stopped, no-op")
             return
+        }
+        if (alert != null) {
+            LastCoreStop.save(service, alert, null)
+            runCatching {
+                notification.showAlert(L10n.str(service, R.string.notification_error_title), alert)
+            }.onFailure { Log.w(TAG, "doForceStop: alert notification failed: ${it.message}") }
         }
 
         // 1. UI/нотификацию гасим синхронно на Main СРАЗУ — это дёшево и не виснет.
@@ -1063,7 +1110,7 @@ class BoxService(
             receiverRegistered = false
         }
         notification.stop()
-        setStatus(VpnStatus.Stopped)
+        if (alert != null) setStatus(VpnStatus.Stopped, error = alert) else setStatus(VpnStatus.Stopped)
         Log.w(TAG, "[vpn] doForceStop — UI/notification stopped, teardown+stopSelf on forceStopScope")
 
         // 2. Teardown ядра, затем stopSelf() — на forceStopScope (onDestroy его НЕ
@@ -1079,6 +1126,8 @@ class BoxService(
         val gen = ledger.generation
         forceTeardown = forceStopScope.launch {
             trace.mark(stopSnapshot())
+            if (alert != null) trace.mark("reason: $alert", warn = true)
+            if (coreStuck) trace.reportStuck("core call (start or restart over its limit)", 0)
             trace.step("closeFileDescriptor", 2_000) { closeFileDescriptor("doForceStop") }
             trace.step("DefaultNetworkMonitor.stop", 2_000) {
                 runBlocking { DefaultNetworkMonitor.stop() }
@@ -1097,14 +1146,84 @@ class BoxService(
                 trace.mark("teardown done → stopSelf(${ledger.stopToken()})")
                 service.stopSelf(ledger.stopToken())
             }
+            if (coreStuck || trace.abandoned) afterCoreAbandoned(trace)
         }
     }
+
+    /// Ядро брошено (его вызов висит в своём потоке): дождаться дампа горутин
+    /// и отдать процесс VPN на завершение — следующий старт пойдёт в чистом
+    /// процессе ([BgLifecycle.coreAbandoned]). Зовётся после `stopSelf` и
+    /// `Stopped`: иначе START_STICKY мог бы поднять сервис заново.
+    private fun afterCoreAbandoned(trace: StopTrace) {
+        val app = service.applicationContext
+        // Граница закрыта сразу: Start, нажатый после Stopped, уйдёт в новый
+        // процесс, а не к брошенному ядру.
+        BgLifecycle.closeForAbandonedCore()
+        val t0 = SystemClock.elapsedRealtime()
+        trace.awaitDump(ABANDON_DUMP_WAIT_MS)
+        val waited = SystemClock.elapsedRealtime() - t0
+        BgLifecycle.coreAbandoned(app, (BgLifecycle.DELAY_ABANDONED_MS - waited).coerceAtLeast(0L))
+    }
+
+    /// Старт ограничен сроком ([CoreHangLimits.startMs]) в самой службе: порог
+    /// окна есть, только пока окно открыто, а старт с плитки, автозапуска или
+    /// автоматизации идёт и без него. Не уложился — принудительная остановка с
+    /// причиной; поколение [gen] — старт этого вызова, а не следующий.
+    private fun armStartLimit(gen: Int) {
+        serviceScope.launch {
+            val (nodes, endpoints) = CoreHangLimits.count(ConfigManager.load())
+            val limit = CoreHangLimits.startMs(nodes, endpoints, CoreHangLimits.overrideMs(service))
+            appLogLine("INFO [vpn] start limit armed: ${limit}ms (nodes=$nodes endpoints=$endpoints)")
+            delay(limit)
+            withContext(Dispatchers.Main) {
+                if (destroyed || status != VpnStatus.Starting || !ledger.owns(gen)) return@withContext
+                hungStart = gen
+                appLogLine("WARN [vpn] core start did not finish in ${limit}ms — force stop")
+                doForceStop(
+                    alert = L10n.str(service, R.string.stop_alert_start_timeout,
+                        CoreHangLimits.seconds(limit).toInt()),
+                    coreStuck = true,
+                )
+            }
+        }
+    }
+
+    /// Перезапуск ядра на живом VPN ограничен сроком
+    /// ([CoreHangLimits.reloadMs]): статус всё время `Started`, порог окна его
+    /// не видит. Не уложился — принудительная остановка с причиной.
+    private fun armReloadLimit(seq: Int, config: String) =
+        serviceScope.launch {
+            val (nodes, endpoints) = CoreHangLimits.count(config)
+            val limit = CoreHangLimits.reloadMs(nodes, endpoints, CoreHangLimits.overrideMs(service))
+            appLogLine("INFO [vpn] reload limit armed: ${limit}ms (nodes=$nodes endpoints=$endpoints)")
+            delay(limit)
+            withContext(Dispatchers.Main) {
+                if (destroyed || status != VpnStatus.Started || reloadSeq.get() != seq) return@withContext
+                hungReload = seq
+                appLogLine("WARN [vpn] core restart did not finish in ${limit}ms — force stop")
+                doForceStop(
+                    alert = L10n.str(service, R.string.stop_alert_restart_timeout,
+                        CoreHangLimits.seconds(limit).toInt()),
+                    coreStuck = true,
+                )
+            }
+        }
 
     /// [coreError] — Фича 478 / Д-1: сырой текст ядра без обёрток, если отказ
     /// пришёл ОТ ЯДРА. [message] для него — лишь локализованная витрина;
     /// страховка разбирает именно сырой.
     private suspend fun stopAndAlert(message: String, coreError: String? = null) {
+        if (hungStart == ledger.generation) {
+            // Старт уже остановлен по сроку с причиной; запоздалый отказ того же
+            // вызова ядра («VPN is stopping») — его следствие, а не причина.
+            Log.w(TAG, "stopAndAlert after the start limit — ignored: $message")
+            appLogLine("WARN [vpn] core start failed after its limit — ignored: $message")
+            return
+        }
         Log.e(TAG, "stopAndAlert: $message")
+        // Ядро не поднялось: причина ждёт окно, которое откроют позже.
+        // Структурные `alert:` (разрешения) окно показывает диалогом само.
+        if (!message.startsWith("alert:")) LastCoreStop.save(service, message, coreError)
         // CRITICAL: full sing-box teardown ДО stopSelf'а. Раньше пропускали
         // closeFileDescriptor / closeCommandServerAtomic / DefaultNetworkMonitor.stop —
         // CommandServer держал binding на Clash API port (63130) даже после
@@ -1168,6 +1287,7 @@ class BoxService(
         val appCtx = service.applicationContext
         when (newStatus) {
             VpnStatus.Started -> {
+                LastCoreStop.clear(appCtx)
                 BootReceiver.resetStickyRestarts(appCtx)
                 BootReceiver.setVpnDesired(appCtx, true)
                 watchdogJob?.cancel()
@@ -1221,10 +1341,40 @@ class BoxService(
         if (commandServer.get() == null) return
         if (BoxApplication.powerManager.isDeviceIdleMode) {
             lastPauseAt = SystemClock.elapsedRealtime()
-            powerLane.post("pause(idle)") { commandServer.get()?.pause() }
+            powerLane.post("pause(idle)") {
+                commandServer.get()?.pause()
+                WakeGroupCheck.log.paused()
+            }
         } else {
             lastWakeAt = SystemClock.elapsedRealtime()
-            powerLane.post("wake(idle)") { commandServer.get()?.wake() }
+            powerLane.post("wake(idle)") {
+                commandServer.get()?.wake()
+                WakeGroupCheck.log.woke()
+            }
+            scheduleWakeGroupCheck()
+        }
+    }
+
+    private fun wallSeconds(): Long = System.currentTimeMillis() / 1000
+
+    /// Задача 795 (11.12) — после wake ядра проверить опоздавшие авто-группы
+    /// fastest ([WakeGroupCheck]). Через [WakeGroupCheck.DELAY_MS]: сеть после
+    /// экрана / Doze поднимается не сразу. Новое пробуждение отменяет прежний
+    /// отложенный запуск; к моменту запуска ядро должно бодрствовать и сеть
+    /// должна быть.
+    @Volatile private var wakeGroupCheckJob: kotlinx.coroutines.Job? = null
+
+    private fun scheduleWakeGroupCheck() {
+        wakeGroupCheckJob?.cancel()
+        wakeGroupCheckJob = serviceScope.launch {
+            delay(WakeGroupCheck.DELAY_MS)
+            if (!WakeGroupCheck.log.awake()) return@launch
+            if (DefaultNetworkMonitor.defaultNetwork == null) return@launch
+            val cc = CoreSession.client ?: return@launch
+            runCatching {
+                val due = WakeGroupCheck.runAfterWake(cc, ConfigManager.load(), wallSeconds())
+                if (due.isNotEmpty()) Log.d(TAG, "[vpn] wake: overdue groups checked n=${due.size}")
+            }.onFailure { Log.w(TAG, "wake group check failed: ${it.message}") }
         }
     }
 
@@ -1247,6 +1397,7 @@ class BoxService(
             val cs = commandServer.get() ?: run {
                 Log.w(TAG, "serviceReload: commandServer == null, treating as fresh start")
                 notification.stop()
+                tunFd.allow()
                 setStatus(VpnStatus.Starting)
                 serviceScope.launch { startSingbox() }
                 return@runCatching
@@ -1256,7 +1407,18 @@ class BoxService(
                 Log.e(TAG, "serviceReload: empty config")
                 return@runCatching
             }
-            runCatching { cs.startOrReloadService(config, buildOverrideOptions(config)) }
+            val seq = reloadSeq.incrementAndGet()
+            val limitJob = armReloadLimit(seq, config)
+            val result = runCatching { cs.startOrReloadService(config, buildOverrideOptions(config)) }
+            limitJob.cancel()
+            if (hungReload == seq) {
+                // Брошен по сроку: служба уже остановлена с причиной, процесс
+                // уходит. Ни Started-хвостов, ни второй остановки.
+                Log.w(TAG, "serviceReload: returned after its limit (ok=${result.isSuccess}) — ignored")
+                appLogLine("WARN [vpn] core restart returned after its limit — ignored")
+                return@runCatching
+            }
+            result
                 .onSuccess {
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
@@ -1279,8 +1441,19 @@ class BoxService(
                     }.onFailure { Log.w(TAG, "taildrop clip surfaces failed: ${it.javaClass.simpleName}") }
                 }
                 .onFailure {
+                    // Ядро при перезапуске уже закрыло прежний экземпляр, новый
+                    // не поднялся: ядра нет. Раньше служба оставалась Started с
+                    // открытым туннелем — VPN «включён», весь трафик в никуда.
+                    // Теперь — как неудачный старт: туннель закрыт, причина в
+                    // уведомлении и на плашке окна ([LastCoreStop]).
                     Log.e(TAG, "serviceReload failed", it)
-                    runCatching { cs.setError("android: reload: ${it.message}") }
+                    val core = it.message ?: ""
+                    serviceScope.launch {
+                        stopAndAlert(
+                            L10n.str(service, R.string.stop_alert_start_failed, core),
+                            coreError = core,
+                        )
+                    }
                 }
         }.onFailure { Log.e(TAG, "serviceReload: unexpected error (swallowed)", it) }
     }

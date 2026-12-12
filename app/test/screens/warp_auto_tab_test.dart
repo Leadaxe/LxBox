@@ -24,6 +24,8 @@ class _FailingHost implements WarpQuickStartHost {
   @override
   Future<bool> vpnRunning() async => false;
   @override
+  Future<bool> otherVpnOnNetwork() async => false;
+  @override
   Future<ScanPool?> loadPool() async => null;
   @override
   Future<bool> allowV6() async => false;

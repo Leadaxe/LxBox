@@ -8,6 +8,448 @@
 
 ## [Unreleased]
 
+## [2.26.5] — 2026-12-12
+
+### Added
+
+- **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9 ([details](docs/KERNEL.md)).**
+  A REALITY node can set the client version it declares to the server
+  (`client_version`, see below). A MASQUE node whose server never answers
+  CONNECT-IP fails after 15 s instead of hanging, so its group can switch. A
+  DNS query over UDP is no longer lost when a neighbour query resets the
+  shared connection — most often the first A + AAAA pair on a fresh
+  transport. The v2ray HTTP/2 and gRPC lite transports no longer leak on a
+  failed dial. (RU: Ядро sing-box-lx `v1.14.9-lx.54` на sing-box 1.14.9.
+  Узел REALITY может задать версию клиента (`client_version`, см. ниже). Узел
+  MASQUE, чей сервер не отвечает на CONNECT-IP, через 15 с выдаёт ошибку, а
+  не виснет, и группа может переключиться. DNS-запрос по UDP больше не
+  теряется, когда соседний запрос сбрасывает общее соединение, — чаще всего
+  первая пара A + AAAA на свежем транспорте. Транспорты v2ray HTTP/2 и gRPC
+  lite больше не текут при неудачном соединении.)
+  From core lx.53, also new against 2.26.4:
+  Closing a Tailscale node on VPN stop or reload can no longer hang inside
+  the core (it was seen on routers, with many open connections on the node).
+  A WireGuard or AWG node whose path died while traffic kept going through it
+  reconnects from a new port in about 15 seconds; before, it could stay dead
+  until the traffic stopped. UDP sessions that come in from the tailnet close
+  after 5 minutes of silence (or the node's `udp_timeout`) instead of living until
+  the VPN stops. The rest of the core release is about the router daemon and
+  does not change the app.
+  (RU: Из ядра lx.53, тоже новое против 2.26.4. Закрытие узла
+  Tailscale при остановке и перезапуске VPN больше не может зависнуть в
+  ядре (это видели на роутерах, при многих открытых соединениях на узле). Узел WireGuard или AWG,
+  у которого умер путь, пока через него шёл трафик, переподключается с
+  нового порта примерно за 15 секунд; раньше мог оставаться мёртвым, пока
+  трафик не прекратится. UDP-сессии, пришедшие из tailnet, закрываются после
+  5 минут тишины (или `udp_timeout` узла), а не живут до остановки VPN. Остальное
+  в выпуске ядра — про демон для роутеров, приложение не меняется.)
+- **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
+  A share link with `pqv` or an Xray config with `mldsa65Verify` now gives
+  the node the warning `REALITY: ML-DSA-65 signature not checked`. The node
+  is imported and connects as before, with the regular REALITY check; the
+  core of this app has no ML-DSA-65 check, and it is not planned. Before,
+  the key was dropped silently or as an unknown link parameter.
+  (RU: Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная
+  проверка не идёт: у ссылки с `pqv` и у Xray-конфига с `mldsa65Verify`
+  появляется предупреждение `REALITY: ML-DSA-65 signature not checked`. Узел
+  импортируется и подключается как раньше, с обычной проверкой REALITY.
+  Раньше ключ терялся молча или как неизвестный параметр ссылки.)
+
+- **Subscriptions and rule sets update with the app window closed.** Android
+  wakes the app about once an hour when a network is available. A
+  subscription or rule set whose update interval has passed is downloaded
+  without opening the window and without a notification, and the config is
+  rebuilt: the next VPN start, including from the quick settings tile, uses
+  it. A running VPN restarts on it only if the subscription's On update is
+  Rebuild and reload core or Auto-restart VPN on settings change is on (for
+  rule sets, only the latter). When you open the app, a blue banner says what
+  was updated; if the core does not accept the new config, the VPN stops and
+  its notification gives the reason. With Auto-update subscriptions off the
+  app is not woken. Battery saving and the firmware of some phones (Xiaomi,
+  Huawei, Oppo and similar) may delay the wake-up; then the update runs when
+  the app is opened. Before, nothing downloaded while the window was closed.
+  (RU: Подписки и наборы правил обновляются и при закрытом окне приложения:
+  Android будит приложение примерно раз в час при наличии сети; то, у чего
+  прошёл срок обновления, скачивается без окна и без уведомления, конфиг
+  пересобирается, и следующий старт VPN, в том числе из плитки, идёт на нём.
+  Работающий VPN перезапускается, только если у подписки On update — Rebuild
+  and reload core или включён Auto-restart VPN on settings change (для наборов
+  правил — только второе). При открытии приложения синяя плашка говорит, что
+  обновилось; если ядро не приняло новый конфиг, VPN останавливается, причина
+  — в уведомлении. При выключенном Auto-update subscriptions приложение не
+  будится. Экономия батареи и прошивки части телефонов (Xiaomi, Huawei, Oppo и
+  подобные) могут откладывать пробуждение — тогда обновление пройдёт при
+  открытии приложения. Раньше при закрытом окне ничего не скачивалось.)
+
+- **Spinner while an auto group checks its servers.** On the auto group
+  screen, a small spinner turns next to **Checking…** in the **Next check**
+  row while the check runs and disappears when it ends. (RU: Кружок, пока
+  авто-группа проверяет серверы: на экране авто-группы рядом с
+  **Checking…** в строке **Next check** крутится маленький кружок, пока
+  идёт проверка; с концом проверки он пропадает.)
+
+- **Detour through a server in any folder.** The **Detour server** picker
+  (a server, a folder member, a folder or a subscription) lists, after
+  Standalone servers, a collapsed branch for every other enabled folder,
+  like **This folder**: its enabled servers, found by search too. The choice
+  follows the server when it is renamed or moved to another folder; if the
+  server is deleted the detour is cleared with a notice; a disabled server
+  or folder leaves the detour unavailable, as with a standalone server. A
+  server whose detour path would come back to the one being set up is
+  shown muted with "leads back here" and cannot be picked. (RU: Detour
+  можно выбрать из любой папки: в пикере Detour server после Standalone
+  servers — свёрнутая ветка на каждую включённую папку, как This folder;
+  выбор идёт за сервером при переименовании и переносе, удаление снимает
+  detour с уведомлением; кольцо — приглушено «leads back here».)
+
+- **Find & replace in a folder.** A folder gets a **Find & replace** tab
+  between Servers and Settings: pick which servers (field and value,
+  contains / equals / matches, Not), then Enable, Disable or Replace; the
+  preview lists every server it hits and what changes, and the button says
+  how many will change. Replace edits the servers in place, like a hand
+  edit: a link stays a link, a `.conf` stays a `.conf`, detours, hop chains
+  and groups keep pointing at the server, also after a rename. A change a
+  server's form can't keep (for example AmneziaWG MTU above 1280 in a link)
+  leaves that server as is, with the reason in the preview. Nothing is
+  saved in the folder and nothing runs later by itself. (RU: У папки
+  вкладка Find & replace: выбрать серверы по полю и значению (с Not),
+  включить, выключить или заменить значение; предпросмотр показывает, кого
+  заденет; правка на месте, вид сервера и связи сохраняются.)
+
+- **REALITY `client_version` is kept.** A sing-box JSON node with
+  `tls.reality.client_version` (for example `26.1.0`) no longer loses it on
+  import or edit and reaches the config: the server sees the version set on the
+  node (the core of this release is 1.14.9-lx.54; an older core gets the node
+  without it). A value that is not `A.B.C` with numbers
+  0–255 is removed with a note. (RU: Поле REALITY `client_version` больше не
+  теряется при импорте и правке узла; идёт в конфиг, и сервер видит заданную
+  версию (ядро выпуска — 1.14.9-lx.54; на старом ядре поле снимается); значение не вида A.B.C снимается с пометкой.)
+
+- **A hop chain can go into a folder and back.** Long press on a chain on
+  Servers gives **Move to folder…**; inside a folder the chain is listed
+  after the servers, and its long press adds **Move out of folder**. The
+  chain keeps its name and route; a turned-off folder turns its chains off
+  too; deleting a folder moves its chains to the root. A launcher backup with
+  a chain inside a folder now brings that chain in instead of dropping it.
+  (RU: Цепочку можно перенести в папку и обратно: долгое нажатие на цепочку
+  на экране Servers — **Move to folder…**, в папке цепочка стоит после
+  серверов, у неё есть **Move out of folder**. Имя и маршрут цепочки не
+  меняются; выключенная папка выключает и свои цепочки; при удалении папки
+  цепочки уходят в корень. Бэкап лаунчера с цепочкой в папке теперь
+  восстанавливает эту цепочку, а не теряет её.)
+  A folder holding hop chains shows their count ("1 hop chain") instead of
+  "Empty folder", and its delete dialog says the chains move to the top
+  level. (RU: Папка с цепочками показывает их число вместо «Empty folder», а
+  диалог её удаления говорит, что цепочки переедут на верхний уровень.)
+
+- **A server from an AdGuard VPN diagnostics report.** The report from
+  AdGuard VPN (Settings → General → Advanced → Diagnostic data), pasted whole
+  into Add server, a folder or the clipboard button, becomes a TrustTunnel
+  server named by the country flag and city; no line has to be picked out by
+  hand. Several reports in one paste become one server record with a node per
+  report. The e-mail and application id from the report are not kept. A
+  report with no current connection is refused with the reason. (RU: Сервер
+  из отчёта диагностики AdGuard VPN. Отчёт из AdGuard VPN (Настройки →
+  Основное → Расширенные → Диагностические данные), вставленный целиком в
+  Add server, папку или кнопкой буфера обмена, становится сервером
+  TrustTunnel с флагом страны и городом в имени; выбирать строки руками не
+  нужно. Несколько отчётов в одной вставке — одна запись с узлом на каждый.
+  Почта и идентификатор приложения из отчёта не сохраняются. Отчёт без
+  текущего подключения отклоняется с причиной.)
+
+- **Duplicate a folder.** **Duplicate…** in a folder's long-press menu on
+  the Servers screen makes a copy of the folder with its servers, auto nodes
+  and settings right below the original, under a name you give. The copy
+  starts turned off, so its servers do not join directions and groups until
+  you turn it on. A detour or auto node pointing at a server of the folder
+  points at the same server of the copy. Replace with a group and hop chains
+  in the folder are not copied; a Tailscale server of the copy signs in as a
+  new machine. (RU: Копия папки. **Duplicate…** в меню долгого нажатия на
+  папку на экране Servers делает копию папки с её серверами, авто-узлами и
+  настройками сразу под оригиналом, под заданным именем. Копия создаётся
+  выключенной, и её серверы не попадают в направления и группы, пока её не
+  включить. Detour или авто-узел, указывающие на сервер папки, в копии
+  указывают на тот же сервер копии. Свёртка в группу и цепочки в папке не
+  копируются; сервер Tailscale в копии входит как новая машина.)
+
+### Changed
+
+- **A Raw JSON rule can hold several core rules ([details](docs/spec/features/004-ROUTING/FUNCTIONS/raw-json-rules.md)).**
+  Paste an array of rule objects into one rule: the parts go into the config
+  in a row at the rule's place, under one name, one switch and one hit
+  counter. The list row reads like `7 rules: route-options ×6, route →
+  warp-v6`. When one part cannot work (its target or rule set is missing),
+  the whole rule is skipped with one warning. Rules that were split into
+  "name", "name #2"… earlier stay separate; to merge them, paste the array
+  into one rule and delete the old ones. A launcher or L×Box version without
+  this change splits such a rule from a backup into "name", "name #2"…
+  (RU: JSON-правило может держать несколько правил ядра: массив — одно
+  правило с одним именем, выключателем и счётчиком, части идут подряд на
+  месте правила; если одна часть не может работать, снимается всё правило.
+  Разложенные раньше «имя #2» не склеиваются — вставьте массив в одно
+  правило и удалите старые. Версия без этой правки делит такое правило из
+  бэкапа на «имя», «имя #2»…)
+
+- **An automatic update says what it changed.** When an automatic update
+  changes subscriptions or rule sets, the home screen shows a blue banner:
+  `Subscriptions updated: N servers`, `Rule sets updated`, or `Subscriptions
+  and rule sets updated: N servers`. A tap or the close button hides it;
+  starting or reloading the VPN clears it. If the VPN reloaded by itself
+  during the update, a 5-second message `Subscriptions updated, VPN
+  reloaded` (or `Rule sets updated, VPN reloaded`) comes instead. Messages
+  of a manual update stay for 5 seconds, have a close button and no longer
+  end with "applies on next VPN start".
+  (RU: Автоматическое обновление говорит, что изменилось: синяя плашка на
+  главном экране «Подписки обновлены: N серверов», «Наборы правил обновлены»
+  или «Подписки и наборы правил обновлены: N серверов»; тап или крестик
+  скрывают её, старт или перезапуск VPN убирают. Если VPN перезапустился сам
+  во время обновления — вместо плашки сообщение на 5 секунд «Подписки
+  обновлены, VPN перезапущен». Сообщения ручного обновления держатся 5
+  секунд, с крестиком и без хвоста «применится при следующем запуске VPN».)
+- **Clearer labels on the Statistics screen.** `Traffic by Rule` is now
+  `Open now, by rule`; the card with the core's rule counters is `All
+  rules`, and its subtitle reads `⚡ connections · since …` instead of `Hits
+  since …`. A rule row in All rules takes two lines: the name across the
+  card, the ⚡ count and DNS below it, so long names are no longer cut to a
+  few letters. Until the first counters come, the card says `No rule data`.
+  The Upload, Download and Connections labels of the top card are
+  translated, and one open connection reads `1 connection`.
+  (RU: Понятнее подписи на экране статистики: «Трафик по правилам» стал
+  «Открытые сейчас, по правилам», карточка счётчиков ядра — «Все правила» с
+  подзаголовком «⚡ соединения · с …» вместо «Срабатывания с …». Строка
+  правила в «Все правила» — в две строки: имя на всю ширину, под ним ⚡ и
+  DNS, длинные имена больше не обрезаются. Пока счётчиков нет — «Данных по
+  правилам нет». Подписи Upload, Download и Connections верхней карточки
+  переводятся.)
+
+- **Subscription Filters: Replace now writes into a list item.** A rule
+  whose target path goes through a list index, such as `peers.0.address`
+  of a WireGuard server, used to be skipped without a word; it now changes
+  that value. A subscription that already has such a rule gets it applied
+  the next time its servers are loaded (app start or update). (RU: Фильтры подписки: Replace с путём через индекс
+  списка, например `peers.0.address` у WireGuard, раньше молча не
+  срабатывал, теперь меняет значение; уже заведённое такое правило начнёт
+  действовать при следующей загрузке серверов подписки — запуск
+  приложения или обновление.)
+
+### Fixed
+
+- **A rule set whose server sends the same file again no longer counts as
+  updated.** A server without ETag answers every check with the full file;
+  the automatic check reported it as an update and showed `Rule sets
+  updated`. Now identical content counts as not modified. A manual download
+  works as before.
+  (RU: Набор правил, сервер которого присылает тот же файл, больше не
+  считается обновлённым: автоматическая проверка показывала «Наборы правил
+  обновлены» на каждый раз. Теперь одинаковое содержимое — «не изменилось».
+  Ручная загрузка как раньше.)
+- **The Statistics screen no longer polls the rule counters while the app
+  is in the background.** Before, with the screen left open, the poll every
+  5 seconds went on after the app was minimized; now it stops and resumes
+  when the app comes back.
+  (RU: Экран статистики больше не опрашивает счётчики правил, пока
+  приложение в фоне: раньше опрос раз в 5 секунд продолжался после
+  сворачивания, если экран оставался открытым.)
+- **Stop pressed while the VPN restarts after a settings change no longer
+  leaves the system VPN on.** If Stop came in the same moment as the
+  automatic restart, the app showed Stopped, but Android kept the VPN up
+  and no traffic passed until the next Start and Stop. Now a tunnel opened
+  after Stop is closed at once.
+  (RU: Stop во время автоперезапуска после смены настроек больше не
+  оставляет системный VPN включённым. Если Stop совпадал с автоматическим
+  перезапуском, приложение показывало Stopped, а Android держал VPN, и
+  трафик не шёл до следующих Start и Stop. Теперь туннель, открытый после
+  Stop, сразу закрывается.)
+- **An Amnezia `vpn://` key without a `#name` keeps the server's name.** The
+  node used to be called after the protocol (`WireGuard`); now it takes the
+  profile name from the key itself (its description, else its host), as a
+  subscription line already did. Servers added before keep their name.
+  (RU: Ключ Amnezia `vpn://` без `#имя` даёт узлу имя сервера из самого ключа
+  (описание, иначе адрес), а не «WireGuard». Уже добавленные серверы имя не
+  меняют.)
+- **Import from file says when the file is a zip archive.** Instead of `No
+  valid outbounds in JSON`: `This is a zip archive. Extract the .conf files
+  from it first, then import them.` — for example, WireGuard's «Export
+  tunnels to zip file».
+  (RU: Импорт из файла на zip-архив, например выгрузку туннелей WireGuard,
+  говорит, что это архив и из него сначала нужно извлечь файлы .conf, вместо
+  ложного «No valid outbounds in JSON».)
+- **An OpenConnect node shows why it is not connected.** The node screen
+  opened from Home now has a `Status` line on Overview: Connected,
+  Connecting…, Waiting for sign-in or Error. On an error the core's text is
+  shown under it; when the gateway's certificate is not trusted, also `The
+  server's certificate is not trusted. Pin it on the OpenConnect tab of the
+  node.` Before, the reason was only in the log.
+  (RU: Узел OpenConnect показывает, почему не подключился: на экране узла с
+  главного экрана, во вкладке Overview, — строка `Status`; при ошибке под ней
+  текст ядра, а при недоверенном сертификате шлюза ещё и подсказка закрепить
+  его на вкладке OpenConnect. Раньше причина была только в журнале.)
+- **Get WARP (Auto) says when another VPN holds the phone's network.**
+  If the L×Box VPN is off but the phone's traffic still goes through a VPN
+  (another app's, or one left behind), the test no longer runs blind and
+  ends with "no working WARP server": it stops at once with `Not ready:
+  another VPN is using this phone's network. Turn it off, then try again.`
+  The screen also stays on while the candidates are tested, and is released
+  when the test ends: with the screen off the phone put the app to sleep
+  and the test stalled.
+  (RU: Get WARP (Auto) говорит, что сеть телефона занята другим VPN. Если VPN
+  L×Box выключен, а трафик телефона всё равно идёт через VPN (другого
+  приложения или оставшийся), проверка больше не идёт вслепую до «нет
+  рабочего сервера WARP», а сразу останавливается с этим текстом. Пока идёт
+  проверка кандидатов, экран не гаснет и отпускается в конце: с погасшим
+  экраном телефон усыплял приложение, и проверка вставала.)
+- **A hop chain and an auto group on the Servers screen have a long-press
+  menu with Delete,** like the other rows of the list. Before, a long press
+  did nothing, and they could be deleted only from their own screens. The
+  same confirmation as there; for a hop chain it now says that chains and
+  groups that use the chain are rebuilt without it (before, it spoke of a
+  node).
+  (RU: У цепочки и авто-группы на экране Servers появилось меню долгого
+  нажатия с Delete, как у соседних строк. Раньше долгое нажатие ничего не
+  делало, удалить их можно было только с их собственных экранов.
+  Подтверждение то же; у цепочки оно теперь говорит, что цепочки и группы,
+  где она стоит, пересобираются без неё (раньше говорило про узел).)
+- **The Private IPs rule from a launcher file arrives turned on.** The
+  launcher names this rule differently, so after Transfer to desktop →
+  Import it came turned off, and local network
+  traffic went through the proxy. Now it arrives on, with the same outbound.
+  A backup made by L×Box reads as before.
+  (RU: Правило Private IPs из файла лаунчера приходит включённым. В лаунчере
+  оно называется иначе, поэтому после Transfer to desktop → Import приходило
+  выключенным, и трафик локальной сети шёл в прокси.
+  Теперь приходит включённым, с тем же выходом. Бэкап L×Box читается как
+  раньше.)
+- **The DNS options hint of a rule-set rule tells the truth.** It said an
+  IP-only rule-set never matches DNS queries; in fact such a rule-set under
+  DNS options stops the VPN from starting. The hint now reads: `Works only
+  with rule-sets that contain domains. An IP-only rule-set here stops the
+  VPN from starting.`
+  (RU: Подсказка DNS-опций у правила с rule-set говорит правду. Раньше она
+  говорила, что набор из одних IP просто не совпадает с DNS-запросами; на
+  деле такой набор под DNS-опциями не даёт VPN запуститься. Теперь
+  подсказка так и говорит.)
+
+- **VPN no longer stays on with no traffic when the core rejects a restart.**
+  When the app restarted VPN with a new configuration (for example after a
+  subscription updated itself and brought a server the core does not accept),
+  the core dropped the working configuration, failed on the new one and was
+  left with none, while VPN stayed on: nothing worked, not even direct, and
+  nothing said why. Now VPN turns off, as when a start fails, and the
+  notification gives the core's reply. When the core did not come up, the
+  reason is also shown at the top of the main screen, including when the app
+  is opened later (for example from the notification); it goes away with ×,
+  a new start or VPN coming up. **Start** in the app switches off the
+  rejected server as before. (RU: VPN больше не остаётся включённым без
+  трафика, когда ядро отказало при перезапуске. Перезапуск с новым конфигом —
+  например, после автообновления подписки с сервером, который ядро не
+  принимает, — гасил рабочий конфиг, падал на новом, и ядро оставалось без
+  конфига при включённом VPN: не работало ничего, даже direct, без
+  объяснений. Теперь VPN выключается, как при неудачном старте, в
+  уведомлении — ответ ядра. Если ядро не поднялось, причина видна и сверху
+  главного экрана, в том числе при открытии приложения позже (например, из
+  уведомления); гаснет крестиком, новым стартом или подъёмом VPN. **Start**
+  в приложении выключает негодный сервер, как раньше.)
+- **Restoring your own backup no longer reports "unknown keys skipped"** for
+  the hidden hop chain notice and the support-methods cache, and a hidden
+  hop chain notice stays hidden after the restore. (RU: Восстановление своего
+  бэкапа больше не пишет «unknown keys skipped» про скрытую плашку цепочки и
+  кэш способов поддержки; скрытая плашка цепочки после восстановления не
+  возвращается.)
+- **An auto group (Fastest) no longer goes unchecked while the screen keeps
+  turning on and off.** With the screen off the core pauses and, when the
+  screen comes on, starts the check timer from scratch, so with short
+  screen-on spans the scheduled check never came. Now a Fastest group whose
+  check came due is checked a few seconds after the screen comes on
+  (background mode Always; Lazy — after deep sleep); groups without traffic or
+  off the route in use, Hold and balancer groups are left alone. **Next
+  check** no longer makes up a time: more than 30 s late it reads `Overdue`
+  instead of `in N min` or `Paused, group idle`. (RU: Авто-группа Fastest
+  больше не остаётся без проверки, когда экран то включают, то выключают.
+  При выключенном экране ядро на паузе, а при включении заводит таймер
+  проверки заново, и при коротких включениях плановая проверка не приходила.
+  Теперь группу Fastest, у которой срок проверки прошёл, приложение проверяет
+  через несколько секунд после включения экрана (фоновый режим Always; Lazy —
+  после глубокого сна); группы без трафика или не на используемом маршруте,
+  Hold и балансер не трогаются. **Next check** больше не выдумывает срок:
+  при опоздании больше 30 с пишет `Overdue` вместо `in N min` или
+  `Paused, group idle`.)
+- **The server / group details screen is fully translated.** Parameters,
+  Type, Server, Mode, Pool, Pool tolerance, Endpoint state, Route, Phone,
+  Internet, "current pick", "this node" and "not in config" no longer stay in
+  English in Russian and Chinese. (RU: Экран сведений о сервере и группе
+  переведён целиком: Parameters, Type, Server, Mode, Pool, Pool tolerance,
+  Endpoint state, Route, Phone, Internet, «current pick», «this node» и «not in
+  config» больше не остаются по-английски в русском и китайском.)
+- **A VPN start refused over a rule's DNS options names the rule.** When the
+  DNS options of a rule point at a rule set of IP addresses only, the core
+  refuses to start; the popup used to show the core's raw line. Now it reads
+  `Rule “…” stops the VPN from starting: its DNS options use a rule-set of IP
+  addresses only. Turn off DNS options in this rule.` (RU: Отказ старта VPN из-за
+  DNS-опций правила называет правило: «Правило «…» не даёт VPN запуститься: его
+  DNS-опции ссылаются на набор из одних IP-адресов. Выключите DNS-опции в этом
+  правиле.» Раньше во всплывашке была сырая строка ядра.)
+- **English counts at one read "1 node", "1 server".** The subscription node
+  count and the summary after restoring a backup (servers, routing rules,
+  settings, errors, skipped keys) no longer say "1 nodes" or "1 servers".
+  (RU: В английском интерфейсе счётчики на единице пишутся «1 node», «1
+  server», а не «1 nodes» — у числа узлов подписки и в итоге восстановления
+  бэкапа.)
+
+- **Several links pasted at once into Add server all become servers.** A
+  paste of several links gives one server record with a node per link, for
+  any scheme; two `tt://` links were refused as one broken link. Each
+  subscription address (http/https) in the paste becomes a subscription of
+  its own; several of them went as one address and the server answered 404.
+  A single link behaves as before. (RU: Несколько ссылок, вставленных разом
+  в Add server, становятся серверами: одна запись с узлом на каждую ссылку,
+  для любой схемы; две ссылки `tt://` отвергались как одна битая. Каждый
+  адрес подписки (http/https) во вставке становится своей подпиской;
+  несколько таких уходили одним адресом, и сервер отвечал 404. Одна ссылка —
+  как раньше.)
+
+- **Every node of a pasted list of links gets the default emoji**, as a
+  single link does, not only the first; nodes with a flag keep it. (RU: Эмодзи
+  по умолчанию получает каждый узел вставленного списка ссылок, как одна
+  ссылка, а не только первый; узлы с флагом его сохраняют.)
+
+- **An IPv6 address copied from a connection works in a rule.** The
+  connection screen shows an IPv6 address as `[2a00:…]` (or with `:443`);
+  pasted into **IP addresses / CIDR**, it was saved with the brackets, the
+  core refused the rule and the VPN did not start. Brackets and port are now
+  dropped, and a value the core can't read is marked under the field and
+  can't be saved. A rule saved before with brackets works after the update as
+  is. (RU: IPv6-адрес, скопированный с экрана соединения, работает
+  в правиле. Экран соединения показывает IPv6 как `[2a00:…]` (или с
+  `:443`); вставленный в **IP addresses / CIDR**, он сохранялся со
+  скобками, ядро не принимало правило, и VPN не стартовал. Теперь скобки и
+  порт снимаются, а значение, которое ядро не прочтёт, помечается под полем
+  и не сохраняется. Правило, сохранённое раньше со скобками, после
+  обновления работает как есть.)
+
+- **A core start or restart that hangs no longer leaves the VPN on with no
+  traffic.** A restart on a live VPN (settings change, restart button,
+  background update) and a start without the window (tile, autostart,
+  automation) are limited in time: the start's allowance plus 20 s for a
+  restart, at most 4 min 20 s. Past it the VPN stops with `Stopped: Core
+  restart did not finish in N s` (or `Core start …`). A stop that abandons a
+  stuck core ends the VPN process, so the next start runs in a clean process.
+  (RU: Зависший старт или перезапуск ядра больше не оставляет VPN включённым
+  без трафика. Перезапуск на живом VPN (смена настроек, кнопка перезапуска,
+  фоновое обновление) и старт без окна (плитка, автозапуск, автоматизация)
+  ограничены по времени: запас старта плюс 20 с на перезапуск, не больше
+  4 мин 20 с. После него VPN останавливается с `Stopped: Core restart
+  did not finish in N s` (или `Core start …`). Остановка, бросившая
+  зависшее ядро, завершает процесс VPN, и следующий старт идёт в чистом
+  процессе.)
+
+- **A server moved out of a folder stays next to it after a restart.** Move
+  out of folder, and Keep servers when a folder is deleted, put the servers
+  at the folder's place, but after the app restarted they were at the bottom
+  of the Servers list. (RU: Сервер, вынесенный из папки, остаётся рядом с
+  ней и после перезапуска. Move out of folder и Keep servers при удалении
+  папки ставили серверы на место папки, но после перезапуска приложения они
+  оказывались внизу списка Servers.)
+
 ## [2.26.4] — 2026-12-08
 
 ### Added

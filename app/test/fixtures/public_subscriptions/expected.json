@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.187",
+  "contract_version": "1.1.204",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -85,9 +85,10 @@
         "field_missing": 41,
         "reality_fp_not_chrome": 485,
         "reality_fp_random_pinned": 586,
+        "reality_mldsa65_not_verified": 1,
         "ss_method_legacy": 4,
         "tls_alpn_item_invalid": 14,
-        "uri_param_unknown": 422,
+        "uri_param_unknown": 421,
         "ws_early_data_converted": 5
       }
     },
@@ -625,9 +626,10 @@
         "field_missing": 12,
         "reality_fp_not_chrome": 21,
         "reality_fp_random_pinned": 58,
+        "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 46
+        "uri_param_unknown": 44
       }
     },
     "56-gitverse-1": {
@@ -641,9 +643,10 @@
         "field_missing": 12,
         "reality_fp_not_chrome": 36,
         "reality_fp_random_pinned": 67,
+        "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 47
+        "uri_param_unknown": 45
       }
     },
     "57-gitverse-2": {
@@ -657,9 +660,10 @@
         "field_missing": 12,
         "reality_fp_not_chrome": 36,
         "reality_fp_random_pinned": 67,
+        "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 47
+        "uri_param_unknown": 45
       }
     },
     "58-domain-whitelist": {
@@ -842,8 +846,9 @@
         "field_missing": 59,
         "reality_fp_not_chrome": 72,
         "reality_fp_random_pinned": 89,
+        "reality_mldsa65_not_verified": 1,
         "type_invalid": 2,
-        "uri_param_unknown": 746
+        "uri_param_unknown": 745
       }
     },
     "71-domain-bypass-all": {
@@ -857,8 +862,9 @@
         "field_missing": 59,
         "reality_fp_not_chrome": 72,
         "reality_fp_random_pinned": 89,
+        "reality_mldsa65_not_verified": 1,
         "type_invalid": 2,
-        "uri_param_unknown": 746
+        "uri_param_unknown": 745
       }
     },
     "72-gitverse-alive-full": {

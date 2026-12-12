@@ -60,6 +60,14 @@ object BgMethods {
             // §069: runtime applied value (от последнего establish()).
             "getCurrentSessionAllowBypass" -> TunnelState.sessionAllowBypass
             "isForeignVpnActive" -> isForeignVpnActive()
+            "isVpnHoldingNetwork" -> isVpnHoldingNetwork()
+            // VPN остановлен, потому что ядро не поднялось: причина для плашки.
+            "getLastCoreStop" -> LastCoreStop.read(ctx)
+            "clearLastCoreStop" -> { LastCoreStop.clear(ctx); true }
+            // Debug API: точный срок старта и перезапуска ядра (0 — по формуле).
+            "setCoreHangLimit" -> {
+                CoreHangLimits.setOverride(ctx, a.get<Number>("ms")?.toLong() ?: 0L)
+            }
 
             // ───────────── команды сервису ─────────────
             // Идут той же полосой, что запись настроек и «конфиг сохранён»:
@@ -431,6 +439,24 @@ object BgMethods {
             true
         } catch (t: Throwable) {
             Log.w(TAG, "isForeignVpnActive: $t")
+            false
+        }
+    }
+
+    /// Быстрый старт WARP: наш туннель остановлен, а сеть приложения всё равно
+    /// идёт через VPN — чужой или наш осиротевший (10.12: после «Stopped»
+    /// системный туннель остался и глушил весь трафик). Проверка кандидатов в
+    /// таком состоянии уходит в чужой туннель и даёт ложное «никто не ответил».
+    /// В отличие от [isForeignVpnActive] свой осиротевший туннель тоже считается.
+    private fun isVpnHoldingNetwork(): Boolean {
+        if (TunnelState.status != VpnStatus.Stopped) return false
+        val cm = BoxApplication.connectivity
+        return try {
+            val n = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(n) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        } catch (t: Throwable) {
+            Log.w(TAG, "isVpnHoldingNetwork: $t")
             false
         }
     }

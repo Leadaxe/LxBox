@@ -199,6 +199,20 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
+  /// Debug API: точный срок, за который ядро должно подняться на старте и на
+  /// перезапуске ([ms] > 0), или формула ([ms] = 0). Лежит файлом в процессе
+  /// VPN до `ms = 0`. Возвращает применённое значение (0 — формула), `null` — мост не
+  /// ответил.
+  Future<int?> setCoreHangLimit(int ms) async {
+    final r = await _invoke<Object?>(
+      _Methods.setCoreHangLimit,
+      args: {'ms': ms},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return r is num ? r.toInt() : null;
+  }
+
   /// Pull-запрос текущего статуса. Нужен на init — `onStatusChanged` шлёт
   /// только переходы; если Flutter-процесс перезапустился, а сервис всё ещё
   /// `Started` — без явного pull'а UI останется в `Disconnected`.
@@ -233,6 +247,17 @@ class BoxVpnClient {
   Future<bool> isForeignVpnActive() async {
     final r = await _invoke<bool>(
       _Methods.isForeignVpnActive,
+      timeout: _Timeouts.status,
+      onTimeoutValue: false,
+    );
+    return r ?? false;
+  }
+
+  /// true, если наш туннель остановлен, а сеть приложения всё равно идёт
+  /// через VPN — другого приложения или наш оставшийся. Таймаут → false.
+  Future<bool> isVpnHoldingNetwork() async {
+    final r = await _invoke<bool>(
+      _Methods.isVpnHoldingNetwork,
       timeout: _Timeouts.status,
       onTimeoutValue: false,
     );
@@ -306,6 +331,40 @@ class BoxVpnClient {
       onTimeoutValue: false,
     );
     return ok ?? false;
+  }
+
+  /// VPN остановлен, потому что ядро не поднялось: текст причины, который
+  /// процесс VPN сохранил до следующего удачного старта. `null` — записи нет
+  /// (или мост не ответил).
+  Future<String?> getLastCoreStop() async {
+    try {
+      final r = await _invoke<Map<Object?, Object?>>(
+        _Methods.getLastCoreStop,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: null,
+      );
+      final message = r?['message']?.toString() ?? '';
+      return message.isEmpty ? null : message;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  /// Человек закрыл плашку — запись причины больше не нужна.
+  Future<void> clearLastCoreStop() async {
+    try {
+      await _invoke<bool>(
+        _Methods.clearLastCoreStop,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: false,
+      );
+    } on PlatformException {
+      // плашка уже скрыта; запись снимет следующий удачный старт
+    } on MissingPluginException {
+      // юнит-тесты без моста
+    }
   }
 
   Future<bool> getKeepOnExit() async {

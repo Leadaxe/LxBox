@@ -405,22 +405,41 @@ bool writeJsonPath(Map<String, dynamic> map, JsonPath path, String value) {
   // strict-decode ядра на unknown-field роняет весь конфиг. Проверяем весь
   // путь ДО мутаций — иначе промежуточные мапы успели бы создаться.
   if (segs.any((s) => s.isEmpty || s.startsWith('//'))) return false;
-  Map<String, dynamic> cur = map;
+  // Задача 804 — сегмент-индекс идёт по существующему элементу списка
+  // (`peers.0.address`), как в [readJsonPath]; индекс вне списка — отказ,
+  // элементы не создаются.
+  Object cur = map;
   for (var i = 0; i < segs.length - 1; i++) {
     final seg = segs[i];
-    final next = cur[seg];
-    if (next is Map<String, dynamic>) {
-      cur = next;
+    if (cur is List) {
+      final idx = int.tryParse(seg);
+      if (idx == null || idx < 0 || idx >= cur.length) return false;
+      final next = cur[idx];
+      if (next is! Map<String, dynamic> && next is! List) return false;
+      cur = next as Object;
+      continue;
+    }
+    final m = cur as Map<String, dynamic>;
+    final next = m[seg];
+    if (next is Map<String, dynamic> || next is List) {
+      cur = next as Object;
     } else if (next == null) {
       final created = <String, dynamic>{};
-      cur[seg] = created;
+      m[seg] = created;
       cur = created;
     } else {
-      return false; // упёрлись в лист/список — не перезаписываем вслепую
+      return false; // упёрлись в лист — не перезаписываем вслепую
     }
   }
   final last = segs.last;
-  cur[last] = coerceJsonLike(cur[last], value);
+  if (cur is List) {
+    final idx = int.tryParse(last);
+    if (idx == null || idx < 0 || idx >= cur.length) return false;
+    cur[idx] = coerceJsonLike(cur[idx], value);
+    return true;
+  }
+  final m = cur as Map<String, dynamic>;
+  m[last] = coerceJsonLike(m[last], value);
   return true;
 }
 

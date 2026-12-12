@@ -62,8 +62,13 @@ bool isValidCidr(String v) {
       return n != null && n >= 0 && n <= 255;
     });
   }
-  if (RegExp(r'^[0-9a-fA-F:]+$').hasMatch(parts[0]) &&
-      parts[0].contains(':')) {
+  if (parts[0].contains(':')) {
+    // Разбор адреса целиком: ядро не примет ни скобок, ни лишних символов.
+    try {
+      Uri.parseIPv6Address(parts[0]);
+    } on FormatException {
+      return false;
+    }
     return mask >= 0 && mask <= 128;
   }
   return false;

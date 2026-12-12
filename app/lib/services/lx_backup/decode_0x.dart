@@ -693,7 +693,8 @@ SourceChain _chainFromCanon(Map<String, dynamic> j, String tag) {
   }).value!;
 }
 
-/// Запись схемы → правила LxBox (вид `json` — по записи на тело, D-111).
+/// Запись схемы → правила LxBox (вид `json` — одно правило, массив тел —
+/// правило из нескольких частей).
 ///
 /// Цель здесь не сверяется: ссылку в никуда выключает [gateLxBackupTargets]
 /// после слияния.
@@ -805,11 +806,12 @@ CustomRule? _ruleBodyFromJson(
   }
 }
 
-/// §439 (D-111) — сырое правило `kind: json` формата 0.x: тело в `match`,
-/// объект или массив тел. Процедура одна с записью 1.0 ([_splitRuleBodies]);
-/// каждая часть — правило вида json с телом как есть (у LxBox это запись
-/// `inline` + `verbatim`, сборка кладёт тело в конфиг без переписи). Тело не
-/// объект и не массив — запись отбрасывается с [kWarnUnknownField].
+/// Сырое правило `kind: json` формата 0.x: тело в `match`, объект или массив
+/// тел. Процедура одна с записью 1.0 ([_ruleBodyParts]): массив — одно
+/// правило из нескольких частей (BACKUP.md §11), правило вида json с телом
+/// как есть (у LxBox это запись `inline` + `verbatim`, сборка кладёт тело в
+/// конфиг без переписи). Тело не объект и не массив — запись отбрасывается с
+/// [kWarnUnknownField].
 List<CustomRule> _jsonRule0x(
   Map<String, dynamic> j,
   String name,
@@ -829,9 +831,8 @@ List<CustomRule> _jsonRule0x(
     if (j['num'] is num) 'num': j['num'],
     'verbatim': true,
   };
-  return [
-    for (final part in _splitRuleBodies(
-        record, match is Map ? [match] : match, 'rules[$name].match', warnings))
-      ?ruleFromRecord(part).value,
-  ];
+  final parts = _ruleBodyParts(record, match is Map ? [match] : match,
+      'rules[$name].match', warnings);
+  if (parts == null) return const [];
+  return [?ruleFromRecord(parts).value];
 }

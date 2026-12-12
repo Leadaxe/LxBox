@@ -125,6 +125,74 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  // Идёт проверка — рядом с «Checking…» крутится кружок; проверка
+  // кончилась — кружка нет. Анимация бесконечная: только pump со сроком.
+  testWidgets('кружок у «Checking…» только пока идёт проверка',
+      (tester) async {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    var running = true;
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      if (call.method != 'ccGetGroup') return null;
+      return {
+        'tag': 'auto',
+        'type': 'urltest',
+        'selected': 'a',
+        'items': [
+          {'tag': 'a', 'urlTestDelay': 167, 'urlTestTime': now, 'penalties': 0},
+        ],
+        'itemsTotal': 1,
+        'intervalSeconds': 180,
+        'lastCheckTime': now - 100,
+        'checkRunning': running,
+        'checkForced': running,
+      };
+    });
+    final home = HomeController();
+    addTearDown(home.dispose);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'auto');
+    final config = ParsedConfig.parse(jsonEncode({
+      'outbounds': [
+        {'type': 'urltest', 'tag': 'auto', 'outbounds': ['a'], 'interval': '3m'},
+        {'type': 'vless', 'tag': 'a', 'server': 'a.example', 'server_port': 443},
+      ],
+    }));
+    await tester.pumpWidget(MaterialApp(
+      home: OutboundViewScreen(
+        tag: 'auto',
+        kind: 'urltest',
+        json: '{}',
+        detourCount: 0,
+        onCopy: (_) {},
+        config: config,
+        subController: SubscriptionController(),
+        homeController: home,
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final checking = find.text('Checking… · forced');
+    expect(checking, findsOneWidget);
+    final spinner = find.byType(CircularProgressIndicator);
+    expect(spinner, findsOneWidget);
+    // кружок в той же строке, справа от текста
+    expect(tester.getCenter(spinner).dy,
+        moreOrLessEquals(tester.getCenter(checking).dy, epsilon: 4));
+    expect(tester.getTopLeft(spinner).dx,
+        greaterThan(tester.getTopLeft(checking).dx));
+
+    running = false;
+    // опрос ядра раз в 2 с
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('in 2 min'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   // Задача 772 — длинный состав: в блоке 50 строк (выбранный ядром первым)
   // и «View all N…», весь состав — отдельным ленивым экраном.
   group('длинный состав', () {

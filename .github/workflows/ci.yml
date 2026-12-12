@@ -440,6 +440,16 @@ jobs:
       - name: Dependencies
         run: flutter pub get
 
+      - name: Kotlin unit tests (JVM)
+        # Тесты нативной части (app/android/app/src/test): на Gradle, поэтому
+        # здесь, а не в checks. Обёртку gradlew и local.properties генерирует
+        # Flutter (`--config-only` ничего не собирает).
+        run: |
+          set -euo pipefail
+          flutter build apk --config-only
+          cd android
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+
       - name: Android release keystore (optional)
         working-directory: app
         env:

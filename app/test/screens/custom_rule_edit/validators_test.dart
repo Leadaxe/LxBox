@@ -118,6 +118,12 @@ void main() {
       expect(isValidCidr('::1/129'), isFalse);
       expect(isValidCidr('1.2.3.4/-1'), isFalse);
     });
+    test('rejects brackets and non-address IPv6 text', () {
+      expect(isValidCidr('[2a00:1450:4001:82a::200e]/128'), isFalse);
+      expect(isValidCidr('2a00:1450::200e TT/128'), isFalse);
+      expect(isValidCidr(':::/128'), isFalse);
+      expect(isValidCidr('::ffff:1.2.3.4/128'), isTrue);
+    });
     test('rejects octet > 255', () {
       expect(isValidCidr('256.0.0.0/8'), isFalse);
       expect(isValidCidr('1.2.3.999/24'), isFalse);

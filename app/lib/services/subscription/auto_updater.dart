@@ -20,6 +20,7 @@ enum UpdateTrigger {
   vpnStopped,    // сразу по VPN disconnected
   manual,        // юзер нажал ⟳ (force=true)
   resumed,       // §291 — app вернулся из фона (periodic мог спать в Doze)
+  background,    // 027F — будильник при закрытом окне (проход без окна)
 }
 
 /// Авто-обновление подписок по 6 триггерам (§027 спека):
@@ -58,20 +59,26 @@ class AutoUpdater {
   /// `none`: ноды обновлены, `configDirty` стоит, применится обычным путём.
   Future<void> Function({required bool reload})? _onUpdateReaction;
 
-  /// 801 — «новый состав ждёт следующего старта VPN»: туннель поднят, а
-  /// загруженное ядро ещё не крутит (ни reload, ни автоперезапуск не
-  /// сработали). Пробу даёт home (у апдейтера нет состояния туннеля);
-  /// не привязана — `false`.
-  bool Function()? _waitsForNextStart;
-  void bindWaitsForNextStart(bool Function() fn) => _waitsForNextStart = fn;
-  bool get changesWaitForNextStart => _waitsForNextStart?.call() ?? false;
-
   /// 801 — итог последнего завершённого прохода (см. [UpdatePassSummary]).
   UpdatePassSummary get lastPass => _lastPass;
   UpdatePassSummary _lastPass = const UpdatePassSummary();
 
   void bindOnUpdateReaction(Future<void> Function({required bool reload}) fn) {
     _onUpdateReaction = fn;
+  }
+
+  /// 801 (часть 2) — сообщение об автоматическом проходе, сменившем состав
+  /// хотя бы одной подписки. [reloadCount] читается до и после реакции:
+  /// разница = туннель перезапустился в ходе прохода (тогда всплывашка, а не
+  /// плашка). Ручной ⟳ отчитывается своей всплывашкой и сюда не приходит.
+  int Function()? _reloadCount;
+  void Function({required bool reloaded})? _onAutoChanged;
+  void bindAutoChangeNotice(
+    int Function() reloadCount,
+    void Function({required bool reloaded}) onChanged,
+  ) {
+    _reloadCount = reloadCount;
+    _onAutoChanged = onChanged;
   }
 
   static const Duration minRetryInterval = Duration(minutes: 15);
@@ -215,7 +222,10 @@ class AutoUpdater {
     try {
       final candidates = <SubscriptionEntry>[];
       for (final entry in _subController.entries) {
-        if (!_shouldUpdate(entry, force: force, updateDisabled: updateDisabled)) {
+        if (!_shouldUpdate(entry,
+            force: force,
+            updateDisabled: updateDisabled,
+            background: trigger == UpdateTrigger.background)) {
           continue;
         }
         candidates.add(entry);
@@ -260,7 +270,16 @@ class AutoUpdater {
       // экране, сам применит») на практике читалась как сломанная настройка:
       // выбрал «пересобрать и перезагрузить», нажал ⟳ — ничего. Настройка
       // называется «При обновлении», а не «При автообновлении».
+      final reloadsBefore = _reloadCount?.call() ?? 0;
       if (reaction.rebuild) await applyReaction(reload: reaction.reload);
+      if (trigger != UpdateTrigger.manual && reaction.changed > 0) {
+        try {
+          _onAutoChanged?.call(
+              reloaded: (_reloadCount?.call() ?? 0) != reloadsBefore);
+        } catch (e) {
+          AppLog.I.warning('AutoUpdater: change notice failed: $e');
+        }
+      }
       _lastPass = UpdatePassSummary(
           changed: reaction.changed, failed: reaction.failed);
       return true;
@@ -513,13 +532,17 @@ class AutoUpdater {
           : list.onUpdateAction;
 
   bool _shouldUpdate(SubscriptionEntry entry,
-      {required bool force, bool updateDisabled = false}) {
+      {required bool force,
+      bool updateDisabled = false,
+      bool background = false}) {
     final list = entry.list;
     if (list is! SubscriptionServers) return false;
     return shouldUpdatePure(
       list: list,
       force: force,
-      fails: _failCounts[list.url] ?? 0,
+      fails: background
+          ? backgroundFails(list, _failCounts[list.url] ?? 0)
+          : _failCounts[list.url] ?? 0,
       now: DateTime.now(),
       updateDisabled: updateDisabled,
     );
@@ -566,6 +589,40 @@ class AutoUpdater {
     final interval = Duration(hours: hours);
     return now.difference(lastOk) >= interval;
   }
+}
+
+/// 027F — предел неудач для прохода без окна. Счётчик в памяти у каждого
+/// фонового запуска начинается с нуля, поэтому решает сохранённый
+/// `consecutiveFails` (сбрасывается первым успехом и ручным обновлением):
+/// подписка, упавшая 5 раз подряд, в фоне не запрашивается, пока окно не
+/// обновит её успешно или человек не нажмёт ⟳.
+int backgroundFails(SubscriptionServers list, int inMemory) =>
+    list.consecutiveFails > inMemory ? list.consecutiveFails : inMemory;
+
+/// 027F — ближайший момент, когда автоматический проход возьмёт подписку
+/// [list], или `null` — автоматически её не возьмёт никогда (выключена без
+/// галки «обновлять выключенные», интервал ≤ 0, предел неудач). Те же
+/// правила, что у [AutoUpdater.shouldUpdatePure]: `shouldUpdatePure(now: t)`
+/// истинно ровно при `t >= nextAutoUpdateAt`.
+DateTime? nextAutoUpdateAt(
+  SubscriptionServers list, {
+  bool updateDisabled = false,
+}) {
+  if (!list.enabled && !updateDisabled) return null;
+  if (backgroundFails(list, 0) >= AutoUpdater.maxFailsPerSession) return null;
+  final hours = effectiveUpdateIntervalHours(
+      list.updateIntervalHours, list.meta?.updateIntervalHours);
+  if (hours <= 0) return null;
+  final lastOk = list.lastUpdated;
+  var due = lastOk == null
+      ? DateTime.fromMillisecondsSinceEpoch(0)
+      : lastOk.add(Duration(hours: hours));
+  final lastTry = list.lastUpdateAttempt;
+  if (lastTry != null) {
+    final retry = lastTry.add(AutoUpdater.minRetryInterval);
+    if (retry.isAfter(due)) due = retry;
+  }
+  return due;
 }
 
 /// Реакция `onUpdateAction`, накопленная за проход (§323): применяется один

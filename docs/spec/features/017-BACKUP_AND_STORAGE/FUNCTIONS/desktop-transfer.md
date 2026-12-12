@@ -73,7 +73,11 @@ rules, directions or settings."
   A rule's target is checked after merging sources and Directions: an unknown
   target — the rule is disabled (`backup_unknown_outbound`); `route.final`
   to nowhere — not applied (`backup_final_dropped`) (P14). A foreign preset
-  arrives disabled (`backup_unknown_preset`).
+  arrives disabled (`backup_unknown_preset`). Exception: a preset the other
+  side names differently but which is the same preset here (the contract
+  registry pairs them) is read under its own name, its variables renamed
+  the same way, and arrives as it was in the file; the file is still
+  written with this app's own name.
 - **DNS** — by merge; a record with no place — `backup_dns_entry_skipped`.
 - **Vars:** only portable ones; others — `backup_var_skipped` with a reason
   (`not_portable`, `undeclared`, `superseded`, `no_record`) (P15).

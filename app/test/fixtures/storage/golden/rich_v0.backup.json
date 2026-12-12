@@ -639,26 +639,20 @@
       "enabled": true,
       "num": 1021,
       "verbatim": true,
-      "body": {
-        "domain_suffix": [
-          ".arr1.example-54.com"
-        ],
-        "outbound": "direct-out"
-      }
-    },
-    {
-      "kind": "inline",
-      "id": "<split-part-id>",
-      "name": "Json array #2",
-      "enabled": true,
-      "num": 1021,
-      "verbatim": true,
-      "body": {
-        "ip_cidr": [
-          "192.0.2.0/24"
-        ],
-        "action": "reject"
-      }
+      "body": [
+        {
+          "domain_suffix": [
+            ".arr1.example-54.com"
+          ],
+          "outbound": "direct-out"
+        },
+        {
+          "ip_cidr": [
+            "192.0.2.0/24"
+          ],
+          "action": "reject"
+        }
+      ]
     },
     {
       "kind": "inline",

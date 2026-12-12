@@ -31,6 +31,7 @@ import '../services/core_reject/core_reject_guard.dart';
 import '../services/automation/event_emitter.dart';
 import '../services/config_dirty_check.dart';
 import '../services/error_humanize.dart';
+import '../services/folder_find_replace.dart';
 import '../services/parse_hints.dart';
 import '../services/relative_time.dart';
 import '../services/node_emoji.dart';
@@ -45,6 +46,7 @@ import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;
 import '../vpn/box_vpn_client.dart';
+import '../services/parser/amnezia_link.dart' show withAmneziaProfileName;
 import '../services/parser/body_decoder.dart';
 import '../services/parser/ini_parser.dart';
 import '../services/parser/json_comments.dart';
@@ -218,10 +220,6 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// конфига при живом туннеле не зовёт перезапускать VPN.
   bool get lastBuildQuiet => _lastBuildQuiet;
 
-  /// 801 — для всплывашки ручного Update: загруженное применится только на
-  /// следующем старте VPN (см. [AutoUpdater.changesWaitForNextStart]).
-  bool get updateWaitsForNextStart =>
-      _autoUpdater?.changesWaitForNextStart ?? false;
   bool _lastBuildQuiet = false;
 
   /// §101 — завершение стартового восстановления нод из HTTP-кеша.
@@ -1079,7 +1077,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     }
     final newRaw = _isJsonDocument(us.rawBody, us.dialect)
         ? _documentWithDefaultEmoji(us.rawBody, us.dialect, us.nodes.first)
-        : withDefaultEmoji(us.rawBody, us.nodes.first);
+        : _isLinkList(us.rawBody) && isDirectLink(us.rawBody.trim())
+            // Список ссылок — значок получает каждый узел без своего, как у
+            // одиночной ссылки (по первому `#` текста его получал только
+            // первый узел).
+            ? [
+                for (final l in us.rawBody.split('\n')) _linkWithDefaultEmoji(l)
+              ].join('\n')
+            : withDefaultEmoji(us.rawBody, us.nodes.first);
     if (newRaw == us.rawBody) return us;
     try {
       final newNodes = parseAll(decode(newRaw), own: true);
@@ -1087,6 +1092,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     } catch (_) {
       return us;
     }
+  }
+
+  /// Строка списка ссылок со значком по умолчанию для её узла; не ссылка или
+  /// не разобралась — как есть.
+  static String _linkWithDefaultEmoji(String line) {
+    final t = line.trim();
+    if (!isDirectLink(t)) return line;
+    final node = parseUri(t);
+    return node == null ? line : withDefaultEmoji(t, node);
   }
 
   /// §722 — источник — документ JSON-диалекта (узловые массивы в корне).
@@ -1123,6 +1137,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     String input, {
     RegistryWarning? verdict,
     List<NodeWarning>? dropped,
+    bool refusalText = false,
   }) {
     final all = <NodeWarning>[
       ?verdict,
@@ -1137,6 +1152,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       key,
       dropped: sorted,
       sourceLabel: inputSourceLabel(input),
+      refusalText: refusalText,
     );
   }
 
@@ -1151,6 +1167,24 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {String? nameHint, UserSource origin = UserSource.paste}) async {
     final pasted = input.trim();
     if (pasted.isEmpty) return;
+    // Несколько строк, среди них адреса подписок: каждый адрес — своя
+    // подписка, как одна вставленная ссылка подписки; остальные строки
+    // (ссылки узлов) — одна запись общим разбором списка ссылок. Целиком
+    // текст уходил одним адресом подписки (`s1.txt%0Ahttp://…`) → 404.
+    final lines = [
+      for (final l in pasted.split('\n'))
+        if (l.trim().isNotEmpty) l.trim(),
+    ];
+    if (lines.length > 1 && lines.any(isSubscriptionUrl)) {
+      for (final l in lines.where(isSubscriptionUrl)) {
+        await addFromInput(l, origin: origin);
+      }
+      final rest = lines.where((l) => !isSubscriptionUrl(l)).join('\n');
+      if (rest.isNotEmpty) {
+        await addFromInput(rest, nameHint: nameHint, origin: origin);
+      }
+      return;
+    }
     // Контракт 1.1.176 — ссылка-указатель на подписку (узла в ней нет, код
     // отказа несёт адрес в параметре `subscription_url`) заводит подписку по
     // этому адресу вместо отказа.
@@ -1231,8 +1265,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       } else if (isAmneziaVpnLink(trimmed)) {
         // §110 — Amnezia vpn://: один UserServer на ссылку, нод может быть
         // несколько (по WG/AWG контейнеру). rawBody = оригинальная ссылка,
-        // fromJson ре-парсит её тем же decode-путём.
-        final nodes = parseAll(decode(trimmed));
+        // fromJson ре-парсит её тем же decode-путём. Ключ без `#имя` получает
+        // имя профиля из самого ключа — в тексте источника, чтобы его
+        // видели и перечитывание записи, и все контейнеры.
+        final link = withAmneziaProfileName(trimmed);
+        final nodes = parseAll(decode(link));
         if (nodes.isEmpty) {
           _lastError = const ErrMsg(ErrKey.noWgInVpnLink);
           return;
@@ -1244,12 +1281,23 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           tagPrefix: '',
           detourPolicy: DetourPolicy.defaults,
           origin: origin,
-          rawBody: trimmed,
+          rawBody: link,
           nodes: nodes,
         ));
         _entries.add(SubscriptionEntry(
             list: vpnServer, nodeCount: vpnServer.nodes.length));
         await _persist();
+      } else if (isDirectLink(trimmed) &&
+          _isLinkList(trimmed) &&
+          decode(trimmed) is UriLines) {
+        // Несколько ссылок одной вставкой — общий разбор списка ссылок: одна
+        // запись, узел на ссылку, любые схемы. Разбор всего текста как одной
+        // ссылки отвергал вторую строку (`tt://` — отказ формы целиком).
+        if (await _addUriLines(decode(trimmed) as UriLines, trimmed,
+                origin: origin) ==
+            _JsonAdd.added) {
+          await _persist();
+        }
       } else if (isDirectLink(trimmed)) {
         final verdict = XrayDropVerdict();
         final spec = parseUri(trimmed, dropped: verdict);
@@ -1316,7 +1364,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // приезжает тем же `UriLines`, и его разбирают ветки выше (`isDirectLink`
     // для одной ссылки); перехватывать его здесь значило бы заводить
     // второй путь для уже работающего входа.
-    if (decoded is UriLines && !_looksLikeUriList(text)) {
+    if (decoded is UriLines &&
+        (decoded.originText != null || !_looksLikeUriList(text))) {
       return _addUriLines(decoded, text, origin: origin);
     }
     if (decoded is! JsonConfig) return _JsonAdd.notJson;
@@ -1462,6 +1511,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// список разбирают ветки выше.
   static bool _looksLikeUriList(String text) => text.contains('://');
 
+  /// Больше одной непустой строки — список, а не одна ссылка.
+  static bool _isLinkList(String text) =>
+      text.split('\n').where((l) => l.trim().isNotEmpty).length > 1;
+
   /// §480 Д-4 — список ссылок из снятой оболочки → запись.
   ///
   /// Контейнер выбирается тем же порогом, что и у JSON (§368/§129): один
@@ -1473,14 +1526,36 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final dropped = <NodeWarning>[];
     final nodes = parseAll(decoded, dropped: dropped);
     if (nodes.isEmpty) {
-      _setParseInputReject(ErrKey.noValidOutboundsInJson, text,
-          dropped: dropped);
+      // Заголовок про JSON — только JSON-вставке (объект подписки); текст
+      // (отчёт-записи, base64-список) получает общий.
+      final head = text.trimLeft();
+      final isJson = head.startsWith('{') || head.startsWith('[');
+      _setParseInputReject(
+          isJson
+              ? ErrKey.noValidOutboundsInJson
+              : ErrKey.noServersFoundInInput,
+          text,
+          dropped: dropped,
+          // Контракт 1.1.214 — документ записей: фраза — текст кода отказа.
+          refusalText: decoded.records != null);
       return _JsonAdd.empty;
     }
+    // Контракт 1.1.211 (§2.2) — документ записей хранится своими ссылками:
+    // строк, которых правило не читает (почта, служебные id), в хранилище
+    // нет. Прочие оболочки хранятся как вставлены — тело разворачивается
+    // заново тем же `decode`.
+    final stored = decoded.originText ?? text;
 
-    if (nodes.length > 1) {
+    // Документ записей хранится списком ссылок — это та же запись, что у
+    // вставки нескольких ссылок: свой сервер с узлом на ссылку, имя — узла
+    // (а не служебный адрес файловой подписки `file:<uuid>`).
+    // Список голых ссылок — тоже свой сервер; файловая подписка остаётся
+    // оболочкам, которые разворачиваются заново (base64-список, объект).
+    if (nodes.length > 1 &&
+        decoded.originText == null &&
+        !_looksLikeUriList(text)) {
       final url = 'file:${newUuidV4()}';
-      await HttpCache.save(url, text, const {});
+      await HttpCache.save(url, stored, const {});
       _entries.add(SubscriptionEntry(
         list: SubscriptionServers(
           id: newUuidV4(),
@@ -1508,7 +1583,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       tagPrefix: '',
       detourPolicy: DetourPolicy.defaults,
       origin: origin,
-      rawBody: text,
+      rawBody: stored,
       nodes: nodes,
     ));
     _entries.add(SubscriptionEntry(list: srv, nodeCount: srv.nodes.length));
@@ -3145,7 +3220,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
 
     // §722 — источник своего сервера в своём диалекте (документ —
     // документом); вид пишется из классификации входа.
-    final sources = connections;
+    final sources = [for (final c in connections) storedSourceOf(c)];
     final nodes = <NodeSpec>[];
     for (final c in sources) {
       final decoded = decode(c);

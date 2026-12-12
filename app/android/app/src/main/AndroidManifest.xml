@@ -116,6 +116,14 @@
             </intent-filter>
         </activity>
 
+        <!-- 027F — обновление подписок и наборов правил при закрытом окне:
+             будильник JobScheduler в процессе окна, без самого окна. -->
+        <service
+            android:name=".bgupdate.BackgroundUpdateJobService"
+            android:process=":ui"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <service
             android:name=".vpn.BoxVpnService"
             android:process=":bg"

@@ -821,7 +821,7 @@ class CcChannel {
   }
 
   // §164 — энергомодель CC-клиентов.
-  /// FAST (0.1с) — Stats открыт (плавность); NORMAL (0.5с) — главный экран.
+  /// FAST (0.2с) — Stats открыт (плавность); NORMAL (0.5с) — главный экран.
   /// Пересоздаёт statusClient с новым интервалом (см. feature 123 §3).
   Future<void> setStatusFast(bool fast) async {
     try {

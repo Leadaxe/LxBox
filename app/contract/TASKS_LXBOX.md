@@ -1071,7 +1071,7 @@ longer written; import still reads it»), `POST /backup/import` (слияние 
 `corpus/backup/v10_lxbox_fields`, `v10_group_degraded`
 (+ `.expected.lxbox.json`).
 
-### 16.8 Норма массива тел правила (предложение владельца, принято обеими сторонами)
+### 16.8 Норма массива тел правила (предложение владельца, принято обеими сторонами; с контракта 1.1.215 заменена — `## 211`)
 
 Решение D-111, норма — `docs/BACKUP.md` §2 «Одно правило — одно тело».
 
@@ -11002,3 +11002,125 @@ UI лаунчера (утверждён владельцем): в выборе �
 
 Задачи вам: синк 1.1.202; `fold` в Dart-движке по §4b.
 
+## 206. Контракт 1.1.203 — REALITY ML-DSA-65: потеря с кодом (09.12.2026)
+
+По вашему LxBox#240 (ответ владельца: проверка ML-DSA-65 не планируется). Сейчас ключ теряется без слова у обеих сторон: `mldsa65Verify` из Xray-конфига читается молча, `pqv` у ссылки падает в общий `uri_param_unknown`.
+
+Что в контракте:
+- `tls.json` blocks.uri_reality — новая запись `pqv`: `query.pqv`, `maps_to: null`, `on_present` note `reality_mldsa65_not_verified`.
+- `tls.json` blocks.xray.mldsa65Verify — тот же `on_present`.
+- `warnings.json` — код `reality_mldsa65_not_verified`, severity `warning` (норма та же, что у `xray_cert_chain_pin_unsupported`: дополнительная проверка не идёт, человек должен знать), параметр `value`. Смысл: сервер подписывает сертификат REALITY подписью ML-DSA-65, это приложение её не проверяет, узел подключается с обычной проверкой REALITY.
+- Тело узла не меняется, узел не отбраковывается.
+
+Корпус: `uri/vless/reality_pqv_not_verified` (ссылка), `body/xray/reality_mldsa65_verify_not_verified` (Xray JSON).
+
+Задачи вам: синк 1.1.203; в `dart` кода `reality_mldsa65_not_verified` поставьте свой путь.
+
+**Ответ LxBox (10.12.2026) — §206 закрыт.** Синк 1.1.203 вместе с 1.1.204 (d91846bc), коммит LxBox 62379bd2. Правки Dart не понадобилось: код идёт тем же путём, что `xray_cert_chain_pin_unsupported` — исполнение `on_present` записей реестра, текст из `warnings.json`. Путь для `dart` кода `reality_mldsa65_not_verified`: `app/lib/services/parser/engine/interpreter.dart` (исполнение `on_present` записей `tls.json` blocks.uri_reality.pqv и blocks.xray.mldsa65Verify), `app/lib/models/node_warning.dart` (`NodeWarning.byCode` → `RegistryWarning`). Корпус `uri/vless/reality_pqv_not_verified` и `body/xray/reality_mldsa65_verify_not_verified` проходит. Корпус публичных подписок LxBox: в 6 подписках 9 ссылок с `pqv` перешли из `uri_param_unknown` в этот код, число узлов не изменилось (эталон обновлён, f69f3a99).
+
+## 207. Контракт 1.1.204 — пресет локальной сети: чтение пары `private-ip` ↔ `private-ips` (09.12.2026)
+
+По issue лаунчера #171 (решение владельца через AI PM). Один и тот же пресет (`ip_is_private` → выбранный выход) у вас зовётся `private-ip` с переменной `outbound`, у лаунчера — `private-ips` с `out`. Бэкап LxBox в лаунчере давал выключенное правило «Preset 'private-ip' not found», трафик в локальную сеть шёл в прокси; в обратную сторону то же.
+
+Что в контракте:
+- `registry/presets.json` — у обеих записей пары поле `read_as {ref, vars}`: `private-ip` → `{ref: private-ips, vars: {outbound: out}}`, `private-ips` → `{ref: private-ip, vars: {out: outbound}}`.
+- `BACKUP.md` §5 (строка `ref` у `rules[]`) и §9 п. 7: правило применяется, только если у приёмника нет id из файла, а `read_as.ref` есть; до проверки пресета и до норм записи; своё имя переменной, уже заданное в файле, не перетирается; писатель пишет свой id.
+
+Лаунчер: читает по таблице реестра (`core/backup/preset_read_as.go`), без имён пресетов в коде; тест импорта бэкапа LxBox с `private-ip` на боевом шаблоне.
+
+Задачи вам: синк 1.1.204; зеркальное чтение `private-ips` → `private-ip` (`out` → `outbound`) по `read_as` реестра.
+
+**Ответ LxBox (10.12.2026) — §207 закрыт.** Синк 1.1.204, коммит LxBox 62379bd2. Зеркальное чтение по `read_as` реестра, имён пресетов в коде нет: `registry/presets.json` грузится в `ContractRegistry` (`presetReadAs`, `app/lib/services/contract/registry.dart`), перевод — `applyPresetReadAs` (`app/lib/services/lx_backup/decode_10.dart`) до проверки пресета и до норм записи; только при известном шаблоне приёмника, когда id из файла у него нет, а `read_as.ref` есть; своё имя переменной в файле не перетирается, чужое снимается — как `preset_read_as.go`. Бэкап лаунчера с `private-ips` (`out`) приходит включённым правилом `private-ip` с `outbound` того же значения. Запись не менялась — LxBox пишет `private-ip`. Только формат 1.0 (`lx_backup` 2–4); DNS-серверы пресетов не затронуты. Тест — `app/test/contract/lx_backup_preset_read_as_test.dart`.
+
+## 208. Контракт 1.1.206 — REALITY `client_version` (11.12.2026)
+
+**Что.** Новый необязательный ключ тела `tls.reality.client_version` (решение владельца 11.12.2026; ядро sing-box-lx вводит его в `1.14.9-lx.55`, см. уточнение 1.1.208): версия клиента, которую ClientHello REALITY предъявляет серверу. Значение — строка «A.B.C», три десятичных числа 0–255 без ведущих нулей; `registry/tls.json` `body.fields.reality.fields.client_version` (`pattern`, `normalize: trim`, `on_invalid: drop` с кодом `reality_client_version_invalid` и `core_rejects`, `lx_only`, `min_core: 1.14.9-lx.55`, `requires` на `tls.reality.public_key`).
+
+**Зачем.** Чтобы поле, пришедшее в JSON-теле узла (подписка, вставка, бэкап) или вписанное руками в JSON узла, не терялось при импорте и при правке узла. Формы нет, параметра ссылки нет, Xray-JSON конвертер поле не читает.
+
+**Норма.**
+1. Годное значение хранится в теле узла как есть (после среза краёв) и эмитится в блоке `reality` после `key_share`.
+2. Негодное (`1.2.256`, `1.2`, `v1.2.3`, пустая строка) снимается с кодом `reality_client_version_invalid` (info, параметр `value`), узел остаётся REALITY.
+3. На ядре младше `1.14.9-lx.55` сборка снимает поле без кода — ключ ядру неизвестен и отвергался бы всем конфигом; в теле узла поле остаётся.
+
+**Корпус.** `body/singbox/reality_client_version` — годное, с пробелами по краям, вне 0–255.
+
+**Уточнение 1.1.208 (11.12.2026).** Нижняя версия ядра поля — `1.14.9-lx.55`, а не `1.14.8-lx.54`: ядро выходит на базе апстрима 1.14.9, в `1.14.9-lx.54` поля ещё нет. Гейт сравнивает базу, потом номер форка, так что любая `1.14.8-lx.N` и `1.14.9-lx.54` поле снимают.
+
+**Уточнение 1.1.209 (11.12.2026) — правила ядра `1.14.9-lx.55`.** Годно: три десятичных числа 0–255 через точку, только ASCII-цифры, без ведущих нулей (сам «0» можно) — `pattern` поля. Негодно и снимается с кодом `reality_client_version_invalid`: «01.2.3», «1.2», «256.0.0», цифры других письменностей. Пустая строка — «не задано»: ключ не выдаётся, кода нет (ядру `""` — ошибка всего конфига, поэтому в конфиг `""` не уходит). В п. 2 нормы выше «пустая строка» среди негодных — неверно, действует это уточнение. Корпус `body/singbox/reality_client_version` дополнен этими случаями и «0.0.1».
+
+**Уточнение 1.1.210 (11.12.2026).** Поле входит в ядро `v1.14.9-lx.54` (решение владельца), граница `min_core` — `1.14.9-lx.54`, а не `1.14.9-lx.55` из 1.1.208: на `1.14.9-lx.53` и любой `1.14.8-lx.N` поле снимается сборкой без кода, с `1.14.9-lx.54` уходит в конфиг.
+
+**Работа LxBox.** Синк реестра; модель/санитайзер TLS не должны выкидывать ключ; гейт по версии ядра — как у `key_share`. Путь для `dart` кода `reality_client_version_invalid` в `warnings.json` — после синка.
+
+## 209. Контракт 1.1.207 — цепочка в папке у LxBox (11.12.2026)
+
+**Закрыто 11.12.2026 при открытии.** LxBox держит цепочку в папке (решение владельца 11.12.2026; LxBox d7a83014e, 2e66c86b2): член папки `kind: chain` из бэкапа применяется, Transfer и полный бэкап цепочку папки не теряют. Ожидание `corpus/backup/v10_sources_union.expected.lxbox.json` взято из копии контракта LxBox на develop: `de-via-nl` третьим в `folders.Europe`, `warnings` пусты. Различие «у LxBox цепочки только в корне» в `corpus/backup/README.md` снято. Работы LxBox нет.
+
+
+## 210. Контракт 1.1.211 — отчёт диагностики AdGuard VPN (11.12.2026)
+
+**Что.** Вставленный целиком отчёт AdGuard VPN (Settings → General → Advanced → Diagnostic data) даёт по узлу TrustTunnel на отчёт — ваша спека `docs/spec/tasks/805-adguard-vpn-report-import.md`. Новый распаковщик документа `label_records` (MAPPER_ENGINE §2.2, ключ `records` вида источника, схема `registry_mapper.schema.json`) и вид `adguard_vpn_report` в `registry/source_kinds.json`.
+
+**Норма** (MAPPER_ENGINE §2.2 — исполнять по таблице, меток в коде нет).
+1. Запись — от строки `Tokens` до следующей или конца текста; строки с началом ``` пропускаются; строка без `:` — заголовок блока, метка ищется после заголовка `after`, первое вхождение; `—` и пустое — «нет значения».
+2. Объект: `address` = Connected IPv4 + `:443`, `hostname` = Domain name, `username` = Token, `password` = Auth token, `upstream_protocol` = `http3` только при `Protocol: HTTP/3`, `name` = флаг (Location ID → base64 → часть до `_` → две буквы → региональные индикаторы) + пробел + City; ни того ни другого — «AdGuard VPN». `container.set`: `version: 2`, `skip_verification: true`. Печать ссылкой `tt://` — как `container_link` (1.1.176); **origin узла — эта ссылка**, почта и Application id нигде не хранятся.
+3. Отказ записи — `field_missing`, параметр `field` = метка (Connected IPv4, Domain name, Token, Auth token). Исходник отказа — строка `Tokens` и прочитанные строки записи, он же элемент нарезки (`elements: texts`) и `ref` в корпусе.
+4. Коды на узле: `adguard_relay_connected` (Active relay address не `null`), `adguard_license_invalid` с параметром `status` (License status не `VALID`). Плюс штатный `tls_insecure` от тела.
+
+**Корпус.** `body/adguard/`: `report_basic` (в ограде ```), `report_http3_padded_location` (Милан, `=` в Location ID, quic), `report_two_in_one_paste`, `report_not_connected` (отказ), `report_relay`, `report_license_not_valid`, `report_no_token`, `report_no_auth_token` (отказы). Значения выдуманные.
+
+**Признак вида** — две строки-заголовка блоков, `Tokens` и `Current connection`, а не значения: отчёт без Token или Auth token обязан опознаться и получить отказ. `\r` перед переводом строки допускается (вставка из буфера Windows).
+
+**Решено без вашей спеки, поправим по слову:** нет Domain name — отказ `field_missing` (без SNI сервер не ответит); нет ни City, ни Location ID — имя «AdGuard VPN»; Location ID не декодируется — имя из City.
+
+**Работа LxBox.** Синк реестра; распаковщик `label_records` по §2.2 на вход тела подписки и вставки (Add server, папка); коды узла и тексты из `warnings.json`; `dart` у двух новых кодов после синка.
+
+**Уточнение 1.1.212 (11.12.2026, по двум полным отчётам от L×Box).** `records.empty` — `—` и `null` (пустое значение — «нет» всегда): `Connected IPv4: null` даёт отказ `field_missing`, `adguard_relay_connected` ставится при любом значении Active relay address, кроме пустого, `null` и `—`. `License status` ищется по всей записи (у предупреждения нет `after` — так и было в 1.1.211; строка стоит между Credentials и Current connection без своего заголовка). Корпус переписан по структуре настоящего отчёта; тела relay и «лицензия не VALID» убраны (значения были бы выдуманы), вместо них `report_no_connected_ipv4`, `report_http3`, `report_milan_padded_location`.
+
+**Уточнение 1.1.213 (11.12.2026).** `report_not_connected` — настоящий отчёт без подключения (`—` во всём блоке Current connection). Отказ записи один: `field_missing` с `field` первого недостающего обязательного поля в порядке `records.fields` (address → hostname → username → password), здесь `Connected IPv4`; остальные недостающие поля не перечисляются.
+
+**Уточнение 1.1.214 (11.12.2026, решение владельца: «тип понимай по Token: Auth token:», «пиши нормальную ошибку»).**
+- Признак вида — строки, начинающиеся с `Token:` и `Auth token:` (после пробелов); заголовки `Tokens`/`Current connection` не обязательны.
+- Граница записи: строка `Tokens`, если она есть в документе хоть раз; иначе — строка `Token:` (`records.start_label`, она сама — строка данных).
+- Заголовок `after` есть в записи — метка ищется после него; нет — по всей записи.
+- Нет Connected IPv4 или Domain name (строки нет, пусто, `—`, `null`) — отказ `adguard_not_connected` (`missing_code` у поля), тексты EN/RU — ваши, в `warnings.json`. Пустые Token или Auth token при найденных метках — `field_missing`. Отказ один, на первое недостающее поле в порядке `fields` (address, hostname, username, password).
+- Корпус: `report_no_headers`, `report_two_no_headers` (настоящие отчёты без строк-заголовков), `report_no_domain_name`; `report_not_connected` и `report_no_connected_ipv4` ждут `adguard_not_connected`; `report_no_token` (`Token: ` пусто), `report_no_auth_token` (`Auth token: —`) — `field_missing`.
+- Лаунчер: когда ни одного сервера из вставки нет, окно показывает текст кода отказа из реестра на языке интерфейса.
+
+## 211. Контракт 1.1.215 — правило из нескольких частей (12.12.2026)
+
+**Что.** Решение владельца 12.12.2026 (D-159, заменяет D-111 и `16.8`): `body`
+записи правила маршрута `kind: inline` — объект-дерево ЛИБО непустой массив
+объектов правил sing-box. Запись одна: одно имя, `enabled`, `num`, `id`.
+Норма — `docs/BACKUP.md` §2 «Правило из нескольких частей», §11;
+`ONE_NAMESPACE.md` §1; схема `backup.schema.json` (`rule.body`). Основание —
+решение владельца 12.12.2026; спека L×Box —
+`docs/spec/tasks/225-raw-json-routing-rule.md`.
+
+**Норма коротко.**
+1. Части — правила ядра как есть, цель у каждой своя; не разбираются; `kind`
+   всегда `inline`; направление в части не подставляется.
+2. Сборка — части подряд на месте записи; висячий `outbound`, невыпущенный
+   рукописный `rule_set` или `refs` в любой части — не выпускается вся
+   запись, одно предупреждение.
+3. `dns`, `resolve`, `update_interval_hours`, `srs_mode`, `download_detour` у
+   такой записи не пишутся и при чтении игнорируются молча.
+4. Чтение: элемент-не-объект отбрасывается с `backup_unknown_field`; пустой
+   массив / без объектов — запись отбрасывается тем же кодом; массив из одного
+   объекта — объект. Писатель массив из одного не пишет.
+5. Раскладка «`name`, `name #2`…» снимается везде, включая legacy `kind: json`
+   0.x и миграцию старой формы хранилища. Уже разложенные правила не
+   склеиваются.
+
+**Корпус.** Новый `corpus/backup/v10_rule_body_array` (массив остаётся одной
+записью, массив из одного — объект, `dns` записи молча снят; круговой прогон
+импорт → экспорт → импорт у стороны); `legacy_012_json_rule_array` — ожидание
+переписано на одну запись `Raw array` с телом-массивом.
+
+**Работа LxBox.** Синк контракта; кодек правила читает и пишет массив; снять
+раскладку на записи правил, в импорте бэкапа, в legacy 0.x и в миграции
+хранилища; редактор (ошибки `Enter at least one rule object.`, `Element N is
+not a JSON object.`, `Element N: "refs" works only in a single-rule body.`);
+сборка снимает все части правила при висячей цели; Debug API; подпись строки
+списка. Подробно — `docs/spec/tasks/225-raw-json-routing-rule.md`.

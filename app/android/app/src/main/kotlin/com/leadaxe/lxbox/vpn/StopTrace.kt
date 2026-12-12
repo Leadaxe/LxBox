@@ -5,6 +5,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /// §668 — трасса одной остановки службы (`doStop` / `doForceStop`).
@@ -29,6 +31,13 @@ internal class StopTrace(
     private val t0 = SystemClock.elapsedRealtime()
     private val lines = Collections.synchronizedList(ArrayList<String>())
     private val stuckFired = AtomicBoolean(false)
+    /// Дамп горутин снят и записан (или не начинался).
+    private val dumpDone = CountDownLatch(1)
+
+    /// Хотя бы один шаг брошен по потолку: его поток так и висит в ядре.
+    @Volatile
+    var abandoned = false
+        private set
 
     fun mark(text: String, warn: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
@@ -56,6 +65,7 @@ internal class StopTrace(
         val took = SystemClock.elapsedRealtime() - started
         return when {
             r == null -> {
+                abandoned = true
                 mark("$name TIMEOUT after ${took}ms, abandoned (thread still blocked)", warn = true)
                 // Поздний возврат брошенного шага — тоже улика: сколько он
                 // висел на самом деле.
@@ -80,6 +90,16 @@ internal class StopTrace(
     /// потоке — `PProfClient` поднимает свой `PProfServer`, от
     /// `CommandServer` не зависит, но на дедлоке рантайма может сам ждать
     /// до своих таймаутов, поэтому остановку он не держит.
+    /// Зависание замечено вне шагов (старт или перезапуск ядра не уложился в
+    /// срок): та же трасса и тот же дамп, что у зависшего шага.
+    fun reportStuck(what: String, elapsedMs: Long) = onStuck(what, elapsedMs)
+
+    /// Дождаться записи дампа не дольше [timeoutMs]; дампа не было — сразу.
+    fun awaitDump(timeoutMs: Long) {
+        if (!stuckFired.get()) return
+        runCatching { dumpDone.await(timeoutMs, TimeUnit.MILLISECONDS) }
+    }
+
     private fun onStuck(step: String, elapsedMs: Long) {
         if (!stuckFired.compareAndSet(false, true)) return
         mark("stuck at $step after ${elapsedMs}ms", warn = true)
@@ -93,6 +113,7 @@ internal class StopTrace(
                     emit(summarizeGoroutines(dump), true)
                 }
                 .onFailure { emit("[stop] $path goroutine dump failed: $it", true) }
+            dumpDone.countDown()
         }, "lxbox-stop-dump").apply { isDaemon = true }.start()
     }
 

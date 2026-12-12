@@ -48,7 +48,10 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ nodes[]               list          members in UI order:
 │       │   ├─ kind: server      {tag, enabled, origin, detour?}
 │       │   ├─ kind: unsupported {enabled, origin, reason, detour?} — text that does not parse
-│       │   └─ kind: auto        {tag, enabled, group{group_type, members[]?, strategy, members_rule?, pool_badge?}}; members carry type: node
+│       │   ├─ kind: auto        {tag, enabled, group{group_type, members[]?, strategy, members_rule?, pool_badge?}}; members carry type: node
+│       │   └─ kind: chain       a hop chain of this folder, same record as a root chain; written after the
+│       │                        servers. In memory it is a SourceChain with folderId = the folder id,
+│       │                        placed right after its folder in the chain order
 │       │                        — chain (SourceChain, §393 C) —
 │       ├─ tag, enabled
 │       ├─ label                 string?       LxBox display name
@@ -193,6 +196,8 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 
 | File / directory | Written by | What is inside | Spec |
 |---|---|---|---|
+| `last_core_stop.json` | `LastCoreStop` (Kotlin, VPN process) | Why the VPN was stopped because the core did not come up (start or restart refused): `message` (the notification text), `core` (the raw core reply), `at` (ms). Deleted on the next successful start; the window shows it on top of the main screen when opened later. Not in the backup. | — |
+| `core_hang_limit_ms` | `CoreHangLimits` (Kotlin, VPN process) | Debug API only (`POST /action/set-core-hang-limit`): an exact limit (ms) for the core to come up on start and on restart instead of the formula. Absent normally; `ms=0` deletes it. Not in the backup. | — |
 | `workspaces.json` | `WorkspaceStore` (Dart) | The workspace manifest: `current` (the name of the workspace on the working paths), `slots[]` (`name`, `saved_at`), `pending` (a journal of an unfinished load — replayed on the next start; `scene_saved: true` once the working files are saved into `current`, so the replay does not copy them again). Absent until the first Save as. | [§417] |
 | `workspaces/<name>/` | `WorkspaceStore` (Dart) | A saved workspace: a copy of `lxbox_settings.json`, `rule_sets/` and `sub_cache/`. Not `singbox_config.json` (rebuilt after a load) and not `cache.db` (open under a running core; the core rebuilds it). | [§417] |
 | `lxbox_settings.json` | `SettingsStorage` (Dart) | App settings, vars, sources, rules, DNS, ping. **The main subject of this document.** | — |
@@ -292,7 +297,7 @@ cannot leave or get lost silently.
 | `server_lists[]` with `type: subscription\|user\|folder` | `sources[]` with `kind: subscription\|server\|folder` |
 | `chains[]` with `order` | `kind: chain` records at the tail of `sources[]`; the place is the record index |
 | `custom_rules[]`, matchers in camelCase (`domainSuffixes`, `srsUrl`, `presetId`, `varsValues`) | `rules[]`, `body` with sing-box keys, `refs[]`, `ref`, `vars` |
-| rule `kind: json` with the text in `json` | `kind: inline` + `verbatim: true`, the object in `body`; a JSON array is split into one record per object (`name`, `name #2`, …) |
+| rule `kind: json` with the text in `json` | `kind: inline` + `verbatim: true`, the object in `body`; a JSON array of several objects stays one record with the array in `body` |
 | `dns_options{servers[], rules[], rules_json}` | `dns{servers[], rules[]}`; `rules_json` removed |
 | DNS `kind: inline` with `rule` / `varValues` / preset `tag` | `kind: user` with `body` / `vars` / preset `ref: "<preset_id>:<tag>"` |
 | `tag_prefix: "PR"` | `tag_policy: {prefix: "PR "}` — one trailing space added on write, exactly one removed on read |
@@ -1102,9 +1107,11 @@ OR semantics inside a category, AND between them. `protocol` and `ip_is_private`
 
 The former rule kind `json` (the model `CustomRuleJson`). The body goes to the config as
 is: `method: drop`, actions other than `reject`, logical rules, `rule_set` in the body.
-One record holds **one** object: a JSON array is split before the codec into one record
-per object (`name`, `name #2`, …; the first keeps `id`, `enabled` and `num` are shared),
-and the rule editor refuses to save an array. Text that does not parse into an object is
+`body` is one object or, for a rule of several parts (contract 1.1.215), an array of
+objects: the parts go to `route.rules` in a row at the rule's place, under one name,
+`enabled` and `num`. An array of one object is written as the object; non-objects in
+an array are dropped on read, an array without objects drops the record. Text that
+parses into neither an object nor an array of objects is
 kept as `verbatim: true` without `body` (the build skips it; the text itself is in
 `.v0.bak` when it came from 2.23.2).
 

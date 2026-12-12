@@ -1,4 +1,5 @@
 import '../../services/backup_service.dart';
+import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
 
 /// §607 — итог восстановления бэкапа одной строкой: экран Backup и
@@ -14,14 +15,26 @@ String restoreSummaryText(
 }) {
   final parts = <String>[
     if (apply.serverListsApplied > 0)
-      getLocalText.plural("%d server lists", apply.serverListsApplied),
+      countLabel(
+          apply.serverListsApplied,
+          getLocalText.plural("%d server lists", apply.serverListsApplied),
+          getLocalText.s("1 server list")),
     if (apply.routingApplied > 0)
-      getLocalText.plural("routing (%d rules)", apply.routingApplied),
+      countLabel(
+          apply.routingApplied,
+          getLocalText.plural("routing (%d rules)", apply.routingApplied),
+          getLocalText.s("routing (1 rule)")),
     if (apply.appSettingsApplied > 0)
-      getLocalText.plural("%d app settings", apply.appSettingsApplied),
+      countLabel(
+          apply.appSettingsApplied,
+          getLocalText.plural("%d app settings", apply.appSettingsApplied),
+          getLocalText.s("1 app setting")),
     if (apply.debugConfigApplied > 0) getLocalText.s("debug config"),
     if (apply.vpnSettingsApplied > 0)
-      getLocalText.plural("%d VPN settings", apply.vpnSettingsApplied),
+      countLabel(
+          apply.vpnSettingsApplied,
+          getLocalText.plural("%d VPN settings", apply.vpnSettingsApplied),
+          getLocalText.s("1 VPN setting")),
   ];
   // §633 — Merge: сколько добавлено и сколько уже было (осталось вашим).
   final out = StringBuffer(
@@ -36,12 +49,13 @@ String restoreSummaryText(
     out.write(' · ${getLocalText.s("fetching subscriptions…")}');
   }
   if (apply.hasErrors) {
-    out.write(' · ${getLocalText.plural("%d errors", apply.errors.length)}');
+    final n = apply.errors.length;
+    out.write(' · ${countLabel(n, getLocalText.plural("%d errors", n), getLocalText.s("1 error"))}');
   }
   // §159 — allowlist отбросил неизвестные/чужеродные ключи.
   if (apply.droppedKeys.isNotEmpty) {
     out.write(
-      ' · ${getLocalText.plural("%d unknown keys skipped", apply.droppedKeys.length)}',
+      ' · ${countLabel(apply.droppedKeys.length, getLocalText.plural("%d unknown keys skipped", apply.droppedKeys.length), getLocalText.s("1 unknown key skipped"))}',
     );
   }
   return out.toString();

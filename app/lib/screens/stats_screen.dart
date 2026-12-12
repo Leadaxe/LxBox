@@ -66,7 +66,7 @@ class _StatsScreenState extends State<StatsScreen> {
   bool _loading = true;
 
   // §166 — троттл тяжёлого пересчёта connections (byRule/perRule + ruleName в
-  // цикле + setState всего дерева). Снапшоты идут на FAST 0.1с = 10/сек → без
+  // цикле + setState всего дерева). Снапшоты идут на FAST 0.2с = 5/сек → без
   // троттла Stats ВИСЛА (10 полных пересборок/ребилдов в секунду на N conns).
   // 700мс — плавно глазу, но не захлёбывается.
   static const _connRecalc = Duration(milliseconds: 700);
@@ -94,8 +94,8 @@ class _StatsScreenState extends State<StatsScreen> {
     _connSub = _cc.connections.listen(_onConnections);
     // §2.8 — поднимаем screen-клиент ядра на время видимости экрана.
     unawaited(_cc.connectScreen());
-    // §164 — Stats открыт → статистика на FAST 0.1с (плавные счётчики).
-    // dispose вернёт NORMAL 0.5с (главному экрану 0.1с не нужна).
+    // §164 — Stats открыт → статистика на FAST 0.2с (плавные счётчики).
+    // dispose вернёт NORMAL 0.5с (главному экрану 0.2с не нужна).
     unawaited(_cc.setStatusFast(true));
     unawaited(_refreshAllowBypass());
     // §771 — счётчики правил ядра (срабатывания и трафик с запуска VPN).
@@ -129,7 +129,7 @@ class _StatsScreenState extends State<StatsScreen> {
   void _onStatus(CcStatus s) {
     if (!mounted) return;
     // §164 — память обновляем КАЖДЫЙ тик (как totals). Троттл 3с убран — пусть
-    // идёт с частотой стрима (FAST 0.1с на Stats), чтобы частота тика была видна
+    // идёт с частотой стрима (FAST 0.2с на Stats), чтобы частота тика была видна
     // визуально (память мельтешит от GC — это и есть индикатор живого стрима).
     _speed.add(DateTime.now(), s.uplinkTotal, s.downlinkTotal);
     setState(() {

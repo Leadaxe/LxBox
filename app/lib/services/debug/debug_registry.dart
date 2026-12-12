@@ -1,5 +1,6 @@
 import '../../controllers/home_controller.dart';
 import '../../controllers/subscription_controller.dart';
+import '../rule_set_auto_updater.dart';
 import '../subscription/auto_updater.dart';
 
 /// Singleton-хранилище ссылок на long-lived контроллеры приложения.
@@ -16,6 +17,9 @@ class DebugRegistry {
   HomeController? home;
   SubscriptionController? sub;
   AutoUpdater? autoUpdater;
+
+  /// 027F — проход наборов правил по просьбе будильника (окно свёрнуто).
+  RuleSetAutoUpdater? ruleSetAutoUpdater;
 
   bool get ready => home != null && sub != null;
 }

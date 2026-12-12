@@ -29,6 +29,14 @@
       "other": "%1$d исходящего канала (%2$s)"
     }
   },
+  "%1$d rules: %2$s": {
+    "value": {
+      "one": "%1$d правило: %2$s",
+      "few": "%1$d правила: %2$s",
+      "many": "%1$d правил: %2$s",
+      "other": "%1$d правила: %2$s"
+    }
+  },
   "%1$d selected · %2$d shown": {
     "value": "%1$d выбрано · %2$d показано"
   },
@@ -421,6 +429,14 @@
       "other": "%d списка серверов"
     }
   },
+  "%d hop chains": {
+    "value": {
+      "one": "%d цепочка",
+      "few": "%d цепочки",
+      "many": "%d цепочек",
+      "other": "%d цепочки"
+    }
+  },
   "%d servers": {
     "value": {
       "one": "%d сервер",
@@ -475,6 +491,33 @@
   },
   "(optional)": {
     "value": "(необязательно)"
+  },
+  "Hop chains in it move to the top level.": {
+    "value": "Цепочки из неё переедут на верхний уровень."
+  },
+  "1 server list": {
+    "value": "1 список серверов"
+  },
+  "routing (1 rule)": {
+    "value": "маршрутизация (1 правило)"
+  },
+  "1 app setting": {
+    "value": "1 настройка приложения"
+  },
+  "1 VPN setting": {
+    "value": "1 настройка VPN"
+  },
+  "1 error": {
+    "value": "1 ошибка"
+  },
+  "1 unknown key skipped": {
+    "value": "1 неизвестный ключ пропущен"
+  },
+  "1 node": {
+    "value": "1 узел"
+  },
+  "1 hop chain": {
+    "value": "1 цепочка"
   },
   "1 server": {
     "value": "1 сервер"
@@ -817,6 +860,15 @@
   "Edit the Source tab": {
     "value": "Правьте вкладку Source"
   },
+  "Element %d is not a JSON object.": {
+    "value": "Элемент %d — не JSON-объект."
+  },
+  "Element %d: \"refs\" works only in a single-rule body.": {
+    "value": "Элемент %d: «refs» работает только в теле из одного правила."
+  },
+  "Enter at least one rule object.": {
+    "value": "Добавьте хотя бы один объект правила."
+  },
   "Get free WARP servers": {
     "value": "Получить бесплатные серверы WARP"
   },
@@ -912,6 +964,15 @@
   },
   "Not ready: no working WARP server on this network": {
     "value": "Не готово: в этой сети нет рабочего сервера WARP"
+  },
+  "Not ready: another VPN is using this phone's network. Turn it off, then try again.": {
+    "value": "Не готово: сеть телефона занята другим VPN. Выключите его и попробуйте снова."
+  },
+  "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.": {
+    "value": "Сертификат сервера не считается доверенным. Закрепите его на вкладке OpenConnect узла."
+  },
+  "This is a zip archive. Extract the .conf files from it first, then import them.": {
+    "value": "Это zip-архив. Сначала извлеките из него файлы .conf, затем импортируйте их."
   },
   "Not ready: turn the VPN off to test servers": {
     "value": "Не готово: для проверки серверов выключите VPN"
@@ -1658,6 +1719,9 @@
   },
   "By routing rule": {
     "value": "По правилам маршрутизации"
+  },
+  "All rules": {
+    "value": "Все правила"
   },
   "Cannot show prompt right now — try again.": {
     "value": "Сейчас не удаётся показать запрос — попробуйте ещё раз."
@@ -3516,6 +3580,9 @@
   "More loops may remain — fix these and try again.": {
     "value": "Могут остаться и другие петли — исправьте эти и попробуйте снова."
   },
+  "Not moved: hop chain \"%s\" starts from hop chain \"%s\", which has to stay above it in the list.": {
+    "value": "Не перенесено: цепочка «%s» начинается с цепочки «%s», а та должна стоять выше неё в списке."
+  },
   "Move out of folder": {
     "value": "Вынести из папки"
   },
@@ -4009,9 +4076,6 @@
   "One node routes traffic back into its own chain. Tap it to open its source, change or remove its detour, then start again.": {
     "value": "Один узел ведёт трафик обратно в собственную цепочку. Нажмите на него, чтобы открыть источник, измените или уберите его detour, затем запустите снова."
   },
-  "One rule holds one JSON object. Add each object of the array as a separate rule.": {
-    "value": "Одно правило — один JSON-объект. Добавьте каждый объект массива отдельным правилом."
-  },
   "One-way": {
     "value": "Одностороннее"
   },
@@ -4471,8 +4535,8 @@
   "Remove \"%s\"?": {
     "value": "Удалить «%s»?"
   },
-  "Remove \"%s\"? Chains using this node will be rebuilt without it.": {
-    "value": "Удалить «%s»? Цепочки, где стоит этот узел, будут пересобраны без него."
+  "Remove \"%s\"? Chains and groups that use this chain will be rebuilt without it.": {
+    "value": "Удалить «%s»? Цепочки и группы, где стоит эта цепочка, будут пересобраны без неё."
   },
   "Remove %d servers that failed the test (unreachable or broken)?": {
     "value": {
@@ -4498,6 +4562,18 @@
   },
   "Rename": {
     "value": "Переименовать"
+  },
+  "Duplicate…": {
+    "value": "Дублировать…"
+  },
+  "Duplicate folder": {
+    "value": "Дублировать папку"
+  },
+  "%s copy": {
+    "value": "%s (копия)"
+  },
+  "Copy added below, turned off. Turn it on when it's ready.": {
+    "value": "Копия добавлена ниже и выключена. Включите её, когда будет готова."
   },
   "Rename folder": {
     "value": "Переименовать папку"
@@ -5081,6 +5157,12 @@
   "Stopped: %s": {
     "value": "Остановлено: %s"
   },
+  "Rule “%s” stops the VPN from starting: its DNS options use a rule-set of IP addresses only. Turn off DNS options in this rule.": {
+    "value": "Правило «%s» не даёт VPN запуститься: его DNS-опции ссылаются на набор из одних IP-адресов. Выключите DNS-опции в этом правиле."
+  },
+  "A rule with DNS options uses a rule-set of IP addresses only, so the VPN cannot start. Turn off DNS options in rules whose rule-set lists IP addresses only.": {
+    "value": "Правило с DNS-опциями ссылается на набор из одних IP-адресов, поэтому VPN не запускается. Выключите DNS-опции в правилах, чей набор содержит только IP-адреса."
+  },
   "Stopping…": {
     "value": "Остановка…"
   },
@@ -5137,8 +5219,17 @@
   "Subscriptions updated: %s": {
     "value": "Подписки обновлены: %s"
   },
-  "%s — applies on next VPN start": {
-    "value": "%s — применится при следующем запуске VPN"
+  "Subscriptions and rule sets updated: %s": {
+    "value": "Подписки и наборы правил обновлены: %s"
+  },
+  "Rule sets updated": {
+    "value": "Наборы правил обновлены"
+  },
+  "Subscriptions updated, VPN reloaded": {
+    "value": "Подписки обновлены, VPN перезапущен"
+  },
+  "Rule sets updated, VPN reloaded": {
+    "value": "Наборы правил обновлены, VPN перезапущен"
   },
   "Subscription is up to date": {
     "value": "Подписка актуальна"
@@ -5442,8 +5533,8 @@
   "Tolerance (ms)": {
     "value": "Допуск (мс)"
   },
-  "Traffic by Rule": {
-    "value": "Трафик по правилам"
+  "Open now, by rule": {
+    "value": "Открытые сейчас, по правилам"
   },
   "Traffic by outbound": {
     "value": "Трафик по исходящим каналам"
@@ -5741,8 +5832,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "Конфиг WireGuard: сохраняется как есть. Тег хранится отдельно."
   },
-  "Works only if the rule-set contains domains — IP-only lists never match DNS queries.": {
-    "value": "Работает, только если rule-set содержит домены — списки из одних IP никогда не совпадают с DNS-запросами."
+  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
+    "value": "Работает только с rule-set, в которых есть домены. Rule-set из одних IP здесь не даёт VPN запуститься."
   },
   "Workspace name": {
     "value": "Имя рабочего пространства"
@@ -7314,6 +7405,12 @@
   "Inbound tags": {
     "value": "Теги входов"
   },
+  "Not an IP address or range: %s": {
+    "value": "Не IP-адрес и не диапазон: %s"
+  },
+  "%1$s: not an IP address or range %2$s": {
+    "value": "%1$s: не IP-адрес и не диапазон %2$s"
+  },
   "Invalid regex: %s": {
     "value": "Неверная регулярка: %s"
   },
@@ -7524,11 +7621,11 @@
   "Some headers did not fit into 16 KiB and are not shown.": {
     "value": "Часть заголовков не уместилась в 16 КиБ и не показана."
   },
-  "Hits since %s": {
-    "value": "Срабатывания с %s"
+  "⚡ connections · since %s": {
+    "value": "⚡ соединения · с %s"
   },
-  "Hits while the VPN is on": {
-    "value": "Срабатывания, пока VPN включён"
+  "⚡ connections · while the VPN is on": {
+    "value": "⚡ соединения · пока VPN включён"
   },
   "Never matched (%s)": {
     "value": "Ни разу не сработали (%s)"
@@ -8123,8 +8220,41 @@
   "Checking… · urgent switch": {
     "value": "Проверка… · срочное переключение"
   },
-  "Paused, group idle": {
-    "value": "Пауза: группа без трафика"
+  "Parameters": {
+    "value": "Параметры"
+  },
+  "Type": {
+    "value": "Тип"
+  },
+  "not in current config": {
+    "value": "нет в текущем конфиге"
+  },
+  "Pool tolerance": {
+    "value": "Допуск пула"
+  },
+  "Endpoint state": {
+    "value": "Состояние endpoint"
+  },
+  "%s · idle for %d s": {
+    "value": "%s · простой %d с"
+  },
+  "Phone": {
+    "value": "Телефон"
+  },
+  "Internet": {
+    "value": "Интернет"
+  },
+  "not in config": {
+    "value": "нет в конфиге"
+  },
+  "current pick": {
+    "value": "текущий выбор"
+  },
+  "this node": {
+    "value": "этот узел"
+  },
+  "Overdue": {
+    "value": "Просрочена"
   },
   "1 penalty": {
     "value": "1 штраф"
@@ -8136,5 +8266,157 @@
       "many": "%d штрафов",
       "other": "%d штрафа"
     }
+  },
+  "Default traffic": {
+    "value": "Трафик по умолчанию"
+  },
+  "1 connection": {
+    "value": "1 соединение"
+  },
+  "Connections": {
+    "value": "Соединения"
+  },
+  "Find & replace": {
+    "value": "Найти и заменить"
+  },
+  "Which servers": {
+    "value": "Какие серверы"
+  },
+  "Field": {
+    "value": "Поле"
+  },
+  "Replace with": {
+    "value": "Заменить на"
+  },
+  "Show all %s": {
+    "value": "Показать все: %s"
+  },
+  "whole server": {
+    "value": "весь сервер"
+  },
+  "whole value": {
+    "value": "значение целиком"
+  },
+  "every server": {
+    "value": "все серверы"
+  },
+  "No change": {
+    "value": "Без изменений"
+  },
+  "Already on": {
+    "value": "Уже включён"
+  },
+  "Already off": {
+    "value": "Уже выключен"
+  },
+  "Nothing to change": {
+    "value": "Менять нечего"
+  },
+  "on → off": {
+    "value": "вкл → выкл"
+  },
+  "off → on": {
+    "value": "выкл → вкл"
+  },
+  "Stays as is: %s": {
+    "value": "Останется как есть: %s"
+  },
+  "Not a valid server after the change": {
+    "value": "после замены сервер не читается"
+  },
+  "Its .conf can't keep this change": {
+    "value": "его .conf не удержит такую правку"
+  },
+  "A server name can't be empty": {
+    "value": "имя сервера не может быть пустым"
+  },
+  "Its link can't keep this change": {
+    "value": "его ссылка не удержит такую правку"
+  },
+  "This source form can't be edited here": {
+    "value": "такой вид источника здесь не правится"
+  },
+  "Choose a field, or type the text to find.": {
+    "value": "Выберите поле или впишите, что найти."
+  },
+  "Enabled %d servers": {
+    "value": {
+      "one": "Включён %d сервер",
+      "few": "Включены %d сервера",
+      "many": "Включено %d серверов",
+      "other": "Включено %d сервера"
+    }
+  },
+  "Disabled %d servers": {
+    "value": {
+      "one": "Выключен %d сервер",
+      "few": "Выключены %d сервера",
+      "many": "Выключено %d серверов",
+      "other": "Выключено %d сервера"
+    }
+  },
+  "Changed %d servers": {
+    "value": {
+      "one": "Изменён %d сервер",
+      "few": "Изменены %d сервера",
+      "many": "Изменено %d серверов",
+      "other": "Изменено %d сервера"
+    }
+  },
+  "%d stayed as is.": {
+    "value": {
+      "one": "%d остался как был.",
+      "few": "%d остались как были.",
+      "many": "%d остались как были.",
+      "other": "%d остались как были."
+    }
+  },
+  "Enable %d servers": {
+    "value": {
+      "one": "Включить %d сервер",
+      "few": "Включить %d сервера",
+      "many": "Включить %d серверов",
+      "other": "Включить %d сервера"
+    }
+  },
+  "Disable %d servers": {
+    "value": {
+      "one": "Выключить %d сервер",
+      "few": "Выключить %d сервера",
+      "many": "Выключить %d серверов",
+      "other": "Выключить %d сервера"
+    }
+  },
+  "Change %d servers": {
+    "value": {
+      "one": "Изменить %d сервер",
+      "few": "Изменить %d сервера",
+      "many": "Изменить %d серверов",
+      "other": "Изменить %d сервера"
+    }
+  },
+  "Enabled 1 server": {
+    "value": "Включён 1 сервер"
+  },
+  "Disabled 1 server": {
+    "value": "Выключен 1 сервер"
+  },
+  "Changed 1 server": {
+    "value": "Изменён 1 сервер"
+  },
+  "Enable 1 server": {
+    "value": "Включить 1 сервер"
+  },
+  "Disable 1 server": {
+    "value": "Выключить 1 сервер"
+  },
+  "Change 1 server": {
+    "value": "Изменить 1 сервер"
+  },
+  "The server address is not valid after the change": {
+    "value": "после замены адрес сервера негоден"
+  },
+  "The port is not valid after the change": {
+    "value": "после замены порт негоден"
   }
 }

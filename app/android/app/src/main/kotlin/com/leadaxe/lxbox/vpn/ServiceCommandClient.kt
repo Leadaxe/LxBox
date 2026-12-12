@@ -5,6 +5,8 @@ import android.os.Looper
 import android.util.Log
 import io.nekohasekai.libbox.CommandClient
 import io.nekohasekai.libbox.CommandClientOptions
+import io.nekohasekai.libbox.ConnectionEvents
+import io.nekohasekai.libbox.Connections
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OpenConnectEndpointStatus
 import io.nekohasekai.libbox.OpenConnectStatusHandler
@@ -155,6 +157,47 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         return out.get()
     }
 
+    /// Разовый снимок соединений ядра (открытые и закрытые за последние
+    /// минуты — ядро держит закрытые 5 мин): теги из их цепочек (селектор →
+    /// группа → узел). Первое событие подписки на своём клиенте. Блокирует до
+    /// [timeoutMs]; `null` — клиента нет или ядро не ответило.
+    fun connectionChainTags(timeoutMs: Long): Set<String>? {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        val out = AtomicReference<Set<String>?>(null)
+        val handler = object : CcBaseHandler(0) {
+            override fun writeConnectionEvents(message: ConnectionEvents?) {
+                runCatching {
+                    if (message == null || latch.count == 0L) return@runCatching
+                    val acc = Connections()
+                    acc.applyEvents(message)
+                    acc.filterState(Libbox.ConnectionStateAll.toInt())
+                    val tags = HashSet<String>()
+                    val it = acc.iterator()
+                    while (it.hasNext()) {
+                        val chain = it.next()?.chain() ?: continue
+                        while (chain.hasNext()) chain.next()?.let { t -> tags.add(t) }
+                    }
+                    out.set(tags)
+                    latch.countDown()
+                }
+            }
+        }
+        val client = runCatching {
+            CommandClient(handler, CommandClientOptions().apply {
+                addCommand(Libbox.CommandConnections)
+            }).also { it.connect() }
+        }.getOrElse { Log.w(TAG, "connectionChainTags connect failed: ${it.message}"); null }
+            ?: return null
+        try {
+            latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (t: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } finally {
+            client.runCatching { disconnect() }
+        }
+        return out.get()
+    }
+
     // ═══════════════════════ §750 ассистент ═══════════════════════
     // Чтения и действия ассистента над работающим ядром без Flutter (функции
     // AppFunctions и методы канала `assistant*`). Тот же unary-клиент сервисной
@@ -183,6 +226,14 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
             Log.d(TAG, "endpointStates unavailable: ${it.message}")
             null
         }
+    }
+
+    /// Ручная проверка группы [tag] (та же команда, что у кнопки и Debug API):
+    /// ядро запускает её фоном и отвечает сразу. true — команда принята.
+    fun urlTestGroup(tag: String): Boolean {
+        val client = ensurePingClient() ?: return false
+        return runCatching { client.urlTest(tag); true }
+            .getOrElse { Log.w(TAG, "urlTestGroup failed: ${it.message}"); false }
     }
 
     /// Выбор узла [tag] в селекторе [group]. `null` — успех, иначе текст ошибки.

@@ -94,12 +94,31 @@ List<OpenConnectStatusRow> openConnectStatusRows(
   return rows;
 }
 
-/// §764 — вкладка Network узла OpenConnect: состояние подключения к шлюзу
-/// по потоку ядра `SubscribeOpenConnectStatus` (подписку держит натив).
-class OpenConnectStatusTab extends StatefulWidget {
-  const OpenConnectStatusTab({
+/// Подсказка к ошибке ядра, которую человек может исправить сам; пустая
+/// строка — подсказки нет, показывается только текст ядра.
+String openConnectErrorHint(String error) {
+  if (error.contains('failed to verify certificate')) {
+    return getLocalText.s(
+        "The server's certificate is not trusted. Pin it on the OpenConnect tab of the node.");
+  }
+  return '';
+}
+
+/// Что известно о статусе узла OpenConnect в работающем ядре.
+typedef OpenConnectWatch = ({
+  bool vpnUp,
+  bool hasData,
+  CcOpenConnectStatus? status,
+});
+
+/// Подписка на статус узла OpenConnect (поток ядра `SubscribeOpenConnectStatus`,
+/// подписку держит натив) и снимок при открытии. Общая для вкладки Network
+/// экрана настроек узла и строки Status на обзоре узла.
+class OpenConnectStatusWatcher extends StatefulWidget {
+  const OpenConnectStatusWatcher({
     super.key,
     required this.liveTag,
+    required this.builder,
     this.statusSource,
     this.vpnUp,
   });
@@ -107,20 +126,21 @@ class OpenConnectStatusTab extends StatefulWidget {
   /// Тег узла в работающем конфиге.
   final String liveTag;
 
+  final Widget Function(BuildContext context, OpenConnectWatch watch) builder;
+
   /// Тесты: поток снапшотов вместо [OpenConnectStatusFeed.statuses] (снапшот
   /// при открытии тогда не запрашивается).
-  @visibleForTesting
   final Stream<CcOpenConnectSnapshot>? statusSource;
 
   /// Тесты: VPN включён / выключен без обращения к сервису.
-  @visibleForTesting
   final bool? vpnUp;
 
   @override
-  State<OpenConnectStatusTab> createState() => _OpenConnectStatusTabState();
+  State<OpenConnectStatusWatcher> createState() =>
+      _OpenConnectStatusWatcherState();
 }
 
-class _OpenConnectStatusTabState extends State<OpenConnectStatusTab> {
+class _OpenConnectStatusWatcherState extends State<OpenConnectStatusWatcher> {
   bool _vpnUp = false;
   bool _hasData = false;
   CcOpenConnectStatus? _status;
@@ -189,10 +209,38 @@ class _OpenConnectStatusTabState extends State<OpenConnectStatusTab> {
     super.dispose();
   }
 
-  Future<void> _copy(String value) async {
+  @override
+  Widget build(BuildContext context) => widget.builder(
+        context,
+        (vpnUp: _vpnUp, hasData: _hasData, status: _status),
+      );
+}
+
+/// §764 — вкладка Network узла OpenConnect: состояние подключения к шлюзу.
+class OpenConnectStatusTab extends StatelessWidget {
+  const OpenConnectStatusTab({
+    super.key,
+    required this.liveTag,
+    this.statusSource,
+    this.vpnUp,
+  });
+
+  /// Тег узла в работающем конфиге.
+  final String liveTag;
+
+  /// Тесты: поток снапшотов вместо [OpenConnectStatusFeed.statuses] (снапшот
+  /// при открытии тогда не запрашивается).
+  @visibleForTesting
+  final Stream<CcOpenConnectSnapshot>? statusSource;
+
+  /// Тесты: VPN включён / выключен без обращения к сервису.
+  @visibleForTesting
+  final bool? vpnUp;
+
+  Future<void> _copy(BuildContext context, String value) async {
     if (value.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: value));
-    if (!mounted) return;
+    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(getLocalText.s("Copied"))));
   }
@@ -205,31 +253,130 @@ class _OpenConnectStatusTabState extends State<OpenConnectStatusTab> {
   );
 
   @override
-  Widget build(BuildContext context) {
-    if (!_vpnUp) {
-      return _centerText(getLocalText.s("Start VPN to see the network."));
-    }
-    if (!_hasData) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    final s = _status;
-    if (s == null) {
-      return _centerText(
-        getLocalText.s("The node is not in the running config."),
+  Widget build(BuildContext context) => OpenConnectStatusWatcher(
+        liveTag: liveTag,
+        statusSource: statusSource,
+        vpnUp: vpnUp,
+        builder: (context, w) {
+          if (!w.vpnUp) {
+            return _centerText(getLocalText.s("Start VPN to see the network."));
+          }
+          if (!w.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final s = w.status;
+          if (s == null) {
+            return _centerText(
+              getLocalText.s("The node is not in the running config."),
+            );
+          }
+          final rows = openConnectStatusRows(s);
+          final hint = openConnectRowState(s).kind == OpenConnectRowKind.error
+              ? openConnectErrorHint(s.error)
+              : '';
+          return ListView(
+            padding: const EdgeInsets.only(top: 8, bottom: 24)
+                .withSafeBottom(context),
+            children: [
+              for (final r in rows)
+                ListTile(
+                  dense: true,
+                  title: Text(r.label),
+                  subtitle: Text(r.value),
+                  onTap: () => unawaited(_copy(context, r.value)),
+                ),
+              if (hint.isNotEmpty)
+                ListTile(dense: true, subtitle: Text(hint)),
+            ],
+          );
+        },
       );
-    }
-    final rows = openConnectStatusRows(s);
-    return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 24).withSafeBottom(context),
-      children: [
-        for (final r in rows)
-          ListTile(
-            dense: true,
-            title: Text(r.label),
-            subtitle: Text(r.value),
-            onTap: () => unawaited(_copy(r.value)),
-          ),
-      ],
-    );
-  }
+}
+
+/// Строка Status на обзоре узла OpenConnect (экран узла с главного экрана):
+/// состояние подключения к шлюзу и, при ошибке, причина — подсказка, если
+/// она есть, и текст ядра. VPN выключен или узла нет в работающем конфиге —
+/// ничего не показывает.
+class OpenConnectStatusSummary extends StatelessWidget {
+  const OpenConnectStatusSummary({
+    super.key,
+    required this.liveTag,
+    required this.row,
+    this.statusSource,
+    this.vpnUp,
+  });
+
+  final String liveTag;
+
+  /// Строка «название — значение» в стиле экрана; [color] — цвет значения.
+  final Widget Function(String label, String value, Color? color) row;
+
+  @visibleForTesting
+  final Stream<CcOpenConnectSnapshot>? statusSource;
+
+  @visibleForTesting
+  final bool? vpnUp;
+
+  @override
+  Widget build(BuildContext context) => OpenConnectStatusWatcher(
+        liveTag: liveTag,
+        statusSource: statusSource,
+        vpnUp: vpnUp,
+        builder: (context, w) {
+          final s = w.status;
+          if (!w.vpnUp || s == null) return const SizedBox.shrink();
+          final cs = Theme.of(context).colorScheme;
+          final label = getLocalText.s("Status");
+          final r = openConnectRowState(s);
+          if (r.kind == OpenConnectRowKind.waiting) {
+            return row(label, getLocalText.s("Waiting for sign-in"), null);
+          }
+          if (r.kind == OpenConnectRowKind.error) {
+            final hint = openConnectErrorHint(r.text);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                row(label, getLocalText.s("Error"), cs.error),
+                if (r.text.isNotEmpty || hint.isNotEmpty)
+                  Container(
+                    key: const ValueKey('openconnect-status-error'),
+                    margin: const EdgeInsets.only(top: 6, bottom: 4),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: cs.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (hint.isNotEmpty)
+                          Text(hint,
+                              style: TextStyle(
+                                  fontSize: 13, color: cs.onErrorContainer)),
+                        if (hint.isNotEmpty && r.text.isNotEmpty)
+                          const SizedBox(height: 6),
+                        if (r.text.isNotEmpty)
+                          SelectableText(r.text,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  fontFamily: 'monospace',
+                                  color: cs.onErrorContainer)),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          }
+          return switch (s.state) {
+            CcOpenConnectState.connected =>
+              row(label, getLocalText.s("Connected"), Colors.green),
+            CcOpenConnectState.connecting =>
+              row(label, getLocalText.s("Connecting…"), null),
+            _ => row(
+                label, s.stateText.trim().isNotEmpty ? s.stateText : s.state,
+                null),
+          };
+        },
+      );
 }

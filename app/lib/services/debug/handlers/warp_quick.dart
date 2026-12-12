@@ -64,8 +64,10 @@ Future<DebugResponse> warpQuickHandler(
       ? await flow.run()
       : await flow.retry(retry);
   _lastFolderId = flow.folderId;
-  final json = {'ok': state.outcome != QuickOutcomeKind.vpnRunning, ...state.toJson()};
-  if (state.outcome == QuickOutcomeKind.vpnRunning) {
+  final blocked = state.outcome == QuickOutcomeKind.vpnRunning ||
+      state.outcome == QuickOutcomeKind.otherVpn;
+  final json = {'ok': !blocked, ...state.toJson()};
+  if (blocked) {
     return JsonResponse(json, status: 409);
   }
   return JsonResponse(json);

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 import '../controllers/home_controller.dart';
 import 'builder/rule_origins.dart';
@@ -13,8 +13,17 @@ import '../vpn/cc_channel.dart';
 /// «By routing rule» экрана статистики: пока экран открыт — раз в [period].
 ///
 /// [snapshot] `null` — показывать нечего (VPN выключен, ядро не ответило).
-class RuleHitsPoller extends ChangeNotifier {
-  RuleHitsPoller(this._home, {CcChannel? cc}) : _cc = cc ?? CcChannel.instance;
+///
+/// Свёрнутое приложение не опрашивает: на `paused`/`hidden` таймер
+/// останавливается, на `resumed` запускается снова, если экран всё ещё
+/// просит опрос ([setActive]).
+class RuleHitsPoller extends ChangeNotifier with WidgetsBindingObserver {
+  RuleHitsPoller(this._home, {CcChannel? cc})
+      : _cc = cc ?? CcChannel.instance {
+    final binding = WidgetsBinding.instance;
+    _inForeground = _isForeground(binding.lifecycleState);
+    binding.addObserver(this);
+  }
 
   static const period = Duration(seconds: 5);
 
@@ -40,11 +49,36 @@ class RuleHitsPoller extends ChangeNotifier {
   StalenessVerdict _verdict = StalenessVerdict.unknown;
   int _lastTotal = -1;
 
+  /// Экран просит опрос; идёт он только при [_inForeground].
+  bool _wanted = false;
+  bool _inForeground = true;
+
+  /// Таймер опроса идёт.
   bool get active => _timer != null;
 
   void setActive(bool value) {
-    if (value == active) return;
-    if (value) {
+    _wanted = value;
+    _sync();
+  }
+
+  static bool _isForeground(AppLifecycleState? state) =>
+      state != AppLifecycleState.paused &&
+      state != AppLifecycleState.hidden &&
+      state != AppLifecycleState.detached;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `inactive` — короткие переходы (шторка, звонок), не фон: как у
+    // главного экрана, опрос не трогаем.
+    if (state == AppLifecycleState.inactive) return;
+    _inForeground = _isForeground(state);
+    _sync();
+  }
+
+  void _sync() {
+    final run = _wanted && _inForeground && !_disposed;
+    if (run == active) return;
+    if (run) {
       _timer = Timer.periodic(period, (_) => _tick());
       unawaited(_tick());
     } else {
@@ -120,6 +154,7 @@ class RuleHitsPoller extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _timer = null;
     super.dispose();

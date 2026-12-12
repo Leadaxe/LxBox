@@ -270,6 +270,30 @@ void main() {
       expect(host.addCalls, [null, 'folder-1', null, 'folder-2']);
       expect(flow.folderId, 'folder-2');
     });
+
+    test('another VPN on the network: stops before registering, no probe, '
+        'whole-flow Try again', () async {
+      final host = _FolderHost()..otherVpn = true;
+      final flow = WarpQuickStart(host, rng: Random(1));
+
+      final s = await flow.run();
+      expect(s.outcome, QuickOutcomeKind.otherVpn);
+      expect(s.outcome!.wire, 'other_vpn');
+      expect(host.cacheReads, 0);
+      expect(host.probes, 0);
+      expect(host.addCalls, isEmpty);
+      expect(s.retryable, QuickTransport.values);
+
+      final r = await flow.retry(QuickTransport.awg);
+      expect(r.outcome, QuickOutcomeKind.otherVpn);
+      expect(host.probes, 0);
+
+      host.otherVpn = false;
+      final ok = await flow.run();
+      expect(ok.outcome, isNot(QuickOutcomeKind.otherVpn));
+      expect(host.probes, greaterThan(0));
+      expect(host.addCalls, [null]);
+    });
   });
 }
 
@@ -278,15 +302,22 @@ void main() {
 class _FolderHost implements WarpQuickStartHost {
   final addCalls = <String?>[];
   var _folders = 0;
+  var otherVpn = false;
+  var cacheReads = 0;
+  var probes = 0;
 
   @override
   Future<bool> vpnRunning() async => false;
+  @override
+  Future<bool> otherVpnOnNetwork() async => otherVpn;
   @override
   Future<ScanPool?> loadPool() async => null;
   @override
   Future<bool> allowV6() async => false;
   @override
-  Future<WarpAccount?> cachedWarp() async => const WarpAccount(
+  Future<WarpAccount?> cachedWarp() async {
+    cacheReads++;
+    return const WarpAccount(
         privKey: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
         peerPub: 'bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=',
         clientV4: '172.16.0.2',
@@ -298,6 +329,8 @@ class _FolderHost implements WarpQuickStartHost {
         endpoint: 'engage.cloudflareclient.com:2408',
         createdAt: '2026-01-01T00:00:00Z',
       );
+  }
+
   @override
   Future<MasqueAccount?> cachedMasque() async => null;
   @override
@@ -307,8 +340,12 @@ class _FolderHost implements WarpQuickStartHost {
   Future<QuickRegistration<MasqueAccount>> registerMasque() async =>
       const QuickRegistration.failed('no answer');
   @override
-  Future<QuickProbeReply> probe(List<NodeSpec> nodes) async => QuickProbeReply(
-      {for (var i = 0; i < nodes.length; i++) i: const ProbeResult(ProbeStatus.ok)});
+  Future<QuickProbeReply> probe(List<NodeSpec> nodes) async {
+    probes++;
+    return QuickProbeReply({
+      for (var i = 0; i < nodes.length; i++) i: const ProbeResult(ProbeStatus.ok)
+    });
+  }
   @override
   Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes,
       {String? folderId}) async {

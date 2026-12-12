@@ -11,6 +11,7 @@ library;
 
 import '../../models/custom_rule.dart' show RuleDns, RuleResolve;
 import '../../models/rule_tree.dart';
+import '../cidr_text.dart';
 import '../contract/rule_conditions.dart';
 import 'post_steps.dart' show DnsMirrorEntry, kFixedIpAnswerTtl;
 import 'rule_tree_tags.dart';
@@ -144,10 +145,11 @@ RuleTreeEmitResult emitRuleTree({
       sideInlineSets: sideInlineSets,
     );
     for (final e in leaf.conditions.entries) {
+      final value = _cidrKeys.contains(e.key) ? _cleanCidrs(e.value) : e.value;
       if (hasSet && (table.key(e.key)?.set ?? false)) {
-        setKeys[e.key] = e.value;
+        setKeys[e.key] = value;
       } else {
-        rest[e.key] = e.value;
+        rest[e.key] = value;
       }
     }
     if (hasSet) {
@@ -445,6 +447,17 @@ bool _nonZero(Object? v) => switch (v) {
   final List l => l.isNotEmpty,
   final String s => s.isNotEmpty,
   _ => true,
+};
+
+/// Ключи-адреса правила. Значение, сохранённое прежними версиями редактора
+/// со скобками (`[v6]/128`) или портом, ядро не разбирало, и VPN не стартовал:
+/// при сборке оно приводится к виду ядра, без пересохранения правила.
+const _cidrKeys = {'ip_cidr', 'source_ip_cidr'};
+
+Object _cleanCidrs(Object v) => switch (v) {
+  final List l => [for (final e in l) e is String ? cidrOfAddressText(e.trim()) : e],
+  final String s => cidrOfAddressText(s.trim()),
+  _ => v,
 };
 
 Map<String, dynamic> _copyMap(Map<String, Object> m) => {

@@ -34,6 +34,7 @@ import 'package:lxbox/services/contract/rule_conditions.dart';
 import 'package:lxbox/services/core_reject/core_reject_runner.dart'
     show resetCoreRejectRunnerForTesting;
 import 'package:lxbox/services/core_reject/core_reject_state.dart';
+import 'package:lxbox/services/core_stop_notice.dart';
 import 'package:lxbox/services/crash_banner_state.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/donate_methods.dart';
@@ -158,6 +159,7 @@ void resetTestGlobals({bool binding = true}) {
   CoreRejectState.I.resetForTest();
   resetCoreRejectRunnerForTesting();
   CrashBannerState.I.resetForTest();
+  CoreStopNotice.I.resetForTest();
   ActiveTimeTracker.I.resetForTesting();
   NudgeState.I.resetCacheForTesting();
   NudgeService.I

@@ -338,7 +338,7 @@ Rules матчатся **first-wins** сверху вниз, так что reord
 {
   "name": "string",                 // required, non-empty
   "enabled": true,
-  "kind": "inline|srs|preset|json", // default inline; json — сырое тело route.rule в поле "json"
+  "kind": "inline|srs|preset|json", // default inline; json — сырое тело route.rule в поле "json": объект или массив объектов = ОДНО правило из нескольких частей (пустой массив, элемент не объект, "refs" в элементе → 400)
   "num": 42,                        // только в ответе (ось порядка; null — ещё не размечено); двигать — /rules/move
   "preset_id": "<id>",              // required при kind=preset
   "vars_values": {"var":"val"},     // preset-only: overrides шаблонных vars
@@ -1353,7 +1353,8 @@ curl -H "$HDR" "$BASE/warp/last-attempt"
 
 Ответ: `ok`, `steps[]` (`id`, `label`, `state`, `from_cache?`, `bypassed?`, `error?`,
 `diagnosis?`, `attempt?`), `transports[]`, `outcome`, `folder?`. При включённом VPN — `409`,
-`outcome` = `vpn_running`, ничего не добавлено.
+`outcome` = `vpn_running`, ничего не добавлено. VPN L×Box выключен, а сеть приложения идёт через другой
+VPN (чужой или оставшийся) — тоже `409`, `outcome` = `other_vpn`, регистрации и проверки нет.
 
 ```bash
 curl -X POST -H "$HDR" -d '{}' "$BASE/warp/quick"

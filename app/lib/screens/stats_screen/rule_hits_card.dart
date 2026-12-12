@@ -5,7 +5,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/rule_hits.dart';
 import '../../services/rule_name_resolver.dart';
 
-/// §771 — карточка «By routing rule» по счётчикам ядра (SPEC 167): каждое
+/// §771 — карточка «All rules» по счётчикам ядра (SPEC 167): каждое
 /// правило, через которое шёл трафик с запуска VPN, — срабатывания и объём,
 /// а не только правила с открытыми сейчас соединениями. Фильтр «Never
 /// matched» показывает правила, которые есть в работающем конфиге и не
@@ -42,7 +42,7 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
       return Card(
         key: const ValueKey('rule-hits-card'),
         child: ListTile(
-          title: Text(getLocalText.s("By routing rule"),
+          title: Text(getLocalText.s("All rules"),
               style: theme.textTheme.titleSmall),
           subtitle: Text(
             getLocalText.s(
@@ -81,12 +81,12 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
       key: const ValueKey('rule-hits-card'),
       child: ExpansionTile(
         initiallyExpanded: true,
-        title: Text(getLocalText.s("By routing rule"),
+        title: Text(getLocalText.s("All rules"),
             style: theme.textTheme.titleSmall),
         subtitle: Text(
           since == null
-              ? getLocalText.s("Hits while the VPN is on")
-              : getLocalText.s("Hits since %s", formatTimeHm(since)),
+              ? getLocalText.s("⚡ connections · while the VPN is on")
+              : getLocalText.s("⚡ connections · since %s", formatTimeHm(since)),
           style: const TextStyle(fontSize: 11),
         ),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -119,8 +119,7 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
           ] else ...[
             for (final r in matched) _row(cs, r.title, r.hits),
             if (fin != null && (fin.route > 0 || fin.traffic > 0))
-              _row(cs, getLocalText.s("Default traffic (no rule matched)"),
-                  fin),
+              _row(cs, getLocalText.s("Default traffic"), fin),
             if (matched.isEmpty && (fin == null || fin.route == 0))
               Text(getLocalText.s("No rule data"), style: muted),
           ],
@@ -150,31 +149,26 @@ class _RuleHitsCardState extends State<RuleHitsCard> {
     return Padding(
       key: ValueKey('rule-hits-row-$title'),
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      // Две строки: имя на всю ширину (на узком экране цифры справа съедали
+      // имя до десятка букв), под ним — срабатывания слева, трафик справа.
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13)),
-          ),
-          const SizedBox(width: 8),
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13)),
           GestureDetector(
             key: ValueKey('rule-hits-values-$title'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _percent = !_percent),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 // l10n-exempt: числа, доли, стрелки и акроним DNS
                 Text(hits, style: small),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 120,
-                  // l10n-exempt: объёмы трафика или доля
-                  child: Text(traffic,
-                      textAlign: TextAlign.right, style: small),
-                ),
+                const Spacer(),
+                // l10n-exempt: объёмы трафика или доля
+                Text(traffic, style: small),
               ],
             ),
           ),

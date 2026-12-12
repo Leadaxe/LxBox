@@ -1245,9 +1245,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         single: true,
         changed: outcome == SubscriptionUpdateOutcome.changed ? 1 : 0,
         failed: outcome == SubscriptionUpdateOutcome.failed ? 1 : 0,
-        servers: widget.entry.nodeCount,
-        waitsForNextStart: widget.entry.enabled &&
-            widget.controller.updateWaitsForNextStart);
+        servers: widget.entry.nodeCount);
   }
 
   /// §393 A6 — префикс допечатан: переписать литеральные вхождения старого
@@ -1299,8 +1297,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   }
 
   Future<void> _showOverrideDetourPicker() async {
-    // §239 — единый пикер; для подписки кандидаты = только «свободные»
-    // одиночки (члены папок живут под политикой своей папки — чужим нельзя).
+    // §239 — единый пикер; для подписки кандидаты — «свободные» одиночки и
+    // члены включённых папок (ветка на папку, ссылка — пара «папка + тег»).
     // §248 — свежие Направления (могли измениться, пока экран открыт).
     await _loadDirections();
     if (!mounted) return;

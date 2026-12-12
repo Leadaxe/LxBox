@@ -32,6 +32,7 @@ import '../models/source_dialect.dart';
 import '../models/source_entry.dart' show sourceKeyForGroupOf;
 import '../models/source_replace.dart';
 import '../models/tls_policy.dart';
+import 'contract/registry.dart' show ContractRegistry, PresetReadAs;
 import 'core_reject/core_reject_backup.dart';
 import 'lx_backup_slice.dart';
 import 'node_link_address.dart';
@@ -1007,25 +1008,20 @@ Map<String, dynamic>? _obj(Object? v) =>
 
 List<Object?> _list(Object? v) => v is List ? v : const [];
 
-/// §439 (D-111, BACKUP.md §2 «Одно правило — одно тело») — запись правила,
-/// у которой на месте тела ([body]) массив, раскладывается на записи по
-/// элементу-объекту в порядке массива, как если бы массив был развёрнут в
-/// файле подряд: имена `name`, `name #2`… по порядку получившихся записей
-/// (безымянная остаётся безымянной), `enabled` общий, `id` только у первой.
-/// `num` общий: номера файла LxBox сохраняет ([renumberBackupAxis]), и
-/// стабильная сортировка оси держит части подряд на месте исходной записи.
-///
-/// Элемент не объект — [kWarnUnknownField] ([where] называет место), прочие
-/// части идут. Пустой массив — запись отбрасывается тем же кодом. Не массив —
-/// запись как есть.
-List<Map<String, dynamic>> _splitRuleBodies(
+/// Правило из нескольких частей (BACKUP.md §2, контракт 1.1.215; решение
+/// владельца 12.12.2026 заменяет D-111): запись правила, у которой на месте
+/// тела ([body]) массив, остаётся одной записью. Элемент не объект —
+/// [kWarnUnknownField] ([where] называет место), прочие части идут; пустой
+/// массив и массив без объектов — запись отбрасывается тем же кодом (null).
+/// Один объект — запись с этим объектом в `body`, несколько — с массивом
+/// объектов. Не массив — запись как есть.
+Map<String, dynamic>? _ruleBodyParts(
   Map<String, dynamic> record,
   Object? body,
   String where,
   List<LxBackupWarning> warnings,
 ) {
-  if (body is! List) return [record];
-  final name = _str(record['name']);
+  if (body is! List) return record;
   final parts = <Map<String, dynamic>>[];
   for (var i = 0; i < body.length; i++) {
     final item = body[i];
@@ -1034,18 +1030,16 @@ List<Map<String, dynamic>> _splitRuleBodies(
           LxBackupWarning(kWarnUnknownField, '$where[$i]: not an object'));
       continue;
     }
-    parts.add({
-      for (final e in record.entries)
-        if (e.key != 'id' || parts.isEmpty) e.key: e.value,
-      'name': parts.isEmpty || name.isEmpty ? name : '$name #${parts.length + 1}',
-      'body': item.cast<String, dynamic>(),
-    });
+    parts.add(item.cast<String, dynamic>());
   }
-  if (body.isEmpty) {
-    warnings.add(LxBackupWarning(kWarnUnknownField, '$where: empty array'));
+  if (parts.isEmpty) {
+    warnings.add(LxBackupWarning(kWarnUnknownField,
+        body.isEmpty ? '$where: empty array' : '$where: no rule objects'));
+    return null;
   }
-  return parts;
+  return {...record, 'body': parts.length == 1 ? parts.single : parts};
 }
+
 /// Узлы текста одиночного сервера; не разобрался — пусто.
 List<NodeSpec> _nodesOf(String raw) {
   if (raw.trim().isEmpty) return const [];

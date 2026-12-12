@@ -179,6 +179,34 @@ void main() {
         reason: '§600 — флаг уведомлений обрабатывается как wizard_*');
   });
 
+  // Ключи, которые приложение пишет в vars само, импорт своего же бэкапа
+  // принимает: без этого скрытое предупреждение о цепочке после
+  // восстановления возвращалось, а сводка называла его «unknown keys».
+  for (final merge in [false, true]) {
+    test('export → import (merge=$merge): ключи приложения не unknown',
+        () async {
+      const all = {
+        BackupCategory.serverLists,
+        BackupCategory.routing,
+        BackupCategory.appSettings,
+        BackupCategory.debugConfig,
+      };
+      await seedStorage(sampleSnapshot());
+      await SettingsStorage.setDismissedChainTroubleStamp('via-test|1');
+      await SettingsStorage.setVar('donate_cache_json', '{"methods":[]}');
+      final svc = const BackupService();
+      final exported = await svc.buildExport(include: all);
+      // Получатель без отметки: при Merge своё значение получателя сильнее.
+      await SettingsStorage.removeVar('dismissed_chain_trouble_stamp');
+      final apply = await svc.applyImport(await svc.parseImport(exported),
+          merge: merge, include: all);
+      expect(apply.errors, isEmpty);
+      expect(apply.droppedKeys, isEmpty);
+      expect(await SettingsStorage.getDismissedChainTroubleStamp(),
+          'via-test|1');
+    });
+  }
+
   // §600 — флаги стартовых промптов едут в экспорт, импорт их не применяет и
   // не считает неизвестными ключами; default-deny для чужих ключей прежний.
   group('§600 — флаги стартовых промптов при импорте', () {

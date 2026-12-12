@@ -414,12 +414,19 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final list = _entries[index].list;
     if (list is! FolderServers) return;
     final before = _lists();
+    // Запись перед папкой в общем списке (может быть цепочкой): вынесенные
+    // серверы встают на диске за неё, на место папки.
+    final diskKeys = await SettingsStorage.getSourceKeys();
+    final folderAt = diskKeys.indexOf(sourceKeyForIdOf(list.id));
+    final prevKey = folderAt > 0 ? diskKeys[folderAt - 1] : null;
     _entries.removeAt(index);
+    final keptIds = <String>[];
     if (keepServers) {
       _entries.insertAll(
         index,
         list.members.where((m) => m.node?.isGroup != true).map((m) {
           final us = _memberToUserServer(m);
+          keptIds.add(us.id);
           return SubscriptionEntry(list: us, nodeCount: us.nodes.length);
         }),
       );
@@ -433,9 +440,98 @@ mixin _FolderOpsMixin on ChangeNotifier {
       subject: NodeLinkSubject.of(list),
     );
     await _persist();
+    if (folderAt >= 0) await _placeOnDiskAfterKey(prevKey, keptIds);
     notifyListeners();
     AppLog.I.info(
         'Folder deleted: ${list.name} (${keepServers ? 'servers kept' : 'servers removed'})');
+  }
+
+  /// Новые записи `_persist` пишет в конец общего списка `sources[]` (там же
+  /// цепочки), хотя в `_entries` они стоят на своём месте: после перезапуска
+  /// запись уезжала вниз. Ставит записи [ids] на диске сразу за записью
+  /// [anchorId].
+  Future<void> _placeOnDiskAfter(String anchorId, List<String> ids) =>
+      _placeOnDiskAfterKey(sourceKeyForIdOf(anchorId), ids);
+
+  /// То же за записью с ключом [anchorKey] любого рода (`chain:` тоже);
+  /// `null` — в начало списка.
+  Future<void> _placeOnDiskAfterKey(String? anchorKey, List<String> ids) async {
+    if (ids.isEmpty) return;
+    final keys = await SettingsStorage.getSourceKeys();
+    final moved = [for (final id in ids) sourceKeyForIdOf(id)];
+    if (anchorKey != null && !keys.contains(anchorKey)) return;
+    keys.removeWhere(moved.contains);
+    keys.insertAll(anchorKey == null ? 0 : keys.indexOf(anchorKey) + 1, moved);
+    await SettingsStorage.reorderSources(keys);
+  }
+
+  /// 806 — копия папки [index] с её серверами под именем [name] сразу после
+  /// оригинала. Копия выключена (иначе её серверы сразу встали бы во все
+  /// Направления и группы рядом с оригиналом). Ссылки внутри папки (личный
+  /// detour члена, detour папки, явный состав авто-узла) переводятся на
+  /// копию, внешние остаются. Не копируются: свёртка в группу (имя группы в
+  /// конфиге одно), цепочки (своя запись со своим именем) и `state_dir_id`
+  /// (общий каталог сделал бы два узла Tailscale одной машиной). Возвращает
+  /// индекс копии или null.
+  Future<int?> duplicateFolderAt(int index, String name) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final src = _entries[index].list;
+    if (src is! FolderServers) return null;
+    final newId = newUuidV4();
+    NodeLink remap(NodeLink l) =>
+        l.folderId == src.id ? NodeLink(folderId: newId, tag: l.tag) : l;
+    final members = [
+      for (final m in src.members)
+        switch (m.node) {
+          final AutoSelectSpec g => FolderMember.auto(
+              g.copyWith(
+                membership: switch (g.membership) {
+                  ExplicitMembers(:final members) =>
+                    ExplicitMembers([for (final l in members) remap(l)]),
+                  final other => other,
+                },
+              ),
+              enabled: m.enabled,
+              warnings: m.warnings,
+            ),
+          _ => FolderMember(
+              raw: m.raw,
+              dialect: m.dialect,
+              enabled: m.enabled,
+              warnings: m.warnings,
+              detour: remap(m.detour),
+              nameHint: m.nameHint,
+              skipTailscalePresets: m.skipTailscalePresets,
+              allowLocal: m.allowLocal,
+              allowLan: m.allowLan,
+              allowGateway: m.allowGateway,
+              ownRoutes: m.ownRoutes,
+              disableTaildropCommands: m.disableTaildropCommands,
+              disableTaildropAutosave: m.disableTaildropAutosave,
+              tls: m.tls,
+            ),
+        },
+    ];
+    final copy = FolderServers(
+      id: newId,
+      name: name,
+      enabled: false,
+      tagPrefix: src.tagPrefix,
+      detourPolicy: src.detourPolicy
+          .copyWith(overrideDetour: remap(src.detourPolicy.overrideDetour)),
+      tls: src.tls,
+      members: members,
+      pingUrl: src.pingUrl,
+      pingTimeoutMs: src.pingTimeoutMs,
+    );
+    _entries.insert(
+        index + 1, SubscriptionEntry(list: copy, nodeCount: copy.nodes.length));
+    await _persist();
+    await _placeOnDiskAfter(src.id, [newId]);
+    notifyListeners();
+    AppLog.I.info('Folder duplicated: ${src.name} → $name '
+        '(${members.length} servers)');
+    return index + 1;
   }
 
   /// Добавить вход (paste / тело файла) в папку. Вход сплитится на членов
@@ -455,11 +551,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §506 — причины отбраковки записей: без них «серверов не найдено» не
     // отличалось от пустого ввода.
     final dropped = <NodeWarning>[];
+    var records = false;
     try {
       // §243 — INI-ноды получают имя файла прямо во фрагмент синтетического
       // URI (rawSource) — фолбэк-цикл ниже до них не дойдёт (_rawHasOwnName).
-      nodes = parseAll(decode(input.trim()),
-          nameHint: nameFallback, dropped: dropped);
+      final decoded = decode(input.trim());
+      records = decoded is UriLines && decoded.records != null;
+      nodes = parseAll(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
       return humanizeError(e);
     }
@@ -470,6 +568,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
         ErrKey.noServersFoundInInput,
         dropped: sorted,
         sourceLabel: inputSourceLabel(input),
+        // Контракт 1.1.214 — документ записей: фраза — текст кода отказа.
+        refusalText: records,
       );
     }
 
@@ -718,7 +818,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
     // §722 — источник члена в своём диалекте; Save другим диалектом меняет
     // вид записи.
-    final trimmed = newRaw.trim();
+    final trimmed = storedSourceOf(newRaw.trim());
     final kind = dialect ?? sourceDialectOf(trimmed);
     final previousMember = folder.members[memberIndex];
     // §456 — имя записи: явное переименование, иначе новое имя из текста,
@@ -767,6 +867,54 @@ mixin _FolderOpsMixin on ChangeNotifier {
     await _persist();
     notifyListeners();
     return null;
+  }
+
+  /// Задача 804 — Find & replace папки: план [query] считается заново по
+  /// папке на момент вызова и пишется одной записью: правка тела — как
+  /// [updateMemberAt] (вердикт ядра снимается, ссылки идут за новым именем —
+  /// один `_relink` на все переименования), Enable/Disable — как
+  /// [toggleMemberAt]. Возвращает применённый план (`null` — не папка).
+  Future<FolderEditPlan?> applyFolderEdit(
+      int index, FolderEditQuery query) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return null;
+    final plan = planFolderEdit(folder, query);
+    if (plan.changes == 0) return plan;
+    final before = _lists();
+    final members = [...folder.members];
+    final renamed = <NodeSpec, NodeSpec>{};
+    for (final item in plan.items) {
+      if (item.status != FolderEditStatus.change) continue;
+      final m = members[item.memberIndex];
+      final on = item.enabledAfter;
+      if (on != null) {
+        members[item.memberIndex] = m.copyWith(
+          enabled: on,
+          warnings: on ? dropVerdict(m.warnings) : null,
+        );
+        continue;
+      }
+      final previous = m.node;
+      var next = m.copyWith(raw: item.newRaw, nameHint: item.newName);
+      if (verdictDroppedByEdit(
+          warnings: next.warnings, before: previous, after: next.node)) {
+        next = next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
+      }
+      members[item.memberIndex] = next;
+      if (previous != null && next.node != null) {
+        renamed[previous] = next.node!;
+      }
+    }
+    entry._replaceList(folder.copyWith(members: members));
+    entry.nodeCount = entry.list.nodes.length;
+    if (renamed.isNotEmpty) await _relink(before, renamed: renamed);
+    await _persist();
+    notifyListeners();
+    AppLog.I.info('Folder "${folder.name}": find & replace, '
+        '${plan.changes} changed, ${plan.stays} stayed as is');
+    return plan;
   }
 
   /// §439 — добавить в папку узел автовыбора (член `kind: auto`). Члены
@@ -875,6 +1023,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §439 (D-113) — член стал корневым узлом: пара → корневой адрес.
     await _relink(before);
     await _persist();
+    await _placeOnDiskAfter(folder.id, [us.id]);
     notifyListeners();
   }
 
