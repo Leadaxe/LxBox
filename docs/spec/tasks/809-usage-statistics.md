@@ -325,10 +325,19 @@ kind is sent — never a header value.
   of the active workspace, a settings restore from backup and clearing the
   cache. It changes only in the cases listed here: the switch turned off,
   **Delete my data**, the app's data cleared or the app reinstalled, and the
-  12-month replacement. The server limits how many new IDs it accepts per day,
+  12-month replacement and a replacement asked by the server. The server limits how many new IDs it accepts per day,
   so every needless new ID costs a real person a place in that budget.
 - Replaced by a new one 12 months after creation (owner, 2026-12-13:
-  «согласен»). One person over two years
+  «согласен»).
+- **Replaced when the server asks** (owner, 2026-12-13: «пусть сервер
+  статистики в ответе научится требовать перегенерации id»). Any JSON answer
+  of the server may carry `"newid": 1`. The app then erases the ID and creates
+  a new one before the next report; the counters and the period are kept.
+  After `200` the report is accepted and only the next one goes with the new
+  ID; after a refusal the same period goes again with the new ID, at the usual
+  time of the next attempt. The app obeys at most once per report: there is no
+  immediate resend, so a server that keeps asking gets one new ID per attempt,
+  never a burst. The 12-month term is counted from the new ID's creation. One person over two years
   counts as two; daily, weekly and monthly figures are not affected.
 
 ### What stays on the phone
