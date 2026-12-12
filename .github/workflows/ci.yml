@@ -383,13 +383,15 @@ jobs:
         # §104 — ядро: fork Leadaxe/sing-box-lx (AWG2 + XHTTP). AAR не в git;
         # скачиваем из GH Releases форка с проверкой SHA256. Пин версии —
         # app/android/libbox.version (single source для local + CI).
+        # Пока у ядра нет релиза, а AAR берётся из прогона (шаг ниже), не качаем.
+        if: hashFiles('app/android/libbox.artifact') == ''
         working-directory: .
         run: ./scripts/fetch-libbox.sh
 
-      - name: Core AAR from a sing-box-lx CI run (emulator builds only)
-        # Временная ступень ветки rc на ядре 1.15: тега ядра ещё нет, для
-        # проверки на эмуляторе AAR берётся из артефакта прогона ядра.
-        # Файл app/android/libbox.artifact = id прогона; перед тегом удалить.
+      - name: Core AAR from a sing-box-lx CI run (core tag without a release yet)
+        # Ветка rc на ядре 1.15: у тега ядра ещё нет релиза, AAR берётся из
+        # артефакта прогона по тегу ядра. Файл app/android/libbox.artifact = id
+        # прогона; когда релиз ядра выйдет — удалить файл, вернётся fetch-libbox.
         if: hashFiles('app/android/libbox.artifact') != ''
         working-directory: .
         env:
@@ -400,7 +402,9 @@ jobs:
           gh run download "$RUN_ID" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
           find "$TMP" -type f | sed "s|$TMP/||"
           AAR="$(find "$TMP" -type f -name 'libbox*.aar' ! -name '*legacy*' | head -1)"
-          test -n "$AAR"
+          PIN="$(tr -d '[:space:]' < app/android/libbox.version)"
+          test "$(basename "$AAR")" = "libbox-${PIN#v}.aar"
+          mkdir -p app/android/app/libs
           cp "$AAR" app/android/app/libs/libbox.aar
           printf 'run-%s' "$RUN_ID" > app/android/app/libs/.libbox.version
           echo "core AAR <- run $RUN_ID: $(basename "$AAR")"
