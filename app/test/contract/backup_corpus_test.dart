@@ -370,10 +370,19 @@ void _checkRules(_State state, Map<String, dynamic> expected) {
           reason: 'тело правила ${want['name']}');
     }
     // §438 — переменные ЭТОГО правила (preset), не глобальные `vars`.
+    // Контракт 1.1.216 — у правила из частей `vars.out` — Направление
+    // частей с `@out`; без `@out` в частях его нет.
     final wantVars = want['vars'];
+    final gotVars = switch (got) {
+      CustomRulePreset(:final varsValues) => varsValues,
+      CustomRuleJson(:final out) => {if (out.isNotEmpty) kRulePartOutVar: out},
+      _ => null,
+    };
     if (wantVars is Map) {
-      expect(got is CustomRulePreset ? got.varsValues : null,
-          wantVars.map((k, v) => MapEntry('$k', '$v')),
+      expect(gotVars, wantVars.map((k, v) => MapEntry('$k', '$v')),
+          reason: 'переменные правила ${want['name']}');
+    } else if (got is CustomRuleJson) {
+      expect(ruleToRecord(got).containsKey('vars'), isFalse,
           reason: 'переменные правила ${want['name']}');
     }
   }

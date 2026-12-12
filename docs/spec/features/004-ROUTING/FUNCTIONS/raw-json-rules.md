@@ -28,6 +28,9 @@ cannot express, without a separate model for every field.
 
 Such a rule has no target, condition sections, Wi-Fi, DNS option or Action & Resolve:
 everything is inside the body. The target picker is not shown in the list row.
+The exception is a rule of several parts where a part has
+`"outbound": "@out"`: that part goes to the Direction chosen for the rule, and
+the rule has the usual target picker (below).
 
 ## Inputs / Outputs
 
@@ -55,6 +58,17 @@ order; the parts of an array go in a row, in array order.
 - **Storage and backup:** the array is one record (`body` is the array); an
   array of one object is written as the object. Rules that were split into
   "name", "name #2"… earlier stay separate.
+- **Direction of a rule of several parts:** a part whose `outbound` is
+  exactly `"@out"` goes to the Direction chosen for the rule. The rule window
+  then shows the usual Action picker (no Reject, no Resolve only); without a
+  choice Save is closed with "Choose a Direction for the parts with
+  "outbound": "@out".". The list row has the usual target picker; with no
+  choice it shows the warning icon instead. The choice is stored as
+  `vars.out` of the record, like `out` of a preset. The build puts it in
+  place of `@out` before the target check; with no choice the whole rule is
+  dropped with "target @out not found". Renaming a Direction keeps the
+  choice; disabling or deleting it moves the choice with the other rule
+  targets. The Debug API reads and writes the choice as `outbound`.
 - **Build:** an empty body, broken JSON, a scalar — the rule is skipped with
   a warning, the rest of the config is built. The parts of an array go into
   `route.rules` in a row; non-objects are dropped. The parts work together,
@@ -87,3 +101,4 @@ order; the parts of an array go in a row, in array order.
 | 3 | [447](../../../tasks/447-v2-24-0-avd-findings.md) | Fixed | Save in the editor header — the same check as the form's |
 | 4 | [439F](../../../tasks/439F-storage-contract-1-0/spec.md) | — | A rule record holds one object: an array is not saved in the editor (replaced by 5) |
 | 5 | [Rule of several parts](../../../tasks/225-raw-json-routing-rule.md#правило-из-нескольких-частей-решение-владельца-12122026) | ✅ Implemented | An array is one rule of several parts: one record, one row, skipped whole |
+| 6 | [Direction of a rule of several parts](../../../tasks/225-raw-json-routing-rule.md#направление-у-правила-из-частей-out-решение-владельца-12122026) | ✅ Implemented | A part with `"outbound": "@out"` goes to the Direction chosen for the rule |

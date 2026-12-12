@@ -206,6 +206,34 @@ void main() {
     expect(rules.sublist(before + 1, after), jsonDecode(kOwnerTelegramV6));
   });
 
+  // Контракт 1.1.216 — части с `@out` ведут в выбранное Направление.
+  test('правило из частей с @out: выбор vpn-1 встаёт на место @out, '
+      'семь частей выпущены', () async {
+    final r = await build(rules: [
+      CustomRuleJson(
+          id: 'tg', name: 'Telegram v6', json: kOwnerTelegramViaOut, out: 'vpn-1'),
+    ]);
+    expect(r.droppedRuleTargets, isEmpty);
+    final rules = routeRules(r);
+    expect(rules.where((x) => x['outbound'] == '@out'), isEmpty);
+    final route = rules.where((x) =>
+        (x['ip_cidr'] as List?)?.contains('2a0a:f280::/32') ?? false);
+    expect(route.single['outbound'], 'vpn-1');
+    expect(rules.where((x) => x['action'] == 'route-options'), hasLength(6));
+  });
+
+  test('правило из частей с @out без выбора — снято целиком, цель @out',
+      () async {
+    final r = await build(rules: [
+      CustomRuleJson(id: 'tg', name: 'Telegram v6', json: kOwnerTelegramViaOut),
+    ]);
+    expect(r.droppedRuleTargets,
+        [const DroppedRuleTarget(rule: 'Telegram v6', target: '@out')]);
+    final rules = routeRules(r);
+    expect(rules.where((x) => x['action'] == 'route-options'), isEmpty);
+    expect(rules.where((x) => x['outbound'] == '@out'), isEmpty);
+  });
+
   test('пресет с переменной outbound на несуществующее Направление снят',
       () async {
     final r = await build(rules: [

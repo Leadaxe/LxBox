@@ -113,6 +113,47 @@ void main() {
     expect(patched['body'], jsonDecode(kOwnerTelegramV6));
   });
 
+  // Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@out`.
+  test('POST с @out и outbound: выбор в vars.out; GET отдаёт outbound; PATCH '
+      'меняет и снимает выбор', () async {
+    final created = await call('POST', '/rules', {
+      'kind': 'json',
+      'name': 'Telegram',
+      'json': kOwnerTelegramViaOut,
+      'outbound': 'vpn-1',
+    }) as Map<String, dynamic>;
+    final id = created['id'] as String;
+    expect(created['outbound'], 'vpn-1');
+    expect(recordsOnDisk().single['vars'], {'out': 'vpn-1'});
+    await call('PATCH', '/rules/$id', {'outbound': 'vpn-2'});
+    expect(recordsOnDisk().single['vars'], {'out': 'vpn-2'});
+    final cleared =
+        await call('PATCH', '/rules/$id', {'outbound': ''}) as Map;
+    expect(cleared['outbound'], '');
+    expect(recordsOnDisk().single.containsKey('vars'), isFalse);
+    expect(recordsOnDisk().single['body'], hasLength(7));
+  });
+
+  test('outbound у json-правила без @out → 400', () async {
+    Future<Object?> reject(Future<Object?> Function() f) async {
+      try {
+        await f();
+      } on BadRequest catch (e) {
+        return e.message;
+      }
+      return null;
+    }
+
+    expect(
+        await reject(() => call('POST', '/rules', {
+              'kind': 'json',
+              'name': 'Plain',
+              'json': kOwnerTelegramV6,
+              'outbound': 'vpn-1',
+            })),
+        contains('@out'));
+  });
+
   test('POST: пустой массив, не-объект и refs в части → 400 с текстом '
       'редактора', () async {
     Future<String> reason(String json) async {

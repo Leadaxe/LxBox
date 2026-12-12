@@ -1201,7 +1201,11 @@ class _RoutingScreenState extends State<RoutingScreen>
     final pickerValue = rule.kind == CustomRuleKind.preset
         ? _presetOut(rule, preset)
         : rule.outbound;
-    final pickerDisabled = rule.kind == CustomRuleKind.preset && preset == null;
+    // Правило из частей с `@out` без выбора Направления сборка не выпускает:
+    // вместо пикера, который показал бы первый пункт как цель, — значок
+    // предупреждения, выбор — в окне правила.
+    final pickerDisabled = (rule.kind == CustomRuleKind.preset && preset == null) ||
+        (rule is CustomRuleJson && rule.usesOut && rule.out.isEmpty);
     // json-правило и DNS-only пресет — без пикера (см. хелпер).
     final showOutbound = RoutingHelpers.showsOutboundPicker(rule, preset);
     // §231 — трогает ли правило DNS (для чипа «DNS»). Пресет → touchesDns
@@ -1236,6 +1240,8 @@ class _RoutingScreenState extends State<RoutingScreen>
       pickerValue: pickerValue,
       pickerDisabled: pickerDisabled,
       showOutbound: showOutbound,
+      // Части с `@out` ведут в Направление: Reject — не Направление.
+      allowReject: rule is! CustomRuleJson,
       touchesDns: touchesDns,
       locked: preset?.locked ?? false,
       sortable: _isSortable(rule),

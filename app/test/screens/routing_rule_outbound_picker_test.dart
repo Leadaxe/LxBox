@@ -25,6 +25,23 @@ void main() {
     }
   });
 
+  // Контракт 1.1.216 — правило из частей с `@out`: обычный выбор Direction.
+  test('json-правило из частей с @out — пикер есть; без @out — нет', () {
+    final viaOut = '[{"ip_cidr":["192.0.2.1/32"],"action":"route-options",'
+        '"override_address":"2001:db8::1"},'
+        '{"ip_cidr":["2001:db8::/32"],"outbound":"@out"}]';
+    expect(
+        RoutingHelpers.showsOutboundPicker(
+            CustomRuleJson(name: 'raw', json: viaOut), null),
+        isTrue);
+    expect(
+        RoutingHelpers.showsOutboundPicker(
+            CustomRuleJson(
+                name: 'raw', json: viaOut.replaceFirst('@out', 'vpn-1')),
+            null),
+        isFalse);
+  });
+
   test('inline и srs — пикер есть, reject тоже', () {
     expect(
       RoutingHelpers.showsOutboundPicker(

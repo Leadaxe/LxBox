@@ -671,6 +671,9 @@
   "Element %d: \"refs\" works only in a single-rule body.": {
     "value": "第 %d 个元素：\"refs\" 只能用于单条规则的正文。"
   },
+  "Choose a Direction for the parts with \"outbound\": \"@out\".": {
+    "value": "请为 \"outbound\": \"@out\" 的部分选择方向。"
+  },
   "Enter at least one rule object.": {
     "value": "请至少添加一个规则对象。"
   },

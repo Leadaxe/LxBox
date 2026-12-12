@@ -234,13 +234,15 @@ class RoutingHelpers {
   /// - json: действие внутри тела, отдельного outbound нет (`withOutbound` —
   ///   no-op), пикер показывал бы первую опцию и ничего не менял (§447). Как
   ///   в редакторе, где json-режим пикер скрывает; тело видно в подписи.
+  ///   Исключение — правило из частей с `@out` (контракт 1.1.216): у него
+  ///   обычный выбор Direction.
   /// - DNS-only пресет (FakeIP: только dns_rule, без routing rule и без
   ///   var:outbound) — роутить нечего.
   /// - user-правило и пресет «not found» — пикер есть (последний рисует
   ///   warning через pickerDisabled).
   static bool showsOutboundPicker(CustomRule rule, SelectableRule? preset) =>
       switch (rule.kind) {
-        CustomRuleKind.json => false,
+        CustomRuleKind.json => rule is CustomRuleJson && rule.usesOut,
         CustomRuleKind.preset => preset == null || preset.hasOutboundAffordance,
         CustomRuleKind.inline || CustomRuleKind.srs => true,
       };

@@ -234,8 +234,21 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> body) {
         presetId: presetId,
         varsValues: varsValues,
       ),
-    final CustomRuleJson r => r.copyWith(name: name, enabled: enabled),
+    final CustomRuleJson r =>
+      _withPartsOut(r, outbound).copyWith(name: name, enabled: enabled),
   };
+}
+
+/// Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@out`
+/// (`vars.out` записи); `""` снимает выбор. У правила без `@out` в частях
+/// поля нет — 400, а не молчаливое «принято».
+CustomRuleJson _withPartsOut(CustomRuleJson r, String? outbound) {
+  if (outbound == null) return r;
+  if (!r.usesOut) {
+    throw const BadRequest('field "outbound" applies to a json rule only '
+        'when its parts hold "outbound": "$kRulePartOutRef"');
+  }
+  return r.copyWith(out: outbound);
 }
 
 /// §757 — PATCH правила-дерева: плоские поля меняют корень-простой узел; у
@@ -337,6 +350,7 @@ CustomRule _retype(CustomRule r, CustomRuleKind kind) {
         enabled: r.enabled,
         orderNum: r.orderNum,
         json: r.json,
+        out: r is CustomRuleJson ? r.out : '',
       ),
   };
 }
@@ -632,7 +646,8 @@ CustomRule _ruleFromJsonStrict(Map<String, dynamic> j) {
         final err = jsonRuleArrayErrorEn(decoded);
         if (err != null) throw BadRequest(err);
       }
-      return CustomRuleJson(name: name, enabled: enabled, json: body);
+      return _withPartsOut(CustomRuleJson(name: name, enabled: enabled, json: body),
+          fieldString(j, 'outbound'));
   }
 }
 

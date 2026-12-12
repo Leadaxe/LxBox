@@ -1129,6 +1129,9 @@ class CustomRuleEditController extends ChangeNotifier {
           enabled: _enabled,
           orderNum: initial.orderNum,
           json: jsonCtrl.text,
+          // Контракт 1.1.216 — Направление частей с `@out`; модель держит
+          // его только при `@out` в частях.
+          out: _partsOut,
         );
       case CustomRuleKind.preset:
         final init = initial;
@@ -1287,9 +1290,26 @@ class CustomRuleEditController extends ChangeNotifier {
       return 'Invalid JSON.';
     }
     if (decoded is Map) return null;
-    if (decoded is List) return jsonRuleArrayError(decoded, getLocalText);
+    if (decoded is List) {
+      final err = jsonRuleArrayError(decoded, getLocalText);
+      if (err != null) return err;
+      if (partsUseOut && _partsOut.isEmpty) {
+        return getLocalText
+            .s("Choose a Direction for the parts with \"outbound\": \"@out\".");
+      }
+      return null;
+    }
     return 'Expected a JSON object.';
   }
+
+  /// Контракт 1.1.216 — тело JSON — правило из нескольких частей, и хоть
+  /// одна часть ведёт в Направление правила (`@out`): у правила обычный
+  /// выбор Direction.
+  bool get partsUseOut =>
+      kind == CustomRuleKind.json && jsonRuleUsesOut(jsonCtrl.text);
+
+  /// Выбранное Направление для частей с `@out`: Reject — не Направление.
+  String get _partsOut => _outbound == kOutboundReject ? '' : _outbound;
 }
 
 /// §045: tag+url пара для batch download'а внутри `onBoolVarToggle`.
