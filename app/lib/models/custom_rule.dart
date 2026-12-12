@@ -1225,7 +1225,9 @@ class CustomRuleJson extends CustomRule {
     super.orderNum,
     this.json = '',
     String out = '',
-  }) : out = jsonRuleUsesOut(json) ? out : '';
+  }) : out = jsonRuleUsesOut(json) && !kRulePartOutNotDirection.contains(out)
+            ? out
+            : '';
 
   /// Направление правила из нескольких частей для частей с
   /// `"outbound": "@outbound"` (контракт 1.1.216, решение владельца 12.12.2026):
@@ -1314,6 +1316,11 @@ const String kRulePartOutRef = '@outbound';
 /// Имя переменной записи с выбранным Направлением (`vars.outbound`).
 const String kRulePartOutVar = 'outbound';
 
+/// Действия, которые не годятся выбором на место `@outbound` (контракт
+/// 1.1.216, BACKUP.md §2 п. 7): модель держит их как «выбора нет» — строка
+/// помечена, сборка правило не выпускает.
+const Set<String> kRulePartOutNotDirection = {kOutboundReject, 'drop'};
+
 /// Тело [text] — массив из двух и более объектов, и хоть одна часть ведёт в
 /// Направление правила (`"outbound": "@outbound"`).
 bool jsonRuleUsesOut(String text) {
@@ -1326,7 +1333,7 @@ bool jsonRuleUsesOut(String text) {
 /// `@outbound` в `outbound` частей [parts] заменяется на [out] (части меняются на
 /// месте). Пустой [out] — части не трогаются.
 void substituteRulePartsOut(List<Map<String, dynamic>> parts, String out) {
-  if (out.isEmpty) return;
+  if (out.isEmpty || kRulePartOutNotDirection.contains(out)) return;
   for (final p in parts) {
     if (p['outbound'] == kRulePartOutRef) p['outbound'] = out;
   }

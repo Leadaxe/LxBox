@@ -408,6 +408,22 @@ void main() {
       }, unknownAsVerbatim: true).value;
       expect(single, isA<CustomRuleTree>());
       expect(single!.outbound, 'vpn-2');
+
+      // reject и drop — не Направление: выбора нет, на место `@outbound` не
+      // встают (контракт 1.1.216, BACKUP.md §2 п. 7).
+      for (final action in ['reject', 'drop']) {
+        final rec = ruleFromRecord({
+          'kind': 'inline',
+          'name': 'a',
+          'vars': {'outbound': action},
+          'body': jsonDecode(kOwnerTelegramViaOut),
+        }, unknownAsVerbatim: true).value as CustomRuleJson;
+        expect(rec.out, '', reason: action);
+        expect(ruleToRecord(rec).containsKey('vars'), isFalse, reason: action);
+        final parts = jsonRuleParts(kOwnerTelegramViaOut)!;
+        substituteRulePartsOut(parts, action);
+        expect(parts.last['outbound'], '@outbound', reason: action);
+      }
     });
 
     test('@outbound: подпись частей — выбранное Направление; смена выбора — '

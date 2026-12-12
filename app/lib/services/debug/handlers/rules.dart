@@ -248,11 +248,11 @@ CustomRuleJson _withPartsOut(CustomRuleJson r, String? outbound) {
     throw const BadRequest('field "outbound" applies to a json rule only '
         'when its parts hold "outbound": "$kRulePartOutRef"');
   }
-  // Reject — действие, не Направление: на месте `@outbound` оно стало бы висячей
-  // целью, как и в окне правила, где его нет в выборе.
-  if (outbound == kOutboundReject) {
-    throw const BadRequest('"outbound" of a json rule with '
-        '"$kRulePartOutRef" is a Direction; "$kOutboundReject" is not one');
+  // Reject и drop — действия, не Направление (контракт 1.1.216): в окне
+  // правила их нет в выборе, модель держит их как «выбора нет».
+  if (kRulePartOutNotDirection.contains(outbound)) {
+    throw BadRequest('"outbound" of a json rule with "$kRulePartOutRef" is a '
+        'Direction; "$outbound" is not one');
   }
   return r.copyWith(out: outbound);
 }

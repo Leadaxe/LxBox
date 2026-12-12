@@ -69,7 +69,9 @@ order; the parts of an array go in a row, in array order.
   dropped with the usual warning, for example
   "Rule "Telegram" was left out: its target "@outbound" does not exist." Renaming a Direction keeps the
   choice; disabling or deleting it moves the choice with the other rule
-  targets. The Debug API reads and writes the choice as `outbound`.
+  targets. Reject and drop are never a choice: read from a backup they
+  count as no choice, the Debug API refuses them. The Debug API reads and
+  writes the choice as `outbound`.
 - **Build:** an empty body, broken JSON, a scalar — the rule is skipped with
   a warning, the rest of the config is built. The parts of an array go into
   `route.rules` in a row; non-objects are dropped. The parts work together,

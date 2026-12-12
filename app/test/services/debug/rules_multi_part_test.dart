@@ -161,6 +161,14 @@ void main() {
               'outbound': 'reject',
             })),
         contains('reject'));
+    expect(
+        await reject(() => call('POST', '/rules', {
+              'kind': 'json',
+              'name': 'Telegram',
+              'json': kOwnerTelegramViaOut,
+              'outbound': 'drop',
+            })),
+        contains('drop'));
     expect(mainFile().existsSync() ? recordsOnDisk() : const [], isEmpty);
   });
 
