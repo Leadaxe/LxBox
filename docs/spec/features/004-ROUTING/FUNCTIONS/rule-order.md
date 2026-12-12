@@ -32,7 +32,7 @@ The order is set by a sparse number axis shared by all rules:
 | Zone | Numbers | Who |
 |---|---|---|
 | Head | 0 | Traffic Processing (does not move) |
-| Specific presets | 945–990 | Tailscale, Private IPs, Block Ads, FCM, BitTorrent, VoWiFi |
+| Specific presets | 945–990 | Tailscale, Private IPs, Block Ads, Tg => ipv6, FCM, BitTorrent, VoWiFi |
 | Own rules | 1000–1100 | inline / `.srs` / JSON |
 | Broad catch-alls | 1110–1150 | Russia-only, Ru internet segment, FakeIP, Unknown traffic |
 

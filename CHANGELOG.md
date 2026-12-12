@@ -39,6 +39,19 @@
 
 ### Added
 
+- **Routing preset «Tg => ipv6».** Through WARP Telegram's servers do not
+  answer over IPv4 but answer over IPv6. The preset swaps Telegram's IPv4
+  server addresses for their IPv6 pairs and sends Telegram's IPv6 networks to
+  the chosen direction. IPv6 on your own network is not needed: the direction
+  carries it, and plain WARP does. Off by default; it sits above user rules,
+  so a Telegram rule of your own does not catch the traffic first. (RU:
+  Пресет маршрутизации «Tg => ipv6». Через WARP серверы Telegram не отвечают
+  по IPv4, а по IPv6 отвечают. Пресет подменяет IPv4-адреса серверов Telegram
+  их IPv6-парами и отправляет IPv6-сети Telegram в выбранное направление.
+  IPv6 в вашей сети не нужен: его пропускает направление, обычный WARP
+  подходит. По умолчанию выключен; стоит выше пользовательских правил, так
+  что ваше собственное правило для Telegram не перехватит трафик раньше.)
+
 - **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9 ([details](docs/KERNEL.md)).**
   A REALITY node can set the client version it declares to the server
   (`client_version`, see below). A MASQUE node whose server never answers

@@ -901,5 +901,14 @@
   },
   "Reply empty to HTTPS/SVCB DNS records (RFC 9460) for every domain, so apps such as Chrome do not use ECH and the site name stays visible to domain rules. Turn off to allow ECH; domain rules then miss ECH sites unless FakeIP is on.": {
     "value": "对所有域名的 HTTPS/SVCB DNS 记录（RFC 9460）返回空应答，使 Chrome 等应用不使用 ECH，网站名称对域名规则保持可见。关闭则允许 ECH；此时除非开启 FakeIP，域名规则将无法匹配使用 ECH 的网站。"
-  }
+  },
+ "Tg => ipv6": {
+  "value": "Tg => ipv6"
+ },
+ "Swap Telegram's IPv4 server addresses for their IPv6 pairs and route Telegram's IPv6 networks to the chosen direction. Helps where Telegram does not answer over IPv4 through the tunnel. The direction must carry IPv6; plain WARP does.": {
+  "value": "将 Telegram 服务器的 IPv4 地址替换为对应的 IPv6 地址，并将 Telegram 的 IPv6 网段送往所选方向。适用于 Telegram 通过隧道无法以 IPv4 响应的情况。所选方向必须支持 IPv6；普通 WARP 即可。"
+ },
+ "Where to send Telegram's IPv6 traffic. The direction must carry IPv6; plain WARP does.": {
+  "value": "Telegram IPv6 流量的去向。所选方向必须支持 IPv6；普通 WARP 即可。"
+ }
 }

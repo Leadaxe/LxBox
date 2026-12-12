@@ -901,5 +901,14 @@
   },
   "Reply empty to HTTPS/SVCB DNS records (RFC 9460) for every domain, so apps such as Chrome do not use ECH and the site name stays visible to domain rules. Turn off to allow ECH; domain rules then miss ECH sites unless FakeIP is on.": {
     "value": "Отвечать пусто на DNS-записи HTTPS/SVCB (RFC 9460) для всех доменов: приложения вроде Chrome не используют ECH, и имя сайта остаётся видно правилам по домену. Выключите, чтобы разрешить ECH; тогда правила по домену не видят сайты с ECH, если не включён FakeIP."
+  },
+  "Tg => ipv6": {
+    "value": "Tg => ipv6"
+  },
+  "Swap Telegram's IPv4 server addresses for their IPv6 pairs and route Telegram's IPv6 networks to the chosen direction. Helps where Telegram does not answer over IPv4 through the tunnel. The direction must carry IPv6; plain WARP does.": {
+    "value": "Подменяет IPv4-адреса серверов Telegram их IPv6-парами и направляет IPv6-сети Telegram в выбранное Направление. Помогает, когда Telegram не отвечает по IPv4 через туннель. Направление должно пропускать IPv6; обычный WARP подходит."
+  },
+  "Where to send Telegram's IPv6 traffic. The direction must carry IPv6; plain WARP does.": {
+    "value": "Куда направлять IPv6-трафик Telegram. Направление должно пропускать IPv6; обычный WARP подходит."
   }
 }
