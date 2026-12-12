@@ -133,7 +133,7 @@ field      = name ("." name)*
 | `outbounds[tag=S2 Fastest]` | Группа urltest `S2 Fastest` |
 | `outbounds[tls.enabled=true]` | Все outbound'ы с включённым TLS |
 | `route.rules[action=hijack-dns]` | Правило перехвата DNS |
-| `route.rules[action=resolve,strategy=prefer_ipv4]` | Правила resolve со стратегией `prefer_ipv4` |
+| `route.rules[action=resolve,strategy=ipv4_only]` | Правила resolve со стратегией `ipv4_only` |
 | `route.rules[rule_set=Ads]` | Все правила, у которых `rule_set` равен `Ads` или содержит его |
 | `route.rules[inbound=tun-in]` | Все правила, у которых список `inbound` содержит `tun-in` |
 | `dns.servers[tag=google_udp]` | DNS-сервер `google_udp` |
@@ -213,10 +213,10 @@ dig +tcp @127.0.0.1 -p 5354 example.com
 выключают вместе.
 
 **2. Локальный домен — напрямую.** Правило встаёт сразу после правила resolve
-со стратегией `prefer_ipv4`, перед правилами маршрутизации шаблона:
+со стратегией `ipv4_only`, перед правилами маршрутизации шаблона:
 
 ```json
-{"name": "NAS direct", "target": "route.rules[action=resolve,strategy=prefer_ipv4]", "op": "after",
+{"name": "NAS direct", "target": "route.rules[action=resolve,strategy=ipv4_only]", "op": "after",
  "value": {"domain_suffix": [".nas.home"], "outbound": "direct-out"}}
 ```
 

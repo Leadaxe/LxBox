@@ -64,7 +64,7 @@
 - `name[0]` — элемент списка по индексу. `name.0` означает то же.
 - `name[k=v]` — все элементы списка `name`, у которых поле `k` равно `v`.
   Несколько условий — через запятую, верны должны быть все:
-  `route.rules[action=resolve,strategy=prefer_ipv4]`.
+  `route.rules[action=resolve,strategy=ipv4_only]`.
 - Поле в условии может уходить вглубь элемента: `outbounds[tls.enabled=true]`.
 - Сравнение: число с числом, `true`/`false` с bool, остальное — как строки с
   учётом регистра. Если поле элемента — список, `=` означает «содержит»:
@@ -140,7 +140,7 @@ DNS-слушатель для другого приложения (Rethink и п
 Другие действия:
 
 ```json
-{"target": "route.rules[action=resolve,strategy=prefer_ipv4]", "op": "after",
+{"target": "route.rules[action=resolve,strategy=ipv4_only]", "op": "after",
  "value": {"domain_suffix": [".nas.home"], "outbound": "direct-out"}}
 {"target": "outbounds[type=vless]", "op": "merge", "value": {"tcp_fast_open": true}}
 {"target": "outbounds[tag=PR DE-1]", "op": "remove", "value": ["tcp_fast_open", "tls.utls"]}

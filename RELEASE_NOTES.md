@@ -192,7 +192,7 @@ any folder, and an auto group is checked when the screen comes on.
   through WARP even when your own network has no IPv6. The DNS strategy and
   the Resolve strategy of Traffic Processing are «Not set» by default: an app
   gets the address type it asked for. «IPv4 only» moved into the presets
-  that send traffic direct (Russian sites, Russia inside, VoWiFi, FCM push),
+  that send traffic direct (Russian domains & IPs, Russia-only services, VoWiFi, Google push),
   on by default. A rule's DNS tab has one «IP version» list (IPv4 only, IPv6
   only, Prefer IPv4, Prefer IPv6) in place of Force IPv4. Strategies the old
   IPv6 switch set become «Not set» once; a choice made by hand stays. A
@@ -463,7 +463,7 @@ any folder, and an auto group is checked when the screen comes on.
   через WARP, даже если у вашей сети IPv6 нет. Стратегия DNS и Resolve
   strategy у Traffic Processing по умолчанию «Not set»: приложение получает
   тот тип адреса, который запросило. «IPv4 only» переехал в пресеты, которые
-  ведут трафик напрямую (российские сайты, Russia inside, VoWiFi, FCM push),
+  ведут трафик напрямую (Russian domains & IPs, Russia-only services, VoWiFi, Google push),
   и включён по умолчанию. На вкладке DNS правила вместо Force IPv4 один
   список «IP version» (IPv4 only, IPv6 only, Prefer IPv4, Prefer IPv6).
   Стратегии, которые ставил старый переключатель IPv6, один раз становятся

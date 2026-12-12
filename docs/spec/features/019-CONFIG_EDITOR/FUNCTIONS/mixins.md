@@ -64,7 +64,7 @@ field     = name ("." name)*
 - `name[0]` — list element by index. `name.0` means the same.
 - `name[k=v]` — every element of list `name` whose field `k` equals `v`.
   Several conditions are joined by commas and must all hold:
-  `route.rules[action=resolve,strategy=prefer_ipv4]`.
+  `route.rules[action=resolve,strategy=ipv4_only]`.
 - The field in a condition can go deeper into the element: `outbounds[tls.enabled=true]`.
 - Comparison: a number with a number, `true`/`false` with a bool, everything
   else as strings, case-sensitive. If the element's field is a list, `=` means
@@ -140,7 +140,7 @@ uses 5354; any free port works.
 Other actions:
 
 ```json
-{"target": "route.rules[action=resolve,strategy=prefer_ipv4]", "op": "after",
+{"target": "route.rules[action=resolve,strategy=ipv4_only]", "op": "after",
  "value": {"domain_suffix": [".nas.home"], "outbound": "direct-out"}}
 {"target": "outbounds[type=vless]", "op": "merge", "value": {"tcp_fast_open": true}}
 {"target": "outbounds[tag=PR DE-1]", "op": "remove", "value": ["tcp_fast_open", "tls.utls"]}
