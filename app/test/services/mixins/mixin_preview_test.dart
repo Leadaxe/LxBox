@@ -40,9 +40,9 @@ void main() {
 
     test('after нескольких — вставка после последнего', () {
       final p = previewMixin(golden,
-          mx('route.rules[action=resolve,strategy=prefer_ipv4]', 'after', {'a': 1}));
-      expect(p.matches, 2);
-      expect(markers(p).indexOf('+'), 5);
+          mx('route.rules[action=resolve,strategy=ipv4_only]', 'after', {'a': 1}));
+      expect(p.matches, 3);
+      expect(markers(p).indexOf('+'), 13);
     });
 
     test('append: показан сам список', () {

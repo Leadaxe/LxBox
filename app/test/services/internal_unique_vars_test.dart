@@ -121,8 +121,9 @@ void main() {
       final doc = jsonDecode(raw) as Map<String, dynamic>;
       final rule = (doc['rules'] as List).single as Map<String, dynamic>;
       expect(rule['vars'], {'extra': 'x.example'});
-      // Переносимая переменная §6.9 едет в `vars`, internal — нет.
-      expect(doc['vars'], {'dns_resolver_no_stale': 'false'});
+      // Переносимая переменная §6.9 едет в `vars`, internal — нет;
+      // `dns_strategy` «не задано» пишется явной пустой строкой.
+      expect(doc['vars'], {'dns_resolver_no_stale': 'false', 'dns_strategy': ''});
     });
   });
 
