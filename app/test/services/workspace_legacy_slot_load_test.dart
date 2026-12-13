@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/workspaces/workspace_controller.dart';
 import 'package:lxbox/services/workspaces/workspace_store.dart';
@@ -61,6 +62,8 @@ void main() {
       });
 
   setUp(() async {
+    // Задача 811 — очередь файла пар прошлого теста сюда не тянется.
+    PendingGroupPicks.resetForTesting();
     TestWidgetsFlutterBinding.ensureInitialized();
     docs = await Directory.systemTemp.createTemp('lxbox_ws_legacy_docs_');
     support = await Directory.systemTemp.createTemp('lxbox_ws_legacy_support_');
@@ -91,6 +94,10 @@ void main() {
   });
 
   tearDown(() async {
+    // Задача 811 — загрузка слота и внешняя запись правят файл пар;
+    // дождаться очереди до снятия моков и удаления каталогов.
+    await PendingGroupPicks.read();
+    PendingGroupPicks.resetForTesting();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     SettingsStorage.resetCacheForTesting();

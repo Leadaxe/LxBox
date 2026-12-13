@@ -109,6 +109,13 @@ class WorkspaceController extends ChangeNotifier {
       final wasUp = await stopVpn();
       _switching = true;
       await SettingsStorage.flushToDisk();
+      // Задача 811 — пары выбора групп относились к прежнему слоту; выбор
+      // ручных групп нового слота ядро не видит — его засеет сборка, а
+      // конфиг прежнего слота до неё грязный и после смерти процесса.
+      // Отметка — ДО копирования: смерть процесса между ними не оставит
+      // сцену нового слота без неё. Несостоявшаяся смена стоит одной
+      // лишней пересборки.
+      await PendingGroupPicks.settingsReplaced(workspace: target);
       // §515 — на время копирования `_save()` не пишет: в `_cache` прежний
       // слот. Удержание снимается до перечитывания — его шаги пишут законно.
       await SettingsStorage.holdWritesForSceneSwap();
@@ -128,9 +135,6 @@ class WorkspaceController extends ChangeNotifier {
       // настроек, а любой `_save()` при снятом флаге выравнивает его снова —
       // новый HomeScreen видел «чисто» и стартовал с конфигом прежнего слота.
       SettingsStorage.markConfigDirty();
-      // Задача 811 — пары выбора групп относились к прежнему слоту; выбор
-      // ручных групп нового слота ядро не видит — его засеет сборка.
-      await PendingGroupPicks.settingsReplaced();
       await _reloadStateFromDisk();
       _manifest = await _store.readManifest();
       _pendingAutoConnect = wasUp;
@@ -194,6 +198,10 @@ class WorkspaceController extends ChangeNotifier {
     _switching = true;
     SettingsStorage.markConfigDirty();
     try {
+      // Задача 811 — отметка «настройки заменены» ДО записи: смерть
+      // процесса посреди записи не оставит новые настройки без неё
+      // ([remountAfterExternalWrite] ставит её ещё раз).
+      await PendingGroupPicks.settingsReplaced();
       return await write();
     } finally {
       await remountAfterExternalWrite();

@@ -154,9 +154,45 @@ void main() {
   Future<bool> marked() async {
     final f = await picksFile();
     if (!f.existsSync()) return false;
-    return (jsonDecode(f.readAsStringSync()) as Map)[
-            PendingGroupPicks.replacedKey] ==
-        true;
+    return (jsonDecode(f.readAsStringSync()) as Map)
+        .containsKey(PendingGroupPicks.replacedKey);
+  }
+
+  Future<File> configFile() async => File(
+      '${(await ConfigDirtyCheck.configDir()).path}/singbox_config.json');
+
+  /// Конфиг прежних настроек на диске, время изменения выровнено (как
+  /// после чистой записи).
+  Future<void> oldConfigOnDisk() async {
+    (await configFile()).writeAsStringSync('{"old":1}');
+    await ConfigDirtyCheck.touchConfig();
+  }
+
+  /// Процесс убит до сборки: флаг «конфиг устарел» в памяти потерян, статика
+  /// сброшена; время изменения файлов выровнено (смена слота делает это в
+  /// одну секунду).
+  Future<void> processDied() async {
+    SettingsStorage.configDirty = false;
+    SettingsStorage.resetCacheForTesting();
+    PendingGroupPicks.resetForTesting();
+    BuildRecordsStore.resetForTesting();
+    await ConfigDirtyCheck.touchConfig();
+  }
+
+  /// Старт после смерти процесса: конфиг признан грязным, сборка сеет пару,
+  /// записанный конфиг уже не грязный.
+  Future<void> expectRebuiltAfterDeath() async {
+    final fresh = SubscriptionController();
+    await fresh.init();
+    expect(fresh.configDirty, isTrue,
+        reason: 'конфиг на диске — прежних настроек');
+    final (c, json) = await build();
+    await save(json);
+    expect(await PendingGroupPicks.read(),
+        {groupTag(c, 'Pick'): nodeTag(c, 'B')});
+    (await configFile()).writeAsStringSync(json);
+    await ConfigDirtyCheck.touchConfig();
+    expect(await ConfigDirtyCheck.isDirty(), isFalse);
   }
 
   /// Пара только у ручной группы с выбором; Направление с сервером по
@@ -216,6 +252,36 @@ void main() {
     BuildRecordsStore.resetForTesting();
     expect(await marked(), isTrue);
     await expectSeededOnce();
+  });
+
+  test('смена слота → смерть процесса → старт: конфиг грязный, пара посеяна',
+      () async {
+    final ws = WorkspaceController.I;
+    await directions();
+    await ws.saveAs('Beta');
+    await ws.saveAs('Alpha');
+    await oldConfigOnDisk();
+    await ws.load('Beta', stopVpn: () async => true);
+    await processDied();
+    await expectRebuiltAfterDeath();
+  });
+
+  test('восстановление бэкапа → смерть процесса → старт — то же', () async {
+    await directions();
+    await oldConfigOnDisk();
+    await WorkspaceController.I.runExternalWrite(() async {});
+    await processDied();
+    await expectRebuiltAfterDeath();
+  });
+
+  test('без отметки старт чистый', () async {
+    await directions();
+    await oldConfigOnDisk();
+    await processDied();
+    final fresh = SubscriptionController();
+    await fresh.init();
+    expect(fresh.configDirty, isFalse);
+    expect(await ConfigDirtyCheck.isDirty(), isFalse);
   });
 
   test('без отметки сборка не сеет', () async {

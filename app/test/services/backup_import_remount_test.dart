@@ -11,6 +11,7 @@ import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 import 'package:lxbox/services/workspaces/workspace_controller.dart';
@@ -93,10 +94,18 @@ void main() {
 
   late StorageSandbox box;
   setUp(() async {
+    // Задача 811 — очередь файла пар прошлого теста сюда не тянется.
+    PendingGroupPicks.resetForTesting();
     box = await StorageSandbox.create();
     ConfigDirtyCheck.resetForTesting();
   });
-  tearDown(() => box.dispose());
+  tearDown(() async {
+    // Задача 811 — загрузка слота и внешняя запись правят файл пар;
+    // дождаться очереди до снятия моков и удаления каталогов.
+    await PendingGroupPicks.read();
+    PendingGroupPicks.resetForTesting();
+    await box.dispose();
+  });
 
   test(
     'LX-импорт: тумблер прежнего контроллера не затирает импортированное',

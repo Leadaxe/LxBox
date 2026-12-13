@@ -119,9 +119,12 @@ internal object PendingGroupPicks {
         }
     }
 
-    /// В тексте файла [base] стоит отметка окна [REPLACED_KEY].
-    private fun replacedIn(base: String): Boolean =
-        runCatching { JSONObject(base).optBoolean(REPLACED_KEY, false) }.getOrDefault(false)
+    /// В тексте файла [base] стоит отметка окна [REPLACED_KEY] (отпечаток
+    /// конфига строкой или `true`).
+    private fun replacedIn(base: String): Boolean = runCatching {
+        val v = JSONObject(base).opt(REPLACED_KEY)
+        v != null && v != JSONObject.NULL && v != false
+    }.getOrDefault(false)
 
     private fun write(dir: File, base: String, p: Picks) {
         val f = File(dir, FILE)

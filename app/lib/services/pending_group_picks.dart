@@ -49,7 +49,9 @@ class PendingGroupPicks {
   static const _configFileName = 'singbox_config.json';
 
   /// Ключ файла: настройки заменены целиком, пары засеет ближайшая сборка
-  /// ([settingsReplaced]). Служба по нему ничего не делает и не теряет его.
+  /// ([settingsReplaced]). Значение — SHA-256 конфига на диске в тот момент
+  /// (конфиг прежних настроек; `true` — без отпечатка). Служба по нему
+  /// ничего не делает и не теряет его.
   static const replacedKey = 'settings_replaced';
 
   /// Ручные группы последней сборки с выбором в настройках — для посева
@@ -85,6 +87,19 @@ class PendingGroupPicks {
 
   static String _sha(List<int> bytes) => sha256.convert(bytes).toString();
 
+  /// Отпечаток конфига на диске (`''` — конфига нет), на месте: нужен
+  /// только при смене настроек целиком и на старте с отметкой, а изолят
+  /// стоит дороже самого хеша. Время и размер файла не годятся:
+  /// `touchConfig` меняет время, не меняя содержимого.
+  static String _configSha(Directory dir) {
+    final f = File('${dir.path}/$_configFileName');
+    try {
+      return f.existsSync() ? _sha(f.readAsBytesSync()) : '';
+    } on FileSystemException {
+      return '';
+    }
+  }
+
   /// Есть ли ждущие пары. Ждёт поставленные в очередь правки: правка,
   /// отправленная без ожидания перед сборкой, уже на диске.
   static Future<bool> exists() async {
@@ -93,16 +108,37 @@ class PendingGroupPicks {
         .existsSync();
   }
 
+  /// Конфиг на диске собран из прежних настроек: они заменены целиком
+  /// ([settingsReplaced]), а конфиг с тех пор не переписан. Признак живёт в
+  /// файле: флаг «конфиг устарел» в памяти теряется со смертью процесса, а
+  /// сравнение времени изменения файлов его не ловит — смена слота
+  /// выравнивает их в одну секунду. Без отметки — только проверка файла.
+  static Future<bool> configPredatesSettings() async {
+    await _drain();
+    final dir = await ConfigDirtyCheck.configDir();
+    final f = File('${dir.path}/$fileName');
+    if (!f.existsSync()) return false;
+    final on = _State.read(f).replacedOn;
+    if (on == null) return false;
+    if (on.isEmpty) return true;
+    return _configSha(dir) == on;
+  }
+
   /// Настройки переписаны целиком (слот Workspaces, восстановление или
   /// импорт бэкапа): прежние пары забываются, а выбор ручных групп в новых
   /// настройках ядро не видит (`cache.db` вне слота и бэкапа). Ставится
   /// отметка [replacedKey]: ближайшее сохранение сборки ([configSaving])
   /// ставит пару каждой ручной группе с выбором в настройках и снимает её.
-  /// Отметка в файле переживает смерть процесса до сборки.
-  static Future<void> settingsReplaced() => _edit((s, _) async {
+  /// Отметка в файле переживает смерть процесса до сборки; пока на диске
+  /// тот же конфиг, он считается устаревшим ([configPredatesSettings]).
+  ///
+  /// [workspace] — слот, чьи настройки сейчас лягут на сцену (по умолчанию
+  /// текущий): загрузка слота ставит отметку до копирования.
+  static Future<void> settingsReplaced({String? workspace}) =>
+      _edit((s, dir) async {
         s.picks.clear();
-        s.replaced = true;
-        s.workspace = await WorkspaceStore.I.currentName();
+        s.replacedOn = _configSha(dir);
+        s.workspace = workspace ?? await WorkspaceStore.I.currentName();
         return true;
       });
 
@@ -120,7 +156,7 @@ class PendingGroupPicks {
         final f = File('${dir.path}/$fileName');
         final s = _State.read(f);
         if (!await change(s, dir)) return;
-        if (s.picks.isEmpty && !s.replaced) {
+        if (s.picks.isEmpty && s.replacedOn == null) {
           if (f.existsSync()) f.deleteSync();
           return;
         }
@@ -131,7 +167,7 @@ class PendingGroupPicks {
               'config_sha256': s.sha,
               'workspace': s.workspace,
               'picks': s.picks,
-              if (s.replaced) replacedKey: true,
+              replacedKey: ?s.replacedOn,
             }),
             flush: true);
         tmp.renameSync(f.path);
@@ -244,13 +280,13 @@ class PendingGroupPicks {
       var seeded = false;
       final seeds = _seeds;
       if (fromBuild &&
-          s.replaced &&
+          s.replacedOn != null &&
           seeds != null &&
           (identical(seeds.config, text) || seeds.config == text)) {
         for (final g in seeds.groups()) {
           s.picks.putIfAbsent(g, () => '');
         }
-        s.replaced = false;
+        s.replacedOn = null;
         seeded = true;
       }
       if (s.picks.isEmpty) return changed || seeded;
@@ -319,14 +355,15 @@ String? pickedDefault(Object? config, String group) {
 }
 
 class _State {
-  _State(this.sha, this.picks, this.workspace, [this.replaced = false]);
+  _State(this.sha, this.picks, this.workspace, [this.replacedOn]);
 
   String sha;
   final Map<String, String> picks;
   String? workspace;
 
-  /// Отметка [PendingGroupPicks.replacedKey].
-  bool replaced;
+  /// Отметка [PendingGroupPicks.replacedKey]: отпечаток конфига прежних
+  /// настроек (`''` — неизвестен); `null` — отметки нет.
+  String? replacedOn;
 
   static _State read(File f) {
     try {
@@ -343,7 +380,11 @@ class _State {
                     e.key as String: e.value as String,
             },
             j['workspace'] is String ? j['workspace'] as String : null,
-            j[PendingGroupPicks.replacedKey] == true,
+            switch (j[PendingGroupPicks.replacedKey]) {
+              final String sha => sha,
+              true => '',
+              _ => null,
+            },
           );
         }
       }

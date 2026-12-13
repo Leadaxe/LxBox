@@ -245,12 +245,12 @@ void main() {
       await PendingGroupPicks.settingsReplaced();
       expect(await PendingGroupPicks.read(), isEmpty);
       final j = jsonDecode((await picksFile()).readAsStringSync()) as Map;
-      expect(j[PendingGroupPicks.replacedKey], isTrue);
+      expect(j[PendingGroupPicks.replacedKey], isA<String>());
       // Чужой текст (импорт, редактор) сеять не может: отметка ждёт.
       await PendingGroupPicks.configSaving(config({'G': 'x'}),
           fromBuild: false);
       final k = jsonDecode((await picksFile()).readAsStringSync()) as Map;
-      expect(k[PendingGroupPicks.replacedKey], isTrue);
+      expect(k[PendingGroupPicks.replacedKey], isA<String>());
       // Последняя пара снята — файл с отметкой остаётся.
       await PendingGroupPicks.awaitBuild('G');
       await PendingGroupPicks.forget('G');

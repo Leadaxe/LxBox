@@ -320,7 +320,9 @@ Four entries make a pair «group config tag → member config tag»:
 The file `pending_group_picks.json` next to the config:
 `{"format": 1, "config_sha256": <SHA-256 of the config the members refer
 to>, "workspace": <slot>, "picks": {group: member}}`, plus
-`"settings_replaced": true` while a seed is due.
+`"settings_replaced": <SHA-256 of the config on disk when the settings were
+replaced>` while a seed is due (`true` in files written before the hash was
+added).
 
 **The window writes** (`pending_group_picks.dart`). Every edit is queued in
 the window and takes the fcntl lock `pending_group_picks.lock`. It reads the
@@ -359,6 +361,28 @@ file again and writes a temporary file, then renames it.
   The mark lives in the file, so it survives the process dying before the
   build; the file is not deleted while the mark is set, by the window or
   the service. A build save in another slot clears the pairs.
+- **The mark also makes the config dirty.** The «config is stale» flag a
+  slot load or a restore raises (`markConfigDirty`) lives only in memory,
+  and the start check compares file times at one-second resolution
+  (`ConfigDirtyCheck.isDirty`). A slot load aligns the config's time to the
+  settings and then touches the settings in the same second
+  (`workspace_store.dart` `_touchSettings`), so after the process died the
+  start found the config clean and the core came up on the previous slot's
+  config (emulator, build f111a05f2; the gap predates this task: the start
+  check never knew about a slot load). Now `isDirty` is also true while
+  the mark is set and the config on disk is still the one the mark was
+  written over (its hash; a mark without one counts as dirty). Any later
+  config write — a build save removes the mark, an imported text changes
+  the hash — ends it. A start without the mark reads only whether the file
+  exists. A start from the tile with the window closed does not rebuild at
+  all (the service starts the config on disk), as before.
+  The mark is set before the slot is copied (`WorkspaceController.load`)
+  and before a backup is written (`runExternalWrite`, again in the remount
+  after it): a process killed between the two does not leave the new
+  settings without it. A switch that then does not happen costs one
+  rebuild. The hash is computed in place (only at the mark and at a start
+  with the mark); time and size would not do, `touchConfig` changes the
+  time without changing the text.
 - A tap on the member already marked on a manual group's screen with the
   VPN off writes the pair as a pick does; the stored value is unchanged (a
   folder group is not rewritten). With the VPN on nothing changes.
@@ -512,6 +536,12 @@ Dart, `pending_group_pick_on_start_test.dart` (9 tests, real
 - Without the call in the capture, the overlap flag or the call in
   `saveParsedConfig`, the tests fail.
 
+Dart, `pending_group_picks_seed_test.dart`, process death: a slot load or a
+backup restore, then the process dies (in-memory flag lost, statics reset,
+file times aligned) — a new controller's start finds the config dirty, the
+build seeds the pair, and the written config is clean again; without the
+mark the same start is clean.
+
 Kotlin, `PendingGroupPicksTest.kt` (15 tests, JVM):
 - the decision table, the service's pass and the window's pass;
 - the pick goes once; a second pass makes no call (the service applied, the
@@ -581,8 +611,11 @@ On the emulator:
 10. **Backup restore.** The same with a restore of a backup holding G2
    (UI or Debug API `/backup/import`) instead of the slot switch.
 11. **Process killed before the build.** Load Beta, kill the app before it
-   rebuilds; `pending_group_picks.json` holds `"settings_replaced": true`;
-   open the window — the build seeds `<group> → G2`, the start applies it.
+   rebuilds; `pending_group_picks.json` holds `"settings_replaced"`; open
+   the window and press Start — the config is rebuilt (the new slot's
+   groups are in the running config), logcat has `pending group pick
+   applied: <group> → G2`, the file is gone. A plain restart without a slot
+   switch rebuilds nothing.
 12. **Tap on the marked member.** VPN on, pick G1; VPN off; restore a backup
    or clear the file by other means so the screen shows G2 and the core
    holds G1; tap G2 — the file holds the pair; start — the core is on G2.
