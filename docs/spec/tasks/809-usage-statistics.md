@@ -195,7 +195,7 @@ not shown. The switch works the same in every mode and lives only in Settings
 ### The report
 
 One HTTPS `POST` with a JSON body to the statistics server (host is set in the
-server task; not deployed yet). No cookies; `User-Agent` as in the update check.
+server task). No cookies; `User-Agent` as in the update check.
 
 ```json
 {"p":"m","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
@@ -210,7 +210,7 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 | `p` | product: `m` — L×Box (mobile), `d` — the desktop launcher. One protocol for both; each product has its own dictionary of numbers (owner, 2026-12-13: «M … mobile … и D, desktop … протокол общий, но свой набор фич») | — |
 | `id` | random UUID, see "The ID" | — |
 | `v` | app version | — |
-| `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
+| `ch` | install channel: `github`, `play`, `fdroid` | — |
 | `sdk` | Android API level | — |
 | `lang` | interface language | — |
 | `sys_lang` | language set in the phone settings (owner, 2026-12-13: «да добавлять»): the first system locale, not the app's own language; `^[a-z]{2,3}$`; absent when missing or malformed | language subtag only |

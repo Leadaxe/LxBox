@@ -62,7 +62,7 @@ update check.
 | `re` | `1` in the first summary with an ID the server asked to replace; absent otherwise | — |
 | `id` | random ID, see "The ID" | — |
 | `v` | app version | — |
-| `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
+| `ch` | install channel: `github`, `play`, `fdroid` | — |
 | `sdk` | Android API level | — |
 | `lang` | interface language | — |
 | `sys_lang` | language set in the phone settings: the first system language, not the app's own; 2–3 lowercase Latin letters (`ru`, `fil`); absent when the phone gives none or it does not fit the format | language only, no script or variant |
