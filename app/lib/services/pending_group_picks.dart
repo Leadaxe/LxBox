@@ -48,12 +48,23 @@ class PendingGroupPicks {
   static const formatVersion = 1;
   static const _configFileName = 'singbox_config.json';
 
-  static Future<void> _chain = Future<void>.value();
+  /// Последняя поставленная правка; `null` — очередь пуста. Готовый
+  /// `Future` здесь не держим: его ожидание планируется в зоне, где он
+  /// создан, а ждать могут из другой (виджет-тест с поддельным временем
+  /// после закрытой зоны прошлого теста не дождётся никогда). Пустая
+  /// очередь — ожидания нет вовсе.
+  static Future<void>? _chain;
   static int _tmpSeq = 0;
 
   @visibleForTesting
   static void resetForTesting() {
-    _chain = Future<void>.value();
+    _chain = null;
+  }
+
+  /// Дождаться поставленных правок, если они есть.
+  static Future<void> _drain() async {
+    final pending = _chain;
+    if (pending != null) await pending;
   }
 
   static String _sha(List<int> bytes) => sha256.convert(bytes).toString();
@@ -61,7 +72,7 @@ class PendingGroupPicks {
   /// Есть ли ждущие пары. Ждёт поставленные в очередь правки: правка,
   /// отправленная без ожидания перед сборкой, уже на диске.
   static Future<bool> exists() async {
-    await _chain;
+    await _drain();
     return File('${(await ConfigDirtyCheck.configDir()).path}/$fileName')
         .existsSync();
   }
@@ -78,7 +89,7 @@ class PendingGroupPicks {
   /// прочитанное заново состояние и правит его; `false` — не писать.
   static Future<void> _edit(
       Future<bool> Function(_State s, Directory dir) change) {
-    final next = _chain.then((_) async {
+    final next = _drain().then((_) async {
       RandomAccessFile? lock;
       try {
         final dir = await ConfigDirtyCheck.configDir();
@@ -112,7 +123,9 @@ class PendingGroupPicks {
       }
     });
     _chain = next;
-    return next;
+    return next.whenComplete(() {
+      if (identical(_chain, next)) _chain = null;
+    });
   }
 
   /// Отпечаток конфига на диске (`''` — конфига нет) и признак «это текст
@@ -231,7 +244,7 @@ class PendingGroupPicks {
 
   /// Ждущие пары (для тестов и диагностики).
   static Future<Map<String, String>> read() async {
-    await _chain;
+    await _drain();
     final dir = await ConfigDirtyCheck.configDir();
     return _State.read(File('${dir.path}/$fileName')).picks;
   }
@@ -239,7 +252,7 @@ class PendingGroupPicks {
   /// Отпечаток, под которым записаны пары (для тестов).
   @visibleForTesting
   static Future<String> readSha() async {
-    await _chain;
+    await _drain();
     final dir = await ConfigDirtyCheck.configDir();
     return _State.read(File('${dir.path}/$fileName')).sha;
   }
