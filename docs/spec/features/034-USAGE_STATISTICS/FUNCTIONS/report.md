@@ -51,7 +51,8 @@ the statistics server when the conditions are met. The same summary is what
   Known limit: the journal's "alive" mark is refreshed once a minute, and in
   deep sleep it may be older than three minutes — an hourly wake then skips,
   the send moves to a later wake, nothing is lost. The VPN service asks for a run of that
-  job about ten seconds after the tunnel comes up, so a VPN started by a tile,
+  job about ten seconds after the tunnel comes up (as a rule within a minute),
+  so a VPN started by a tile,
   autostart, always-on or automation sends without the window. After an app
   update the job waits until the window is opened once.
 - Never two sends at once: the window and the windowless pass are two engines

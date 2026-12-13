@@ -2,6 +2,7 @@ package com.leadaxe.lxbox.bgupdate
 
 import android.app.job.JobParameters
 import android.app.job.JobService
+import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -38,6 +39,16 @@ class BackgroundUpdateJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         if (BackgroundUpdate.passRunning) return false
+        // Разовый запуск сработал по крайнему сроку, а сети нет: запрос упал бы
+        // и отложил отправку на час. Часовое задание (ждёт сеть) подберёт.
+        if (params.jobId == BackgroundUpdate.KICK_JOB_ID &&
+            params.isOverrideDeadlineExpired &&
+            getSystemService(ConnectivityManager::class.java)?.activeNetwork == null
+        ) {
+            Log.i(TAG, "usage kick at its deadline with no network — left to the hourly job")
+            MainActivity.exitIfWindowless()
+            return false
+        }
         val subs = BackgroundUpdate.subsDueNow(this)
         val usage = BackgroundUpdate.usageDueNow(this)
         if (!subs && !usage) {

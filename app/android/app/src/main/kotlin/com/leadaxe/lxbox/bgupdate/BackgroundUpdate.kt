@@ -183,6 +183,11 @@ object BackgroundUpdate {
                 KICK_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
             )
                 .setMinimumLatency(KICK_DELAY_MS)
+                // Будильник задержки не будит устройство: при погашенном экране
+                // и без окна задание ждало больше 12 минут (замер на эмуляторе,
+                // все условия выполнены, в очередь не встало). Будильник
+                // крайнего срока — будящий.
+                .setOverrideDeadline(KICK_DEADLINE_MS)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .build()
             val r = js.schedule(info)
@@ -192,6 +197,9 @@ object BackgroundUpdate {
 
     /** Туннелю — время устояться (статус, локальный прокси). */
     private const val KICK_DELAY_MS = 10_000L
+
+    /** Крайний срок разового запуска: первая сводка — в пределах минуты. */
+    private const val KICK_DEADLINE_MS = 60_000L
 
     // ---- захват отправки статистики ----------------------------------------
 

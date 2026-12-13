@@ -1086,7 +1086,9 @@ counted — the "is it time" check lived in the window only.
   down. The subscription part of the pass runs only when subscriptions are
   due, exactly as before.
 - The VPN service, when the tunnel comes up, asks for a one-off run of the same
-  job about ten seconds later (network required) when statistics are on
+  job about ten seconds later, as a rule within a minute (the one-off job has a
+  one-minute deadline; a run at the deadline with no network is left to the
+  hourly job), when statistics are on
   (`window` marker present). Started by a tile, autostart, always-on or
   automation, the registration leaves without the window.
 - Due time: off or stopped — none; a pending next-attempt time or delay — that
