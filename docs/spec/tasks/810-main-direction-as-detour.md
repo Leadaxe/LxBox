@@ -199,7 +199,7 @@ one — the same rule the core follows. Parameters: `direction` — the directio
 title as shown in the list, `count`, `tags`; one entry per source ×
 direction, an entry through the twin joins it; addressed to the source and
 each node, like the old code. A node whose detour the build removed (it goes
-direct) keeps the old code: "still goes through" would be false for it.
+direct) keeps the old code: "through direction …" would be false for it.
 Titles, texts, causes and steps come from the registry; the code-specific
 part is only the choice of the code.
 

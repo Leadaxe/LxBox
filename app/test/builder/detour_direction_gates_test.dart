@@ -1080,14 +1080,14 @@ void main() {
           'Direction ⚙ VPN ② is blocked: 2 node(s) blocked too');
       expect(
           registryText(fa.code, RegistryLang.en, params: fa.params),
-          '"⚡ FA1, ⚡ FA2" still goes through direction "⚙ VPN ②", which is '
-          'now blocked — its traffic is blocked too.');
+          '⚡ FA1, ⚡ FA2: through direction "⚙ VPN ②", which is now blocked '
+          '— the traffic is blocked too.');
       expect(registryTitle(fa.code, RegistryLang.ru, params: fa.params),
           'Направление ⚙ VPN ② заблокировано, узлов без связи — 2');
       expect(
           registryText(fa.code, RegistryLang.ru, params: fa.params),
-          '«⚡ FA1, ⚡ FA2» по-прежнему идёт через Направление «⚙ VPN ②», '
-          'которое теперь заблокировано, — его трафик тоже блокируется.');
+          '⚡ FA1, ⚡ FA2: через Направление «⚙ VPN ②», которое теперь '
+          'заблокировано, — трафик тоже блокируется.');
       // Другой источник — своя запись; через группу только с vpn-2 — есть.
       expect(of('OT')!.params,
           {'direction': '⚙ VPN ②', 'count': '1', 'tags': 'Other1'});
