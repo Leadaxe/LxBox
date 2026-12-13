@@ -15,10 +15,26 @@ bool shouldAskUsageStats(UsageStatsState s) => !s.asked && !s.share && !s.stoppe
 Future<void> maybeShowUsageStatsPrompt(BuildContext context,
     {UsageSender? sender}) async {
   final u = sender ?? UsageSender.I;
+  if (_usagePromptOpen) return;
   if (!shouldAskUsageStats(await u.state())) return;
-  if (!await u.markAsked()) return;
   if (!context.mounted) return;
-  final share = await showDialog<bool>(
+  // Отметка «задан» ставится после ответа: приложение, убитое с вопросом на
+  // экране, задаст его при следующем запуске.
+  _usagePromptOpen = true;
+  bool? share;
+  try {
+    share = await _showUsageStatsPrompt(context);
+  } finally {
+    _usagePromptOpen = false;
+  }
+  if (!await u.markAsked()) return;
+  if (share == true) await u.setShare(true);
+}
+
+bool _usagePromptOpen = false;
+
+Future<bool?> _showUsageStatsPrompt(BuildContext context) {
+  return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog.adaptive(
       title: Text(getLocalText.s("Share usage statistics?")),
@@ -40,5 +56,4 @@ Future<void> maybeShowUsageStatsPrompt(BuildContext context,
       ],
     ),
   );
-  if (share == true) await u.setShare(true);
 }
