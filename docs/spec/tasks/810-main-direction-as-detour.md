@@ -279,3 +279,26 @@ chain of the test setup; covered by unit tests).
 Seen there and left as is: a server outside folders and subscriptions that
 was left out of `vpn-1` has no mark on its own card — the mark is on its row
 in another direction's list and in the log.
+
+Checked on the emulator (13.12.2026, develop build with contract 1.1.223),
+the warnings of a direction left without servers:
+
+- blocked and "goes directly": title, text, cause and fix items, EN and RU,
+  letter for letter as in the registry; one entry per source with all its
+  servers that go through the direction; a server of another source and a
+  server outside folders get their own entry;
+- through a direction that holds only the emptied one — the entry is there;
+  through a group that also holds a live server — no entry;
+- both "Include direct-out" and "Include block": the text follows where the
+  traffic goes;
+- the log has one line per source and direction, without the graph pass's own
+  lines; in practice the blocked case blocks the connection and the direct
+  case connects directly (core log).
+
+Not checked there: the launcher window.
+
+Seen there and left as is: a direction that is empty because its filter
+selects nothing blocks the traffic of the servers that go through it, and
+nothing is shown at the folder or the servers — only the log line about the
+filter. After the app window is reopened the source badges are empty until
+the next config rebuild.
