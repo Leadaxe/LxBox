@@ -144,6 +144,19 @@ object UsageJournal {
         }.onFailure { Log.w(TAG, "usage journal write failed: ${it.message}") }
     }
 
+    /// Для процесса окна (будильник фонового прохода): туннель, по журналу,
+    /// поднят — последняя отметка сессии открывает её, а отметка «жив» свежее
+    /// трёх минут (сервис переписывает её раз в минуту). Без вызова `:bg`:
+    /// проверка не поднимает процесс сервиса. Точный ответ даёт проход.
+    fun tunnelLikelyUp(ctx: Context): Boolean = runCatching {
+        val d = dir(ctx)
+        val open = lastSession(readLines(File(d, LOG)))?.opens == true
+        val alive = readAlive(File(d, ALIVE))
+        open && alive != null && System.currentTimeMillis() - alive.wall in 0..ALIVE_FRESH_MS
+    }.getOrDefault(false)
+
+    private const val ALIVE_FRESH_MS = 3 * 60 * 1000L
+
     private fun readLines(f: File): List<String> =
         if (f.exists()) f.readLines().filter { it.isNotBlank() } else emptyList()
 

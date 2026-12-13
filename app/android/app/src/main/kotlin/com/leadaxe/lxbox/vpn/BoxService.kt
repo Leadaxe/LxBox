@@ -1342,6 +1342,9 @@ class BoxService(
             VpnStatus.Started -> {
                 // Статистика использования — суточные счётчики: старт туннеля.
                 UsageJournal.onStarted(appCtx)
+                // Статистика: туннель поднят — разбудить проверку «пора ли» и
+                // без окна (регистрация при первом подключении с плитки).
+                com.leadaxe.lxbox.bgupdate.BackgroundUpdate.kickUsage(appCtx)
                 LastCoreStop.clear(appCtx)
                 BootReceiver.resetStickyRestarts(appCtx)
                 BootReceiver.setVpnDesired(appCtx, true)

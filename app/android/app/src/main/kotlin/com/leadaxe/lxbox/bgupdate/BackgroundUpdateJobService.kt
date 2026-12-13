@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.leadaxe.lxbox.MainActivity
+import com.leadaxe.lxbox.vpn.BgClient
 import com.leadaxe.lxbox.vpn.ConfigFile
 import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.FlutterEngine
@@ -37,16 +38,16 @@ class BackgroundUpdateJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         if (BackgroundUpdate.passRunning) return false
-        val now = System.currentTimeMillis()
-        val due = BackgroundUpdate.nextDueAtMs(this)
-        if (now < due) {
-            Log.d(TAG, "nothing due (in ${(due - now) / 60000} min)")
+        val subs = BackgroundUpdate.subsDueNow(this)
+        val usage = BackgroundUpdate.usageDueNow(this)
+        if (!subs && !usage) {
+            Log.d(TAG, "nothing due")
             MainActivity.exitIfWindowless()
             return false
         }
         if (MainActivity.hasLiveWindow()) {
-            Log.i(TAG, "window is alive — it runs its own pass")
-            BackgroundUpdate.tickWindow()
+            Log.i(TAG, "window is alive — it runs its own pass (subs: $subs, usage: $usage)")
+            BackgroundUpdate.tickWindow(subs, usage)
             return false
         }
         if (ConfigFile.isFromOtherVersion(this)) {
@@ -55,7 +56,7 @@ class BackgroundUpdateJobService : JobService() {
             return false
         }
         this.params = params
-        BackgroundUpdate.passStarting()
+        BackgroundUpdate.passStarting(subs, usage)
         startEngine()
         return true
     }
@@ -88,6 +89,33 @@ class BackgroundUpdateJobService : JobService() {
                 .setMethodCallHandler { call, result ->
                     when (call.method) {
                         "getFilesDir" -> result.success(filesDir.path)
+                        // Статистика: те же ответы, что у окна, — тело
+                        // сводки прохода равно тому, что показывает окно.
+                        "getUsageDeviceFacts" -> result.success(
+                            com.leadaxe.lxbox.vpn.UsageDeviceFacts.read(applicationContext),
+                        )
+                        "usageState" -> {
+                            val key = call.argument<String>("key")
+                            val value = call.argument<Int>("value")
+                            if (key != null && value != null) {
+                                com.leadaxe.lxbox.vpn.UsageState.put(
+                                    applicationContext, key, value,
+                                    once = call.argument<Boolean>("once") == true,
+                                )
+                            }
+                            result.success(null)
+                        }
+                        // Путь отправки «только через туннель»: состояние
+                        // у `:bg`. Проход статистики будят, только когда
+                        // журнал говорит «туннель поднят».
+                        "getVpnStatus" -> BgClient.onLane {
+                            val snap = runCatching {
+                                BgClient.call(applicationContext, "tunnelSnapshot") as? Map<*, *>
+                            }.getOrNull()
+                            BgClient.onMain {
+                                result.success(mapOf("status" to (snap?.get("status")?.toString() ?: "")))
+                            }
+                        }
                         // Статистика использования: события прохода (710,
                         // 1200, 1300) — в файл стороны окна этого процесса.
                         "usageEvent" -> {
@@ -100,6 +128,15 @@ class BackgroundUpdateJobService : JobService() {
                             result.success(null)
                         }
                         else -> result.notImplemented()
+                    }
+                }
+            // Канал установки (`ch` сводки) — тем же ответом, что у окна.
+            MethodChannel(e.dartExecutor.binaryMessenger, UTILS_CHANNEL)
+                .setMethodCallHandler { call, result ->
+                    if (call.method == "installSource") {
+                        result.success(MainActivity.installerPackageName(applicationContext))
+                    } else {
+                        result.notImplemented()
                     }
                 }
             BackgroundUpdate.passStarted(channel)
@@ -133,6 +170,9 @@ class BackgroundUpdateJobService : JobService() {
 
         /** Имя канала `VpnPlugin` (окна). */
         private const val VPN_METHODS_CHANNEL = "com.leadaxe.lxbox/methods"
+
+        /** Имя служебного канала окна (`MainActivity`). */
+        private const val UTILS_CHANNEL = "com.leadaxe.lxbox/utils"
 
         /** Задаче системой отпущено ~10 мин; проход укладывается в 9. */
         private const val PASS_BUDGET_MS = 9 * 60 * 1000L

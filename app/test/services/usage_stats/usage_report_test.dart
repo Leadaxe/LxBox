@@ -142,6 +142,29 @@ void main() {
       expect(text, isNot(contains('proxy')));
     });
 
+    test('registration body: none of the seven period keys, not even as null; '
+        'inst to the day as in a report', () {
+      final r = buildUsageReport(
+          dictionary: dict,
+          context: UsageReportContext(
+              version: '2.27.0',
+              channel: 'github',
+              sdk: 35,
+              lang: 'en',
+              installed: DateTime(2026, 12, 13, 9),
+              asOf: DateTime(2026, 12, 13, 19)),
+          days: const [],
+          features: const {959: 0});
+      final sent = jsonDecode(jsonEncode(r)) as Map<String, dynamic>;
+      for (final k in [
+        'from', 'to', 'days', 'active_days', 'act', 'on_share', 'starts_per_day'
+      ]) {
+        expect(sent.containsKey(k), isFalse, reason: k);
+      }
+      expect(sent['inst'], '2026-12-13');
+      expect(sent['f'], isA<Map>());
+    });
+
     test('no full day: period fields are left out', () {
       final r = buildUsageReport(
           dictionary: dict, context: ctx, days: const [], features: const {});

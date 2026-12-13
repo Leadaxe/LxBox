@@ -11,6 +11,7 @@ import '../source_update_notice.dart';
 import '../../vpn/platform_channels.dart';
 import '../debug/debug_registry.dart';
 import '../subscription/auto_updater.dart';
+import '../usage_stats/usage_sender.dart';
 
 /// 027F — обновление подписок и наборов правил при закрытом окне. Выключатель
 /// на случай отката: `false` — [reschedule] снимает будильник, фоновой работы
@@ -45,12 +46,29 @@ class BackgroundUpdateBridge {
   }
 
   /// Окно: будильник просит сделать проход окна (окно живо, движок без окна
-  /// не поднимается).
-  static void attachWindow(Future<void> Function() onTick) {
+  /// не поднимается). [subs] — пора подпискам, [usage] — статистике; без
+  /// аргументов (старый Kotlin) — только подписки.
+  static void attachWindow(
+      Future<void> Function({required bool subs, required bool usage}) onTick) {
     _ch.setMethodCallHandler((call) async {
-      if (call.method == 'tick') unawaited(onTick());
+      if (call.method == 'tick') {
+        final a = call.arguments;
+        final subs = a is Map ? a['subs'] != false : true;
+        final usage = a is Map && a['usage'] == true;
+        unawaited(onTick(subs: subs, usage: usage));
+      }
       return null;
     });
+  }
+
+  /// Проход без окна: ради чего Android его поднял. Ошибка канала — как
+  /// раньше, только подписки.
+  static Future<({bool subs, bool usage})> passReasons() async {
+    try {
+      final m = await _ch.invokeMapMethod<String, Object?>('passReasons');
+      if (m != null) return (subs: m['subs'] == true, usage: m['usage'] == true);
+    } catch (_) {}
+    return (subs: true, usage: false);
   }
 
   /// Ближайший срок среди подписок [lists] и наборов правил; `null` —
@@ -237,7 +255,11 @@ class BackgroundUpdateWindowObserver with WidgetsBindingObserver {
 
   void attach() {
     WidgetsBinding.instance.addObserver(this);
-    BackgroundUpdateBridge.attachWindow(() async {
+    BackgroundUpdateBridge.attachWindow(
+        ({required bool subs, required bool usage}) async {
+      // Статистика: свёрнутое окно могло проспать свой таймер.
+      if (usage) unawaited(UsageSender.I.check());
+      if (!subs) return;
       await DebugRegistry.I.autoUpdater?.maybeUpdateAll(UpdateTrigger.periodic);
       // Наборы правил окно само проверяет только на экране; будильник при
       // свёрнутом окне догоняет их тем же фоновым входом.

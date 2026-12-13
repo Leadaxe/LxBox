@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.VpnService
 import android.os.Build
 import android.util.Log
 import java.io.File
@@ -237,5 +238,71 @@ object UsageState {
         if (m[key] == value || (once && key in m)) return null
         m[key] = value
         return m.map { "${it.key} ${it.value}" }
+    }
+}
+
+/// Статистика использования — факты об устройстве для отчёта (записи
+/// 954–957, язык и регион телефона). Один код для окна (`VpnPlugin`) и для
+/// прохода без окна (`BackgroundUpdateJobService`): тело сводки одно.
+object UsageDeviceFacts {
+    /// Поднята ли сеть VPN этого приложения: `NetworkCapabilities.getOwnerUid`
+    /// (API 29+) отдаёт UID только самому владельцу VPN.
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
+    @Suppress("DEPRECATION")
+    private fun ownVpnUp(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val uid = android.os.Process.myUid()
+        return cm.allNetworks.any { n ->
+            val caps = cm.getNetworkCapabilities(n) ?: return@any false
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) && caps.ownerUid == uid
+        }
+    }
+
+    /// Статистика использования — факты об устройстве для отчёта.
+    ///
+    /// - `tv`: режим телевизора (`UI_MODE_TYPE_TELEVISION` или
+    ///   `FEATURE_LEANBACK`, как у окна); `smallestWidthDp` — для «планшет».
+    /// - `memTotal` — `ActivityManager.MemoryInfo.totalMem` (без памяти ядра),
+    ///   `memAdvertised` — `MemoryInfo.advertisedMem` (API 34+, номинал).
+    /// - `batteryUnrestricted` — `PowerManager.isIgnoringBatteryOptimizations`
+    ///   (API 23+, всегда при minSdk 24).
+    /// - `alwaysOn` — `VpnService.isAlwaysOn()` (API 29+): системный
+    ///   «Always-on VPN» выбран на это приложение. Система отвечает «да»
+    ///   только владельцу поднятого VPN, поэтому ключ есть лишь при поднятом
+    ///   туннеле L×Box ([ownVpnUp]); ниже API 29, без туннеля и при отказе
+    ///   ключа нет.
+    fun read(context: Context): Map<String, Any> {
+        val out = HashMap<String, Any>()
+        try {
+            val ui = context.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            out["tv"] = ui?.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+                context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+            out["smallestWidthDp"] = context.resources.configuration.smallestScreenWidthDp
+        } catch (_: Throwable) {}
+        try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            if (mi.totalMem > 0) out["memTotal"] = mi.totalMem
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && mi.advertisedMem > 0) {
+                out["memAdvertised"] = mi.advertisedMem
+            }
+        } catch (_: Throwable) {}
+        try {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            out["batteryUnrestricted"] = pm.isIgnoringBatteryOptimizations(context.packageName)
+        } catch (_: Throwable) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                // Ответ достоверен только при поднятом туннеле L×Box: без него
+                // система отвечает «нет» при любой настройке.
+                if (ownVpnUp(context)) out["alwaysOn"] = object : VpnService() {}.isAlwaysOn
+            } catch (_: Throwable) {}
+        }
+        // Язык и регион из настроек телефона (шапка отчёта: sys_lang, region).
+        try {
+            out.putAll(UsageLocale.facts(context))
+        } catch (_: Throwable) {}
+        return out
     }
 }

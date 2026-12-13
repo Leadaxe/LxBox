@@ -34,6 +34,30 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
 
     companion object {
+        /// §390 — package name того, кто установил приложение
+        /// (`com.android.vending` для Play, `org.fdroid.fdroid` для F-Droid,
+        /// null/менеджер файлов/`com.android.shell` для sideload'а).
+        ///
+        /// Возвращаем СЫРОЕ значение: маппинг в канал живёт на Dart-стороне одним
+        /// местом и покрыт unit-тестами без device.
+        ///
+        /// minSdk проекта — 24, поэтому ветка с deprecated API обязательна:
+        /// `getInstallSourceInfo` появился только в API 30.
+        /// Общий для окна и прохода без окна (статистика: `ch` сводки).
+        fun installerPackageName(ctx: android.content.Context): String? = try {
+            val pm = ctx.packageManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                pm.getInstallSourceInfo(ctx.packageName).installingPackageName
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getInstallerPackageName(ctx.packageName)
+            }
+        } catch (e: Throwable) {
+            // NameNotFoundException и пр. — канал неизвестен, Dart уйдёт в дефолт.
+            Log.w("MainActivity", "installerPackageName failed", e)
+            null
+        }
+
         private const val TAG = "MainActivity"
         private const val VPN_REQUEST_CODE_QUICK = 7032
         private const val NOTIFICATION_PERMISSION_REQUEST = 7033
@@ -196,7 +220,7 @@ class MainActivity : FlutterActivity() {
                     "installSource" -> {
                         // §390 — package name установщика (сырой; маппинг в
                         // канал живёт на Dart-стороне, одним местом).
-                        result.success(installerPackageName())
+                        result.success(installerPackageName(this@MainActivity))
                     }
                     "openAppSettings" -> {
                         // §050 — open Android Settings directly to App permissions.
@@ -653,15 +677,6 @@ class MainActivity : FlutterActivity() {
     private fun isStubHandler(pkg: String?): Boolean =
         pkg != null && pkg.contains("frameworkpackagestubs")
 
-    /// §390 — package name того, кто установил приложение
-    /// (`com.android.vending` для Play, `org.fdroid.fdroid` для F-Droid,
-    /// null/менеджер файлов/`com.android.shell` для sideload'а).
-    ///
-    /// Возвращаем СЫРОЕ значение: маппинг в канал живёт на Dart-стороне одним
-    /// местом и покрыт unit-тестами без device.
-    ///
-    /// minSdk проекта — 24, поэтому ветка с deprecated API обязательна:
-    /// `getInstallSourceInfo` появился только в API 30.
     /// §425 — ISO-код страны сети в нижнем регистре. Разрешения не нужны:
     /// networkCountryIso/simCountryIso открыты любому приложению.
     private fun networkCountryIso(): String? = try {
@@ -671,19 +686,6 @@ class MainActivity : FlutterActivity() {
         (net ?: sim)?.lowercase()
     } catch (e: Throwable) {
         Log.w("MainActivity", "networkCountryIso failed", e)
-        null
-    }
-
-    private fun installerPackageName(): String? = try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            packageManager.getInstallSourceInfo(packageName).installingPackageName
-        } else {
-            @Suppress("DEPRECATION")
-            packageManager.getInstallerPackageName(packageName)
-        }
-    } catch (e: Throwable) {
-        // NameNotFoundException и пр. — канал неизвестен, Dart уйдёт в дефолт.
-        Log.w("MainActivity", "installerPackageName failed", e)
         null
     }
 

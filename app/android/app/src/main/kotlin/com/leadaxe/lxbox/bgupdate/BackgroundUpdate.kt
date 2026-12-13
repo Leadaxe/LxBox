@@ -27,7 +27,15 @@ import java.util.Properties
  * настройки приложения: запись туда сдвигала бы mtime настроек (пересборка
  * конфига) и попадала бы в резервную копию.
  *
- * Всё — главный поток процесса `:ui`.
+ * Статистика использования (задача 809, ревизия «регистрация и проверка без
+ * окна»): тот же будильник будит проход и ради отправки статистики. Срок —
+ * одно число от Dart ([scheduleUsage]); если отправке нужен туннель, будильник
+ * сначала смотрит журнал туннеля и при опущенном туннеле движок не поднимает.
+ * Сервис VPN (`:bg`) при подъёме туннеля просит разовый запуск ([kickUsage]).
+ * Захват отправки ([claimUsage]) — один на окно и проход без окна: два
+ * изолята одного процесса не шлют одновременно.
+ *
+ * Всё — главный поток процесса `:ui` (кроме [kickUsage] — процесс `:bg`).
  */
 object BackgroundUpdate {
     private const val TAG = "BgUpdate"
@@ -36,11 +44,22 @@ object BackgroundUpdate {
     const val ENTRYPOINT = "backgroundUpdateMain"
     const val JOB_ID = 7801
 
+    /** Разовый запуск ради статистики, когда туннель поднялся (из `:bg`). */
+    const val KICK_JOB_ID = 7802
+
     private const val STORE_FILE = "bg_update.properties"
     private const val KEY_NEXT_DUE = "next_due_at_ms"
     private const val KEY_NOTICE_SUBS = "notice_servers"
     private const val KEY_NOTICE_RULE_SETS = "notice_rule_sets"
     private const val KEY_RULE_SETS_ATTEMPT = "rule_sets_attempt_ms"
+    private const val KEY_USAGE_DUE = "usage_due_at_ms"
+    private const val KEY_USAGE_TUNNEL = "usage_needs_tunnel"
+
+    /** Срок не позже этого — «никогда» (Dart шлёт `1 << 62`). */
+    private const val NEVER_MS = 1L shl 62
+
+    /** Захват отправки статистики сбрасывается сам через столько. */
+    private const val CLAIM_TTL_MS = 2 * 60 * 1000L
 
     private const val PERIOD_MS = 60 * 60 * 1000L
     private const val FLEX_MS = 15 * 60 * 1000L
@@ -82,17 +101,56 @@ object BackgroundUpdate {
 
     fun nextDueAtMs(ctx: Context): Long = load(ctx).long(KEY_NEXT_DUE, Long.MAX_VALUE)
 
+    /** Подпискам пора: срок вышел. */
+    fun subsDueNow(ctx: Context): Boolean {
+        val due = nextDueAtMs(ctx)
+        return due < NEVER_MS && System.currentTimeMillis() >= due
+    }
+
     /**
-     * Поставить или снять будильник и запомнить ближайший срок. Включённый
-     * будильник не переставляется (переустановка сдвигала бы его час).
+     * Статистике пора: срок вышел, и, если ей нужен туннель, он по журналу
+     * поднят (без вызова `:bg`).
+     */
+    fun usageDueNow(ctx: Context): Boolean {
+        val p = load(ctx)
+        val due = p.long(KEY_USAGE_DUE, Long.MAX_VALUE)
+        if (due >= NEVER_MS || System.currentTimeMillis() < due) return false
+        if (p.getProperty(KEY_USAGE_TUNNEL) == "true" &&
+            !com.leadaxe.lxbox.vpn.UsageJournal.tunnelLikelyUp(ctx)
+        ) return false
+        return true
+    }
+
+    /**
+     * Поставить или снять будильник и запомнить ближайший срок подписок.
+     * Включённый будильник не переставляется (переустановка сдвигала бы его
+     * час). Снимается, только когда не ждут ни подписки, ни статистика.
      */
     fun schedule(ctx: Context, enabled: Boolean, nextDueAtMs: Long) {
-        edit(ctx) { it.setProperty(KEY_NEXT_DUE, nextDueAtMs.toString()) }
+        edit(ctx) {
+            it.setProperty(KEY_NEXT_DUE, (if (enabled) nextDueAtMs else Long.MAX_VALUE).toString())
+        }
+        ensureJob(ctx)
+    }
+
+    /** Срок статистики от Dart; [needsTunnel] — слать только при туннеле. */
+    fun scheduleUsage(ctx: Context, dueAtMs: Long, needsTunnel: Boolean) {
+        edit(ctx) {
+            it.setProperty(KEY_USAGE_DUE, dueAtMs.toString())
+            it.setProperty(KEY_USAGE_TUNNEL, needsTunnel.toString())
+        }
+        ensureJob(ctx)
+    }
+
+    private fun ensureJob(ctx: Context) {
+        val p = load(ctx)
+        val enabled = p.long(KEY_NEXT_DUE, Long.MAX_VALUE) < NEVER_MS ||
+            p.long(KEY_USAGE_DUE, Long.MAX_VALUE) < NEVER_MS
         val js = ctx.getSystemService(JobScheduler::class.java) ?: return
         if (!enabled) {
             if (js.getPendingJob(JOB_ID) != null) {
                 js.cancel(JOB_ID)
-                Log.i(TAG, "job cancelled — auto-update is off")
+                Log.i(TAG, "job cancelled — nothing to update or send")
             }
             return
         }
@@ -106,6 +164,54 @@ object BackgroundUpdate {
             .build()
         val r = js.schedule(info)
         Log.i(TAG, "job scheduled: ${if (r == JobScheduler.RESULT_SUCCESS) "ok" else "failed"}")
+    }
+
+    /**
+     * Процесс `:bg`, туннель поднялся: статистике пора и она включена — разовый
+     * запуск того же задания (окно живо — оно проверит само; иначе проход).
+     * Файл сроков только читается: пишет его `:ui`.
+     */
+    fun kickUsage(ctx: Context) {
+        runCatching {
+            val marker = File(File(ctx.noBackupFilesDir, com.leadaxe.lxbox.vpn.UsageJournal.DIR),
+                com.leadaxe.lxbox.vpn.UsageJournal.WINDOW)
+            if (!marker.exists()) return
+            if (System.currentTimeMillis() < load(ctx).long(KEY_USAGE_DUE, Long.MAX_VALUE)) return
+            val js = ctx.getSystemService(JobScheduler::class.java) ?: return
+            if (js.getPendingJob(KICK_JOB_ID) != null) return
+            val info = JobInfo.Builder(
+                KICK_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
+            )
+                .setMinimumLatency(KICK_DELAY_MS)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .build()
+            val r = js.schedule(info)
+            Log.i(TAG, "usage kick scheduled: ${if (r == JobScheduler.RESULT_SUCCESS) "ok" else "failed"}")
+        }.onFailure { Log.w(TAG, "usage kick failed: ${it.message}") }
+    }
+
+    /** Туннелю — время устояться (статус, локальный прокси). */
+    private const val KICK_DELAY_MS = 10_000L
+
+    // ---- захват отправки статистики ----------------------------------------
+
+    private var usageHolder: String? = null
+    private var usageHolderAtMs = 0L
+    private var usageHolderPass = false
+
+    /** Взять захват: свободен, свой или просрочен. [pass] — проход без окна. */
+    private fun claimUsage(token: String, pass: Boolean): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val holder = usageHolder
+        if (holder != null && holder != token && now - usageHolderAtMs < CLAIM_TTL_MS) return false
+        usageHolder = token
+        usageHolderAtMs = now
+        usageHolderPass = pass
+        return true
+    }
+
+    private fun releaseUsage(token: String) {
+        if (usageHolder == token) usageHolder = null
     }
 
     // ---- канал (общий для движка окна и движка прохода) --------------------
@@ -125,7 +231,7 @@ object BackgroundUpdate {
                 result.success(null)
                 onPassDone?.let { main.post(it) }
             } else {
-                handle(app, call, result)
+                handle(app, call, result, window)
             }
         }
     }
@@ -134,8 +240,25 @@ object BackgroundUpdate {
         if (windowChannel === channel) windowChannel = null
     }
 
-    private fun handle(ctx: Context, call: MethodCall, result: MethodChannel.Result) {
+    private fun handle(ctx: Context, call: MethodCall, result: MethodChannel.Result, window: Boolean) {
         when (call.method) {
+            "scheduleUsage" -> {
+                scheduleUsage(
+                    ctx,
+                    call.argument<Number>("dueAtMs")?.toLong() ?: Long.MAX_VALUE,
+                    call.argument<Boolean>("needsTunnel") ?: true,
+                )
+                result.success(null)
+            }
+            "usageClaim" -> result.success(
+                claimUsage(call.argument<String>("token") ?: "", pass = !window),
+            )
+            "usageRelease" -> {
+                releaseUsage(call.argument<String>("token") ?: "")
+                result.success(null)
+            }
+            // Проход без окна: ради чего его разбудили.
+            "passReasons" -> result.success(mapOf("subs" to passSubs, "usage" to passUsage))
             "schedule" -> {
                 schedule(
                     ctx,
@@ -205,16 +328,22 @@ object BackgroundUpdate {
     // ---- проход ------------------------------------------------------------
 
     /** Окно живо: попросить его о своём проходе вместо движка без окна. */
-    fun tickWindow(): Boolean {
+    fun tickWindow(subs: Boolean, usage: Boolean): Boolean {
         val ch = windowChannel ?: return false
-        ch.invokeMethod("tick", null)
+        ch.invokeMethod("tick", mapOf("subs" to subs, "usage" to usage))
         return true
     }
 
+    /** Ради чего поднят идущий проход. */
+    private var passSubs = false
+    private var passUsage = false
+
     /** Синхронно в `onStartJob`: окно, закрытое в эти миллисекунды, не
      *  завершит процесс под стартующим движком. */
-    fun passStarting() {
+    fun passStarting(subs: Boolean, usage: Boolean) {
         passRunning = true
+        passSubs = subs
+        passUsage = usage
     }
 
     fun passStarted(channel: MethodChannel) {
@@ -226,6 +355,10 @@ object BackgroundUpdate {
     fun passFinished() {
         passRunning = false
         passChannel = null
+        passSubs = false
+        passUsage = false
+        // Движок прохода закрыт — его захват отправки больше никто не снимет.
+        if (usageHolderPass) usageHolder = null
         val waiters = idleWaiters.toList()
         idleWaiters.clear()
         for (w in waiters) runCatching { w.success(null) }
