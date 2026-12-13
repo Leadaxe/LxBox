@@ -1491,9 +1491,10 @@ resources on a second tunnel.
 
 ### Statistics shows which servers a connection went through
 
-**Statistics** opens from ≡ or with a long press on the traffic bar under
-the status on the home screen; both work while the VPN is on. A short tap on
-the bar switches it between the session volume (↑/↓) and the current speed;
+**Statistics** opens from ≡, with a tap on the right part of the traffic bar
+under the status on the home screen (the connection counters and the time) or
+with a long press anywhere on the bar; all of them work while the VPN is on. A
+tap on ↑/↓ switches the bar between the session volume and the current speed;
 the choice is remembered.
 
 The **All rules** card on the Stats tab lists every rule that matched since

@@ -29,8 +29,13 @@ already receive it.
 
 - Two modes of the ↑ / ↓ chips: volume (as now, the default) and speed
   (`128.0 KB/s`; `0 B/s` when idle).
-- A short tap on the bar switches the mode; the choice is saved and survives a
-  restart. A long press on the bar opens Statistics (it used to be a tap).
+- A short tap on the ↑ / ↓ chips switches the mode; the choice is saved and
+  survives a restart. A long press on the bar opens Statistics (it used to be a
+  tap).
+- Owner decision 2026-12-13: a short tap on the right part of the bar — the
+  connection counters, the recording indicator, the time and the empty space
+  between them, everything to the right of ↓ — opens Statistics again, as it
+  did before this task. Only the left part (↑ / ↓) switches the mode.
 - The long-press hints on the two connection counters are removed: the long
   press now belongs to the whole bar.
 - The font of the bar does not change.
@@ -72,6 +77,9 @@ already receive it.
 - Unit test of the speed calculation (window, gap, reset).
 - Emulator: the bar switches by tap, opens Statistics by long press, the mode
   survives an app restart; Statistics shows speed and volume without overlap.
+- Widget test (2026-12-13): a tap on ↑ / ↓ switches the mode and opens
+  nothing; a tap on either connection counter or the empty right part opens
+  Statistics; a long press on ↑ / ↓ opens Statistics.
 
 **Emulator result (2026-12-09).** All steps passed. On 360 dp the first
 layout let a long Download speed crowd the Upload column; the summary now uses

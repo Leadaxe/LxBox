@@ -13,8 +13,10 @@ import '../../stats_screen.dart';
 /// Полоса трафика под статус-чипом на главном экране: ↑/↓ накопленный объём за
 /// сессию или текущая скорость (§800), число активных соединений,
 /// global-recording индикатор профайлера (§044) и uptime.
-/// §800 — короткий тап переключает объём ↔ скорость (режим сохраняется),
-/// долгий открывает [StatsScreen] (Overview).
+/// §800 — короткий тап по левой части (↑/↓) переключает объём ↔ скорость
+/// (режим сохраняется); короткий тап по правой части (соединения, серверы,
+/// время — всё правее ↓) и долгий по всей полосе открывают [StatsScreen]
+/// (Overview).
 ///
 /// Перерисовывается на `TrafficProfiler.I` (recording-флаг) через внутренний
 /// `AnimatedBuilder`; трафик/uptime приходят из переданного [state].
@@ -66,85 +68,113 @@ class _TrafficBarState extends State<TrafficBar> {
             daysRollup: true,
           )
         : '';
+    void openStats() {
+      // §288 — вкладка Per-app удалена; всегда открываем Overview.
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => StatsScreen(
+            configRaw: controller.state.activeConfigRaw, // §311 — срез ядра
+            initialTab: StatsTab.overview,
+            subController: subController,
+            homeController: controller,
+          ),
+        ),
+      );
+    }
+
+    // §800 — полоса делится на две зоны короткого тапа: левая (отступ + ↑/↓)
+    // переключает режим, правая (всё правее ↓ до края) открывает Statistics.
+    // Отступы полосы разнесены по зонам, вид не меняется.
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _toggleMode,
-      onLongPress: () {
-        // §288 — вкладка Per-app удалена; всегда открываем Overview.
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => StatsScreen(
-              configRaw: controller.state.activeConfigRaw, // §311 — срез ядра
-              initialTab: StatsTab.overview,
-              subController: subController,
-              homeController: controller,
-            ),
-          ),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        child: AnimatedBuilder(
-          animation: TrafficProfiler.I,
-          builder: (_, _) {
-            final profiler = TrafficProfiler.I;
-            return Row(
-              children: [
-                _chip(
-                  context,
-                  Icons.arrow_upward,
-                  _showSpeed
-                      ? state.traffic.uploadSpeedFormatted
-                      : state.traffic.uploadFormatted,
-                  cs.primary,
-                ),
-                const SizedBox(width: 8),
-                _chip(
-                  context,
-                  Icons.arrow_downward,
-                  _showSpeed
-                      ? state.traffic.downloadSpeedFormatted
-                      : state.traffic.downloadFormatted,
-                  cs.tertiary,
-                ),
-                if (state.traffic.activeConnections > 0) ...[
-                  const SizedBox(width: 8),
-                  // §194 — РАЗДЕЛЬНО: connectionsIn = соединения приложений
-                  // (трафик-трекер ядра = то, что в списке на Stats);
-                  // connectionsOut = физические соединения наружу к серверам
-                  // (route-менеджер). Раньше показывали сумму «13», путавшую с
-                  // числом активных в списке на Stats (≈connectionsIn).
-                  _chip(
-                    context,
-                    Icons.link,
-                    '${state.traffic.connectionsIn}',
-                    cs.secondary,
+      onLongPress: openStats,
+      child: AnimatedBuilder(
+        animation: TrafficProfiler.I,
+        builder: (_, _) {
+          final profiler = TrafficProfiler.I;
+          return Row(
+            children: [
+              GestureDetector(
+                key: const ValueKey('traffic-bar-mode-zone'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _toggleMode,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 0, 0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _chip(
+                        context,
+                        Icons.arrow_upward,
+                        _showSpeed
+                            ? state.traffic.uploadSpeedFormatted
+                            : state.traffic.uploadFormatted,
+                        cs.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      _chip(
+                        context,
+                        Icons.arrow_downward,
+                        _showSpeed
+                            ? state.traffic.downloadSpeedFormatted
+                            : state.traffic.downloadFormatted,
+                        cs.tertiary,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  _chip(
-                    context,
-                    Icons.dns_outlined,
-                    '${state.traffic.connectionsOut}',
-                    cs.secondary,
-                  ),
-                ],
-                if (profiler.isGlobalRecording) ...[
-                  const SizedBox(width: 8),
-                  _chip(context, Icons.podcasts, 'Live', cs.error),
-                ],
-                const Spacer(),
-                if (uptime.isNotEmpty)
-                  Text(
-                    uptime,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant,
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  key: const ValueKey('traffic-bar-stats-zone'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: openStats,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        if (state.traffic.activeConnections > 0) ...[
+                          const SizedBox(width: 8),
+                          // §194 — РАЗДЕЛЬНО: connectionsIn = соединения
+                          // приложений (трафик-трекер ядра = то, что в списке
+                          // на Stats); connectionsOut = физические соединения
+                          // наружу к серверам (route-менеджер). Раньше
+                          // показывали сумму «13», путавшую с числом активных
+                          // в списке на Stats (≈connectionsIn).
+                          _chip(
+                            context,
+                            Icons.link,
+                            '${state.traffic.connectionsIn}',
+                            cs.secondary,
+                          ),
+                          const SizedBox(width: 8),
+                          _chip(
+                            context,
+                            Icons.dns_outlined,
+                            '${state.traffic.connectionsOut}',
+                            cs.secondary,
+                          ),
+                        ],
+                        if (profiler.isGlobalRecording) ...[
+                          const SizedBox(width: 8),
+                          _chip(context, Icons.podcasts, 'Live', cs.error),
+                        ],
+                        const Spacer(),
+                        if (uptime.isNotEmpty)
+                          Text(
+                            uptime,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                      ],
                     ),
                   ),
-              ],
-            );
-          },
-        ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
