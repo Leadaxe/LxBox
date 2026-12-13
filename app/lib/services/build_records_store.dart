@@ -26,7 +26,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
-import '../models/node_spec.dart' show NodeSpec;
+import '../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
 import '../models/node_warning.dart';
 import '../models/server_list.dart';
 import 'app_log.dart';
@@ -66,12 +66,14 @@ class BuildNodeRef {
 }
 
 /// Записи последней сборки в том виде, в каком их держит контроллер, плюс
-/// карта узлов ссылками ([nodeRefs], по `id` источника).
+/// карты узлов и групп ссылками ([nodeRefs], [groupRefs], по `id`
+/// источника).
 class BuildRecords {
   const BuildRecords({
     this.warningsByTag = const {},
     this.sourceCodes = const {},
     this.nodeRefs = const {},
+    this.groupRefs = const {},
   });
 
   /// `lastBuildWarningsByTag`: config-тег → предупреждения сборки.
@@ -83,18 +85,29 @@ class BuildRecords {
   /// `lastEmittedTagMap` ссылками: `id` источника → узлы.
   final Map<String, List<BuildNodeRef>> nodeRefs;
 
-  /// Снимок записей сборки: карта «config-тег → узел» переводится в ссылки
-  /// по идентичности узлов в [lists]. Узел вне источников (служебные записи
-  /// приложения) ссылки не получает — после старта его в карте нет.
+  /// `lastEmittedGroupMap` ссылками: `id` источника → узлы автовыбора.
+  final Map<String, List<BuildNodeRef>> groupRefs;
+
+  /// Снимок записей сборки: карты «config-тег → узел» и «config-тег →
+  /// группа» переводятся в ссылки по узлам в [lists]. Узел вне источников
+  /// (служебные записи приложения) ссылки не получает — после старта его в
+  /// карте нет.
   factory BuildRecords.capture({
     required Map<String, List<NodeWarning>> warningsByTag,
     required Map<String, List<RegistryWarning>> sourceCodes,
     required Map<String, NodeSpec> tagMap,
+    Map<String, AutoSelectSpec> groupMap = const {},
     required List<ServerList> lists,
   }) {
     final where =
         Map<NodeSpec, ({ServerList list, int index, int hop})>.identity();
+    // Группы подписки сборка видит копиями с выбором `groupDefaults`
+    // (`withGroupDefaultsApplied`): их узнаёт равенство (тип, id, тег).
+    final groupWhere = <NodeSpec, ({ServerList list, int index})>{};
     void put(ServerList list, int index, NodeSpec n) {
+      if (n is AutoSelectSpec) {
+        groupWhere.putIfAbsent(n, () => (list: list, index: index));
+      }
       var hop = 0;
       for (NodeSpec? x = n; x != null; x = x.chained, hop++) {
         where.putIfAbsent(x, () => (list: list, index: index, hop: hop));
@@ -113,19 +126,51 @@ class BuildRecords {
         }
       }
     }
+    BuildNodeRef ref(ServerList list, int index, int hop, NodeSpec n,
+        String emitted) {
+      final derived = TagResolver.displayTag(list.tagPrefix, n.tag);
+      return BuildNodeRef(index, hop, n.tag, emitted == derived ? null : emitted);
+    }
+
     final refs = <String, List<BuildNodeRef>>{};
     for (final e in tagMap.entries) {
       final at = where[e.value];
       if (at == null) continue;
-      final derived = TagResolver.displayTag(at.list.tagPrefix, e.value.tag);
-      refs.putIfAbsent(at.list.id, () => []).add(BuildNodeRef(
-          at.index, at.hop, e.value.tag, e.key == derived ? null : e.key));
+      refs
+          .putIfAbsent(at.list.id, () => [])
+          .add(ref(at.list, at.index, at.hop, e.value, e.key));
+    }
+    final groups = <String, List<BuildNodeRef>>{};
+    for (final e in groupMap.entries) {
+      final byId = where[e.value];
+      final at = byId != null && byId.hop == 0
+          ? (list: byId.list, index: byId.index)
+          : groupWhere[e.value];
+      if (at == null) continue;
+      groups
+          .putIfAbsent(at.list.id, () => [])
+          .add(ref(at.list, at.index, 0, e.value, e.key));
     }
     return BuildRecords(
       warningsByTag: warningsByTag,
       sourceCodes: sourceCodes,
       nodeRefs: refs,
+      groupRefs: groups,
     );
+  }
+
+  /// Узел по ссылке [r] в живом [list]; `null` — позиция или тег не сошлись.
+  static NodeSpec? _at(ServerList list, BuildNodeRef r) {
+    NodeSpec? n;
+    if (list is FolderServers) {
+      if (r.index < list.members.length) n = list.members[r.index].node;
+    } else if (r.index < list.nodes.length) {
+      n = list.nodes[r.index];
+    }
+    for (var h = 0; h < r.hop && n != null; h++) {
+      n = n.chained;
+    }
+    return n == null || n.tag != r.nodeTag ? null : n;
   }
 
   /// Карта «config-тег → узел» по живым узлам [lists] (после регидрации).
@@ -134,19 +179,31 @@ class BuildRecords {
     final out = <String, NodeSpec>{};
     if (nodeRefs.isEmpty) return out;
     for (final list in lists) {
-      final refs = nodeRefs[list.id];
+      for (final r in nodeRefs[list.id] ?? const <BuildNodeRef>[]) {
+        final n = _at(list, r);
+        if (n == null) continue;
+        out[r.emittedTag ?? TagResolver.displayTag(list.tagPrefix, n.tag)] =
+            n;
+      }
+    }
+    return out;
+  }
+
+  /// Карта «config-тег → группа» по живым узлам [lists], как её отдала бы
+  /// сборка: у подписки — с выбором `groupDefaults`. Ссылка, которая не
+  /// сошлась или ведёт не на узел автовыбора, молча пропускается.
+  Map<String, AutoSelectSpec> resolveGroupMap(List<ServerList> lists) {
+    final out = <String, AutoSelectSpec>{};
+    if (groupRefs.isEmpty) return out;
+    for (final live in lists) {
+      final refs = groupRefs[live.id];
       if (refs == null) continue;
+      final list = live is SubscriptionServers && live.groupDefaults.isNotEmpty
+          ? live.withGroupDefaultsApplied()
+          : live;
       for (final r in refs) {
-        NodeSpec? n;
-        if (list is FolderServers) {
-          if (r.index < list.members.length) n = list.members[r.index].node;
-        } else if (r.index < list.nodes.length) {
-          n = list.nodes[r.index];
-        }
-        for (var h = 0; h < r.hop && n != null; h++) {
-          n = n.chained;
-        }
-        if (n == null || n.tag != r.nodeTag) continue;
+        final n = _at(list, r);
+        if (n is! AutoSelectSpec) continue;
         out[r.emittedTag ?? TagResolver.displayTag(list.tagPrefix, n.tag)] =
             n;
       }
@@ -155,7 +212,10 @@ class BuildRecords {
   }
 
   bool get isEmpty =>
-      warningsByTag.isEmpty && sourceCodes.isEmpty && nodeRefs.isEmpty;
+      warningsByTag.isEmpty &&
+      sourceCodes.isEmpty &&
+      nodeRefs.isEmpty &&
+      groupRefs.isEmpty;
 }
 
 /// Файл записей последней сборки рядом с `singbox_config.json`.
@@ -164,8 +224,9 @@ class BuildRecordsStore {
 
   static const fileName = 'last_build_records.json';
 
-  /// Версия формата файла; незнакомая — записей нет.
-  static const formatVersion = 1;
+  /// Версия формата файла; незнакомая — записей нет. 2 — с картой групп;
+  /// файл формата 1 (без неё) отбрасывается: записи поднимет пересборка.
+  static const formatVersion = 2;
 
   static ({String config, BuildRecords records})? _staged;
   static int _seq = 0;
@@ -290,6 +351,10 @@ class BuildRecordsStore {
           for (final e in r.nodeRefs.entries)
             e.key: [for (final n in e.value) n.toJson()],
         },
+        'groups': {
+          for (final e in r.groupRefs.entries)
+            e.key: [for (final n in e.value) n.toJson()],
+        },
       };
 
   static Map<String, Object> _warningToJson(RegistryWarning w) => {
@@ -364,22 +429,25 @@ class BuildRecordsStore {
         if (e.key is String && ws.isNotEmpty) bySource[e.key as String] = ws;
       }
     }
-    final refs = <String, List<BuildNodeRef>>{};
-    final nodes = j['nodes'];
-    if (nodes is Map) {
-      for (final e in nodes.entries) {
+    Map<String, List<BuildNodeRef>> refsOf(Object? j) {
+      final out = <String, List<BuildNodeRef>>{};
+      if (j is! Map) return out;
+      for (final e in j.entries) {
         if (e.key is! String || e.value is! List) continue;
         final list = [
           for (final r in e.value as List)
             if (BuildNodeRef.fromJson(r) case final BuildNodeRef ok) ok,
         ];
-        if (list.isNotEmpty) refs[e.key as String] = list;
+        if (list.isNotEmpty) out[e.key as String] = list;
       }
+      return out;
     }
+
     return BuildRecords(
       warningsByTag: byTag,
       sourceCodes: bySource,
-      nodeRefs: refs,
+      nodeRefs: refsOf(j['nodes']),
+      groupRefs: refsOf(j['groups']),
     );
   }
 }

@@ -7,15 +7,20 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/auto_select.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/services/build_records_store.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/config_dirty_check.dart';
+import 'package:lxbox/services/contract/group_genus.dart';
+import 'package:lxbox/services/parser/body_decoder.dart';
+import 'package:lxbox/services/parser/parse_all.dart';
 import 'package:lxbox/services/parser/uri_parsers.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
@@ -354,6 +359,129 @@ void main() {
     expect(records.resolveTagMap(changed), isEmpty);
   });
 
+  // --- Карта групп ---------------------------------------------------------
+
+  AutoSelectSpec manual(String tag, String folderId) => AutoSelectSpec(
+        id: 'g-$tag',
+        tag: tag,
+        label: tag,
+        genus: GroupGenus.manual,
+        membership: ExplicitMembers([
+          NodeLink(folderId: folderId, tag: 'A'),
+          NodeLink(folderId: folderId, tag: 'B'),
+        ]),
+        manualDefault: 'A',
+      );
+
+  // Ручная группа папки.
+  FolderServers pickFolder() => FolderServers(
+        id: 'f-pick',
+        name: 'F',
+        enabled: true,
+        tagPrefix: 'F:',
+        detourPolicy: const DetourPolicy(),
+        members: [
+          FolderMember(raw: 'vless://u1@1.1.1.1:443?type=tcp&security=none#A'),
+          FolderMember(raw: 'vless://u2@2.2.2.2:443?type=tcp&security=none#B'),
+          FolderMember.auto(manual('Pick', 'f-pick')),
+        ],
+      );
+
+  // Группа папки без префикса с тегом двойника Направления `vpn-1-auto`.
+  FolderServers twinFolder() => FolderServers(
+        id: 'f-twin',
+        name: 'T',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: const DetourPolicy(),
+        members: [
+          FolderMember(raw: 'vless://u3@3.3.3.3:443?type=tcp&security=none#A'),
+          FolderMember(raw: 'vless://u4@4.4.4.4:443?type=tcp&security=none#B'),
+          FolderMember.auto(manual('vpn-1-auto', 'f-twin')),
+        ],
+      );
+
+  // Подписка со свёрткой и selector из тела; выбор члена в `groupDefaults`.
+  const subBody = '{"outbounds":['
+      '{"type":"vless","tag":"s-a","server":"sa.example","server_port":443,'
+      '"uuid":"11111111-1111-1111-1111-111111111111"},'
+      '{"type":"vless","tag":"s-b","server":"sb.example","server_port":443,'
+      '"uuid":"22222222-2222-2222-2222-222222222222"},'
+      '{"type":"selector","tag":"sgrp","outbounds":["s-a","s-b"],'
+      '"default":"s-a"}]}';
+  SubscriptionServers foldSub() => SubscriptionServers(
+        id: 's-fold',
+        name: 'sub',
+        enabled: true,
+        tagPrefix: 'S:',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example.com/fold',
+        replace: const SourceReplace(mode: ReplaceMode.both, tag: 'Fold'),
+        groupDefaults: const {'sgrp': 's-b'},
+        nodes: parseAll(decode(subBody)),
+      );
+
+  List<ServerList> groupLists() => [pickFolder(), twinFolder(), foldSub()];
+
+  Future<BuildResult> buildGroups(List<ServerList> ls) => buildConfig(
+        lists: [
+          for (final l in ls)
+            l is SubscriptionServers ? l.withGroupDefaultsApplied() : l,
+        ],
+        template: template(),
+        settings: const BuildSettings(directions: [
+          Direction(tag: 'vpn-1', label: 'Main', auto: DirectionAuto()),
+        ]),
+      );
+
+  test('карта групп: туда-обратно на настоящей сборке', () async {
+    final before = groupLists();
+    final r = await buildGroups(before);
+    expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+    expect(r.groupByEmittedTag, hasLength(3));
+    // Двойник Направления занял `vpn-1-auto`: группа папки — с суффиксом.
+    expect(r.groupByEmittedTag.keys, isNot(contains('vpn-1-auto')));
+    final records = BuildRecords.capture(
+      warningsByTag: const {},
+      sourceCodes: const {},
+      tagMap: r.nodeByEmittedTag,
+      groupMap: r.groupByEmittedTag,
+      lists: before,
+    );
+    await save(r.configJson, records);
+    final back = await BuildRecordsStore.loadFor(r.configJson);
+
+    final after = groupLists();
+    final map = back!.resolveGroupMap(after);
+    expect(map.keys.toSet(), r.groupByEmittedTag.keys.toSet());
+    for (final e in r.groupByEmittedTag.entries) {
+      final g = map[e.key]!;
+      expect(g.tag, e.value.tag, reason: e.key);
+      expect(g.manualDefault, e.value.manualDefault, reason: e.key);
+      expect(g.poolBadge, e.value.poolBadge, reason: e.key);
+      expect(g.isManual, e.value.isManual, reason: e.key);
+    }
+    // Группы папок — живые члены после регидрации.
+    for (final f in after.whereType<FolderServers>()) {
+      final live = f.members.last.node!;
+      expect(map.values.any((g) => identical(g, live)), isTrue);
+    }
+    // Выбор подписки — как у сборки (`groupDefaults`), не из тела.
+    final sgrp = map.values.singleWhere((g) => g.tag == 'sgrp');
+    expect(sgrp.manualDefault, 's-b');
+  });
+
+  test('файл формата 1 отбрасывается', () async {
+    const cfg = '{"v1":1}';
+    await save(cfg, const BuildRecords());
+    final j = jsonDecode(recordsFile().readAsStringSync())
+        as Map<String, dynamic>;
+    expect(j['format'], 2);
+    recordsFile().writeAsStringSync(jsonEncode({...j, 'format': 1}
+      ..remove('groups')));
+    expect(await BuildRecordsStore.loadFor(cfg), isNull);
+  });
+
   group('контроллер', () {
     SubscriptionEntry entry() => SubscriptionEntry(list: lists()[1]);
 
@@ -392,22 +520,103 @@ void main() {
       late Map<String, NodeSpec> freshMap;
       late Map<String, List<NodeWarning>> freshWarnings;
       late Map<String, List<RegistryWarning>> freshCodes;
+      late Map<String, AutoSelectSpec> freshGroupMap;
       c.debugBeforeRestoreApply = () async {
         c.debugBeforeRestoreApply = null;
         await c.generateConfig();
         freshMap = c.lastEmittedTagMap;
         freshWarnings = c.lastBuildWarningsByTag;
         freshCodes = c.lastSourceBuildCodes;
+        freshGroupMap = c.lastEmittedGroupMap;
       };
       await c.restoreLastBuildRecords(json);
       expect(identical(c.lastEmittedTagMap, freshMap), isTrue);
       expect(identical(c.lastBuildWarningsByTag, freshWarnings), isTrue);
       expect(identical(c.lastSourceBuildCodes, freshCodes), isTrue);
 
+      expect(identical(c.lastEmittedGroupMap, freshGroupMap), isTrue);
+
       // Загрузка, начатая после сборки, применяется.
       await c.restoreLastBuildRecords(json);
       expect(identical(c.lastEmittedTagMap, freshMap), isFalse);
       expect(c.lastEmittedTagMap.keys.toSet(), freshMap.keys.toSet());
     });
+
+    String groupTagOf(SubscriptionController c, String raw) => c
+        .lastEmittedGroupMap.entries
+        .singleWhere((e) => e.value.tag == raw)
+        .key;
+    String nodeTagOf(SubscriptionController c, String raw) => c
+        .lastEmittedTagMap.entries
+        .singleWhere((e) => e.value.tag == raw)
+        .key;
+
+    for (final live in [false, true]) {
+      test('после восстановления выбор члена ручной группы запоминается '
+          '(live=$live)', () async {
+        final c1 = SubscriptionController();
+        await c1.init();
+        c1.debugSetEntries([
+          SubscriptionEntry(list: pickFolder()),
+          SubscriptionEntry(list: foldSub()),
+        ]);
+        final json = await c1.generateConfig();
+        await BuildRecordsStore.configSaved(json!);
+
+        final c2 = SubscriptionController();
+        await c2.init();
+        c2.debugSetEntries([
+          SubscriptionEntry(list: pickFolder()),
+          SubscriptionEntry(list: foldSub()),
+        ]);
+        // До восстановления — как было: группу не узнать.
+        expect(
+            await c2.rememberGroupMember(
+                groupTagOf(c1, 'Pick'), nodeTagOf(c1, 'B'),
+                live: live),
+            isFalse);
+        await c2.restoreLastBuildRecords(json);
+        expect(c2.lastEmittedGroupMap.keys.toSet(),
+            c1.lastEmittedGroupMap.keys.toSet());
+
+        // Папка: manualDefault.
+        expect(
+            await c2.rememberGroupMember(
+                groupTagOf(c2, 'Pick'), nodeTagOf(c2, 'B'),
+                live: live),
+            isTrue);
+        final f = c2.entries.first.list as FolderServers;
+        expect(
+            f.members
+                .map((m) => m.node)
+                .whereType<AutoSelectSpec>()
+                .single
+                .manualDefault,
+            'B');
+        // Подписка: groupDefaults.
+        expect(
+            await c2.rememberGroupMember(
+                groupTagOf(c2, 'sgrp'), nodeTagOf(c2, 's-a'),
+                live: live),
+            isTrue);
+        expect((c2.entries.last.list as SubscriptionServers).groupDefaults,
+            {'sgrp': 's-a'});
+        expect(c2.groupDefaultsPending, live);
+
+        // Та же пара вызовов после настоящей сборки даёт тот же итог.
+        expect(
+            await c1.rememberGroupMember(
+                groupTagOf(c1, 'Pick'), nodeTagOf(c1, 'B'),
+                live: live),
+            isTrue);
+        expect(
+            await c1.rememberGroupMember(
+                groupTagOf(c1, 'sgrp'), nodeTagOf(c1, 's-a'),
+                live: live),
+            isTrue);
+        expect((c1.entries.last.list as SubscriptionServers).groupDefaults,
+            {'sgrp': 's-a'});
+      });
+    }
   });
 }

@@ -330,7 +330,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<void> Function()? debugBeforeRestoreApply;
 
   /// Холодный старт без пересборки: поднять записи последней сборки
-  /// ([lastBuildWarningsByTag], [lastSourceBuildCodes], [lastEmittedTagMap])
+  /// ([lastBuildWarningsByTag], [lastSourceBuildCodes], [lastEmittedTagMap],
+  /// [lastEmittedGroupMap] — без неё [rememberGroupMember] не узнаёт группу)
   /// из файла рядом с конфигом, если он описывает сохранённый конфиг
   /// [savedConfig]. Карта тегов разрешается по узлам после регидрации.
   /// Записей нет или им нельзя верить — ничего не меняется. Не бросает.
@@ -339,12 +340,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final records = await BuildRecordsStore.loadFor(savedConfig);
     await debugBeforeRestoreApply?.call();
     if (records == null || stale || gen != _buildRecordsGen) return;
-    _lastTagMap = records.resolveTagMap([for (final e in _entries) e.list]);
+    final lists = [for (final e in _entries) e.list];
+    _lastTagMap = records.resolveTagMap(lists);
+    _lastGroupTagMap = records.resolveGroupMap(lists);
     _lastBuildWarningsByTag = records.warningsByTag;
     _lastSourceBuildCodes = records.sourceCodes;
     AppLog.I.info('bootstrap: last build records restored '
         '(${records.warningsByTag.length} node tags, '
-        '${records.sourceCodes.length} sources, ${_lastTagMap.length} nodes)');
+        '${records.sourceCodes.length} sources, ${_lastTagMap.length} nodes, '
+        '${_lastGroupTagMap.length} groups)');
     notifyListeners();
   }
 
@@ -2581,6 +2585,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
             warningsByTag: _lastBuildWarningsByTag,
             sourceCodes: _lastSourceBuildCodes,
             tagMap: _lastTagMap,
+            groupMap: _lastGroupTagMap,
             lists: [for (final e in _entries) e.list],
           ));
       _lastLoggedBuildProblem = null;

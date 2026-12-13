@@ -5,7 +5,7 @@
 | Status | Implemented, unit tests green; not checked on the emulator |
 | Start date | 2026-12-13 |
 | End date | — |
-| Commits | — |
+| Commits | `280fa26ef` warnings, tag map; group map — not committed yet |
 | Related specs | task 772 (startup timing, «no rebuild»), §505, §615, task 791 |
 
 ## Problem
@@ -88,10 +88,10 @@ the slot name in it differs from the new current slot — dropped.
 
 ## Risks and edge cases
 
-- Not restored (empty after a cold start, as before): `lastEmittedGroupMap`
-  (pool badges, manual group member choice), core reject state, template
-  warnings, empty-direction and dropped-rule snack bars, the base of the mixin
-  preview, the Debug API views of the last build.
+- Not restored (empty after a cold start, as before): core reject state,
+  template warnings, empty-direction and dropped-rule snack bars, the base of
+  the mixin preview, the Debug API views of the last build. The group map is
+  restored since part 2.
 - Nodes of the tag map that are not in a source (service records) are not
   restored; lookups fall back to the tag, as before.
 - Renaming the current slot drops the records until the next rebuild.
@@ -119,6 +119,78 @@ and the race «fresh build before the load is applied».
 On the emulator: with VPN up and with VPN down — close with Back, open again:
 the same marks and badges; the startup log still says «no rebuild»; edit a
 source so a warning changes, rebuild, reopen — the new set.
+
+## Part 2 — the group map (13.12.2026)
+
+### Problem
+
+`lastEmittedGroupMap` (final config tag → auto-select group of a source) was
+empty after a cold start without a rebuild. It is not only the pool badges:
+`rememberGroupMember` finds the group by it
+(`subscription_controller.dart:2298-2302`) and returns `false` without it.
+
+### Diagnosis — the choice or only the display
+
+- What the core runs with on start does not depend on the map. The selector
+  takes the member stored in `cache.db` (`sing-box-lx
+  protocol/group/selector.go:93-104`), and only without one the `default` of
+  the config (`selector.go:107`), which the build takes from the stored
+  `manualDefault` / `groupDefaults` (`server_list_build.dart:340-350`).
+- VPN up, a member picked right after a cold start: the core switches
+  (`node_selection.dart:168`, `:201`) and stores the pick in `cache.db`
+  (`selector.go:150-153`). Then `onMemberSelected` →
+  `rememberGroupMember(live: true)` (`home_screen.dart:351`) returns `false`:
+  the folder's `manualDefault` / the subscription's `groupDefaults` keep the
+  old member, `groupDefaultsPending` is not raised, so the start does not
+  rebuild for it (`home_screen.dart:1388`). Traffic follows the pick while
+  `cache.db` holds it; the `default` of every later config is the old member,
+  the pick is not in settings (folder: not in a backup or workspace copy), and
+  with the VPN down the node screen shows the old member from the config
+  `default` (`outbound_view_screen.dart:166`).
+- VPN down, a member picked on the node screen after a cold start:
+  `rememberGroupMember(live: false)` (`outbound_view_screen.dart:284`) returns
+  `false`, the pick is rolled back and the snack bar «Could not select this
+  server» is shown (`:290`) — the choice cannot be made until a rebuild.
+
+So the choice is lost, not only the display: a defect.
+
+### Solution
+
+- `BuildRecords.groupRefs` — the group map as references of the same kind as
+  the tag map (source `id`, position, the group's tag, the config tag when it
+  is not the plain prefixed one). A subscription group seen by the build as a
+  copy with `groupDefaults` applied is found by equality (type, id, tag).
+- `resolveGroupMap` resolves them onto the live nodes after rehydration; for
+  a subscription with `groupDefaults` onto `withGroupDefaultsApplied()`, as
+  the build sees it. A reference that does not match or does not lead to an
+  auto-select node is skipped.
+- `restoreLastBuildRecords` restores it with the other maps, under the same
+  checks (hash, slot, app version, Debug API lock) and the same race guard.
+- File format 2 (`groups`). A format 1 file is dropped: it has no group map,
+  and the next rebuild writes format 2. Reading it would also be safe, but
+  dropping keeps one code path; any app update drops it anyway (the version
+  check).
+- Not restored on purpose: the snack bars (empty directions, dropped rules),
+  template warnings, the mixin preview base, the Debug API answers.
+
+### Verification
+
+`build_records_store_test.dart` (14 tests, all green): round trip of the group
+map on a real build — a folder manual group, a folder group whose tag
+collides with the direction twin `vpn-1-auto` (gets a suffix), a subscription
+with a fold and a body selector with `groupDefaults`; a format 1 file is
+dropped; after the restore `rememberGroupMember` stores the pick in a folder
+and a subscription the same way as after a build (`live` false and true;
+before the restore it returns `false`); the race test also checks the group
+map. Removing the group map restore makes two tests fail.
+
+On the emulator (add to the scenario): a folder with a manual group of two
+servers. Close with Back, open again (no rebuild in the log; the restore line
+ends with `N groups`, N ≥ 1). With the VPN down open the group's node screen,
+pick the other server — no «Could not select this server», the pick stays;
+reopen the screen — the pick is there. With the VPN up pick on the main
+screen, close with Back, open again, stop and start the VPN — the same member
+is selected, and the group's editor shows it as the default.
 
 ## Unresolved / follow-up
 
