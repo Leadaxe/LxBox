@@ -836,6 +836,16 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
   VPN or proxy" on and the tunnel down it is not sent; only an accepted answer
   erases anything.
 - Turning sharing off shows a short message; turning it on — none.
+- `/v1/delete` counts as done only on `200` with `{"ok":true}`; the server
+  spec gives no answer form for it, nor for an ID already deleted.
+- A clock set back: a next-attempt time more than 7 days ahead is not waited
+  for, and a `floor` at today or later is ignored (the server replaces a
+  period it already has from the same ID).
+- The proxy login and password go through `addProxyCredentials`: the
+  `PROXY user:pass@host:port` form passes them percent-encoded, unreadable
+  for the proxy.
+- Without the statistics file (no storage) the question is not asked: the
+  answer could not be kept.
 
 **Checked**
 
