@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The path of one report: L×Box usage statistics</title>
+<meta name="description" content="What the L×Box statistics report carries at every step from the phone to the developer's charts, what is removed on the way, who can see what, and what the server spends on it.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="assets/style.css?v=4">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <div class="eyebrow" id="t-eyebrow">L×Box · usage statistics</div>
+      <h1 id="t-h1">The path of one report</h1>
+      <p class="lede" id="t-lede"></p>
+    </div>
+    <div class="tools">
+      <button class="icon" id="lang" type="button">RU</button>
+      <button class="icon" id="theme" type="button" aria-label="Light or dark theme">◐</button>
+    </div>
+  </div>
+</header>
+
+<nav class="rail wrap" id="rail" aria-label="Stations"></nav>
+
+<main class="wrap scene" id="scene" hidden>
+  <section class="cardcol">
+    <div class="card" id="card" aria-live="polite"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <section class="side">
+    <div class="stepnav">
+      <button type="button" id="prev">←</button>
+      <div class="st-title"><div class="st-n" id="st-n"></div><h2 id="st-h"></h2></div>
+      <button type="button" id="next">→</button>
+    </div>
+    <p class="st-lead" id="st-lead"></p>
+    <div class="time" id="time" hidden></div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="layer" id="layer"></div>
+    <div class="branches" id="branches"></div>
+  </section>
+</main>
+
+<section class="wrap who" id="who" hidden></section>
+
+<section class="wrap textver" id="text">
+<!--TEXT:BEGIN-->
+<div data-lang="en" lang="en">
+<h2>The same in plain text</h2>
+<p>Everything shown above, step by step, without the interactive part.</p>
+<p><a href="#lang=en">Interactive version</a> · <a href="#lang=ru">Русский</a></p>
+<h3 id="t-phone-en">1. Counting: the phone keeps counters all the time</h3>
+<p>The app keeps counters on the phone whether statistics are on or off. The counters record only when the VPN was on, how many times it started and which failures happened. The app does not copy the settings anywhere: it reads them only when it builds a report.</p>
+<p><b>The report: On the phone: raw counters</b></p><ul>
+<li><code>VPN on 10 Dec</code>: 4 starts, first at 08:14:03, 13 h 42 min in total</li>
+<li><code>VPN on 11 Dec</code>: not started</li>
+<li><code>VPN on 12 Dec</code>: 3 starts, first at 00:00:00, 22 h 06 min in total</li>
+<li><code>Events, 10 Dec</code>: start failed: no network, on Wi-Fi — 1 time</li>
+<li><code>Servers</code>: 37, in 2 subscriptions; protocols VLESS and Hysteria2</li>
+<li><code>Auto groups</code>: 1 “Fastest” group</li>
+<li><code>Other settings</code>: Mode VPN, IPv6 on, BitTorrent preset on (all defaults)</li>
+<li><code>Device</code>: phone, 6 GB of memory, system Always-on VPN off</li>
+<li><code>Installed</code>: 3 Sep 2026, 17:22:09</li>
+<li><code>App and system</code>: 2.28.0 from Google Play · Android 15 (API 35) · app in Russian · phone set to ru-RU</li>
+<li><code>Server addresses</code>: 203.0.113.7:443, …</li>
+<li><code>Subscription links, keys, names</code>: https://…/sub/…</li>
+<li><code>Wi-Fi names, SIM, carrier, time zone, location</code>: —</li>
+<li><code>Sites, apps, rule values</code>: —</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>At this step the app sends nothing.</li>
+<li>A journal of VPN sessions: start, stop and the kind of network under the tunnel (Wi-Fi, mobile, other, none). The VPN service writes it itself, so the records are correct even when the app window was closed.</li>
+<li>Event counters per day: “dictionary number → how many times”. Only the number and the count, never the text of an error.</li>
+<li>While statistics are off, only the last 2 days are kept; with them on, up to 30 days.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>Server addresses, subscription links, keys, names and tags, rule values.</li>
+<li>Wi-Fi names, SIM, mobile network, time zone, location.</li>
+<li>Sites you open and the list of installed apps: the app does not read them for statistics.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>The counters are kept in the app's folder that is excluded from backup; they are not included in the backup, the transfer to another device or the support dump. <i>Against: The data ending up in your backups or support files.</i></li>
+<li>Only kinds of network are recorded, not names; only counts, not contents. <i>Against: A record of where you were and what you did.</i></li>
+<li>With statistics off, everything older than 2 days is erased. <i>Against: A long history kept on the phone without need.</i></li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing about statistics.</li>
+<li><b>VPN server</b> — sees: Nothing about statistics.</li>
+<li><b>Cloudflare</b> — sees: Nothing.</li>
+<li><b>Statistics server</b> — sees: Nothing.</li>
+<li><b>Developer</b> — sees: Nothing.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md">local-counters.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/android/app/src/main/kotlin/com/leadaxe/lxbox/vpn/UsageJournal.kt">UsageJournal.kt</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/android/app/src/main/kotlin/com/leadaxe/lxbox/vpn/UsageEvents.kt">UsageEvents.kt</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_counters.dart">usage_counters.dart</a></p>
+<h3 id="t-ask-en">2. Consent: the question is asked once</h3>
+<p>At first run the app shows the window “Help improve L×Box” once, with the box “Share anonymous usage statistics”. Statistics are turned on by OK with the box ticked, or by “OK, send” after the box was unticked. “No, thanks”, Back or a tap outside the window leave them off. When statistics are turned on, the app creates a random identifier (ID) on the phone.</p>
+<p><b>The report: On the phone: counters and a new ID</b></p><ul>
+<li><code>Share usage statistics</code>: <s>off</s> → on</li>
+<li><code>id</code>: 3b1f6c2e-8a4d-4e7b-9c15-2f0a6d8e7b41 — random UUID; not derived from the device, not the identifier the app sends to subscription panels</li>
+<li><code>Send only through the VPN or proxy</code>: on (default)</li>
+<li><code>VPN on 10 Dec</code>: 4 starts, first at 08:14:03, 13 h 42 min in total</li>
+<li><code>VPN on 11 Dec</code>: not started</li>
+<li><code>VPN on 12 Dec</code>: 3 starts, first at 00:00:00, 22 h 06 min in total</li>
+<li><code>Events, 10 Dec</code>: start failed: no network, on Wi-Fi — 1 time</li>
+<li><code>Servers</code>: 37, in 2 subscriptions; protocols VLESS and Hysteria2</li>
+<li><code>Auto groups</code>: 1 “Fastest” group</li>
+<li><code>Other settings</code>: Mode VPN, IPv6 on, BitTorrent preset on (all defaults)</li>
+<li><code>Device</code>: phone, 6 GB of memory, system Always-on VPN off</li>
+<li><code>Installed</code>: 3 Sep 2026, 17:22:09</li>
+<li><code>App and system</code>: 2.28.0 from Google Play · Android 15 (API 35) · app in Russian · phone set to ru-RU</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>The app still sends nothing. The answer and the ID are kept in a separate statistics file, not in the app settings.</li>
+<li>The first report includes the last 2 days counted before the answer.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>Requests to any server before the answer: the app makes none.</li>
+<li>The ID is not derived from the phone's hardware or accounts and does not match any other identifier of the app.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>Statistics are off on every install and after every update until the answer. <i>Against: Data sent without consent.</i></li>
+<li>Back and a tap outside the window count as “no”. <i>Against: Consent taken by accident.</i></li>
+<li>In the F-Droid version the box starts unticked. <i>Against: Statistics on by default for people who chose a store with strict rules.</i></li>
+<li>The switch and the ID are not in the settings backup: a restored backup does not turn statistics on on another phone. <i>Against: One ID on two phones; statistics turned on without a new answer.</i></li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing.</li>
+<li><b>VPN server</b> — sees: Nothing.</li>
+<li><b>Cloudflare</b> — sees: Nothing.</li>
+<li><b>Statistics server</b> — sees: Nothing.</li>
+<li><b>Developer</b> — sees: Nothing.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/screens/home/usage_stats_prompt.dart">usage_stats_prompt.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></p>
+<h4>Branch: No, thanks · Back · F-Droid</h4><ol>
+<li><b>The box is ticked: OK.</b> In the versions from Google Play and GitHub the box starts ticked, and there is one button, OK: it turns statistics on and makes the ID.</li>
+<li><b>The box is unticked.</b> A red block appears under it, and OK is replaced by two buttons: “No, thanks” on the left and the highlighted “OK, send” on the right. “No, thanks” leaves statistics off; “OK, send” turns them on.</li>
+<li><b>Back or a tap outside the window.</b> Closes the window and leaves statistics off, whatever the box shows. It counts as an answer: the app does not ask the question again.</li>
+<li><b>F-Droid.</b> The box starts unticked, so the red block is visible from the start, with the text “By ticking the box you help the project grow.”</li>
+<li><b>What stays on the phone.</b> The counters keep working, but only the last 2 days are kept and the app sends nothing. Statistics can be turned on later in App Settings → General.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/screens/home/usage_stats_prompt.dart">usage_stats_prompt.dart</a></p>
+<h3 id="t-build-en">3. Building the report: exact values are rounded</h3>
+<p>The app builds one report covering the whole days since the last successful send. It replaces start and stop times with day marks, hours with a share of the day rounded to 0.05, counts with buckets and failures with a rate per day. Settings equal to the default are left out. Text values from the settings are never put into the report.</p>
+<p><b>The report: The report as the app will send it (JSON)</b></p><ul>
+<li><code>p</code>: &quot;m&quot; — product: L×Box</li>
+<li><code>id</code>: &quot;3b1f6c2e-8a4d-4e7b-9c15-2f0a6d8e7b41&quot; — random, made on the phone when statistics were turned on</li>
+<li><code>v</code>: &quot;2.28.0&quot; — app version</li>
+<li><code>ch</code>: &quot;play&quot; — install channel: github, play, fdroid or other</li>
+<li><code>sdk</code>: 35 — Android version (API level)</li>
+<li><code>lang</code>: &quot;ru&quot; — the app's interface language</li>
+<li><code>sys_lang</code>: <s>ru-RU</s> → &quot;ru&quot; — language set in the phone settings, language only</li>
+<li><code>region</code>: <s>ru-RU</s> → &quot;RU&quot; — region set in the phone settings — not from SIM, network or address</li>
+<li><code>inst</code>: <s>3 Sep 2026, 17:22:09</s> → &quot;2026-09&quot; — install date: the day in the first 30 days, then only the month</li>
+<li><code>from / to</code>: &quot;2026-12-10&quot; / &quot;2026-12-12&quot; — whole local days only, no time, no zone; today is never included</li>
+<li><code>days / active_days</code>: 3 / 2 — days in the period / days the VPN was on</li>
+<li><code>act</code>: <s>exact start and stop times</s> → &quot;101&quot; — one mark per day: 1 — VPN was on that day, 0 — it was not</li>
+<li><code>on_share</code>: <s>13 h 42 min + 0 + 22 h 06 min of 72 h = 0.497</s> → 0.5 — average share of the day with the VPN on, step 0.05</li>
+<li><code>starts_per_day</code>: <s>4 + 0 + 3 starts in 3 days = 2.333</s> → 2.3 — VPN starts per day, one decimal</li>
+<li><code>f.1</code>: <s>1 group</s> → 1 — Auto groups “Fastest”: bucket “one”</li>
+<li><code>f.600</code>: <s>37</s> → 11 — servers in total: bucket 11–100</li>
+<li><code>f.601</code>: <s>2</s> → 2 — subscriptions: bucket 2–5</li>
+<li><code>f.623 / f.635</code>: 1 / 1 — protocols in use: Hysteria2, VLESS — yes or no, nothing about the servers</li>
+<li><code>f.954 / 955 / 957</code>: <s>phone, 6 GB, off</s> → 0 / 5 / 0 — device kind, memory bucket 5–8 GB, system Always-on VPN: always sent</li>
+<li><code>f.1000 / f.1001</code>: <s>1 failure in 3 days</s> → 0.3 / 0.3 — start failed for lack of network, per day: all networks / on Wi-Fi</li>
+<li><code>f, other entries</code>: … — the card shows part of “f”: a real report from this phone would also contain, for example, the share of VPN time on Wi-Fi and the subscription format, each only if it differs from the default</li>
+<li><code>Mode, IPv6, BitTorrent preset</code>: equal to the default — a setting left at its default is not sent</li>
+<li><code>Exact times, counts, names, addresses</code>: — — are not included in the report in any form</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>Header: product, random ID, app version, install channel, Android version, app language, phone language and region, install date (the day in the first 30 days, then the month).</li>
+<li>The period: first and last day, number of days, a 0/1 mark per day, the average share of the day with the VPN on, starts per day.</li>
+<li>“f”: features, settings and failures as numbers of a fixed dictionary of 172 entries, only values that differ from the default.</li>
+<li>“See what is sent” in Settings shows this same body, decoded and as raw JSON, even with statistics off.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>Exact times, time zone, exact counts of servers or failures.</li>
+<li>Server addresses, IPs, domains, subscription links or their hashes, names, tags, rule values, Wi-Fi names, package names, keys, location.</li>
+<li>Today: the period ends yesterday.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>Shares on a 0.05 grid, rates with one decimal and capped at 1000 a day, counts in buckets, dates without time. <i>Against: Telling one person from another by an unusual exact figure.</i></li>
+<li>Only values different from the default are sent. <i>Against: A long profile of every setting; most people send almost nothing in “f”.</i></li>
+<li>Every value is a number from a fixed dictionary; a number means one thing forever. <i>Against: Free text slipping into a report.</i></li>
+<li>The screen and the sending use the same builder code. <i>Against: The screen showing one thing and the app sending another.</i></li>
+</ul>
+<p><b>Weak spots</b></p><ul>
+<li>The ID stays the same for up to 12 months: during that time the server can tell that reports come from the same install (through the fingerprint), even though it does not know whose it is.</li>
+</ul>
+<p><b>Server work</b></p><ul>
+<li><b>Report size</b>: about 350 bytes for this example; the server accepts up to 8 KB</li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing yet.</li>
+<li><b>VPN server</b> — sees: Nothing yet.</li>
+<li><b>Cloudflare</b> — sees: Nothing yet.</li>
+<li><b>Statistics server</b> — sees: Nothing yet.</li>
+<li><b>Developer</b> — sees: Nothing. does not see: The report: it exists only on the phone.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/dictionary.md">dictionary.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/assets/usage_stats/dictionary.m.json">dictionary.m.json</a></p>
+<h3 id="t-road-en">4. Transfer: through your VPN server, over HTTPS</h3>
+<p>At most once in 24 hours, a random 5–60 minutes after the conditions are met, the app sends one HTTPS request. With “Send only through the VPN or proxy” on (the default), the app sends it only while the tunnel is up, and in proxy-only mode through the app's local proxy. So the server sees the address of your VPN server, not yours.</p>
+<p><b>The report: In transit: an HTTPS request</b></p><ul>
+<li><code>request</code>: POST https://stats.lxbox-bot.workers.dev/v1/report</li>
+<li><code>sender's address</code>: <s>your real address</s> → 198.51.100.20 — your VPN server</li>
+<li><code>encryption</code>: TLS (HTTPS) — only the receiving server can read the body</li>
+<li><code>cookies</code>: none</li>
+<li><code>body</code>: the report from the previous step, unchanged</li>
+<li><code>rules</code>: one request, no redirects, at most 4 KB of the answer read, 20 seconds time-out</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>The report from the previous step, over HTTPS, to stats.lxbox-bot.workers.dev (Cloudflare Workers).</li>
+<li>The app sends the request only while it is open or when it comes back from the background: it has no separate background job for statistics. If the app is closed, the report is sent at the next opening.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>Your real address, if the request actually passes through the tunnel.</li>
+<li>Cookies, account data, any other identifier.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>“Send only through the VPN or proxy”, on by default. <i>Against: The server and the internet provider learning your real address.</i></li>
+<li>A random delay of 5–60 minutes, not at the moment of connecting. <i>Against: Matching the report with the moment the VPN was switched on.</i></li>
+<li>HTTPS. <i>Against: Reading the report in transit.</i></li>
+<li>In proxy-only mode with a SOCKS-only proxy the app does not send the report, and does not send it directly either. <i>Against: Sending from your real address without notice.</i></li>
+</ul>
+<p><b>Weak spots</b></p><ul>
+<li>The app checks that the tunnel is up, but not whether the request actually passes through it. Your own routing rules (Cloudflare sent direct, the default route direct, L×Box excluded from the tunnel) can route the request outside the VPN; then the server receives your real address. The server does not store it.</li>
+<li>With “Send only through the VPN or proxy” off, the app can send the report whenever there is a network, from your real address.</li>
+</ul>
+<p><b>Server work</b></p><ul>
+<li><b>Requests</b>: one per report, at most once in 24 hours per install; all Workers of the account share 100,000 requests a day</li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: An encrypted connection to your VPN server, as always. does not see: That a report is sent, its destination, its contents.</li>
+<li><b>VPN server</b> — sees: A connection from you to stats.lxbox-bot.workers.dev: the host name, the time and the size. does not see: The contents: HTTPS.</li>
+<li><b>Cloudflare</b> — sees: Nothing yet.</li>
+<li><b>Statistics server</b> — sees: Nothing yet.</li>
+<li><b>Developer</b> — sees: Nothing.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FEATURE.md">FEATURE.md</a></p>
+<h3 id="t-door-en">5. Intake: the check, then a fingerprint instead of the ID</h3>
+<p>The server checks the report before any database access, so an invalid report is rejected without database access. After the check the server replaces the ID with an irreversible fingerprint; the original ID is not written to the database and does not appear in an answer or an error message. The server does not read the sender's address.</p>
+<p><b>The report: At intake: checked, ID replaced</b></p><ul>
+<li><code>sender's address</code>: 198.51.100.20 — not read by the code, not logged, not stored</li>
+<li><code>id</code>: <s>3b1f6c2e-8a4d-4e7b-9c15-2f0a6d8e7b41</s> → g_8s3fl6pJOhRGfy8MOX_g — SHA-256 of “product:ID”, first 16 bytes, 22 characters</li>
+<li><code>size</code>: ≤ 8 KB ✓</li>
+<li><code>from / to / days</code>: to within today −3 … today (UTC); days = to − from + 1 ≤ 30 ✓</li>
+<li><code>act / active_days</code>: length 3, two 1s ✓</li>
+<li><code>f</code>: each number checked against the dictionary ✓ — the server drops an unknown number or an impossible value and counts it as “dropped”; the rest is accepted</li>
+<li><code>answer</code>: 200 {&quot;ok&quot;:true,&quot;next&quot;:1} — the app deletes the sent days; it sends the next report no earlier than in “next” days (1…7)</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>From the request the server reads only the body and the path.</li>
+<li>If a descriptive value (version, channel, language) fails the check, the report is not rejected: the server replaces the value with “other” and counts the replacement.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>The sender's address: the code does not read it, call logs are off.</li>
+<li>The ID itself: after this step the server works only with its fingerprint.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>The server replaces the ID with a fingerprint: SHA-256 of “product:ID”, first 16 bytes, 22 characters. A UUID has 122 random bits, so the ID cannot be found from the fingerprint by trying values. <i>Against: Someone who has the database recovering the IDs.</i></li>
+<li>Call logs of the Worker are turned off; the code reads no address headers. <i>Against: The VPN server's address being stored next to the report.</i></li>
+<li>An invalid report is rejected before any database access. <i>Against: Invalid data taking space in the database and using up its limits.</i></li>
+<li>The server can only stop the sending (“stop”), never turn it on. <i>Against: A server deciding for the person.</i></li>
+</ul>
+<p><b>Weak spots</b></p><ul>
+<li>The fingerprint is computed without a secret key on purpose: if the key were lost, every ID would look new to the server and deletion would stop working. Anyone who has your ID (it is stored on your phone) can compute the fingerprint; with access to the database, they can find your record.</li>
+<li>Cloudflare, which runs the server, sees the sender's address when it receives the request, as any host does.</li>
+</ul>
+<p><b>Server work</b></p><ul>
+<li><b>Invalid report</b>: 0 rows read, 0 written; the reject counter is increased with chance 1 in 20 (+20 at a time)</li>
+<li><b>Report from a new ID</b>: 1 row read + 1 written</li>
+<li><b>Report from a known ID</b>: 3 rows read + 1 written</li>
+<li><b>Merge with a part not yet counted</b>: 4 rows read + 1 written</li>
+<li><b>Exact repeat / over the per-ID limit</b>: 2 rows read, 0 written</li>
+<li><b>Limits checked</b>: body ≤ 8 KB; “f” ≤ 600 entries; Android API 21…40, otherwise “other”; 3 accepted reports per ID per day; daily limits on new IDs and on reports in total</li>
+<li><b>Counters of the limits</b>: approximate: written with chance 1 in 20 (+20 at a time), so a report costs 0.05 writes for them instead of 1</li>
+<li><b>CPU</b>: limit 10 ms of CPU per request; the fingerprint takes about 13 µs (measured in Node, not in the Worker)</li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing new.</li>
+<li><b>VPN server</b> — sees: Nothing new.</li>
+<li><b>Cloudflare</b> — sees: Runs the server code; sees the request, the body and the sender's address (your VPN server's). does not see: Your real address, when the request went through the tunnel.</li>
+<li><b>Statistics server</b> — sees: The body with the ID, only during the check. does not see: The address: the code does not read it.</li>
+<li><b>Developer</b> — sees: Nothing yet.</li>
+</ul>
+<p>§ server specification, “Checking a report”; server code, report check · server specification, “As built in code (13.12)” · server specification, “Logs and the sender's address”; server configuration · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a></p>
+<h4>Branch: The server is busy or refuses</h4><ol>
+<li><b>400 / 413.</b> The report fails the check (invalid structure, impossible dates) or is larger than 8 KB. The app deletes the data of that period: sending the same report again would be rejected too. The server makes no database calls.</li>
+<li><b>429.</b> More than 3 reports from one ID in a day, or the ID came with another install channel or install month than its record. The server writes nothing; the answer contains “newid”: the app creates a new ID and sends the data of the same period later.</li>
+<li><b>503.</b> Collection is paused, a daily limit on reports or on new IDs is reached, or the database did not answer. The server writes nothing. The app keeps collecting data and tries again in “next” days.</li>
+<li><b>No answer.</b> Network error or time-out: the app keeps the data and tries again no earlier than in 1 hour.</li>
+<li><b>“stop”.</b> The server stopped collection for this product or version. The app turns statistics off, erases the ID and keeps only the last 2 days of counters. Only the user can turn statistics on again.</li>
+<li><b>What is lost.</b> Nothing, if the server accepts reports again within 30 days: the phone keeps up to 30 days and sends them in one report. If the server refuses for longer, the oldest days are deleted.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · server specification, “Addresses” · server specification, “Floods and fakes”; server code, intake</p>
+<h4>Branch: The server asks for a new ID</h4><ol>
+<li><b>When the server asks.</b> Three cases only: the ID came with another channel or install month than its record (one ID on two installs, or a fake); the ID went over 3 reports a day; the owner set a replacement rule (for everyone created before a date, for versions up to one, or for a share of IDs).</li>
+<li><b>What the app does.</b> Any answer may contain “newid”: the app creates a new random ID before the next report; the counters and the period are kept. The first accepted report with the new ID contains “re”: 1.</li>
+<li><b>What the server does.</b> The server does not link the old ID with the new one. When the replacement was requested by the owner's rule, the server marks the old record as ended, so the person is not counted twice in that week and month; by “re” the server does not count the new ID among “new people of the day”.</li>
+<li><b>The yearly replacement.</b> The app also replaces the ID by itself 12 months after making it, without “re”. The server does not know about this replacement: the old record is deleted 90 days after its last report, and in that week and month the person can be counted twice.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · server specification, “ID replacement on the server's demand”; server code, intake and night</p>
+<h3 id="t-db-en">6. Storage: one record per fingerprint</h3>
+<p>The server keeps one record per fingerprint and overwrites it with every report. Next to the record it keeps the part of the last report not yet counted. The slider shows what the server deletes over time: first the details, then the record itself 90 days after the last report.</p>
+<p><b>The report: In the database (table of records)</b></p><ul>
+<li><code>id</code>: <s>3b1f6c2e-8a4d-…</s> → &quot;g_8s3fl6pJOhRGfy8MOX_g&quot; — fingerprint of the ID; the ID itself is not stored</li>
+<li><code>ch, inst</code>: &quot;play&quot;, &quot;2026-09&quot; — install channel and install month</li>
+<li><code>first_day, recv_day</code>: &quot;2026-12-13&quot;, &quot;2026-12-13&quot; — days the first and the last report arrived, no time</li>
+<li><code>n_day</code>: 1 — reports accepted today (limit 3)</li>
+<li><code>act_from, act</code>: &quot;2026-12-10&quot;, &quot;101&quot; — map of days, last 90 days: 1 VPN on, 0 not, . no report</li>
+<li><code>pend.v, dm.sdk, dm.lang</code>: &quot;2.28.0&quot;, &quot;35&quot;, &quot;ru&quot; — version, Android, app language</li>
+<li><code>pend.dm.sys_lang, region</code>: &quot;ru&quot;, &quot;RU&quot; — phone language and region</li>
+<li><code>pend.dm.on, st, inst</code>: &quot;0.50&quot;, &quot;2-5&quot;, &quot;2026-09&quot; — share of the day as a step, starts as a bucket</li>
+<li><code>pend.days, d, ad, hrs</code>: [[10,1],[11,0],[12,1]], 3, 2, 36 — new days of this report, VPN hours = 0.5 × 24 × 3</li>
+<li><code>pend.f</code>: {&quot;1&quot;:1,&quot;600&quot;:11,&quot;601&quot;:2,&quot;623&quot;:1,&quot;635&quot;:1,…,&quot;r1001&quot;:0.3} — the features of the report</li>
+<li><code>sender's address</code>: — — there is no column for it</li>
+</ul>
+<p><b>Time after the last report from this phone</b></p><ul>
+<li><b>arrived (day 0)</b>: The report has been accepted. The record and the pending part are stored under the fingerprint. The sender's address is not stored.</li>
+<li><b>night 1, 00:10 UTC</b>: The nightly count has added the pending part to the totals, without the ID. The part itself is still stored: the nightly count deletes only parts that arrived before yesterday, so that no extra database write is needed for every report. A new report from this phone would replace it.</li>
+<li><b>night 2</b>: No new report came, so the second nightly count deletes the details: version, Android, languages, region, features. This happens within 3 days, even if one nightly count fails. If you send a report every day, the next report replaces this part, so the latest report is always stored next to the fingerprint.</li>
+<li><b>90 days</b>: No reports for 90 days: the server deletes the record, that is the fingerprint, channel, install month and the map of days.</li>
+<li><b>+7 days</b>: Cloudflare keeps a point-in-time history of the database for 7 days; it cannot be turned off. The server does not read it. After that the record is not stored anywhere.</li>
+<li><b>12 months</b>: Even if you send every day, the app replaces the ID 12 months after making it. The old record gets no more reports and is deleted 90 days after its last report; so no record is kept longer than 12 months plus 90 days.</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>Record: fingerprint, product, install channel, install month, days of the first and the last report, a map of the last 90 days (1/0/.).</li>
+<li>Pending part: version, Android, app language, phone language and region, install date, share-of-day step, starts bucket, new days, VPN hours, the features. Kept up to 3 days after the last report.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>The ID itself, the sender's address, headers, the time of arrival (only the day).</li>
+<li>A secondary index or a history of reports: one record, overwritten.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>Details next to the fingerprint are kept at most 3 days after the last report. <i>Against: A long profile of features tied to one fingerprint.</i></li>
+<li>The record is deleted 90 days after the last report; the app changes the ID every 12 months. <i>Against: A record about one person kept for years.</i></li>
+<li>The days already marked in the map are not counted again. <i>Against: A repeated or overlapping report counting a person twice.</i></li>
+</ul>
+<p><b>Weak spots</b></p><ul>
+<li>The phone language and region are stored in the same pending part as the features and are deleted with it: at the second nightly count, at most 3 days.</li>
+<li>If a person sends a report every day, the latest full report is always stored next to their fingerprint.</li>
+</ul>
+<p><b>Server work</b></p><ul>
+<li><b>Writes per report over its life</b>: about 1.3: 1 at intake + fractions for counters, deleting the details and deleting the record</li>
+<li><b>Reads per report</b>: 1–4 at intake (see the door) + about 95 at night</li>
+<li><b>Delete my data</b>: 1 row read + 1 written</li>
+<li><b>Daily limits of the account</b>: 100,000 rows written a day; 5 million rows read a day; 500 MB per database</li>
+<li><b>Share used at 1,000 reports a day</b>: requests 1 %, rows written 3 %, rows read 2 %</li>
+<li><b>Share used at 10,000 reports a day</b>: requests 10 %, rows written 17 %, rows read 19–20 %</li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing.</li>
+<li><b>VPN server</b> — sees: Nothing.</li>
+<li><b>Cloudflare</b> — sees: Hosts the database and its 7 days history. does not see: The ID: only the fingerprint is there.</li>
+<li><b>Statistics server</b> — sees: The record and the pending part under the fingerprint. does not see: The ID, the address, any name.</li>
+<li><b>Developer</b> — sees: Can read the database from the command line: fingerprints, channels, install months, maps of days, the pending parts. does not see: Which phone a fingerprint belongs to: that needs the ID from the phone.</li>
+</ul>
+<p>§ server specification, “Data model” · server specification, “As built in code (13.12)” · server specification, “Nightly count”; server code, night · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></p>
+<h4>Branch: Delete my data</h4><ol>
+<li><b>The button.</b> App Settings → General → Usage statistics → “Delete my data”, then “Delete”. It is there while statistics are on: it needs the ID.</li>
+<li><b>The request.</b> POST /v1/delete with only the product and the ID, under the same sending rules as a report: with “Send only through the VPN or proxy” on, the VPN must be on, otherwise the app shows “Could not reach the server. Try again with the VPN on.”</li>
+<li><b>On the server.</b> The server computes the fingerprint of the ID and deletes the record with that fingerprint: 1 row read + 1 written. The answer is the same whether there was a record or not, so the answer does not reveal whether an ID exists.</li>
+<li><b>On the phone.</b> Only after the server accepted the request: the app erases the ID, turns statistics off and keeps only the last 2 days of the collected data. If the server refused or did not answer, nothing changes on the phone.</li>
+<li><b>What remains.</b> Totals without ID that the report was already added to: they hold no data about one person. The deleted record can remain in Cloudflare's database history for up to 7 days.</li>
+<li><b>Order matters.</b> Delete first, turn off second: turning statistics off erases the ID on the phone; without the ID the server cannot find your record, so it can no longer be deleted on request.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a> · server specification, “Addresses”</p>
+<h4>Branch: Statistics turned off, or the app removed</h4><ol>
+<li><b>Turned off.</b> The app sends nothing more. It erases the ID on the phone (“Statistics are off. The ID on this device is erased.”) and keeps only the last 2 days of counters. The server is not told.</li>
+<li><b>App removed or its data cleared.</b> The ID is deleted with the app's data. It is not in Android backups and is not carried over to a new phone or a reinstall.</li>
+<li><b>The record left on the server.</b> The record on the server gets no new reports and is not linked to anyone: neither the developer nor you can find it. The server deletes its details within 3 days and the whole record 90 days after the last report.</li>
+<li><b>Turned on again.</b> The app creates a new random ID; for the server it is a different record.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></p>
+<h3 id="t-night-en">7. Nightly count: per-device data is replaced by group totals</h3>
+<p>Until the nightly count, the details of a report (version, Android, languages, region, features, days) are stored under one fingerprint. Once a day at 00:10 UTC the database adds all pending parts to the daily totals in one pass. A total is a count for a group, a row like “on this day, this version from this channel: so many people”; there is no ID and no fingerprint in it. A version sent by fewer than 5 IDs in a day is recorded as “other”. The details under the fingerprint are deleted later, at most 3 days after the last report (see the “Storage” step).</p>
+<p><b>The report: Daily totals: counts by group, no fingerprint; the example report adds “+1”</b></p><ul>
+<li><code>audience 10 Dec · 2.28.0 · play</code>: present 1 412 (+1) · active 1 160 (+1) — counted by the day of the period, not by the day of arrival</li>
+<li><code>audience 11 Dec · 2.28.0 · play</code>: present 1 398 (+1) · active 1 102 (+0)</li>
+<li><code>reporters 13 Dec · 2.28.0 · play</code>: n 1 207 (+1) · VPN hours +36</li>
+<li><code>dimension region = RU</code>: 8 940 (+1)</li>
+<li><code>feature 635 (VLESS) = 1</code>: 6 315 (+1)</li>
+<li><code>failure 1001 per day</code>: events +0.9 (0.3 × 3 days) — failures are later shown per 100 hours with the VPN on</li>
+<li><code>version 2.28.0-test · 3 IDs</code>: <s>2.28.0-test</s> → other — fewer than 5 IDs that day: otherwise the totals would keep, without a time limit, a row for a rare build with one person in it</li>
+<li><code>id</code>: — — there is no ID column in any total</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>Totals per day: audience by day of the period; who reported, by version and channel; dimensions (Android, languages, region, install month, share of day, starts); features by version; dropped entries.</li>
+<li>Unique people per week and month, counted from the maps of days in the records, preliminary after the period and final 32 days later.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>Any ID or fingerprint, any address, any time finer than a day.</li>
+<li>A way to find the part of one report: totals hold only sums.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>Totals have no ID; they are kept without a time limit. <i>Against: Long-term figures that identify a person.</i></li>
+<li>Rare versions are replaced with “other” already when the totals are written. <i>Against: A row about one person kept without a time limit and not deleted by “Delete my data”.</i></li>
+<li>The nightly count runs as one transaction and updates its own progress marker. <i>Against: Figures doubled or lost when a count fails or runs twice.</i></li>
+</ul>
+<p><b>Server work</b></p><ul>
+<li><b>When</b>: 00:10 UTC</li>
+<li><b>Database calls per night</b>: at most 4 (limit 50 per run); all arithmetic is done by the database</li>
+<li><b>Passes over the records</b>: 7 (9 on a night that closes a week or a month)</li>
+<li><b>Measured</b>: 96 thousand rows read and 1 thousand written for 1,000 reports and 3,000 records</li>
+<li><b>A missed night</b>: the next run also processes the missed data; nothing is doubled or lost; details are kept a day longer, within 3 days</li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing.</li>
+<li><b>VPN server</b> — sees: Nothing.</li>
+<li><b>Cloudflare</b> — sees: Hosts the totals. does not see: Which people a total is made of.</li>
+<li><b>Statistics server</b> — sees: Sums by day, version, channel, dimension. does not see: Which report gave which +1.</li>
+<li><b>Developer</b> — sees: Nothing yet: the page shows the totals in the morning.</li>
+</ul>
+<p>§ server specification, “Nightly count”; server code, night · server specification, “Data model” · server specification, “As built in code (13.12)”</p>
+<h3 id="t-dev-en">8. Viewing: the developer sees numbers by groups</h3>
+<p>The developer looks at a password-protected page on the statistics server itself. The page reads only the group totals made by the nightly count: there are no fingerprints or IDs in them. A group with fewer than 5 people is not shown; the threshold is applied to each row before any sums are made.</p>
+<p><b>The report: On the developer's page</b></p><ul>
+<li><code>people a day / week / month</code>: 1 207 / 3 940 / 7 815</li>
+<li><code>versions</code>: 2.28.0 — 81 %, 2.27.4 — 15 %, other — 4 %</li>
+<li><code>VLESS in use</code>: 52 %</li>
+<li><code>start failures per 100 VPN hours</code>: 0.4</li>
+<li><code>region RU / DE / IL</code>: 74 % / 6 % / 3 %</li>
+<li><code>region IS</code>: 3 people — not shown — fewer than 5</li>
+<li><code>last 32 days</code>: marked preliminary — reports that arrive late can still change them</li>
+<li><code>your report</code>: cannot be found in the totals</li>
+</ul>
+<p><b>What is sent — What there is at this step</b></p><ul>
+<li>Alerts and a weekly summary first, then 11 charts: audience, stability by version, update speed, features, new installs and retention, protocols, how people use the app, depth of settings, newcomers, devices and regions, automation.</li>
+<li>Region and language are shown as the phone's settings, not as a place.</li>
+</ul>
+<p><b>What is not here</b></p><ul>
+<li>The records table: the page does not read it.</li>
+<li>Groups under 5 people, raw reports, IDs, fingerprints.</li>
+</ul>
+<p><b>What protects</b></p><ul>
+<li>A group under 5 people is not shown; the check is made for each row before sums. <i>Against: Recognising a person in a small group or by subtracting two sums.</i></li>
+<li>A long password; a sign-in cookie only for this page, for 30 days. <i>Against: Strangers reading the totals.</i></li>
+<li>The page loads nothing from other sites. <i>Against: The figures reaching third parties.</i></li>
+</ul>
+<p><b>Server work</b></p><ul>
+<li><b>First full view after the night</b>: about 56 thousand rows once a day (1.1 % of the read limit)</li>
+<li><b>Every next full view</b>: 20 rows</li>
+<li><b>How</b>: each chart is computed once after the night and kept ready in the database</li>
+<li><b>Without a cookie</b>: one request from the shared limit, no database reads</li>
+</ul>
+<p><b>Who sees what at this step</b></p><ul>
+<li><b>Internet provider</b> — sees: Nothing.</li>
+<li><b>VPN server</b> — sees: Nothing.</li>
+<li><b>Cloudflare</b> — sees: Hosts the page and the totals.</li>
+<li><b>Statistics server</b> — sees: Totals.</li>
+<li><b>Developer</b> — sees: Numbers by groups of 5 or more people. does not see: You: your ID is on your phone only.</li>
+</ul>
+<p>§ server specification, “What the owner sees”, “How the owner looks at the figures” · server specification, “As built in code (13.12)”</p>
+<h2 id="sources-en">Where every number comes from</h2>
+<p>Numbers come from the app's specification and code (links to the develop branch) and from the server's specification and code (the server repository is not public, so it is named, not linked).</p>
+<table><tr><th>Number</th><th>Source</th></tr>
+<tr><td>stats.lxbox-bot.workers.dev</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>once in 24 hours</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FEATURE.md">FEATURE.md</a></td></tr>
+<tr><td>5–60 minutes</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>1 hour</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>1…7</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · server specification, “Addresses”</td></tr>
+<tr><td>30</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md">local-counters.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></td></tr>
+<tr><td>2</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md">local-counters.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_counters.dart">usage_counters.dart</a></td></tr>
+<tr><td>12 months</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></td></tr>
+<tr><td>4 KB</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>20 seconds</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>0.05</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>one decimal</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>1000</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/dictionary.md">dictionary.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>172</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/app/assets/usage_stats/dictionary.m.json">dictionary.m.json</a></td></tr>
+<tr><td>30</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>8 KB</td><td>server specification, “Addresses” · server specification, “Checking a report”; server code, report check</td></tr>
+<tr><td>600</td><td>server specification, “Checking a report”; server code, report check</td></tr>
+<tr><td>today −3 … today (UTC)</td><td>server specification, “Checking a report”; server code, report check</td></tr>
+<tr><td>21…40</td><td>server specification, “Checking a report”; server code, report check</td></tr>
+<tr><td>3</td><td>server specification, “Floods and fakes”; server code, intake</td></tr>
+<tr><td>1 in 20 (+20 at a time)</td><td>server specification, “Floods and fakes”; server code, intake · server specification, “As built in code (13.12)”</td></tr>
+<tr><td>SHA-256 of “product:ID”, first 16 bytes, 22 characters</td><td>server specification, “Data model” · server specification, “As built in code (13.12)”</td></tr>
+<tr><td>122</td><td>server specification, “Data model”</td></tr>
+<tr><td>3 days</td><td>server specification, “What the server promises” · server specification, “Data model” · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></td></tr>
+<tr><td>90 days</td><td>server specification, “Data model” · server specification, “Nightly count”; server code, night · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></td></tr>
+<tr><td>7 days</td><td>server specification, “Data model” · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></td></tr>
+<tr><td>5</td><td>server specification, “What the owner sees”, “How the owner looks at the figures” · server specification, “Data model” · server specification, “Nightly count”; server code, night</td></tr>
+<tr><td>32 days</td><td>server specification, “What the owner sees”, “How the owner looks at the figures” · server specification, “Nightly count”; server code, night</td></tr>
+<tr><td>00:10 UTC</td><td>server specification, “Nightly count”; server code, night</td></tr>
+<tr><td>4</td><td>server specification, “Nightly count”; server code, night</td></tr>
+<tr><td>7 (9 on a night that closes a week or a month)</td><td>server specification, “Nightly count”; server code, night · server specification, “Floods and fakes”; server code, intake</td></tr>
+<tr><td>96 thousand rows read and 1 thousand written for 1,000 reports and 3,000 records</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>1 row read + 1 written</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>3 rows read + 1 written</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>4 rows read + 1 written</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>0 rows read, 0 written</td><td>server specification, “Floods and fakes”; server code, intake · server specification, “Cost of operations — measured”</td></tr>
+<tr><td>2 rows read, 0 written</td><td>server specification, “Floods and fakes”; server code, intake</td></tr>
+<tr><td>1 row read + 1 written</td><td>server specification, “Cost of operations — measured” · server specification, “Data model”</td></tr>
+<tr><td>1.3</td><td>server specification, “Cost of operations — measured”</td></tr>
+<tr><td>1–4 at intake (see the door) + about 95 at night</td><td>server specification, “As built in code (13.12)” · server specification, “Load and limits”</td></tr>
+<tr><td>100,000 requests a day</td><td>server specification, “Where it runs” · server specification, “Load and limits”</td></tr>
+<tr><td>100,000 rows written a day</td><td>server specification, “Where it runs” · server specification, “Load and limits”</td></tr>
+<tr><td>5 million rows read a day</td><td>server specification, “Where it runs” · server specification, “Load and limits”</td></tr>
+<tr><td>500 MB per database</td><td>server specification, “Load and limits”</td></tr>
+<tr><td>10 ms of CPU per request</td><td>server specification, “Load and limits”</td></tr>
+<tr><td>requests 10 %, rows written 17 %, rows read 19–20 %</td><td>server specification, “Load and limits” · server specification, “As built in code (13.12)”</td></tr>
+<tr><td>requests 1 %, rows written 3 %, rows read 2 %</td><td>server specification, “Load and limits”</td></tr>
+<tr><td>about 56 thousand rows once a day (1.1 % of the read limit)</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>20 rows</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>30 days</td><td>server specification, “As built in code (13.12)” · server specification, “What the owner sees”, “How the owner looks at the figures”</td></tr>
+<tr><td>about 13 µs</td><td>server specification, “As built in code (13.12)”</td></tr>
+<tr><td>11</td><td>server specification, “What the owner sees”, “How the owner looks at the figures”</td></tr>
+</table>
+</div>
+<div data-lang="ru" lang="ru">
+<h2>То же простым текстом</h2>
+<p>Всё, что показано выше, по шагам, без интерактивной части.</p>
+<p><a href="?lang=ru#lang=ru">Интерактивная версия</a> · <a href="#lang=en">English</a></p>
+<h3 id="t-phone-ru">1. Сбор: счётчики на телефоне ведутся всегда</h3>
+<p>Приложение ведёт счётчики на телефоне всегда, включена статистика или нет. Счётчики фиксируют только, когда был включён VPN, сколько раз он запускался и какие были сбои. Настройки приложение никуда не копирует: оно читает их только при сборке отчёта.</p>
+<p><b>Отчёт: На телефоне: сырые счётчики</b></p><ul>
+<li><code>VPN 10 дек</code>: 4 запуска, первый в 08:14:03, всего 13 ч 42 мин</li>
+<li><code>VPN 11 дек</code>: не включали</li>
+<li><code>VPN 12 дек</code>: 3 запуска, первый в 00:00:00, всего 22 ч 06 мин</li>
+<li><code>События, 10 дек</code>: запуск не удался: нет сети, на Wi-Fi — 1 раз</li>
+<li><code>Серверы</code>: 37, в 2 подписках; протоколы VLESS и Hysteria2</li>
+<li><code>Автогруппы</code>: 1 группа «Fastest»</li>
+<li><code>Прочие настройки</code>: режим VPN, IPv6 включён, пресет BitTorrent включён (всё по умолчанию)</li>
+<li><code>Устройство</code>: телефон, 6 ГБ памяти, системный Always-on VPN выключен</li>
+<li><code>Установлено</code>: 3 сен 2026, 17:22:09</li>
+<li><code>Приложение и система</code>: 2.28.0 из Google Play · Android 15 (API 35) · приложение на русском · телефон настроен на ru-RU</li>
+<li><code>Адреса серверов</code>: 203.0.113.7:443, …</li>
+<li><code>Ссылки подписок, ключи, имена</code>: https://…/sub/…</li>
+<li><code>Имена Wi-Fi, SIM, оператор, часовой пояс, место</code>: —</li>
+<li><code>Сайты, приложения, значения правил</code>: —</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>На этом шаге приложение ничего не отправляет.</li>
+<li>Журнал сессий VPN: старт, стоп и вид сети под туннелем (Wi-Fi, мобильная, другая, нет). Журнал ведёт сам VPN-сервис, поэтому записи верны и при закрытом окне приложения.</li>
+<li>Счётчики событий по дням: «номер словаря → сколько раз». Только номер и число, никогда не текст ошибки.</li>
+<li>Пока статистика выключена, хранятся только последние 2 суток; при включённой — до 30 дней.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Адреса серверов, ссылки подписок, ключи, имена и теги, значения правил.</li>
+<li>Имена Wi-Fi, SIM, мобильная сеть, часовой пояс, место.</li>
+<li>Открываемые сайты и список установленных приложений: для статистики приложение их не читает.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>Счётчики хранятся в папке приложения, исключённой из резервного копирования; они не попадают ни в бэкап, ни в перенос на другое устройство, ни в дамп для поддержки. <i>От чего: Попадание данных в бэкапы или файлы для поддержки.</i></li>
+<li>Записывается только вид сети, не имя; только число, не содержание. <i>От чего: Запись о том, где вы были и что делали.</i></li>
+<li>При выключенной статистике всё старше 2 суток стирается. <i>От чего: Хранение длинной истории на телефоне без необходимости.</i></li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Ничего о статистике.</li>
+<li><b>VPN-сервер</b> — видит: Ничего о статистике.</li>
+<li><b>Cloudflare</b> — видит: Ничего.</li>
+<li><b>Сервер статистики</b> — видит: Ничего.</li>
+<li><b>Разработчик</b> — видит: Ничего.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md">local-counters.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/android/app/src/main/kotlin/com/leadaxe/lxbox/vpn/UsageJournal.kt">UsageJournal.kt</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/android/app/src/main/kotlin/com/leadaxe/lxbox/vpn/UsageEvents.kt">UsageEvents.kt</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_counters.dart">usage_counters.dart</a></p>
+<h3 id="t-ask-ru">2. Согласие: вопрос задаётся один раз</h3>
+<p>При первом запуске приложение один раз показывает окно «Help improve L×Box» с галочкой «Share anonymous usage statistics». Статистику включает кнопка OK при поставленной галочке или «OK, send», если галочку сняли. «No, thanks», Назад или нажатие вне окна оставляют её выключенной. При включении статистики приложение создаёт на телефоне случайный идентификатор (ID).</p>
+<p><b>Отчёт: На телефоне: счётчики и новый ID</b></p><ul>
+<li><code>Share usage statistics</code>: <s>выкл.</s> → вкл.</li>
+<li><code>id</code>: 3b1f6c2e-8a4d-4e7b-9c15-2f0a6d8e7b41 — случайный UUID; не вычисляется из данных устройства и не совпадает с тем, что приложение отправляет панелям подписок</li>
+<li><code>Send only through the VPN or proxy</code>: вкл. (по умолчанию)</li>
+<li><code>VPN 10 дек</code>: 4 запуска, первый в 08:14:03, всего 13 ч 42 мин</li>
+<li><code>VPN 11 дек</code>: не включали</li>
+<li><code>VPN 12 дек</code>: 3 запуска, первый в 00:00:00, всего 22 ч 06 мин</li>
+<li><code>События, 10 дек</code>: запуск не удался: нет сети, на Wi-Fi — 1 раз</li>
+<li><code>Серверы</code>: 37, в 2 подписках; протоколы VLESS и Hysteria2</li>
+<li><code>Автогруппы</code>: 1 группа «Fastest»</li>
+<li><code>Прочие настройки</code>: режим VPN, IPv6 включён, пресет BitTorrent включён (всё по умолчанию)</li>
+<li><code>Устройство</code>: телефон, 6 ГБ памяти, системный Always-on VPN выключен</li>
+<li><code>Установлено</code>: 3 сен 2026, 17:22:09</li>
+<li><code>Приложение и система</code>: 2.28.0 из Google Play · Android 15 (API 35) · приложение на русском · телефон настроен на ru-RU</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Приложение по-прежнему ничего не отправляет. Ответ и ID хранятся в отдельном файле статистики, а не в настройках приложения.</li>
+<li>Первый отчёт включает последние 2 суток, посчитанные до ответа.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Запросы к серверам до ответа: приложение их не делает.</li>
+<li>ID не вычисляется из оборудования или аккаунтов телефона и не совпадает ни с одним другим идентификатором приложения.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>Статистика выключена на любой установке и после любого обновления до ответа. <i>От чего: Отправка данных без согласия.</i></li>
+<li>Назад и нажатие вне окна считаются ответом «нет». <i>От чего: Согласие получено случайно.</i></li>
+<li>В версии из F-Droid галочка сначала снята. <i>От чего: Статистика, включённая по умолчанию у тех, кто выбрал магазин со строгими правилами.</i></li>
+<li>Галочка и ID не входят в бэкап настроек: восстановленный бэкап не включит статистику на другом телефоне. <i>От чего: Один ID на двух телефонах; включение статистики без нового ответа.</i></li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Ничего.</li>
+<li><b>VPN-сервер</b> — видит: Ничего.</li>
+<li><b>Cloudflare</b> — видит: Ничего.</li>
+<li><b>Сервер статистики</b> — видит: Ничего.</li>
+<li><b>Разработчик</b> — видит: Ничего.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/screens/home/usage_stats_prompt.dart">usage_stats_prompt.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></p>
+<h4>Ветка: No, thanks · Назад · F-Droid</h4><ol>
+<li><b>Галочка стоит: OK.</b> В версиях из Google Play и GitHub галочка сначала стоит, кнопка одна — OK: она включает статистику и создаёт ID.</li>
+<li><b>Галочку сняли.</b> Под ней появляется красный блок, а вместо OK — две кнопки: «No, thanks» слева и выделенная «OK, send» справа. «No, thanks» оставляет статистику выключенной; «OK, send» включает.</li>
+<li><b>Назад или нажатие вне окна.</b> Закрывает окно и оставляет статистику выключенной, что бы ни показывала галочка. Это считается ответом: приложение больше не задаёт этот вопрос.</li>
+<li><b>F-Droid.</b> Галочка сначала снята, поэтому красный блок виден с самого начала, в нём текст «By ticking the box you help the project grow.»</li>
+<li><b>Что остаётся на телефоне.</b> Счётчики продолжают работать, но хранятся только последние 2 суток, и приложение ничего не отправляет. Включить статистику можно позже в App Settings → General.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/screens/home/usage_stats_prompt.dart">usage_stats_prompt.dart</a></p>
+<h3 id="t-build-ru">3. Сборка отчёта: точные значения округляются</h3>
+<p>Приложение собирает один отчёт за целые дни с последней успешной отправки. Время включений оно заменяет отметками по дням, часы — долей суток с шагом 0.05, числа — корзинами, сбои — частотой в сутки. Настройки со значением по умолчанию в отчёт не входят. Текстовые значения из настроек в отчёт не попадают.</p>
+<p><b>Отчёт: Отчёт в том виде, в каком его отправит приложение (JSON)</b></p><ul>
+<li><code>p</code>: &quot;m&quot; — продукт: L×Box</li>
+<li><code>id</code>: &quot;3b1f6c2e-8a4d-4e7b-9c15-2f0a6d8e7b41&quot; — случайный, создан на телефоне при включении статистики</li>
+<li><code>v</code>: &quot;2.28.0&quot; — версия приложения</li>
+<li><code>ch</code>: &quot;play&quot; — канал установки: github, play, fdroid или other</li>
+<li><code>sdk</code>: 35 — версия Android (уровень API)</li>
+<li><code>lang</code>: &quot;ru&quot; — язык интерфейса приложения</li>
+<li><code>sys_lang</code>: <s>ru-RU</s> → &quot;ru&quot; — язык из настроек телефона, только язык</li>
+<li><code>region</code>: <s>ru-RU</s> → &quot;RU&quot; — регион из настроек телефона — не по SIM, сети или адресу</li>
+<li><code>inst</code>: <s>3 сен 2026, 17:22:09</s> → &quot;2026-09&quot; — дата установки: день в первые 30 дней, дальше только месяц</li>
+<li><code>from / to</code>: &quot;2026-12-10&quot; / &quot;2026-12-12&quot; — только целые местные дни, без времени и пояса; сегодняшний день не входит</li>
+<li><code>days / active_days</code>: 3 / 2 — дней в периоде / дней, когда VPN включали</li>
+<li><code>act</code>: <s>точное время включений и выключений</s> → &quot;101&quot; — по отметке на день: 1 — VPN в этот день включали, 0 — нет</li>
+<li><code>on_share</code>: <s>13 ч 42 мин + 0 + 22 ч 06 мин из 72 ч = 0,497</s> → 0.5 — средняя доля суток с VPN, шаг 0.05</li>
+<li><code>starts_per_day</code>: <s>4 + 0 + 3 запуска за 3 дня = 2,333</s> → 2.3 — запусков VPN в сутки, один знак после запятой</li>
+<li><code>f.1</code>: <s>1 группа</s> → 1 — Автогруппы «Fastest»: корзина «одна»</li>
+<li><code>f.600</code>: <s>37</s> → 11 — серверов всего: корзина 11–100</li>
+<li><code>f.601</code>: <s>2</s> → 2 — подписок: корзина 2–5</li>
+<li><code>f.623 / f.635</code>: 1 / 1 — используемые протоколы: Hysteria2, VLESS — да или нет, ничего о серверах</li>
+<li><code>f.954 / 955 / 957</code>: <s>телефон, 6 ГБ, выкл.</s> → 0 / 5 / 0 — тип устройства, корзина памяти 5–8 ГБ, системный Always-on VPN: отправляются всегда</li>
+<li><code>f.1000 / f.1001</code>: <s>1 сбой за 3 дня</s> → 0.3 / 0.3 — сбоев запуска из-за отсутствия сети в сутки: все сети / на Wi-Fi</li>
+<li><code>f, другие записи</code>: … — в карточке показана часть «f»; в настоящем отчёте с этого телефона были бы ещё, например, доля времени VPN на Wi-Fi и формат подписки, каждое значение только если оно отличается от умолчания</li>
+<li><code>Режим, IPv6, пресет BitTorrent</code>: равны умолчанию — настройка со значением по умолчанию не отправляется</li>
+<li><code>Точное время, точные числа, имена, адреса</code>: — — не входят в отчёт ни в каком виде</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Шапка: продукт, случайный ID, версия приложения, канал установки, версия Android, язык приложения, язык и регион телефона, дата установки (день в первые 30 дней, дальше месяц).</li>
+<li>Период: первый и последний день, число дней, отметка 0/1 на каждый день, средняя доля суток с VPN, запусков в сутки.</li>
+<li>«f»: функции, настройки и сбои номерами из постоянного словаря на 172 записей, только значения, отличные от умолчания.</li>
+<li>«See what is sent» в настройках показывает это же тело в двух видах, с расшифровкой и как исходный JSON, даже при выключенной статистике.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Точное время, часовой пояс, точное число серверов или сбоев.</li>
+<li>Адреса серверов, IP, домены, ссылки подписок или их хеши, имена, теги, значения правил, имена Wi-Fi, имена пакетов, ключи, место.</li>
+<li>Сегодняшний день: период заканчивается вчерашним днём.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>Доли сеткой 0.05, частоты с точностью один знак после запятой и не выше 1000 в сутки, числа корзинами, даты без времени. <i>От чего: Отличить одного человека от другого по необычной точной цифре.</i></li>
+<li>Отправляются только значения, отличные от умолчания. <i>От чего: Длинный профиль всех настроек; у большинства «f» почти пустой.</i></li>
+<li>Каждое значение — номер из постоянного словаря; номер навсегда значит одно и то же. <i>От чего: Произвольный текст попадает в отчёт.</i></li>
+<li>Экран и отправка используют один и тот же код сборки отчёта. <i>От чего: Экран показывает одно, а приложение отправляет другое.</i></li>
+</ul>
+<p><b>Слабые места</b></p><ul>
+<li>ID не меняется до 12 месяцев: всё это время сервер может понять, что отчёты приходят с одной и той же установки (через отпечаток), хотя и не знает, чья она.</li>
+</ul>
+<p><b>Работа сервера</b></p><ul>
+<li><b>Размер отчёта</b>: около 350 байт у этого примера; сервер принимает до 8 КБ</li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Пока ничего.</li>
+<li><b>VPN-сервер</b> — видит: Пока ничего.</li>
+<li><b>Cloudflare</b> — видит: Пока ничего.</li>
+<li><b>Сервер статистики</b> — видит: Пока ничего.</li>
+<li><b>Разработчик</b> — видит: Ничего. не видит: Отчёт: он есть только на телефоне.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/dictionary.md">dictionary.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/assets/usage_stats/dictionary.m.json">dictionary.m.json</a></p>
+<h3 id="t-road-ru">4. Передача: через ваш VPN-сервер, по HTTPS</h3>
+<p>Не чаще чем раз в 24 часа, через случайные 5–60 минут после выполнения условий, приложение отправляет один HTTPS-запрос. Если включён «Send only through the VPN or proxy» (по умолчанию включён), приложение отправляет запрос только при поднятом туннеле, а в режиме «только прокси» — через локальный прокси приложения. Поэтому сервер видит адрес вашего VPN-сервера, а не ваш.</p>
+<p><b>Отчёт: При передаче: HTTPS-запрос</b></p><ul>
+<li><code>запрос</code>: POST https://stats.lxbox-bot.workers.dev/v1/report</li>
+<li><code>адрес отправителя</code>: <s>ваш настоящий адрес</s> → 198.51.100.20 — ваш VPN-сервер</li>
+<li><code>шифрование</code>: TLS (HTTPS) — тело может прочитать только сервер-получатель</li>
+<li><code>куки</code>: нет</li>
+<li><code>тело</code>: отчёт с прошлого шага, без изменений</li>
+<li><code>правила</code>: один запрос, без перенаправлений, ответ читается не больше 4 КБ, ожидание 20 секунд</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Отчёт с прошлого шага, по HTTPS на stats.lxbox-bot.workers.dev (Cloudflare Workers).</li>
+<li>Приложение отправляет запрос, только когда оно открыто или возвращается из фона: отдельной фоновой задачи для статистики у него нет. Если приложение закрыто, отчёт отправляется при следующем открытии.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Ваш настоящий адрес, если запрос действительно проходит через туннель.</li>
+<li>Куки, данные аккаунтов, любые другие идентификаторы.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>«Send only through the VPN or proxy», по умолчанию включено. <i>От чего: Сервер и оператор связи узнают ваш настоящий адрес.</i></li>
+<li>Случайная задержка 5–60 минут, не в момент подключения. <i>От чего: Сопоставление отчёта с моментом включения VPN.</i></li>
+<li>HTTPS. <i>От чего: Прочитать отчёт при передаче.</i></li>
+<li>В режиме «только прокси», если прокси работает только по SOCKS, приложение отчёт не отправляет, в том числе напрямую. <i>От чего: Отправка с вашего настоящего адреса без предупреждения.</i></li>
+</ul>
+<p><b>Слабые места</b></p><ul>
+<li>Приложение проверяет, что туннель поднят, но не проверяет, проходит ли запрос через него на самом деле. Ваши собственные правила маршрутизации (Cloudflare напрямую, маршрут по умолчанию напрямую, L×Box исключён из туннеля) могут направить запрос в обход VPN; тогда сервер получит ваш настоящий адрес. Сервер его не хранит.</li>
+<li>При выключенном «Send only through the VPN or proxy» приложение может отправить отчёт в любой момент, когда есть сеть, с вашего настоящего адреса.</li>
+</ul>
+<p><b>Работа сервера</b></p><ul>
+<li><b>Запросы</b>: один на отчёт, не чаще раз в 24 часа с установки; все Worker'ы аккаунта делят 100 000 запросов в сутки</li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Зашифрованное соединение с вашим VPN-сервером, как всегда. не видит: Факт отправки отчёта, адрес назначения, содержимое.</li>
+<li><b>VPN-сервер</b> — видит: Соединение от вас к stats.lxbox-bot.workers.dev: имя хоста, время и размер. не видит: Содержимое: HTTPS.</li>
+<li><b>Cloudflare</b> — видит: Пока ничего.</li>
+<li><b>Сервер статистики</b> — видит: Пока ничего.</li>
+<li><b>Разработчик</b> — видит: Ничего.</li>
+</ul>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FEATURE.md">FEATURE.md</a></p>
+<h3 id="t-door-ru">5. Приём данных: проверка, затем отпечаток вместо ID</h3>
+<p>Сервер проверяет отчёт до обращения к базе, поэтому некорректный отчёт отклоняется без обращений к базе. После проверки сервер заменяет ID необратимым отпечатком; исходный ID не записывается в базу и не попадает ни в ответ, ни в сообщение об ошибке. Адрес отправителя сервер не читает.</p>
+<p><b>Отчёт: При приёме: проверено, ID заменён</b></p><ul>
+<li><code>адрес отправителя</code>: 198.51.100.20 — код его не читает, в журналы и в базу он не попадает</li>
+<li><code>id</code>: <s>3b1f6c2e-8a4d-4e7b-9c15-2f0a6d8e7b41</s> → g_8s3fl6pJOhRGfy8MOX_g — SHA-256 от «продукт:ID», первые 16 байт, 22 знака</li>
+<li><code>размер</code>: ≤ 8 КБ ✓</li>
+<li><code>from / to / days</code>: to в окне сегодня −3 … сегодня (UTC); days = to − from + 1 ≤ 30 ✓</li>
+<li><code>act / active_days</code>: длина 3, две единицы ✓</li>
+<li><code>f</code>: каждый номер сверен со словарём ✓ — неизвестный номер или недопустимое значение сервер отбрасывает и учитывает как «отброшено»; остальное принимается</li>
+<li><code>ответ</code>: 200 {&quot;ok&quot;:true,&quot;next&quot;:1} — приложение удаляет отправленные дни; следующий отчёт оно отправит не раньше чем через «next» суток (1…7)</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Из запроса сервер читает только тело и путь.</li>
+<li>Если описательное значение (версия, канал, язык) не проходит проверку, отчёт не отклоняется: сервер заменяет значение на «other» и учитывает эту замену.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Адрес отправителя: код его не читает, журналы вызовов выключены.</li>
+<li>Сам ID: после этого шага сервер работает только с его отпечатком.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>Сервер заменяет ID отпечатком: SHA-256 от «продукт:ID», первые 16 байт, 22 знака. В UUID 122 случайных бита, поэтому подобрать ID по отпечатку нельзя. <i>От чего: Восстановление ID тем, у кого есть база.</i></li>
+<li>Журналы вызовов Worker'а выключены; код не читает заголовки с адресом. <i>От чего: Запись адреса VPN-сервера рядом с отчётом.</i></li>
+<li>Некорректный отчёт отклоняется до обращения к базе. <i>От чего: Некорректные данные занимают место в базе и расходуют её лимиты.</i></li>
+<li>Сервер может только остановить отправку («stop»), но не включить. <i>От чего: Сервер решает за человека.</i></li>
+</ul>
+<p><b>Слабые места</b></p><ul>
+<li>Отпечаток вычисляется без секретного ключа намеренно: при потере ключа все ID стали бы для сервера новыми, и удаление данных перестало бы работать. Любой, у кого есть ваш ID (он хранится на вашем телефоне), может вычислить отпечаток; при доступе к базе он найдёт по нему вашу запись.</li>
+<li>Cloudflare, на котором работает сервер, видит адрес отправителя при получении запроса, как любой хостинг.</li>
+</ul>
+<p><b>Работа сервера</b></p><ul>
+<li><b>Некорректный отчёт</b>: 0 строк прочитано, 0 записано; счётчик отказов увеличивается с вероятностью 1 из 20 (+20 за раз)</li>
+<li><b>Отчёт нового ID</b>: 1 строка прочитана + 1 записана</li>
+<li><b>Отчёт знакомого ID</b>: 3 строки прочитаны + 1 записана</li>
+<li><b>Слияние с ещё не учтённой частью</b>: 4 строки прочитаны + 1 записана</li>
+<li><b>Точный повтор / сверх предела на ID</b>: 2 строки прочитаны, 0 записано</li>
+<li><b>Какие пределы проверяются</b>: тело ≤ 8 КБ; «f» ≤ 600 записей; Android API 21…40, иначе «other»; 3 принятых отчёта на ID в сутки; суточные пределы на новые ID и на отчёты в целом</li>
+<li><b>Счётчики пределов</b>: приблизительные: пишутся с вероятностью 1 из 20 (+20 за раз), на отчёт это 0,05 записи вместо 1</li>
+<li><b>Процессор</b>: предел 10 мс процессора на запрос; отпечаток — около 13 мкс (замер в Node, не в Worker'е)</li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Ничего нового.</li>
+<li><b>VPN-сервер</b> — видит: Ничего нового.</li>
+<li><b>Cloudflare</b> — видит: Выполняет код сервера; видит запрос, тело и адрес отправителя (адрес вашего VPN-сервера). не видит: Ваш настоящий адрес, если запрос шёл через туннель.</li>
+<li><b>Сервер статистики</b> — видит: Тело с ID, только во время проверки. не видит: Адрес: код его не читает.</li>
+<li><b>Разработчик</b> — видит: Пока ничего.</li>
+</ul>
+<p>§ спецификация сервера, «Проверка отчёта»; код сервера, проверка отчёта · спецификация сервера, «Как вышло в коде (13.12)» · спецификация сервера, «Журналы и адрес отправителя»; настройки сервера · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a></p>
+<h4>Ветка: Сервер занят или отказал</h4><ol>
+<li><b>400 / 413.</b> Отчёт не проходит проверку (неверная структура, недопустимые даты) или он больше 8 КБ. Приложение удаляет данные этого периода: тот же отчёт при повторной отправке тоже был бы отклонён. Обращений к базе сервер не делает.</li>
+<li><b>429.</b> Больше 3 отчётов с одного ID за сутки или ID пришёл с другим каналом или месяцем установки, чем в его записи. Сервер ничего не записывает; в ответе есть «newid»: приложение создаёт новый ID и отправляет данные того же периода позже.</li>
+<li><b>503.</b> Сбор приостановлен, достигнут суточный предел отчётов или новых ID, либо база не ответила. Сервер ничего не записывает. Приложение продолжает накапливать данные и повторяет попытку через «next» суток.</li>
+<li><b>Нет ответа.</b> Сетевая ошибка или истекло время ожидания: приложение хранит данные и повторяет попытку не раньше чем через 1 час.</li>
+<li><b>«stop».</b> Сервер остановил сбор для этого продукта или версии. Приложение выключает статистику, стирает ID и оставляет счётчики только за последние 2 суток. Включить статистику снова может только сам пользователь.</li>
+<li><b>Что теряется.</b> Ничего, если сервер снова начнёт принимать отчёты в течение 30 дней: телефон хранит до 30 дней и отправит их одним отчётом. Если отказы длятся дольше, самые старые дни удаляются.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · спецификация сервера, «Адреса» · спецификация сервера, «Наплыв и подделки»; код сервера, приём</p>
+<h4>Ветка: Сервер запрашивает новый ID</h4><ol>
+<li><b>Когда сервер просит.</b> Только три случая: ID пришёл с другим каналом или месяцем установки, чем в записи (один ID на двух установках или подделка); ID превысил 3 отчёта в сутки; владелец задал правило замены (всем, созданным до даты, версиям до такой-то или доле ID).</li>
+<li><b>Что делает приложение.</b> В любом ответе может быть «newid»: приложение создаёт новый случайный ID перед следующим отчётом; счётчики и период сохраняются. Первый принятый отчёт с новым ID содержит «re»: 1.</li>
+<li><b>Что делает сервер.</b> Сервер не связывает старый ID с новым. Если замена запрошена по правилу владельца, сервер помечает старую запись как завершённую, чтобы человек не посчитался дважды в эту неделю и месяц; по «re» сервер не учитывает новый ID среди «новых за день».</li>
+<li><b>Замена раз в год.</b> Приложение меняет ID и само — через 12 месяцев после создания, без «re». Сервер об этой замене не знает: старая запись удаляется через 90 дней после последнего отчёта, и в эту неделю и месяц человек может посчитаться дважды.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · спецификация сервера, «Замена ID по требованию сервера»; код сервера, приём и ночь</p>
+<h3 id="t-db-ru">6. Хранение: одна запись на отпечаток</h3>
+<p>Сервер хранит одну запись на отпечаток и перезаписывает её при каждом отчёте. Рядом с записью хранится ещё не учтённая часть последнего отчёта. Ползунок показывает, что сервер удаляет со временем: сначала подробности, а через 90 дней после последнего отчёта — саму запись.</p>
+<p><b>Отчёт: В базе (таблица записей)</b></p><ul>
+<li><code>id</code>: <s>3b1f6c2e-8a4d-…</s> → &quot;g_8s3fl6pJOhRGfy8MOX_g&quot; — отпечаток ID; сам ID не хранится</li>
+<li><code>ch, inst</code>: &quot;play&quot;, &quot;2026-09&quot; — канал и месяц установки</li>
+<li><code>first_day, recv_day</code>: &quot;2026-12-13&quot;, &quot;2026-12-13&quot; — дни первого и последнего отчёта, без времени</li>
+<li><code>n_day</code>: 1 — отчётов принято за сегодня (предел 3)</li>
+<li><code>act_from, act</code>: &quot;2026-12-10&quot;, &quot;101&quot; — карта дней за последние 90 дней: 1 включали, 0 нет, . отчёта нет</li>
+<li><code>pend.v, dm.sdk, dm.lang</code>: &quot;2.28.0&quot;, &quot;35&quot;, &quot;ru&quot; — версия, Android, язык приложения</li>
+<li><code>pend.dm.sys_lang, region</code>: &quot;ru&quot;, &quot;RU&quot; — язык и регион телефона</li>
+<li><code>pend.dm.on, st, inst</code>: &quot;0.50&quot;, &quot;2-5&quot;, &quot;2026-09&quot; — доля суток шагом, запуски корзиной</li>
+<li><code>pend.days, d, ad, hrs</code>: [[10,1],[11,0],[12,1]], 3, 2, 36 — новые дни отчёта, часы VPN = 0,5 × 24 × 3</li>
+<li><code>pend.f</code>: {&quot;1&quot;:1,&quot;600&quot;:11,&quot;601&quot;:2,&quot;623&quot;:1,&quot;635&quot;:1,…,&quot;r1001&quot;:0.3} — функции из отчёта</li>
+<li><code>адрес отправителя</code>: — — для него нет столбца</li>
+</ul>
+<p><b>Время после последнего отчёта с этого телефона</b></p><ul>
+<li><b>пришёл (день 0)</b>: Отчёт принят. Под отпечатком хранятся запись и ожидающая часть. Адрес отправителя не хранится.</li>
+<li><b>ночь 1, 00:10 UTC</b>: Ночной подсчёт прибавил ожидающую часть к итогам, без ID. Сама часть ещё хранится: ночной подсчёт удаляет только части, пришедшие раньше вчерашнего дня, чтобы не делать для каждого отчёта лишнюю запись в базу. Новый отчёт с этого телефона заменил бы эту часть.</li>
+<li><b>ночь 2</b>: Нового отчёта не было, поэтому второй ночной подсчёт удаляет подробности: версию, Android, языки, регион, функции. Это происходит не позже 3 суток, даже если один ночной подсчёт не выполнился. Если вы отправляете отчёт каждый день, следующий отчёт заменяет эту часть, поэтому рядом с отпечатком всегда хранится последний отчёт.</li>
+<li><b>90 дней</b>: Отчётов не было 90 дней: сервер удаляет запись, то есть отпечаток, канал, месяц установки и карту дней.</li>
+<li><b>+7 дней</b>: Cloudflare хранит историю базы для отката на 7 дней; отключить её нельзя. Сервер её не читает. После этого срока запись не хранится нигде.</li>
+<li><b>12 месяцев</b>: Даже если вы отправляете отчёт каждый день, приложение меняет ID через 12 месяцев после создания. Старая запись больше не получает отчётов и удаляется через 90 дней после последнего отчёта; поэтому ни одна запись не хранится дольше, чем 12 месяцев плюс 90 дней.</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Запись: отпечаток, продукт, канал установки, месяц установки, дни первого и последнего отчёта, карта последних 90 дней (1/0/.).</li>
+<li>Ожидающая часть: версия, Android, язык приложения, язык и регион телефона, дата установки, шаг доли суток, корзина запусков, новые дни, часы VPN, функции. Хранится до 3 суток после последнего отчёта.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Сам ID, адрес отправителя, заголовки, время прихода (только день).</li>
+<li>Вторичные индексы или история отчётов: одна запись, перезаписывается.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>Подробности рядом с отпечатком хранятся не дольше 3 суток после последнего отчёта. <i>От чего: Долгий профиль функций, привязанный к одному отпечатку.</i></li>
+<li>Запись удаляется через 90 дней после последнего отчёта; приложение меняет ID каждые 12 месяцев. <i>От чего: Запись об одном человеке, которая хранится годами.</i></li>
+<li>Дни, уже отмеченные в карте, второй раз не считаются. <i>От чего: Повторный или перекрывающийся отчёт считает человека дважды.</i></li>
+</ul>
+<p><b>Слабые места</b></p><ul>
+<li>Язык и регион телефона хранятся в той же ожидающей части, что и функции, и удаляются вместе с ней: при втором ночном подсчёте, не позже 3 суток.</li>
+<li>Если человек отправляет отчёт каждый день, рядом с его отпечатком всегда хранится последний полный отчёт.</li>
+</ul>
+<p><b>Работа сервера</b></p><ul>
+<li><b>Записей на отчёт за всю жизнь</b>: около 1.3: 1 при приёме + доли на счётчики, удаление подробностей и удаление записи</li>
+<li><b>Чтений на отчёт</b>: 1–4 при приёме (см. дверь) + около 95 ночью</li>
+<li><b>Delete my data</b>: 1 строка прочитана + 1 записана</li>
+<li><b>Суточные лимиты аккаунта</b>: 100 000 записанных строк в сутки; 5 млн прочитанных строк в сутки; 500 МБ на базу</li>
+<li><b>Доля при 1 000 отчётов в сутки</b>: запросы 1 %, записи 3 %, чтения 2 %</li>
+<li><b>Доля при 10 000 отчётов в сутки</b>: запросы 10 %, записи 17 %, чтения 19–20 %</li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Ничего.</li>
+<li><b>VPN-сервер</b> — видит: Ничего.</li>
+<li><b>Cloudflare</b> — видит: Хранит базу и её историю за 7 дней. не видит: ID: там только отпечаток.</li>
+<li><b>Сервер статистики</b> — видит: Запись и ожидающую часть под отпечатком. не видит: ID, адрес, любое имя.</li>
+<li><b>Разработчик</b> — видит: Может прочитать базу из командной строки: отпечатки, каналы, месяцы установки, карты дней, ожидающие части. не видит: Какому телефону принадлежит отпечаток: для этого нужен ID с телефона.</li>
+</ul>
+<p>§ спецификация сервера, «Модель данных» · спецификация сервера, «Как вышло в коде (13.12)» · спецификация сервера, «Ночная сводка»; код сервера, ночь · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></p>
+<h4>Ветка: Delete my data</h4><ol>
+<li><b>Кнопка.</b> App Settings → General → Usage statistics → «Delete my data», затем «Delete». Она есть, пока статистика включена: ей нужен ID.</li>
+<li><b>Запрос.</b> POST /v1/delete только с продуктом и ID, по тем же правилам отправки, что и отчёт: при включённом «Send only through the VPN or proxy» нужен включённый VPN, иначе приложение показывает «Could not reach the server. Try again with the VPN on.»</li>
+<li><b>На сервере.</b> Сервер вычисляет отпечаток ID и удаляет запись с этим отпечатком: 1 строка прочитана + 1 записана. Ответ одинаковый, была запись или нет, поэтому по ответу нельзя узнать, существует ли ID.</li>
+<li><b>На телефоне.</b> Только после того, как сервер принял запрос: приложение стирает ID, выключает статистику и оставляет из накопленных данных только последние 2 суток. Если сервер отказал или не ответил, на телефоне ничего не меняется.</li>
+<li><b>Что остаётся.</b> Итоги без ID, к которым отчёт уже прибавлен: в них нет данных об отдельном человеке. Удалённая запись может оставаться в истории базы у Cloudflare до 7 дней.</li>
+<li><b>Порядок важен.</b> Сначала удаление, потом выключение: при выключении статистики приложение стирает ID на телефоне; без ID сервер не может найти вашу запись, и удалить её по запросу уже нельзя.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a> · спецификация сервера, «Адреса»</p>
+<h4>Ветка: Статистику выключили или приложение удалили</h4><ol>
+<li><b>Выключили.</b> Приложение больше ничего не отправляет. Оно стирает ID на телефоне («Statistics are off. The ID on this device is erased.») и оставляет счётчики только за последние 2 суток. Серверу об этом не сообщается.</li>
+<li><b>Приложение удалено или данные очищены.</b> ID удаляется вместе с данными приложения. Его нет в бэкапах Android, и он не переносится ни на новый телефон, ни при переустановке.</li>
+<li><b>Запись, оставшаяся на сервере.</b> Запись на сервере больше не получает отчётов и ни с кем не связана: ни разработчик, ни вы её не найдёте. Подробности сервер удаляет в пределах 3 суток, всю запись — через 90 дней после последнего отчёта.</li>
+<li><b>Снова включили.</b> Приложение создаёт новый случайный ID; для сервера это другая запись.</li>
+</ol>
+<p>§ <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/consent.md">consent.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></p>
+<h3 id="t-night-ru">7. Ночной подсчёт: данные отдельных устройств заменяются общими числами</h3>
+<p>До ночного подсчёта подробности отчёта (версия, Android, языки, регион, функции, дни) хранятся под одним отпечатком. Раз в сутки в 00:10 UTC база за один проход прибавляет все ожидающие части к суточным итогам. Итог — число по группе, строка вида «в этот день у этой версии из этого канала: столько-то человек»; ID и отпечатка в нём нет. Версия, которую за сутки прислали меньше 5 ID, записывается как «other». Подробности под отпечатком сервер удаляет позже, не позже 3 суток после последнего отчёта (см. шаг «Хранение»).</p>
+<p><b>Отчёт: Суточные итоги: числа по группам без отпечатка; отчёт из примера добавляет «+1»</b></p><ul>
+<li><code>аудитория 10 дек · 2.28.0 · play</code>: были 1 412 (+1) · включали 1 160 (+1) — считается по дню периода, а не по дню прихода</li>
+<li><code>аудитория 11 дек · 2.28.0 · play</code>: были 1 398 (+1) · включали 1 102 (+0)</li>
+<li><code>отчитались 13 дек · 2.28.0 · play</code>: n 1 207 (+1) · часы VPN +36</li>
+<li><code>разрез region = RU</code>: 8 940 (+1)</li>
+<li><code>функция 635 (VLESS) = 1</code>: 6 315 (+1)</li>
+<li><code>сбой 1001 в сутки</code>: событий +0,9 (0,3 × 3 дня) — сбои потом показываются на 100 часов с включённым VPN</li>
+<li><code>версия 2.28.0-test · 3 ID</code>: <s>2.28.0-test</s> → other — меньше 5 ID за сутки: иначе в итогах бессрочно хранилась бы строка редкой сборки с одним человеком</li>
+<li><code>id</code>: — — столбца ID нет ни в одном итоге</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Итоги по дням: аудитория по дням периода; кто отчитался — по версии и каналу; разрезы (Android, языки, регион, месяц установки, доля суток, запуски); функции по версиям; отброшенные записи.</li>
+<li>Число уникальных людей за неделю и месяц, по картам дней в записях: предварительное после конца периода и окончательное через 32 дня.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Ни ID, ни отпечатка, ни адреса, ни времени точнее суток.</li>
+<li>Способа найти вклад одного отчёта: итоги содержат только суммы.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>В итогах нет ID; они хранятся бессрочно. <i>От чего: Долгосрочные данные, по которым можно узнать человека.</i></li>
+<li>Редкие версии заменяются на «other» уже при записи итогов. <i>От чего: Строка об одном человеке, которая хранится бессрочно и не удаляется через «Delete my data».</i></li>
+<li>Ночной подсчёт выполняется одной транзакцией и сам обновляет отметку о том, что уже обработано. <i>От чего: Удвоение или потеря цифр при сбое или повторном запуске подсчёта.</i></li>
+</ul>
+<p><b>Работа сервера</b></p><ul>
+<li><b>Когда</b>: 00:10 UTC</li>
+<li><b>Обращений к базе за ночь</b>: не больше 4 (предел 50 на запуск); всю арифметику делает база</li>
+<li><b>Проходов по записям</b>: 7 (9 в ночь закрытия недели или месяца)</li>
+<li><b>Замер</b>: 96 тыс. прочитанных и 1 тыс. записанных строк на 1 000 отчётов и 3 000 карточек</li>
+<li><b>Пропущенная ночь</b>: следующий запуск обрабатывает и пропущенные данные; ничего не удваивается и не теряется; подробности хранятся на сутки дольше, в пределах 3 суток</li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Ничего.</li>
+<li><b>VPN-сервер</b> — видит: Ничего.</li>
+<li><b>Cloudflare</b> — видит: Хранит итоги. не видит: Из каких людей сложен итог.</li>
+<li><b>Сервер статистики</b> — видит: Суммы по дню, версии, каналу, разрезу. не видит: Какой отчёт дал какую +1.</li>
+<li><b>Разработчик</b> — видит: Пока ничего: страница покажет итоги утром.</li>
+</ul>
+<p>§ спецификация сервера, «Ночная сводка»; код сервера, ночь · спецификация сервера, «Модель данных» · спецификация сервера, «Как вышло в коде (13.12)»</p>
+<h3 id="t-dev-ru">8. Просмотр: разработчик видит числа по группам</h3>
+<p>Разработчик смотрит закрытую паролем страницу на самом сервере статистики. Страница читает только общие числа по группам, которые составил ночной подсчёт: отпечатков и ID в них нет. Группа меньше 5 человек не показывается; порог применяется к каждой строке до сложения.</p>
+<p><b>Отчёт: На странице разработчика</b></p><ul>
+<li><code>людей за день / неделю / месяц</code>: 1 207 / 3 940 / 7 815</li>
+<li><code>версии</code>: 2.28.0 — 81 %, 2.27.4 — 15 %, other — 4 %</li>
+<li><code>VLESS используют</code>: 52 %</li>
+<li><code>сбоев запуска на 100 часов с VPN</code>: 0.4</li>
+<li><code>регион RU / DE / IL</code>: 74 % / 6 % / 3 %</li>
+<li><code>регион IS</code>: 3 человека — не показано — меньше 5</li>
+<li><code>последние 32 дня</code>: помечены «предварительно» — отчёты, пришедшие позже, ещё могут изменить эти цифры</li>
+<li><code>ваш отчёт</code>: найти его в итогах нельзя</li>
+</ul>
+<p><b>Что отправляется — Что есть на этом шаге</b></p><ul>
+<li>Сначала оповещения и сводка за неделю, затем 11 графиков: аудитория, стабильность по версиям, скорость обновления, функции, новые установки и удержание, протоколы, как используют приложение, глубина настройки, новички, устройства и регионы, автоматизация.</li>
+<li>Регион и язык подписаны как настройки телефона, а не как место.</li>
+</ul>
+<p><b>Чего здесь нет</b></p><ul>
+<li>Таблица записей: страница её не читает.</li>
+<li>Группы меньше 5 человек, сырые отчёты, ID, отпечатки.</li>
+</ul>
+<p><b>Что защищает</b></p><ul>
+<li>Группа меньше 5 человек не показывается; проверка выполняется для каждой строки до сложения. <i>От чего: Узнать человека в маленькой группе или вычитанием двух сумм.</i></li>
+<li>Длинный пароль; кука входа только для этой страницы, на 30 дней. <i>От чего: Посторонние читают итоги.</i></li>
+<li>Страница ничего не грузит с других сайтов. <i>От чего: Передача цифр третьим лицам.</i></li>
+</ul>
+<p><b>Работа сервера</b></p><ul>
+<li><b>Первый полный просмотр после ночи</b>: около 56 тыс. строк раз в сутки (1,1 % лимита чтений)</li>
+<li><b>Каждый следующий полный просмотр</b>: 20 строк</li>
+<li><b>Как</b>: каждый график считается один раз после ночи и хранится готовым в базе</li>
+<li><b>Без куки</b>: один запрос из общего лимита, без чтений базы</li>
+</ul>
+<p><b>Кто что видит на этом шаге</b></p><ul>
+<li><b>Оператор связи</b> — видит: Ничего.</li>
+<li><b>VPN-сервер</b> — видит: Ничего.</li>
+<li><b>Cloudflare</b> — видит: Хранит страницу и итоги.</li>
+<li><b>Сервер статистики</b> — видит: Итоги.</li>
+<li><b>Разработчик</b> — видит: Числа по группам от 5 человек. не видит: Вас: ваш ID есть только на вашем телефоне.</li>
+</ul>
+<p>§ спецификация сервера, «Что видит владелец», «Как владелец смотрит цифры» · спецификация сервера, «Как вышло в коде (13.12)»</p>
+<h2 id="sources-ru">Откуда каждое число</h2>
+<p>Числа взяты из спецификации и кода приложения (ссылки на ветку develop) и из спецификации и кода сервера (репозиторий сервера не публичный, поэтому он назван, а не дан ссылкой).</p>
+<table><tr><th>Число</th><th>Источник</th></tr>
+<tr><td>stats.lxbox-bot.workers.dev</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>раз в 24 часа</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FEATURE.md">FEATURE.md</a></td></tr>
+<tr><td>5–60 минут</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>1 час</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>1…7</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a> · спецификация сервера, «Адреса»</td></tr>
+<tr><td>30</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md">local-counters.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></td></tr>
+<tr><td>2</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md">local-counters.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_counters.dart">usage_counters.dart</a></td></tr>
+<tr><td>12 месяцев</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_identity.dart">usage_identity.dart</a></td></tr>
+<tr><td>4 КБ</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>20 секунд</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_sender.dart">usage_sender.dart</a></td></tr>
+<tr><td>0.05</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>один знак после запятой</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>1000</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/dictionary.md">dictionary.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>172</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/app/assets/usage_stats/dictionary.m.json">dictionary.m.json</a></td></tr>
+<tr><td>30</td><td><a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/spec/features/034-USAGE_STATISTICS/FUNCTIONS/report.md">report.md</a> · <a href="https://github.com/Leadaxe/LxBox/blob/develop/app/lib/services/usage_stats/usage_report.dart">usage_report.dart</a></td></tr>
+<tr><td>8 КБ</td><td>спецификация сервера, «Адреса» · спецификация сервера, «Проверка отчёта»; код сервера, проверка отчёта</td></tr>
+<tr><td>600</td><td>спецификация сервера, «Проверка отчёта»; код сервера, проверка отчёта</td></tr>
+<tr><td>сегодня −3 … сегодня (UTC)</td><td>спецификация сервера, «Проверка отчёта»; код сервера, проверка отчёта</td></tr>
+<tr><td>21…40</td><td>спецификация сервера, «Проверка отчёта»; код сервера, проверка отчёта</td></tr>
+<tr><td>3</td><td>спецификация сервера, «Наплыв и подделки»; код сервера, приём</td></tr>
+<tr><td>1 из 20 (+20 за раз)</td><td>спецификация сервера, «Наплыв и подделки»; код сервера, приём · спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>SHA-256 от «продукт:ID», первые 16 байт, 22 знака</td><td>спецификация сервера, «Модель данных» · спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>122</td><td>спецификация сервера, «Модель данных»</td></tr>
+<tr><td>3 суток</td><td>спецификация сервера, «Что сервер обещает» · спецификация сервера, «Модель данных» · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></td></tr>
+<tr><td>90 дней</td><td>спецификация сервера, «Модель данных» · спецификация сервера, «Ночная сводка»; код сервера, ночь · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></td></tr>
+<tr><td>7 дней</td><td>спецификация сервера, «Модель данных» · <a href="https://github.com/Leadaxe/LxBox/blob/develop/docs/PRIVACY_POLICY.md#usage-statistics">PRIVACY_POLICY.md</a></td></tr>
+<tr><td>5</td><td>спецификация сервера, «Что видит владелец», «Как владелец смотрит цифры» · спецификация сервера, «Модель данных» · спецификация сервера, «Ночная сводка»; код сервера, ночь</td></tr>
+<tr><td>32 дня</td><td>спецификация сервера, «Что видит владелец», «Как владелец смотрит цифры» · спецификация сервера, «Ночная сводка»; код сервера, ночь</td></tr>
+<tr><td>00:10 UTC</td><td>спецификация сервера, «Ночная сводка»; код сервера, ночь</td></tr>
+<tr><td>4</td><td>спецификация сервера, «Ночная сводка»; код сервера, ночь</td></tr>
+<tr><td>7 (9 в ночь закрытия недели или месяца)</td><td>спецификация сервера, «Ночная сводка»; код сервера, ночь · спецификация сервера, «Наплыв и подделки»; код сервера, приём</td></tr>
+<tr><td>96 тыс. прочитанных и 1 тыс. записанных строк на 1 000 отчётов и 3 000 карточек</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>1 строка прочитана + 1 записана</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>3 строки прочитаны + 1 записана</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>4 строки прочитаны + 1 записана</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>0 строк прочитано, 0 записано</td><td>спецификация сервера, «Наплыв и подделки»; код сервера, приём · спецификация сервера, «Цена операций — замерено»</td></tr>
+<tr><td>2 строки прочитаны, 0 записано</td><td>спецификация сервера, «Наплыв и подделки»; код сервера, приём</td></tr>
+<tr><td>1 строка прочитана + 1 записана</td><td>спецификация сервера, «Цена операций — замерено» · спецификация сервера, «Модель данных»</td></tr>
+<tr><td>1.3</td><td>спецификация сервера, «Цена операций — замерено»</td></tr>
+<tr><td>1–4 при приёме (см. дверь) + около 95 ночью</td><td>спецификация сервера, «Как вышло в коде (13.12)» · спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>100 000 запросов в сутки</td><td>спецификация сервера, «Где работает» · спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>100 000 записанных строк в сутки</td><td>спецификация сервера, «Где работает» · спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>5 млн прочитанных строк в сутки</td><td>спецификация сервера, «Где работает» · спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>500 МБ на базу</td><td>спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>10 мс процессора на запрос</td><td>спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>запросы 10 %, записи 17 %, чтения 19–20 %</td><td>спецификация сервера, «Нагрузка и лимиты» · спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>запросы 1 %, записи 3 %, чтения 2 %</td><td>спецификация сервера, «Нагрузка и лимиты»</td></tr>
+<tr><td>около 56 тыс. строк раз в сутки (1,1 % лимита чтений)</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>20 строк</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>30 дней</td><td>спецификация сервера, «Как вышло в коде (13.12)» · спецификация сервера, «Что видит владелец», «Как владелец смотрит цифры»</td></tr>
+<tr><td>около 13 мкс</td><td>спецификация сервера, «Как вышло в коде (13.12)»</td></tr>
+<tr><td>11</td><td>спецификация сервера, «Что видит владелец», «Как владелец смотрит цифры»</td></tr>
+</table>
+</div>
+<!--TEXT:END-->
+</section>
+
+<footer class="wrap foot" id="foot"></footer>
+
+<script src="data/numbers.js?v=4"></script>
+<script src="data/content.js?v=4"></script>
+<script src="assets/app.js?v=4"></script>
+</body>
+</html>
