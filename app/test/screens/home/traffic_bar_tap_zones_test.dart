@@ -10,7 +10,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/models/home_state.dart';
-import 'package:lxbox/models/traffic_snapshot.dart';
 import 'package:lxbox/screens/home/widgets/traffic_bar.dart';
 import 'package:lxbox/screens/stats_screen.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
