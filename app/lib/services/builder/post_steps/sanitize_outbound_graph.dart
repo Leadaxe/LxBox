@@ -100,6 +100,11 @@ part of '../post_steps.dart';
 /// каскадом правила 2); агрегат `detour_unavailable` по источнику строит
 /// сборка. Без колбэка — прежние строки «Detour removed».
 ///
+/// [onBlockedDirectionLine] — служебные строки о Направлении, ушедшем в
+/// block-fallback (правило 2 и композит «…which is now blocked»), идут ему,
+/// а не в ответ: вызывающий снимает их, если о том же Направлении в отчёт
+/// идёт запись реестра, иначе возвращает в журнал. Без колбэка — в ответе.
+///
 /// Возвращает список EN-строк для `emitWarnings`. Пустой = граф был чист.
 List<String> sanitizeOutboundGraph(
   Map<String, dynamic> config, {
@@ -109,6 +114,7 @@ List<String> sanitizeOutboundGraph(
   void Function(RegistryWarning w)? onDefaultDropped,
   void Function(String node, String group)? onDetourThroughGroup,
   void Function(String node, String target)? onDetourUnavailable,
+  void Function(String direction, String line)? onBlockedDirectionLine,
 }) {
   final outbounds = (config['outbounds'] as List<dynamic>? ?? const [])
       .whereType<Map<String, dynamic>>()
@@ -192,6 +198,7 @@ List<String> sanitizeOutboundGraph(
         blockTag: blockTag,
         directTag: directTag,
         onDefaultDropped: onDefaultDropped,
+        onBlockedDirectionLine: onBlockedDirectionLine,
       )) {
         changed = true;
       }
@@ -239,7 +246,12 @@ List<String> sanitizeOutboundGraph(
       }
     }
     if (riders.isEmpty) continue;
-    warnings.add(_blockedDetourRidersLine(dirTag, riders));
+    final line = _blockedDetourRidersLine(dirTag, riders);
+    if (onBlockedDirectionLine != null) {
+      onBlockedDirectionLine(dirTag, line);
+    } else {
+      warnings.add(line);
+    }
   }
 
   for (final e in cyclicMemberGroups.entries) {
@@ -333,6 +345,7 @@ bool _sanitizeEntryRefs(
   required String blockTag,
   required String directTag,
   void Function(RegistryWarning w)? onDefaultDropped,
+  void Function(String direction, String line)? onBlockedDirectionLine,
 }) {
   var changed = false;
   final tag = _tagOf(e);
@@ -465,9 +478,13 @@ bool _sanitizeEntryRefs(
       _setMembers(e, [blockTag, directTag]);
       e['default'] = blockTag;
       if (!blockedDirections.contains(tag)) blockedDirections.add(tag);
-      warnings.add(
-          'Direction "$tag": no members left after graph sanitation — traffic '
-          'is blocked (default).');
+      const line = 'no members left after graph sanitation — traffic is '
+          'blocked (default).';
+      if (onBlockedDirectionLine != null) {
+        onBlockedDirectionLine(tag, 'Direction "$tag": $line');
+      } else {
+        warnings.add('Direction "$tag": $line');
+      }
       return true;
     }
     drop(e, 'no members left');

@@ -527,19 +527,28 @@ void main() {
       // Контракт 1.1.221 — Направление опустело целиком (и селектор, и
       // двойник): одна запись кода заблокированного Направления, на
       // Направление, а не на двойник; старого кода нет.
+      // Контракт 1.1.222 — запись называет и клиентов: в состав они не
+      // входили, но ходят через заблокированное Направление.
       final cyclicLines = r.emitWarnings
           .where((w) => w.contains('[node_detour_'))
           .toList();
       expect(cyclicLines, [
-        'Direction ⚙ Relay is blocked: 1 node(s) blocked too: Relay Berlin '
-            '[node_detour_through_blocked_direction]',
+        'Direction ⚙ Relay is blocked: 3 node(s) blocked too: Relay Berlin, '
+            'Client A, Client B [node_detour_through_blocked_direction]',
       ]);
-      expect(
-          r.nodeBuildWarningsByEmittedTag['Relay Berlin']
-              ?.whereType<RegistryWarning>()
-              .where((w) => w.code == kNodeDetourThroughBlockedDirectionCode),
-          hasLength(1),
-          reason: 'запись ложится в предупреждения узла (карточка)');
+      // Служебная строка санитайзера о том же событии снята.
+      expect(r.emitWarnings, isNot(contains(contains('which is now blocked'))));
+      expect(r.emitWarnings,
+          isNot(contains(contains('no members left after graph sanitation'))));
+      for (final tag in ['Relay Berlin', 'Client A', 'Client B']) {
+        expect(
+            r.nodeBuildWarningsByEmittedTag[tag]
+                ?.whereType<RegistryWarning>()
+                .where(
+                    (w) => w.code == kNodeDetourThroughBlockedDirectionCode),
+            hasLength(1),
+            reason: '$tag: запись ложится в предупреждения узла (карточка)');
+      }
       for (final tag in ['Relay Berlin', 'Client A', 'Client B']) {
         expect(byTag(r, tag)['detour'], 'vpn-2', reason: '$tag: detour цел');
       }
@@ -984,6 +993,184 @@ void main() {
       expect(w.code, kNodeDetourThroughGroupCode);
       expect(w.params['group'], 'X');
     });
+  });
+
+  // Контракт 1.1.222 — адресат кодов опустевшего Направления: все узлы,
+  // чей detour ведёт в него (сама цель или группа, где кроме опустевших
+  // Направлений ничего живого нет), а не только вынутые из состава.
+  group('опустевшее Направление — адресат все узлы через него', () {
+    UserServer via(String id, List<String> names, String target) =>
+        vlessServer(
+            id: id,
+            names: names,
+            policy: DetourPolicy(overrideDetour: NodeLink(tag: target)));
+
+    Future<BuildResult> buildWith(List<ServerList> lists,
+        {Direction? vpn2, List<Map<String, dynamic>> extra = const []}) {
+      final t = template();
+      t.config['outbounds'] = <dynamic>[
+        ...t.config['outbounds'] as List,
+        ...extra,
+      ];
+      return buildConfig(
+        lists: lists,
+        template: t,
+        settings: BuildSettings(directions: [
+          const Direction(tag: 'vpn-1', label: 'VPN ①', nodeFilter: 'Live'),
+          vpn2 ??
+              const Direction(
+                  tag: 'vpn-2',
+                  label: 'VPN ②',
+                  isDetour: true,
+                  nodeFilter: 'FA1'),
+          // Группа только с vpn-2.
+          const Direction(
+              tag: 'vpn-3',
+              label: 'Only',
+              isDetour: true,
+              nodeFilter: 'zzz-none',
+              include: ['vpn-2']),
+          // Смешанная группа: vpn-2 и живой сервер.
+          const Direction(
+              tag: 'vpn-4',
+              label: 'Mixed',
+              isDetour: true,
+              nodeFilter: 'Live',
+              include: ['vpn-2']),
+          // Пустое по фильтру.
+          const Direction(
+              tag: 'vpn-5', label: 'Empty', isDetour: true, nodeFilter: 'qqq'),
+        ]),
+      );
+    }
+
+    List<ServerList> lists() => [
+          // FA1 вынут из vpn-2 (фильтр), FA2 в vpn-2 не входит.
+          via('FA', ['⚡ FA1', '⚡ FA2'], 'vpn-2'),
+          via('OT', ['Other1'], 'vpn-2'),
+          via('VI', ['Via1'], 'vpn-3'),
+          via('MX', ['Mix1'], 'vpn-4'),
+          via('GO', ['Gone1'], 'vpn-9'),
+          via('EM', ['Empty1'], 'vpn-5'),
+          vlessServer(id: 'LV', names: ['Live1']),
+        ];
+
+    test('узлы не из состава, через группу; смешанная группа, снятый detour '
+        'и пустое по фильтру — без записи', () async {
+      final r = await buildWith(lists(), extra: [
+        {
+          'tag': 'Tpl',
+          'type': 'socks',
+          'server': '10.0.0.1',
+          'server_port': 1080,
+          'detour': 'vpn-2',
+        },
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      expect(byTag(r, 'vpn-2')['outbounds'], ['block', 'direct-out']);
+      RegistryWarning? of(String src) => r.sourceBuildCodes[src]
+          ?.where((w) => w.code.startsWith('node_detour_'))
+          .singleOrNull;
+      // Тот же источник: вынутый и не входивший — одна запись, count 2.
+      final fa = of('FA')!;
+      expect(fa.code, kNodeDetourThroughBlockedDirectionCode);
+      expect(fa.params,
+          {'direction': '⚙ VPN ②', 'count': '2', 'tags': '⚡ FA1, ⚡ FA2'});
+      expect(fa.renderEn(),
+          'Direction ⚙ VPN ② is blocked: 2 node(s) blocked too');
+      expect(
+          registryText(fa.code, RegistryLang.en, params: fa.params),
+          '"⚡ FA1, ⚡ FA2" still goes through direction "⚙ VPN ②", which is '
+          'now blocked — its traffic is blocked too.');
+      expect(registryTitle(fa.code, RegistryLang.ru, params: fa.params),
+          'Направление ⚙ VPN ② заблокировано, узлов без связи — 2');
+      expect(
+          registryText(fa.code, RegistryLang.ru, params: fa.params),
+          '«⚡ FA1, ⚡ FA2» по-прежнему идёт через Направление «⚙ VPN ②», '
+          'которое теперь заблокировано, — его трафик тоже блокируется.');
+      // Другой источник — своя запись; через группу только с vpn-2 — есть.
+      expect(of('OT')!.params,
+          {'direction': '⚙ VPN ②', 'count': '1', 'tags': 'Other1'});
+      expect(of('VI')!.params,
+          {'direction': '⚙ VPN ②', 'count': '1', 'tags': 'Via1'});
+      // Смешанная группа, снятый detour, пустое по фильтру — нет.
+      for (final src in ['MX', 'GO', 'EM', 'LV']) {
+        expect(of(src), isNull, reason: src);
+      }
+      expect(
+          r.buildCodes.where((w) =>
+              w.code.startsWith('node_detour_') &&
+              (w.params['direction'] ?? w.params['group']) != '⚙ VPN ②'),
+          isEmpty);
+      // Узел без источника — запись без адреса, но на карточке узла.
+      final tpl = r.buildCodes.where((w) =>
+          w.code == kNodeDetourThroughBlockedDirectionCode &&
+          w.params['tags'] == 'Tpl');
+      expect(tpl, hasLength(1));
+      expect(tpl.single.ownerTag, '');
+      // Пустое по фильтру: служебная строка сборки на месте.
+      expect(r.emitWarnings,
+          contains(contains('Direction "⚙ Empty" (vpn-5): node filter')));
+      // Журнал: о блокировке vpn-2 — только строки реестра.
+      expect(r.emitWarnings, isNot(contains(contains('which is now blocked'))));
+      expect(r.emitWarnings,
+          isNot(contains(contains('no members left after graph sanitation'))));
+      expect(
+          r.emitWarnings
+              .where((w) => w.contains('[node_detour_through_blocked_direction]')),
+          hasLength(4),
+          reason: 'по строке на источник: FA, OT, VI и узел без источника');
+    });
+
+    test('без записи реестра служебная строка санитайзера остаётся', () async {
+      // Узел ходит через смешанную группу и вынут из vpn-2 (фильтр «Mix»):
+      // записи нового кода нет — о блокировке говорит строка санитайзера.
+      final r = await buildWith([
+        via('MX', ['Mix1'], 'vpn-4'),
+        vlessServer(id: 'LV', names: ['Live1']),
+      ],
+          vpn2: const Direction(
+              tag: 'vpn-2', label: 'VPN ②', isDetour: true, nodeFilter: 'Mix'));
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      expect(byTag(r, 'vpn-2')['outbounds'], ['block', 'direct-out']);
+      expect(
+          r.buildCodes.where((w) => w.code != kNodeDetourThroughGroupCode &&
+              w.code.startsWith('node_detour_')),
+          isEmpty);
+      expect(r.emitWarnings,
+          contains(contains('Direction "vpn-2": no members left')));
+    });
+
+    for (final (name, include, code) in [
+      ('[direct-out, block] без default → напрямую', (true, true),
+          kNodeDetourDirectionNowDirectCode),
+      ('[block] без default → блокировка', (false, true),
+          kNodeDetourThroughBlockedDirectionCode),
+    ]) {
+      test(name, () async {
+        final r = await buildWith([
+          via('FA', ['⚡ FA1', '⚡ FA2'], 'vpn-2'),
+          vlessServer(id: 'LV', names: ['Live1']),
+        ],
+            vpn2: Direction(
+                tag: 'vpn-2',
+                label: 'VPN ②',
+                isDetour: true,
+                nodeFilter: 'FA1',
+                includeDirect: include.$1,
+                includeBlock: include.$2));
+        expect(r.validation.isOk, isTrue,
+            reason: r.validation.issues.join('\n'));
+        expect(byTag(r, 'vpn-2')['outbounds'],
+            [if (include.$1) 'direct-out', 'block']);
+        expect(byTag(r, 'vpn-2').containsKey('default'), isFalse);
+        final w = r.sourceBuildCodes['FA']!.single;
+        expect(w.code, code);
+        expect(w.params['tags'], '⚡ FA1, ⚡ FA2');
+        expect(r.emitWarnings.where((l) => l.contains('[$code]')),
+            hasLength(1));
+      });
+    }
   });
 
   test('emptiedDirectionCodes / detourLeadsTo', () {

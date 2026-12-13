@@ -1186,6 +1186,9 @@ Future<BuildResult?> _buildConfig({
   final graphCodes = <RegistryWarning>[];
   final detourThroughGroup = <(String, String)>[];
   final detourUnavailable = <(String, String)>[...detourReport.unavailable];
+  // Служебные строки санитайзера о Направлении в block: в журнал идут ниже,
+  // если о нём нет записи реестра (контракт 1.1.222).
+  final blockedDirectionLines = <(String, String)>[];
   emitWarnings.addAll(sanitizeOutboundGraph(
     config,
     directionTags: {for (final c in directions) c.tag},
@@ -1194,6 +1197,8 @@ Future<BuildResult?> _buildConfig({
         detourThroughGroup.add((node, group)),
     onDetourUnavailable: (node, target) =>
         detourUnavailable.add((node, target)),
+    onBlockedDirectionLine: (dir, line) =>
+        blockedDirectionLines.add((dir, line)),
   ));
   // Фича 033 — группа из ссылок, снятая санитайзером уже после сборки
   // (её единственный член — двойник `-auto`, который не написан, и т. п.):
@@ -1316,13 +1321,25 @@ Future<BuildResult?> _buildConfig({
   final detourRemovedNodes = {for (final (node, _) in detourUnavailable) node};
   final throughGroup = <(String, String)>[];
   final throughEmptied = <String, List<(String, String)>>{};
-  for (final (node, group)
-      in mergeDirectionTwinGroups(detourThroughGroup, directions)) {
-    final dir = emptiedDirections.containsKey(group)
-        ? group
-        : directionOfTwin(group, directions);
+  final merged = mergeDirectionTwinGroups(detourThroughGroup, directions);
+  String? emptiedOf(String group) => emptiedDirections.containsKey(group)
+      ? group
+      : directionOfTwin(group, directions);
+  // Контракт 1.1.222 — условие прежнее: Направление опустело из-за вынутых
+  // узлов. Запись же получают все узлы, чей detour ведёт в него (сама цель
+  // или группа без живых участников, кроме таких Направлений).
+  final triggered = <String>{
+    for (final (_, group) in merged)
+      if (emptiedOf(group) case final dir?
+          when emptiedDirections.containsKey(dir))
+        dir,
+  };
+  final riders = emptiedDirectionRiders(entriesByTag, triggered);
+  final riderSet = riders.toSet();
+  for (final (node, group) in merged) {
+    final dir = emptiedOf(group);
     final code = dir == null ? null : emptiedDirections[dir];
-    if (code != null && detourLeadsTo(entriesByTag, node, dir!)) {
+    if (code != null && riderSet.contains((node, dir!))) {
       throughEmptied.putIfAbsent(code, () => []).add((node, dir));
     } else if (!detourLeadsTo(entriesByTag, node, group) &&
         detourRemovedNodes.contains(node)) {
@@ -1333,6 +1350,21 @@ Future<BuildResult?> _buildConfig({
     } else {
       throughGroup.add((node, group));
     }
+  }
+  // Узлы, что в состав не входили: после вынутых, в порядке конфига.
+  for (final (node, dir) in riders) {
+    throughEmptied
+        .putIfAbsent(emptiedDirections[dir]!, () => [])
+        .add((node, dir));
+  }
+  // Служебная строка санитайзера о том же Направлении — только если записи
+  // реестра о нём нет: событие называется в журнале ровно один раз.
+  final reportedDirections = {
+    for (final list in throughEmptied.values)
+      for (final (_, dir) in list) dir,
+  };
+  for (final (dir, line) in blockedDirectionLines) {
+    if (!reportedDirections.contains(dir)) emitWarnings.add(line);
   }
   // §739 (контракт 1.1.171) — `detour_unavailable`: цель detour недоступна,
   // detour снят, узел остался и ходит напрямую. Та же адресация: одна запись
@@ -1639,6 +1671,55 @@ Map<String, String> emptiedDirectionCodes(
         : kNodeDetourDirectionNowDirectCode;
   }
   return out;
+}
+
+/// Контракт 1.1.222 — все узлы собранного конфига (записи по тегу —
+/// [configEntriesByTag]), чей `detour` ведёт в Направление из [emptied]:
+/// пары «узел, Направление» в порядке конфига. Не только вынутые из
+/// состава: трафик узла, что в Направление и не входил, блокируется или идёт
+/// напрямую точно так же. Узел со снятым detour сюда не попадает.
+List<(String, String)> emptiedDirectionRiders(
+    Map<String, Map<String, dynamic>> byTag, Set<String> emptied) {
+  if (emptied.isEmpty) return const [];
+  return [
+    for (final e in byTag.entries)
+      if (e.value['detour'] case final String d when d.isNotEmpty)
+        for (final dir
+            in leadsOnlyIntoEmptied(d, emptied, byTag, <String>{}) ?? const [])
+          (e.key, dir),
+  ];
+}
+
+/// Опустевшие Направления, в которые ведёт тег [t], если других путей нет:
+/// [t] — само такое Направление либо группа, в составе которой (вглубь)
+/// только они. Группа, где есть хоть что-то живое (сервер, `block`,
+/// `direct-out`, другое Направление), — `null`: трафик узла может идти туда,
+/// и «blocked too» / «goes directly» про него было бы ложью. Зеркало
+/// `leadsOnlyIntoEmptied` лаунчера.
+List<String>? leadsOnlyIntoEmptied(String t, Set<String> emptied,
+    Map<String, Map<String, dynamic>> byTag, Set<String> visiting) {
+  if (emptied.contains(t)) return [t];
+  final e = byTag[t];
+  final type = e?['type'];
+  if (type != 'selector' && type != 'urltest') return null;
+  final members = [
+    for (final m in (e!['outbounds'] as List<dynamic>? ?? const []))
+      if (m is String) m,
+  ];
+  if (members.isEmpty || !visiting.add(t)) return null;
+  try {
+    final out = <String>[];
+    for (final m in members) {
+      final r = leadsOnlyIntoEmptied(m, emptied, byTag, visiting);
+      if (r == null) return null;
+      for (final dir in r) {
+        if (!out.contains(dir)) out.add(dir);
+      }
+    }
+    return out;
+  } finally {
+    visiting.remove(t);
+  }
 }
 
 /// Тег Направления, чей двойник `-auto` — [tag]; `null` — не двойник.

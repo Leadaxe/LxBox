@@ -227,6 +227,25 @@ of all `test/builder`, the direction corpus, the golden configs and the
 source badge row found no node that is left out of a group, lost its detour
 and has no `detour_unavailable`.
 
+Contract 1.1.222 (13.12.2026): the two codes name every node whose detour in
+the final config leads into the emptied direction — directly or through a
+group that holds nothing alive but such directions — not only the nodes taken
+out of it; a source with no node taken out gets its own entry, a node without
+a source an entry without an address. A group with anything else alive (a
+server, `block`, `direct-out`, another direction) does not count; a node whose
+detour was removed is not named. The trigger is unchanged: a direction empty
+by its filter gives no entry. The graph pass's own lines about the same block
+("…which is now blocked…", "no members left after graph sanitation") are not
+written when the registry entry for that direction is; without one they stay.
+Unit tests, `detour_direction_gates_test.dart`: two nodes of one source (one
+taken out, one not) → one entry, `count` 2, both tags, EN/RU texts; another
+source → its own entry; through a group holding only the direction → entry;
+a mixed group, a removed detour, a direction empty by filter → none; a node
+without a source → entry without an address; `[direct-out, block]` and
+`[block]` without default → the direct and the blocked code; one journal line
+per entry, the graph-pass line kept when there is no entry; the flagship case
+now names the client nodes. Not checked on the emulator.
+
 Not checked on the emulator: the ⚠ on the server row, the "⚠ N" badge on the
 source, the note under the server and the Debug log line with the new codes.
 To check: a direction (Use as detour on) whose filter selects one server, set
