@@ -28,6 +28,7 @@ import 'backup_merge.dart';
 import 'config_dirty_check.dart';
 import 'l10n/app_language_reconcile.dart';
 import 'node_link_address.dart' show containerFinalForm;
+import 'pending_group_picks.dart' show PendingGroupPicks;
 import 'record_vars.dart';
 import 'selectable_to_custom.dart';
 import 'settings_storage_keys.dart';
@@ -1163,7 +1164,11 @@ class SettingsStorage {
   /// версии), и без подъёма он дожил бы до случайной правки.
   static Future<void> setConfigLockedForDebug(bool locked) async {
     await setVar('config_locked_for_debug', locked ? 'true' : 'false');
-    if (!locked) markConfigDirty();
+    if (!locked) {
+      markConfigDirty();
+      // Задача 811 — закреплённый конфиг прежних настроек снова устаревший.
+      await PendingGroupPicks.configUnlocked();
+    }
   }
 
   // ---------------------------------------------------------------------------

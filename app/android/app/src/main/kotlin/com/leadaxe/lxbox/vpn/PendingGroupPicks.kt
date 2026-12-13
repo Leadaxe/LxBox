@@ -206,6 +206,29 @@ internal object PendingGroupPicks {
         return applied
     }
 
+    /// Конфиг на диске собран из прежних настроек: стоит отметка окна
+    /// [REPLACED_KEY] (настройки заменены целиком), а конфиг с тех пор не
+    /// переписан — отметка `true` или пустая строка (отпечаток неизвестен),
+    /// либо её отпечаток равен SHA-256 файла конфига. То же решение, что
+    /// `PendingGroupPicks.configPredatesSettings` окна. Нет файла пар —
+    /// одна проверка его наличия, хеш считается только при отметке.
+    fun configPredatesSettings(dir: File): Boolean {
+        val f = File(dir, FILE)
+        if (!f.exists()) return false
+        return runCatching {
+            val text = locked<String?>(dir) { if (f.exists()) f.readText() else null }
+                ?: return@runCatching false
+            val j = JSONObject(text)
+            if (j.optInt("format", 0) != FORMAT) return@runCatching false
+            val mark = j.opt(REPLACED_KEY)
+            if (mark == null || mark == JSONObject.NULL || mark == false) return@runCatching false
+            val sha = mark as? String ?: return@runCatching true
+            if (sha.isEmpty()) return@runCatching true
+            val cfg = File(dir, CONFIG_FILE)
+            sha == (if (cfg.exists()) sha256Hex(cfg.readBytes()) else "")
+        }.getOrDefault(false)
+    }
+
     /// Выбор в группе [group] сделан при запущенном ядре (ассистент): пара
     /// группы снимается. Сбой молча: пара применится на следующем старте.
     fun forget(dir: File, group: String) {

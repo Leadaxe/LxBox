@@ -808,6 +808,19 @@ class BoxService(
             return
         }
 
+        // Задача 811 — настройки заменены целиком (слот Workspaces, бэкап), а
+        // конфиг на диске собран из прежних: ядро поднялось бы на чужом
+        // наборе. Как с конфигом другой версии: не стартуем, окно при
+        // открытии пересоберёт и поднимет VPN. Из окна сюда с таким конфигом
+        // не попадают: Start пересобирает грязный конфиг, а закреплённый
+        // (Debug API) окно отпускает, сняв отметку. Без отметки — одна
+        // проверка файла.
+        if (PendingGroupPicks.configPredatesSettings(service.filesDir)) {
+            ConfigFile.markStartAfterRebuild(service)
+            stopAndAlert(L10n.str(service, R.string.stop_alert_settings_replaced), usage = 0)
+            return
+        }
+
         // §087 — на genuine смену интерфейса (WiFi↔LTE) дёргаем resetNetwork()
         // (ядро CloseAll + flush DNS + rebind): закрывает стейл-сокеты на мёртвом
         // NIC, иначе app виснет на них до TCP-таймаута. См. docs/spec/tasks/087.
@@ -939,6 +952,13 @@ class BoxService(
         setStatus(VpnStatus.Started)
         // §637 — старт удался: ошибка прошлой попытки (id=2) больше не актуальна.
         notification.cancelAlert()
+        // Задача 811 — пометка «поднять VPN после пересборки» (§768) пережила
+        // бы свой повод: VPN уже поднят, и следующее открытие окна подняло бы
+        // его снова после ручного стопа. Окно забирает её при открытии раньше
+        // своего старта, так что отложенный старт этим не теряется.
+        if (ConfigFile.takeStartAfterRebuild(service)) {
+            Log.i(TAG, "[vpn] started — the deferred start-after-rebuild mark is dropped")
+        }
         // §707 итер. 7 — «📋 Send clipboard», «Поделиться» и «Send to device»:
         // есть ли узел Tailscale с Allow Taildrop (уведомление ниже
         // рисуется уже с этим знанием).

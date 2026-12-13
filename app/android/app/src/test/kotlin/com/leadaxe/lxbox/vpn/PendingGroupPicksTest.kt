@@ -264,4 +264,26 @@ class PendingGroupPicksTest {
         assertEquals(emptyMap<String, String>(), picks())
         assertEquals(true, replacedMark())
     }
+
+    @Test
+    fun `config predates settings - mark over the same config refuses, other config does not`() {
+        // Нет файла пар.
+        assertFalse(PendingGroupPicks.configPredatesSettings(dir))
+        // Файл без отметки.
+        writePicks(mapOf("GSel" to "G2"))
+        assertFalse(PendingGroupPicks.configPredatesSettings(dir))
+        // Отметка поверх того же конфига.
+        writePicks(emptyMap(), replaced = sha(config))
+        assertTrue(PendingGroupPicks.configPredatesSettings(dir))
+        // Конфиг с тех пор переписан (сборка, импорт).
+        File(dir, "singbox_config.json").writeText("{\"rebuilt\":1}")
+        assertFalse(PendingGroupPicks.configPredatesSettings(dir))
+        // Отметка без отпечатка (файл до отпечатка, пустая строка).
+        writePicks(emptyMap(), replaced = true)
+        assertTrue(PendingGroupPicks.configPredatesSettings(dir))
+        writePicks(emptyMap(), replaced = "")
+        assertTrue(PendingGroupPicks.configPredatesSettings(dir))
+        writePicks(emptyMap(), replaced = false)
+        assertFalse(PendingGroupPicks.configPredatesSettings(dir))
+    }
 }

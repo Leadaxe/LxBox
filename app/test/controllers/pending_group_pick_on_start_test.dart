@@ -14,6 +14,7 @@ import 'package:lxbox/services/build_records_store.dart';
 import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/pending_group_picks.dart';
+import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -142,10 +143,20 @@ void main() {
 
   int count(String m) => calls.where((c) => c == m).length;
 
+  // Ждать условия, а не фиксированную паузу: под нагрузкой (параллельный
+  // прогон) пауза не успевала.
+  Future<void> until(bool Function() done, [int ms = 8000]) async {
+    final sw = Stopwatch()..start();
+    while (!done() && sw.elapsedMilliseconds < ms) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
   test('старт: пары ждут — один вызов службы, снимок групп обновлён',
       () async {
     await pendingFile();
     started();
+    await until(() => controller.state.groupOf('GSel')?.selected == 'G2');
     await settle();
     expect(count('ccApplyPendingGroupPicks'), 1);
     final i = calls.indexOf('ccApplyPendingGroupPicks');
@@ -157,6 +168,7 @@ void main() {
     await pendingFile();
     applyResult = 0;
     started();
+    await until(() => count('ccApplyPendingGroupPicks') > 0);
     await settle();
     expect(count('ccApplyPendingGroupPicks'), 1);
     expect(controller.state.lastError, isNull);
@@ -166,6 +178,7 @@ void main() {
     await pendingFile();
     applyResult = -1;
     started();
+    await until(() => count('ccApplyPendingGroupPicks') > 0);
     await settle();
     expect(count('ccApplyPendingGroupPicks'), 1);
     expect(controller.state.lastError, isNull);
@@ -193,7 +206,8 @@ void main() {
     started();
     await settle();
     await controller.reloadVpn();
-    await settle(2000);
+    await until(() => count('ccApplyPendingGroupPicks') > 1);
+    await settle();
     expect(count('ccApplyPendingGroupPicks'), 2);
   });
 
@@ -230,6 +244,76 @@ void main() {
       await pendingFile();
       expect(await controller.saveParsedConfig(built), isTrue);
       expect(picksAtSave, isNull);
+    });
+  });
+
+  // Задача 811 — настройки заменены, а конфиг на диске прежних: служба его не
+  // запускает. Start окна пересобирает грязный конфиг раньше; сюда доходит
+  // только непересобранный — закреплённый стартует, остальной нет.
+  group('старт окна после замены настроек', () {
+    setUp(() async {
+      SettingsStorage.resetCacheForTesting();
+      await writeDisk();
+    });
+    tearDown(() async {
+      await PendingGroupPicks.read();
+      SettingsStorage.resetCacheForTesting();
+    });
+
+    test('отметка поверх конфига на диске — служба не зовётся', () async {
+      await PendingGroupPicks.settingsReplaced();
+      await controller.start();
+      expect(calls, isNot(contains('startVPN')));
+      // Причину (ошибку сборки) показали раньше; кнопка не молчит.
+      expect(controller.state.lastError?.renderEn(), 'Failed to start VPN');
+    });
+
+    test('конфиг закреплён — стартует, отметка его больше не держит',
+        () async {
+      await SettingsStorage.setConfigLockedForDebug(true);
+      await PendingGroupPicks.settingsReplaced();
+      await controller.start();
+      expect(calls, contains('startVPN'));
+      expect(await PendingGroupPicks.configPredatesSettings(), isFalse);
+      // Посев ждёт сборки после снятия блокировки.
+      final dir = await ConfigDirtyCheck.configDir();
+      final j = jsonDecode(File('${dir.path}/${PendingGroupPicks.fileName}')
+          .readAsStringSync()) as Map;
+      expect(j.containsKey(PendingGroupPicks.replacedKey), isTrue);
+    });
+
+    test('закрепление снято — конфиг прежних настроек снова устаревший',
+        () async {
+      await SettingsStorage.setConfigLockedForDebug(true);
+      await PendingGroupPicks.settingsReplaced();
+      await controller.start();
+      expect(await PendingGroupPicks.configPredatesSettings(), isFalse);
+      await SettingsStorage.setConfigLockedForDebug(false);
+      expect(await PendingGroupPicks.configPredatesSettings(), isTrue,
+          reason: 'служба без окна его не запустит, окно пересоберёт');
+    });
+
+    test('снятие закрепления без отметки ничего не пишет', () async {
+      await SettingsStorage.setConfigLockedForDebug(true);
+      await SettingsStorage.setConfigLockedForDebug(false);
+      final dir = await ConfigDirtyCheck.configDir();
+      expect(File('${dir.path}/${PendingGroupPicks.fileName}').existsSync(),
+          isFalse);
+      expect(File('${dir.path}/${PendingGroupPicks.lockFileName}').existsSync(),
+          isFalse);
+    });
+
+    test('конфиг с тех пор переписан — стартует', () async {
+      await PendingGroupPicks.settingsReplaced();
+      diskMatchesCore = false;
+      await writeDisk();
+      await controller.start();
+      expect(calls, contains('startVPN'));
+    });
+
+    test('без отметки — стартует', () async {
+      await controller.start();
+      expect(calls, contains('startVPN'));
     });
   });
 }

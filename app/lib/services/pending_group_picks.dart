@@ -124,6 +124,35 @@ class PendingGroupPicks {
     return _configSha(dir) == on;
   }
 
+  /// Конфиг закреплён в Debug API, а окно стартует его, хотя настройки
+  /// заменены ([configPredatesSettings]): закреплённый конфиг стартует, как
+  /// задумано блокировкой. Отметка остаётся (посев ждёт сборки после снятия
+  /// блокировки), но её отпечаток больше не совпадёт ни с одним конфигом:
+  /// служба такой конфиг пускает, окно не считает его устаревшим.
+  static Future<void> pinnedConfigStarts() => _edit((s, _) async {
+        if (s.replacedOn == null) return false;
+        s.replacedOn = _pinnedMark;
+        return true;
+      });
+
+  /// Значение отметки после [pinnedConfigStarts]: не отпечаток, с SHA-256
+  /// конфига не совпадает никогда.
+  static const _pinnedMark = 'locked-config';
+
+  /// Закрепление конфига (Debug API) снято. Отметка [_pinnedMark] больше не
+  /// оправдана: конфиг на диске по-прежнему собран из прежних настроек и до
+  /// сборки снова устаревший — отпечаток «неизвестен» (`''`), служба без
+  /// окна его не запустит. Без файла или без такой отметки — ничего не
+  /// пишется.
+  static Future<void> configUnlocked() async {
+    if (!await exists()) return;
+    await _edit((s, _) async {
+      if (s.replacedOn != _pinnedMark) return false;
+      s.replacedOn = '';
+      return true;
+    });
+  }
+
   /// Настройки переписаны целиком (слот Workspaces, восстановление или
   /// импорт бэкапа): прежние пары забываются, а выбор ручных групп в новых
   /// настройках ядро не видит (`cache.db` вне слота и бэкапа). Ставится

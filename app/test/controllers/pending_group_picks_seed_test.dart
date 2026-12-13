@@ -186,8 +186,12 @@ void main() {
     await fresh.init();
     expect(fresh.configDirty, isTrue,
         reason: 'конфиг на диске — прежних настроек');
+    // Служба (плитка, автозапуск) такой конфиг не запускает.
+    expect(await PendingGroupPicks.configPredatesSettings(), isTrue);
     final (c, json) = await build();
     await save(json);
+    // Окно пересобрало: отложенный старт проходит проверку.
+    expect(await PendingGroupPicks.configPredatesSettings(), isFalse);
     expect(await PendingGroupPicks.read(),
         {groupTag(c, 'Pick'): nodeTag(c, 'B')});
     (await configFile()).writeAsStringSync(json);

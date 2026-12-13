@@ -374,8 +374,42 @@ file again and writes a temporary file, then renames it.
   written over (its hash; a mark without one counts as dirty). Any later
   config write — a build save removes the mark, an imported text changes
   the hash — ends it. A start without the mark reads only whether the file
-  exists. A start from the tile with the window closed does not rebuild at
-  all (the service starts the config on disk), as before.
+  exists.
+- **A start without the window does not run that config** (owner's
+  decision, 14.12). The tile, the start after boot and the automation
+  `START_VPN` go to the service, which never builds. Like a config from
+  another app version, `BoxService.startSingbox` checks
+  `PendingGroupPicks.configPredatesSettings` (Kotlin, the same rule as the
+  window's: the mark is `true`, empty, or the hash of the config file; read
+  under the lock; no file — one existence check) and, if so, writes
+  `start_after_rebuild` and stops with the notification «Settings were
+  replaced. Open the app once — the VPN starts then». The window opening
+  next finds the config dirty, rebuilds it (the save removes the mark) and
+  starts the VPN, as for a version mismatch.
+  - From the window: Start rebuilds a dirty config before the check. When
+    no rebuild happened, the window's own check (`_settingsReplacedGate`,
+    before the version check) decides: a config locked in the Debug API
+    starts, and the mark's value becomes `locked-config`, which matches no
+    config (the service lets it through, the seed waits for a build after
+    the lock is lifted) — no endless refusal. Lifting the lock
+    (`setConfigLockedForDebug(false)`) turns `locked-config` back into an
+    empty value: the config of the replaced settings is stale again until a
+    build, and a start without the window refuses it. No mark — nothing is
+    written. A failed build (its error is already shown) does not start;
+    the window shows «Failed to start VPN».
+  - The service drops `start_after_rebuild` after every successful start:
+    otherwise a mark left by a refused start without the window would start
+    the VPN on the next window opening after a manual stop. The window takes
+    the mark when it opens, before its own start, so a deferred start is not
+    lost (the version mismatch path works the same way).
+  - A reload of a running core does not go through the start path (the
+    config there was just saved by a build, which removed the mark); a
+    reload without a command server and a sticky restart of the service do,
+    and are refused only while the config on disk really predates the
+    settings.
+  - Debug API headless start (`startVpnHeadless`) skips the window's check,
+    as for the version mismatch: with the mark set it is refused by the
+    service.
   The mark is set before the slot is copied (`WorkspaceController.load`)
   and before a backup is written (`runExternalWrite`, again in the remount
   after it): a process killed between the two does not leave the new
@@ -536,13 +570,24 @@ Dart, `pending_group_pick_on_start_test.dart` (9 tests, real
 - Without the call in the capture, the overlap flag or the call in
   `saveParsedConfig`, the tests fail.
 
+Dart, `pending_group_pick_on_start_test.dart`, the window's Start after the
+settings were replaced: the mark over the config on disk — no `startVPN`;
+locked config — starts, the mark no longer matches but stays; the lock
+lifted — the config is stale again; lifting the lock without a mark writes
+no file; the config rewritten since — starts; no mark — starts. A refused
+Start shows «Failed to start VPN».
+
+Kotlin, `PendingGroupPicksTest.kt`: `configPredatesSettings` — no file, no
+mark, the mark over the same config — refuse; config rewritten — not;
+`true` and an empty string — refuse; `false` — not.
+
 Dart, `pending_group_picks_seed_test.dart`, process death: a slot load or a
 backup restore, then the process dies (in-memory flag lost, statics reset,
 file times aligned) — a new controller's start finds the config dirty, the
 build seeds the pair, and the written config is clean again; without the
 mark the same start is clean.
 
-Kotlin, `PendingGroupPicksTest.kt` (15 tests, JVM):
+Kotlin, `PendingGroupPicksTest.kt` (16 tests, JVM):
 - the decision table, the service's pass and the window's pass;
 - the pick goes once; a second pass makes no call (the service applied, the
   window does not apply again);
@@ -616,6 +661,17 @@ On the emulator:
    groups are in the running config), logcat has `pending group pick
    applied: <group> → G2`, the file is gone. A plain restart without a slot
    switch rebuilds nothing.
+13. **Tile after a slot switch.** Load Beta, kill the app before it rebuilds;
+   start from the tile (or `START_VPN`, or reboot with autostart): the VPN
+   does not come up, the notification reads «Settings were replaced. Open
+   the app once — the VPN starts then», `start_after_rebuild` exists. Open
+   the app: it rebuilds and starts the VPN on Beta's config, the core on G2,
+   the file is gone. With the config locked in the Debug API, Start from
+   the window starts the pinned config.
+14. **Stale start mark.** With the window open, start from the tile after a
+   slot switch and a process death (refused, `start_after_rebuild` written);
+   then Start and Stop by hand from the window. `start_after_rebuild` is
+   gone after the Start; reopening the app does not bring the VPN up.
 12. **Tap on the marked member.** VPN on, pick G1; VPN off; restore a backup
    or clear the file by other means so the screen shows G2 and the core
    holds G1; tap G2 — the file holds the pair; start — the core is on G2.

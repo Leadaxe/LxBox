@@ -1265,6 +1265,7 @@ class HomeController extends ChangeNotifier
   /// - иначе не стартуем, причину видит пользователь и лог.
   /// `false` — старт отменён, `lastError` уже выставлен.
   Future<bool> _staleConfigGate() async {
+    if (!await _settingsReplacedGate()) return false;
     if (!await _vpn.isConfigFromOtherVersion()) return true;
     if (await SettingsStorage.getConfigLockedForDebug()) {
       final text = await _vpn.getConfig();
@@ -1279,6 +1280,32 @@ class HomeController extends ChangeNotifier
         'version and was not rebuilt (see the config build error above)');
     _emit(_state.copyWith(
         lastError: const ErrMsg(ErrKey.configFromOtherVersionNotRebuilt)));
+    return false;
+  }
+
+  /// Задача 811 — настройки заменены целиком (слот Workspaces, бэкап), а
+  /// конфиг на диске собран из прежних: служба такой конфиг не запускает
+  /// («Settings were replaced…»). Start окна пересобирает грязный конфиг до
+  /// этой проверки, так что сюда он доходит, только если пересборки не было:
+  /// - конфиг закреплён (§037): закреплённый конфиг стартует, как задумано
+  ///   блокировкой; отметка перестаёт его считать устаревшим
+  ///   ([PendingGroupPicks.pinnedConfigStarts]), посев ждёт снятия
+  ///   блокировки;
+  /// - иначе (сборка не удалась — её ошибку уже показали) не стартуем.
+  /// Без отметки — одна проверка файла.
+  Future<bool> _settingsReplacedGate() async {
+    if (!await PendingGroupPicks.configPredatesSettings()) return true;
+    if (await SettingsStorage.getConfigLockedForDebug()) {
+      await PendingGroupPicks.pinnedConfigStarts();
+      AppLog.I.warning('config locked (Debug API): starting the pinned config '
+          'though the settings were replaced, no rebuild');
+      return true;
+    }
+    AppLog.I.error('start refused: the settings were replaced and the config '
+        'on disk was built from the previous ones (see the config build error '
+        'above)');
+    // Причину (ошибку сборки) уже показали; здесь — что VPN не поднят.
+    _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToStartVpn)));
     return false;
   }
 
