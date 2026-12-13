@@ -223,8 +223,10 @@ mixin _NodeSelectionMixin on ChangeNotifier {
       // выбор ноды (через UI или automation SWITCH_NODE — оба идут сюда).
       AutomationEventEmitter.I
           .emitNodeChanged(prevNode, nodeTag, group, 'user');
-      // §047 Шаг 2 — mirror в native-кеш для Locale condition-плагина.
-      BoxVpnClient.I.setAutomationActiveState(node: nodeTag, group: group);
+      // §047 Шаг 2 — mirror в native-кеш для Locale condition-плагина. Выбран
+      // Auto — сервер его автогруппы, если ядро его уже выбрало.
+      BoxVpnClient.I.setAutomationActiveState(
+          node: _state.automationNodeOf(group) ?? nodeTag, group: group);
       return true;
     } catch (e) {
       _emit(_state.copyWith(

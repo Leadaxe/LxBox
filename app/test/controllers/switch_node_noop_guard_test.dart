@@ -105,6 +105,36 @@ void main() {
     expect(emitted.map((e) => e.$1), isNot(contains('NODE_ALREADY_ACTIVE')));
   });
 
+  test('выбор Auto — условию Tasker сразу сервер автогруппы, не её тег',
+      () async {
+    final active = <Map<Object?, Object?>>[];
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      methodCalls.add(call.method);
+      if (call.method == 'ccSelectOutbound') return true;
+      if (call.method == 'ccGetGroups') {
+        return <dynamic>[
+          {'tag': 'vpn-1', 'type': 'Selector', 'selectable': true,
+            'selected': 'vpn-1-auto', 'items': <dynamic>[]},
+          {'tag': 'vpn-1-auto', 'type': 'URLTest', 'selectable': false,
+            'selected': 'srv-b', 'items': <dynamic>[]},
+        ];
+      }
+      if (call.method == 'setAutomationActiveState') {
+        active.add(call.arguments as Map<Object?, Object?>);
+      }
+      return null;
+    });
+    controller.debugSeedNodeState(
+        group: 'vpn-1', activeNode: 'srv-a', directionAutoTags: {'vpn-1-auto'});
+
+    await controller.switchNode('vpn-1-auto');
+    await pumpEventQueue();
+
+    expect(active, isNotEmpty);
+    expect(active.last['node'], 'srv-b');
+    expect(active.last['group'], 'vpn-1');
+  });
+
   // ─── §290 automation preconditions (F1/F3) ─────────────────────────────────
 
   test('actionSwitchNode: группа выбрана, туннель опущен → Conflict (не немой)',

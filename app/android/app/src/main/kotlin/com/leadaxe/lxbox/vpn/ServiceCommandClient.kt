@@ -71,6 +71,8 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         private const val TAG = CC_LOG_TAG
         private const val AUTO_SWITCH_RETRY_MIN_MS = 5_000L
         private const val AUTO_SWITCH_RETRY_MAX_MS = 60_000L
+        private const val SETTLE_POLL_MS = 2_000L
+        private const val SETTLE_POLL_MAX = 150 // 5 мин
     }
 
 
@@ -160,6 +162,37 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         }
     }
 
+    /// Теги, для которых уже ждёт опрос [trySettle] (один на группу).
+    private val settlePending = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /// Опора автогруппы [tag] (см. [AutoSwitchWatch]): `getGroup` — конец
+    /// раунда проверки и идёт ли раунд. Раунд идёт — повторить через
+    /// [SETTLE_POLL_MS], пока не кончится (до [SETTLE_POLL_MAX] раз). Раунда в
+    /// этой сессии не было — ждать следующего кадра (он приходит после
+    /// проверки). На полосе клиентов: блокирующий вызов ядра.
+    private fun trySettle(tag: String, gen: Int, attempt: Int) {
+        if (attempt == 0 && !settlePending.add(tag)) return
+        val delay = if (attempt == 0) 0L else SETTLE_POLL_MS
+        CommandLane.lane.postDelayed("autoSwitchSettle", delay) {
+            var again = false
+            try {
+                if (gen != autoSwitchGen.get() || CoreSession.client !== this) return@postDelayed
+                val g = group(tag) ?: return@postDelayed
+                val running = g["checkRunning"] == true
+                val last = (g["lastCheckTime"] as? Number)?.toLong() ?: 0L
+                if (autoSwitchWatch.roundDone(last, running)) {
+                    autoSwitchWatch.settle(tag, g["selected"]?.toString() ?: "")
+                } else if (running && attempt < SETTLE_POLL_MAX) {
+                    again = true
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "auto switch settle failed: ${t.message}")
+            } finally {
+                if (again) trySettle(tag, gen, attempt + 1) else settlePending.remove(tag)
+            }
+        }
+    }
+
     private inner class AutoSwitchHandler(gen: Int) : CcBaseHandler(gen) {
         override fun writeGroups(groups: OutboundGroupIterator?) {
             runCatching {
@@ -167,24 +200,16 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
                 val it = groups ?: return
                 val tags = autoSwitchTags
                 val selected = HashMap<String, String>()
-                val checked = HashMap<String, Long>()
                 while (it.hasNext()) {
                     val g = it.next() ?: continue
-                    val tag = g.tag ?: continue
-                    selected[tag] = g.selected ?: ""
-                    if (tag in tags) {
-                        var latest = 0L
-                        val items = g.items
-                        while (items != null && items.hasNext()) {
-                            val t = items.next()?.urlTestTime ?: 0L
-                            if (t > latest) latest = t
-                        }
-                        checked[tag] = latest
-                    }
+                    selected[g.tag ?: continue] = g.selected ?: ""
                 }
                 autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
                 val now = System.currentTimeMillis() / 1000
-                for (s in autoSwitchWatch.onFrame(selected, checked, tags, now)) {
+                val switches = autoSwitchWatch.onFrame(selected, tags, now)
+                // Ещё не опорные группы: спросить ядро, закончен ли раунд.
+                for (tag in autoSwitchWatch.unsettled(tags)) trySettle(tag, gen, 0)
+                for (s in switches) {
                     runCatching { host.autoSwitched(s) }
                         .onFailure { e -> Log.w(TAG, "autoSwitched failed: ${e.message}") }
                 }

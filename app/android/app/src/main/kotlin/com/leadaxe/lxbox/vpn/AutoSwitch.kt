@@ -79,38 +79,50 @@ internal fun AutoSwitch.cachedNodeAfter(activeGroup: String?, s: AutoGroupSwitch
 ///
 /// Сессия ядра — старт туннеля, перезапуск ядра (reload; ядро шлёт пустой
 /// кадр, пока служба не запущена) или новая подписка. В начале сессии выбор
-/// автогруппы — восстановленный ядром (кэш или первый узел), не измеренный.
-/// Автогруппа становится «опорной» на первой своей проверке в этой сессии
-/// (у её узла время проверки не раньше начала сессии): смена на этой
-/// проверке — первый настоящий выбор, а не автосмена. Сменой считается
-/// только смена у опорной автогруппы относительно уже увиденного выбора.
+/// автогруппы восстановлен ядром (кэш или первый узел), а стартовая проверка
+/// меняет его по ходу раунда: срочный выбор по первому ответившему узлу, затем
+/// по всем членам, когда досчитаются медленные. Это первый выбор, не автосмена.
 ///
-/// Время — секунды Unix, как `urlTestTime` узлов в кадре ядра.
+/// Автогруппа становится опорной, когда ядро закончило в этой сессии раунд
+/// проверки ([roundDone]: по `getGroup` время конца последнего раунда не
+/// раньше начала сессии и раунд сейчас не идёт). Опорный выбор — выбор группы
+/// в этот момент ([settle]). Сменой считается только смена опорной группы
+/// относительно уже увиденного выбора; кадры до опоры лишь обновляют снимок.
+///
+/// Время — секунды Unix (`lastCheckTime` ядра).
 internal class AutoSwitchWatch(startSec: Long) {
     private var last: Map<String, String> = emptyMap()
     private var sessionStartSec = startSec
     private val settled = HashSet<String>()
 
-    /// Кадр групп: [selected] — тег группы → выбранный узел, [checkedSec] —
-    /// тег автогруппы → самое позднее время проверки её узлов в кадре,
-    /// [nowSec] — сейчас.
+    /// Кадр групп: [selected] — тег группы → выбранный узел.
     @Synchronized
-    fun onFrame(
-        selected: Map<String, String>,
-        checkedSec: Map<String, Long>,
-        autoTags: Set<String>,
-        nowSec: Long,
-    ): List<AutoGroupSwitch> {
+    fun onFrame(selected: Map<String, String>, autoTags: Set<String>, nowSec: Long): List<AutoGroupSwitch> {
         if (selected.isEmpty()) { // ядро перезапускает службу — новая сессия
             newSession(nowSec)
             return emptyList()
         }
         val out = AutoSwitch.switches(last, selected, autoTags).filter { it.group in settled }
-        for (tag in autoTags) {
-            if ((checkedSec[tag] ?: 0L) >= sessionStartSec) settled.add(tag)
-        }
         last = selected
         return out
+    }
+
+    /// Автогруппы из [autoTags], которые ещё не опорные.
+    @Synchronized
+    fun unsettled(autoTags: Set<String>): Set<String> = autoTags.filterTo(HashSet()) { it !in settled }
+
+    /// Раунд проверки группы закончен в этой сессии: [lastCheckSec] — конец
+    /// последнего раунда (0 — раундов не было), [running] — раунд идёт.
+    @Synchronized
+    fun roundDone(lastCheckSec: Long, running: Boolean): Boolean =
+        !running && lastCheckSec > 0 && lastCheckSec >= sessionStartSec
+
+    /// Сделать [tag] опорной с выбором [selectedNow] (из того же ответа ядра,
+    /// что и [roundDone]): следующий кадр сравнивается с ним.
+    @Synchronized
+    fun settle(tag: String, selectedNow: String) {
+        if (!settled.add(tag)) return
+        if (selectedNow.isNotEmpty() && last.isNotEmpty()) last = last + (tag to selectedNow)
     }
 
     /// Новая сессия ядра: снимок и опорные автогруппы забыты.

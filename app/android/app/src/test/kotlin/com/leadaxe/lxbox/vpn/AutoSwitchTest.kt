@@ -1,6 +1,7 @@
 package com.leadaxe.lxbox.vpn
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,56 +61,80 @@ class AutoSwitchTest {
     private val start = 1_000L
     private val tags = setOf("vpn-1-auto")
     private fun frame(node: String) = mapOf("vpn-1" to "vpn-1-auto", "vpn-1-auto" to node)
-    private fun checked(sec: Long) = mapOf("vpn-1-auto" to sec)
+
+    /// То, что служба делает по ответу `getGroup`: опора, если раунд закончен.
+    private fun AutoSwitchWatch.poll(lastCheck: Long, running: Boolean, selected: String) {
+        if (roundDone(lastCheck, running)) settle("vpn-1-auto", selected)
+    }
 
     @Test
-    fun `start - the restored choice and the first check are not a switch`() {
+    fun `start of a big group - urgent and slow answers of the start round are not a switch`() {
+        // Группа из 18 узлов: ядро восстановило выбор, через 1 с срочно выбрало
+        // первый ответивший узел, через 15 с и 30 с досчитались медленные.
         val w = AutoSwitchWatch(start)
-        // кадр сразу после старта: выбор восстановлен ядром, проверок этой
-        // сессии нет (время проверки из прошлой сессии)
-        assertTrue(w.onFrame(frame("a"), checked(start - 50), tags, start).isEmpty())
-        // первая проверка сессии сменила выбор — первый настоящий выбор
-        assertTrue(w.onFrame(frame("b"), checked(start + 1), tags, start + 1).isEmpty())
-        // дальше смена у проверенной группы — автосмена
+        assertTrue(w.onFrame(frame("warp"), tags, start).isEmpty())
+        w.poll(lastCheck = 0, running = true, selected = "warp")
+        assertTrue(w.onFrame(frame("imp-a"), tags, start + 1).isEmpty()) // urgent: none -> imp-a
+        w.poll(lastCheck = 0, running = true, selected = "imp-a")
+        assertTrue(w.onFrame(frame("warp"), tags, start + 15).isEmpty()) // медленные члены
+        w.poll(lastCheck = 0, running = true, selected = "warp")
+        assertTrue(w.onFrame(frame("imp-a"), tags, start + 30).isEmpty()) // конец раунда, кадр до его закрытия
+        w.poll(lastCheck = 0, running = true, selected = "imp-a")
+        assertEquals(setOf("vpn-1-auto"), w.unsettled(tags))
+        // раунд закрыт — опора на выбор в этот момент
+        w.poll(lastCheck = start + 30, running = false, selected = "imp-a")
+        assertTrue(w.unsettled(tags).isEmpty())
+        // поломка позже — автосмена
         assertEquals(
-            listOf(AutoGroupSwitch("vpn-1-auto", "b", "a")),
-            w.onFrame(frame("a"), checked(start + 40), tags, start + 40),
+            listOf(AutoGroupSwitch("vpn-1-auto", "imp-a", "warp")),
+            w.onFrame(frame("warp"), tags, start + 900),
         )
     }
 
     @Test
-    fun `start - the first check keeps the choice, a later break counts`() {
+    fun `start - the round keeps the choice, a later break counts`() {
         val w = AutoSwitchWatch(start)
-        assertTrue(w.onFrame(frame("a"), checked(start - 50), tags, start).isEmpty())
-        assertTrue(w.onFrame(frame("a"), checked(start + 1), tags, start + 1).isEmpty())
-        assertTrue(w.onFrame(frame("a"), checked(start + 31), tags, start + 31).isEmpty())
-        assertEquals(
-            listOf(AutoGroupSwitch("vpn-1-auto", "a", "b")),
-            w.onFrame(frame("b"), checked(start + 61), tags, start + 61),
-        )
+        assertTrue(w.onFrame(frame("a"), tags, start).isEmpty())
+        w.poll(lastCheck = start + 2, running = false, selected = "a")
+        assertEquals(1, w.onFrame(frame("b"), tags, start + 60).size)
+    }
+
+    @Test
+    fun `a round of the previous session does not settle the group`() {
+        val w = AutoSwitchWatch(start)
+        w.onFrame(frame("a"), tags, start)
+        w.poll(lastCheck = start - 10, running = false, selected = "a")
+        assertEquals(setOf("vpn-1-auto"), w.unsettled(tags))
+        assertTrue(w.onFrame(frame("b"), tags, start + 5).isEmpty())
+        assertFalse(w.roundDone(0, false))
     }
 
     @Test
     fun `core restart - empty frame starts a new session`() {
         val w = AutoSwitchWatch(start)
-        w.onFrame(frame("a"), checked(start + 1), tags, start + 1)
-        assertEquals(1, w.onFrame(frame("b"), checked(start + 30), tags, start + 30).size)
-        // reload: ядро шлёт пустой кадр, затем восстановленный выбор и первую
-        // проверку новой сессии — ни одной смены
-        assertTrue(w.onFrame(emptyMap(), emptyMap(), tags, start + 100).isEmpty())
-        assertTrue(w.onFrame(frame("a"), checked(start + 30), tags, start + 100).isEmpty())
-        assertTrue(w.onFrame(frame("b"), checked(start + 101), tags, start + 101).isEmpty())
-        assertEquals(1, w.onFrame(frame("a"), checked(start + 140), tags, start + 140).size)
+        w.onFrame(frame("a"), tags, start)
+        w.poll(start + 2, false, "a")
+        assertEquals(1, w.onFrame(frame("b"), tags, start + 30).size)
+        // reload: пустой кадр, затем выбор новой сессии и её стартовый раунд
+        assertTrue(w.onFrame(emptyMap(), tags, start + 100).isEmpty())
+        assertEquals(setOf("vpn-1-auto"), w.unsettled(tags))
+        assertTrue(w.onFrame(frame("a"), tags, start + 100).isEmpty())
+        w.poll(start + 2, false, "a") // конец раунда прошлой сессии — не опора
+        assertTrue(w.onFrame(frame("b"), tags, start + 115).isEmpty())
+        w.poll(start + 116, false, "b")
+        assertEquals(1, w.onFrame(frame("a"), tags, start + 900).size)
     }
 
     @Test
     fun `core restart without an empty frame - newSession does the same`() {
         val w = AutoSwitchWatch(start)
-        w.onFrame(frame("a"), checked(start + 1), tags, start + 1)
+        w.onFrame(frame("a"), tags, start)
+        w.poll(start + 2, false, "a")
         w.newSession(start + 100)
-        assertTrue(w.onFrame(frame("b"), checked(start + 30), tags, start + 100).isEmpty())
-        assertTrue(w.onFrame(frame("a"), checked(start + 101), tags, start + 101).isEmpty())
-        assertEquals(1, w.onFrame(frame("b"), checked(start + 140), tags, start + 140).size)
+        assertTrue(w.onFrame(frame("b"), tags, start + 101).isEmpty())
+        assertTrue(w.onFrame(frame("a"), tags, start + 110).isEmpty())
+        w.poll(start + 111, false, "a")
+        assertEquals(1, w.onFrame(frame("b"), tags, start + 900).size)
     }
 
     @Test
