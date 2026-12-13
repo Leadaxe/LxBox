@@ -110,9 +110,10 @@ after the last summary. Under the ID the server keeps:
   and region, the day of install) — no longer than 3 days.
 
 The app replaces the ID at least once every 12 months, so no record lives
-longer than 12 months and 90 days. Totals with no ID (how many people use a
-feature, a version, a channel, a region) are kept without a time limit and
-only for groups of at least 5 people. Deleted data can stay in the database's
+longer than 12 months and 90 days. Totals (how many people use a feature, a
+version, a channel, a region) contain no IDs and are kept without a time
+limit. Groups of fewer than 5 people are not shown in the summaries, except
+the number of installs per day. Deleted data can stay in the database's
 backup history at Cloudflare for up to 7 days.
 
 ### How to delete your data
