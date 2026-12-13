@@ -26,7 +26,11 @@ the statistics server when the conditions are met. The same summary is what
 - With **Send only through the VPN or proxy** on: only while the tunnel is up,
   or, in proxy-only mode, while the local proxy is running — then through it.
   "Up" is the tunnel state; the app does not check the path the request
-  takes. A person's own rule (Cloudflare direct, the default route direct,
+  takes. The kind, address, port and login of the local proxy are taken from
+  the config the tunnel runs with (with the tunnel down — the config file it
+  will start with), not from the saved settings: they can differ until the
+  config is rebuilt. The saved settings decide only when that config cannot
+  be read. A person's own rule (Cloudflare direct, the default route direct,
   L×Box excluded from the tunnel) can send it past the server — accepted by
   the owner.
 - With it off: any time there is a network.

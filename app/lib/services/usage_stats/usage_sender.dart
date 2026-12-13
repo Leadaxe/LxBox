@@ -9,6 +9,8 @@ import 'package:flutter/widgets.dart';
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../../vpn/platform_channels.dart';
+import '../../vpn/cc_channel.dart';
+import '../config_dirty_check.dart';
 import '../settings_storage.dart';
 import '../subscription/user_agent.dart';
 import 'usage_counters.dart';
@@ -255,16 +257,96 @@ Future<void> usageScheduleBackground(DateTime? due, bool needsTunnel) async {
 Future<void> usageMarkOnceSent() =>
     usageStateWritten(kUsageOnceSentKey, 1, once: true);
 
-/// В текущем режиме путь бывает: при «только через туннель» в режиме
+/// В режиме туннеля путь бывает: при «только через туннель» в режиме
 /// «только прокси» на SOCKS клиент приложения прокси не умеет — пути нет.
+/// Режим — по конфигу работающего туннеля (без туннеля — по файлу конфига,
+/// с которым его поднимет плитка); настройки — только запасной источник.
 Future<bool> usageModeHasPath(bool onlyTunnel) async {
   if (!onlyTunnel) return true;
   try {
-    final mode = await SettingsStorage.getVpnMode();
-    return !(mode.isProxy && mode.proxyProtocol == 'socks');
+    return (await usageTunnelPath()) != null;
   } catch (_) {
     return true;
   }
+}
+
+/// Конфиг туннеля: работающего ядра (окно, туннель поднят), иначе файл
+/// конфига — с ним сервис стартует (проход без окна канала ядра не имеет).
+Future<String?> usageTunnelConfig() async {
+  try {
+    final running = await CcChannel.instance.getRunningConfig();
+    if (running != null) return running;
+  } catch (_) {}
+  try {
+    return await ConfigDirtyCheck.readSavedConfig();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Путь отправки по режиму туннеля: конфиг ([usageTunnelConfig]), а если
+/// его не прочитать — сохранённые настройки.
+Future<UsagePath?> usageTunnelPath() async => usagePathChoose(
+    await usageTunnelConfig(), () => SettingsStorage.getVpnMode());
+
+/// Конфиг туннеля решает; настройки ([saved]) — только когда конфиг не
+/// прочитать.
+Future<UsagePath?> usagePathChoose(
+    String? config, Future<VpnModeConfig> Function() saved) async {
+  final fromConfig = usagePathFromConfig(config);
+  if (fromConfig != null) return fromConfig.path;
+  return usagePathFromMode(await saved());
+}
+
+/// Путь по конфигу ядра: есть `tun` — обычный трафик приложения; иначе
+/// приёмник `mixed-in` (вид, адрес, порт, логин). `null` — конфиг не
+/// прочитать или в нём нет ни того, ни другого: судить по настройкам.
+({UsagePath? path})? usagePathFromConfig(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  try {
+    final j = jsonDecode(raw);
+    final inbounds = j is Map ? j['inbounds'] : null;
+    if (inbounds is! List) return null;
+    final list = inbounds.whereType<Map>().toList();
+    if (list.any((i) => i['type'] == 'tun')) {
+      return (path: const UsagePath.plain());
+    }
+    final m = list.where((i) => i['tag'] == 'mixed-in').firstOrNull;
+    if (m == null) return null;
+    final port = m['listen_port'];
+    if (port is! int) return null;
+    final users = m['users'];
+    final u = users is List && users.isNotEmpty && users.first is Map
+        ? users.first as Map
+        : null;
+    final user = u?['username'];
+    final pass = u?['password'];
+    return (
+      path: usageProxyFor(
+        protocol: '${m['type']}',
+        listen: m['listen'] is String ? m['listen'] as String : '127.0.0.1',
+        port: port,
+        auth: u != null,
+        user: user is String ? user : '',
+        password: pass is String ? pass : '',
+      )
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Путь по сохранённым настройкам режима (запасной источник).
+UsagePath? usagePathFromMode(VpnModeConfig mode) {
+  if (!mode.isProxy) return const UsagePath.plain();
+  return usageProxyFor(
+    protocol: mode.proxyProtocol,
+    listen: mode.proxyListen,
+    port: mode.proxyPort,
+    auth: mode.effectiveAuth,
+    user: mode.proxyUsername,
+    password: mode.proxyPassword,
+  );
 }
 
 class UsageSender with WidgetsBindingObserver {
@@ -581,22 +663,14 @@ Future<UsageStatsView> buildCurrentUsageStatsView({DateTime? now}) async {
 }
 
 /// Путь запроса сейчас. С [onlyTunnel] — только при поднятом туннеле, а в
-/// режиме «только прокси» — через локальный прокси приложения; путь пакета
-/// не проверяется. `null` — слать нельзя.
+/// режиме «только прокси» — через локальный прокси приложения, каким он
+/// работает в ядре ([usageTunnelPath]); путь пакета не проверяется. `null` —
+/// слать нельзя.
 Future<UsagePath?> resolveUsagePath(bool onlyTunnel) async {
   if (!onlyTunnel) return const UsagePath.plain();
   final status = await BoxVpnClient().getVpnStatus();
   if (status != TunnelStatus.connected) return null;
-  final mode = await SettingsStorage.getVpnMode();
-  if (!mode.isProxy) return const UsagePath.plain();
-  return usageProxyFor(
-    protocol: mode.proxyProtocol,
-    listen: mode.proxyListen,
-    port: mode.proxyPort,
-    auth: mode.effectiveAuth,
-    user: mode.proxyUsername,
-    password: mode.proxyPassword,
-  );
+  return usageTunnelPath();
 }
 
 /// Локальный прокси как путь HTTP-клиента. SOCKS-only клиент приложения не

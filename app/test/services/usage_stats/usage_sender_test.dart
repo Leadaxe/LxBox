@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/screens/home/usage_stats_prompt.dart';
+import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/usage_stats/usage_counters.dart';
 import 'package:lxbox/services/usage_stats/usage_dictionary.dart';
 import 'package:lxbox/services/usage_stats/usage_events.dart';
@@ -955,6 +956,69 @@ void main() {
         expect(s.toLowerCase(), isNot(contains('proxy')));
       }
       expect(kUsageStatsServer, 'https://stats.lxbox-bot.workers.dev');
+    });
+  });
+
+  group('path by the running tunnel, not by saved settings', () {
+    String cfg({required String type, bool tun = false, bool auth = false}) =>
+        jsonEncode({
+          'inbounds': [
+            if (tun) {'type': 'tun', 'tag': 'tun-in'},
+            {
+              'type': type,
+              'tag': 'mixed-in',
+              'listen': '127.0.0.1',
+              'listen_port': 2080,
+              if (auth) 'users': [
+                {'username': 'u', 'password': 'p w'}
+              ],
+            },
+            {'type': 'http', 'tag': 'sysproxy-in', 'listen_port': 2090},
+          ],
+        });
+    const savedHttp = VpnModeConfig(
+        mode: 'proxy',
+        proxyProtocol: 'http',
+        proxyPort: 3128,
+        proxyListen: '127.0.0.1',
+        proxyAuthEnabled: false,
+        proxyUsername: '',
+        proxyPassword: '');
+    final savedSocks = savedHttp.copyWith(proxyProtocol: 'socks');
+
+    test('saved http, running socks: no path (no send into a SOCKS listener), '
+        'and the background job is not woken', () async {
+      final p = await usagePathChoose(cfg(type: 'socks'), () async => savedHttp);
+      expect(p, isNull);
+    });
+
+    test('saved socks, running http: a path through the running listener',
+        () async {
+      final p = await usagePathChoose(
+          cfg(type: 'http', auth: true), () async => savedSocks);
+      expect(p?.proxy, '127.0.0.1:2080');
+      expect(p?.user, 'u');
+      expect(p?.password, 'p w');
+      final mixed =
+          await usagePathChoose(cfg(type: 'mixed'), () async => savedSocks);
+      expect(mixed?.proxy, '127.0.0.1:2080');
+      expect(mixed?.user, isNull);
+    });
+
+    test('a tunnel with tun: plain app traffic, whatever the saved mode',
+        () async {
+      final p = await usagePathChoose(
+          cfg(type: 'socks', tun: true), () async => savedSocks);
+      expect(p, isNotNull);
+      expect(p!.viaProxy, isFalse);
+    });
+
+    test('config unreadable: the saved settings decide', () async {
+      for (final raw in [null, '', 'not json', '{"inbounds":[]}']) {
+        final p = await usagePathChoose(raw, () async => savedHttp);
+        expect(p?.proxy, '127.0.0.1:3128', reason: '$raw');
+        expect(await usagePathChoose(raw, () async => savedSocks), isNull);
+      }
     });
   });
 
