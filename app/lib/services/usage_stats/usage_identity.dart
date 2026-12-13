@@ -203,7 +203,8 @@ class UsageStatsState {
         if (lastCode != null) 'last_code': lastCode,
         if (lastResult != null) 'last_result': lastResult,
         if (lastAt != null) 'last_at': lastAt!.toIso8601String(),
-        if (registered) 'reg': true,
+        // Пишется всегда: отсутствие ключа — файл прежней версии.
+        'reg': registered,
       };
 
   factory UsageStatsState.fromJson(Map<String, dynamic> j) {
@@ -224,7 +225,14 @@ class UsageStatsState {
       lastCode: j['last_code'] is int ? j['last_code'] as int : null,
       lastResult: j['last_result'] is String ? j['last_result'] as String : null,
       lastAt: t('last_at'),
-      registered: j['reg'] == true,
+      // Файл прежней версии (ключа нет): сервер уже принимал сводки с этим
+      // ID — регистрация не нужна.
+      registered: j.containsKey('reg')
+          ? j['reg'] == true
+          : (j['share'] == true &&
+              (j['last_sent'] is String ||
+                  j['last_result'] == 'accepted' ||
+                  j['last_result'] == 'dropped')),
     );
   }
 }

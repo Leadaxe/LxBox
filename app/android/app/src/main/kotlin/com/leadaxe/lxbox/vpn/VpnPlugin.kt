@@ -714,10 +714,14 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 // Снимок окна (10, 953) и откуда первый сервер (958).
                 val key = call.argument<String>("key")
                 val value = call.argument<Int>("value")
-                if (key != null && value != null) {
-                    UsageState.put(context, key, value, once = call.argument<Boolean>("once") == true)
+                val once = call.argument<Boolean>("once") == true
+                if (key != null && value != null && call.argument<Boolean>("wait") == true) {
+                    // Отметка «один раз ушёл»: ответ — после записи файла.
+                    UsageState.put(context, key, value, once) { result.success(null) }
+                } else {
+                    if (key != null && value != null) UsageState.put(context, key, value, once)
+                    result.success(null)
                 }
-                result.success(null)
             }
             "getUsageDeviceFacts" -> {
                 // Статистика использования (записи 954–957, язык и регион

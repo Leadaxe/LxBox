@@ -135,6 +135,11 @@ UsageStatsState applyUsageAnswer(
         registered: registration ? true : null,
         notBefore: now.add(next),
         lastResult: 'dropped');
+  } else if (registration && j == null) {
+    // Регистрация и ответ не от сервера (502/520 сети Cloudflare, не JSON):
+    // разовый сбой — повтор через час, как без ответа.
+    out = out.copyWith(
+        notBefore: now.add(_retryNoAnswer), lastResult: 'refused');
   } else {
     out = out.copyWith(notBefore: now.add(next), lastResult: 'refused');
   }
@@ -152,9 +157,12 @@ bool usageRegistrationDue(UsageStatsState s) =>
     s.share && !s.stopped && !s.registered && !s.re;
 
 /// Срок следующей проверки для прохода без окна; `null` — будить не нужно.
-/// [hasDays] — есть полные сутки для обычной сводки.
-DateTime? usageDueAt(UsageStatsState s, DateTime now, {required bool hasDays}) {
-  if (!s.share || s.stopped) return null;
+/// [hasDays] — есть полные сутки для обычной сводки; [pathPossible] — в
+/// текущем режиме путь вообще бывает (нет — «только прокси» на SOCKS при
+/// «только через туннель»: будить незачем, смену режима окно пересчитает).
+DateTime? usageDueAt(UsageStatsState s, DateTime now,
+    {required bool hasDays, bool pathPossible = true}) {
+  if (!s.share || s.stopped || !pathPossible) return null;
   DateTime? due;
   for (final t in [s.notBefore, s.delayUntil]) {
     if (t != null && t.isAfter(now) && (due == null || t.isAfter(due))) due = t;
@@ -242,8 +250,22 @@ Future<void> usageScheduleBackground(DateTime? due, bool needsTunnel) async {
 }
 
 /// Отметка «один раз ушёл» (958, 959) — через единственного писателя
-/// `state.ui` (Kotlin `UsageState`).
-void usageMarkOnceSent() => usageState(kUsageOnceSentKey, 1, once: true);
+/// `state.ui` (Kotlin `UsageState`); ждёт записи (проход без окна может
+/// закончиться сразу после отправки).
+Future<void> usageMarkOnceSent() =>
+    usageStateWritten(kUsageOnceSentKey, 1, once: true);
+
+/// В текущем режиме путь бывает: при «только через туннель» в режиме
+/// «только прокси» на SOCKS клиент приложения прокси не умеет — пути нет.
+Future<bool> usageModeHasPath(bool onlyTunnel) async {
+  if (!onlyTunnel) return true;
+  try {
+    final mode = await SettingsStorage.getVpnMode();
+    return !(mode.isProxy && mode.proxyProtocol == 'socks');
+  } catch (_) {
+    return true;
+  }
+}
 
 class UsageSender with WidgetsBindingObserver {
   UsageSender({
@@ -259,12 +281,14 @@ class UsageSender with WidgetsBindingObserver {
     Future<bool> Function(String token)? claim,
     Future<void> Function(String token)? release,
     Future<void> Function(DateTime? due, bool needsTunnel)? schedule,
-    void Function()? markOnceSent,
+    Future<void> Function()? markOnceSent,
+    Future<bool> Function(bool onlyTunnel)? modeHasPath,
     this.checkOnChange = true,
   })  : _claim = claim ?? usageClaim,
         _release = release ?? usageRelease,
         _schedule = schedule ?? usageScheduleBackground,
         _markOnceSent = markOnceSent ?? usageMarkOnceSent,
+        _modeHasPath = modeHasPath ?? usageModeHasPath,
         _store = store ?? UsageStatsStore.locate,
         _resolvePath = resolvePath ?? resolveUsagePath,
         _period = period ?? _readPeriod,
@@ -287,7 +311,8 @@ class UsageSender with WidgetsBindingObserver {
   final Future<bool> Function(String token) _claim;
   final Future<void> Function(String token) _release;
   final Future<void> Function(DateTime? due, bool needsTunnel) _schedule;
-  final void Function() _markOnceSent;
+  final Future<void> Function() _markOnceSent;
+  final Future<bool> Function(bool onlyTunnel) _modeHasPath;
 
   /// Метка захвата этого изолята.
   late final String _token = newUsageId(_random);
@@ -421,7 +446,7 @@ class UsageSender with WidgetsBindingObserver {
     // «Один раз» (958, 959) — только после принятой обычной сводки с ними:
     // `f` регистрации сервер не хранит.
     if (!registration && answer.accepted && usageReportHasOnce(report)) {
-      _markOnceSent();
+      await _markOnceSent();
     }
     return done;
   }
@@ -438,7 +463,10 @@ class UsageSender with WidgetsBindingObserver {
         hasDays = (await _period(s, now)).isNotEmpty;
       } catch (_) {}
     }
-    await _schedule(usageDueAt(s, now, hasDays: hasDays), s.onlyTunnel);
+    await _schedule(
+        usageDueAt(s, now,
+            hasDays: hasDays, pathPossible: await _modeHasPath(s.onlyTunnel)),
+        s.onlyTunnel);
     if (!s.share || s.stopped) return;
     DateTime? due;
     for (final t in [s.notBefore, s.delayUntil]) {

@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/services/usage_stats/usage_sender.dart';
+import 'package:lxbox/services/usage_stats/usage_identity.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/parser_config.dart';
@@ -206,6 +209,35 @@ void main() {
       return buildUsageReport(
           dictionary: dict, context: ctx, days: const [], features: features);
     }
+
+    test('the sent body equals the "See what is sent" screen — the real '
+        'builders on the same inputs', () async {
+      final store = UsageStatsStore(Directory('${tmp.path}/no_backup/usage_stats'));
+      UsageStatsStore.debugOverride = store;
+      addTearDown(() => UsageStatsStore.debugOverride = null);
+      final now = DateTime(2026, 12, 13, 15);
+      await store.write(const UsageStatsState().turnedOn(now, Random(1)));
+      Map<String, dynamic>? sent;
+      final sender = UsageSender(
+        resolvePath: (_) async => const UsagePath.plain(),
+        post: (p, api, body) async {
+          sent = jsonDecode(body) as Map<String, dynamic>;
+          return const UsageAnswer(200, '{"ok":true}');
+        },
+        clock: () => now,
+        claim: (_) async => true,
+        release: (_) async {},
+        schedule: (_, _) async {},
+        markOnceSent: () async {},
+        modeHasPath: (_) async => true,
+        checkOnChange: false,
+      );
+      final shown = await buildCurrentUsageStatsView(now: now);
+      expect(shown.hasFullDays, isFalse);
+      expect(await sender.check(), UsageCheck.registration);
+      expect(sent, jsonDecode(jsonEncode(shown.report)));
+      expect(sent!['id'], (await store.read()).id);
+    });
 
     test('install date: a day within the first 30 days, then a month', () {
       final i = DateTime(2026, 11, 20, 15);

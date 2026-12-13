@@ -77,7 +77,7 @@ class _Harness {
           if (claimedBy == t) claimedBy = null;
         },
         schedule: (due, tunnel) async => schedules.add((due, tunnel)),
-        markOnceSent: () => onceMarks++,
+        markOnceSent: () async => onceMarks++,
         checkOnChange: false,
       );
 
@@ -481,6 +481,49 @@ void main() {
       expect(await h.sender.check(), UsageCheck.registration);
     });
 
+    test('an answer that is not the server (502, 520, not JSON): again in an '
+        'hour; the server\'s 503 with a body: after `next` days', () async {
+      h.days = [];
+      h.answers.add(const UsageAnswer(502, '<html>Bad gateway</html>'));
+      await h.sender.setShare(true);
+      await h.sender.check();
+      expect((await h.s).notBefore, h.now.add(const Duration(hours: 1)));
+      expect((await h.s).registered, isFalse);
+      h.now = h.now.add(const Duration(hours: 1, minutes: 1));
+      h.answers.add(const UsageAnswer(503, '{"next":3}'));
+      expect(await h.sender.check(), UsageCheck.registration);
+      expect((await h.s).notBefore, h.now.add(const Duration(days: 3)));
+    });
+
+    test('updated from an older version whose ID the server already accepted '
+        '— no registration', () async {
+      h.days = [];
+      await h.store.dir.create(recursive: true);
+      await h.store.file.writeAsString(jsonEncode({
+        'share': true,
+        'only_tunnel': true,
+        'id': '7f3c9a52-0000-4000-8000-000000000000',
+        'id_at': '2026-12-01T10:00:00.000',
+        'floor': '2026-12-11',
+        'last_sent': '2026-12-12T09:00:00.000',
+        'not_before': '2026-12-13T09:00:00.000',
+        'last_result': 'accepted',
+      }));
+      expect((await h.s).registered, isTrue);
+      expect(await h.sender.check(), UsageCheck.noDays);
+      expect(h.posts, isEmpty);
+      // Без отправок в прежней версии — регистрация нужна.
+      await h.store.file.writeAsString(jsonEncode({
+        'share': true,
+        'id': '7f3c9a52-0000-4000-8000-000000000000',
+        'id_at': '2026-12-12T10:00:00.000',
+      }));
+      expect((await h.s).registered, isFalse);
+      // Новый файл пишет ключ всегда: «нет ключа» значит только прежнюю версию.
+      await h.store.write(await h.s);
+      expect(jsonDecode(await h.store.file.readAsString())['reg'], isFalse);
+    });
+
     test('no path — no registration', () async {
       h.days = [];
       h.path = null;
@@ -624,7 +667,9 @@ void main() {
           claim: (_) async => true,
           release: (_) async {},
           schedule: (_, _) async {},
-          markOnceSent: mark ? () => state[kUsageOnceSentKey] = 1 : () {},
+          markOnceSent: mark
+              ? () async => state[kUsageOnceSentKey] = 1
+              : () async {},
           checkOnChange: false,
         );
         await s.setShare(true);
@@ -689,6 +734,31 @@ void main() {
       expect(usageDueAt(on.copyWith(notBefore: nb), now, hasDays: true), nb);
       expect(
           usageDueAt(on.copyWith(stopped: true), now, hasDays: true), isNull);
+    });
+
+    test('proxy-only mode on SOCKS with "only through the tunnel": never wake '
+        'the job for statistics', () async {
+      final hh = _Harness(Directory('${tmp.path}/socks/no_backup/u'));
+      final schedules = <DateTime?>[];
+      final s = UsageSender(
+        store: () async => hh.store,
+        resolvePath: (_) async => null,
+        period: (_, _) async => const [],
+        modeHasPath: (onlyTunnel) async => !onlyTunnel,
+        schedule: (due, _) async => schedules.add(due),
+        claim: (_) async => true,
+        release: (_) async {},
+        clock: () => hh.now,
+        checkOnChange: false,
+      );
+      await s.setShare(true);
+      expect(await s.check(), UsageCheck.noPath);
+      expect(schedules.last, isNull);
+      await s.setOnlyTunnel(false);
+      await s.check();
+      expect(schedules.last, isNotNull);
+      expect(usageDueAt((await hh.store.read()), hh.now,
+          hasDays: false, pathPossible: false), isNull);
     });
 
     test('every check hands the job the next due time and the tunnel rule',

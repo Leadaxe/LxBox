@@ -203,10 +203,15 @@ object UsageState {
         Thread(r, "usage-state").apply { isDaemon = true }
     }
 
-    /// [once] — значение не перезаписывается, если ключ уже есть.
-    fun put(ctx: Context, key: String, value: Int, once: Boolean = false) {
-        if (!key.matches(Regex("[a-z0-9_]{1,24}"))) return
+    /// [once] — значение не перезаписывается, если ключ уже есть. [after] —
+    /// после записи (в главном потоке): тот, кто ждёт, пока файл записан.
+    fun put(ctx: Context, key: String, value: Int, once: Boolean = false, after: (() -> Unit)? = null) {
+        if (!key.matches(Regex("[a-z0-9_]{1,24}"))) {
+            after?.invoke()
+            return
+        }
         val app = ctx.applicationContext
+        val done = after?.let { a -> { android.os.Handler(android.os.Looper.getMainLooper()).post { a() }; Unit } }
         runCatching {
             io.execute {
                 runCatching {
@@ -222,8 +227,9 @@ object UsageState {
                         tmp.delete()
                     }
                 }
+                done?.invoke()
             }
-        }
+        }.onFailure { done?.invoke() }
     }
 
     /// Строки файла с новым значением; `null` — менять нечего. Нечитаемые

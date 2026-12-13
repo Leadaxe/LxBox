@@ -120,8 +120,8 @@ Future<UsageStatsView> buildUsageStatsView(
   features
     ..addAll(fromSubs)
     ..[706] = wg ? 1 : 0;
-  features[705] = usagePublicListInUse(
-      subs.map((s) => s.url), CommunityServersLoader.loadedSources);
+  features[705] = usagePublicListInUse(subs.map((s) => s.url),
+      [...kUsagePublicListSources, ...CommunityServersLoader.loadedSources]);
   // Устройство (954–957): спрашивается у Android сейчас, не на старте.
   // Тот же ответ даёт язык и регион телефона для шапки.
   final deviceFacts = await readUsageDeviceFacts();

@@ -43,6 +43,14 @@ void usageState(String key, int value, {bool once = false}) {
   } catch (_) {}
 }
 
+/// То же, что [usageState], но ждёт, пока Kotlin запишет файл.
+Future<void> usageStateWritten(String key, int value, {bool once = false}) async {
+  try {
+    await _channel.invokeMethod<void>(
+        'usageState', {'key': key, 'value': value, 'once': once, 'wait': true});
+  } catch (_) {}
+}
+
 String usageDayKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 

@@ -87,6 +87,18 @@ void main() {
       expect(usagePublicListInUse(['https://x/a'], ['https://x/b']), 0);
       expect(usagePublicListInUse(['https://x/a '], ['https://x/a']), 1);
     });
+
+    test('705 knows the public lists without the screen: the copy equals the '
+        'manifest in the repository', () {
+      final m = jsonDecode(File('../public-servers-manifest.json')
+          .readAsStringSync()) as Map<String, dynamic>;
+      final sources = [
+        for (final l in m['lists'] as List) (l['source'] as String).trim()
+      ];
+      expect(kUsagePublicListSources, sources);
+      expect(
+          usagePublicListInUse([sources.first], kUsagePublicListSources), 1);
+    });
   });
 
   group('the subscription controller', () {

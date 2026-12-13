@@ -98,12 +98,15 @@ class BackgroundUpdateJobService : JobService() {
                             val key = call.argument<String>("key")
                             val value = call.argument<Int>("value")
                             if (key != null && value != null) {
+                                // Ответ — после записи: движок закроется сразу
+                                // после отправки.
                                 com.leadaxe.lxbox.vpn.UsageState.put(
                                     applicationContext, key, value,
                                     once = call.argument<Boolean>("once") == true,
-                                )
+                                ) { result.success(null) }
+                            } else {
+                                result.success(null)
                             }
-                            result.success(null)
                         }
                         // Путь отправки «только через туннель»: состояние
                         // у `:bg`. Проход статистики будят, только когда

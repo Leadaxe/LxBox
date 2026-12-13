@@ -151,9 +151,19 @@ Map<int, num> subscriptionFormatFeatures(
   return out;
 }
 
+/// Списки публичного манифеста — копия `public-servers-manifest.json` из
+/// корня репозитория (тест держит их равными). Экран подборок закрыт
+/// константой, и манифест в процессе не грузится; без копии запись 705 была
+/// бы 0 у всех, кто добавил такой список, — и в окне, и без окна.
+const kUsagePublicListSources = [
+  'https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/BLACK_VLESS_RUS_mobile.txt',
+  'https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Vless-Reality-White-Lists-Rus-Mobile.txt',
+];
+
 /// Запись 705: адрес какой-нибудь подписки совпадает со списком публичного
 /// манифеста [manifestSources]. Сравнение только на телефоне; адреса в отчёт
-/// не идут. Манифест статистика не запрашивает: берётся загруженный.
+/// не идут. Манифест статистика не запрашивает: берётся копия
+/// [kUsagePublicListSources] и загруженный, если его загружали.
 int usagePublicListInUse(
     Iterable<String> subscriptionUrls, Iterable<String> manifestSources) {
   final known = {for (final s in manifestSources) s.trim()}..remove('');
