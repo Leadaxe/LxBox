@@ -37,16 +37,14 @@
 
 ### Added
 
-- **Settings: a Usage statistics block (sending is not available yet) and
-  a “See what is sent” screen.** App settings → General shows the block with
-  both switches greyed out: nothing is sent, there is no server yet. The app
+- **Usage counters on the device and a “See what is sent” screen.** The app
   keeps on the device counters for the last 2 days — on which days the VPN or
   the local proxy ran, for how long and how many times it was started; older
   days are erased, and the counters are not part of the backup, the transfer
   to another device or the support dump. **See what is sent** shows the report
   as it would leave: the features in use decoded by the dictionary of numbers
-  and the exact JSON. (RU: Настройки: блок «Статистика использования» (отправка
-  пока недоступна) и экран «Посмотреть, что отправляется». Приложение хранит на
+  and the exact JSON. (RU: Счётчики использования на устройстве и экран «Посмотреть,
+  что отправляется». Приложение хранит на
   устройстве счётчики за последние 2 дня — в какие дни работал VPN или
   локальный прокси, сколько времени и сколько раз его запускали; более старые
   дни стираются, в резервную копию, перенос и дамп счётчики не входят.)
