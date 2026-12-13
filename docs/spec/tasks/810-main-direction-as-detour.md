@@ -300,5 +300,38 @@ Not checked there: the launcher window.
 Seen there and left as is: a direction that is empty because its filter
 selects nothing blocks the traffic of the servers that go through it, and
 nothing is shown at the folder or the servers — only the log line about the
-filter. After the app window is reopened the source badges are empty until
+filter. Closed by contract 1.1.224 (owner's "yes", 13.12.2026), see below. After the app window is reopened the source badges are empty until
 the next config rebuild.
+
+### A direction empty by its filter (contract 1.1.224)
+
+The two codes now apply to a direction without servers for any reason: its
+filter selects none, the servers it selects were taken out (they go through
+it), or both — when at least one node of the final config goes through it.
+Addressing and rules are as before (through a group only when nothing else
+alive is in it; a node whose detour was removed is not named). A direction
+without servers that nobody goes through gives no entry. The cause of both
+codes names both reasons. The build's line "Direction "…" (…): node filter
+matched no nodes — traffic is blocked (default) / goes direct" stays: it is
+about the direction itself; the registry entries stand next to it, and there
+is no third line about the same event (the graph pass does not write its own
+lines here, the direction was already blocked by the build).
+
+A direction that holds only a direction empty by filter (`vpn-3` =
+`[vpn-2]`) is not empty itself: the entry names the empty direction
+(`⚙ VPN ②`), the one whose traffic is blocked.
+
+The main direction whose filter selects nothing: a server set to go through
+it is still saved (no refusal: it was empty before the save), and the build
+now marks the server.
+
+Checked by unit tests (13.12.2026), `detour_direction_gates_test.dart`: empty
+by filter with two nodes of one source and one of another → one entry per
+source, `count` and `tags` right, nodes marked; the cause EN/RU as in the
+registry; with Include direct-out → the direct code and the "traffic goes
+direct" line; nobody through it → no entry, the filter line stays; three
+journal lines about the direction (the filter line and two entries); a
+direction holding only the empty one → entry names the empty one; the main
+direction empty by filter → no refusal, entry present. The earlier test
+"empty by filter → no entry" now expects the entry. Not checked on the
+emulator.

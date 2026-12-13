@@ -1325,16 +1325,12 @@ Future<BuildResult?> _buildConfig({
   String? emptiedOf(String group) => emptiedDirections.containsKey(group)
       ? group
       : directionOfTwin(group, directions);
-  // Контракт 1.1.222 — условие прежнее: Направление опустело из-за вынутых
-  // узлов. Запись же получают все узлы, чей detour ведёт в него (сама цель
-  // или группа без живых участников, кроме таких Направлений).
-  final triggered = <String>{
-    for (final (_, group) in merged)
-      if (emptiedOf(group) case final dir?
-          when emptiedDirections.containsKey(dir))
-        dir,
-  };
-  final riders = emptiedDirectionRiders(entriesByTag, triggered);
+  // Контракт 1.1.222/1.1.224 — Направление без серверов по любой причине
+  // (фильтр никого не отобрал, отобранные вынуты, то и другое): запись
+  // получают все узлы, чей detour ведёт в него (сама цель или группа без
+  // живых участников, кроме таких Направлений). Никто не ходит — записей нет.
+  final riders =
+      emptiedDirectionRiders(entriesByTag, emptiedDirections.keys.toSet());
   final riderSet = riders.toSet();
   for (final (node, group) in merged) {
     final dir = emptiedOf(group);
