@@ -66,14 +66,6 @@ internal object AutoSwitch {
     }.getOrDefault(emptySet())
 }
 
-/// Гейт событий State из текста файла настроек окна (`lxbox_settings.json`,
-/// `vars.automation_emit_state` = `"true"`/`"false"`): переменной нет —
-/// `false` (умолчание окна); текст не разобран — `null`.
-internal fun AutoSwitch.emitStateFromSettings(json: String): Boolean? = runCatching {
-    val vars = org.json.JSONObject(json).optJSONObject("vars")
-    vars?.opt("automation_emit_state")?.toString() == "true"
-}.getOrNull()
-
 /// Условие Tasker «Active node» (`AutomationCache`): окно пишет туда
 /// показанное Направление и узел, через который оно идёт. При автосмене в
 /// автогруппе этого же Направления узел — новый сервер; автогруппа другого
@@ -83,22 +75,49 @@ internal fun AutoSwitch.cachedNodeAfter(activeGroup: String?, s: AutoGroupSwitch
     return if (activeGroup == dir) s.to else null
 }
 
-/// Снимок прошлого кадра групп одного туннеля и сравнение с новым. Кадр
-/// заменяет снимок целиком (пустой кадр — ядро перезапускает службу — тоже):
-/// смена через перезапуск автосменой не считается. [reset] — туннель
-/// остановлен.
-internal class AutoSwitchWatch {
+/// Снимок прошлого кадра групп одной сессии ядра и сравнение с новым.
+///
+/// Сессия ядра — старт туннеля, перезапуск ядра (reload; ядро шлёт пустой
+/// кадр, пока служба не запущена) или новая подписка. В начале сессии выбор
+/// автогруппы — восстановленный ядром (кэш или первый узел), не измеренный.
+/// Автогруппа становится «опорной» на первой своей проверке в этой сессии
+/// (у её узла время проверки не раньше начала сессии): смена на этой
+/// проверке — первый настоящий выбор, а не автосмена. Сменой считается
+/// только смена у опорной автогруппы относительно уже увиденного выбора.
+///
+/// Время — секунды Unix, как `urlTestTime` узлов в кадре ядра.
+internal class AutoSwitchWatch(startSec: Long) {
     private var last: Map<String, String> = emptyMap()
+    private var sessionStartSec = startSec
+    private val settled = HashSet<String>()
 
+    /// Кадр групп: [selected] — тег группы → выбранный узел, [checkedSec] —
+    /// тег автогруппы → самое позднее время проверки её узлов в кадре,
+    /// [nowSec] — сейчас.
     @Synchronized
-    fun onFrame(selected: Map<String, String>, autoTags: Set<String>): List<AutoGroupSwitch> {
-        val out = AutoSwitch.switches(last, selected, autoTags)
+    fun onFrame(
+        selected: Map<String, String>,
+        checkedSec: Map<String, Long>,
+        autoTags: Set<String>,
+        nowSec: Long,
+    ): List<AutoGroupSwitch> {
+        if (selected.isEmpty()) { // ядро перезапускает службу — новая сессия
+            newSession(nowSec)
+            return emptyList()
+        }
+        val out = AutoSwitch.switches(last, selected, autoTags).filter { it.group in settled }
+        for (tag in autoTags) {
+            if ((checkedSec[tag] ?: 0L) >= sessionStartSec) settled.add(tag)
+        }
         last = selected
         return out
     }
 
+    /// Новая сессия ядра: снимок и опорные автогруппы забыты.
     @Synchronized
-    fun reset() {
+    fun newSession(nowSec: Long) {
         last = emptyMap()
+        settled.clear()
+        sessionStartSec = nowSec
     }
 }

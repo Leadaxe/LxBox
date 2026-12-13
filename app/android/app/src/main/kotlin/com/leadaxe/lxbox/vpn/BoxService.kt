@@ -959,7 +959,7 @@ class BoxService(
             cc.syncOpenConnectStatus(ConfigManager.load())
             // Автосмена узла в автогруппе Направления — событие и счётчик
             // без окна (AutoSwitch).
-            cc.syncAutoSwitchWatch(ConfigManager.load(), BootReceiver.directionAutoTags(service))
+            cc.syncAutoSwitchWatch(ConfigManager.load(), BootReceiver.directionAutoTags(service), coreRestarted = true)
         }.onFailure { Log.w(TAG, "ServiceCommandClient start failed: ${it.message}") }
         // §747 — клиент экрана: создаётся, только если окно подключено; иначе —
         // когда оно подключится (`UiPresence`).
@@ -1484,7 +1484,7 @@ class BoxService(
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }
                     // Состав автогрупп Направлений мог смениться (AutoSwitch).
                     runCatching {
-                        CoreSession.client?.syncAutoSwitchWatch(config, BootReceiver.directionAutoTags(service))
+                        CoreSession.client?.syncAutoSwitchWatch(config, BootReceiver.directionAutoTags(service), coreRestarted = true)
                     }
                     // §707 итер. 7 — узел с Allow Taildrop появился или
                     // пропал: пункты и кнопка уведомления — следом.

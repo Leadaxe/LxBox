@@ -153,7 +153,7 @@ Profile активируется, пока условие истинно. Host �
 | `VPN_ERROR` | `code`, `message` | Lifecycle | Любой error path / провал automation-команды. `code` = `tunnel_error` (аварийный обрыв туннеля) либо `conflict`/`bad_request`/`not_found`/`switch_failed`/… (провал команды; `switch_failed` — ядро отвергло принятый `SWITCH_NODE`) |
 | `VPN_REVOKED` | — | Lifecycle | Другая VPN-app перехватила туннель |
 | `UPDATE_AVAILABLE` | `version`, `url` | Lifecycle | Найдена новая версия |
-| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` (`user`/`urltest`) | State | Сменилась активная нода. `user` — узел выбран вручную или командой `SWITCH_NODE`. `urltest` — автогруппа Направления сама перешла на другой узел (только пока в Направлении выбран Auto); `group` — тег автогруппы (`<направление>-auto`), `old_tag`/`new_tag` — узлы внутри неё |
+| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` (`user`/`urltest`) | State | Сменилась активная нода. `user` — узел выбран вручную или командой `SWITCH_NODE`. `urltest` — автогруппа Направления сама перешла на другой узел (только пока в Направлении выбран Auto; не при старте и перезапуске VPN, когда группа делает первый выбор); `group` — тег автогруппы (`<направление>-auto`), `old_tag`/`new_tag` — узлы внутри неё |
 | `NODE_ALREADY_ACTIVE` | `tag`, `group` | State | `SWITCH_NODE` пришёл на уже активную ноду — нода **не** менялась (подтверждение вместо смены) |
 | `ACTIVE_GROUP_CHANGED` | `old_group`, `new_group`, `reason` | State | Сменилась активная группа |
 | `SUB_REFRESHED` | `sub_id`, `nodes_count`, `delta_count` | Subscription | Подписка обновилась |

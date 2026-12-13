@@ -161,7 +161,7 @@ corresponding category is enabled in the Emit settings.
 | `VPN_ERROR` | `code`, `message` | Lifecycle | Any error path, or a failed automation command. `code` is `tunnel_error` (the tunnel dropped) or `conflict`/`bad_request`/`not_found`/`switch_failed`/… (the command failed; `switch_failed` — the core rejected an accepted `SWITCH_NODE`) |
 | `VPN_REVOKED` | — | Lifecycle | Another VPN app took over the tunnel |
 | `UPDATE_AVAILABLE` | `version`, `url` | Lifecycle | A newer version was found |
-| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` (`user`/`urltest`) | State | The active node changed. `user` — the node was picked by hand or by a `SWITCH_NODE` command. `urltest` — a Direction's auto group moved to another node on its own (only while the Direction has Auto selected); `group` is the auto group's tag (`<direction>-auto`), `old_tag`/`new_tag` are nodes inside it |
+| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` (`user`/`urltest`) | State | The active node changed. `user` — the node was picked by hand or by a `SWITCH_NODE` command. `urltest` — a Direction's auto group moved to another node on its own (only while the Direction has Auto selected; not at a VPN start or restart, when the group makes its first choice); `group` is the auto group's tag (`<direction>-auto`), `old_tag`/`new_tag` are nodes inside it |
 | `NODE_ALREADY_ACTIVE` | `tag`, `group` | State | `SWITCH_NODE` arrived for the already-active node — nothing changed (a confirmation instead of a switch) |
 | `ACTIVE_GROUP_CHANGED` | `old_group`, `new_group`, `reason` | State | The active group changed |
 | `SUB_REFRESHED` | `sub_id`, `nodes_count`, `delta_count` | Subscription | A subscription refreshed |

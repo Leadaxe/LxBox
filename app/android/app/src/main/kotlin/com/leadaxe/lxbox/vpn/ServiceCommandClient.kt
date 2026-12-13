@@ -88,7 +88,6 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         disconnectClient(unaryClient, "shutdownAll")
         stopOpenConnectStatus() // §654
         stopAutoSwitchWatch()
-        autoSwitchWatch.reset() // туннель остановлен: снимок другого туннеля не сравнивать
     }
 
     // ═══════════════════════ автосмена узла (AutoSwitch) ═══════════════════════
@@ -100,7 +99,7 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
 
     private val autoSwitchClient = AtomicReference<CommandClient?>(null)
     private val autoSwitchGen = AtomicInteger(0)
-    private val autoSwitchWatch = AutoSwitchWatch()
+    private val autoSwitchWatch = AutoSwitchWatch(System.currentTimeMillis() / 1000)
     @Volatile private var autoSwitchTags: Set<String> = emptySet()
     @Volatile private var autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
 
@@ -108,7 +107,10 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     /// снять. [directionAutoTags] — теги автогрупп Направлений от окна (`null`
     /// — окно их ещё не присылало). Живую подписку не переподнимает: кадры
     /// идут ей и после reload. Блокирующий connect — звать вне main.
-    fun syncAutoSwitchWatch(configJson: String, directionAutoTags: Set<String>?) {
+    fun syncAutoSwitchWatch(configJson: String, directionAutoTags: Set<String>?, coreRestarted: Boolean = false) {
+        // Старт или перезапуск ядра — новая сессия: выбор, восстановленный
+        // ядром, и его первая проверка автосменой не считаются.
+        if (coreRestarted) autoSwitchWatch.newSession(System.currentTimeMillis() / 1000)
         val tags = AutoSwitch.watchedTags(configJson, directionAutoTags)
         autoSwitchTags = tags
         if (tags.isEmpty()) {
@@ -121,6 +123,9 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
 
     private fun startAutoSwitchWatch() {
         val gen = autoSwitchGen.incrementAndGet()
+        // Новая подписка — новая сессия: что ядро меняло, пока потока не
+        // было, не видно, первый кадр — опорный.
+        autoSwitchWatch.newSession(System.currentTimeMillis() / 1000)
         runCatching {
             val options = CommandClientOptions().apply { addCommand(Libbox.CommandGroup) }
             val client = CommandClient(AutoSwitchHandler(gen), options)
@@ -160,13 +165,26 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
             runCatching {
                 if (gen != autoSwitchGen.get()) return
                 val it = groups ?: return
+                val tags = autoSwitchTags
                 val selected = HashMap<String, String>()
+                val checked = HashMap<String, Long>()
                 while (it.hasNext()) {
                     val g = it.next() ?: continue
-                    selected[g.tag ?: continue] = g.selected ?: ""
+                    val tag = g.tag ?: continue
+                    selected[tag] = g.selected ?: ""
+                    if (tag in tags) {
+                        var latest = 0L
+                        val items = g.items
+                        while (items != null && items.hasNext()) {
+                            val t = items.next()?.urlTestTime ?: 0L
+                            if (t > latest) latest = t
+                        }
+                        checked[tag] = latest
+                    }
                 }
                 autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
-                for (s in autoSwitchWatch.onFrame(selected, autoSwitchTags)) {
+                val now = System.currentTimeMillis() / 1000
+                for (s in autoSwitchWatch.onFrame(selected, checked, tags, now)) {
                     runCatching { host.autoSwitched(s) }
                         .onFailure { e -> Log.w(TAG, "autoSwitched failed: ${e.message}") }
                 }

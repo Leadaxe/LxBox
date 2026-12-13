@@ -57,20 +57,59 @@ class AutoSwitchTest {
         )
     }
 
+    private val start = 1_000L
+    private val tags = setOf("vpn-1-auto")
+    private fun frame(node: String) = mapOf("vpn-1" to "vpn-1-auto", "vpn-1-auto" to node)
+    private fun checked(sec: Long) = mapOf("vpn-1-auto" to sec)
+
     @Test
-    fun `watch compares each frame with the previous one and resets`() {
-        val w = AutoSwitchWatch()
-        val tags = setOf("vpn-1-auto")
-        fun frame(node: String) = mapOf("vpn-1" to "vpn-1-auto", "vpn-1-auto" to node)
-        assertTrue(w.onFrame(frame("a"), tags).isEmpty()) // первый кадр — точка отсчёта
-        assertTrue(w.onFrame(frame("a"), tags).isEmpty())
-        assertEquals(listOf(AutoGroupSwitch("vpn-1-auto", "a", "b")), w.onFrame(frame("b"), tags))
-        // Пустой кадр (ядро перезапускает службу) заменяет снимок: смена через
-        // перезапуск автосменой не считается.
-        assertTrue(w.onFrame(emptyMap(), tags).isEmpty())
-        assertTrue(w.onFrame(frame("c"), tags).isEmpty())
-        w.reset()
-        assertTrue(w.onFrame(frame("d"), tags).isEmpty())
+    fun `start - the restored choice and the first check are not a switch`() {
+        val w = AutoSwitchWatch(start)
+        // кадр сразу после старта: выбор восстановлен ядром, проверок этой
+        // сессии нет (время проверки из прошлой сессии)
+        assertTrue(w.onFrame(frame("a"), checked(start - 50), tags, start).isEmpty())
+        // первая проверка сессии сменила выбор — первый настоящий выбор
+        assertTrue(w.onFrame(frame("b"), checked(start + 1), tags, start + 1).isEmpty())
+        // дальше смена у проверенной группы — автосмена
+        assertEquals(
+            listOf(AutoGroupSwitch("vpn-1-auto", "b", "a")),
+            w.onFrame(frame("a"), checked(start + 40), tags, start + 40),
+        )
+    }
+
+    @Test
+    fun `start - the first check keeps the choice, a later break counts`() {
+        val w = AutoSwitchWatch(start)
+        assertTrue(w.onFrame(frame("a"), checked(start - 50), tags, start).isEmpty())
+        assertTrue(w.onFrame(frame("a"), checked(start + 1), tags, start + 1).isEmpty())
+        assertTrue(w.onFrame(frame("a"), checked(start + 31), tags, start + 31).isEmpty())
+        assertEquals(
+            listOf(AutoGroupSwitch("vpn-1-auto", "a", "b")),
+            w.onFrame(frame("b"), checked(start + 61), tags, start + 61),
+        )
+    }
+
+    @Test
+    fun `core restart - empty frame starts a new session`() {
+        val w = AutoSwitchWatch(start)
+        w.onFrame(frame("a"), checked(start + 1), tags, start + 1)
+        assertEquals(1, w.onFrame(frame("b"), checked(start + 30), tags, start + 30).size)
+        // reload: ядро шлёт пустой кадр, затем восстановленный выбор и первую
+        // проверку новой сессии — ни одной смены
+        assertTrue(w.onFrame(emptyMap(), emptyMap(), tags, start + 100).isEmpty())
+        assertTrue(w.onFrame(frame("a"), checked(start + 30), tags, start + 100).isEmpty())
+        assertTrue(w.onFrame(frame("b"), checked(start + 101), tags, start + 101).isEmpty())
+        assertEquals(1, w.onFrame(frame("a"), checked(start + 140), tags, start + 140).size)
+    }
+
+    @Test
+    fun `core restart without an empty frame - newSession does the same`() {
+        val w = AutoSwitchWatch(start)
+        w.onFrame(frame("a"), checked(start + 1), tags, start + 1)
+        w.newSession(start + 100)
+        assertTrue(w.onFrame(frame("b"), checked(start + 30), tags, start + 100).isEmpty())
+        assertTrue(w.onFrame(frame("a"), checked(start + 101), tags, start + 101).isEmpty())
+        assertEquals(1, w.onFrame(frame("b"), checked(start + 140), tags, start + 140).size)
     }
 
     @Test
@@ -89,19 +128,6 @@ class AutoSwitchTest {
         assertEquals(setOf("vpn-1-auto"), AutoSwitch.watchedTags(cfg, setOf("vpn-1-auto", "vpn-9-auto")))
         assertTrue(AutoSwitch.watchedTags(cfg, emptySet()).isEmpty())
         assertTrue(AutoSwitch.watchedTags("not json", null).isEmpty())
-    }
-
-    @Test
-    fun `State switch read from the window settings file`() {
-        assertEquals(true, AutoSwitch.emitStateFromSettings(
-            "{\"vars\":{\"automation_emit_state\":\"true\",\"x\":\"1\"}}"))
-        assertEquals(false, AutoSwitch.emitStateFromSettings(
-            "{\"vars\":{\"automation_emit_state\":\"false\"}}"))
-        // переменной нет — умолчание окна (выключено)
-        assertEquals(false, AutoSwitch.emitStateFromSettings("{\"vars\":{}}"))
-        assertEquals(false, AutoSwitch.emitStateFromSettings("{\"storage_version\":1}"))
-        // файл не разобран — не знаем (копию не запоминать)
-        assertEquals(null, AutoSwitch.emitStateFromSettings("not json"))
     }
 
     @Test
