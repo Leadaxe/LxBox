@@ -217,6 +217,16 @@ there" (through a group; a node whose detour was removed does not).
 Existing tests that pinned the old code on an emptied direction now expect
 the new one.
 
+Also fixed here (13.12.2026): a node whose detour the build removed (its
+target, such as a `-auto` twin left without members, was dropped) goes
+direct and gets `detour_unavailable`; it no longer also gets
+`node_detour_through_group` with "the nodes keep working and still dial
+through it". A node whose detour still leads into the group keeps the old
+code. Unit test: the twin cases in `detour_direction_gates_test.dart`. A run
+of all `test/builder`, the direction corpus, the golden configs and the
+source badge row found no node that is left out of a group, lost its detour
+and has no `detour_unavailable`.
+
 Not checked on the emulator: the ⚠ on the server row, the "⚠ N" badge on the
 source, the note under the server and the Debug log line with the new codes.
 To check: a direction (Use as detour on) whose filter selects one server, set

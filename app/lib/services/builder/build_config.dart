@@ -1313,6 +1313,7 @@ Future<BuildResult?> _buildConfig({
   // (источник, Направление); пара по двойнику `-auto` идёт туда же.
   final emptiedDirections = emptiedDirectionCodes(config, directions);
   final entriesByTag = configEntriesByTag(config);
+  final detourRemovedNodes = {for (final (node, _) in detourUnavailable) node};
   final throughGroup = <(String, String)>[];
   final throughEmptied = <String, List<(String, String)>>{};
   for (final (node, group)
@@ -1323,6 +1324,12 @@ Future<BuildResult?> _buildConfig({
     final code = dir == null ? null : emptiedDirections[dir];
     if (code != null && detourLeadsTo(entriesByTag, node, dir!)) {
       throughEmptied.putIfAbsent(code, () => []).add((node, dir));
+    } else if (!detourLeadsTo(entriesByTag, node, group) &&
+        detourRemovedNodes.contains(node)) {
+      // detour узла сборка сняла (цель снята каскадом), узел идёт напрямую
+      // и уже назван в `detour_unavailable`: «по-прежнему ходят через
+      // группу» про него было бы ложью.
+      continue;
     } else {
       throughGroup.add((node, group));
     }

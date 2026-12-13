@@ -349,6 +349,16 @@ void main() {
           reason: 'detour на дропнутый двойник снят каскадом');
       // §739 — снятый detour говорит кодом реестра, а не безадресной строкой.
       expect(r.emitWarnings, contains(contains('[detour_unavailable]')));
+      // detour снят, узел идёт напрямую: «по-прежнему ходят через группу»
+      // (`node_detour_through_group`) про него было бы ложью — записи нет.
+      final mine = r.nodeBuildWarningsByEmittedTag['Relay Berlin']!
+          .whereType<RegistryWarning>()
+          .map((w) => w.code)
+          .toList();
+      expect(mine, contains(kDetourUnavailableCode));
+      expect(mine, isNot(contains(kNodeDetourThroughGroupCode)));
+      expect(r.buildCodes.map((w) => w.code),
+          isNot(contains(kNodeDetourThroughGroupCode)));
       expect(r.emitWarnings, isNot(contains(contains('Detour removed'))));
       // Сам узел уцелел и остался опцией Направления.
       expect(byTag(r, 'vpn-2')['outbounds'], ['Relay Berlin']);
@@ -909,6 +919,13 @@ void main() {
       final w = r.sourceBuildCodes['FA']!.single;
       expect(w.code, kNodeDetourThroughGroupCode);
       expect(w.params['group'], 'vpn-2-auto');
+      // detour остался — старый код на месте.
+      expect(byTag(r, '⚡ FA1')['detour'], 'vpn-2-auto');
+      expect(
+          r.nodeBuildWarningsByEmittedTag['⚡ FA1']!
+              .whereType<RegistryWarning>()
+              .map((w) => w.code),
+          contains(kNodeDetourThroughGroupCode));
     });
 
     test('Направление с автовыбором опустело целиком → одна запись нового кода',
