@@ -84,6 +84,8 @@ turn statistics on. It is not derived from the device and is not linked to you;
 it lets the server count how many people use the app. It is erased when you
 turn statistics off or delete your data, and replaced by a new one after 12
 months or when the server asks for it.
+The server does not store the ID itself, only its irreversible fingerprint:
+the ID cannot be restored from what is in the database.
 
 **When and how.** With **Send only through the VPN or proxy** on (the default),
 the summary leaves only while the VPN is on — in proxy-only mode, through the
