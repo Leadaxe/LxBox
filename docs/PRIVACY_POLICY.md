@@ -63,7 +63,8 @@ already ticked and **OK** turns statistics on; in the version from F-Droid the
 box is unticked and statistics stay off until you turn them on yourself.
 Closing the question with Back leaves them off. Nothing below happens until
 statistics are on. You can turn them off any time with **Share usage
-statistics** in App Settings → General.
+statistics** in App Settings → General. To remove what was already sent, see
+[How to delete your data](#how-to-delete-your-data).
 
 **What is sent.** At most once a day, one summary of the whole days since the
 last successful send (up to 30 days): the app version, the install channel
@@ -101,11 +102,30 @@ the ID: no longer than 3 days. Totals with no ID (how many people use a
 feature, a version, a channel): without a time limit. Deleted data can stay in
 the database's backup history at Cloudflare for up to 7 days.
 
-**How to stop and delete.** Turn **Share usage statistics** off: nothing more
-is sent, the ID is erased on the device. **Delete my data** in the same block
-asks the server to delete everything stored under your ID, then erases the ID
-and the accumulated counters on the device. The server can stop the sending
-remotely; it can never turn it on.
+### How to delete your data
+
+1. Open the menu → **App Settings** → **General** → **Usage statistics**.
+2. Tap **Delete my data**. The app asks the server to delete everything stored
+   under your ID. The server deletes it at once and answers; only then the app
+   erases the ID and the accumulated counters on the device and turns
+   statistics off. If the server cannot be reached (with **Send only through
+   the VPN or proxy** on, the VPN must be on), the app says so and nothing
+   changes — try again.
+
+Order matters: delete first, turn off second. **Delete my data** needs the ID,
+and turning **Share usage statistics** off erases the ID on the device — after
+that the button is not available and the app can no longer tell the server
+which records are yours. The same holds after the app is uninstalled or its
+data is cleared. In those cases the records under the old ID are not linked to
+anything and are erased by the server on their own: the details of a summary
+within 3 days, the ID 90 days after its last summary.
+
+What is deleted: the ID and everything stored next to it. Totals with no ID
+are not deleted — they hold nothing about a single person. A deleted record
+can stay in the database's backup history at Cloudflare for up to 7 days.
+
+To only stop sending, turn **Share usage statistics** off: nothing more is
+sent. The server can stop the sending remotely; it can never turn it on.
 
 ## Network requests you trigger
 
