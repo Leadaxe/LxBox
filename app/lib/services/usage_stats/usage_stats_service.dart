@@ -55,7 +55,8 @@ String usageValueLabel(UsageEntry e, num v) {
       }
       return '$v';
     case UsageEntryType.rate:
-      return '$v per day';
+      // Имя записи уже кончается на «per day» — второй раз не повторять.
+      return e.name.endsWith('per day') ? '$v' : '$v per day';
     case UsageEntryType.share:
       return '${(v * 100).round()} %';
     default:
