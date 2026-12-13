@@ -1,7 +1,6 @@
 package com.leadaxe.lxbox.vpn
 
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import io.flutter.plugin.common.MethodChannel
 
@@ -56,21 +55,6 @@ object AutomationBridge {
     /// §157 (permission-фильтр удалён вместе с нерабочей галкой).
     fun sendAutomationBroadcast(action: String, extras: Map<String, Any?>) {
         val ctx = appContext ?: return
-        val intent = Intent("com.leadaxe.lxbox.event.$action")
-        for ((k, v) in extras) {
-            when (v) {
-                null -> {}
-                is String -> intent.putExtra(k, v)
-                is Boolean -> intent.putExtra(k, v)
-                is Int -> intent.putExtra(k, v)
-                is Long -> intent.putExtra(k, v)
-                is Double -> intent.putExtra(k, v)
-                else -> intent.putExtra(k, v.toString())
-            }
-        }
-        // setPackage намеренно не выставляем — broadcast открыт всем
-        // подписчикам (события без секретов, только лейблы).
-        ctx.sendBroadcast(intent)
-        Log.d(TAG, "[automation] emit $action (${extras.size} extras)")
+        sendAutomationEvent(ctx, action, extras)
     }
 }

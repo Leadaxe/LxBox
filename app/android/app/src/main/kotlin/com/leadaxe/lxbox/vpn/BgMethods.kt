@@ -191,6 +191,21 @@ object BgMethods {
                 com.leadaxe.lxbox.appfunctions.AppFunctionsGate.setEnabled(ctx, a.bool("enabled", false))
                 true
             }
+            // Автосмена узла (AutoSwitch): гейт событий State и теги
+            // автогрупп Направлений. Новые теги при поднятом ядре — сразу в
+            // подписку (connect блокирует — на полосе клиентов).
+            "setAutomationEmitState" -> {
+                BootReceiver.setAutomationEmitState(ctx, a.bool("enabled", false))
+                true
+            }
+            "setDirectionAutoTags" -> {
+                val tags = a.strings("tags")
+                BootReceiver.setDirectionAutoTags(ctx, tags)
+                CommandLane.lane.post("syncAutoSwitchWatch") {
+                    CoreSession.client?.syncAutoSwitchWatch(ConfigManager.load(), tags.toSet())
+                }
+                true
+            }
             // §047 Шаг 2 — активная нода/группа + списки в native-кеш.
             "setAutomationActiveState" -> {
                 val edit = AutomationCache.prefs(ctx).edit()

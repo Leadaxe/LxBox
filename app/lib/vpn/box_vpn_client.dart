@@ -1186,6 +1186,28 @@ class BoxVpnClient {
     );
   }
 
+  /// Зеркало гейта событий State (`automation_emit_state`) для службы:
+  /// `ACTIVE_NODE_CHANGED` с `reason=urltest` шлёт `:bg` (`AutoSwitch.kt`).
+  Future<void> setAutomationEmitState(bool enabled) async {
+    await _invoke<void>(
+      _Methods.setAutomationEmitState,
+      args: {'enabled': enabled},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+  }
+
+  /// Теги автогрупп Направлений (`<тег>-auto`) для службы: она ловит их
+  /// автосмену узла (`AutoSwitch.kt`). Заменяются целиком.
+  Future<void> setDirectionAutoTags(List<String> tags) async {
+    await _invoke<void>(
+      _Methods.setDirectionAutoTags,
+      args: {'tags': tags},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+  }
+
   /// §750 — `{vpn_status, default_route, directions, connections}`.
   /// [indexJson] — индекс ассистента, собранный в момент запроса
   /// (`collectAssistantIndex`): натив ничего не хранит.

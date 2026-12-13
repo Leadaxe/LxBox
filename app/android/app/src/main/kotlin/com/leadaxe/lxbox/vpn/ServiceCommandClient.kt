@@ -12,6 +12,7 @@ import io.nekohasekai.libbox.OpenConnectEndpointStatus
 import io.nekohasekai.libbox.OpenConnectStatusHandler
 import io.nekohasekai.libbox.OpenConnectStatusSubscription
 import io.nekohasekai.libbox.OpenConnectStatusUpdate
+import io.nekohasekai.libbox.OutboundGroupIterator
 import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TailscaleStatusHandler
 import io.nekohasekai.libbox.TailscaleStatusSubscription
@@ -61,10 +62,15 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         fun showSignIn(tag: String)
         /// Снять уведомление «Sign-in required» для [tag].
         fun cancelSignIn(tag: String)
+        /// Автогруппа Направления сама сменила узел ([AutoSwitch]): счётчик
+        /// статистики и событие автоматизации. Зовётся на потоке ядра.
+        fun autoSwitched(s: AutoGroupSwitch)
     }
 
     private companion object {
         private const val TAG = CC_LOG_TAG
+        private const val AUTO_SWITCH_RETRY_MIN_MS = 5_000L
+        private const val AUTO_SWITCH_RETRY_MAX_MS = 60_000L
     }
 
 
@@ -81,6 +87,96 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     fun shutdownAll() {
         disconnectClient(unaryClient, "shutdownAll")
         stopOpenConnectStatus() // §654
+        stopAutoSwitchWatch()
+        autoSwitchWatch.reset() // туннель остановлен: снимок другого туннеля не сравнивать
+    }
+
+    // ═══════════════════════ автосмена узла (AutoSwitch) ═══════════════════════
+    // Подписка на группы ядра на ОТДЕЛЬНОМ клиенте (только CommandGroup), пока
+    // VPN запущен и в конфиге есть автогруппа Направления ([syncAutoSwitchWatch]
+    // после старта и reload, после новых тегов Направлений от окна). Ядро
+    // шлёт кадр после проверки группы, без таймера. Обрыв — переподключение
+    // с паузой; снимается в [shutdownAll].
+
+    private val autoSwitchClient = AtomicReference<CommandClient?>(null)
+    private val autoSwitchGen = AtomicInteger(0)
+    private val autoSwitchWatch = AutoSwitchWatch()
+    @Volatile private var autoSwitchTags: Set<String> = emptySet()
+    @Volatile private var autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
+
+    /// Поднять подписку, если в конфиге есть автогруппа Направления, иначе
+    /// снять. [directionAutoTags] — теги автогрупп Направлений от окна (`null`
+    /// — окно их ещё не присылало). Живую подписку не переподнимает: кадры
+    /// идут ей и после reload. Блокирующий connect — звать вне main.
+    fun syncAutoSwitchWatch(configJson: String, directionAutoTags: Set<String>?) {
+        val tags = AutoSwitch.watchedTags(configJson, directionAutoTags)
+        autoSwitchTags = tags
+        if (tags.isEmpty()) {
+            stopAutoSwitchWatch()
+        } else if (autoSwitchClient.get() == null) {
+            autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
+            startAutoSwitchWatch()
+        }
+    }
+
+    private fun startAutoSwitchWatch() {
+        val gen = autoSwitchGen.incrementAndGet()
+        runCatching {
+            val options = CommandClientOptions().apply { addCommand(Libbox.CommandGroup) }
+            val client = CommandClient(AutoSwitchHandler(gen), options)
+            client.connect()
+            if (gen != autoSwitchGen.get()) { // сняли, пока шёл connect
+                client.runCatching { disconnect() }
+                return
+            }
+            autoSwitchClient.getAndSet(client)?.runCatching { disconnect() }
+            Log.i(TAG, "auto switch watch subscribed (gen=$gen, groups=${autoSwitchTags.size})")
+        }.onFailure {
+            Log.w(TAG, "auto switch watch connect failed (gen=$gen): ${it.message}")
+            retryAutoSwitchWatch(gen)
+        }
+    }
+
+    private fun stopAutoSwitchWatch() {
+        autoSwitchGen.incrementAndGet()
+        disconnectClient(autoSwitchClient, "stopAutoSwitchWatch")
+    }
+
+    /// Поток оборвался (или connect не удался) у живого поколения: снова
+    /// через паузу 5 с → 60 с, пока следить есть за чем.
+    private fun retryAutoSwitchWatch(gen: Int) {
+        val delay = autoSwitchRetryMs
+        autoSwitchRetryMs = (delay * 2).coerceAtMost(AUTO_SWITCH_RETRY_MAX_MS)
+        CommandLane.lane.postDelayed("autoSwitchRetry", delay) {
+            if (gen != autoSwitchGen.get() || autoSwitchTags.isEmpty()) return@postDelayed
+            if (CoreSession.client !== this) return@postDelayed // туннель уже другой или остановлен
+            disconnectClient(autoSwitchClient, "autoSwitchRetry")
+            startAutoSwitchWatch()
+        }
+    }
+
+    private inner class AutoSwitchHandler(gen: Int) : CcBaseHandler(gen) {
+        override fun writeGroups(groups: OutboundGroupIterator?) {
+            runCatching {
+                if (gen != autoSwitchGen.get()) return
+                val it = groups ?: return
+                val selected = HashMap<String, String>()
+                while (it.hasNext()) {
+                    val g = it.next() ?: continue
+                    selected[g.tag ?: continue] = g.selected ?: ""
+                }
+                autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
+                for (s in autoSwitchWatch.onFrame(selected, autoSwitchTags)) {
+                    runCatching { host.autoSwitched(s) }
+                        .onFailure { e -> Log.w(TAG, "autoSwitched failed: ${e.message}") }
+                }
+            }.onFailure { Log.w(TAG, "auto switch frame failed: ${it.message}") }
+        }
+
+        override fun disconnected(message: String) {
+            super.disconnected(message)
+            runCatching { if (gen == autoSwitchGen.get()) retryAutoSwitchWatch(gen) }
+        }
     }
 
     // ═══════════════════════ §707 Taildrop ═══════════════════════

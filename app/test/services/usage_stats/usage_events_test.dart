@@ -201,44 +201,6 @@ void main() {
       expect(f(usageStateFeatures({'pick': 0, 'silent': 0})), isEmpty);
     });
 
-    test('Auto switches: only Direction auto groups, a real change', () {
-      const auto = {'vpn-1-auto', 'vpn-2-auto'};
-      expect(
-          usageAutoSwitches({
-            'vpn-1': 'vpn-1-auto',
-            'vpn-2': 'vpn-2-auto',
-            'vpn-1-auto': 'a',
-            'vpn-2-auto': 'x',
-            'sub-auto': 'p'
-          }, {
-            'vpn-1': 'vpn-1-auto',
-            'vpn-2': 'vpn-2-auto',
-            'vpn-1-auto': 'b',
-            'vpn-2-auto': 'x',
-            'sub-auto': 'q'
-          }, auto),
-          1);
-      // Направление на сервере, выбранном руками: автогруппа переключается
-      // вхолостую — не в счёт.
-      expect(
-          usageAutoSwitches({'vpn-1': 'srv', 'vpn-1-auto': 'a'},
-              {'vpn-1': 'srv', 'vpn-1-auto': 'b'}, auto),
-          0);
-      // После остановки снимок пуст; группа без выбора — не переключение.
-      expect(usageAutoSwitches({}, {'vpn-1-auto': 'b'}, auto), 0);
-      expect(usageAutoSwitches({'vpn-1-auto': ''}, {'vpn-1-auto': 'b'}, auto), 0);
-    });
-
-    test('Auto switches carry the group and both servers (urltest event)', () {
-      final s = autoGroupSwitches(
-          {'vpn-1': 'vpn-1-auto', 'vpn-1-auto': 'a'},
-          {'vpn-1': 'vpn-1-auto', 'vpn-1-auto': 'b'},
-          {'vpn-1-auto'});
-      expect(s, hasLength(1));
-      expect((s.single.group, s.single.from, s.single.to),
-          ('vpn-1-auto', 'a', 'b'));
-    });
-
     test('server pick: Auto, by hand, direct', () {
       expect(usagePickCode('vpn-1', 'vpn-1-auto'), 0);
       expect(usagePickCode('vpn-1', 'my server'), 1);

@@ -23,6 +23,7 @@ import '../models/tunnel_status.dart';
 import '../models/validation.dart';
 import '../services/rule_hits.dart';
 import '../services/app_log.dart';
+import '../services/automation/automation_sync.dart' show pushDirectionAutoTags;
 import '../services/taildrop_tags_sync.dart' show pushTaildropTags;
 import 'subscription_controller/cache_rehydrate.dart';
 import 'subscription_controller/core_reject_ops.dart';
@@ -2548,6 +2549,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.
       unawaited(pushTaildropTags(_entries.map((e) => e.list).toList(),
           emitted: _lastTagMap));
+      // Теги автогрупп Направлений этой сборки — службе (автосмена узла).
+      unawaited(pushDirectionAutoTags());
       if (SettingsStorage.configDirtyGeneration == generation) {
         configDirty = false;
       } else {

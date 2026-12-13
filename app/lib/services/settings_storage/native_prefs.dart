@@ -243,6 +243,8 @@ Future<void> _bootstrapAndSyncNativePrefs() async {
   // §707 итер. 9 — итоговые теги узлов с полями Taildrop (производное, как
   // has_tun): до первой сборки за сессию — по префиксу записи.
   await pushTaildropTags(await SettingsStorage.getServerLists());
+  // Теги автогрупп Направлений — службе (автосмена узла без окна).
+  await pushDirectionAutoTags();
 }
 
 /// §279 Phase 6 — применить решение чистой функции [reconcileAppLanguage].

@@ -116,6 +116,20 @@ class BoxService(
                 ServiceNotification.showSignIn(BoxApplication.application, tag)
             override fun cancelSignIn(tag: String) =
                 ServiceNotification.cancelSignIn(BoxApplication.application, tag)
+            override fun autoSwitched(s: AutoGroupSwitch) {
+                val ctx = BoxApplication.application
+                UsageEvents.count(ctx, 952) // переключения Auto
+                if (!BootReceiver.isAutomationEmitState(ctx)) return
+                sendAutomationEvent(
+                    ctx,
+                    "ACTIVE_NODE_CHANGED",
+                    mapOf("old_tag" to s.from, "new_tag" to s.to, "group" to s.group, "reason" to "urltest"),
+                )
+                val line = "[automation] emit ACTIVE_NODE_CHANGED old_tag=${s.from} " +
+                    "new_tag=${s.to} group=${s.group} reason=urltest → ok"
+                Log.i(TAG, line)
+                BgEventPipe.logLine("INFO $line")
+            }
         }
 
         /// §732 — полоса для pause/wake/rebind ядра. Эти вызовы синхронно
@@ -935,6 +949,9 @@ class BoxService(
             // §654 C — статус openconnect (второй фактор / SSO): подписка, если
             // в конфиге есть такой endpoint; Dart для этого не нужен.
             cc.syncOpenConnectStatus(ConfigManager.load())
+            // Автосмена узла в автогруппе Направления — событие и счётчик
+            // без окна (AutoSwitch).
+            cc.syncAutoSwitchWatch(ConfigManager.load(), BootReceiver.directionAutoTags(service))
         }.onFailure { Log.w(TAG, "ServiceCommandClient start failed: ${it.message}") }
         // §747 — клиент экрана: создаётся, только если окно подключено; иначе —
         // когда оно подключится (`UiPresence`).
@@ -1457,6 +1474,10 @@ class BoxService(
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }
+                    // Состав автогрупп Направлений мог смениться (AutoSwitch).
+                    runCatching {
+                        CoreSession.client?.syncAutoSwitchWatch(config, BootReceiver.directionAutoTags(service))
+                    }
                     // §707 итер. 7 — узел с Allow Taildrop появился или
                     // пропал: пункты и кнопка уведомления — следом.
                     runCatching {

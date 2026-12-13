@@ -763,7 +763,7 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
 | 1200 subscription update failed | the two failure exits of one update attempt (zero servers parsed; any error) — manual, periodic and background alike; retries inside one attempt are one count |
 | 1300 config build failed | the config builder failed (a dropped build of a stale workspace controller and a locked config are not failures) |
 | 1400 app crash | an unhandled asynchronous Dart error of the window; a core panic of the previous service process (the core's crash file); a crash of the service process found in the system exit list (Android 11+) — one count per death |
-| 952 Auto switches | the window compares two snapshots of the core's groups of the same tunnel: a Direction's auto group changed its server while the Direction pointed at it (Auto chosen) in both snapshots; with a server picked by hand the auto group switches idle and is not counted |
+| 952 Auto switches | the service compares two snapshots of the core's groups of the same tunnel (a groups stream it holds while the tunnel is up and the config has a Direction auto group; the core sends a snapshot after a group check): a Direction's auto group changed its server while the Direction pointed at it (Auto chosen) in both snapshots; with a server picked by hand the auto group switches idle and is not counted. Counted with the window closed and the screen off too; the same comparison sends the automation event `ACTIVE_NODE_CHANGED` with `reason=urltest` |
 | 10 server pick | the window, at the same snapshot: the shown Direction's selection — its auto group (Auto), `direct-out` (direct), otherwise by hand; kept on change |
 | 953 non-answering servers | the end of a finished mass check of a Direction: share of checked servers with no answer |
 | 958 first server | the first add while the server list is empty: Get WARP / MASQUE (free WARP), a subscription address or file (subscription), a pasted text (pasted link), QR, file, the manual form (other); remembered at the first save |
@@ -787,8 +787,9 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
 - 1030 also counts a person who closes the consent dialog the first time.
 - 1100 on Android 7–10: a stop by the person in system settings and a core
   exit after a panic cannot be told from a kill; they count.
-- 952 and 10 are counted only while the window process is alive (the service
-  side does not watch group selection).
+- 10 is counted only while the window process is alive (it is the
+  Direction shown on the main screen). 952 was too until 2.27.0-rc.3; now the
+  service counts it.
 - 958 "public list" (4): the public servers picker is off in this version, so
   it never happens.
 - An uncaught Kotlin error of the window process and Flutter framework errors

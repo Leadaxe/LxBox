@@ -39,6 +39,7 @@ import 'storage_migration/folder_all_auto_nodes.dart';
 import 'storage_migration/rule_set_tag_refs.dart';
 import 'settings_storage/node_link_registry.dart' show nodeLinkSourceName;
 import 'subscription/http_cache.dart';
+import 'automation/automation_sync.dart' show pushDirectionAutoTags;
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
 import 'warp/masque_account.dart';
