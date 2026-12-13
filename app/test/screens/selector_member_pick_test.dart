@@ -17,6 +17,7 @@ import 'package:lxbox/screens/outbound_view_screen.dart';
 import 'package:lxbox/services/contract/group_genus.dart';
 import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -215,6 +216,61 @@ void main() {
     expect(iconOf('a'), Icons.radio_button_checked);
     expect(iconOf('b'), Icons.radio_button_unchecked);
   });
+
+  // Задача 811 — отмеченный член (выбор из настроек) без VPN: тап
+  // подтверждает выбор парой — ядро на старте могло бы взять другого из
+  // `cache.db` (смена слота, восстановление бэкапа). С VPN — как прежде.
+  for (final up in [false, true]) {
+    testWidgets(
+        'тап по отмеченному ${up ? 'с VPN — пары нет' : 'без VPN — пара'}',
+        (tester) async {
+      final (sub, _, _, _) = setup();
+      await tester.runAsync(() async {
+        PendingGroupPicks.resetForTesting();
+        expect(await sub.rememberGroupMember('G', 'b', live: true), isTrue);
+        await PendingGroupPicks.forget('G');
+        expect(await PendingGroupPicks.read(), isEmpty);
+      });
+      final home = HomeController();
+      addTearDown(home.dispose);
+      if (up) home.debugSeedNodeState(group: 'vpn-1', activeNode: 'a');
+      final config = ParsedConfig.parse(jsonEncode({
+        'outbounds': [
+          {'type': 'selector', 'tag': 'G', 'outbounds': ['a', 'b'], 'default': 'a'},
+          {'type': 'vless', 'tag': 'a', 'server': 'a.example', 'server_port': 443},
+          {'type': 'vless', 'tag': 'b', 'server': 'b.example', 'server_port': 443},
+        ],
+      }));
+      await tester.pumpWidget(MaterialApp(
+        home: OutboundViewScreen(
+          tag: 'G',
+          kind: 'selector',
+          json: '{}',
+          detourCount: 0,
+          onCopy: (_) {},
+          config: config,
+          subController: sub,
+          homeController: home,
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final pickB = find.byKey(const ValueKey('member-select-b'));
+      Icon icon() => tester.widget<Icon>(
+          find.descendant(of: pickB, matching: find.byType(Icon)));
+      expect(icon().icon, Icons.radio_button_checked);
+
+      await tester.runAsync(() async {
+        await tester.tap(pickB);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(await PendingGroupPicks.read(),
+            up ? isEmpty : containsPair('G', anything));
+      });
+      await tester.pumpAndSettle();
+      expect(icon().icon, Icons.radio_button_checked, reason: 'вид прежний');
+      expect((sub.entries.single.list as SubscriptionServers).groupDefaults,
+          {'G': 'b'});
+    });
+  }
 
   test('выбор в настройках: нет записи — null, группа не своя — null', () {
     final (sub, _, _, _) = setup();

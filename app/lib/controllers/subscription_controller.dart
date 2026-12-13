@@ -2384,6 +2384,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           final raw = list.members.firstWhere((m) => m.node == member,
               orElse: () => FolderMember(raw: ''));
           if (raw.node == null) return false;
+          if (group.manualDefault == raw.node!.tag) return true;
           final m = list.members[i];
           final members = [...list.members];
           final chosen = group.copyWith(manualDefault: raw.node!.tag);
@@ -2655,6 +2656,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
             groupMap: _lastGroupTagMap,
             lists: [for (final e in _entries) e.list],
           ));
+      // Задача 811 — ручные группы этой сборки с выбором в настройках: их
+      // засеет сохранение конфига после смены слота или восстановления
+      // бэкапа. Считаются только тогда.
+      final groupTags = _lastGroupTagMap.keys.toList();
+      PendingGroupPicks.stageBuild(config, () => [
+            for (final g in groupTags)
+              if (storedGroupMember(g) != null) g,
+          ]);
       _lastLoggedBuildProblem = null;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.

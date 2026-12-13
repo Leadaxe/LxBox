@@ -25,11 +25,17 @@ import java.security.MessageDigest
 /// те, чьё значение с момента чтения не изменилось. Оба применяющих (служба
 /// и запасной путь окна) исполняются здесь, в `:bg`: от двойного применения
 /// хватает монитора [applying].
+///
+/// Ключ [REPLACED_KEY] — отметка окна «настройки заменены целиком» (смена
+/// слота, восстановление бэкапа): пары засеет ближайшая сборка. Служба по
+/// ней ничего не делает, но и не теряет её: файл с отметкой не удаляется,
+/// когда пар не осталось.
 internal object PendingGroupPicks {
     const val FILE = "pending_group_picks.json"
     const val LOCK_FILE = "pending_group_picks.lock"
     const val FORMAT = 1
     private const val CONFIG_FILE = "singbox_config.json"
+    const val REPLACED_KEY = "settings_replaced"
 
     /// Ядро ещё не отвечает на список групп — повторить позже.
     const val NOT_READY = -1
@@ -113,9 +119,13 @@ internal object PendingGroupPicks {
         }
     }
 
+    /// В тексте файла [base] стоит отметка окна [REPLACED_KEY].
+    private fun replacedIn(base: String): Boolean =
+        runCatching { JSONObject(base).optBoolean(REPLACED_KEY, false) }.getOrDefault(false)
+
     private fun write(dir: File, base: String, p: Picks) {
         val f = File(dir, FILE)
-        if (p.picks.isEmpty()) {
+        if (p.picks.isEmpty() && !replacedIn(base)) {
             f.delete()
             return
         }

@@ -48,6 +48,14 @@ class PendingGroupPicks {
   static const formatVersion = 1;
   static const _configFileName = 'singbox_config.json';
 
+  /// Ключ файла: настройки заменены целиком, пары засеет ближайшая сборка
+  /// ([settingsReplaced]). Служба по нему ничего не делает и не теряет его.
+  static const replacedKey = 'settings_replaced';
+
+  /// Ручные группы последней сборки с выбором в настройках — для посева
+  /// после [settingsReplaced]; считаются, только когда посев нужен.
+  static ({String config, Iterable<String> Function() groups})? _seeds;
+
   /// Последняя поставленная правка; `null` — очередь пуста. Готовый
   /// `Future` здесь не держим: его ожидание планируется в зоне, где он
   /// создан, а ждать могут из другой (виджет-тест с поддельным временем
@@ -59,6 +67,14 @@ class PendingGroupPicks {
   @visibleForTesting
   static void resetForTesting() {
     _chain = null;
+    _seeds = null;
+  }
+
+  /// Сборка выдала конфиг [config]; [groups] — её ручные группы с выбором в
+  /// настройках (итоговые теги). Нужны, если сохранение этого текста застанет
+  /// отметку [replacedKey].
+  static void stageBuild(String config, Iterable<String> Function() groups) {
+    _seeds = (config: config, groups: groups);
   }
 
   /// Дождаться поставленных правок, если они есть.
@@ -77,11 +93,16 @@ class PendingGroupPicks {
         .existsSync();
   }
 
-  /// Забыть все пары: настройки переписаны целиком (слот Workspaces,
-  /// восстановление или импорт бэкапа) — пары относились к прежним.
-  static Future<void> clear() => _edit((s, _) async {
-        if (s.picks.isEmpty) return false;
+  /// Настройки переписаны целиком (слот Workspaces, восстановление или
+  /// импорт бэкапа): прежние пары забываются, а выбор ручных групп в новых
+  /// настройках ядро не видит (`cache.db` вне слота и бэкапа). Ставится
+  /// отметка [replacedKey]: ближайшее сохранение сборки ([configSaving])
+  /// ставит пару каждой ручной группе с выбором в настройках и снимает её.
+  /// Отметка в файле переживает смерть процесса до сборки.
+  static Future<void> settingsReplaced() => _edit((s, _) async {
         s.picks.clear();
+        s.replaced = true;
+        s.workspace = await WorkspaceStore.I.currentName();
         return true;
       });
 
@@ -99,7 +120,7 @@ class PendingGroupPicks {
         final f = File('${dir.path}/$fileName');
         final s = _State.read(f);
         if (!await change(s, dir)) return;
-        if (s.picks.isEmpty) {
+        if (s.picks.isEmpty && !s.replaced) {
           if (f.existsSync()) f.deleteSync();
           return;
         }
@@ -110,6 +131,7 @@ class PendingGroupPicks {
               'config_sha256': s.sha,
               'workspace': s.workspace,
               'picks': s.picks,
+              if (s.replaced) replacedKey: true,
             }),
             flush: true);
         tmp.renameSync(f.path);
@@ -210,13 +232,32 @@ class PendingGroupPicks {
   static Future<void> configSaving(String text, {required bool fromBuild}) async {
     if (!await exists()) return;
     await _edit((s, _) async {
-      if (s.picks.isEmpty) return false;
+      final current = await WorkspaceStore.I.currentName();
+      var changed = false;
+      if (s.workspace != null && s.workspace != current && s.picks.isNotEmpty) {
+        s.picks.clear();
+        changed = true;
+      }
+      // Настройки заменены целиком: ручным группам с выбором в настройках —
+      // пары, члена даст `default` этого текста. Только текст сборки: у
+      // другого текста карты групп нет, отметка ждёт сборки.
+      var seeded = false;
+      final seeds = _seeds;
+      if (fromBuild &&
+          s.replaced &&
+          seeds != null &&
+          (identical(seeds.config, text) || seeds.config == text)) {
+        for (final g in seeds.groups()) {
+          s.picks.putIfAbsent(g, () => '');
+        }
+        s.replaced = false;
+        seeded = true;
+      }
+      if (s.picks.isEmpty) return changed || seeded;
       if (!fromBuild) {
         s.picks.clear();
         return true;
       }
-      final current = await WorkspaceStore.I.currentName();
-      if (s.workspace != null && s.workspace != current) s.picks.clear();
       s.workspace = current;
       final groups = s.picks.keys.toList();
       final r = await Isolate.run(() {
@@ -278,11 +319,14 @@ String? pickedDefault(Object? config, String group) {
 }
 
 class _State {
-  _State(this.sha, this.picks, this.workspace);
+  _State(this.sha, this.picks, this.workspace, [this.replaced = false]);
 
   String sha;
   final Map<String, String> picks;
   String? workspace;
+
+  /// Отметка [PendingGroupPicks.replacedKey].
+  bool replaced;
 
   static _State read(File f) {
     try {
@@ -299,6 +343,7 @@ class _State {
                     e.key as String: e.value as String,
             },
             j['workspace'] is String ? j['workspace'] as String : null,
+            j[PendingGroupPicks.replacedKey] == true,
           );
         }
       }

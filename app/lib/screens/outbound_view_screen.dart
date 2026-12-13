@@ -277,7 +277,15 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// у своей группы папки/подписки наблюдателем Home; без туннеля — сразу в
   /// состояние, в конфиг он попадёт на следующей сборке.
   Future<void> _selectMember(String member) async {
-    if (member == _manualSelected) return;
+    if (member == _manualSelected) {
+      // Задача 811 — без VPN отмеченный член подтверждается: ядро на старте
+      // могло бы взять другого из `cache.db`, пара отдаст ему этот.
+      if (!widget.homeController.state.tunnelUp) {
+        unawaited(widget.subController
+            .rememberGroupMember(widget.tag, member, live: false));
+      }
+      return;
+    }
     final prev = _pickedMember;
     _setMembersState(() => _pickedMember = member);
     final bool ok;

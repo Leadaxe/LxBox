@@ -128,8 +128,9 @@ class WorkspaceController extends ChangeNotifier {
       // настроек, а любой `_save()` при снятом флаге выравнивает его снова —
       // новый HomeScreen видел «чисто» и стартовал с конфигом прежнего слота.
       SettingsStorage.markConfigDirty();
-      // Задача 811 — пары выбора групп относились к прежнему слоту.
-      await PendingGroupPicks.clear();
+      // Задача 811 — пары выбора групп относились к прежнему слоту; выбор
+      // ручных групп нового слота ядро не видит — его засеет сборка.
+      await PendingGroupPicks.settingsReplaced();
       await _reloadStateFromDisk();
       _manifest = await _store.readManifest();
       _pendingAutoConnect = wasUp;
@@ -167,8 +168,9 @@ class WorkspaceController extends ChangeNotifier {
       // конфига, и после смерти процесса старый конфиг считался бы свежим.
       SettingsStorage.markConfigDirty();
       await SettingsStorage.flushToDisk();
-      // Задача 811 — пары выбора групп относились к прежним настройкам.
-      await PendingGroupPicks.clear();
+      // Задача 811 — пары выбора групп относились к прежним настройкам;
+      // выбор ручных групп новых ядро не видит — его засеет сборка.
+      await PendingGroupPicks.settingsReplaced();
       await _reloadStateFromDisk();
       onExternalRemount?.call();
       _pendingSubscriptionRefresh = true;

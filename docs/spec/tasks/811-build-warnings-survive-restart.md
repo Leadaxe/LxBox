@@ -314,10 +314,13 @@ Four entries make a pair «group config tag → member config tag»:
 | Manual group node screen | pick with the VPN off (`rememberGroupMember(live: false)`) | final tag from the last build's map (`storedGroupMember`) |
 | Group editor, «Selected server» of a folder group | changed, VPN on or off (`updateAutoMemberAt`) | the same; a new or renamed group is not in the map — no pair, the next build's `default` decides |
 | Direction «default server» filter | changed, VPN on or off: editor from Routing, from the main screen's filter menu (`node_list.dart`), Debug API `PATCH` of a direction | known after the build (empty until then); a cleared filter removes the pair |
+| Manual group node screen, tap on the member already marked | VPN off (the stored pick is confirmed; the screen does not change); VPN on — nothing, as before | as for a pick |
+| Settings replaced as a whole | slot load, backup restore or import (UI, Debug API `/backup/import`) — the next build save | every manual group of that build with a pick in the settings (`storedGroupMember` not `null`): the build's `default` |
 
 The file `pending_group_picks.json` next to the config:
 `{"format": 1, "config_sha256": <SHA-256 of the config the members refer
-to>, "workspace": <slot>, "picks": {group: member}}`.
+to>, "workspace": <slot>, "picks": {group: member}}`, plus
+`"settings_replaced": true` while a seed is due.
 
 **The window writes** (`pending_group_picks.dart`). Every edit is queued in
 the window and takes the fcntl lock `pending_group_picks.lock`. It reads the
@@ -339,11 +342,26 @@ file again and writes a temporary file, then renames it.
   - A missing selector, no `default`, the direction's own `-auto` twin or
     `block` (the filter caught nothing, an empty direction) drop the pair.
   - The save of any other text (import, editor, Debug API) deletes the file.
-- A slot load and a restore or import of a backup clear the file
-  (`WorkspaceController.load`, `remountAfterExternalWrite`). The pairs
-  belonged to the settings that were replaced; kept, they would move the
-  core to the restored `default` though nobody picked it. A build save in
-  another slot also clears them.
+- A slot load and a restore or import of a backup
+  (`WorkspaceController.load`, `remountAfterExternalWrite`; every backup
+  import, the Debug API's included, goes through `runExternalWrite`) drop
+  the pairs: they belonged to the replaced settings. They also set the mark
+  `settings_replaced`: the core keeps its member in `cache.db`, outside the
+  slot and the backup, and would not see the picks stored in the new
+  settings, while the manual group's screen shows them. The next build
+  save (window or windowless pass; the build stages its manual groups with
+  a stored pick, `stageBuild`, counted only when the mark is there) puts a
+  pair for each such group, resolves it from `default` like any pair and
+  removes the mark. Directions are not seeded: a live pick on the main
+  screen is not written to the settings, and a seed would overwrite it on
+  every slot switch. Groups without a stored pick and auto groups are not
+  touched. A save of a non-build text keeps the mark for the next build.
+  The mark lives in the file, so it survives the process dying before the
+  build; the file is not deleted while the mark is set, by the window or
+  the service. A build save in another slot clears the pairs.
+- A tap on the member already marked on a manual group's screen with the
+  VPN off writes the pair as a pick does; the stored value is unchanged (a
+  folder group is not rewritten). With the VPN on nothing changes.
 
 **The service applies** (`PendingGroupPicks.kt` in `:bg`).
 - `BoxService` calls it after `Started` and after a successful reload. It
@@ -450,14 +468,30 @@ Dart, `pending_group_picks_test.dart` (19 tests):
   - an edit sent without waiting just before the build is resolved by that
     build's save (the file is read from disk, past the queue);
   - VPN on: edit, then build — the pair is under the new config;
-  - `clear` deletes the file;
+  - settings replaced: pairs dropped, the mark kept by a foreign save and
+    when the last pair goes;
   - `pickedDefault`.
 - The subscription controller:
   - an offline pick on the node screen gives the final member tag; a foreign
     group gives nothing;
   - a live pick drops the pair without a group map, a direction's too;
   - the folder group editor: unchanged — no pair, changed — pair, and a
-    live pick afterwards drops it.
+    live pick afterwards drops it; an offline pick of the marked member
+    gives a pair without rewriting the folder.
+
+Dart, `pending_group_picks_seed_test.dart` (4 tests, a real build: a
+folder manual group with a stored pick, a subscription group without one,
+a direction with a default server filter):
+- a slot load drops the old pairs and sets the mark; the build save gives a
+  pair only for the folder group, member from `default`; the mark goes and
+  the next build seeds nothing;
+- a backup restore (`runExternalWrite`) — the same;
+- the mark survives a process restart (statics reset) before the build;
+- no mark — a build seeds nothing.
+
+Dart, `selector_member_pick_test.dart`: a tap on the marked member with
+the VPN off writes a pair, with the VPN on it does not; the screen stays
+as it was.
 - Breaking the queue wait in `exists`, the «last build only» member rule,
   the forget in `rememberGroupMember` or the editor hook makes the matching
   tests fail.
@@ -478,7 +512,7 @@ Dart, `pending_group_pick_on_start_test.dart` (9 tests, real
 - Without the call in the capture, the overlap flag or the call in
   `saveParsedConfig`, the tests fail.
 
-Kotlin, `PendingGroupPicksTest.kt` (13 tests, JVM):
+Kotlin, `PendingGroupPicksTest.kt` (15 tests, JVM):
 - the decision table, the service's pass and the window's pass;
 - the pick goes once; a second pass makes no call (the service applied, the
   window does not apply again);
@@ -496,6 +530,9 @@ Kotlin, `PendingGroupPicksTest.kt` (13 tests, JVM):
 - the file lock is free during the core call;
 - the assistant drops its group;
 - no file — nothing asked.
+- the `settings_replaced` mark with no pairs — nothing asked, the file
+  unchanged; with a pair — after it is applied or forgotten the file stays
+  with the mark.
 
 The Kotlin code has not been compiled locally. The first compile and these
 tests run in CI (`:app:testDebugUnitTest`). The hooks in `BoxService`
@@ -536,6 +573,20 @@ On the emulator:
 8. **Window with VPN on.** VPN off, pick G2; start from the tile with the
    window open in the background. The main screen shows G2 without a pull
    to refresh.
+9. **Slot switch.** VPN on, pick G1 (in `cache.db`); VPN off, pick G2 in
+   slot Beta; load Alpha, then Beta. The group screen shows G2; start from
+   the window — logcat has `pending group pick applied: <group> → G2`, the
+   core is on G2. A direction whose default server was changed live on the
+   main screen keeps the core's member.
+10. **Backup restore.** The same with a restore of a backup holding G2
+   (UI or Debug API `/backup/import`) instead of the slot switch.
+11. **Process killed before the build.** Load Beta, kill the app before it
+   rebuilds; `pending_group_picks.json` holds `"settings_replaced": true`;
+   open the window — the build seeds `<group> → G2`, the start applies it.
+12. **Tap on the marked member.** VPN on, pick G1; VPN off; restore a backup
+   or clear the file by other means so the screen shows G2 and the core
+   holds G1; tap G2 — the file holds the pair; start — the core is on G2.
+   With the VPN on the same tap changes nothing.
 
 ## Emulator check of part 4 (13.12.2026, build 994ac3128)
 
@@ -552,13 +603,11 @@ because the core is already on the member gets its own line.
 
 ## Unresolved / follow-up
 
-- After a Workspaces slot switch or a backup restore the pairs file is
-  wiped. With the VPN off the manual group screen shows the pick stored in
-  the settings (G2), while the core starts on the member kept in `cache.db`
-  (G1), which lives outside the slot. A tap on the already marked member
-  writes no pair. The gap dates from part 3 (the screen reads the settings);
-  whether the stored pick of manual groups is handed to the core after a
-  slot switch or a restore is not decided.
+- Resolved: after a slot switch or a backup restore the manual group
+  screen showed the pick stored in the settings while the core started on
+  the member kept in `cache.db`, and a tap on the marked member did
+  nothing. The next build now seeds pairs for manual groups with a stored
+  pick, and the tap writes a pair (see Part 4, Solution).
 
 
 - A pair without a member waits for a build; with the config locked in the

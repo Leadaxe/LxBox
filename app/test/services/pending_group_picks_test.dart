@@ -238,11 +238,23 @@ void main() {
       expect(await PendingGroupPicks.readSha(), _sha(text));
     });
 
-    test('пары забываются при смене настроек целиком', () async {
+    test('настройки заменены целиком: пары забыты, отметка ждёт сборки',
+        () async {
       await diskConfig('{}');
       await PendingGroupPicks.picked('G', 'x');
-      await PendingGroupPicks.clear();
-      expect((await picksFile()).existsSync(), isFalse);
+      await PendingGroupPicks.settingsReplaced();
+      expect(await PendingGroupPicks.read(), isEmpty);
+      final j = jsonDecode((await picksFile()).readAsStringSync()) as Map;
+      expect(j[PendingGroupPicks.replacedKey], isTrue);
+      // Чужой текст (импорт, редактор) сеять не может: отметка ждёт.
+      await PendingGroupPicks.configSaving(config({'G': 'x'}),
+          fromBuild: false);
+      final k = jsonDecode((await picksFile()).readAsStringSync()) as Map;
+      expect(k[PendingGroupPicks.replacedKey], isTrue);
+      // Последняя пара снята — файл с отметкой остаётся.
+      await PendingGroupPicks.awaitBuild('G');
+      await PendingGroupPicks.forget('G');
+      expect((await picksFile()).existsSync(), isTrue);
     });
 
     test('pickedDefault: только селектор с выбранным членом', () {
@@ -351,6 +363,15 @@ void main() {
       // Без смены выбора — пары нет.
       expect(await sub.updateAutoMemberAt(0, 2, group), isNull);
       expect(await PendingGroupPicks.read(), isEmpty);
+
+      // Экран группы без VPN: тап по отмеченному — пара, состав прежний.
+      final before = sub.entries.single.list;
+      expect(await sub.rememberGroupMember('F:Pick', 'F:A', live: false),
+          isTrue);
+      expect(await PendingGroupPicks.read(), {'F:Pick': 'F:A'});
+      expect(identical(sub.entries.single.list, before), isTrue,
+          reason: 'тот же выбор — настройки не переписываются');
+      await PendingGroupPicks.forget('F:Pick');
 
       expect(
           await sub.updateAutoMemberAt(

@@ -49,14 +49,22 @@ class PendingGroupPicksTest {
 
     private fun sha(text: String) = PendingGroupPicks.sha256Hex(text.toByteArray())
 
-    private fun writePicks(picks: Map<String, String>, configSha: String = sha(config)) {
+    private fun writePicks(
+        picks: Map<String, String>,
+        configSha: String = sha(config),
+        replaced: Boolean = false,
+    ) {
         val p = JSONObject()
         for ((k, v) in picks) p.put(k, v)
-        File(dir, PendingGroupPicks.FILE).writeText(
-            JSONObject().put("format", 1).put("config_sha256", configSha)
-                .put("workspace", "Default").put("picks", p).toString(),
-        )
+        val j = JSONObject().put("format", 1).put("config_sha256", configSha)
+            .put("workspace", "Default").put("picks", p)
+        if (replaced) j.put(PendingGroupPicks.REPLACED_KEY, true)
+        File(dir, PendingGroupPicks.FILE).writeText(j.toString())
     }
+
+    private fun replacedMark(): Boolean =
+        JSONObject(File(dir, PendingGroupPicks.FILE).readText())
+            .optBoolean(PendingGroupPicks.REPLACED_KEY, false)
 
     private fun picks(): Map<String, String>? {
         val f = File(dir, PendingGroupPicks.FILE)
@@ -228,5 +236,32 @@ class PendingGroupPicksTest {
         )
         assertEquals(1, PendingGroupPicks.applyIn(dir, core, fresh = true))
         assertEquals(mapOf("GSel" to "G2"), picks())
+    }
+
+    @Test
+    fun `settings replaced mark with no pairs - nothing asked and mark kept`() {
+        writePicks(emptyMap(), replaced = true)
+        val before = File(dir, PendingGroupPicks.FILE).readText()
+        val core = FakeCore(mapOf("GSel" to selector("G1", "G1", "G2")))
+        assertEquals(0, PendingGroupPicks.applyIn(dir, core, fresh = true))
+        assertEquals(0, PendingGroupPicks.applyIn(dir, core, fresh = false))
+        PendingGroupPicks.forget(dir, "GSel")
+        assertTrue(core.selects.isEmpty())
+        assertEquals(before, File(dir, PendingGroupPicks.FILE).readText())
+    }
+
+    @Test
+    fun `settings replaced mark survives the last pair applied or forgotten`() {
+        writePicks(mapOf("GSel" to "G2"), replaced = true)
+        val core = FakeCore(mapOf("GSel" to selector("G1", "G1", "G2")))
+        assertEquals(1, PendingGroupPicks.applyIn(dir, core, fresh = true))
+        assertEquals(emptyMap<String, String>(), picks())
+        assertTrue(replacedMark())
+        assertEquals("Default", JSONObject(File(dir, PendingGroupPicks.FILE).readText()).getString("workspace"))
+
+        writePicks(mapOf("GSel" to "G2"), replaced = true)
+        PendingGroupPicks.forget(dir, "GSel")
+        assertEquals(emptyMap<String, String>(), picks())
+        assertTrue(replacedMark())
     }
 }
