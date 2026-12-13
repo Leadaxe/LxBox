@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/settings_storage.dart';
 import '../../../widgets/template_var_list.dart';
-import '../../usage_stats_screen.dart';
 import 'update_status_row.dart';
+import 'usage_stats_block.dart';
 
 /// §707 итер. 9 — кнопка уведомления VPN → её ключ секции `native_prefs`
 /// (JSON-истина, зеркало `boxvpn_boot` пишет SettingsStorage).
@@ -223,33 +223,7 @@ class GeneralTab extends StatelessWidget {
             const UpdateStatusRow(),
           ],
         ),
-        // Статистика использования: отправки пока нет — оба переключателя
-        // недоступны; счётчики за 2 дня уже идут, их видно в «See what is sent».
-        SettingsIsland(
-          title: getLocalText.s("Usage statistics"),
-          children: [
-            SwitchListTile(
-              title: Text(getLocalText.s("Share usage statistics")),
-              subtitle: Text(getLocalText.s("Not available yet. L×Box keeps counters for the last 2 days on this device; nothing is sent.")),
-              secondary: const Icon(Icons.insights_outlined),
-              value: false,
-              onChanged: null,
-            ),
-            SwitchListTile(
-              title: Text(getLocalText.s("Send only through the VPN or proxy")),
-              secondary: const Icon(Icons.vpn_lock_outlined),
-              value: true,
-              onChanged: null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.data_object),
-              title: Text(getLocalText.s("See what is sent")),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const UsageStatsScreen())),
-            ),
-          ],
-        ),
+        const UsageStatsBlock(),
         SettingsIsland(
           title: getLocalText.s("Feedback"),
           children: [

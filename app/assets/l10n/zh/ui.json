@@ -8098,8 +8098,38 @@
   "Share usage statistics": {
     "value": "分享使用统计"
   },
-  "Not available yet. L×Box keeps counters for the last 2 days on this device; nothing is sent.": {
-    "value": "暂不可用。L×Box 在本设备上保存最近 2 天的计数；不会发送任何内容。"
+  "Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.": {
+    "value": "每天一次：应用版本、Android 版本、语言、开启了哪些功能以及哪些出错。一个随机 ID，与您无关联。"
+  },
+  "Privacy policy": {
+    "value": "隐私政策"
+  },
+  "Never send from your real address.": {
+    "value": "绝不从您的真实地址发送。"
+  },
+  "Delete my data": {
+    "value": "删除我的数据"
+  },
+  "Delete the statistics sent from this device?": {
+    "value": "删除从此设备发送的统计数据？"
+  },
+  "Could not reach the server. Try again with the VPN on.": {
+    "value": "无法连接服务器。请开启 VPN 后重试。"
+  },
+  "Statistics deleted from the server and this device.": {
+    "value": "统计数据已从服务器和此设备删除。"
+  },
+  "The server did not delete the data. Try again later.": {
+    "value": "服务器未删除数据。请稍后重试。"
+  },
+  "Statistics are off. The ID on this device is erased.": {
+    "value": "统计已关闭。此设备上的 ID 已清除。"
+  },
+  "Share usage statistics?": {
+    "value": "分享使用统计？"
+  },
+  "Once a day, while the VPN is on, L×Box sends the app version, Android version, language, which features are on and what failed. A random ID, not linked to you. No server addresses, no subscriptions, no sites.": {
+    "value": "每天一次，在 VPN 开启时，L×Box 发送应用版本、Android 版本、语言、开启了哪些功能以及哪些出错。一个随机 ID，与您无关联。不含服务器地址、订阅和网站。"
   },
   "Send only through the VPN or proxy": {
     "value": "仅通过 VPN 或代理发送"

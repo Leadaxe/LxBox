@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/l10n/locale_controller.dart';
+import '../services/usage_stats/usage_sender.dart';
 import '../services/usage_stats/usage_stats_service.dart';
 import '../widgets/safe_bottom.dart';
 
@@ -16,7 +17,7 @@ class UsageStatsScreen extends StatefulWidget {
 }
 
 class _UsageStatsScreenState extends State<UsageStatsScreen> {
-  late final Future<UsageStatsView> _view = buildUsageStatsView();
+  late final Future<UsageStatsView> _view = buildCurrentUsageStatsView();
 
   Future<void> _copy(String json) async {
     await Clipboard.setData(ClipboardData(text: json));

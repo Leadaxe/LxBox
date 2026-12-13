@@ -8455,8 +8455,38 @@
   "Share usage statistics": {
     "value": "Отправлять статистику использования"
   },
-  "Not available yet. L×Box keeps counters for the last 2 days on this device; nothing is sent.": {
-    "value": "Пока недоступно. L×Box хранит на этом устройстве счётчики за последние 2 дня; ничего не отправляется."
+  "Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.": {
+    "value": "Раз в день: версия приложения, версия Android, язык, какие функции включены и что сбоило. Случайный ID, не связанный с вами."
+  },
+  "Privacy policy": {
+    "value": "Политика конфиденциальности"
+  },
+  "Never send from your real address.": {
+    "value": "Никогда не отправлять с вашего настоящего адреса."
+  },
+  "Delete my data": {
+    "value": "Удалить мои данные"
+  },
+  "Delete the statistics sent from this device?": {
+    "value": "Удалить статистику, отправленную с этого устройства?"
+  },
+  "Could not reach the server. Try again with the VPN on.": {
+    "value": "Сервер недоступен. Повторите с включённым VPN."
+  },
+  "Statistics deleted from the server and this device.": {
+    "value": "Статистика удалена с сервера и с этого устройства."
+  },
+  "The server did not delete the data. Try again later.": {
+    "value": "Сервер не удалил данные. Повторите позже."
+  },
+  "Statistics are off. The ID on this device is erased.": {
+    "value": "Статистика выключена. ID на этом устройстве стёрт."
+  },
+  "Share usage statistics?": {
+    "value": "Отправлять статистику использования?"
+  },
+  "Once a day, while the VPN is on, L×Box sends the app version, Android version, language, which features are on and what failed. A random ID, not linked to you. No server addresses, no subscriptions, no sites.": {
+    "value": "Раз в день, пока включён VPN, L×Box отправляет версию приложения, версию Android, язык, какие функции включены и что сбоило. Случайный ID, не связанный с вами. Без адресов серверов, подписок и сайтов."
   },
   "Send only through the VPN or proxy": {
     "value": "Отправлять только через VPN или прокси"

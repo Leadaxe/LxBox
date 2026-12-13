@@ -43,6 +43,7 @@ import 'home/widgets/node_list.dart';
 import 'home/widgets/status_chip.dart';
 import '../widgets/pool_view_dialog.dart';
 import 'home/home_menus.dart';
+import '../services/usage_stats/usage_sender.dart';
 import 'home/home_dialogs.dart';
 import 'home/node_filter_view_model.dart';
 import 'home/node_list_presenter.dart';
@@ -225,6 +226,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   void initState() {
     super.initState();
     StartupTiming.I.mark('home');
+    UsageSender.I.attach(); // статистика: проверка «пора ли» на событиях окна
     WidgetsBinding.instance.addObserver(this);
     // §622 — приём настроек с телефона в гайде пустого экрана только на TV.
     unawaited(UrlLauncher.isTelevision().then((tv) {
