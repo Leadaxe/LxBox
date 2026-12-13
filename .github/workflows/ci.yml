@@ -33,6 +33,11 @@ on:
         default: "arm64-v8a"
         type: choice
         options: [arm64-v8a, armeabi-v7a, x86_64, universal]
+      core_run:
+        description: "build-fast only: a sing-box-lx lx-release run id (e.g. a dry run); the core AAR comes from its dist-android artifact instead of the pinned release. Empty = pinned core."
+        required: false
+        default: ""
+        type: string
       test_path:
         description: "Pinpoint run: test path(s) relative to app/ (e.g. test/screens/startup_wizard_test.dart). Empty = full suite. Skips analyze for speed."
         required: false
@@ -468,8 +473,30 @@ jobs:
         # §104 — ядро: fork Leadaxe/sing-box-lx (AWG2 + XHTTP). AAR не в git;
         # скачиваем из GH Releases форка с проверкой SHA256. Пин версии —
         # app/android/libbox.version (single source для local + CI).
+        # core_run (только build-fast): ядро из артефакта dist-android прогона
+        # lx-release форка, например пробной сборки без тега — для проверки
+        # ядра до выпуска. Пин не меняется, APK не для публикации.
         working-directory: .
-        run: ./scripts/fetch-libbox.sh
+        env:
+          CORE_RUN: ${{ github.event.inputs.core_run }}
+          RUN_MODE: ${{ github.event.inputs.run_mode }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CORE_RUN" ]; then
+            ./scripts/fetch-libbox.sh
+            exit 0
+          fi
+          if [ "$RUN_MODE" != "build-fast" ]; then
+            echo "::error::core_run is for build-fast only"; exit 1
+          fi
+          TMP="$(mktemp -d)"
+          gh run download "$CORE_RUN" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
+          AAR="$(ls "$TMP"/libbox-*.aar | grep -v '/libbox-legacy-' | head -1)"
+          test -n "$AAR"
+          mkdir -p app/android/app/libs
+          cp "$AAR" app/android/app/libs/libbox.aar
+          tr -d '[:space:]' < app/android/libbox.version > app/android/app/libs/.libbox.version
+          echo "::notice::core from sing-box-lx run $CORE_RUN: $(basename "$AAR")"
 
       - name: Flutter version pin
         id: flutter_pin
