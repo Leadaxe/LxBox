@@ -78,6 +78,11 @@ names, package names, keys, exact times or your location: the country is not
 determined from the SIM, the network or your address, only the region set in
 the phone settings is sent. **See what is sent**
 in Settings shows the exact summary that would leave now.
+Once statistics are on, at the first connection the app sends a first summary
+without days of use — the app version, install channel, Android version,
+languages and region, install date and the features and settings in use, but
+no days, no share of the day with the VPN on and no VPN starts — so that a new
+install is counted on its first day; the regular summaries follow as above.
 
 **The ID.** The summary carries a random ID created on your device when you
 turn statistics on. It is not derived from the device and is not linked to you;

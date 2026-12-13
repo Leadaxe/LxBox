@@ -30,17 +30,50 @@ the statistics server when the conditions are met. The same summary is what
   L×Box excluded from the tunnel) can send it past the server — accepted by
   the owner.
 - With it off: any time there is a network.
-- Not at the moment of connecting: after a random delay of 5–60 minutes once
-  the conditions are first met.
+- A regular summary (one with days) does not leave at the moment of
+  connecting: it waits a random 5–60 minutes once the conditions are first
+  met. The registration (below) leaves at once.
 - Whole local days only: the period ends yesterday; today stays in the next
   period.
 - The period is at most 30 days; older days fall out.
-- No whole day counted yet — no request at all.
-- The check "is it time" runs on events the window already has (opening,
-  return from the background, a tunnel state change) and on one timer of the
-  window to the nearest due time; the due times are stored, so a closed
-  window loses nothing — the check happens at the next opening. No own
-  background job.
+- No whole day counted yet — the registration goes if it is due; otherwise no
+  request at all.
+- The check "is it time" runs in the window on opening, return from the
+  background, every tunnel state change, right after consent and on a timer
+  to the nearest due time; a check asked for while another runs is run once
+  more after it.
+- Without the window the background update job (the same job that updates
+  subscriptions with the window closed) runs the same check: it wakes at the
+  statistics due time, and, when sending needs the tunnel, only while the
+  tunnel journal shows the tunnel up. The VPN service asks for a run of that
+  job about ten seconds after the tunnel comes up, so a VPN started by a tile,
+  autostart, always-on or automation sends without the window. After an app
+  update the job waits until the window is opened once.
+- Never two sends at once: the window and the windowless pass are two engines
+  in one process and send only while holding one claim kept by Android code
+  of that process; the claim lapses after two minutes or when the pass ends.
+
+## Registration — a summary without days
+
+The first contact of a new ID: it lets the server count a new install on the
+first day, not on the third.
+
+- The body is the header and `f`, exactly what "See what is sent" shows before
+  the first whole day; none of the seven period fields (`from`, `to`, `days`,
+  `active_days`, `act`, `on_share`, `starts_per_day`) is present, not even
+  empty. `inst` as in any summary.
+- Leaves at once, without the random delay, when all hold: consent is on,
+  there is a path (same rules as a summary), there is no whole day, nothing
+  with this ID has been settled yet, and the ID was not replaced at the
+  server's request (`newid`) — a replaced ID waits for its regular summary.
+- Once per ID: settled by `200` and by `400`/`413`; any accepted regular
+  summary settles it too. Turning the switch off and on and **Delete my data**
+  create a new ID, which registers again. The next-attempt time holds as for
+  a summary.
+- After it the schedule is as before: the next summary no earlier than `next`
+  days; the accumulated days are untouched.
+- "Sent once" entries (958, 959) are marked sent only after an accepted
+  regular summary that carried them, never after a registration.
 
 ## The summary
 
@@ -104,8 +137,8 @@ the phone settings.
 
 | Answer | What the app does |
 |---|---|
-| `200 {"ok":true}` | the sent period is cleared; the next summary no earlier than `next` days (1 when absent or outside 1…7) |
-| `400`, `413` | the period is dropped: the summary is malformed and would never pass |
+| `200 {"ok":true}` | the sent period is cleared; the next summary no earlier than `next` days (1 when absent or outside 1…7); a registration is settled and clears nothing |
+| `400`, `413` | the period is dropped: the summary is malformed and would never pass; a registration is settled and not repeated |
 | `429`, `503`, any other code, a body that is not JSON | keeps accumulating; the next attempt no earlier than `next` days (1 when absent) |
 | no answer (network error, time-out) | keeps accumulating; the next attempt no earlier than an hour later |
 | `"stop": true` | turns **Share usage statistics** off, erases the ID, cuts the counters to the last 2 days; sends nothing until the person turns the switch on again |
@@ -134,3 +167,4 @@ the server already has from the same ID replaces the earlier one.
 | # | Revision | Status | Summary |
 |---|---|---|---|
 | 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | Summary format, sending conditions, server answers, the ID |
+| 2 | [Registration and the windowless check](../../../tasks/809-usage-statistics.md#revision-first-registration-and-the-windowless-check-2026-12-13) | Done | A summary without days at once, the check without the window, the sent-once mark |

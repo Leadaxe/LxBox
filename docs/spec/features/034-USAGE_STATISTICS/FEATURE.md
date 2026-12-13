@@ -108,7 +108,10 @@ check, and a promise with no test at all is `no witness`. Tests live in
   entries). **Mutation:** a
   renumbered entry.
 - **P6. At most one summary in 24 hours, and a failed send loses nothing.**
-  The first attempt waits a random 5–60 minutes after the conditions are met;
+  A new ID introduces itself at once with a summary without days
+  (registration), so a new install is seen on its first day, also when the
+  VPN was started without the window; a regular summary (with days) waits a
+  random 5–60 minutes after the conditions are met;
   after a failure the data keeps accumulating and the next attempt comes no
   earlier than an hour later; a successful send clears the period; the period
   never exceeds 30 days and covers whole days only, up to yesterday; a
@@ -116,7 +119,12 @@ check, and a promise with no test at all is `no witness`. Tests live in
   **Witness:** `usage_sender_test.dart` (random delay of 5–60 minutes; an
   accepted summary clears the period and the next waits at least a day; no
   answer — the period is kept and the retry comes no earlier than an hour;
-  400 and 413 drop the period; no whole day — no request);
+  400 and 413 drop the period; registration: no whole day — one summary
+  without the period fields at once, once per ID, not after `newid`, again
+  after the switch is turned off and on, its body equal to "See what is
+  sent"; 958/959 marked sent once, only after an accepted regular summary;
+  the window and the windowless pass never send at once; the windowless pass
+  runs the same check);
   `usage_counters_test.dart` (whole days only). **Mutation:** a summary at the moment
   of connecting, or a lost period after a failed send.
 - **P7. The counters always run.** With statistics off the phone keeps only
@@ -159,7 +167,8 @@ check, and a promise with no test at all is `no witness`. Tests live in
 | Settings → Usage statistics | Send only through the VPN or proxy | on / off; greyed out while the first switch is off | on |
 
 Fixed by the feature (filled in by the author, not by the owner): at most one
-summary in 24 hours; first attempt after a random 5–60 minutes; retry no
+summary in 24 hours; a registration without days at once; a regular summary
+after a random 5–60 minutes; retry no
 earlier than an hour; a 30-day period ceiling; 2 days kept while off; the ID
 replaced after 12 months.
 

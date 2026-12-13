@@ -44,6 +44,9 @@ Usage statistics
   each only when the summary has it), then the decoding by the dictionary
   (`Auto groups, Fastest: 1`), below it the exact JSON. Available with the first switch off too: it shows what the
   first summary would carry, built from the last 2 days; nothing is sent.
+  Before the first whole day it shows the registration — the header and `f`
+  without the period fields — which is what leaves right after consent once
+  there is a path.
 - **Delete my data** asks the server to delete everything stored under the
   current ID; once the server accepts, it turns statistics off, erases the
   local ID and keeps only the last 2 days of counters on the phone.
