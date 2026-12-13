@@ -109,7 +109,8 @@ it off any time in App Settings → General.
                                                               [OK]
 ```
 
-The box starts ticked for the `github` and `play` install channels and
+The box starts ticked on every install channel except `fdroid` (that is
+`github` and `play`; an APK installed by hand resolves as `github`) and
 unticked for `fdroid`. While it is unticked a red block (error colours of the
 theme) shows under it: **This data is critically important for the
 development of the app and is truly anonymous. By keeping the box ticked you
@@ -201,7 +202,7 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
  "sys_lang":"ru","region":"RU","inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
- "f":{"1":1,"14":1,"31":2,"57":0.3,"1001":0.3}}
+ "f":{"1":1,"10":1,"401":1,"950":0.6,"954":0,"955":5,"1100":0.3}}
 ```
 
 | Field | Meaning | Coarsening |
@@ -420,7 +421,7 @@ kind is sent — never a header value.
 ### Texts and declarations that change
 
 - Privacy policy (EN, RU): a section "Usage statistics" — asked once at first
-  run (box ticked for Google Play and GitHub, unticked for F-Droid); the
+  run (box ticked on every channel except F-Droid, unticked for F-Droid); the
   counters are kept on the device for 2 days even while it is off and never
   leave it until the statistics are on; what
   is sent, the ID and its lifetime, how to see and delete it, where it goes;
@@ -478,8 +479,8 @@ kind is sent — never a header value.
    highlighted **OK, send** (it turns statistics on).
    Back, a tap outside, and No, thanks leave both the switch and
    the network silent (no request to the statistics host in a capture over
-   24 h of use); the box starts ticked for Google Play and GitHub, unticked
-   for F-Droid.
+   24 h of use); the box starts ticked on every channel except F-Droid,
+   unticked for F-Droid.
 2. Update from the previous version: the question appears once; the answer is
    remembered.
 3. Share on, VPN on: one report within 5–60 minutes, the next no earlier than
@@ -923,7 +924,7 @@ on the emulator; 9 — by test; 10–11 — stage 1 tests.
 - `home/usage_stats_prompt.dart`: the window `UsageStatsPromptDialog` — title,
   one line with the way to turn it off, the box, the red block while it is
   unticked, one OK. The box starts from `InstallSourceResolver.current`:
-  ticked for `github` and `play`, unticked for `fdroid`. OK returns the box,
+  ticked for every channel except `fdroid`, unticked for `fdroid`. OK returns the box,
   Back and a tap outside return nothing; the "asked" mark is still written
   after the answer. The content scrolls on small screens and large fonts.
 - The way to turn it off is named as the interface names it: the drawer item

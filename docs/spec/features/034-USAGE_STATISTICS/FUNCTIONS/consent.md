@@ -45,7 +45,8 @@ Usage statistics
   (`Auto groups, Fastest: 1`), below it the exact JSON. Available with the first switch off too: it shows what the
   first summary would carry, built from the last 2 days; nothing is sent.
 - **Delete my data** asks the server to delete everything stored under the
-  current ID, then erases the local ID and the accumulated data.
+  current ID; once the server accepts, it turns statistics off, erases the
+  local ID and keeps only the last 2 days of counters on the phone.
   Confirmation: **Delete the statistics sent from this device?** [Cancel]
   [Delete]. If the request cannot be sent now: **Could not reach the server.
   Try again with the VPN on.**
@@ -66,8 +67,9 @@ it off any time in App Settings → General.
                                                               [OK]
 ```
 
-The box starts ticked in the versions from Google Play and GitHub and
-unticked in the version from F-Droid. While it is unticked, a red block
+The box starts ticked in every version except the one from F-Droid
+(Google Play, GitHub, and an APK installed by hand, which counts as GitHub)
+and unticked in the version from F-Droid. While it is unticked, a red block
 shows under it:
 
 ```

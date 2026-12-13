@@ -53,7 +53,7 @@ update check.
  "sys_lang":"ru","region":"RU","inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
- "f":{"1":1,"14":1,"31":2,"57":0.3,"1001":0.3}}
+ "f":{"1":1,"10":1,"401":1,"950":0.6,"954":0,"955":5,"1100":0.3}}
 ```
 
 | Field | Meaning | Coarsening |

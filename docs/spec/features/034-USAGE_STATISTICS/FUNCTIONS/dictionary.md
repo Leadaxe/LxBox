@@ -8,7 +8,7 @@ The full list of dictionary entries: every setting, feature, failure and one-off
 |------|----------|
 | Feature | [034-USAGE_STATISTICS](../FEATURE.md) |
 | Promises | P3 P4 P5 |
-| State | ✍ draft, 2026-12-13; not implemented |
+| State | ✓ implemented in the app, 2026-12-13; not yet released |
 
 ## Dictionary rules
 

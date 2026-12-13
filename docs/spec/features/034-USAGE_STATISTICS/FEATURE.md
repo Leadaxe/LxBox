@@ -13,7 +13,7 @@ VPN or the app's own proxy.
 | Feature | 034-USAGE_STATISTICS |
 | Type | Product feature |
 | Absorbed | — (new; owner's decisions 2026-12-12 and 2026-12-13) |
-| State | ✍ Draft, 2026-12-13; not implemented. The statistics server is a separate step and comes first |
+| State | ✓ implemented in the app, 2026-12-13: checked by tests and on the emulator together with the statistics server; not yet released |
 
 ## Purpose
 
@@ -30,8 +30,8 @@ trust.
 
 Principles:
 
-- **Only after the person's answer.** At first run a window asks once. In the
-  versions from Google Play and GitHub its box is ticked and OK turns
+- **Only after the person's answer.** At first run a window asks once. In every
+  version except the one from F-Droid its box is ticked and OK turns
   statistics on; in the version from F-Droid the box is unticked and
   statistics stay off until the person turns them on. Back or a tap outside
   leaves them off. Nothing leaves the phone before the answer, and statistics
@@ -55,29 +55,40 @@ the second switch ("only through the VPN or proxy") is on.
 
 ## Promises
 
-The feature is not implemented: every promise is `no witness`, with the
-planned check named.
+The feature is implemented in the app and not yet released. A witness names
+the test that checks the promise; a part no test covers keeps its manual
+check, and a promise with no test at all is `no witness`. Tests live in
+`app/test/services/usage_stats/` unless a path is given.
 
 - **P1. Nothing leaves without an answer.** **Share usage statistics** is off
   on a fresh install and after an update, on every channel, until the
   one-time question is answered. OK turns it on only with the box ticked (the
-  box starts ticked for Google Play and GitHub, unticked for F-Droid); Back
-  and a tap outside leave it off. **Witness:** `no witness`; manual check — fresh install, Back; no request to the statistics
-  host in a capture over 24 h of use; the same after an update. **Mutation:**
+  box starts ticked on every channel except F-Droid);
+  Back and a tap outside leave it off. **Witness:**
+  `app/test/screens/home/usage_stats_prompt_test.dart` (box ticked for
+  GitHub and Google Play, unticked for F-Droid; Back and a tap outside leave
+  statistics off; not shown again once answered); `usage_sender_test.dart`
+  (switch off — no request; the question asked once). Manual check for the
+  rest — no request to the statistics host in a capture over 24 h of use;
+  the same after an update. **Mutation:**
   the switch on before the answer, or Back read as OK.
 - **P2. With "only through the VPN or proxy" on, a summary leaves only while
   the tunnel is up or the local proxy runs.** In proxy-only mode it goes
   through the local proxy. The app does not check the path a request takes:
   a person's own rule can send it past the server (accepted by the owner).
-  **Witness:** `no witness`; manual check — VPN off for 3 days, nothing sent;
+  **Witness:** `usage_sender_test.dart` (no tunnel — no request; proxy-only
+  goes through the local proxy; a SOCKS-only local proxy is not used). Manual check for the
+  rest — VPN off for 3 days, nothing sent;
   VPN on, one summary with `days: 3`; proxy-only mode, the summary is seen in
   the core's connections going out through the selected server; proxy
   stopped, nothing sent. **Mutation:** a summary sent directly while the
   switch is on.
 - **P3. A summary never carries a string from the person's settings.** Only
   dictionary numbers, the fixed fields of the summary and their coarse values.
-  **Witness:** `no witness`; unit — marker values in servers, rules,
-  subscriptions and SSIDs, none of them in the built summary. **Mutation:** a
+  **Witness:** `usage_report_test.dart` (marker values in servers, rules,
+  subscriptions and SSIDs, none of them in the built summary);
+  `usage_events_test.dart` (marker strings never reach the counter files
+  or the summary). **Mutation:** a
   tag, domain or SSID in a value.
 - **P4. "See what is sent" shows exactly what would leave.** Decoded by the
   dictionary on top, the exact data below; the summary that leaves equals what
@@ -89,43 +100,56 @@ planned check named.
   removed entry stays as retired and its number is never reused; only values
   that differ from the entry's default are sent, so default settings send no
   settings entry; only the few entries with no default (device facts, the
-  two send-once entries) go regardless. **Witness:** `no witness`; unit — unique numbers, no
-  retired number reused, every entry has a type, a default and allowed
-  values; a summary from default settings carries in `f` only the entries
-  with no default. **Mutation:** a
+  two send-once entries) go regardless. **Witness:**
+  `usage_dictionary_test.dart` (unique numbers, no retired number reused,
+  every entry has a type, a default rule and allowed values);
+  `usage_report_test.dart` (only values that differ from the default;
+  entries with no default always sent; a fresh install sends no settings
+  entries). **Mutation:** a
   renumbered entry.
 - **P6. At most one summary in 24 hours, and a failed send loses nothing.**
   The first attempt waits a random 5–60 minutes after the conditions are met;
   after a failure the data keeps accumulating and the next attempt comes no
   earlier than an hour later; a successful send clears the period; the period
   never exceeds 30 days and covers whole days only, up to yesterday; a
-  summary the server rejects as malformed is dropped, not retried. **Witness:** `no witness`; manual check — one summary
-  within 5–60 minutes, the next no earlier than 24 h; server unreachable, the
-  next summary covers the whole period. **Mutation:** a summary at the moment
+  summary the server rejects as malformed is dropped, not retried.
+  **Witness:** `usage_sender_test.dart` (random delay of 5–60 minutes; an
+  accepted summary clears the period and the next waits at least a day; no
+  answer — the period is kept and the retry comes no earlier than an hour;
+  400 and 413 drop the period; no whole day — no request);
+  `usage_counters_test.dart` (whole days only). **Mutation:** a summary at the moment
   of connecting, or a lost period after a failed send.
 - **P7. The counters always run.** With statistics off the phone keeps only
   the last 2 days and sends nothing; turning statistics on makes the first
   summary cover those 2 days; with statistics on the window is 30 days.
-  **Witness:** `no witness`; manual check — 4 days with statistics off, no
-  more than 2 days kept; turn on, the first summary covers 2 days.
+  **Witness:** `usage_counters_test.dart` (four simulated days give exactly
+  two full days); `usage_sender_test.dart` (off — the last 2 days; on — up
+  to 30; turning off cuts the counters to 2 days).
   **Mutation:** counters that start only at turn-on, or more than 2 days kept
   while off.
 - **P8. The ID is random, short-lived and erasable.** Created when statistics
   are turned on, not derived from the device; erased when they are turned off
   and on **Delete my data**; replaced after 12 months. **Delete my data** asks
-  the server to delete everything under the ID, then erases the ID and the
-  local data. **Witness:** `no witness`; manual check — off and on gives a new
-  ID; Delete sends the request and erases local data. **Mutation:** an ID that
+  the server to delete everything under the ID; once the server accepts, it
+  turns statistics off, erases the ID and keeps only the last 2 days of
+  counters on the phone. **Witness:** `usage_sender_test.dart` (UUID v4 from
+  a secure random; off and on gives a new ID; replaced after 12 months;
+  Delete accepted — ID erased, switch off, counters cut to 2 days; no tunnel
+  or no answer — nothing erased). **Mutation:** an ID that
   survives turning off.
 - **P9. The local statistics data never leaves in a backup, a transfer or a
-  support dump.** **Witness:** `no witness`; manual check — the data is absent
-  from a backup, a transfer and a dump. **Mutation:** the statistics file in a
+  support dump.** **Witness:** `usage_counters_isolation_test.dart` (backup,
+  transfer and dump code never reads the counters; the journal is in
+  `noBackupFilesDir`; a built backup carries neither the counters nor their
+  file names); `usage_state_isolation_test.dart` (a built backup and the
+  settings document do not carry the ID). **Mutation:** the statistics file in a
   backup.
 - **P10. The server can only stop the sending.** A "stop" answer turns the
   statistics off, erases the ID and cuts the counters to 2 days; nothing from
-  the server can turn the statistics on. **Witness:** `no witness`; manual
-  check — a stop answer from a test server turns the switch off and erases
-  the ID. **Mutation:** an answer that turns the switch on.
+  the server can turn the statistics on. **Witness:**
+  `usage_sender_test.dart` (stop — switch off, ID erased, counters cut to 2
+  days, the question not asked again; no more summaries until the person
+  turns the switch on). **Mutation:** an answer that turns the switch on.
 
 ## Controlled parameters
 
