@@ -127,10 +127,15 @@ backup history at Cloudflare for up to 7 days.
 Order matters: delete first, turn off second. **Delete my data** needs the ID,
 and turning **Share usage statistics** off erases the ID on the device — after
 that the button is not available and the app can no longer tell the server
-which records are yours. The same holds after the app is uninstalled or its
-data is cleared. In those cases the records under the old ID are not linked to
-anything and are erased by the server on their own: the details of a summary
-within 3 days, the ID 90 days after its last summary.
+which records are yours.
+
+When the app is uninstalled or its data is cleared, the ID is erased together
+with the app's data; it is not included in Android backups and is not carried
+over to a new device or a reinstall. After that — and after statistics are
+turned off — nothing links the record left on the server to you or to your
+device: neither the developer nor you can find it. Such a record gets no new
+summaries and is erased by the server on its own: the details of a summary
+within 3 days, the whole record 90 days after its last summary.
 
 What is deleted: the ID and everything stored next to it. Totals with no ID
 are not deleted — they hold nothing about a single person. A deleted record
