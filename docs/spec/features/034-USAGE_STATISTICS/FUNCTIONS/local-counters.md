@@ -76,4 +76,4 @@ here: they are read when the summary is built.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Draft | Counters always run; 2 days while off, 30 while on; kept out of backup, transfer and dump |
+| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | Counters always run; 2 days while off, 30 while on; kept out of backup, transfer and dump |

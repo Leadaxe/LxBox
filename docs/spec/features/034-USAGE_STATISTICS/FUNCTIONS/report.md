@@ -49,7 +49,7 @@ One HTTPS `POST` with a JSON body to `/v1/report` on the statistics server
 update check.
 
 ```json
-{"p":"m","id":"7f3c9a52-…","v":"2.28.0","ch":"github","sdk":35,"lang":"ru",
+{"p":"m","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
  "sys_lang":"ru","region":"RU","inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
@@ -133,4 +133,4 @@ the server already has from the same ID replaces the earlier one.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Draft | Summary format, sending conditions, server answers, the ID |
+| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | Summary format, sending conditions, server answers, the ID |

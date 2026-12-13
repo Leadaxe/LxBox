@@ -127,4 +127,4 @@ back keeps the box as it was.
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Draft | Settings block, one-time question, "See what is sent", "Delete my data" |
+| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | Settings block, one-time question, "See what is sent", "Delete my data" |

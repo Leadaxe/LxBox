@@ -127,4 +127,4 @@ grow.**: там блок виден сразу. **See the full list of what is s
 
 | # | Ревизия | Статус | Кратко |
 |---|---|---|---|
-| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Черновик | Блок в настройках, разовый вопрос, «See what is sent», «Delete my data» |
+| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Готово | Блок в настройках, разовый вопрос, «See what is sent», «Delete my data» |

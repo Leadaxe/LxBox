@@ -16,7 +16,7 @@ The full list of dictionary entries: every setting, feature, failure and one-off
 2. **A removed entry stays in the table** marked `retired` in the Queue column; its number is never given again. The dictionary test guards that numbers are unique and that retired ones do not come back.
 3. **Values are numbers only.** Variants are coded by a table in the entry; a list (presets, protocols, condition kinds) is one entry per element.
 4. **Only a value that differs from the default is sent.** A missing number means "default". An entry with no default is sent always, once, or only when its value was read for certain — the Default column says which.
-5. **Every entry carries the app version the number first appeared in** (the Since column). The server uses it to count "share of people with it on" only among versions that know the number. Until the feature ships, the first queue says "2.28.0 (planned)" and the second "later"; at release the real version is put in and never changes again.
+5. **Every entry carries the app version the number first appeared in** (the Since column). The server uses it to count "share of people with it on" only among versions that know the number. The first queue shipped in 2.27.0; a later entry gets the version it ships in, and the version never changes afterwards.
 6. **What the person typed is never a value:** addresses, tags, names, domains, SSIDs, packages, keys. It becomes "custom", a count or a "changed" mark.
 7. **Ranges:** 1–999 settings and features, 1000–1999 failures, 2000–2999 one-off actions. Inside 1–999 every area has its own block with room to spare, so a new entry goes next to its relatives.
 8. Settings are read from the workspace active at the moment of counting. If the workspace changed during the period: a `flag` is 1 when it was on in any of them; a `choice` and a `bucket` take the latest value.
@@ -44,21 +44,21 @@ Only groups the person made: link groups, auto nodes in folders, automatic repla
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 1 | Auto groups: Fastest | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 2 | Auto groups: Load balance | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 3 | Auto groups: Hold | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 4 | Auto groups: Failover | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 10 | Server pick: Auto or manual | `choice` | `0` Auto · `1` a server picked by hand · `2` direct | `0` | new counter (snapshot of the Direction's selection while the VPN is on) | first | 2.28.0 (planned) |
+| 1 | Auto groups: Fastest | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 2 | Auto groups: Load balance | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 3 | Auto groups: Hold | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 4 | Auto groups: Failover | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 10 | Server pick: Auto or manual | `choice` | `0` Auto · `1` a server picked by hand · `2` direct | `0` | new counter (snapshot of the Direction's selection while the VPN is on) | first | 2.27.0 |
 
 ### WARP (100–199)
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 100 | WARP account | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 101 | WARP+ | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 102 | MASQUE account | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 103 | MASQUE servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 110 | WARP servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings (WireGuard servers recognised by the Cloudflare peer key) | first | 2.28.0 (planned) |
+| 100 | WARP account | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 101 | WARP+ | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 102 | MASQUE account | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 103 | MASQUE servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 110 | WARP servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings (WireGuard servers recognised by the Cloudflare peer key) | first | 2.27.0 |
 
 ### Tailscale and WireGuard (200–299)
 
@@ -66,11 +66,11 @@ Until the WARP servers entry (110) is made, WireGuard servers include WARP ones.
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 200 | Tailscale servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 201 | Tailscale exit node | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 202 | Tailscale accept routes | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 250 | WireGuard servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings (without AmneziaWG settings) | first | 2.28.0 (planned) |
-| 251 | AmneziaWG servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
+| 200 | Tailscale servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 201 | Tailscale exit node | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 202 | Tailscale accept routes | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 250 | WireGuard servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings (without AmneziaWG settings) | first | 2.27.0 |
+| 251 | AmneziaWG servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
 
 ### Apps (300–399)
 
@@ -78,10 +78,10 @@ Package names are never sent, only the mode and counts. In rules a package regex
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 300 | Tunnel apps mode | `choice` | `0` off · `1` allow list · `2` deny list | `0` | saved settings | first | 2.28.0 (planned) |
-| 301 | Apps in the tunnel list | `bucket` | `0` none · `1` 1–5 · `6` 6–20 · `21` 21–50 · `51` 51+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 302 | Rules with an app condition | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 303 | Apps named in rules | `bucket` | `0` none · `1` 1–5 · `6` 6–20 · `21` 21–50 · `51` 51+ | `0` | saved settings (distinct apps across all rules) | first | 2.28.0 (planned) |
+| 300 | Tunnel apps mode | `choice` | `0` off · `1` allow list · `2` deny list | `0` | saved settings | first | 2.27.0 |
+| 301 | Apps in the tunnel list | `bucket` | `0` none · `1` 1–5 · `6` 6–20 · `21` 21–50 · `51` 51+ | `0` | saved settings | first | 2.27.0 |
+| 302 | Rules with an app condition | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 303 | Apps named in rules | `bucket` | `0` none · `1` 1–5 · `6` 6–20 · `21` 21–50 · `51` 51+ | `0` | saved settings (distinct apps across all rules) | first | 2.27.0 |
 
 ### Rules and presets (400–499)
 
@@ -89,48 +89,48 @@ Presets 400–449 in the template's order, without the locked Traffic Processing
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 400 | Preset: Block HTTPS/SVCB records | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 401 | Preset: Block Ads | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 402 | Preset: Tg => ipv6 | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 403 | Preset: Ru internet segment | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 404 | Preset: FakeIP | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 405 | Preset: Russia-only services | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 406 | Preset: BitTorrent | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 407 | Preset: Tunnel ingress | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 408 | Preset: Tunnel routes | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 409 | Preset: Tailscale networks | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 410 | Preset: Private IPs | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 411 | Preset: Unknown traffic | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 412 | Preset: VoWiFi (carrier calling) | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 413 | Preset: Google push (FCM) | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 414 | Preset settings changed: Traffic Processing | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 450 | Own rules built in the form | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 451 | Own rules written as JSON | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 452 | Own rule-set (srs) rules | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 460 | Rule condition: Domains | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 461 | Rule condition: Domain suffixes | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 462 | Rule condition: Domain keywords | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 463 | Rule condition: Domain regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 464 | Rule condition: IP addresses / CIDR | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 465 | Rule condition: Ports | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 466 | Rule condition: Port ranges | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 467 | Rule condition: Packages | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 468 | Rule condition: Package regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 469 | Rule condition: Protocols | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 470 | Rule condition: Networks | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 471 | Rule condition: Private addresses | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 472 | Rule condition: Source IP addresses / CIDR | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 473 | Rule condition: Private source addresses | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 474 | Rule condition: Inbound tags | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 475 | Rule condition: SSID | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 476 | Rule condition: BSSID | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 477 | Rule condition: Network types | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 478 | Rule condition: Metered network | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 479 | Rule condition: Source ports | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 480 | Rule condition: Source port ranges | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 481 | Rule condition: Process names | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 482 | Rule condition: Process paths | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 483 | Rule condition: Process path regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 400 | Preset: Block HTTPS/SVCB records | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 401 | Preset: Block Ads | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 402 | Preset: Tg => ipv6 | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 403 | Preset: Ru internet segment | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 404 | Preset: FakeIP | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 405 | Preset: Russia-only services | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 406 | Preset: BitTorrent | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 407 | Preset: Tunnel ingress | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 408 | Preset: Tunnel routes | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 409 | Preset: Tailscale networks | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 410 | Preset: Private IPs | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 411 | Preset: Unknown traffic | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 412 | Preset: VoWiFi (carrier calling) | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 413 | Preset: Google push (FCM) | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 414 | Preset settings changed: Traffic Processing | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 450 | Own rules built in the form | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 451 | Own rules written as JSON | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 452 | Own rule-set (srs) rules | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 460 | Rule condition: Domains | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 461 | Rule condition: Domain suffixes | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 462 | Rule condition: Domain keywords | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 463 | Rule condition: Domain regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 464 | Rule condition: IP addresses / CIDR | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 465 | Rule condition: Ports | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 466 | Rule condition: Port ranges | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 467 | Rule condition: Packages | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 468 | Rule condition: Package regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 469 | Rule condition: Protocols | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 470 | Rule condition: Networks | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 471 | Rule condition: Private addresses | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 472 | Rule condition: Source IP addresses / CIDR | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 473 | Rule condition: Private source addresses | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 474 | Rule condition: Inbound tags | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 475 | Rule condition: SSID | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 476 | Rule condition: BSSID | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 477 | Rule condition: Network types | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 478 | Rule condition: Metered network | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 479 | Rule condition: Source ports | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 480 | Rule condition: Source port ranges | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 481 | Rule condition: Process names | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 482 | Rule condition: Process paths | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 483 | Rule condition: Process path regex | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
 
 Presets by `preset_id`: 400 `block-https`, 401 `block-ads`, 402 `tg-ipv6`, 403 `ru-direct`, 404 `fakeip`, 405 `ru-inside`, 406 `bittorrent`, 407 `tunnel-ingress`, 408 `tunnel-routes`, 409 `tailscale`, 410 `private-ip`, 411 `unknown-traffic`, 412 `vowifi`, 413 `fcm-push`.
 
@@ -140,8 +140,8 @@ Condition kinds by rule key: 460 `domain`, 461 `domain_suffix`, 462 `domain_keyw
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 500 | Default DNS server | `choice` | `0` dns_shield · `1` local_dns_resolver · `2` google_udp · `3` google_dot · `4` google_doh · `5` cloudflare_udp · `6` cloudflare_dot · `7` safe_dns_dot · `8` opendns_udp · `9` opendns_doh · `10` quad9_doh · `11` yandex_dot · `20` yandex_udp · `21` yandex_doh · `22` dns_ru · `23` fakeip · `30` a node's own DNS (`<node>-dns` of Tailscale, OpenVPN, OpenConnect) · `99` custom | `0` | saved settings (variable DNS final) | first | 2.28.0 (planned) |
-| 501 | Own DNS servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
+| 500 | Default DNS server | `choice` | `0` dns_shield · `1` local_dns_resolver · `2` google_udp · `3` google_dot · `4` google_doh · `5` cloudflare_udp · `6` cloudflare_dot · `7` safe_dns_dot · `8` opendns_udp · `9` opendns_doh · `10` quad9_doh · `11` yandex_dot · `20` yandex_udp · `21` yandex_doh · `22` dns_ru · `23` fakeip · `30` a node's own DNS (`<node>-dns` of Tailscale, OpenVPN, OpenConnect) · `99` custom | `0` | saved settings (variable DNS final) | first | 2.27.0 |
+| 501 | Own DNS servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
 
 ### Servers and protocols (600–699)
 
@@ -149,30 +149,30 @@ Protocols 620–699, one per protocol of the contract registry, in alphabetical 
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 600 | Servers in total | `bucket` | `0` none · `1` 1–10 · `11` 11–100 · `101` 101–1000 · then the lower bound of each step of 1000: `1001` 1001–2000, `2001` 2001–3000, … | `0` | saved settings (subscriptions' servers included) | first | 2.28.0 (planned) |
-| 601 | Subscriptions | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 602 | Single servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 603 | Hop chains | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 604 | Folders | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 605 | Link groups | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 620 | Protocol: AnyTLS | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 621 | Protocol: HTTP | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 622 | Protocol: Hysteria | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 623 | Protocol: Hysteria2 | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 624 | Protocol: MASQUE | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 625 | Protocol: NaïveProxy | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 626 | Protocol: OpenConnect | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 627 | Protocol: OpenVPN | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 628 | Protocol: Shadowsocks | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 629 | Protocol: SOCKS | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 630 | Protocol: SSH | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 631 | Protocol: Tailscale | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 632 | Protocol: Trojan | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 633 | Protocol: TrustTunnel | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 634 | Protocol: TUIC | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 635 | Protocol: VLESS | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 636 | Protocol: VMess | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 637 | Protocol: WireGuard | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 600 | Servers in total | `bucket` | `0` none · `1` 1–10 · `11` 11–100 · `101` 101–1000 · then the lower bound of each step of 1000: `1001` 1001–2000, `2001` 2001–3000, … | `0` | saved settings (subscriptions' servers included) | first | 2.27.0 |
+| 601 | Subscriptions | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 602 | Single servers | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 603 | Hop chains | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 604 | Folders | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 605 | Link groups | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 620 | Protocol: AnyTLS | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 621 | Protocol: HTTP | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 622 | Protocol: Hysteria | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 623 | Protocol: Hysteria2 | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 624 | Protocol: MASQUE | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 625 | Protocol: NaïveProxy | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 626 | Protocol: OpenConnect | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 627 | Protocol: OpenVPN | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 628 | Protocol: Shadowsocks | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 629 | Protocol: SOCKS | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 630 | Protocol: SSH | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 631 | Protocol: Tailscale | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 632 | Protocol: Trojan | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 633 | Protocol: TrustTunnel | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 634 | Protocol: TUIC | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 635 | Protocol: VLESS | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 636 | Protocol: VMess | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 637 | Protocol: WireGuard | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
 
 Protocols by node type: 620 `anytls`, 621 `http`, 622 `hysteria`, 623 `hysteria2`, 624 `masque`, 625 `naive`, 626 `openconnect`, 627 `openvpn-client`, 628 `shadowsocks`, 629 `socks`, 630 `ssh`, 631 `tailscale`, 632 `trojan`, 633 `trusttunnel`, 634 `tuic`, 635 `vless`, 636 `vmess`, 637 `wireguard`.
 
@@ -182,34 +182,34 @@ Formats are read from the saved subscription answers. Panel kinds (720–723) ar
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 700 | Subscription auto-update | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 701 | Subscription format: links | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
-| 702 | Subscription format: sing-box JSON | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
-| 703 | Subscription format: Xray JSON | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
-| 704 | Subscription format: Clash | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.28.0 (planned) |
-| 705 | Public test servers list | `flag` | `0` off · `1` on | `0` | saved settings (subscription address equals a list of the manifest) | first | 2.28.0 (planned) |
-| 706 | Subscription format: WireGuard file | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer or server file) | first | 2.28.0 (planned) |
-| 710 | Background subscription updates | `rate` | ≥ 0, one decimal | `0` | new counter (passes with the window closed) | first | 2.28.0 (planned) |
-| 720 | Panel: 3x-ui | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
-| 721 | Panel: Remnawave | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
-| 722 | Panel: Marzban family | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
-| 723 | Panel: unknown | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.28.0 (planned) |
+| 700 | Subscription auto-update | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 701 | Subscription format: links | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.27.0 |
+| 702 | Subscription format: sing-box JSON | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.27.0 |
+| 703 | Subscription format: Xray JSON | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.27.0 |
+| 704 | Subscription format: Clash | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.27.0 |
+| 705 | Public test servers list | `flag` | `0` off · `1` on | `0` | saved settings (subscription address equals a list of the manifest) | first | 2.27.0 |
+| 706 | Subscription format: WireGuard file | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer or server file) | first | 2.27.0 |
+| 710 | Background subscription updates | `rate` | ≥ 0, one decimal | `0` | new counter (passes with the window closed) | first | 2.27.0 |
+| 720 | Panel: 3x-ui | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.27.0 |
+| 721 | Panel: Remnawave | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.27.0 |
+| 722 | Panel: Marzban family | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.27.0 |
+| 723 | Panel: unknown | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.27.0 |
 
 ### Anti-DPI (750–799)
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 750 | TLS Fragment | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 751 | TLS Record Fragment | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 752 | Mixed-case SNI | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
+| 750 | TLS Fragment | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 751 | TLS Record Fragment | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 752 | Mixed-case SNI | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
 
 ### Mode (800–849)
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 800 | Mode | `choice` | `0` VPN · `1` proxy · `2` VPN and proxy | `0` | saved settings | first | 2.28.0 (planned) |
-| 801 | IPv6 | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.28.0 (planned) |
-| 802 | Background mode | `choice` | `0` Never sleep · `1` Lazy sleep · `2` Aggressive battery saving | `0` | saved settings | first | 2.28.0 (planned) |
+| 800 | Mode | `choice` | `0` VPN · `1` proxy · `2` VPN and proxy | `0` | saved settings | first | 2.27.0 |
+| 801 | IPv6 | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
+| 802 | Background mode | `choice` | `0` Never sleep · `1` Lazy sleep · `2` Aggressive battery saving | `0` | saved settings | first | 2.27.0 |
 
 ### App (850–899)
 
@@ -217,13 +217,13 @@ Command contents and the sending app are never recorded, only how often.
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 850 | Workspaces | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.28.0 (planned) |
-| 851 | Automation API | `flag` | `0` off · `1` on | `0` | saved settings (Accept automation commands) | first | 2.28.0 (planned) |
-| 852 | Automation commands per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 853 | AI assistant control | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 854 | AI assistant calls per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 855 | Debug API | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.28.0 (planned) |
-| 856 | Debug API requests per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 850 | Workspaces | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
+| 851 | Automation API | `flag` | `0` off · `1` on | `0` | saved settings (Accept automation commands) | first | 2.27.0 |
+| 852 | Automation commands per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 853 | AI assistant control | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 854 | AI assistant calls per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 855 | Debug API | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
+| 856 | Debug API requests per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
 
 ### Level of change in fine settings (900–949)
 
@@ -231,22 +231,22 @@ One entry per group: the share of the group's settings that differ from the defa
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 900 | VPN settings changed: General | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 901 | VPN settings changed: Network | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 902 | VPN settings changed: Auto proxy | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 903 | VPN settings changed: DNS | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 904 | VPN settings changed: TUN | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 905 | VPN settings changed: VPN mode | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 906 | VPN settings changed: DPI bypass | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 907 | VPN settings changed: Sniff guard | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 908 | VPN settings changed: WireGuard | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 909 | VPN settings changed: QUIC | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 910 | VPN settings changed: Optimization | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 920 | App settings changed: General | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 921 | App settings changed: Appearance | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 922 | App settings changed: Subscriptions | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 923 | App settings changed: Automation | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
-| 924 | App settings changed: Diagnostics | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.28.0 (planned) |
+| 900 | VPN settings changed: General | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 901 | VPN settings changed: Network | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 902 | VPN settings changed: Auto proxy | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 903 | VPN settings changed: DNS | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 904 | VPN settings changed: TUN | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 905 | VPN settings changed: VPN mode | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 906 | VPN settings changed: DPI bypass | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 907 | VPN settings changed: Sniff guard | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 908 | VPN settings changed: WireGuard | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 909 | VPN settings changed: QUIC | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 910 | VPN settings changed: Optimization | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 920 | App settings changed: General | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 921 | App settings changed: Appearance | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 922 | App settings changed: Subscriptions | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 923 | App settings changed: Automation | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 924 | App settings changed: Diagnostics | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
 
 #### Group contents
 
@@ -277,16 +277,16 @@ All need new counters. The two send-once entries go only in the first report aft
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 950 | VPN time on Wi-Fi | `share` | 0–1, step 0.05 | `0` | new counter | first | 2.28.0 (planned) |
-| 951 | VPN time on mobile data | `share` | 0–1, step 0.05 | `0` | new counter | first | 2.28.0 (planned) |
-| 952 | Auto server switches per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 953 | Servers not answering the check | `choice` | `0` few (under 30 %) · `1` about half (30–70 %) · `2` almost all (over 70 %) | `0` | new counter | first | 2.28.0 (planned) |
-| 954 | Device kind | `choice` | `0` phone · `1` tablet · `2` TV | no default: always sent | new counter (read from the system) | first | 2.28.0 (planned) |
-| 955 | Device memory | `bucket` | `1` up to 2 GB · `3` 3–4 GB · `5` 5–8 GB · `9` more than 8 GB | no default: always sent | new counter (read from the system) | first | 2.28.0 (planned) |
-| 956 | Battery restriction lifted | `flag` | `0` off · `1` on | `0` | new counter (read from the system) | first | 2.28.0 (planned) |
-| 957 | System Always-on VPN | `flag` | `0` off · `1` on | no default: sent only when read | new counter (read from the system while the tunnel is on) | first | 2.28.0 (planned) |
-| 958 | First server came from | `choice` | `1` free WARP · `2` subscription · `3` pasted link · `4` public list · `5` other | no default: sent once | new counter | first | 2.28.0 (planned) |
-| 959 | Days from install to the first connection | `choice` | `0` same day · `1` 1–3 · `4` 4–7 · `8` longer | no default: sent once | new counter | first | 2.28.0 (planned) |
+| 950 | VPN time on Wi-Fi | `share` | 0–1, step 0.05 | `0` | new counter | first | 2.27.0 |
+| 951 | VPN time on mobile data | `share` | 0–1, step 0.05 | `0` | new counter | first | 2.27.0 |
+| 952 | Auto server switches per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 953 | Servers not answering the check | `choice` | `0` few (under 30 %) · `1` about half (30–70 %) · `2` almost all (over 70 %) | `0` | new counter | first | 2.27.0 |
+| 954 | Device kind | `choice` | `0` phone · `1` tablet · `2` TV | no default: always sent | new counter (read from the system) | first | 2.27.0 |
+| 955 | Device memory | `bucket` | `1` up to 2 GB · `3` 3–4 GB · `5` 5–8 GB · `9` more than 8 GB | no default: always sent | new counter (read from the system) | first | 2.27.0 |
+| 956 | Battery restriction lifted | `flag` | `0` off · `1` on | `0` | new counter (read from the system) | first | 2.27.0 |
+| 957 | System Always-on VPN | `flag` | `0` off · `1` on | no default: sent only when read | new counter (read from the system while the tunnel is on) | first | 2.27.0 |
+| 958 | First server came from | `choice` | `1` free WARP · `2` subscription · `3` pasted link · `4` public list · `5` other | no default: sent once | new counter | first | 2.27.0 |
+| 959 | Days from install to the first connection | `choice` | `0` same day · `1` 1–3 · `4` 4–7 · `8` longer | no default: sent once | new counter | first | 2.27.0 |
 
 ### Failures (1000–1999)
 
@@ -294,45 +294,45 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 1000 | VPN start failed: no network | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1001 | VPN start failed: no network — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1002 | VPN start failed: no network — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1010 | VPN start failed: config refused by the core | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1011 | VPN start failed: config refused by the core — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1012 | VPN start failed: config refused by the core — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1020 | VPN start failed: start timed out | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1021 | VPN start failed: start timed out — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1022 | VPN start failed: start timed out — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1030 | VPN start failed: VPN permission revoked | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1031 | VPN start failed: VPN permission revoked — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1032 | VPN start failed: VPN permission revoked — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1040 | VPN start failed: other | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1041 | VPN start failed: other — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1042 | VPN start failed: other — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1050 | VPN start failed: no location permission for Wi-Fi rules | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1051 | VPN start failed: no location permission for Wi-Fi rules — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1052 | VPN start failed: no location permission for Wi-Fi rules — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1100 | Tunnel stopped by itself | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1101 | Tunnel stopped by itself — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1102 | Tunnel stopped by itself — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1200 | Subscription update failed | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1201 | Subscription update failed — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1202 | Subscription update failed — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1300 | Config build failed | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1301 | Config build failed — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1302 | Config build failed — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1400 | App crash | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1401 | App crash — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 1402 | App crash — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 1000 | VPN start failed: no network | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1001 | VPN start failed: no network — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1002 | VPN start failed: no network — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1010 | VPN start failed: config refused by the core | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1011 | VPN start failed: config refused by the core — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1012 | VPN start failed: config refused by the core — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1020 | VPN start failed: start timed out | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1021 | VPN start failed: start timed out — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1022 | VPN start failed: start timed out — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1030 | VPN start failed: VPN permission revoked | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1031 | VPN start failed: VPN permission revoked — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1032 | VPN start failed: VPN permission revoked — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1040 | VPN start failed: other | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1041 | VPN start failed: other — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1042 | VPN start failed: other — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1050 | VPN start failed: no location permission for Wi-Fi rules | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1051 | VPN start failed: no location permission for Wi-Fi rules — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1052 | VPN start failed: no location permission for Wi-Fi rules — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1100 | Tunnel stopped by itself | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1101 | Tunnel stopped by itself — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1102 | Tunnel stopped by itself — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1200 | Subscription update failed | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1201 | Subscription update failed — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1202 | Subscription update failed — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1300 | Config build failed | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1301 | Config build failed — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1302 | Config build failed — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1400 | App crash | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1401 | App crash — Wi-Fi | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 1402 | App crash — mobile data | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
 
 ### One-off actions (2000–2999)
 
 | № | Name on "See what is sent" | Type | Allowed values | Default | Source | Queue | Since |
 |---|---|---|---|---|---|---|---|
-| 2000 | Speed tests per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 2001 | Backup exports per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 2002 | Transfers to another device per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
-| 2003 | Diagnostics runs per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.28.0 (planned) |
+| 2000 | Speed tests per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 2001 | Backup exports per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 2002 | Transfers to another device per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
+| 2003 | Diagnostics runs per day | `rate` | ≥ 0, one decimal | `0` | new counter | first | 2.27.0 |
 
 ## Not in the table, and why
 
@@ -351,4 +351,4 @@ Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 
 
 | # | Revision | Status | Summary |
 |---|---|---|---|
-| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Draft | First numbering: every entry of the spec, blocks by area, the rules for a number and a retired entry |
+| 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | First numbering: every entry of the spec, blocks by area, the rules for a number and a retired entry |
