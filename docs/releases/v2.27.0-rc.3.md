@@ -24,9 +24,10 @@ What is new since [v2.27.0-rc.2](https://github.com/Leadaxe/LxBox/releases/tag/v
 - **DNS: a server of a DNS group can be turned off.** A group with no
   enabled servers is marked ⚠ and left out of the config. DNS Final, Default
   Domain Resolver or a server's own `domain_resolver` that points at a DNS
-  server no longer in the config no longer breaks it. With Ru internet
-  segment on and every server of `dns_shield` turned off, the app's DNS no
-  longer goes to Yandex.
+  server no longer in the config no longer breaks it. The replacement for
+  DNS Final and Default Domain Resolver is taken only from your own DNS
+  list, so with Ru internet segment on the app's DNS no longer goes to the
+  preset's Yandex servers.
 - **Truthful texts for hop chains and detour.** The chain editor and the
   broken-chain banner name the Direction or group a server is part of,
   instead of saying the server itself stands at that position. A warning
@@ -73,9 +74,10 @@ any folder, and an auto group is checked when the screen comes on.
 - **DNS: сервер из DNS-группы можно выключить.** Группа без включённых
   серверов помечается ⚠ и в конфиг не пишется. DNS Final, Default Domain
   Resolver или свой `domain_resolver` сервера, указывающие на DNS-сервер,
-  которого нет в конфиге, больше его не ломают. При включённом Ru internet
-  segment и всех выключенных серверах `dns_shield` DNS приложения больше не
-  уходит в Яндекс.
+  которого нет в конфиге, больше его не ломают. Замена для DNS Final и
+  Default Domain Resolver берётся только из вашего списка DNS, поэтому при
+  включённом Ru internet segment DNS приложения больше не уходит на серверы
+  Яндекса из пресета.
 - **Правдивые тексты у цепочек и detour.** Редактор цепочки и баннер
   сломанной цепочки называют Направление или группу, в которую входит
   сервер, а не утверждают, что на этой позиции стоит сам сервер.
@@ -329,9 +331,11 @@ any folder, and an auto group is checked when the screen comes on.
   presets bring are skipped); the choice itself is kept. A server whose own
   `domain_resolver` points at a DNS server that is off, removed or an
   emptied group uses the Default Domain Resolver in the config instead; the
-  server itself is not changed. With the Ru internet segment preset on and
-  every server of the `dns_shield` group turned off, the app's DNS no longer
-  goes to the preset's Yandex servers. Deleting a group member still
+  server itself is not changed. Whenever DNS Final or Default Domain
+  Resolver points at a server that is not in the config, the replacement now
+  comes only from your own DNS list; before, with the Ru internet segment
+  preset on, it could be the preset's Yandex servers, and all app DNS went
+  there. Deleting a group member still
   requires deleting the group first. Same as in the desktop launcher.
 
 - **Truthful texts for hop chains and detour.** The chain editor and the
@@ -704,9 +708,11 @@ any folder, and an auto group is checked when the screen comes on.
   пропускаются); сам выбор сохраняется. Сервер, у которого свой
   `domain_resolver` указывает на выключенный или удалённый DNS-сервер либо
   на опустевшую группу, в конфиге берёт Default Domain Resolver; сам сервер
-  не меняется. При включённом пресете Ru internet segment и всех
-  выключенных серверах группы `dns_shield` DNS приложения больше не уходит на
-  серверы Яндекса из пресета. Удалить участника группы по-прежнему можно
+  не меняется. Когда DNS Final или Default Domain Resolver указывает на
+  сервер, которого нет в конфиге, замена теперь берётся только из вашего
+  списка DNS; раньше при включённом пресете Ru internet segment это могли
+  быть серверы Яндекса из пресета, и туда уходил весь DNS приложения.
+  Удалить участника группы по-прежнему можно
   только после удаления группы. Так же, как в десктопном лаунчере.
 
 - **Правдивые тексты у цепочек и detour.** Редактор цепочки и баннер

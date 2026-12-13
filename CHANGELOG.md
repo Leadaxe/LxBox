@@ -158,9 +158,11 @@
   the config.» Before, such a group stopped the config from being built.
   A node whose own `domain_resolver` points at a DNS server that is off,
   removed or an emptied group uses the Default Domain Resolver in the config
-  instead; the node itself is not changed. With the Ru internet segment
-  preset on and every server of the `dns_shield` group turned off, the
-  app's DNS no longer goes to the preset's Yandex servers. Deleting a group
+  instead; the node itself is not changed. Whenever DNS Final or
+  Default Domain Resolver points at a server that is not in the config, the
+  replacement now comes only from your own DNS list; before, with the Ru
+  internet segment preset on, it could be the preset's Yandex servers, and
+  all app DNS went there. Deleting a group
   member still requires deleting the group first. Same as in the desktop
   launcher. (RU: Сервер, входящий в DNS-группу, выключается. Раньше
   выключатель возвращался с подсказкой «Locked: used by Shield DNS. Remove
@@ -173,9 +175,11 @@
   конфиг.
   Узел, у которого свой `domain_resolver` указывает на выключенный или
   удалённый DNS-сервер либо на опустевшую группу, в конфиге берёт Default
-  Domain Resolver; сам узел не меняется. При включённом пресете Ru
-  internet segment и всех выключенных серверах группы `dns_shield` весь DNS
-  приложения больше не уходит на серверы Яндекса из пресета.
+  Domain Resolver; сам узел не меняется. Когда DNS Final или Default
+  Domain Resolver указывает на сервер, которого нет в конфиге, замена теперь
+  берётся только из вашего списка DNS; раньше при включённом пресете Ru
+  internet segment это могли быть серверы Яндекса из пресета, и туда уходил
+  весь DNS приложения.
   Удалить участника группы по-прежнему можно только после удаления группы.
   Так же, как в десктопном лаунчере.)
 
