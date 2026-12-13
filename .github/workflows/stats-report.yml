@@ -1,0 +1,49 @@
+# Открытая страница статистики L×Box: раз в сутки забирает готовую страницу с сервера статистики
+# по закрытому ключу и кладёт её в ветку gh-pages, в папку stats/report/ (остальное в ветке не трогает).
+# Адрес: https://leadaxe.github.io/LxBox/stats/report/
+name: stats-report
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # 01:30 UTC — после ночного подсчёта сервера (00:10 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats-report
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Fetch the page
+        env:
+          STATS_PUBLIC_TOKEN: ${{ secrets.STATS_PUBLIC_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$STATS_PUBLIC_TOKEN"
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 20 \
+            -H "Authorization: Bearer $STATS_PUBLIC_TOKEN" \
+            -o "$RUNNER_TEMP/report.html" \
+            https://stats.lxbox-bot.workers.dev/public_report
+          # не публиковать обрезанный или чужой ответ
+          grep -q "Статистика L×Box" "$RUNNER_TEMP/report.html"
+          grep -q "</html>" "$RUNNER_TEMP/report.html"
+          test "$(wc -c < "$RUNNER_TEMP/report.html")" -gt 2000
+          mkdir -p stats/report
+          cp "$RUNNER_TEMP/report.html" stats/report/index.html
+      - name: Commit only stats/report
+        run: |
+          set -euo pipefail
+          git add stats/report/index.html
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "stats report: daily update"
+          git push origin HEAD:gh-pages
