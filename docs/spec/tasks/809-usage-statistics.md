@@ -1140,7 +1140,8 @@ proxy kind, address, port and login come from the running kernel config —
 the window and the windowless pass ask `:bg` the same way (a large answer
 travels as a transfer file); the service answers through the window's client
 when the window is present, otherwise through a one-off kernel client closed
-right after the call — else from the config file the service starts with,
+right after the call (only while the command server is open — the same rule
+as the window's client — and with a 5-second limit) — else from the config file the service starts with,
 else from the saved settings. Only the `inbounds` array is parsed (the key
 must be followed by a colon; a slice with neither `tun` nor `mixed-in` falls
 back to the full parse). The kernel config is not cached between checks: a

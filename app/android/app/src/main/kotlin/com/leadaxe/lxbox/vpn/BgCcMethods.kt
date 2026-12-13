@@ -58,16 +58,29 @@ internal object BgCcMethods {
     /// поток вызова провайдера, не главный.
     private fun runningConfigOnce(): String? {
         if (ScreenCoreSession.client != null) return null
-        if (TunnelState.snapshot.status != VpnStatus.Started) return null
+        // Как у клиента экрана: сервер закрывается (перезапуск, остановка) —
+        // не подключаться.
+        if (!ScreenCoreSession.serverOpen()) return null
+        // Ограничение по времени: вызов идёт на своём потоке; не уложился —
+        // ответ `null`, клиент закрывается (это же прерывает вызов).
         val client = newCommandCallClient() ?: return null
-        return try {
+        val task = onceCalls.submit<String?> {
             client.getRunningConfig().content().takeIf { it.isNotEmpty() }
+        }
+        return try {
+            task.get(ONCE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
         } catch (t: Throwable) {
-            Log.d("BgCcMethods", "running config once unavailable: ${t.message}")
+            Log.d("BgCcMethods", "running config once unavailable: ${t.javaClass.simpleName}")
+            task.cancel(true)
             null
         } finally {
             runCatching { client.disconnect() }
         }
+    }
+
+    private const val ONCE_TIMEOUT_MS = 5_000L
+    private val onceCalls = Executors.newCachedThreadPool { r ->
+        Thread(r, "running-config-once").apply { isDaemon = true }
     }
 
     private fun noClientError(): Map<String, String> =
