@@ -144,7 +144,7 @@ replaced after 12 months.
 **Inputs:** the person's saved settings (read as numbers by the dictionary);
 counters of the VPN service and the app (VPN time and starts, failures,
 switches, actions); system facts (device kind, memory, battery restriction,
-system Always-on VPN, install month); the tunnel and proxy state; the
+system Always-on VPN, install date: the day in the first month, then the month); the tunnel and proxy state; the
 server's answer.
 
 **Outputs:** one HTTPS request a day to the statistics server; the "See what

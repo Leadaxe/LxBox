@@ -165,6 +165,7 @@ Future<UsageStatsView> buildUsageStatsView(
       sysLang: phone.lang,
       region: phone.region,
       installed: installed,
+      asOf: at,
     ),
     days: days,
     features: features,

@@ -184,6 +184,17 @@ void main() {
           dictionary: dict, context: ctx, days: const [], features: features);
     }
 
+    test('install date: a day within the first 30 days, then a month', () {
+      final i = DateTime(2026, 11, 20, 15);
+      // 29 дней до последнего дня отчёта — день; 30 — месяц.
+      expect(usageInstallMark(i, DateTime(2026, 12, 19)), '2026-11-20');
+      expect(usageInstallMark(i, DateTime(2026, 12, 20)), '2026-11');
+      expect(usageInstallMark(i, DateTime(2026, 11, 20)), '2026-11-20');
+      // Часы переведены назад: установка «позже» последнего дня — день.
+      expect(usageInstallMark(i, DateTime(2026, 11, 10)), '2026-11-20');
+      expect(usageInstallMark(i, null), '2026-11');
+    });
+
     test('a fresh install after first-run seeding sends no settings entries',
         () async {
       expect(

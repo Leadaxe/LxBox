@@ -69,7 +69,7 @@ statistics** in App Settings → General. To remove what was already sent, see
 **What is sent.** At most once a day, one summary of the whole days since the
 last successful send (up to 30 days): the app version, the install channel
 (GitHub, Google Play, F-Droid, other), the Android version, the interface
-language, the language and region set in the phone settings, the month the app was installed, the days of the period on which
+language, the language and region set in the phone settings, the date the app was first installed (the day during the first month, then only the month), the days of the period on which
 the VPN was on, the average share of the day it was on and VPN starts per
 day, and the features and settings in use, the failures and how often things
 happen — as numbers from a fixed list. Never: server addresses, IPs, domains,
@@ -102,8 +102,8 @@ server does not store the address a summary came from.
 days; if you stop using the app, the whole record is erased by itself 90 days
 after the last summary. Under the ID the server keeps:
 
-- the product, the install channel, the month of install and the day of the
-  first summary;
+- the product, the install channel, the install date (the day during the first month, then the month) and the
+  day of the first summary;
 - which days the app was used and the VPN was on — for the last 90 days only,
   older days are cut off;
 - the details of the last summary (features, failures) — no longer than 3

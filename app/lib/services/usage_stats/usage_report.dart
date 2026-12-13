@@ -18,6 +18,7 @@ class UsageReportContext {
     this.sysLang,
     this.region,
     this.installed,
+    this.asOf,
   });
 
   final String version;
@@ -33,8 +34,13 @@ class UsageReportContext {
   /// Регион из настроек телефона (`RU`, `419`); `null` — поля нет.
   final String? region;
 
-  /// Время первой установки; в отчёт — только месяц.
+  /// Время первой установки; в отчёт — день, пока с установки меньше 30
+  /// дней, дальше только месяц.
   final DateTime? installed;
+
+  /// Сегодня — от него считается возраст установки, когда в отчёте нет дней
+  /// (предпросмотр в день установки).
+  final DateTime? asOf;
 }
 
 /// Значение с шагом [step] (0,05 у долей): целым числом, если оно целое.
@@ -123,7 +129,8 @@ Map<String, Object?> buildUsageReport({
     'sys_lang': ?context.sysLang,
     'region': ?context.region,
     if (inst != null)
-      'inst': '${inst.year}-${inst.month.toString().padLeft(2, '0')}',
+      'inst': usageInstallMark(
+          inst, days.isNotEmpty ? days.last.day : context.asOf),
   };
   if (days.isNotEmpty) {
     final active = days.where((d) => d.active).length;
@@ -142,6 +149,21 @@ Map<String, Object?> buildUsageReport({
   }
   report['f'] = f;
   return report;
+}
+
+/// Дата первой установки для шапки: меньше 30 дней до [asOf] (последний день
+/// отчёта; без дней — сегодня) — `ГГГГ-ММ-ДД`, иначе `ГГГГ-ММ`. Граница
+/// считается от последнего дня отчёта, чтобы повторная отправка того же
+/// отчёта давала то же значение. Без [asOf] — месяц.
+String usageInstallMark(DateTime installed, DateTime? asOf) {
+  final month =
+      '${installed.year}-${installed.month.toString().padLeft(2, '0')}';
+  if (asOf == null) return month;
+  final age = DateTime.utc(asOf.year, asOf.month, asOf.day)
+      .difference(
+          DateTime.utc(installed.year, installed.month, installed.day))
+      .inDays;
+  return age < 30 ? _date(installed) : month;
 }
 
 String _date(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'

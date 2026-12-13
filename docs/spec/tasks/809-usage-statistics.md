@@ -214,7 +214,7 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 | `lang` | interface language | — |
 | `sys_lang` | language set in the phone settings (owner, 2026-12-13: «да добавлять»): the first system locale, not the app's own language; `^[a-z]{2,3}$`; absent when missing or malformed | language subtag only |
 | `region` | region set in the phone settings, from the same locale (owner, 2026-12-13: «это берем»); `^([A-Z]{2}\|[0-9]{3})$`; absent when the locale has none or it is malformed | — |
-| `inst` | month of first install (from the system's install time) | month |
+| `inst` | date of the first install (from the system's install time): `YYYY-MM-DD` while fewer than 30 days have passed to the last day of the report (`to`), then `YYYY-MM` | day in the first 30 days, then month |
 | `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
 | `days` | days in the period | — |
 | `active_days` | days on which the VPN was on at all | — |
@@ -1015,3 +1015,19 @@ from the phone settings together with the language — «да».
 - The launcher.
 - A service for VPN sellers.
 - A public page with the summary figures (owner: «потом сделаем»).
+
+## Install date to the day — what was done
+
+Owner, 2026-12-13: «ну надо писать как давно установлено первый раз приложения,
+не версия а именно всего, если менее месяца то с точностью до дня, если более
+то с точностью до месяца».
+
+- `inst` keeps its name. `usageInstallMark` (`usage_report.dart`): fewer than
+  30 days from the install day to the last day of the report (`to`) —
+  `YYYY-MM-DD`, otherwise `YYYY-MM`. Counting from `to` makes a resend of the
+  same report carry the same value. With no whole days in the report (the
+  preview on the install day) the age is counted from today.
+- The source did not change: the system's first-install time, which updates do
+  not move.
+- The server counts "new" by this date, not by a new ID; `re` stays for the
+  flood guard only.
