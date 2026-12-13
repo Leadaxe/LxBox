@@ -45,7 +45,12 @@ the statistics server when the conditions are met. The same summary is what
 - Without the window the background update job (the same job that updates
   subscriptions with the window closed) runs the same check: it wakes at the
   statistics due time, and, when sending needs the tunnel, only while the
-  tunnel journal shows the tunnel up. The VPN service asks for a run of that
+  tunnel journal shows the tunnel up. In proxy-only mode on SOCKS with
+  "only through the VPN or proxy" there is never a path, so the job is not
+  woken for statistics at all; changing the mode is picked up by the window.
+  Known limit: the journal's "alive" mark is refreshed once a minute, and in
+  deep sleep it may be older than three minutes — an hourly wake then skips,
+  the send moves to a later wake, nothing is lost. The VPN service asks for a run of that
   job about ten seconds after the tunnel comes up, so a VPN started by a tile,
   autostart, always-on or automation sends without the window. After an app
   update the job waits until the window is opened once.
@@ -62,10 +67,16 @@ first day, not on the third.
   the first whole day; none of the seven period fields (`from`, `to`, `days`,
   `active_days`, `act`, `on_share`, `starts_per_day`) is present, not even
   empty. `inst` as in any summary.
-- Leaves at once, without the random delay, when all hold: consent is on,
+- Leaves without the random delay — at once, or at the first moment the
+  next-attempt time allows — when all hold: consent is on,
   there is a path (same rules as a summary), there is no whole day, nothing
   with this ID has been settled yet, and the ID was not replaced at the
   server's request (`newid`) — a replaced ID waits for its regular summary.
+- An answer that is not the server's (502, 520, a body that is not JSON) is
+  a passing failure: the registration retries in an hour, as with no answer;
+  `429`/`503` from the server wait `next` days, as a summary.
+- An install updated from an older version whose ID the server already
+  accepted (a summary sent or dropped by the server) is taken as registered.
 - Once per ID: settled by `200` and by `400`/`413`; any accepted regular
   summary settles it too. Turning the switch off and on and **Delete my data**
   create a new ID, which registers again. The next-attempt time holds as for

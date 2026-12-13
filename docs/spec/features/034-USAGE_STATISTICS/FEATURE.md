@@ -108,8 +108,8 @@ check, and a promise with no test at all is `no witness`. Tests live in
   entries). **Mutation:** a
   renumbered entry.
 - **P6. At most one summary in 24 hours, and a failed send loses nothing.**
-  A new ID introduces itself at once with a summary without days
-  (registration), so a new install is seen on its first day, also when the
+  A new ID with no whole day yet introduces itself with a summary without days
+  (registration) at once, or as soon as the next-attempt time allows, so a new install is seen on its first day, also when the
   VPN was started without the window; a regular summary (with days) waits a
   random 5–60 minutes after the conditions are met;
   after a failure the data keeps accumulating and the next attempt comes no

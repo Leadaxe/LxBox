@@ -1111,10 +1111,28 @@ request. Only `:ui` sends: the service in `:bg` only asks for the job.
 single-thread executor; the window and the windowless engine both reach it
 through the `usageState` channel method. The once-sent mark goes the same way.
 
+**Acceptance remarks, 2026-12-13 (4ad020ca6).**
+- Proxy-only on SOCKS with "only through the tunnel": the statistics due time
+  handed to Android is "never" — no hourly or tunnel-up engine starts for
+  nothing; the window recomputes on its next check.
+- 705: the public lists are compared against a copy of the repository
+  manifest (`kUsagePublicListSources`, a test keeps it equal) plus the loaded
+  manifest — no longer 0 when the (closed) screen was not opened.
+- A registration answered by something that is not the server (502/520, not
+  JSON) retries in an hour; the server's `429`/`503` wait `next` days.
+- A state file of an older version (no `reg` key) with a send accepted or
+  dropped by the server counts as registered; the key is now always written.
+- The once-sent mark is answered after the file is written, and the sender
+  awaits it: the windowless engine does not close before the write.
+- The body-equals-screen test runs the real screen builder and the real send
+  builder.
+- Known limit: the tunnel journal's "alive" mark may be older than three
+  minutes in deep sleep; an hourly wake then skips, the send moves, not lost.
+
 **Debug API.** `GET /usage/state` gains `registered` (settled for this ID)
 and `registration_due`; `POST /usage/send` may answer `check: registration`.
 
-**Done (9c7aa3a4a, e82c7f695).** Statistics tests 116 → 141, all pass;
+**Done (9c7aa3a4a, e82c7f695).** Statistics tests 116 → 146, all pass;
 `flutter analyze` clean on the touched folders. Kotlin (job, claim, kick from
 the service, shared device facts and installer) is not compiled locally — CI
 builds it; the device path is checked by the emulator scenario. The live
