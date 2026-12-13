@@ -569,6 +569,7 @@ void main() {
           SubscriptionEntry(list: pickFolder()),
           SubscriptionEntry(list: foldSub()),
         ]);
+        expect(c2.storedGroupMember(groupTagOf(c1, 'Pick')), isNull);
         // До восстановления — как было: группу не узнать.
         expect(
             await c2.rememberGroupMember(
@@ -579,6 +580,13 @@ void main() {
         expect(c2.lastEmittedGroupMap.keys.toSet(),
             c1.lastEmittedGroupMap.keys.toSet());
 
+        // Выбор из настроек: у папки — manualDefault (A), у подписки без
+        // groupDefaults сборки — s-b из groupDefaults.
+        expect(c2.storedGroupMember(groupTagOf(c2, 'Pick')),
+            nodeTagOf(c2, 'A'));
+        expect(c2.storedGroupMember(groupTagOf(c2, 'sgrp')),
+            nodeTagOf(c2, 's-b'));
+        expect(c2.storedGroupMember('vpn-1'), isNull);
         // Папка: manualDefault.
         expect(
             await c2.rememberGroupMember(
@@ -602,6 +610,11 @@ void main() {
         expect((c2.entries.last.list as SubscriptionServers).groupDefaults,
             {'sgrp': 's-a'});
         expect(c2.groupDefaultsPending, live);
+        // Записанный выбор виден сразу, до пересборки.
+        expect(c2.storedGroupMember(groupTagOf(c2, 'Pick')),
+            nodeTagOf(c2, 'B'));
+        expect(c2.storedGroupMember(groupTagOf(c2, 'sgrp')),
+            nodeTagOf(c2, 's-a'));
 
         // Та же пара вызовов после настоящей сборки даёт тот же итог.
         expect(

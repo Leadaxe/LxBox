@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Implemented, unit tests green; not checked on the emulator |
+| Status | Parts 1–2 accepted on the emulator (13.12, f3fe3ef9a); part 3 implemented, unit tests green, not checked on the emulator |
 | Start date | 2026-12-13 |
 | End date | — |
-| Commits | `280fa26ef` warnings, tag map; group map — not committed yet |
+| Commits | `280fa26ef` warnings, tag map; `f3fe3ef9a` group map; part 3 — not committed yet |
 | Related specs | task 772 (startup timing, «no rebuild»), §505, §615, task 791 |
 
 ## Problem
@@ -191,6 +191,74 @@ pick the other server — no «Could not select this server», the pick stays;
 reopen the screen — the pick is there. With the VPN up pick on the main
 screen, close with Back, open again, stop and start the VPN — the same member
 is selected, and the group's editor shows it as the default.
+
+## Emulator check of parts 1–2 (13.12.2026, build f3fe3ef9a)
+
+Accepted: steps 1–6 and 8–12 — the marks and badges are the same after Back
+and reopening with the VPN off and on, the log keeps «no rebuild» and shows
+the restore line, a rebuild writes the new set and an empty build clears it,
+a config locked in the Debug API gives no marks and no banners, the file sits
+next to the config with format 2 and its `config_sha256` equals the SHA-256 of
+`singbox_config.json` (the hash matched in every run), the manual group pick
+is remembered with the VPN off and on, and the pool badges are unchanged.
+Not done: step 7 (an update over another build — no build with another number
+at hand) and step 13 (the «before» on 280fa26ef — that build was not made).
+
+## Part 3 — the node screen of a manual group with the VPN off (13.12.2026)
+
+### Problem
+
+Found on the emulator. VPN on, G1 picked on the group's node screen (the core
+and the settings hold G1), no rebuild yet; the VPN is stopped. The node screen
+shows G2 as selected — the `default` of the config on disk. A tap on G2 does
+nothing («already selected»), the settings stay at G1, and the next start goes
+through G1: the person cannot pick the server they see.
+
+### Diagnosis
+
+- `outbound_view_screen.dart` `_manualSelected` (≈160–170): the screen's
+  pick, else the core's live pick, else the config `default`. With the tunnel
+  down there is no live pick, so it showed the config `default`. A pick made
+  live is written to the settings at once (`rememberGroupMember(live: true)`,
+  `groupDefaultsPending`), but the config on disk keeps the old `default`
+  until a rebuild.
+- `_selectMember` (≈276) compares the tap with `_manualSelected` and returns
+  early when they are equal — the tap on G2 was dropped there.
+- Other places: the main screen shows a group's member only from the core
+  (tunnel up); the group editor reads the stored `manualDefault` (correct on
+  the emulator). No other reader of a selector's config `default` in the
+  screens.
+
+### Solution
+
+- `SubscriptionController.storedGroupMember(groupTag)`: the member stored in
+  the settings for a source's own manual group — the folder group's
+  `manualDefault` or the subscription's `groupDefaults` — as its final config
+  tag (via the last build's tag map). `null` when the group is not a source's
+  own (direction, fold), nothing is stored (a subscription without
+  `groupDefaults`, a folder group without `manualDefault`) or the member is not
+  found.
+- `_manualSelected` takes it after the live pick and before the config
+  `default`. With the tunnel up nothing changes (the live pick is first);
+  groups without a stored choice and directions/urltest keep the config
+  `default`. The early return in `_selectMember` now compares with the stored
+  pick, so a tap on the config's `default` that differs from the settings is
+  written.
+
+### Verification
+
+`selector_member_pick_test.dart` (7 tests): with the tunnel down after a live
+pick of `b` while the config `default` is `a`, the screen shows `b`; a tap on
+`a` writes `groupDefaults {G: a}` and shows `a`; no stored pick and a foreign
+group give `null`. `build_records_store_test.dart`: after the restore
+`storedGroupMember` gives the folder's `manualDefault` and the subscription's
+`groupDefaults`, and the new pick right after `rememberGroupMember`. Without
+the change in `_manualSelected` the widget test fails.
+
+On the emulator: VPN on, pick G1 on the group's node screen; stop the VPN with
+no rebuild — the screen shows G1; tap G2 — it is selected, the group editor
+shows G2; start the VPN — traffic through G2. A group without a stored pick
+(a subscription selector never touched) still shows the config `default`.
 
 ## Unresolved / follow-up
 

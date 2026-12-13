@@ -156,13 +156,17 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       widget.config[widget.tag]?.type == GroupGenus.manual;
 
   /// §565 — выбранный член ручной группы: живой выбор ядра, без туннеля —
-  /// `default` конфига.
+  /// выбор из настроек (`default` следующей сборки: выбор вживую до
+  /// пересборки в конфиг на диске ещё не попал), без него — `default`
+  /// конфига.
   String? get _manualSelected {
     if (!_isManualGroup) return null;
     final picked = _pickedMember;
     if (picked != null) return picked;
     final live = widget.homeController.state.groupOf(widget.tag)?.selected;
     if (live != null && live.isNotEmpty) return live;
+    final stored = widget.subController.storedGroupMember(widget.tag);
+    if (stored != null) return stored;
     final def = widget.config[widget.tag]?.raw['default'];
     return def is String && def.isNotEmpty ? def : null;
   }

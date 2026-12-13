@@ -163,6 +163,66 @@ void main() {
     expect(icon.icon, Icons.radio_button_checked);
   });
 
+  // Задача 811 — VPN выключен после выбора вживую, пересборки не было:
+  // `default` конфига на диске прежний (a), в настройках — b. Экран
+  // показывает выбор из настроек, тап по a (равному `default` конфига)
+  // записывает выбор.
+  testWidgets('без туннеля: выбранный — из настроек, не `default` конфига',
+      (tester) async {
+    final (sub, _, _, _) = setup();
+    // Запись хранилища — настоящий файловый ввод-вывод: вне fake async.
+    await tester.runAsync(() async {
+      expect(await sub.rememberGroupMember('G', 'b', live: true), isTrue);
+    });
+    expect(sub.storedGroupMember('G'), 'b');
+    final home = HomeController();
+    addTearDown(home.dispose);
+    final config = ParsedConfig.parse(jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'G', 'outbounds': ['a', 'b'], 'default': 'a'},
+        {'type': 'vless', 'tag': 'a', 'server': 'a.example', 'server_port': 443},
+        {'type': 'vless', 'tag': 'b', 'server': 'b.example', 'server_port': 443},
+      ],
+    }));
+    await tester.pumpWidget(MaterialApp(
+      home: OutboundViewScreen(
+        tag: 'G',
+        kind: 'selector',
+        json: '{}',
+        detourCount: 0,
+        onCopy: (_) {},
+        config: config,
+        subController: sub,
+        homeController: home,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    IconData iconOf(String tag) => tester
+        .widget<Icon>(find.descendant(
+            of: find.byKey(ValueKey('member-select-$tag')),
+            matching: find.byType(Icon)))
+        .icon!;
+    expect(iconOf('b'), Icons.radio_button_checked);
+    expect(iconOf('a'), Icons.radio_button_unchecked);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('member-select-a')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect((sub.entries.single.list as SubscriptionServers).groupDefaults,
+        {'G': 'a'});
+    expect(iconOf('a'), Icons.radio_button_checked);
+    expect(iconOf('b'), Icons.radio_button_unchecked);
+  });
+
+  test('выбор в настройках: нет записи — null, группа не своя — null', () {
+    final (sub, _, _, _) = setup();
+    expect(sub.storedGroupMember('G'), isNull,
+        reason: 'groupDefaults пуст — верен default конфига');
+    expect(sub.storedGroupMember('vpn-1'), isNull);
+  });
+
   // Задача 772 — длинная ручная группа: полный список участников — отдельный
   // экран, кружок на нём выбирает члена и сразу показывает выбор.
   testWidgets('длинная ручная группа: кружок на полном списке выбирает',

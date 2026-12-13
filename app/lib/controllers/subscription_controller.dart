@@ -2277,6 +2277,53 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return true;
   }
 
+  /// Член ручной группы [groupTag] (ФИНАЛЬНЫЙ тег конфига), записанный в
+  /// настройках: `manualDefault` группы папки или
+  /// [SubscriptionServers.groupDefaults] подписки — тот, что станет `default`
+  /// следующей сборки. Итоговый тег члена — по обратной карте последней
+  /// сборки. `null` — группа не своя (Направление, свёртка), выбора в
+  /// настройках нет или член не нашёлся: тогда верен `default` конфига.
+  ///
+  /// Выбор, сделанный вживую при туннеле ([rememberGroupMember] с `live`),
+  /// лежит здесь до пересборки, а `default` конфига на диске — прежний.
+  String? storedGroupMember(String groupTag) {
+    final group = _lastGroupTagMap[groupTag];
+    if (group is! AutoSelectSpec || !group.isManual) return null;
+    NodeSpec? member;
+    for (final e in _entries) {
+      final list = e.list;
+      switch (list) {
+        case FolderServers():
+          final g = list.members
+              .map((m) => m.node)
+              .firstWhere((n) => n == group, orElse: () => null);
+          if (g is! AutoSelectSpec) continue;
+          final raw = g.manualDefault;
+          if (raw.isEmpty) return null;
+          member = list.members
+              .map((m) => m.node)
+              .firstWhere((n) => n is! AutoSelectSpec && n?.tag == raw,
+                  orElse: () => null);
+        case SubscriptionServers():
+          if (!list.nodes.contains(group)) continue;
+          final raw = list.groupDefaults[group.tag];
+          if (raw == null) return null;
+          member = list.nodes.firstWhere(
+              (n) => n is! AutoSelectSpec && n.tag == raw,
+              orElse: () => group);
+          if (identical(member, group)) return null;
+        case UserServer():
+          continue;
+      }
+      break;
+    }
+    if (member == null) return null;
+    for (final e in _lastTagMap.entries) {
+      if (identical(e.value, member)) return e.key;
+    }
+    return null;
+  }
+
   /// Замена `entry.list` на новый ServerList (для экранов, меняющих политику
   /// или tagPrefix). Сам ServerList immutable; вызывающий строит новый через
   /// `copyWith` на subscription/user-обёртке.
