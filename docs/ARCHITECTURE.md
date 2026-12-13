@@ -2584,6 +2584,7 @@ HomeScreen
 | **Two persist patterns: lazy versus eager** (v1.9.0, §076) | Editing screens with a toggle-flood UX (`tun_apps_tab`) persist lazily |
 | **A global `HomeReturnObserver`** (v1.9.0, §076) | A universal `NavigatorObserver` in `MaterialApp.navigatorObservers` |
 | **An mtime-based bootstrap** (v1.9.0, §076; §113) | `ConfigDirtyCheck.isDirty()` compares the mtimes of `lxbox_settings.json` and the config |
+| **Build warnings survive a restart** | A cold start with an up-to-date config does not rebuild; the warnings of the last build come from `last_build_records.json` next to the config (`BuildRecordsStore`, see STORAGE), written where the config is saved and tied to its text by a hash |
 | **The external `markConfigChangedNeedRestart` mark** (v1.9.0, §076) | A `HomeController` method for the settings screens |
 | **Cohesion over line count, with `part`/`mixin` decomposition** (§089) | The monsters (home_screen and friends) were split by responsibility |
 | **`ConfigNode` structural metadata instead of reverse-parsing the tag** (§091, implemented) | It removed a whole class of UI bugs |

@@ -67,6 +67,9 @@ mixin _ConfigIoMixin on ChangeNotifier {
       _addDebug(DebugSource.app, 'Save config failed');
       return false;
     }
+    // Записи последней сборки — рядом с конфигом, только если записан её
+    // текст; иначе файл записей удаляется. Сохранение не ждёт.
+    unawaited(BuildRecordsStore.configSaved(canonicalJson));
     final raw = displayRaw ?? canonicalJson;
     // §116 — дифф: меняется ли saved config относительно текущего (работающего)
     // `configRaw`. Если конфиг байт-в-байт тот же (canonical-to-canonical), эта

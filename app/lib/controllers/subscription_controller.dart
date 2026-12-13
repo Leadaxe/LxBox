@@ -23,6 +23,7 @@ import '../models/tunnel_status.dart';
 import '../models/validation.dart';
 import '../services/rule_hits.dart';
 import '../services/app_log.dart';
+import '../services/build_records_store.dart';
 import '../services/automation/automation_sync.dart' show pushDirectionAutoTags;
 import '../services/taildrop_tags_sync.dart' show pushTaildropTags;
 import 'subscription_controller/cache_rehydrate.dart';
@@ -317,6 +318,34 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   @visibleForTesting
   void debugSetLastSourceBuildCodes(Map<String, List<RegistryWarning>> map) {
     _lastSourceBuildCodes = map;
+  }
+
+  /// Поколение записей последней сборки: растёт на каждой сборке. Загрузка
+  /// записей с диска ([restoreLastBuildRecords]) по нему видит, что свежая
+  /// сборка прошла раньше неё, и ничего не трогает.
+  int _buildRecordsGen = 0;
+
+  /// Тест-шов: гонка «свежая сборка, пока читался файл записей».
+  @visibleForTesting
+  Future<void> Function()? debugBeforeRestoreApply;
+
+  /// Холодный старт без пересборки: поднять записи последней сборки
+  /// ([lastBuildWarningsByTag], [lastSourceBuildCodes], [lastEmittedTagMap])
+  /// из файла рядом с конфигом, если он описывает сохранённый конфиг
+  /// [savedConfig]. Карта тегов разрешается по узлам после регидрации.
+  /// Записей нет или им нельзя верить — ничего не меняется. Не бросает.
+  Future<void> restoreLastBuildRecords(String savedConfig) async {
+    final gen = _buildRecordsGen;
+    final records = await BuildRecordsStore.loadFor(savedConfig);
+    await debugBeforeRestoreApply?.call();
+    if (records == null || stale || gen != _buildRecordsGen) return;
+    _lastTagMap = records.resolveTagMap([for (final e in _entries) e.list]);
+    _lastBuildWarningsByTag = records.warningsByTag;
+    _lastSourceBuildCodes = records.sourceCodes;
+    AppLog.I.info('bootstrap: last build records restored '
+        '(${records.warningsByTag.length} node tags, '
+        '${records.sourceCodes.length} sources, ${_lastTagMap.length} nodes)');
+    notifyListeners();
   }
 
   /// §704 — база предпросмотра миксинов без сборки (тесты Debug API и UI).
@@ -2544,6 +2573,16 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       if (stale) throw const StaleSceneOwnerError();
       _lastGeneratedConfig = config;
       _lastBuildQuiet = quiet;
+      // Записи этой сборки — на диск вместе с её конфигом, когда тот
+      // сохранится (`saveParsedConfig`, проход без окна).
+      BuildRecordsStore.stage(
+          config,
+          BuildRecords.capture(
+            warningsByTag: _lastBuildWarningsByTag,
+            sourceCodes: _lastSourceBuildCodes,
+            tagMap: _lastTagMap,
+            lists: [for (final e in _entries) e.list],
+          ));
       _lastLoggedBuildProblem = null;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.
@@ -2753,6 +2792,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     _lastGroupTagMap = result.groupByEmittedTag;
     _lastBuildWarningsByTag = result.nodeBuildWarningsByEmittedTag;
     _lastSourceBuildCodes = result.sourceBuildCodes;
+    _buildRecordsGen++;
     // §704 — до проверки fatal: при отказе миксина форма должна видеть базу.
     _lastConfigBeforeMixins = result.configBeforeMixins ?? result.config;
 

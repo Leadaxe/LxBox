@@ -678,6 +678,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           tunnelUp: tunnelUp,
           dirty: dirty,
         );
+        // Конфиг актуален, сборки не будет: пометки сборки (⚠ у серверов,
+        // бейджи подписок и папок) — из файла рядом с конфигом. Не ждём:
+        // старт не замедляется, свежая сборка, прошедшая раньше, не
+        // затирается.
+        if (action == BootstrapConfigAction.none && hasEntries && !emptyConfig) {
+          unawaited(_subController
+              .restoreLastBuildRecords(_controller.state.configRaw));
+        }
         if (action == BootstrapConfigAction.configLoadError) {
           // §116 case B — конфиг не прочёлся, но туннель жив и несёт рабочий
           // конфиг. НЕ пересобираем (нечего примирять, пересборка+tunnelUp =

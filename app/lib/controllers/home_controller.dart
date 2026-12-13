@@ -20,6 +20,7 @@ import '../services/file_import.dart';
 import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_display_names.dart';
 import '../services/rule_hits.dart' show RuleOriginsStore;
+import '../services/build_records_store.dart' show BuildRecordsStore;
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';

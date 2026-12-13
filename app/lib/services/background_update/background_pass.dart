@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../controllers/subscription_controller.dart';
 import '../app_log.dart';
+import '../build_records_store.dart' show BuildRecordsStore;
 import '../contract/registry.dart';
 import '../parser/engine/section_loader.dart';
 import '../parser/mappers/draft_sections.dart';
@@ -95,6 +96,8 @@ Future<void> runBackgroundUpdatePass() async {
       final config = await sub.generateConfig();
       if (config != null) {
         final saved = await BackgroundUpdateBridge.saveConfig(config);
+        // Записи сборки — рядом с конфигом, как у окна.
+        if (saved.ok) await BuildRecordsStore.configSaved(config);
         if (saved.ok &&
             saved.changed &&
             wantReload &&
