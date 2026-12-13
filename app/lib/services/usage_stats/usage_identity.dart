@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:path_provider/path_provider.dart';
+
 import 'usage_counters.dart';
 
 /// Статистика использования, этап 3 — согласие, ID и отметки отправки.
@@ -231,8 +233,16 @@ class UsageStatsStore {
   static Future<UsageStatsStore?> locate() async {
     final o = debugOverride;
     if (o != null) return o;
-    final counters = await UsageCounterFiles.locate();
-    return counters == null ? null : UsageStatsStore(counters.dir);
+    // `files/` приложения (`getApplicationSupportDirectory` на Android) →
+    // соседний `no_backup/usage_stats`, тот же каталог, что у счётчиков. Без
+    // канала VPN: настройки открываются и без него, а в тестах нет таймера.
+    try {
+      final files = await getApplicationSupportDirectory();
+      return UsageStatsStore(Directory(
+          '${files.parent.path}/no_backup/$kUsageStatsDir'));
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<UsageStatsState> read() async {
@@ -268,7 +278,11 @@ Future<List<UsageDay>> readUsagePeriod(
 ) async {
   var start = await files.ensureSince(now);
   final floor = s.floorDay;
-  if (floor != null && floor.isAfter(start)) start = floor;
+  // Отметка не раньше сегодняшних суток — часы переведены назад; не глушить.
+  final today = DateTime(now.year, now.month, now.day);
+  if (floor != null && floor.isAfter(start) && floor.isBefore(today)) {
+    start = floor;
+  }
   var journal = '';
   String? alive;
   try {

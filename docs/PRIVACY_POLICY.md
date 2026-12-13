@@ -87,8 +87,8 @@ time there is a network.
 `stats.lxbox-bot.workers.dev`, run on Cloudflare Workers, over HTTPS. The
 server does not store the address a summary came from.
 
-**How long it is kept.** Summaries under an ID: while summaries keep arriving
-from that ID and 90 days after the last one. Details about features next to
+**How long it is kept.** The ID: while summaries keep arriving from it and 90
+days after the last one. The details of a summary (features, failures) next to
 the ID: no longer than 3 days. Totals with no ID (how many people use a
 feature, a version, a channel): without a time limit. Deleted data can stay in
 the database's backup history at Cloudflare for up to 7 days.

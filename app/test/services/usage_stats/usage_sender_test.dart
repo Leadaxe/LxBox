@@ -187,6 +187,14 @@ void main() {
           UsageCheck.noPath);
     });
 
+    test('a next-attempt time further than 7 days (clock set back) is not '
+        'waited for', () async {
+      await h.onAndPastDelay();
+      await h.store.write((await h.s)
+          .copyWith(notBefore: h.now.add(const Duration(days: 30))));
+      expect(await h.sender.check(), UsageCheck.sent);
+    });
+
     test('switch turned off while the request was out — the answer is not '
         'applied over it', () async {
       await h.onAndPastDelay();
@@ -417,6 +425,10 @@ void main() {
       days = await readUsagePeriod(
           files, const UsageStatsState(share: true, floor: '2026-12-12'), now);
       expect(days, isEmpty);
+      // Отметка в будущем (часы переведены назад) не глушит статистику.
+      days = await readUsagePeriod(
+          files, const UsageStatsState(share: true, floor: '2026-12-20'), now);
+      expect(days, hasLength(30));
     });
   });
 
@@ -431,7 +443,16 @@ void main() {
                   user: 'u',
                   password: 'p@ss')
               ?.proxy,
-          'u:p%40ss@127.0.0.1:2080');
+          '127.0.0.1:2080');
+      final authed = usageProxyFor(
+          protocol: 'mixed',
+          listen: '0.0.0.0',
+          port: 2080,
+          auth: true,
+          user: 'u',
+          password: 'p@ss');
+      expect(authed?.user, 'u');
+      expect(authed?.password, 'p@ss');
       expect(
           usageProxyFor(
                   protocol: 'http',
@@ -495,6 +516,28 @@ void main() {
       final r = await postUsage(const UsagePath.plain(), '/moved', '{}',
           server: base);
       expect(r.code, 302);
+    });
+
+    test('through the local proxy: login and password reach it as they are',
+        () async {
+      String? auth;
+      String? target;
+      server.listen((req) async {
+        final h = req.headers.value('proxy-authorization');
+        auth = h == null ? null : utf8.decode(base64.decode(h.split(' ').last));
+        target = req.uri.toString();
+        req.response.write('{"ok":true}');
+        await req.response.close();
+      });
+      final a = await postUsage(
+          UsagePath.localProxy('127.0.0.1:${server.port}',
+              user: 'u', password: 'p@s%s:x'),
+          kUsageReportPath,
+          '{}',
+          server: 'http://stats.example.invalid');
+      expect(a.accepted, isTrue);
+      expect(auth, 'u:p@s%s:x');
+      expect(target, 'http://stats.example.invalid/v1/report');
     });
 
     test('nothing listening — no answer', () async {

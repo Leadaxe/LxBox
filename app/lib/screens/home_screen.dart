@@ -226,7 +226,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   void initState() {
     super.initState();
     StartupTiming.I.mark('home');
-    UsageSender.I.attach(); // статистика: проверка «пора ли» на событиях окна
     WidgetsBinding.instance.addObserver(this);
     // §622 — приём настроек с телефона в гайде пустого экрана только на TV.
     unawaited(UrlLauncher.isTelevision().then((tv) {
@@ -649,6 +648,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     //      (нужен для решения `configRaw.isEmpty`; раньше — delay 100ms).
     try {
       await Future.wait([_subController.rehydrationDone, _controllerInit]);
+      // Статистика: проверка «пора ли» на событиях окна — после регидрации,
+      // чтобы отчёт видел узлы подписок.
+      UsageSender.I.attach();
       // Задача 772 — точка «готов»: первый кадр с конфигом и узлами подписок.
       WidgetsBinding.instance
           .addPostFrameCallback((_) => StartupTiming.I.readyShown());

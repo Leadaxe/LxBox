@@ -37,13 +37,20 @@ const _retryNoAnswer = Duration(hours: 1);
 
 /// Путь запроса.
 class UsagePath {
-  const UsagePath.plain() : proxy = null;
-  const UsagePath.localProxy(String this.proxy);
+  const UsagePath.plain()
+      : proxy = null,
+        user = null,
+        password = null;
+  const UsagePath.localProxy(String this.proxy, {this.user, this.password});
 
-  /// `host:port` или `user:pass@host:port` локального прокси приложения;
-  /// `null` — обычный трафик приложения (при поднятом туннеле он идёт в
-  /// туннель, как любой другой).
+  /// `host:port` локального прокси приложения; `null` — обычный трафик
+  /// приложения (при поднятом туннеле он идёт в туннель, как любой другой).
   final String? proxy;
+
+  /// Логин и пароль прокси — как есть, без кодирования: строка `PROXY` их
+  /// не раскодирует, поэтому они идут через `addProxyCredentials`.
+  final String? user;
+  final String? password;
 
   bool get viaProxy => proxy != null;
 }
@@ -230,7 +237,13 @@ class UsageSender with WidgetsBindingObserver {
     if (!s.share || s.stopped) return UsageCheck.off;
     final now = _clock();
     final nb = s.notBefore;
-    if (!skipWait && nb != null && now.isBefore(nb)) return UsageCheck.wait;
+    // Срок дальше 7 суток бывает только после перевода часов назад — не ждём.
+    if (!skipWait &&
+        nb != null &&
+        now.isBefore(nb) &&
+        nb.difference(now) <= const Duration(days: 7, hours: 1)) {
+      return UsageCheck.wait;
+    }
     final path = await _resolvePath(s.onlyTunnel);
     if (path == null) {
       // Условия перестали выполняться — задержка разыграется заново.
@@ -317,10 +330,13 @@ class UsageSender with WidgetsBindingObserver {
     return next;
   }
 
-  Future<void> markAsked() async {
+  /// Отметить вопрос заданным; `false` — файла статистики нет (тогда и
+  /// спрашивать нельзя: ответ некуда записать).
+  Future<bool> markAsked() async {
     final store = await _store();
-    if (store == null) return;
+    if (store == null) return false;
     await store.write((await store.read()).copyWith(asked: true));
+    return true;
   }
 
   /// «Delete my data»: запрос серверу по тем же правилам пути, что и отчёт;
@@ -402,10 +418,9 @@ UsagePath? usageProxyFor({
 }) {
   if (protocol == 'socks') return null;
   final host = listen == '0.0.0.0' ? '127.0.0.1' : listen;
-  final cred = auth && user.isNotEmpty
-      ? '${Uri.encodeComponent(user)}:${Uri.encodeComponent(password)}@'
-      : '';
-  return UsagePath.localProxy('$cred$host:$port');
+  final withAuth = auth && user.isNotEmpty;
+  return UsagePath.localProxy('$host:$port',
+      user: withAuth ? user : null, password: withAuth ? password : null);
 }
 
 /// Один POST: короткий тайм-аут, без повторов и перенаправлений, тело ответа —
@@ -415,6 +430,13 @@ Future<UsageAnswer> postUsage(UsagePath path, String apiPath, String body,
   final hc = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
     ..findProxy = (_) => path.viaProxy ? 'PROXY ${path.proxy}' : 'DIRECT';
+  final proxy = path.proxy;
+  final user = path.user;
+  if (proxy != null && user != null) {
+    final i = proxy.lastIndexOf(':');
+    hc.addProxyCredentials(proxy.substring(0, i), int.parse(proxy.substring(i + 1)),
+        '', HttpClientBasicCredentials(user, path.password ?? ''));
+  }
   try {
     return await () async {
       final req = await hc.postUrl(Uri.parse('$server$apiPath'));

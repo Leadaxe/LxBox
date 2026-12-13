@@ -16,7 +16,7 @@ Future<void> maybeShowUsageStatsPrompt(BuildContext context,
     {UsageSender? sender}) async {
   final u = sender ?? UsageSender.I;
   if (!shouldAskUsageStats(await u.state())) return;
-  await u.markAsked();
+  if (!await u.markAsked()) return;
   if (!context.mounted) return;
   final share = await showDialog<bool>(
     context: context,
