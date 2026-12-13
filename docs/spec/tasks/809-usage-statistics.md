@@ -1086,7 +1086,7 @@ counted — the "is it time" check lived in the window only.
   down. The subscription part of the pass runs only when subscriptions are
   due, exactly as before.
 - The VPN service, when the tunnel comes up, asks for a one-off run of the same
-  job soon (within about a minute, network required) when statistics are on
+  job about ten seconds later (network required) when statistics are on
   (`window` marker present). Started by a tile, autostart, always-on or
   automation, the registration leaves without the window.
 - Due time: off or stopped — none; a pending next-attempt time or delay — that
@@ -1110,3 +1110,9 @@ request. Only `:ui` sends: the service in `:bg` only asks for the job.
 **`state.ui` writer.** Only Kotlin `UsageState.put` in `:ui` writes it, on one
 single-thread executor; the window and the windowless engine both reach it
 through the `usageState` channel method. The once-sent mark goes the same way.
+
+**Done (9c7aa3a4a, e82c7f695).** Statistics tests 116 → 139, all pass;
+`flutter analyze` clean on the touched folders. Kotlin (job, claim, kick from
+the service, shared device facts and installer) is not compiled locally — CI
+builds it; the device path is checked by the emulator scenario. The live
+server accepts the registration body (coordinator, 2026-12-13).
