@@ -107,6 +107,9 @@ The profile stays active while the condition holds. The host polls periodically.
 > that node is active. The same goes for **Active group =**. The
 > `ACTIVE_NODE_CHANGED` event (below) is a push saying “the node changed”, while
 > the condition is a pull asking “which node is it now” — pick whichever fits.
+> With **Auto** selected in the Direction, the active node is the server its
+> auto group picked; it follows the auto group's switches with the app window
+> closed too.
 
 > Under the hood the plugin uses the standard
 > `com.twofortyfouram.locale.intent.action.FIRE_SETTING` / `QUERY_CONDITION` and

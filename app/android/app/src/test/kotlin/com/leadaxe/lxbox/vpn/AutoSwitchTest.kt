@@ -90,4 +90,25 @@ class AutoSwitchTest {
         assertTrue(AutoSwitch.watchedTags(cfg, emptySet()).isEmpty())
         assertTrue(AutoSwitch.watchedTags("not json", null).isEmpty())
     }
+
+    @Test
+    fun `State switch read from the window settings file`() {
+        assertEquals(true, AutoSwitch.emitStateFromSettings(
+            "{\"vars\":{\"automation_emit_state\":\"true\",\"x\":\"1\"}}"))
+        assertEquals(false, AutoSwitch.emitStateFromSettings(
+            "{\"vars\":{\"automation_emit_state\":\"false\"}}"))
+        // переменной нет — умолчание окна (выключено)
+        assertEquals(false, AutoSwitch.emitStateFromSettings("{\"vars\":{}}"))
+        assertEquals(false, AutoSwitch.emitStateFromSettings("{\"storage_version\":1}"))
+        // файл не разобран — не знаем (копию не запоминать)
+        assertEquals(null, AutoSwitch.emitStateFromSettings("not json"))
+    }
+
+    @Test
+    fun `Tasker active node follows a switch of the shown Direction only`() {
+        val s = AutoGroupSwitch("vpn-1-auto", "a", "b")
+        assertEquals("b", AutoSwitch.cachedNodeAfter("vpn-1", s))
+        assertEquals(null, AutoSwitch.cachedNodeAfter("vpn-2", s))
+        assertEquals(null, AutoSwitch.cachedNodeAfter(null, s))
+    }
 }

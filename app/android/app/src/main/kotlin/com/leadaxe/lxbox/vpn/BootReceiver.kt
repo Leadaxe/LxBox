@@ -210,8 +210,23 @@ class BootReceiver : BroadcastReceiver() {
         }
 
         /// Default false — как гейт в окне (события выключены, пока их не включили).
-        fun isAutomationEmitState(context: Context): Boolean =
-            prefs(context).getBoolean(KEY_AUTOMATION_EMIT_STATE, false)
+        /// Копии ещё нет (обновление, VPN поднят плиткой или при загрузке, окно
+        /// не открывали) — один раз прочитать var из файла настроек окна (только
+        /// чтение, пишет его только окно) и запомнить копию до пуша окна.
+        fun isAutomationEmitState(context: Context): Boolean {
+            val p = prefs(context)
+            if (p.contains(KEY_AUTOMATION_EMIT_STATE)) return p.getBoolean(KEY_AUTOMATION_EMIT_STATE, false)
+            val read = runCatching {
+                val f = java.io.File(context.applicationInfo.dataDir, SETTINGS_FILE)
+                if (f.isFile) AutoSwitch.emitStateFromSettings(f.readText()) else null
+            }.getOrNull()
+            if (read != null) p.edit().putBoolean(KEY_AUTOMATION_EMIT_STATE, read).apply()
+            return read ?: false
+        }
+
+        /// Файл настроек окна: `getApplicationDocumentsDirectory()` Flutter на
+        /// Android — `<dataDir>/app_flutter`.
+        private const val SETTINGS_FILE = "app_flutter/lxbox_settings.json"
 
         /// §721 — зеркало var `appfunctions_enabled` (тумблер «AI assistant
         /// control»). Default false: пока Dart не включил, функции отказывают.

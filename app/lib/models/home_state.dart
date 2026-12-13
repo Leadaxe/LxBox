@@ -380,6 +380,19 @@ class HomeState {
     return g.selected.isEmpty ? null : g.selected;
   }
 
+  /// Узел для условия Tasker «Active node» (`setAutomationActiveState`):
+  /// выбор селектора Направления [direction], а при выбранном Auto — сервер,
+  /// выбранный его автогруппой (тот же узел пишет служба при автосмене).
+  /// Автогруппа ещё не проверена — её тег. Выбора нет — `null`.
+  String? automationNodeOf(String direction) {
+    final sel = groupOf(direction)?.selected;
+    if (sel == null || sel.isEmpty) return null;
+    if (sel == '$direction-auto' && directionAutoTags.contains(sel)) {
+      return urltestNowOf(sel) ?? sel;
+    }
+    return sel;
+  }
+
   /// §078 — control-outbound (selector/urltest/direct/block/dns), не payload-нода.
   /// Caller'ы короткозамыкают такие теги в matching (всегда видны) и исключают
   /// из 'Custom'-chip detection. Источник: дерево групп (selector/urltest) +

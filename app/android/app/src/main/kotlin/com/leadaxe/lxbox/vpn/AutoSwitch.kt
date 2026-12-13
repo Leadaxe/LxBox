@@ -66,6 +66,23 @@ internal object AutoSwitch {
     }.getOrDefault(emptySet())
 }
 
+/// Гейт событий State из текста файла настроек окна (`lxbox_settings.json`,
+/// `vars.automation_emit_state` = `"true"`/`"false"`): переменной нет —
+/// `false` (умолчание окна); текст не разобран — `null`.
+internal fun AutoSwitch.emitStateFromSettings(json: String): Boolean? = runCatching {
+    val vars = org.json.JSONObject(json).optJSONObject("vars")
+    vars?.opt("automation_emit_state")?.toString() == "true"
+}.getOrNull()
+
+/// Условие Tasker «Active node» (`AutomationCache`): окно пишет туда
+/// показанное Направление и узел, через который оно идёт. При автосмене в
+/// автогруппе этого же Направления узел — новый сервер; автогруппа другого
+/// Направления кэш не трогает. Возвращает новый узел или `null` — не писать.
+internal fun AutoSwitch.cachedNodeAfter(activeGroup: String?, s: AutoGroupSwitch): String? {
+    val dir = s.group.removeSuffix(AutoSwitch.AUTO_SUFFIX)
+    return if (activeGroup == dir) s.to else null
+}
+
 /// Снимок прошлого кадра групп одного туннеля и сравнение с новым. Кадр
 /// заменяет снимок целиком (пустой кадр — ядро перезапускает службу — тоже):
 /// смена через перезапуск автосменой не считается. [reset] — туннель

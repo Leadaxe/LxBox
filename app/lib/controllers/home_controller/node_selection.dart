@@ -140,7 +140,7 @@ mixin _NodeSelectionMixin on ChangeNotifier {
     // плагина) + списки нод текущей группы и всех групп (для Spinner'а выбора
     // в edit-Activity setting-плагина). Покрывает авто-выбор URLTest.
     BoxVpnClient.I.setAutomationActiveState(
-      node: now,
+      node: _state.automationNodeOf(tag) ?? now,
       group: tag,
       nodes: nodes,
       groups: _state.groups,

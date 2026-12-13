@@ -119,6 +119,14 @@ class BoxService(
             override fun autoSwitched(s: AutoGroupSwitch) {
                 val ctx = BoxApplication.application
                 UsageEvents.count(ctx, 952) // переключения Auto
+                // Условие Tasker «Active node»: новый сервер показанного Направления.
+                runCatching {
+                    val cache = AutomationCache.prefs(ctx)
+                    val node = AutoSwitch.cachedNodeAfter(
+                        cache.getString(AutomationCache.KEY_ACTIVE_GROUP, null), s,
+                    )
+                    if (node != null) cache.edit().putString(AutomationCache.KEY_ACTIVE_NODE, node).apply()
+                }
                 if (!BootReceiver.isAutomationEmitState(ctx)) return
                 sendAutomationEvent(
                     ctx,
