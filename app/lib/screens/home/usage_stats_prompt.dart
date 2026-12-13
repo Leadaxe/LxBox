@@ -13,7 +13,8 @@ bool shouldAskUsageStats(UsageStatsState s) => !s.asked && !s.share && !s.stoppe
 /// Статистика использования — разовый вопрос после вопроса об обновлениях.
 /// Новая установка видит его на первом запуске, обновившаяся — на первом
 /// запуске новой версии. Галочка в окне для GitHub и Play поставлена, для
-/// F-Droid снята; OK применяет галочку, «назад» и тап мимо окна статистику не
+/// F-Droid снята; при поставленной галочке кнопка одна — OK, при снятой две:
+/// «No, thanks» и выделенная «OK, send»; «назад» и тап мимо окна статистику не
 /// включают.
 Future<void> maybeShowUsageStatsPrompt(BuildContext context,
     {UsageSender? sender}) async {
@@ -39,8 +40,8 @@ Future<void> maybeShowUsageStatsPrompt(BuildContext context,
 
 bool _usagePromptOpen = false;
 
-/// Окно вопроса. Возвращает состояние галочки по OK; «назад» и тап мимо
-/// окна — `null`.
+/// Окно вопроса. Возвращает `true` по OK и «OK, send», `false` по
+/// «No, thanks»; «назад» и тап мимо окна — `null`.
 class UsageStatsPromptDialog extends StatefulWidget {
   const UsageStatsPromptDialog({super.key});
 
@@ -111,12 +112,25 @@ class _UsageStatsPromptDialogState extends State<UsageStatsPromptDialog> {
             ),
         ],
       ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_share),
-          child: Text(getLocalText.s("OK")),
-        ),
-      ],
+      // Галочка снята — вместо OK две кнопки: слева отказ, справа выделенная
+      // «отправлять», чтобы подтолкнуть к согласию.
+      actions: _share
+          ? [
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(getLocalText.s("OK")),
+              ),
+            ]
+          : [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(getLocalText.s("No, thanks")),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(getLocalText.s("OK, send")),
+              ),
+            ],
     );
   }
 }

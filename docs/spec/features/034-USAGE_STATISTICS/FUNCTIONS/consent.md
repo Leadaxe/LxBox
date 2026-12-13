@@ -80,8 +80,11 @@ help the project grow.** — there the block is visible from the start. **See
 the full list of what is sent** opens the "See what is sent" screen; coming
 back keeps the box as it was.
 
-- **OK** with the box ticked turns **Share usage statistics** on; with the box
-  unticked it stays off.
+- With the box ticked there is one button, **OK**: it turns **Share usage
+  statistics** on.
+- With the box unticked **OK** is replaced by two buttons: **No, thanks** on
+  the left leaves statistics off, the highlighted **OK, send** on the right
+  turns them on.
 - **Back** or a tap outside closes the window and leaves statistics off,
   whatever the box shows.
 

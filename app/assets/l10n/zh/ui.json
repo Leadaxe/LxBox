@@ -8134,6 +8134,12 @@
   "Share anonymous usage statistics": {
     "value": "分享匿名使用统计"
   },
+  "OK, send": {
+    "value": "好，发送"
+  },
+  "No, thanks": {
+    "value": "不用了，谢谢"
+  },
   "This data is critically important for the development of the app and is truly anonymous. By keeping the box ticked you help the project grow.": {
     "value": "这些数据对应用的发展至关重要，并且真正匿名。保持勾选，即可帮助项目发展。"
   },

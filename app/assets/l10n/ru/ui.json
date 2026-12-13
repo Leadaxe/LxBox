@@ -8491,6 +8491,12 @@
   "Share anonymous usage statistics": {
     "value": "Отправлять анонимную статистику"
   },
+  "OK, send": {
+    "value": "Хорошо, отправлять"
+  },
+  "No, thanks": {
+    "value": "Нет, спасибо"
+  },
   "This data is critically important for the development of the app and is truly anonymous. By keeping the box ticked you help the project grow.": {
     "value": "Эти данные критически важны для развития приложения и по-настоящему анонимны. Оставив галочку, вы помогаете проекту развиваться."
   },

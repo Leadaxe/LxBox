@@ -25,6 +25,8 @@ class _MemStore extends UsageStatsStore {
 final _checkbox = find.byKey(const ValueKey('usage-prompt-share'));
 final _warning = find.byKey(const ValueKey('usage-prompt-warning'));
 final _ok = find.widgetWithText(FilledButton, 'OK');
+final _no = find.widgetWithText(TextButton, 'No, thanks');
+final _send = find.widgetWithText(FilledButton, 'OK, send');
 
 void main() {
   late _MemStore store;
@@ -68,7 +70,7 @@ void main() {
     });
   }
 
-  testWidgets('unticking shows the warning; OK leaves statistics off',
+  testWidgets('unticking shows the warning and two buttons; No leaves statistics off',
       (tester) async {
     await open(tester, InstallSource.github);
     await tester.tap(_checkbox);
@@ -82,11 +84,26 @@ void main() {
     expect(_warning, findsNothing);
     await tester.tap(_checkbox);
     await tester.pump();
-    await tester.tap(_ok);
+    await tester.tap(_no);
     await tester.pumpAndSettle();
     expect(store.s.share, isFalse);
     expect(store.s.asked, isTrue);
     expect(shouldAskUsageStats(store.s), isFalse);
+  });
+
+  testWidgets('unticked: no OK, OK, send turns statistics on',
+      (tester) async {
+    await open(tester, InstallSource.github);
+    expect(_no, findsNothing);
+    expect(_send, findsNothing);
+    await tester.tap(_checkbox);
+    await tester.pump();
+    expect(_ok, findsNothing);
+    expect(_no, findsOneWidget);
+    await tester.tap(_send);
+    await tester.pumpAndSettle();
+    expect(store.s.share, isTrue);
+    expect(store.s.asked, isTrue);
   });
 
   testWidgets('back closes without turning statistics on', (tester) async {
@@ -109,13 +126,13 @@ void main() {
     expect(store.s.asked, isTrue);
   });
 
-  testWidgets('fdroid: unticked, warning at once; OK leaves statistics off',
+  testWidgets('fdroid: unticked, warning at once; No leaves statistics off',
       (tester) async {
     await open(tester, InstallSource.fdroid);
     expect(ticked(tester), isFalse);
     expect(_warning, findsOneWidget);
     expect(find.textContaining('By ticking the box'), findsOneWidget);
-    await tester.tap(_ok);
+    await tester.tap(_no);
     await tester.pumpAndSettle();
     expect(store.s.share, isFalse);
     expect(store.s.asked, isTrue);
@@ -148,12 +165,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(ticked(tester), isFalse);
     expect(_warning, findsOneWidget);
-    await tester.tap(_ok);
+    await tester.tap(_no);
     await tester.pumpAndSettle();
     expect(store.s.share, isFalse);
   });
 
-  testWidgets('small screen, large font: content scrolls, OK reachable',
+  testWidgets('small screen, large font: content scrolls, No reachable',
       (tester) async {
     tester.view.physicalSize = const Size(320, 480);
     tester.view.devicePixelRatio = 1;
@@ -162,7 +179,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await open(tester, InstallSource.fdroid);
     expect(tester.takeException(), isNull);
-    await tester.tap(_ok);
+    await tester.tap(_no);
     await tester.pumpAndSettle();
     expect(store.s.asked, isTrue);
   });
@@ -171,7 +188,7 @@ void main() {
     await open(tester, InstallSource.github);
     await tester.tap(_checkbox);
     await tester.pump();
-    await tester.tap(_ok);
+    await tester.tap(_no);
     await tester.pumpAndSettle();
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();

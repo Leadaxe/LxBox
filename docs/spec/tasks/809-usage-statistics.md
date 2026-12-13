@@ -469,7 +469,9 @@ kind is sent — never a header value.
 ## Verification
 
 1. Fresh install: the question appears once after the update-check question;
-   Back, a tap outside, and OK with the box unticked leave both the switch and
+   With the box unticked OK gives way to two buttons, **No, thanks** and the
+   highlighted **OK, send** (it turns statistics on).
+   Back, a tap outside, and No, thanks leave both the switch and
    the network silent (no request to the statistics host in a capture over
    24 h of use); the box starts ticked for Google Play and GitHub, unticked
    for F-Droid.
