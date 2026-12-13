@@ -75,11 +75,14 @@ List<String> describeUsageFeatures(
           '${entry.name} — ${usageValueLabel(entry, e.value)}',
     ];
 
-Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
+/// [days] — период, уже сведённый отправкой (окно и отправленные сутки
+/// учтены); [id] и [re] — идентичность отчёта (`usage_sender.dart`).
+Future<UsageStatsView> buildUsageStatsView(
+    {DateTime? now, List<UsageDay>? days, String? id, bool re = false}) async {
   final at = now ?? DateTime.now();
   final dictionary = await UsageDictionary.load();
-  final files = await UsageCounterFiles.locate();
-  final days = files == null ? const <UsageDay>[] : await files.read(at);
+  final files = days != null ? null : await UsageCounterFiles.locate();
+  days ??= files == null ? const <UsageDay>[] : await files.read(at);
 
   final doc = await SettingsStorage.dumpCache();
   final template = jsonDecode(
@@ -149,7 +152,7 @@ Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
     installed = (await PackageInfo.fromPlatform()).installTime;
   } catch (_) {}
 
-  final report = buildUsageReport(
+  final built = buildUsageReport(
     dictionary: dictionary,
     context: UsageReportContext(
       version: VersionInfo.I.version,
@@ -161,6 +164,13 @@ Future<UsageStatsView> buildUsageStatsView({DateTime? now}) async {
     days: days,
     features: features,
   );
+  final report = <String, Object?>{
+    for (final e in built.entries) ...{
+      e.key: e.value,
+      if (e.key == 'p' && id != null) 'id': id,
+      if (e.key == 'p' && id != null && re) 're': 1,
+    },
+  };
   return UsageStatsView(
     report: report,
     lines: describeUsageFeatures(

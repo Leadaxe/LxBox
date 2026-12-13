@@ -25,6 +25,7 @@ import '../handlers/ping.dart';
 import '../handlers/impair.dart';
 import '../handlers/pool.dart';
 import '../handlers/profiler.dart';
+import '../handlers/usage.dart';
 import '../handlers/nudges.dart';
 import '../handlers/taildrop.dart';
 import '../handlers/rules.dart';
@@ -296,6 +297,7 @@ Router buildDebugRouter() {
     ..mount('/wifi_history', wifiHistoryHandler)
     ..mount('/profiler', profilerHandler)
     ..mount('/nudges', nudgesHandler) // §357 — тест nudges-ленты
+    ..mount('/usage', usageHandler) // статистика использования
     ..mount('/taildrop', taildropHandler) // §707 итер. 5 — Taildrop узлов
     // §750 — функции ИИ-ассистента: проверка адреса, выходы, подключения.
     ..mount('/assistant', assistantHandler);
