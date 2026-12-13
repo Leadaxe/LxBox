@@ -35,9 +35,15 @@ object UsageJournal {
     const val LOG = "sessions.log"
     const val ALIVE = "alive"
 
-    /// Сколько полных прошлых суток хранится (плюс текущие). Пока статистика
-    /// не включена (а в этом этапе включить её нельзя) — 2.
-    const val WINDOW_DAYS = 2
+    const val WINDOW = "window"
+
+    /// Сколько полных прошлых суток хранится (плюс текущие): 2, а при
+    /// включённой статистике — число из отметки `window` окна (30).
+    @Volatile var WINDOW_DAYS = 2
+        private set
+
+    private fun readWindow(d: File): Int =
+        runCatching { File(d, WINDOW).readText().trim().toInt() }.getOrNull()?.coerceIn(2, 30) ?: 2
 
     private fun dir(ctx: Context) = File(ctx.noBackupFilesDir, DIR)
 
@@ -125,6 +131,7 @@ object UsageJournal {
         runCatching {
             val d = dir(ctx)
             d.mkdirs()
+            WINDOW_DAYS = readWindow(d)
             block(
                 File(d, LOG),
                 File(d, ALIVE),
