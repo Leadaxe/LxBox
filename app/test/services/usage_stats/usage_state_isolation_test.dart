@@ -41,8 +41,10 @@ void main() {
     expect(paths.length, greaterThan(20));
     for (final p in paths) {
       final src = File(p).readAsStringSync();
+      // Счётчики событий этапа 2 (`usage_events.dart`) там считать можно;
+      // файл согласия и ID — нет.
       for (final needle in [
-        'usage_stats',
+        kUsageShareFile,
         'usage_identity',
         'usage_sender',
         'UsageStats',
@@ -95,7 +97,7 @@ void main() {
         vars: await SettingsStorage.getAllVars(),
         nativePrefs: await SettingsStorage.exportNativePrefsBackup(),
       );
-      for (final needle in [marker, kUsageStateFile, kUsageStatsDir]) {
+      for (final needle in [marker, kUsageShareFile, kUsageStatsDir]) {
         expect(built.json.contains(needle), isFalse, reason: needle);
       }
       final doc = jsonEncode(await SettingsStorage.dumpCache());

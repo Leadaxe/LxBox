@@ -8,13 +8,13 @@ import 'usage_counters.dart';
 
 /// Статистика использования, этап 3 — согласие, ID и отметки отправки.
 ///
-/// Всё это — в одном файле `state.json` рядом со счётчиками
+/// Всё это — в одном файле `share.json` рядом со счётчиками
 /// (`no_backup/usage_stats/`): ни бэкап, ни перенос, ни дамп, ни слоты рабочих
 /// пространств его не берут. Поэтому и обе галочки живут здесь, а не в
 /// настройках: восстановленный на другом телефоне бэкап не включит отправку
 /// без согласия, смена пространства не вернёт вопрос и не сменит ID.
 
-const kUsageStateFile = 'state.json';
+const kUsageShareFile = 'share.json';
 
 /// Отметка для сервиса VPN (`UsageJournal.kt`): сколько суток держать журнал.
 /// Есть только при включённой статистике.
@@ -224,7 +224,7 @@ class UsageStatsStore {
 
   final Directory dir;
 
-  File get file => File('${dir.path}/$kUsageStateFile');
+  File get file => File('${dir.path}/$kUsageShareFile');
   File get windowMarker => File('${dir.path}/$kUsageWindowFile');
 
   /// Подмена для тестов.

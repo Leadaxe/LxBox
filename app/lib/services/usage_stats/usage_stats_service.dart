@@ -81,7 +81,7 @@ Future<UsageStatsView> buildUsageStatsView(
     {DateTime? now, List<UsageDay>? days, String? id, bool re = false}) async {
   final at = now ?? DateTime.now();
   final dictionary = await UsageDictionary.load();
-  final files = days != null ? null : await UsageCounterFiles.locate();
+  final files = await UsageCounterFiles.locate();
   days ??= files == null ? const <UsageDay>[] : await files.read(at);
 
   final doc = await SettingsStorage.dumpCache();

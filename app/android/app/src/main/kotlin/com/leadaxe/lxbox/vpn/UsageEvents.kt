@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
 /// ни текстов ошибок, ни адресов, ни имён. Файл переписывается целиком через
 /// временный файл и `rename`; нечитаемые строки выбрасываются, так что
 /// испорченный файл считается пустым и при следующей записи перезаписывается.
-/// Окно хранения — то же, что у журнала туннеля ([UsageJournal.WINDOW_DAYS]).
+/// Окно хранения — то же, что у журнала туннеля ([UsageJournal.windowDays]).
 ///
 /// Счёт — одна строка в месте события ([count]): не бросает, не ждёт диска
 /// (запись — в своём потоке, события между записями копятся в памяти и
@@ -95,7 +95,7 @@ object UsageEvents {
             val target = File(dir, name)
             val old = if (target.exists()) target.readLines() else emptyList()
             val keepFrom = dayOf(
-                UsageJournal.cutoff(System.currentTimeMillis(), UsageJournal.WINDOW_DAYS, TimeZone.getDefault()),
+                UsageJournal.cutoff(System.currentTimeMillis(), UsageJournal.windowDays(ctx), TimeZone.getDefault()),
                 TimeZone.getDefault(),
             )
             val out = merge(old, adds, keepFrom)

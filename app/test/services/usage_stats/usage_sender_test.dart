@@ -121,7 +121,7 @@ void main() {
 
     test('the state file lives in no_backup next to the counters', () async {
       await h.sender.setShare(true);
-      expect(h.store.file.path, endsWith('no_backup/usage_stats/state.json'));
+      expect(h.store.file.path, endsWith('no_backup/usage_stats/share.json'));
     });
   });
 

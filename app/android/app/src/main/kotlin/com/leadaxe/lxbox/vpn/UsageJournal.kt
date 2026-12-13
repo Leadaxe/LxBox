@@ -42,6 +42,9 @@ object UsageJournal {
     @Volatile var WINDOW_DAYS = 2
         private set
 
+    /// Окно для любого процесса (окно пишет свои события, журнал — сервис).
+    fun windowDays(ctx: Context): Int = readWindow(dir(ctx))
+
     private fun readWindow(d: File): Int =
         runCatching { File(d, WINDOW).readText().trim().toInt() }.getOrNull()?.coerceIn(2, 30) ?: 2
 

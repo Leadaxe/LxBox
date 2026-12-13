@@ -774,11 +774,12 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
   window, unreadable lines, local day, latest values).
 - Not checked on a device: every native hook (service, window plugin,
   background pass channel, AppFunctions, receivers) is compiled by CI only.
+
 ## Stage 3 — what was done
 
 **Where it lives**
 
-- State file `no_backup/usage_stats/state.json` next to the counters
+- State file `no_backup/usage_stats/share.json` next to the counters
   (`app/lib/services/usage_stats/usage_identity.dart`): both switches, the
   ID and its creation time, the `re` mark, the last day already sent or
   dropped (`floor`), the last successful send, the next-attempt time, the
@@ -790,7 +791,9 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
   switch would ask again.
 - 30-day window: while sharing is on the app writes a `window` file (`30`)
   in the same directory; `UsageJournal.kt` reads it on every write and keeps
-  that many days, otherwise 2 (ten lines changed). The journal has one
+  that many days, otherwise 2; the event files of stage 2 (`UsageEvents.kt`,
+  written by both processes) take the same window from the file through
+  `UsageJournal.windowDays`. The journal has one
   writer, so "the period is cleared" (accepted, 400/413) and "cut to 2 days"
   (off, Delete, stop) move `floor`; the window reduction starts after it.
 - Sending: `usage_sender.dart` — the decision, the answers, the transport,
