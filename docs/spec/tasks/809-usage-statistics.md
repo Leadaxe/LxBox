@@ -1111,7 +1111,10 @@ request. Only `:ui` sends: the service in `:bg` only asks for the job.
 single-thread executor; the window and the windowless engine both reach it
 through the `usageState` channel method. The once-sent mark goes the same way.
 
-**Done (9c7aa3a4a, e82c7f695).** Statistics tests 116 → 139, all pass;
+**Debug API.** `GET /usage/state` gains `registered` (settled for this ID)
+and `registration_due`; `POST /usage/send` may answer `check: registration`.
+
+**Done (9c7aa3a4a, e82c7f695).** Statistics tests 116 → 141, all pass;
 `flutter analyze` clean on the touched folders. Kotlin (job, claim, kick from
 the service, shared device facts and installer) is not compiled locally — CI
 builds it; the device path is checked by the emulator scenario. The live

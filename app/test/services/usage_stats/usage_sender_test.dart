@@ -398,6 +398,19 @@ void main() {
       expect(s.delayUntil, isNull);
     });
 
+    test('the sent-through day does not move on 200 or 400', () async {
+      for (final code in [200, 400]) {
+        h.days = [];
+        h.posts.clear();
+        await h.store.write(const UsageStatsState(floor: '2026-12-10'));
+        h.answers.add(UsageAnswer(code, '{"ok":true}'));
+        await h.sender.setShare(true);
+        expect(await h.sender.check(), UsageCheck.registration);
+        expect((await h.s).floor, '2026-12-10', reason: '$code');
+        expect((await h.s).registered, isTrue);
+      }
+    });
+
     test('sent once: not again for the same ID', () async {
       h.days = [];
       await h.sender.setShare(true);
@@ -576,6 +589,54 @@ void main() {
           usageOnceFeatures(
               newbie: '1', firstStart: first, state: {kUsageOnceSentKey: 1}),
           isEmpty);
+    });
+
+    test('was: every accepted report carried 959; now: only the first',
+        () async {
+      // Файл последних значений — как его ведёт Kotlin; `f` — из него.
+      Future<int> run({required bool mark}) async {
+        final state = <String, int>{};
+        final hh = _Harness(Directory('${tmp.path}/m$mark/no_backup/u'));
+        final s = UsageSender(
+          store: () async => hh.store,
+          resolvePath: (_) async => const UsagePath.plain(),
+          period: (s, n) async => [UsageDay(DateTime(n.year, n.month, n.day - 1))],
+          report: (d, id, re, n) async => {
+            'p': 'm',
+            'id': id,
+            'from': usageDate(d.first.day),
+            'to': usageDate(d.last.day),
+            'f': {
+              for (final e in usageOnceFeatures(
+                newbie: '1',
+                firstStart: '1765612800000 1765526400000',
+                state: state,
+              ).entries)
+                '${e.key}': e.value,
+            },
+          },
+          post: (p, api, body) async {
+            hh.posts.add((api, jsonDecode(body) as Map<String, dynamic>));
+            return const UsageAnswer(200, '{"ok":true}');
+          },
+          clock: () => hh.now,
+          random: Random(3),
+          claim: (_) async => true,
+          release: (_) async {},
+          schedule: (_, _) async {},
+          markOnceSent: mark ? () => state[kUsageOnceSentKey] = 1 : () {},
+          checkOnChange: false,
+        );
+        await s.setShare(true);
+        for (var i = 0; i < 3; i++) {
+          await s.check(skipDelay: true);
+          hh.now = hh.now.add(const Duration(days: 1, minutes: 1));
+        }
+        return hh.posts.where((p) => (p.$2['f'] as Map).containsKey('959')).length;
+      }
+
+      expect(await run(mark: false), 3, reason: 'before: no writer of the mark');
+      expect(await run(mark: true), 1);
     });
 
     test('marked once, after an accepted regular report that carried them',

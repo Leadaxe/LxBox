@@ -53,7 +53,10 @@ here: they are read when the summary is built.
 - **Sent once** (where the first server came from, days from install to the
   first connection): only for an install whose first launch was a fresh
   install of a version with these counters; decided once and never
-  re-determined. An older install never sends them.
+  re-determined. An older install never sends them. They leave in one
+  summary only: after the server accepts a regular summary that carried them,
+  the app marks them sent and never sends them again; a registration (the
+  summary without days) does not mark them.
 
 ## Where it lives
 

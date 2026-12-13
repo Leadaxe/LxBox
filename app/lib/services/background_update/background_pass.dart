@@ -75,8 +75,10 @@ Future<void> runBackgroundUpdatePass() async {
         await LocaleController.I.bootstrap(await SettingsStorage.getAppLanguage());
         await InstallSourceResolver.init();
         DebugRegistry.I.sub = await subs();
-        final r = await usageBackgroundCheck(due: true);
-        usageLine = 'usage check: ${r?.name}';
+        // Окно открыли, пока шла подготовка: проверку сделает окно (его
+        // запуск ждёт конца прохода). Идущий запрос не прерывается — до 20 с.
+        final r = halted ? null : await usageBackgroundCheck(due: true);
+        usageLine = 'usage check: ${r?.name ?? 'left to the window'}';
       } catch (e) {
         usageLine = 'usage check failed: $e';
       }
