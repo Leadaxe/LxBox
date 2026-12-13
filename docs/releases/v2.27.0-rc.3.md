@@ -32,6 +32,10 @@ What is new since [v2.27.0-rc.2](https://github.com/Leadaxe/LxBox/releases/tag/v
   broken-chain banner name the Direction or group a server is part of,
   instead of saying the server itself stands at that position. A warning
   about a server left out of a Direction names the Direction as in the list.
+- **Settings → Automation names the events in full.** Under Lifecycle it
+  read `DISCONNECTED · ERROR · REVOKED`, while the broadcasts are
+  `VPN_DISCONNECTED`, `VPN_ERROR` and `VPN_REVOKED`; an automation app set
+  up by that label never fired. The label now shows the real names.
 
 The lists below cover everything since v2.26.4, the stable v2.26.5 included.
 
@@ -83,6 +87,11 @@ any folder, and an auto group is checked when the screen comes on.
   сервер, а не утверждают, что на этой позиции стоит сам сервер.
   Предупреждение о сервере, вынутом из Направления, называет Направление
   так, как в списке.
+- **Settings → Automation называет события полными именами.** Под
+  Lifecycle было написано `DISCONNECTED · ERROR · REVOKED`, а сами события
+  называются `VPN_DISCONNECTED`, `VPN_ERROR` и `VPN_REVOKED`; приложение
+  автоматизации, настроенное по этой подписи, не срабатывало. Теперь
+  подпись показывает настоящие имена.
 
 Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
 
@@ -345,6 +354,11 @@ any folder, and an auto group is checked when the screen comes on.
   about a server left out of a Direction because its detour goes through
   that Direction names the Direction by its title, as in the list, and gives
   one line for the Direction and its auto twin, not two lines with tags.
+
+- **Settings → Automation names the events in full.** Under Lifecycle it
+  read `DISCONNECTED · ERROR · REVOKED`, while the broadcasts are
+  `VPN_DISCONNECTED`, `VPN_ERROR` and `VPN_REVOKED`; an automation app set
+  up by that label never fired. The label now shows the real names.
 
 - **A rule edit or deletion is saved at once.** Before, it was written only
   when you left the Rules screen, and if the app was closed by the system
@@ -722,6 +736,12 @@ any folder, and an auto group is checked when the screen comes on.
   сборки о сервере, вынутом из Направления, потому что его detour идёт
   через это Направление, называет Направление так, как в списке, и даёт
   одну строку на Направление и его авто-двойника, а не две строки с тегами.
+
+- **Settings → Automation называет события полными именами.** Под
+  Lifecycle было написано `DISCONNECTED · ERROR · REVOKED`, а сами события
+  называются `VPN_DISCONNECTED`, `VPN_ERROR` и `VPN_REVOKED`; приложение
+  автоматизации, настроенное по этой подписи, не срабатывало. Теперь
+  подпись показывает настоящие имена.
 
 - **Правка и удаление правила сохраняются сразу.** Раньше они записывались
   только при уходе с экрана правил, и если система закрывала приложение

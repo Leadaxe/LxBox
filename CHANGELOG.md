@@ -199,6 +199,15 @@
   Направление или группу: они пишут «позиция 2 (Направление «VPN ①»
   включает «server»)».)
 
+- **Settings → Automation names the events in full.** Under Lifecycle it
+  read `DISCONNECTED · ERROR · REVOKED`, while the broadcasts are
+  `VPN_DISCONNECTED`, `VPN_ERROR` and `VPN_REVOKED`; an automation app set
+  up by that label never fired. The label now shows the real names. (RU:
+  Settings → Automation называет события полными именами. Под Lifecycle
+  было написано `DISCONNECTED · ERROR · REVOKED`, а события называются
+  `VPN_DISCONNECTED`, `VPN_ERROR` и `VPN_REVOKED`; автоматизация,
+  настроенная по этой подписи, не срабатывала.)
+
 ## [2.26.5] — 2026-12-12
 
 ### Added
