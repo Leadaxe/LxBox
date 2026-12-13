@@ -123,7 +123,10 @@ Future<UsageStatsView> buildUsageStatsView(
   features[705] = usagePublicListInUse(
       subs.map((s) => s.url), CommunityServersLoader.loadedSources);
   // Устройство (954–957): спрашивается у Android сейчас, не на старте.
-  features.addAll(usageDeviceFeatures(await readUsageDeviceFacts()));
+  // Тот же ответ даёт язык и регион телефона для шапки.
+  final deviceFacts = await readUsageDeviceFacts();
+  features.addAll(usageDeviceFeatures(deviceFacts));
+  final phone = usageSystemLocale(deviceFacts);
   // Этап 2: события по полным суткам периода (частоты), доли времени по
   // виду сети, последние значения окна и «один раз» новичка.
   if (files != null) {
@@ -159,6 +162,8 @@ Future<UsageStatsView> buildUsageStatsView(
       channel: InstallSourceResolver.current.name,
       sdk: sdk,
       lang: LocaleController.I.effectiveTag,
+      sysLang: phone.lang,
+      region: phone.region,
       installed: installed,
     ),
     days: days,

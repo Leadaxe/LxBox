@@ -40,8 +40,9 @@ Usage statistics
   lives only in Settings.
 - **Privacy policy** opens the policy section about statistics.
 - **See what is sent** opens a screen with the summary that would be sent now:
-  first decoded by the dictionary (`Auto groups, Fastest: 1`), below it the
-  exact JSON. Available with the first switch off too: it shows what the
+  first the phone language and region (**Phone language**, **Phone region**,
+  each only when the summary has it), then the decoding by the dictionary
+  (`Auto groups, Fastest: 1`), below it the exact JSON. Available with the first switch off too: it shows what the
   first summary would carry, built from the last 2 days; nothing is sent.
 - **Delete my data** asks the server to delete everything stored under the
   current ID, then erases the local ID and the accumulated data.

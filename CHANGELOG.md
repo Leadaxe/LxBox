@@ -72,7 +72,8 @@
   statistics off, and they can be turned off any time in Settings. When
   sharing is on, at most once a day — or less often if the statistics
   server asks — the app sends one summary of the whole days since
-  the last send: the app version, the Android version, the language, which
+  the last send: the app version, the Android version, the app language,
+  the language and region set in the phone settings, which
   features are on and what failed, with a random ID that is not linked to
   you. By default it leaves only while the VPN or the local proxy runs, after
   a random wait of 5–60 minutes. **See what is sent** shows the exact summary
@@ -87,7 +88,7 @@
   с галочкой и OK: в версиях из Google Play и с GitHub галочка поставлена, в
   версии из F-Droid снята; «Назад» оставляет статистику выключенной, выключить
   её можно в любой момент в настройках. Не чаще раза в день уходит сводка
-  за полные дни: версия приложения и Android, язык, какие функции включены и что сбоило, со
+  за полные дни: версия приложения и Android, язык приложения, язык и регион из настроек телефона, какие функции включены и что сбоило, со
   случайным ID, не связанным с вами. «Посмотреть, что отправляется»
   показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
   устройстве. В политике конфиденциальности — новый раздел.)

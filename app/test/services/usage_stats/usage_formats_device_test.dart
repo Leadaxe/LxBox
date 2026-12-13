@@ -314,5 +314,67 @@ void main() {
           0,
           reason: 'no default: a value read with the tunnel up is sent as is');
     });
+
+    group('phone language and region', () {
+      Map<String, Object?> header(Map<String, Object?>? facts,
+          {String lang = 'en'}) {
+        final p = usageSystemLocale(facts);
+        return buildUsageReport(
+          dictionary: dict,
+          context: UsageReportContext(
+            version: '2.28.0',
+            channel: 'github',
+            sdk: 35,
+            lang: lang,
+            sysLang: p.lang,
+            region: p.region,
+          ),
+          days: const [],
+          features: const {},
+        );
+      }
+
+      test('both go into the header next to the interface language', () {
+        final r = header({'sysLang': 'fa', 'sysRegion': 'IR'});
+        expect(r.keys,
+            ['p', 'v', 'ch', 'sdk', 'lang', 'sys_lang', 'region', 'f']);
+        expect(r['sys_lang'], 'fa');
+        expect(r['region'], 'IR');
+        expect(header({'sysLang': 'fil', 'sysRegion': '419'})['region'], '419');
+      });
+
+      test('interface language and phone language are separate fields', () {
+        final r = header({'sysLang': 'de', 'sysRegion': 'DE'}, lang: 'ru');
+        expect(r['lang'], 'ru');
+        expect(r['sys_lang'], 'de');
+      });
+
+      test('no region: the key is absent, not null or empty', () {
+        final r = header({'sysLang': 'ru'});
+        expect(r['sys_lang'], 'ru');
+        expect(r.containsKey('region'), isFalse);
+        final none = header(null);
+        expect(none.containsKey('sys_lang'), isFalse);
+        expect(none.containsKey('region'), isFalse);
+      });
+
+      test('a value of the wrong format is not sent', () {
+        for (final bad in <Object?>[
+          'RU', 'Ru', 'ru_RU', 'ru-RU', 'russian', 'r', 'und', '', 42, null,
+        ]) {
+          expect(usageSystemLocale({'sysLang': bad}).lang, isNull,
+              reason: '$bad');
+        }
+        for (final bad in <Object?>[
+          'ru', 'Ru', 'RUS', 'R', '41', '4190', 'R1', '', 7, null,
+        ]) {
+          expect(usageSystemLocale({'sysRegion': bad}).region, isNull,
+              reason: '$bad');
+        }
+        final r = header({'sysLang': 'ru-Latn', 'sysRegion': 'RUS'});
+        expect(r.containsKey('sys_lang'), isFalse);
+        expect(r.containsKey('region'), isFalse);
+      });
+    });
   });
 }

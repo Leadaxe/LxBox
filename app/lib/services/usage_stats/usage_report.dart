@@ -15,6 +15,8 @@ class UsageReportContext {
     required this.channel,
     required this.sdk,
     required this.lang,
+    this.sysLang,
+    this.region,
     this.installed,
   });
 
@@ -24,6 +26,12 @@ class UsageReportContext {
   final String channel;
   final int sdk;
   final String lang;
+
+  /// Язык из настроек телефона (`ru`, `fil`); `null` — поля нет.
+  final String? sysLang;
+
+  /// Регион из настроек телефона (`RU`, `419`); `null` — поля нет.
+  final String? region;
 
   /// Время первой установки; в отчёт — только месяц.
   final DateTime? installed;
@@ -112,6 +120,8 @@ Map<String, Object?> buildUsageReport({
     'ch': context.channel,
     'sdk': context.sdk,
     'lang': context.lang,
+    'sys_lang': ?context.sysLang,
+    'region': ?context.region,
     if (inst != null)
       'inst': '${inst.year}-${inst.month.toString().padLeft(2, '0')}',
   };

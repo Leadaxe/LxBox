@@ -68,12 +68,14 @@ statistics** in App Settings → General.
 **What is sent.** At most once a day, one summary of the whole days since the
 last successful send (up to 30 days): the app version, the install channel
 (GitHub, Google Play, F-Droid, other), the Android version, the interface
-language, the month the app was installed, the days of the period on which
+language, the language and region set in the phone settings, the month the app was installed, the days of the period on which
 the VPN was on, the average share of the day it was on and VPN starts per
 day, and the features and settings in use, the failures and how often things
 happen — as numbers from a fixed list. Never: server addresses, IPs, domains,
 subscription addresses or their hashes, names and tags, rule values, Wi-Fi
-names, package names, keys, exact times or your country. **See what is sent**
+names, package names, keys, exact times or your location: the country is not
+determined from the SIM, the network or your address, only the region set in
+the phone settings is sent. **See what is sent**
 in Settings shows the exact summary that would leave now.
 
 **The ID.** The summary carries a random ID created on your device when you

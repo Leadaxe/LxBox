@@ -719,7 +719,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 result.success(null)
             }
             "getUsageDeviceFacts" -> {
-                // Статистика использования (записи 954–957): только то, что
+                // Статистика использования (записи 954–957, язык и регион
+                // телефона для шапки отчёта): только то, что
                 // система отдаёт приложению; чего нет — ключа нет.
                 result.success(usageDeviceFacts())
             }
@@ -1249,6 +1250,10 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 if (ownVpnUp()) out["alwaysOn"] = object : VpnService() {}.isAlwaysOn
             } catch (_: Throwable) {}
         }
+        // Язык и регион из настроек телефона (шапка отчёта: sys_lang, region).
+        try {
+            out.putAll(UsageLocale.facts(context))
+        } catch (_: Throwable) {}
         return out
     }
 }

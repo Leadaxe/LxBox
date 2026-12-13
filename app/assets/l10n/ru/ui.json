@@ -8512,6 +8512,12 @@
   "See what is sent": {
     "value": "Посмотреть, что отправляется"
   },
+  "Phone language": {
+    "value": "Язык телефона"
+  },
+  "Phone region": {
+    "value": "Регион телефона"
+  },
   "No full day counted yet": {
     "value": "Ещё нет ни одного полного дня счёта"
   }

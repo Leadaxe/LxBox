@@ -8155,6 +8155,12 @@
   "See what is sent": {
     "value": "查看发送内容"
   },
+  "Phone language": {
+    "value": "手机语言"
+  },
+  "Phone region": {
+    "value": "手机地区"
+  },
   "No full day counted yet": {
     "value": "尚无完整一天的计数"
   }

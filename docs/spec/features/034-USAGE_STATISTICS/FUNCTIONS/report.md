@@ -50,7 +50,7 @@ update check.
 
 ```json
 {"p":"m","id":"7f3c9a52-…","v":"2.28.0","ch":"github","sdk":35,"lang":"ru",
- "inst":"2026-09",
+ "sys_lang":"ru","region":"RU","inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
  "f":{"1":1,"14":1,"31":2,"57":0.3,"1001":0.3}}
@@ -65,6 +65,8 @@ update check.
 | `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
 | `sdk` | Android API level | — |
 | `lang` | interface language | — |
+| `sys_lang` | language set in the phone settings: the first system language, not the app's own; 2–3 lowercase Latin letters (`ru`, `fil`); absent when the phone gives none or it does not fit the format | language only, no script or variant |
+| `region` | region set in the phone settings, from the same system language: 2 uppercase Latin letters (`RU`, `DE`) or 3 digits (`419`); absent when the language has no region or it does not fit the format | — |
 | `inst` | month of the first install, from the system's install time | month |
 | `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
 | `days` | days in the period | — |
@@ -80,7 +82,10 @@ up in the server's code, which the hosting provider scans. The names on the
 
 Never in a summary: server addresses, IPs, domains, subscription addresses or
 their hashes, tags and names, values of rules, SSIDs, package names, keys, the
-device identifier sent to subscription panels, exact times, the country.
+device identifier sent to subscription panels, exact times, the location.
+The country is not determined by the SIM, the mobile network, the time zone or
+the address: the only place-related value is `region`, the region chosen in
+the phone settings.
 
 ## The ID
 

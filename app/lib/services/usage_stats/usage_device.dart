@@ -45,6 +45,27 @@ Map<int, num> usageDeviceFeatures(Map<String, Object?>? facts) {
   return out;
 }
 
+/// Язык и регион из настроек телефона (`sys_lang`, `region` шапки отчёта)
+/// из ответа канала [facts]. Android берёт первую локаль системы, а не язык
+/// приложения (`UsageLocale.kt`). Значение не того формата не уходит: язык —
+/// 2–3 строчные латинские буквы, регион — 2 прописные латинские буквы или 3
+/// цифры.
+({String? lang, String? region}) usageSystemLocale(
+    Map<String, Object?>? facts) {
+  final lang = facts?['sysLang'];
+  final region = facts?['sysRegion'];
+  return (
+    lang: lang is String && kUsageSysLangFormat.hasMatch(lang) && lang != 'und'
+        ? lang
+        : null,
+    region:
+        region is String && kUsageRegionFormat.hasMatch(region) ? region : null,
+  );
+}
+
+final kUsageSysLangFormat = RegExp(r'^[a-z]{2,3}$');
+final kUsageRegionFormat = RegExp(r'^([A-Z]{2}|[0-9]{3})$');
+
 /// Ответ канала; `null` — канала нет (юнит-тесты) или он не ответил.
 Future<Map<String, Object?>?> readUsageDeviceFacts() async {
   try {

@@ -84,8 +84,9 @@ Usage statistics
   switch is off.
 - **Privacy policy** opens the policy section about statistics.
 - **See what is sent** opens a screen with the report that would be sent now:
-  first decoded by the dictionary (`Auto groups, Fastest: 1`), below it the
-  exact JSON. Available with the first switch off too: it shows what the
+  first the phone language and region (**Phone language**, **Phone region**,
+  each only when the report has it), then decoded by the dictionary
+  (`Auto groups, Fastest: 1`), below it the exact JSON. Available with the first switch off too: it shows what the
   first report would carry, built from the last 2 days; nothing is sent.
 - **Delete my data** — asks the server to delete everything stored under the
   current ID, then erases the local ID and the accumulated data. Confirmation:
@@ -197,7 +198,7 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 
 ```json
 {"p":"m","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
- "inst":"2026-09",
+ "sys_lang":"ru","region":"RU","inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
  "f":{"1":1,"14":1,"31":2,"57":0.3,"1001":0.3}}
@@ -211,6 +212,8 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 | `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
 | `sdk` | Android API level | — |
 | `lang` | interface language | — |
+| `sys_lang` | language set in the phone settings (owner, 2026-12-13: «да добавлять»): the first system locale, not the app's own language; `^[a-z]{2,3}$`; absent when missing or malformed | language subtag only |
+| `region` | region set in the phone settings, from the same locale (owner, 2026-12-13: «это берем»); `^([A-Z]{2}\|[0-9]{3})$`; absent when the locale has none or it is malformed | — |
 | `inst` | month of first install (from the system's install time) | month |
 | `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
 | `days` | days in the period | — |
@@ -222,7 +225,9 @@ server task; not deployed yet). No cookies; `User-Agent` as in the update check.
 
 Never in a report: server addresses, IPs, domains, subscription URLs or their
 hashes, tags and names, rules' values, SSIDs, package names, keys, `x-hwid`,
-exact times, the country.
+exact times, the location. The country is not determined by the SIM, the
+mobile network, the time zone or the address; the only place-related value is
+`region`, taken from the phone settings.
 
 ### The dictionary of numbers
 
@@ -946,6 +951,57 @@ on the emulator; 9 — by test; 10–11 — stage 1 tests.
   wording, OK leaves statistics off, ticking and OK turns them on; a screen
   pushed over the window and closed keeps the box as it was; 320×480 at
   double text size shows no overflow; not shown again once answered.
+
+## Phone language and region, 2026-12-13 — what was done
+
+Owner, 2026-12-13, verbatim: on adding the phone language as a separate
+field — «да добавлять, а страну можем понимать?»; on the region from the
+phone settings (ru-RU, en-DE, fa-IR) — «это берем»; on taking the region
+from the phone settings together with the language — «да».
+
+- Two header fields after `lang`: `sys_lang` and `region` (see the table in
+  "The report"). A missing or malformed value leaves the key out; never `null`
+  or an empty string.
+- Source (`UsageLocale.kt`, answered by `getUsageDeviceFacts` as `sysLang`
+  and `sysRegion`): the first system locale, not the app's. The app sets its
+  own language through `LocaleManager.applicationLocales` (Android 13+), and
+  then `Locale.getDefault()`, `LocaleList.getDefault()`, the app's
+  configuration and Flutter's `PlatformDispatcher` give the app language.
+  So on Android 13+ — `LocaleManager.getSystemLocales()` (the system list
+  without the per-app override); below 13 there is no per-app language in
+  the system and the app does not change the default locale itself —
+  `Resources.getSystem().configuration.locales`. Language: the first subtag of
+  `toLanguageTag()` (modern codes `he`, `id`, `yi` instead of `iw`, `in`,
+  `ji`), `und` dropped; region: `Locale.country`. Script, variant and
+  extensions are never taken. SIM, mobile network, time zone and location are
+  not read.
+- Format is checked twice: in Kotlin and in Dart (`usageSystemLocale`,
+  `usage_device.dart`): language `^[a-z]{2,3}$`, region
+  `^([A-Z]{2}|[0-9]{3})$`.
+- The device facts are read once per report: the same answer gives the
+  device entries (954–957) and the header fields.
+- **See what is sent**: two lines above the dictionary decoding,
+  **Phone language — ru** and **Phone region — RU** (RU: «Язык телефона»,
+  «Регион телефона»), each only when the report has the field. The screen had
+  no lines for the other header fields; the JSON below shows them as before.
+- The privacy policy (EN, RU) names the language and region from the phone
+  settings and says the country is not determined from the SIM, the network
+  or the address.
+
+**Checked**
+
+- `app/test/services/usage_stats/usage_formats_device_test.dart`: both fields
+  in the header right after `lang`; `lang` and `sys_lang` differ when the
+  interface language differs from the phone's; no region — no key; no answer
+  — no keys; malformed values (`RU`, `ru_RU`, `und`, `RUS`, `4190`, non-strings
+  and others) — no key; `419` accepted.
+- `app/android/app/src/test/kotlin/com/leadaxe/lxbox/vpn/UsageLocaleTest.kt`:
+  language and region of `ru-RU`, `fil-PH`, `es-419`; no region for `fa`;
+  script, variant and extensions dropped; `iw`/`in` go out as `he`/`id`;
+  root, `und` and malformed locales give nothing. Run by CI.
+- Not checked on a device: the system locale on Android 13+ with an app
+  language different from the phone's (App Settings → Appearance → Language),
+  to be looked at in the JSON of See what is sent.
 
 ## Unresolved / follow-up
 
