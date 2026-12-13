@@ -174,7 +174,12 @@ internal object PendingGroupPicks {
             val group = if (m.isNotEmpty() && listed) core.group(g) else null
             when (decide(m, listed, group, fresh)) {
                 Action.KEEP -> Unit
-                Action.DROP -> done[g] = m
+                Action.DROP -> {
+                    done[g] = m
+                    // Ядро уже на члене — переключать нечего; строка отличает
+                    // это от переключения.
+                    if (group?.selected == m) log("pending group pick already in effect: $g → $m")
+                }
                 Action.SELECT -> if (core.select(g, m)) {
                     done[g] = m
                     applied++

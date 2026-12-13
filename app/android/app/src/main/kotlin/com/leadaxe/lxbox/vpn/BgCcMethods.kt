@@ -286,7 +286,10 @@ internal object BgCcMethods {
         "ccApplyPendingGroupPicks" -> {
             val cc = CoreSession.client
             if (cc == null) PendingGroupPicks.NOT_READY
-            else PendingGroupPicks.applyIn(ctx.filesDir, PendingGroupPicks.coreOf(cc), fresh = false) { BgEventPipe.logLine("INFO [vpn] $it") }
+            else PendingGroupPicks.applyIn(ctx.filesDir, PendingGroupPicks.coreOf(cc), fresh = false) {
+                Log.i(TAG, it)
+                BgEventPipe.logLine("INFO [vpn] $it")
+            }
         }
         // §762 — impair: null = клиента нет (Dart → 409, не код `error`),
         // отказ ядра — BgError с кодом, успех — JSON статуса строкой.

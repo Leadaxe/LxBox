@@ -504,9 +504,12 @@ checks them.
 
 On the emulator:
 1. **Tile with the window closed.** VPN on, pick G1; VPN off, pick G2; close
-   the window; start from the tile. The log has `pending group pick
+   the window; start from the tile. Logcat has `pending group pick
    applied: <group> → G2`, the core is on G2, traffic goes through G2.
-   Restart — no such line.
+   Restart — no such line. The line always goes to logcat (tags
+   `BoxService`, `BgCcMethods`); the app log gets it only while the window
+   listens to the log stream. A pair whose member the core already holds is
+   dropped with `pending group pick already in effect: <group> → <member>`.
 2. **Direction default server, VPN off.** Change the filter to another
    server; start from the window (it rebuilds) — the core is on the matched
    server. Clear the filter — no pair, the core stays on its member.
@@ -534,7 +537,29 @@ On the emulator:
    window open in the background. The main screen shows G2 without a pull
    to refresh.
 
+## Emulator check of part 4 (13.12.2026, build 994ac3128)
+
+Steps 18–32 of the scenario passed: a pick made with the VPN off is in the
+core after a start from the window, from the tile with the window closed
+and with the window in the background; the file is gone after it. Not done:
+the automation start (the adb intent did not bring the VPN up) and the
+assistant (not on the bench).
+
+Found: the `pending group pick applied` line was nowhere — the service wrote
+it only to the window's log stream, which drops lines while the window does
+not listen. Fixed: the line goes to logcat as well, and a pair dropped
+because the core is already on the member gets its own line.
+
 ## Unresolved / follow-up
+
+- After a Workspaces slot switch or a backup restore the pairs file is
+  wiped. With the VPN off the manual group screen shows the pick stored in
+  the settings (G2), while the core starts on the member kept in `cache.db`
+  (G1), which lives outside the slot. A tap on the already marked member
+  writes no pair. The gap dates from part 3 (the screen reads the settings);
+  whether the stored pick of manual groups is handed to the core after a
+  slot switch or a restore is not decided.
+
 
 - A pair without a member waits for a build; with the config locked in the
   Debug API no build replaces the config, so such a pair stays until the

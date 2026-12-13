@@ -1656,7 +1656,11 @@ class BoxService(
                 if (status != VpnStatus.Started) return@launch
                 val cc = CoreSession.client ?: return@launch
                 val r = runCatching {
-                    PendingGroupPicks.applyIn(dir, PendingGroupPicks.coreOf(cc), fresh = true) { appLogLine("INFO [vpn] $it") }
+                    PendingGroupPicks.applyIn(dir, PendingGroupPicks.coreOf(cc), fresh = true) {
+                        // logcat — всегда; журнал приложения — если окно его слушает.
+                        Log.i(TAG, it)
+                        appLogLine("INFO [vpn] $it")
+                    }
                 }.getOrElse {
                     Log.w(TAG, "pending group picks failed: ${it.message}")
                     return@launch

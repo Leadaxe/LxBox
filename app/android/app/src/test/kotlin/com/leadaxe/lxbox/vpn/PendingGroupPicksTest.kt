@@ -95,8 +95,10 @@ class PendingGroupPicksTest {
     fun `pick made without the VPN goes to the core once`() {
         writePicks(mapOf("GSel" to "G2"))
         val core = FakeCore(mapOf("GSel" to selector("G1", "G1", "G2")))
-        assertEquals(1, PendingGroupPicks.applyIn(dir, core, fresh = true))
+        val lines = mutableListOf<String>()
+        assertEquals(1, PendingGroupPicks.applyIn(dir, core, fresh = true) { lines += it })
         assertEquals(listOf("GSel=G2"), core.selects)
+        assertEquals(listOf("pending group pick applied: GSel → G2"), lines)
         assertEquals(null, picks()) // файл удалён
         // Второй проход (окно после службы) — ни вызова, ни ошибки.
         assertEquals(0, PendingGroupPicks.applyIn(dir, core, fresh = true))
@@ -113,8 +115,11 @@ class PendingGroupPicksTest {
                 "U" to CoreGroup(selectable = false, selected = "u2", members = listOf("u1", "u2")),
             ),
         )
-        assertEquals(0, PendingGroupPicks.applyIn(dir, core, fresh = true))
+        val lines = mutableListOf<String>()
+        assertEquals(0, PendingGroupPicks.applyIn(dir, core, fresh = true) { lines += it })
         assertTrue(core.selects.isEmpty())
+        // Строка — только о паре, чей член ядро уже держит.
+        assertEquals(listOf("pending group pick already in effect: A → a1"), lines)
         assertEquals(null, picks())
     }
 
