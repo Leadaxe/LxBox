@@ -165,7 +165,7 @@ implementation(files("libs/libbox.aar"))
 | `ci.yml` → job `android` → step `Fetch sing-box-lx core (libbox.aar)` | ✓ automatically |
 | By hand (fresh clone, `flutter build` without the script): `./scripts/fetch-libbox.sh`; version override: `./scripts/fetch-libbox.sh v1.14.0-lx.N` | ○ |
 
-The `checks` job does not need the AAR (`flutter analyze` / `test` are pure Dart).
+The `checks` job does not need the AAR (`flutter analyze` / `test` are pure Dart); the `kotlin` job fetches it the same way as `android`.
 
 Rejected alternatives for delivering the core to CI:
 
@@ -191,10 +191,10 @@ Workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml); the full rel
 
 | Event | What runs |
 |---------|-----------------|
-| push / PR to `main`, `develop` | ✓ `checks` (`flutter analyze`, L10n checks, docs parity, contract lock, `flutter test`) + `public-subs` (job `PublicSubsCorpus`: parse-only run over the public subscription corpus, `continue-on-error`, report in artifacts) — no Java or Gradle |
+| push / PR to `main`, `develop` | ✓ `checks` (`flutter analyze`, L10n checks, docs parity, contract lock, `flutter test`) + `public-subs` (job `PublicSubsCorpus`: parse-only run over the public subscription corpus, `continue-on-error`, report in artifacts) + `kotlin` (job `Kotlin compile + unit tests`: `gradlew :app:testDebugUnitTest`, only when the diff touches `app/android/**`, `app/pubspec.*`, `scripts/fetch-libbox.sh` or `ci.yml`; otherwise it stops after the diff check) |
 | push of a `vX.Y.Z` tag | ✓ `meta` + `checks` + `public-subs` + `android` + `release` + `google-play` + `publish-manifest` (a full release) |
 | push of a `vX.Y.Z-rc.N` tag | ✓ the same jobs, but the GitHub Release is marked pre-release, and `google-play` and `publish-manifest` are skipped (§436: a release candidate never reaches users — `/releases/latest`, `docs/latest.json` and Play do not see it) |
-| `workflow_dispatch`, `run_mode=checks` | ○ `checks` + `public-subs` only |
+| `workflow_dispatch`, `run_mode=checks` | ○ `checks` + `public-subs` + `kotlin` (always) |
 | `workflow_dispatch`, `run_mode=build` | ○ `checks` + `public-subs` + `android` (APK in artifacts, no release) |
 | `workflow_dispatch`, `run_mode=build-fast` | ○ `android` right after `meta`: one APK in artifacts (input `abi`: `arm64-v8a` by default, `armeabi-v7a`, `x86_64`, `universal`), no `checks`, `public-subs`, other ABIs or AAB — for a quick look at a branch; the checks are the push run's job |
 | `workflow_dispatch`, `run_mode=release` | ○ a full release without a tag (emergency re-issues) |

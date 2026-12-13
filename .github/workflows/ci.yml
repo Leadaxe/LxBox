@@ -6,8 +6,8 @@
 # См. docs/RELEASE_PROCESS.md для полного протокола.
 #
 # 1) Tag push (v*):            checks → build → GitHub Release + Google Play (§436) → publish-manifest
-# 2) push develop / main:      checks only
-# 3) PR → develop / main:      checks only
+# 2) push develop / main:      checks (+ kotlin, если дифф трогает app/android/**)
+# 3) PR → develop / main:      то же, что push
 # 4) workflow_dispatch:        checks | build | release (ручной)
 
 name: CI
@@ -344,6 +344,91 @@ jobs:
             app/test/fixtures/public_subscriptions/report.json
             app/test/fixtures/public_subscriptions/report.md
           retention-days: 14
+
+  # Компиляция Kotlin и его JVM-тесты на push/PR в ветки. Без этого джоба
+  # Kotlin собирается только в ручной сборке APK (job android), и ошибка
+  # компиляции проходила зелёный CI. Идёт параллельно checks и только когда
+  # дифф трогает нативную часть или то, от чего она зависит: app/android/**
+  # (в т. ч. пины Flutter и ядра), pubspec (плагины), этот workflow. Иначе
+  # джоб заканчивается на шаге «Changed paths» за несколько секунд. Ручной
+  # прогон run_mode=checks гоняет всегда; build/release — уже в android.
+  kotlin:
+    name: Kotlin compile + unit tests
+    if: >-
+      (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.run_mode == 'checks' && github.event.inputs.test_path == '')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Changed paths
+        id: changed
+        working-directory: .
+        shell: bash
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "No diff base: running."; exit 0
+          fi
+          if ! git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Base $BASE not fetchable: running."; exit 0
+          fi
+          CHANGED="$(git diff --name-only "$BASE" HEAD)"
+          if grep -qE '^(app/android/|app/pubspec\.(yaml|lock)$|\.github/workflows/ci\.yml$|scripts/fetch-libbox\.sh$)' <<<"$CHANGED"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Native side touched: running."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "Native side untouched: skipping."
+          fi
+
+      - name: Java 17
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Android SDK Platform 37
+        if: steps.changed.outputs.run == 'true'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" > /dev/null
+
+      - name: Fetch sing-box-lx core (libbox.aar)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: .
+        run: ./scripts/fetch-libbox.sh
+
+      - name: Flutter version pin
+        if: steps.changed.outputs.run == 'true'
+        id: flutter_pin
+        run: echo "version=$(tr -d '[:space:]' < android/flutter.version)" >> "$GITHUB_OUTPUT"
+
+      - name: Flutter
+        if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter_pin.outputs.version }}
+          cache: true
+
+      - name: Dependencies
+        if: steps.changed.outputs.run == 'true'
+        run: flutter pub get
+
+      - name: Kotlin compile + unit tests (JVM)
+        # testDebugUnitTest компилирует main (debug) и src/test; APK не собирает.
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          flutter build apk --config-only
+          cd android
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
 
   android:
     # build-fast пропускает checks; пропущенная зависимость иначе пропустила
