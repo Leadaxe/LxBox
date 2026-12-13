@@ -65,7 +65,7 @@ Works with automation tools (such as Tasker or MacroDroid): start, stop, switch 
 
 WE SEND YOUR DATA NOWHERE
 
-No account. No ads, no analytics, no advertising ID, no crash reporters. L×Box connects only to the servers and update endpoints you configured. Full backup and restore moves your setup to a new device.
+No account. No ads, no third-party analytics, no advertising ID, no crash reporters. Opt-in usage stats. L×Box connects only to the servers and update endpoints you configured. Full backup and restore moves your setup to a new device.
 
 A CLIENT, NOT A VPN SERVICE
 

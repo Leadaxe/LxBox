@@ -27,7 +27,7 @@ Experienced users get full control over their network traffic:
 - fine-grained DNS control;
 - tools for analysing and profiling network traffic.
 
-How deep you go into the settings is up to you. No ads, no telemetry, no L×Box account.
+How deep you go into the settings is up to you. No ads, no third-party analytics, no L×Box account; optional usage statistics, off by default.
 English and Russian UI.
 
 <p align="center">
@@ -64,7 +64,7 @@ English and Russian UI.
 ## Frequently asked questions
 
 **Is L×Box free?** Yes — free and open source under GPL-3.0, with no ads, no trackers,
-no analytics and no account required.
+no third-party analytics and no account required. Optional usage statistics are off by default.
 
 **How is it different from sing-box for Android (SFA)?** SFA is the reference client from
 the SagerNet team: you hand it raw JSON. L×Box has a full UI for subscriptions, nodes,

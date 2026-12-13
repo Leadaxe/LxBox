@@ -9,7 +9,7 @@ decide lives in one block of Settings.
 |------|----------|
 | Feature | [034-USAGE_STATISTICS](../FEATURE.md) |
 | Promises | P1 P2 P4 P8 |
-| State | ✍ draft, 2026-12-13; not implemented |
+| State | ✓ implemented in the app, 2026-12-13; not yet released |
 
 ## What it does
 
@@ -71,6 +71,20 @@ See what is sent                                   [Skip]  [Share]
 - The word "anonymous" is not used: with a lasting ID the data is
   pseudonymous.
 - A new dictionary entry in a new version does not bring the question back.
+- The question is asked once: not after the server stopped the statistics,
+  not when sharing is already on; turning the switch in Settings counts as an
+  answer. Back or a tap outside means Skip.
+- **Delete my data** is available while there is an ID (sharing on). It goes
+  the same way as a summary: with **Send only through the VPN or proxy** on
+  and the tunnel down it is not sent and the message above is shown. Only an
+  accepted request erases the ID; with no answer or a refusal nothing changes
+  on the device.
+- Both switches and the "asked" mark live in the statistics file, not in the
+  settings: a backup restored on another phone does not turn sharing on.
+- Texts not fixed above: turning sharing off shows **Statistics are off. The
+  ID on this device is erased.**; an accepted delete — **Statistics deleted
+  from the server and this device.**; a refused one — **The server did not
+  delete the data. Try again later.**
 - The question appears only in a version released when the statistics server
   already accepts summaries, first in a beta: it is asked once and must not
   be spent on a dead address.

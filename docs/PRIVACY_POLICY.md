@@ -8,8 +8,9 @@
 ## Summary
 
 L×Box is a VPN and proxy client. It does not have user accounts, does not
-contain analytics or advertising SDKs, and does not send your browsing activity
-anywhere.
+contain third-party analytics or advertising SDKs, and does not send your
+browsing activity anywhere. Usage statistics are off unless you turn them on
+(see [Usage statistics](#usage-statistics)).
 
 The developer operates no servers that carry your traffic. Every server L×Box
 connects to is one **you** added. Your traffic goes to those servers under
@@ -39,7 +40,8 @@ sent anywhere and are not part of the backup.
 
 ## Network requests the app makes on its own
 
-Two automatic requests, both plain HTTP GET with no request body:
+Two automatic requests, both plain HTTP GET with no request body (usage
+statistics, when you turn them on, are described in the next section):
 
 | Endpoint | Purpose | Frequency |
 |---|---|---|
@@ -50,6 +52,52 @@ These send the application version in the `User-Agent` header. As with any
 network request, the receiving server sees your IP address. Both endpoints
 belong to GitHub and are covered by
 [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## Usage statistics
+
+Off by default. Nothing below happens until you turn on **Share usage
+statistics** in Settings → General, or answer **Share** to the one-time
+question.
+
+**What is sent.** At most once a day, one summary of the whole days since the
+last successful send (up to 30 days): the app version, the install channel
+(GitHub, Google Play, F-Droid, other), the Android version, the interface
+language, the month the app was installed, the days of the period on which
+the VPN was on, the average share of the day it was on and VPN starts per
+day, and the features and settings in use, the failures and how often things
+happen — as numbers from a fixed list. Never: server addresses, IPs, domains,
+subscription addresses or their hashes, names and tags, rule values, Wi-Fi
+names, package names, keys, exact times or your country. **See what is sent**
+in Settings shows the exact summary that would leave now.
+
+**The ID.** The summary carries a random ID created on your device when you
+turn statistics on. It is not derived from the device and is not linked to you;
+it lets the server count how many people use the app. It is erased when you
+turn statistics off or delete your data, and replaced by a new one after 12
+months or when the server asks for it.
+
+**When and how.** With **Send only through the VPN or proxy** on (the default),
+the summary leaves only while the VPN is on — in proxy-only mode, through the
+app's local proxy — so the server sees the address of your VPN server, not
+yours. The app does not check which way the request actually goes: your own
+routing rules can send it past the VPN. With that switch off, it can leave any
+time there is a network.
+
+**Where it goes.** To the developer's statistics server
+`stats.lxbox-bot.workers.dev`, run on Cloudflare Workers, over HTTPS. The
+server does not store the address a summary came from.
+
+**How long it is kept.** Summaries under an ID: while summaries keep arriving
+from that ID and 90 days after the last one. Details about features next to
+the ID: no longer than 3 days. Totals with no ID (how many people use a
+feature, a version, a channel): without a time limit. Deleted data can stay in
+the database's backup history at Cloudflare for up to 7 days.
+
+**How to stop and delete.** Turn **Share usage statistics** off: nothing more
+is sent, the ID is erased on the device. **Delete my data** in the same block
+asks the server to delete everything stored under your ID, then erases the ID
+and the accumulated counters on the device. The server can stop the sending
+remotely; it can never turn it on.
 
 ## Network requests you trigger
 
@@ -115,22 +163,24 @@ assistant does with it is governed by that assistant's privacy policy.
 ## What the app does not do
 
 * No account, registration or login
-* No analytics, telemetry or crash reporting services
+* No third-party analytics, advertising or crash reporting SDKs. Usage
+  statistics are off unless you turn them on
 * No advertising SDKs, and no use of the Advertising ID
 * No collection of browsing history, visited domains or traffic contents
-* No sale or sharing of personal data — none is collected to begin with
+* No sale or sharing of personal data
 
 Crash logs are written to local storage. They are shared only if you explicitly
 choose to send them, using the system share dialog, to a destination you pick.
 
 ## Children
 
-L×Box is not directed at children and collects no data from anyone, including
-children.
+L×Box is not directed at children. It collects no data from anyone, including
+children, unless usage statistics are turned on.
 
 ## Third parties
 
-The developer shares nothing, because nothing is collected. Requests you or the
+The developer shares nothing: usage statistics, when turned on, stay with the
+developer and are not passed to anyone. Requests you or the
 app make reach the operators of those endpoints — GitHub, Cloudflare, and the
 subscription and rule-set providers you configured — each under its own terms.
 

@@ -9,7 +9,7 @@ the period since the last successful send.
 |------|----------|
 | Feature | [034-USAGE_STATISTICS](../FEATURE.md) |
 | Promises | P2 P3 P6 P8 P10 |
-| State | ✍ draft, 2026-12-13; not implemented |
+| State | ✓ implemented in the app, 2026-12-13; not yet released |
 
 ## What it does
 
@@ -20,7 +20,8 @@ the statistics server when the conditions are met. The same summary is what
 
 ## When a summary leaves
 
-- At most one summary per 24 hours.
+- At most one summary per 24 hours — or less often when the server asks
+  (`next`, 1…7 days).
 - Only when **Share usage statistics** is on.
 - With **Send only through the VPN or proxy** on: only while the tunnel is up,
   or, in proxy-only mode, while the local proxy is running — then through it.
@@ -34,6 +35,12 @@ the statistics server when the conditions are met. The same summary is what
 - Whole local days only: the period ends yesterday; today stays in the next
   period.
 - The period is at most 30 days; older days fall out.
+- No whole day counted yet — no request at all.
+- The check "is it time" runs on events the window already has (opening,
+  return from the background, a tunnel state change) and on one timer of the
+  window to the nearest due time; the due times are stored, so a closed
+  window loses nothing — the check happens at the next opening. No own
+  background job.
 
 ## The summary
 
@@ -42,7 +49,7 @@ One HTTPS `POST` with a JSON body to `/v1/report` on the statistics server
 update check.
 
 ```json
-{"p":"lxbox","id":"7f3c9a52-…","v":"2.28.0","ch":"github","sdk":35,"lang":"ru",
+{"p":"m","id":"7f3c9a52-…","v":"2.28.0","ch":"github","sdk":35,"lang":"ru",
  "inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
@@ -51,7 +58,8 @@ update check.
 
 | Field | Meaning | Coarsening |
 |---|---|---|
-| `p` | product: `lxbox`; `launcher` later — one format and one dictionary for both | — |
+| `p` | product: `m` — L×Box, `d` — the desktop launcher; one protocol, a dictionary per product | — |
+| `re` | `1` in the first summary with an ID the server asked to replace; absent otherwise | — |
 | `id` | random ID, see "The ID" | — |
 | `v` | app version | — |
 | `ch` | install channel: `github`, `play`, `fdroid`, `other` | — |
@@ -81,17 +89,24 @@ device identifier sent to subscription panels, exact times, the country.
 - Erased when the switch is turned off and on **Delete my data**; a new one is
   created at the next turn-on.
 - Replaced by a new one 12 months after it was created.
+- Replaced when an answer carries `"newid": 1`; the first summary accepted
+  with that ID carries `"re": 1`. The counters and the period are kept.
+- Kept with both switches, the question mark and the send times in one file
+  of its own on the device, outside the settings: a backup, a transfer, a
+  support dump, a restore and a workspace switch do not carry or change it.
 
 ## Server answers
 
 | Answer | What the app does |
 |---|---|
-| accepted | the sent period is cleared |
+| `200 {"ok":true}` | the sent period is cleared; the next summary no earlier than `next` days (1 when absent or outside 1…7) |
 | `400`, `413` | the period is dropped: the summary is malformed and would never pass |
-| `429`, `503`, network error | keeps accumulating; the next attempt at the next chance, no earlier than an hour later |
-| stop | turns **Share usage statistics** off, erases the ID, cuts the counters to the last 2 days; sends nothing until the person turns the switch on again |
+| `429`, `503`, any other code, a body that is not JSON | keeps accumulating; the next attempt no earlier than `next` days (1 when absent) |
+| no answer (network error, time-out) | keeps accumulating; the next attempt no earlier than an hour later |
+| `"stop": true` | turns **Share usage statistics** off, erases the ID, cuts the counters to the last 2 days; sends nothing until the person turns the switch on again |
 
-The server can only stop the sending, never start it. A summary for a period
+The server can only stop the sending, never start it. One request per
+attempt, a short time-out, no redirects, at most 4 KB of the answer read. A summary for a period
 the server already has from the same ID replaces the earlier one.
 
 ## Rules and invariants

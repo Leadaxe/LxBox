@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent; nothing is sent); stage 2 done (event counters: failures, rates, network kind, Auto switches, newcomers, panel kind); stage 3 not started |
+| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent); stage 2 done (event counters: failures, rates, network kind, Auto switches, newcomers, panel kind); stage 3 done in the app (consent, ID, sending, Delete my data), not released |
 | Date | 2026-12-12 |
 | Related tasks | 395 (first-run question about the update check), 390 (install channel) |
 | Owner decision | 2026-12-12, in discussion: consent only; through the VPN; two switches; a local summary sent at most once a day; a generated ID for unique users; features sent as numbers; details in "Owner decisions" below |
@@ -774,6 +774,95 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
   window, unreadable lines, local day, latest values).
 - Not checked on a device: every native hook (service, window plugin,
   background pass channel, AppFunctions, receivers) is compiled by CI only.
+## Stage 3 — what was done
+
+**Where it lives**
+
+- State file `no_backup/usage_stats/state.json` next to the counters
+  (`app/lib/services/usage_stats/usage_identity.dart`): both switches, the
+  ID and its creation time, the `re` mark, the last day already sent or
+  dropped (`floor`), the last successful send, the next-attempt time, the
+  random delay, "question asked", "stopped by the server", the last answer.
+  Written through a temporary file and a rename, read from disk before every
+  decision. The switches are here and not in the settings on purpose: the
+  settings travel with a backup, a transfer and a workspace slot, so a
+  restored backup would turn sharing on without consent and a workspace
+  switch would ask again.
+- 30-day window: while sharing is on the app writes a `window` file (`30`)
+  in the same directory; `UsageJournal.kt` reads it on every write and keeps
+  that many days, otherwise 2 (ten lines changed). The journal has one
+  writer, so "the period is cleared" (accepted, 400/413) and "cut to 2 days"
+  (off, Delete, stop) move `floor`; the window reduction starts after it.
+- Sending: `usage_sender.dart` — the decision, the answers, the transport,
+  Delete my data; the server is one constant `kUsageStatsServer`.
+  The check runs on the window's events (open, return from the background,
+  any tunnel state change) and on one window timer to the nearest stored due
+  time. No alarm, no WorkManager, no service; with the window closed the
+  check waits for the next opening. The background subscription pass is not
+  used for it.
+- The path: with "only through the VPN or proxy" on — tunnel status
+  `connected` read right before the request; in proxy-only mode the request
+  goes through the app's own inbound (`PROXY host:port`, `0.0.0.0` →
+  `127.0.0.1`, login and password from the mode settings when auth is on);
+  a SOCKS-only inbound cannot carry it, so nothing is sent. Otherwise
+  `DIRECT` — with the tunnel up that is the app's ordinary traffic, which the
+  tunnel takes. Off — `DIRECT` any time.
+- Request: `dart:io` `HttpClient`, connect time-out 10 s, whole attempt
+  20 s, no redirects, at most 4 KB of the answer read, `User-Agent` as in the
+  update check, no cookies. Neither the ID nor the body is written to the
+  app log.
+- See what is sent builds the body by the same function as the send (window,
+  `floor`, `id` and `re` included).
+- Debug API: `GET /usage/state` (switches, `has_id`, never the ID; next
+  attempt, last code and result), `POST /usage/send` (no random delay, other
+  conditions apply; `?skip_wait=true` also lifts the next-attempt time).
+- Settings block: `app_settings_screen/widgets/usage_stats_block.dart`;
+  question: `home/usage_stats_prompt.dart`, the last step of the first-run
+  sequence.
+
+**Decisions at the forks**
+
+- `re` is cleared only by an accepted summary: a `503` on the first summary
+  with a new ID would otherwise count the person as new.
+- A `200` whose body is not `{"ok":true,…}` (a captive portal page) is a
+  refusal, not an acceptance.
+- `400` / `413` — the next attempt no earlier than a day too.
+- `"stop": true` is obeyed in any JSON answer.
+- 12-month replacement carries no `re` (the spec ties `re` to the server's
+  request only).
+- The question is shown on every build, development ones included (the
+  update question skips them).
+- Delete my data is available only while an ID exists; with "only through the
+  VPN or proxy" on and the tunnel down it is not sent; only an accepted answer
+  erases anything.
+- Turning sharing off shows a short message; turning it on — none.
+
+**Checked**
+
+- `app/test/services/usage_stats/usage_sender_test.dart`: UUID v4; on/off
+  (ID, window file, cut to 2 days); 12 months; every sending condition (off,
+  delay 5–60 min not re-rolled, no tunnel re-rolls the delay, no whole day —
+  no request, next attempt, send-now); every answer (`next` 1…7 and invalid
+  values, 503, 429 + `newid`, 200 + `newid`, unknown codes and non-JSON, 200
+  with a portal page, 400/413, no answer, stop); `re` in exactly one accepted
+  summary; the switch turned off during the request; the next-attempt time
+  written before the request; Delete accepted / no tunnel / no answer /
+  refused / no ID; the question once, not after stop; the window (2 / 30 /
+  `floor`); proxy path, SOCKS refused; the transport against a local server
+  (4 KB cap, no redirects, nothing listening).
+- `usage_state_isolation_test.dart`: backup, transfer, dump, workspaces and
+  settings storage code never name the state; a built backup and the settings
+  document do not carry the ID; the ID survives the settings files being
+  replaced; the service reads the window file.
+
+**Verification items:** 1–2 (question once, answer kept) — logic by test, the
+dialog itself on the emulator; 3 (one report in 5–60 min, next after 24 h,
+body equals See what is sent) — by test with a stand-in server, the live
+server on the emulator; 4 (3 days without the tunnel → `days: 3`) — window by
+test, the journal of the running service on the emulator; 5 — by test;
+6 (proxy-only through the local proxy) — path by test, the connection on the
+emulator; 7 — by test except the running journal; 8 — by test, the live delete
+on the emulator; 9 — by test; 10–11 — stage 1 tests.
 
 ## Unresolved / follow-up
 

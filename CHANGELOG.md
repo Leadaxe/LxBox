@@ -66,6 +66,29 @@
   частоту действий — только числа, без текстов ошибок, адресов и названий
   сетей; ничего не отправляется.)
 
+- **Usage statistics can be shared, off by default.** App settings → General
+  → Usage statistics: **Share usage statistics** (off) and **Send only
+  through the VPN or proxy** (on). The app asks once, after the update-check
+  question. When sharing is on, at most once a day — or less often if the
+  statistics server asks — the app sends one summary of the whole days since
+  the last send: the app version, the Android version, the language, which
+  features are on and what failed, with a random ID that is not linked to
+  you. By default it leaves only while the VPN or the local proxy runs, after
+  a random wait of 5–60 minutes. **See what is sent** shows the exact summary
+  with the ID; **Delete my data** asks the server to delete everything under
+  the ID and erases it on the device. Turning sharing off erases the ID. The
+  ID, both switches and the send times are kept outside the settings, so a
+  backup, a transfer, a support dump and a workspace switch do not carry
+  them. The privacy policy has a new section about it. (RU: Статистикой
+  использования можно поделиться, по умолчанию выключено. Настройки → General
+  → Usage statistics: «Отправлять статистику» (выкл.) и «Только через VPN или
+  прокси» (вкл.); приложение спрашивает один раз, после вопроса о проверке
+  обновлений. Не чаще раза в день уходит сводка за полные дни: версия
+  приложения и Android, язык, какие функции включены и что сбоило, со
+  случайным ID, не связанным с вами. «Посмотреть, что отправляется»
+  показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
+  устройстве. В политике конфиденциальности — новый раздел.)
+
 - **A rule of several parts can take its Direction from the list.** In a
   Raw JSON rule written as an array, a part with `"outbound": "@outbound"` goes to
   the Direction chosen for the rule. Such a rule gets the usual Direction
