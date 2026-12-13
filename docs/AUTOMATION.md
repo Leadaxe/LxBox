@@ -158,7 +158,7 @@ corresponding category is enabled in the Emit settings.
 | `VPN_ERROR` | `code`, `message` | Lifecycle | Any error path, or a failed automation command. `code` is `tunnel_error` (the tunnel dropped) or `conflict`/`bad_request`/`not_found`/`switch_failed`/… (the command failed; `switch_failed` — the core rejected an accepted `SWITCH_NODE`) |
 | `VPN_REVOKED` | — | Lifecycle | Another VPN app took over the tunnel |
 | `UPDATE_AVAILABLE` | `version`, `url` | Lifecycle | A newer version was found |
-| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` | State | The active node changed |
+| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` (`user`/`urltest`) | State | The active node changed. `user` — the node was picked by hand or by a `SWITCH_NODE` command. `urltest` — a Direction's auto group moved to another node on its own (only while the Direction has Auto selected); `group` is the auto group's tag (`<direction>-auto`), `old_tag`/`new_tag` are nodes inside it |
 | `NODE_ALREADY_ACTIVE` | `tag`, `group` | State | `SWITCH_NODE` arrived for the already-active node — nothing changed (a confirmation instead of a switch) |
 | `ACTIVE_GROUP_CHANGED` | `old_group`, `new_group`, `reason` | State | The active group changed |
 | `SUB_REFRESHED` | `sub_id`, `nodes_count`, `delta_count` | Subscription | A subscription refreshed |
@@ -386,7 +386,11 @@ The other functions are called the same way. Copy the function ID from the
 >
 > `old_tag` is empty on the **first** switch after the app starts (there is no
 > previous node yet, so the extra is not attached); `new_tag`, `group` and
-> `reason` are always filled in. That is normal, not a bug.
+> `reason` are always filled in. That is normal, not a bug. With `reason=urltest`, `old_tag` is always filled in.
+>
+> **Waiting for a `SWITCH_NODE` confirmation?** Filter on `reason=user` too:
+> an event with `reason=urltest` also arrives without any command, when an
+> auto group moves to another node on its own.
 
 ---
 

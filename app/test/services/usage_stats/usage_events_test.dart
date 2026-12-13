@@ -229,6 +229,16 @@ void main() {
       expect(usageAutoSwitches({'vpn-1-auto': ''}, {'vpn-1-auto': 'b'}, auto), 0);
     });
 
+    test('Auto switches carry the group and both servers (urltest event)', () {
+      final s = autoGroupSwitches(
+          {'vpn-1': 'vpn-1-auto', 'vpn-1-auto': 'a'},
+          {'vpn-1': 'vpn-1-auto', 'vpn-1-auto': 'b'},
+          {'vpn-1-auto'});
+      expect(s, hasLength(1));
+      expect((s.single.group, s.single.from, s.single.to),
+          ('vpn-1-auto', 'a', 'b'));
+    });
+
     test('server pick: Auto, by hand, direct', () {
       expect(usagePickCode('vpn-1', 'vpn-1-auto'), 0);
       expect(usagePickCode('vpn-1', 'my server'), 1);

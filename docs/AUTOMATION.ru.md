@@ -151,7 +151,7 @@ Profile активируется, пока условие истинно. Host �
 | `VPN_ERROR` | `code`, `message` | Lifecycle | Любой error path / провал automation-команды. `code` = `tunnel_error` (аварийный обрыв туннеля) либо `conflict`/`bad_request`/`not_found`/`switch_failed`/… (провал команды; `switch_failed` — ядро отвергло принятый `SWITCH_NODE`) |
 | `VPN_REVOKED` | — | Lifecycle | Другая VPN-app перехватила туннель |
 | `UPDATE_AVAILABLE` | `version`, `url` | Lifecycle | Найдена новая версия |
-| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` | State | Сменилась активная нода |
+| `ACTIVE_NODE_CHANGED` | `old_tag`, `new_tag`, `group`, `reason` (`user`/`urltest`) | State | Сменилась активная нода. `user` — узел выбран вручную или командой `SWITCH_NODE`. `urltest` — автогруппа Направления сама перешла на другой узел (только пока в Направлении выбран Auto); `group` — тег автогруппы (`<направление>-auto`), `old_tag`/`new_tag` — узлы внутри неё |
 | `NODE_ALREADY_ACTIVE` | `tag`, `group` | State | `SWITCH_NODE` пришёл на уже активную ноду — нода **не** менялась (подтверждение вместо смены) |
 | `ACTIVE_GROUP_CHANGED` | `old_group`, `new_group`, `reason` | State | Сменилась активная группа |
 | `SUB_REFRESHED` | `sub_id`, `nodes_count`, `delta_count` | Subscription | Подписка обновилась |
@@ -375,7 +375,11 @@ adb shell cmd app_function execute-app-function --package com.leadaxe.lxbox \
 >
 > `old_tag` пуст на **первом** переключении после старта приложения (предыдущей
 > ноды ещё нет — экстра не кладётся); `new_tag` / `group` / `reason` заполнены
-> всегда. Это норма, не баг.
+> всегда. Это норма, не баг. При `reason=urltest` `old_tag` заполнен всегда.
+>
+> **Ждёте подтверждения команды `SWITCH_NODE`?** Фильтруйте ещё и по
+> `reason=user`: событие с `reason=urltest` приходит и без команды, когда
+> автогруппа сама переходит на другой узел.
 
 ---
 

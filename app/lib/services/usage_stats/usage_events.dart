@@ -185,30 +185,40 @@ int? usageSilentShareCode(Iterable<int> delays) {
   return 2;
 }
 
-/// Переключения Auto (952) между двумя снимками групп ядра: число
-/// автогрупп Направлений ([autoTags]), у которых выбранный сервер сменился.
-/// Снимок до — тот же туннель ([before] пуст после остановки), пустой выбор
-/// (группа ещё не проверена) не в счёт.
+/// Смены выбранного сервера у автогрупп Направлений ([autoTags]) между двумя
+/// снимками групп ядра: `(group, from, to)` — тег автогруппы, сервер до и
+/// после. Снимок до — тот же туннель ([before] пуст после остановки), пустой
+/// выбор (группа ещё не проверена) не в счёт.
 ///
 /// Считается только автогруппа, на которую указывает её Направление в обоих
 /// снимках (выбран Auto): при сервере, выбранном руками, автогруппа
-/// переключается вхолостую, трафик её не видит.
-int usageAutoSwitches(
+/// переключается вхолостую, трафик её не видит. Общий источник для счётчика
+/// 952 и события автоматизации `ACTIVE_NODE_CHANGED` с `reason=urltest`.
+List<({String group, String from, String to})> autoGroupSwitches(
   Map<String, String> before,
   Map<String, String> after,
   Set<String> autoTags,
 ) {
-  var n = 0;
+  final out = <({String group, String from, String to})>[];
   for (final tag in autoTags) {
     if (!tag.endsWith('-auto')) continue;
     final dir = tag.substring(0, tag.length - '-auto'.length);
     if (before[dir] != tag || after[dir] != tag) continue;
     final was = before[tag], now = after[tag];
     if (was == null || now == null || was.isEmpty || now.isEmpty) continue;
-    if (was != now) n++;
+    if (was != now) out.add((group: tag, from: was, to: now));
   }
-  return n;
+  return out;
 }
+
+/// Переключения Auto (952) между двумя снимками групп ядра — число
+/// [autoGroupSwitches].
+int usageAutoSwitches(
+  Map<String, String> before,
+  Map<String, String> after,
+  Set<String> autoTags,
+) =>
+    autoGroupSwitches(before, after, autoTags).length;
 
 /// Выбор сервера в Направлении [direction] (10): 0 — Auto (её автогруппа
 /// `<тег>-auto`), 2 — напрямую, 1 — сервер выбран руками; `null` — выбора

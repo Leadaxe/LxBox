@@ -2041,6 +2041,7 @@ class HomeController extends ChangeNotifier
   @override
   void _applyGroups(List<CcGroup> ccGroups) {
     _usageGroups(ccGroups);
+    _emitAutoSwitches(ccGroups);
     // §251 — снапшот «тег группы → её текущий выбор» для fold'а
     // «селектор (выбор)» в routing-строках и пикере detour. Все группы
     // (selector + urltest): detour-ссылка может указывать и на двойник.
@@ -2096,6 +2097,25 @@ class HomeController extends ChangeNotifier
       if (pick != null && pick != _usageLastPick) {
         _usageLastPick = pick;
         usageState('pick', pick);
+      }
+    } catch (_) {}
+  }
+
+  /// Публичный Intent API: автогруппа Направления сама сменила сервер →
+  /// `ACTIVE_NODE_CHANGED` с `reason=urltest` (`group` — тег автогруппы,
+  /// `old_tag`/`new_tag` — серверы внутри неё). Те же условия, что у счётчика
+  /// переключений Auto. Ручной выбор и `SWITCH_NODE` шлют `reason=user` сами.
+  /// Не бросает.
+  void _emitAutoSwitches(List<CcGroup> ccGroups) {
+    try {
+      final prev = _state;
+      if (!prev.tunnelUp) return;
+      Map<String, String> sel(List<CcGroup> gs) =>
+          {for (final g in gs) g.tag: g.selected};
+      for (final s in autoGroupSwitches(
+          sel(prev.ccGroups), sel(ccGroups), prev.directionAutoTags)) {
+        AutomationEventEmitter.I
+            .emitNodeChanged(s.from, s.to, s.group, 'urltest');
       }
     } catch (_) {}
   }
