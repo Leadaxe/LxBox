@@ -102,13 +102,12 @@ server does not store the address a summary came from.
 days; if you stop using the app, the whole record is erased by itself 90 days
 after the last summary. Under the ID the server keeps:
 
-- the product, the install channel, the install date (the day during the first month, then the month) and the
-  day of the first summary;
+- the product, the install channel, the month of install and the day of the
+  first summary;
 - which days the app was used and the VPN was on — for the last 90 days only,
   older days are cut off;
-- the details of the last summary (features, failures) — no longer than 3
-  days; the phone language and region — until the next nightly count, no
-  longer than 2 days.
+- the details of the last summary (features, failures, the phone language
+  and region, the day of install) — no longer than 3 days.
 
 The app replaces the ID at least once every 12 months, so no record lives
 longer than 12 months and 90 days. Totals with no ID (how many people use a
@@ -121,8 +120,8 @@ backup history at Cloudflare for up to 7 days.
 1. Open the menu → **App Settings** → **General** → **Usage statistics**.
 2. Tap **Delete my data**. The app asks the server to delete everything stored
    under your ID. The server deletes it at once and answers; only then the app
-   erases the ID and the accumulated counters on the device and turns
-   statistics off. If the server cannot be reached (with **Send only through
+   erases the ID on the device, cuts the counters down to the last 2 days and
+   turns statistics off. If the server cannot be reached (with **Send only through
    the VPN or proxy** on, the VPN must be on), the app says so and nothing
    changes — try again.
 
