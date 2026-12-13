@@ -42,6 +42,21 @@ itself sensitive.
   no domain hash").
 - «как будет сервер хранить это следующий этап» — the server is a separate task.
 
+## Owner decisions on the question window (verbatim, 2026-12-13)
+
+They replace the earlier Skip / Share question and the rule "the word
+anonymous is not used" for the question window.
+
+- «очень плохой вопрос — отпугивающий. в других приложениях галка стоит,
+  кнопка ок, в лучшем случае есть описание куда пойти выключить. И никто не
+  пишет в ппапе че собираем, просто анонимные данные для улучшения приложения»
+- «при снятии галки надо красный блок — типа эти данные критически важны для
+  развития приложения и понасточщему анонимны, полный спиок данных смотри тут»
+- «типа ставя галку вы поможете развивать проект»
+- to the line about turning it off: «any time»
+- «а можем сделать для юзеров гитхаба — по умолчанию стоит и для плея, а для
+  fdroid не стоит»; on the mockup with this rule: «да, запускай».
+
 ## Solution
 
 ### What the person sees
@@ -63,7 +78,8 @@ Usage statistics
     Delete my data
 ```
 
-- **Share usage statistics** — off by default, for every install channel.
+- **Share usage statistics** — off until the person answers the one-time
+  question or turns it on here, for every install channel.
 - **Send only through the VPN or proxy** — on by default; greyed out while the first
   switch is off.
 - **Privacy policy** opens the policy section about statistics.
@@ -79,20 +95,31 @@ Usage statistics
 
 **One-time question.** New installs see it at first run, after the question
 about the update check; people who update see it once at the first launch of
-the new version. Closing it with Back means Skip.
+the new version.
 
 ```
-Share usage statistics?
+Help improve L×Box
 
-Once a day, while the VPN is on, L×Box sends the app version, Android
-version, language, which features are on and what failed. A random ID,
-not linked to you. No server addresses, no subscriptions, no sites.
+L×Box sends anonymous usage data to help improve the app. You can turn
+it off any time in App Settings → General.
 
-See what is sent                                   [Skip]  [Share]
+[✓] Share anonymous usage statistics
+
+                                                              [OK]
 ```
 
-The word "anonymous" is not used: with a lasting ID the data is pseudonymous,
-and Google Play requires it to be declared as an identifier.
+The box starts ticked for the `github` and `play` install channels and
+unticked for `fdroid`. While it is unticked a red block (error colours of the
+theme) shows under it: **This data is critically important for the
+development of the app and is truly anonymous. By keeping the box ticked you
+help the project grow.** (for `fdroid`: **…By ticking the box you help the
+project grow.**) and the link **See the full list of what is sent**, which
+opens the "See what is sent" screen. OK applies the box; Back or a tap outside
+leaves statistics off whatever the box shows. All three count as the answer.
+
+The question window calls the data anonymous (owner, 2026-12-13). The Settings
+block and the privacy policy keep the exact description with the random ID,
+and Google Play's Data safety still declares it as an identifier.
 
 **Proxy-only mode.** There is no tunnel; the report goes through the app's
 own local proxy, that is through the selected server, so the real address is
@@ -387,23 +414,28 @@ kind is sent — never a header value.
 
 ### Texts and declarations that change
 
-- Privacy policy (EN, RU): a section "Usage statistics" — off by default; the
+- Privacy policy (EN, RU): a section "Usage statistics" — asked once at first
+  run (box ticked for Google Play and GitHub, unticked for F-Droid); the
   counters are kept on the device for 2 days even while it is off and never
-  leave it until the person turns the statistics on; what
+  leave it until the statistics are on; what
   is sent, the ID and its lifetime, how to see and delete it, where it goes;
   the line "No analytics, telemetry or crash reporting services" is replaced by
-  "No third-party analytics, advertising or crash reporting SDKs. Usage
-  statistics are off unless you turn them on".
+  "No third-party analytics, advertising or crash reporting SDKs" plus how
+  the one-time question works per channel.
 - Store description (EN, RU) and README: "no analytics / no telemetry" →
-  "no third-party analytics; optional usage statistics, off by default".
+  "no third-party analytics; optional usage statistics", with the per-channel
+  default of the question.
 - Google Play, Data safety (filled by the owner in the console): Device or
   other IDs; App info and performance → Diagnostics; App activity → App
   interactions. Collected, not shared, optional, purpose Analytics, encrypted
   in transit, deletion on request available. Category names to be re-read on
   the live form when filling it.
-- F-Droid: no build difference (the APK is compared byte for byte). Opt-in and
-  off by default is the documented exemption from the "Tracking" mark; the
-  final word is the maintainer's.
+- F-Droid: no build difference (the APK is compared byte for byte, so it has
+  no channel define; the channel is detected at runtime from the installing
+  app, the F-Droid client). In the F-Droid
+  build the box is unticked and statistics stay off until the person turns
+  them on — the documented exemption from the "Tracking" mark; the final word
+  is the maintainer's.
 
 ## Risks and edge cases
 
@@ -437,8 +469,10 @@ kind is sent — never a header value.
 ## Verification
 
 1. Fresh install: the question appears once after the update-check question;
-   Skip and Back leave both the switch and the network silent (no request to
-   the statistics host in a capture over 24 h of use).
+   Back, a tap outside, and OK with the box unticked leave both the switch and
+   the network silent (no request to the statistics host in a capture over
+   24 h of use); the box starts ticked for Google Play and GitHub, unticked
+   for F-Droid.
 2. Update from the previous version: the question appears once; the answer is
    remembered.
 3. Share on, VPN on: one report within 5–60 minutes, the next no earlier than
@@ -877,11 +911,46 @@ test, the journal of the running service on the emulator; 5 — by test;
 emulator; 7 — by test except the running journal; 8 — by test, the live delete
 on the emulator; 9 — by test; 10–11 — stage 1 tests.
 
+## Question window, 2026-12-13 — what was done
+
+- `home/usage_stats_prompt.dart`: the window `UsageStatsPromptDialog` — title,
+  one line with the way to turn it off, the box, the red block while it is
+  unticked, one OK. The box starts from `InstallSourceResolver.current`:
+  ticked for `github` and `play`, unticked for `fdroid`. OK returns the box,
+  Back and a tap outside return nothing; the "asked" mark is still written
+  after the answer. The content scrolls on small screens and large fonts.
+- The way to turn it off is named as the interface names it: the drawer item
+  **App Settings**, tab **General** (the block lives in
+  `app_settings_screen/widgets/usage_stats_block.dart`).
+- Dictionaries: the old title and text of the question removed; **Skip**,
+  **Share** and **See what is sent** stay, they are used elsewhere.
+
+**Known exceptions**
+
+- An APK downloaded by hand from the F-Droid website is installed by the
+  system installer, not the F-Droid client; like every APK without the
+  `LXBOX_DISTRIBUTION` define it then resolves as `github` and gets the box
+  ticked.
+- The **Share usage statistics** switch in Settings stays off for someone who
+  has not answered the question yet; only the question window starts ticked.
+
+**Checked**
+
+- `app/test/screens/home/usage_stats_prompt_test.dart`: `github` and `play` —
+  box ticked, no red block, OK turns statistics on; unticking shows the red
+  block, ticking hides it, OK unticked leaves statistics off and marks the
+  question asked; Back and a tap outside leave statistics off and mark it
+  asked; `fdroid` — box unticked, red block at once with the "By ticking"
+  wording, OK leaves statistics off, ticking and OK turns them on; a screen
+  pushed over the window and closed keeps the box as it was; 320×480 at
+  double text size shows no overflow; not shown again once answered.
+
 ## Unresolved / follow-up
 
 - Filled in by the author, not by the owner: the 30-day ceiling, the 5–60
   minute delay, the one-hour retry after no answer, the buckets, the
-  number ranges, dropping the word "anonymous".
+  number ranges. Dropping the word "anonymous" was reversed by the owner for
+  the question window on 2026-12-13.
 
 - Server on Cloudflare Workers: host, storage, counters, dashboard, delete.
 - Second set of dictionary entries.

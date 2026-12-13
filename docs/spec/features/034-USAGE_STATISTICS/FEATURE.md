@@ -1,6 +1,6 @@
 [English](FEATURE.md) · [Русский](FEATURE.ru.md)
 
-# Usage statistics — an opt-in daily summary of how the app is used
+# Usage statistics — a daily summary of how the app is used
 
 With the person's consent, once a day, L×Box sends a short summary: the app
 version, the Android version, the language, which features are on and what
@@ -30,8 +30,12 @@ trust.
 
 Principles:
 
-- **Only with consent.** Off by default on every install channel. Nothing
-  leaves the phone until the person turns it on.
+- **Only after the person's answer.** At first run a window asks once. In the
+  versions from Google Play and GitHub its box is ticked and OK turns
+  statistics on; in the version from F-Droid the box is unticked and
+  statistics stay off until the person turns them on. Back or a tap outside
+  leaves them off. Nothing leaves the phone before the answer, and statistics
+  can be turned off any time in Settings.
 - **Never from the real address.** By default a summary leaves only through
   the tunnel or the app's own local proxy, that is through the person's
   server.
@@ -42,23 +46,25 @@ Principles:
   dates have no time and no zone.
 - **Visible.** The person can see the exact summary that would leave now,
   decoded and as raw data, and can delete what was sent.
-- **Pseudonymous, said plainly.** A lasting random ID makes the data
-  pseudonymous; the word "anonymous" is not used.
+- **Plain words in the question, exact words in Settings.** The one-time
+  question calls the data anonymous (owner's decision, 2026-12-13); the
+  Settings block and the privacy policy name the random ID.
 
-Out of the box: statistics are off, the second switch ("only through the VPN
-or proxy") is on.
+Out of the box: statistics are off until the one-time question is answered,
+the second switch ("only through the VPN or proxy") is on.
 
 ## Promises
 
 The feature is not implemented: every promise is `no witness`, with the
 planned check named.
 
-- **P1. Nothing leaves without consent.** **Share usage statistics** is off
-  on a fresh install and after an update, on every channel. Skip and Back on
-  the one-time question leave it off. **Witness:** `no witness`; manual check
-  — fresh install, Skip; no request to the statistics host in a capture over
-  24 h of use; the same after an update. **Mutation:** the switch on by
-  default, or Back read as Share.
+- **P1. Nothing leaves without an answer.** **Share usage statistics** is off
+  on a fresh install and after an update, on every channel, until the
+  one-time question is answered. OK turns it on only with the box ticked (the
+  box starts ticked for Google Play and GitHub, unticked for F-Droid); Back
+  and a tap outside leave it off. **Witness:** `no witness`; manual check — fresh install, Back; no request to the statistics
+  host in a capture over 24 h of use; the same after an update. **Mutation:**
+  the switch on before the answer, or Back read as OK.
 - **P2. With "only through the VPN or proxy" on, a summary leaves only while
   the tunnel is up or the local proxy runs.** In proxy-only mode it goes
   through the local proxy. The app does not check the path a request takes:

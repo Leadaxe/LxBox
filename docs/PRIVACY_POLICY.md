@@ -9,8 +9,9 @@
 
 L×Box is a VPN and proxy client. It does not have user accounts, does not
 contain third-party analytics or advertising SDKs, and does not send your
-browsing activity anywhere. Usage statistics are off unless you turn them on
-(see [Usage statistics](#usage-statistics)).
+browsing activity anywhere. Usage statistics are sent only after you answer a
+one-time question and can be turned off any time (see
+[Usage statistics](#usage-statistics)).
 
 The developer operates no servers that carry your traffic. Every server L×Box
 connects to is one **you** added. Your traffic goes to those servers under
@@ -56,9 +57,13 @@ belong to GitHub and are covered by
 
 ## Usage statistics
 
-Off by default. Nothing below happens until you turn on **Share usage
-statistics** in Settings → General, or answer **Share** to the one-time
-question.
+At first run the app shows a one-time question with the box **Share anonymous
+usage statistics**. In the versions from Google Play and GitHub the box is
+already ticked and **OK** turns statistics on; in the version from F-Droid the
+box is unticked and statistics stay off until you turn them on yourself.
+Closing the question with Back leaves them off. Nothing below happens until
+statistics are on. You can turn them off any time with **Share usage
+statistics** in App Settings → General.
 
 **What is sent.** At most once a day, one summary of the whole days since the
 last successful send (up to 30 days): the app version, the install channel
@@ -165,7 +170,8 @@ assistant does with it is governed by that assistant's privacy policy.
 
 * No account, registration or login
 * No third-party analytics, advertising or crash reporting SDKs. Usage
-  statistics are off unless you turn them on
+  statistics are sent only after you answer the one-time question and can be
+  turned off any time
 * No advertising SDKs, and no use of the Advertising ID
 * No collection of browsing history, visited domains or traffic contents
 * No sale or sharing of personal data

@@ -33,8 +33,8 @@ Usage statistics
     Delete my data
 ```
 
-- **Share usage statistics** — по умолчанию выключен, в любом канале
-  установки.
+- **Share usage statistics** — выключен, пока человек не ответил на разовый
+  вопрос или не включил его здесь, в любом канале установки.
 - **Send only through the VPN or proxy** — по умолчанию включён; серый, пока
   выключен первый. Действует одинаково во всех режимах, в том числе «только
   прокси», и есть только в настройках.
@@ -53,30 +53,51 @@ Usage statistics
 ## Разовый вопрос
 
 Новая установка видит его при первом запуске, после вопроса о проверке
-обновлений; обновившиеся — один раз при первом запуске новой версии. Закрыть
-кнопкой «Назад» — то же, что Skip.
+обновлений; обновившиеся — один раз при первом запуске новой версии.
 
 ```
-Share usage statistics?
+Help improve L×Box
 
-Once a day, while the VPN is on, L×Box sends the app version, Android
-version, language, which features are on and what failed. A random ID,
-not linked to you. No server addresses, no subscriptions, no sites.
+L×Box sends anonymous usage data to help improve the app. You can turn
+it off any time in App Settings → General.
 
-See what is sent                                   [Skip]  [Share]
+[✓] Share anonymous usage statistics
+
+                                                              [OK]
 ```
+
+В версиях из Google Play и с GitHub галочка в окне поставлена, в версии из
+F-Droid — снята. Пока галочка снята, под ней виден красный блок:
+
+```
+This data is critically important for the development of the app and
+is truly anonymous. By keeping the box ticked you help the project grow.
+See the full list of what is sent
+```
+
+В версии из F-Droid вторая фраза — **By ticking the box you help the project
+grow.**: там блок виден сразу. **See the full list of what is sent** открывает
+экран «See what is sent»; возврат оставляет галочку как была.
+
+- **OK** с галочкой включает **Share usage statistics**, без галочки — оставляет
+  выключенным.
+- **«Назад»** или касание мимо окна закрывают его и статистику не включают,
+  что бы ни показывала галочка.
 
 ## Правила и инварианты
 
 - Включение **Share usage statistics** создаёт новый идентификатор;
   выключение стирает его и обрезает счётчики на телефоне до двух последних
   суток.
-- Слово «anonymous» не используется: с постоянным идентификатором данные
-  псевдонимные.
+- Разовый вопрос называет данные анонимными (решение владельца,
+  13.12.2026); блок в настройках и политика описывают их точно, со случайным
+  идентификатором.
 - Новая запись словаря в новой версии вопрос заново не поднимает.
 - Вопрос задаётся один раз: не после остановки сервером, не при уже
   включённой отправке; переключение галочки в настройках считается ответом.
-  «Назад» или касание мимо окна — Skip.
+  Ответом считаются OK, «Назад» и касание мимо окна; отметка «задан»
+  ставится после ответа, поэтому приложение, убитое с вопросом на экране,
+  спросит снова при следующем запуске.
 - **Delete my data** доступна, пока есть идентификатор (отправка включена).
   Запрос идёт тем же путём, что и сводка: при включённом **Send only through
   the VPN or proxy** и опущенном туннеле он не уходит и показывается

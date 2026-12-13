@@ -258,7 +258,7 @@ The first-run prompt "Check for updates?" sets `auto_check_updates`
 | `app/assets/nudges.json`, message feed (bundled copy in the APK; versions before §776 read the copy `app/assets/support.json`) | home screen with the tunnel up, once per process | yes (§422); without consent: last cached copy, else the bundled one |
 | `app/assets/donate.json` (bundled copy) | About → Support, on tap | no, user action |
 | `public-servers-manifest.json` | that screen, on open | no, user action |
-| `stats.lxbox-bot.workers.dev` `/v1/report`, `/v1/delete` (usage statistics) | ≤ once per 24 h; delete on tap | yes: "Share usage statistics", default **off**, asked once after the update question; by default only while the VPN or the local proxy runs |
+| `stats.lxbox-bot.workers.dev` `/v1/report`, `/v1/delete` (usage statistics) | ≤ once per 24 h; delete on tap | yes: "Share usage statistics", off until the one-time question after the update question is answered; in the F-Droid build its box is **unticked** (Google Play and GitHub builds: ticked); by default only while the VPN or the local proxy runs |
 
 With "Skip" the app makes no request to `raw.githubusercontent.com` on its own.
 

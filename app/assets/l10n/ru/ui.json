@@ -8482,11 +8482,23 @@
   "Statistics are off. The ID on this device is erased.": {
     "value": "Статистика выключена. ID на этом устройстве стёрт."
   },
-  "Share usage statistics?": {
-    "value": "Отправлять статистику использования?"
+  "Help improve L×Box": {
+    "value": "Помогите улучшить L×Box"
   },
-  "Once a day, while the VPN is on, L×Box sends the app version, Android version, language, which features are on and what failed. A random ID, not linked to you. No server addresses, no subscriptions, no sites.": {
-    "value": "Раз в день, пока включён VPN, L×Box отправляет версию приложения, версию Android, язык, какие функции включены и что сбоило. Случайный ID, не связанный с вами. Без адресов серверов, подписок и сайтов."
+  "L×Box sends anonymous usage data to help improve the app. You can turn it off any time in App Settings → General.": {
+    "value": "L×Box отправляет анонимные данные об использовании, чтобы приложение становилось лучше. Выключить можно в любой момент в Настройки приложения → Общие."
+  },
+  "Share anonymous usage statistics": {
+    "value": "Отправлять анонимную статистику"
+  },
+  "This data is critically important for the development of the app and is truly anonymous. By keeping the box ticked you help the project grow.": {
+    "value": "Эти данные критически важны для развития приложения и по-настоящему анонимны. Оставив галочку, вы помогаете проекту развиваться."
+  },
+  "This data is critically important for the development of the app and is truly anonymous. By ticking the box you help the project grow.": {
+    "value": "Эти данные критически важны для развития приложения и по-настоящему анонимны. Поставив галочку, вы помогаете проекту развиваться."
+  },
+  "See the full list of what is sent": {
+    "value": "Полный список отправляемого"
   },
   "Send only through the VPN or proxy": {
     "value": "Отправлять только через VPN или прокси"

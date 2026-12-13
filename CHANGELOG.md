@@ -64,11 +64,14 @@
   частоту действий — только числа, без текстов ошибок, адресов и названий
   сетей; ничего не отправляется.)
 
-- **Usage statistics can be shared, off by default.** App settings → General
-  → Usage statistics: **Share usage statistics** (off) and **Send only
-  through the VPN or proxy** (on). The app asks once, after the update-check
-  question. When sharing is on, at most once a day — or less often if the
-  statistics server asks — the app sends one summary of the whole days since
+- **Usage statistics can be shared.** App settings → General → Usage
+  statistics: **Share usage statistics** and **Send only through the VPN or
+  proxy** (on). The app asks once, after the update-check question, in a
+  short window with one box and **OK**: the box is ticked in the Google Play
+  and GitHub versions and unticked in the F-Droid version; Back leaves
+  statistics off, and they can be turned off any time in Settings. When
+  sharing is on, at most once a day — or less often if the statistics
+  server asks — the app sends one summary of the whole days since
   the last send: the app version, the Android version, the language, which
   features are on and what failed, with a random ID that is not linked to
   you. By default it leaves only while the VPN or the local proxy runs, after
@@ -78,11 +81,13 @@
   ID, both switches and the send times are kept outside the settings, so a
   backup, a transfer, a support dump and a workspace switch do not carry
   them. The privacy policy has a new section about it. (RU: Статистикой
-  использования можно поделиться, по умолчанию выключено. Настройки → General
-  → Usage statistics: «Отправлять статистику» (выкл.) и «Только через VPN или
-  прокси» (вкл.); приложение спрашивает один раз, после вопроса о проверке
-  обновлений. Не чаще раза в день уходит сводка за полные дни: версия
-  приложения и Android, язык, какие функции включены и что сбоило, со
+  использования можно поделиться. Настройки → General → Usage statistics:
+  «Отправлять статистику» и «Только через VPN или прокси» (вкл.); приложение
+  спрашивает один раз, после вопроса о проверке обновлений, в коротком окне
+  с галочкой и OK: в версиях из Google Play и с GitHub галочка поставлена, в
+  версии из F-Droid снята; «Назад» оставляет статистику выключенной, выключить
+  её можно в любой момент в настройках. Не чаще раза в день уходит сводка
+  за полные дни: версия приложения и Android, язык, какие функции включены и что сбоило, со
   случайным ID, не связанным с вами. «Посмотреть, что отправляется»
   показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
   устройстве. В политике конфиденциальности — новый раздел.)

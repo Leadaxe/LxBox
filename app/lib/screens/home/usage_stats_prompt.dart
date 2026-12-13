@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/install_source.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/usage_stats/usage_identity.dart';
 import '../../services/usage_stats/usage_sender.dart';
@@ -11,7 +12,9 @@ bool shouldAskUsageStats(UsageStatsState s) => !s.asked && !s.share && !s.stoppe
 
 /// Статистика использования — разовый вопрос после вопроса об обновлениях.
 /// Новая установка видит его на первом запуске, обновившаяся — на первом
-/// запуске новой версии; «назад» = Skip.
+/// запуске новой версии. Галочка в окне для GitHub и Play поставлена, для
+/// F-Droid снята; OK применяет галочку, «назад» и тап мимо окна статистику не
+/// включают.
 Future<void> maybeShowUsageStatsPrompt(BuildContext context,
     {UsageSender? sender}) async {
   final u = sender ?? UsageSender.I;
@@ -23,7 +26,10 @@ Future<void> maybeShowUsageStatsPrompt(BuildContext context,
   _usagePromptOpen = true;
   bool? share;
   try {
-    share = await _showUsageStatsPrompt(context);
+    share = await showDialog<bool>(
+      context: context,
+      builder: (_) => const UsageStatsPromptDialog(),
+    );
   } finally {
     _usagePromptOpen = false;
   }
@@ -33,27 +39,84 @@ Future<void> maybeShowUsageStatsPrompt(BuildContext context,
 
 bool _usagePromptOpen = false;
 
-Future<bool?> _showUsageStatsPrompt(BuildContext context) {
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog.adaptive(
-      title: Text(getLocalText.s("Share usage statistics?")),
-      content: Text(getLocalText.s("Once a day, while the VPN is on, L×Box sends the app version, Android version, language, which features are on and what failed. A random ID, not linked to you. No server addresses, no subscriptions, no sites.")),
+/// Окно вопроса. Возвращает состояние галочки по OK; «назад» и тап мимо
+/// окна — `null`.
+class UsageStatsPromptDialog extends StatefulWidget {
+  const UsageStatsPromptDialog({super.key});
+
+  @override
+  State<UsageStatsPromptDialog> createState() => _UsageStatsPromptDialogState();
+}
+
+class _UsageStatsPromptDialogState extends State<UsageStatsPromptDialog> {
+  final bool _fdroid = InstallSourceResolver.current == InstallSource.fdroid;
+  late bool _share = !_fdroid;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(getLocalText.s("Help improve L×Box")),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(getLocalText.s("L×Box sends anonymous usage data to help improve the app. You can turn it off any time in App Settings → General.")),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            key: const ValueKey('usage-prompt-share'),
+            value: _share,
+            onChanged: (v) => setState(() => _share = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: Text(getLocalText.s("Share anonymous usage statistics")),
+          ),
+          if (!_share)
+            Container(
+              key: const ValueKey('usage-prompt-warning'),
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              decoration: BoxDecoration(
+                color: cs.errorContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _fdroid
+                        ? getLocalText.s("This data is critically important for the development of the app and is truly anonymous. By ticking the box you help the project grow.")
+                        : getLocalText.s("This data is critically important for the development of the app and is truly anonymous. By keeping the box ticked you help the project grow."),
+                    style: TextStyle(color: cs.onErrorContainer),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: cs.onErrorContainer,
+                      padding: EdgeInsets.zero,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const UsageStatsScreen())),
+                    child: Text(
+                      getLocalText.s("See the full list of what is sent"),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(
-              builder: (_) => const UsageStatsScreen())),
-          child: Text(getLocalText.s("See what is sent")),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(getLocalText.s("Skip")),
-        ),
         FilledButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(getLocalText.s("Share")),
+          onPressed: () => Navigator.of(context).pop(_share),
+          child: Text(getLocalText.s("OK")),
         ),
       ],
-    ),
-  );
+    );
+  }
 }

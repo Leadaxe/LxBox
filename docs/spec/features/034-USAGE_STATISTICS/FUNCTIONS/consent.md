@@ -33,7 +33,8 @@ Usage statistics
     Delete my data
 ```
 
-- **Share usage statistics** — off by default, on every install channel.
+- **Share usage statistics** — off until the person answers the one-time
+  question or turns it on here, on every install channel.
 - **Send only through the VPN or proxy** — on by default; greyed out while the
   first switch is off. Works the same in every mode, including proxy-only, and
   lives only in Settings.
@@ -52,28 +53,51 @@ Usage statistics
 
 New installs see it at first run, after the question about the update check;
 people who update see it once at the first launch of the new version.
-Closing it with Back means Skip.
 
 ```
-Share usage statistics?
+Help improve L×Box
 
-Once a day, while the VPN is on, L×Box sends the app version, Android
-version, language, which features are on and what failed. A random ID,
-not linked to you. No server addresses, no subscriptions, no sites.
+L×Box sends anonymous usage data to help improve the app. You can turn
+it off any time in App Settings → General.
 
-See what is sent                                   [Skip]  [Share]
+[✓] Share anonymous usage statistics
+
+                                                              [OK]
 ```
+
+The box starts ticked in the versions from Google Play and GitHub and
+unticked in the version from F-Droid. While it is unticked, a red block
+shows under it:
+
+```
+This data is critically important for the development of the app and
+is truly anonymous. By keeping the box ticked you help the project grow.
+See the full list of what is sent
+```
+
+In the F-Droid version the second sentence reads **By ticking the box you
+help the project grow.** — there the block is visible from the start. **See
+the full list of what is sent** opens the "See what is sent" screen; coming
+back keeps the box as it was.
+
+- **OK** with the box ticked turns **Share usage statistics** on; with the box
+  unticked it stays off.
+- **Back** or a tap outside closes the window and leaves statistics off,
+  whatever the box shows.
 
 ## Rules and invariants
 
 - Turning **Share usage statistics** on creates a new ID; turning it off
   erases the ID and cuts the local counters to the last 2 days.
-- The word "anonymous" is not used: with a lasting ID the data is
-  pseudonymous.
+- The one-time question calls the data anonymous (owner's decision,
+  2026-12-13); the Settings block and the privacy policy describe it exactly,
+  with the random ID.
 - A new dictionary entry in a new version does not bring the question back.
 - The question is asked once: not after the server stopped the statistics,
   not when sharing is already on; turning the switch in Settings counts as an
-  answer. Back or a tap outside means Skip.
+  answer. OK, Back and a tap outside all count as an answer; the "asked" mark
+  is written after the answer, so an app killed with the question on screen
+  asks again at the next launch.
 - **Delete my data** is available while there is an ID (sharing on). It goes
   the same way as a summary: with **Send only through the VPN or proxy** on
   and the tunnel down it is not sent and the message above is shown. Only an
