@@ -38,14 +38,15 @@
 ### Added
 
 - **Usage counters on the device and a “See what is sent” screen.** The app
-  keeps on the device counters for the last 2 days — on which days the VPN or
-  the local proxy ran, for how long and how many times it was started; older
+  keeps on the device counters for the last 2 days (up to 30 days while
+  sharing is on) — on which days the VPN or the local proxy ran, for how long and how many times it was started; older
   days are erased, and the counters are not part of the backup, the transfer
   to another device or the support dump. **See what is sent** shows the report
   as it would leave: the features in use decoded by the dictionary of numbers
   and the exact JSON. (RU: Счётчики использования на устройстве и экран «Посмотреть,
   что отправляется». Приложение хранит на
-  устройстве счётчики за последние 2 дня — в какие дни работал VPN или
+  устройстве счётчики за последние 2 дня (до 30 дней, пока статистика
+  включена) — в какие дни работал VPN или
   локальный прокси, сколько времени и сколько раз его запускали; более старые
   дни стираются, в резервную копию, перенос и дамп счётчики не входят.)
 - **See what is sent also shows failures, server switches and how often
@@ -59,22 +60,28 @@
   picked by Auto or by hand, how many servers did not answer the last check,
   the subscription panel kind, and for a new install where the first server
   came from and how many days passed before the first connection. Only
-  numbers: no error texts, addresses or network names. Nothing is sent. (RU:
+  numbers: no error texts, addresses or network names. They leave the device
+  only in the summary, and only when sharing is on. (RU:
   «Посмотреть, что отправляется» показывает и сбои, переключения серверов и
   частоту действий — только числа, без текстов ошибок, адресов и названий
-  сетей; ничего не отправляется.)
+  сетей; с устройства они уходят только в сводке и только при включённой
+  статистике.)
 
 - **Usage statistics can be shared.** App settings → General → Usage
   statistics: **Share usage statistics** and **Send only through the VPN or
   proxy** (on). The app asks once, after the update-check question, in a
-  short window with one box and **OK**: the box is ticked in the Google Play
-  and GitHub versions and unticked in the F-Droid version; Back leaves
-  statistics off, and they can be turned off any time in Settings. When
+  short window «Help improve L×Box» with one box: the box is ticked in the
+  Google Play and GitHub versions and unticked in the F-Droid version. With
+  the box ticked the window has **OK**; while it is unticked a red note with
+  a link to the full list is shown and the buttons are **No, thanks** and
+  **OK, send**. Back leaves statistics off, and they can be turned off any
+  time in Settings. When
   sharing is on, at most once a day — or less often if the statistics
   server asks — the app sends one summary of the whole days since
   the last send: the app version, the Android version, the app language,
-  the language and region set in the phone settings, which
-  features are on and what failed, with a random ID that is not linked to
+  the language and region set in the phone settings (not your location),
+  the install day during the first 30 days and only the month after that,
+  which features are on and what failed, with a random ID that is not linked to
   you. By default it leaves only while the VPN or the local proxy runs, after
   a random wait of 5–60 minutes. **See what is sent** shows the exact summary
   with the ID; **Delete my data** asks the server to delete everything under
@@ -85,10 +92,14 @@
   использования можно поделиться. Настройки → General → Usage statistics:
   «Отправлять статистику» и «Только через VPN или прокси» (вкл.); приложение
   спрашивает один раз, после вопроса о проверке обновлений, в коротком окне
-  с галочкой и OK: в версиях из Google Play и с GitHub галочка поставлена, в
-  версии из F-Droid снята; «Назад» оставляет статистику выключенной, выключить
+  «Help improve L×Box» с одной галочкой: в версиях из Google Play и с GitHub
+  галочка поставлена, в версии из F-Droid снята. С галочкой в окне кнопка
+  OK; пока галочка снята, виден красный блок со ссылкой на полный список и
+  кнопки «No, thanks» и «OK, send». «Назад» оставляет статистику выключенной, выключить
   её можно в любой момент в настройках. Не чаще раза в день уходит сводка
-  за полные дни: версия приложения и Android, язык приложения, язык и регион из настроек телефона, какие функции включены и что сбоило, со
+  за полные дни: версия приложения и Android, язык приложения, язык и
+  регион из настроек телефона (это не местоположение), день установки в
+  первые 30 дней, дальше только месяц, какие функции включены и что сбоило, со
   случайным ID, не связанным с вами. «Посмотреть, что отправляется»
   показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
   устройстве. В политике конфиденциальности — новый раздел.)
@@ -108,6 +119,32 @@
   правило не ломает. Без выбора правило не попадает в конфиг, предупреждение
   «Rule "Telegram" was left out: its target "@outbound" does not exist.». Так же, как в десктопном лаунчере.)
 
+- **The main Direction (vpn-1) can be used as detour.** Its editor now has
+  the **Use as detour** checkbox, like every other Direction. With it on,
+  the title gets the ⚙ mark and vpn-1 is offered in the detour picker of a
+  server, a folder, a subscription and a chain position. Its role as the
+  default target of rules, DNS and the default route does not change. A
+  save that would leave vpn-1 without servers — every server in it would go
+  through it — is refused, and the previous value stays: «This would leave
+  %s without servers: every server in it would go through it. Keep at least
+  one server in %s that does not use it as detour.», where %s is the title
+  of the main Direction, for example `VPN ①`. The Debug API refuses the same
+  save with 409. A backup with this checkbox on vpn-1, opened in an older
+  version of L×Box, loses the checkbox: servers that went through vpn-1 then
+  go direct, with a warning. Not yet in the desktop launcher. (RU: Главное
+  Направление (vpn-1) можно использовать как detour. В его редакторе
+  появилась галочка «Use as detour», как у остальных Направлений. С ней к
+  названию добавляется ⚙, и vpn-1 предлагается в выборе detour у сервера,
+  папки, подписки и позиции цепочки. Его роль цели по умолчанию для правил,
+  DNS и маршрута по умолчанию не меняется. Сохранение, после которого в
+  vpn-1 не осталось бы серверов (каждый шёл бы через него самого),
+  отклоняется, прежнее значение остаётся; текст отказа на английском, как
+  весь интерфейс, вместо %s — название главного Направления, например
+  `VPN ①`. Debug API отклоняет такое сохранение с кодом 409. Бэкап с этой
+  галочкой на vpn-1, открытый в старой версии L×Box, галочку теряет:
+  серверы, шедшие через vpn-1, идут напрямую, с предупреждением. В
+  десктопном лаунчере этого пока нет.)
+
 ### Fixed
 
 - **A DNS server that belongs to a DNS group can be turned off.** Before,
@@ -121,7 +158,9 @@
   the config.» Before, such a group stopped the config from being built.
   A node whose own `domain_resolver` points at a DNS server that is off,
   removed or an emptied group uses the Default Domain Resolver in the config
-  instead; the node itself is not changed. Deleting a group
+  instead; the node itself is not changed. With the Ru internet segment
+  preset on and every server of the `dns_shield` group turned off, the
+  app's DNS no longer goes to the preset's Yandex servers. Deleting a group
   member still requires deleting the group first. Same as in the desktop
   launcher. (RU: Сервер, входящий в DNS-группу, выключается. Раньше
   выключатель возвращался с подсказкой «Locked: used by Shield DNS. Remove
@@ -134,9 +173,27 @@
   конфиг.
   Узел, у которого свой `domain_resolver` указывает на выключенный или
   удалённый DNS-сервер либо на опустевшую группу, в конфиге берёт Default
-  Domain Resolver; сам узел не меняется.
+  Domain Resolver; сам узел не меняется. При включённом пресете Ru
+  internet segment и всех выключенных серверах группы `dns_shield` весь DNS
+  приложения больше не уходит на серверы Яндекса из пресета.
   Удалить участника группы по-прежнему можно только после удаления группы.
   Так же, как в десктопном лаунчере.)
+
+- **Truthful texts for hop chains and detour.** The build warning about a
+  server left out of a Direction because its detour goes through that
+  Direction names the Direction by its title, as in the list, and gives one
+  line for the Direction and its auto twin, not two lines with group tags.
+  The chain editor and the broken-chain banner no longer claim that a
+  server stands at a chain position when it is only part of the Direction
+  or group there: they say `position 2 (direction "VPN ①" includes
+  "server")`. (RU: Правдивые тексты у цепочек и detour. Предупреждение
+  сборки о сервере, вынутом из Направления, потому что его detour идёт
+  через это Направление, называет Направление так, как в списке, и даёт
+  одну строку на Направление и его авто-двойника, а не две строки с тегами
+  групп. Редактор цепочки и баннер сломанной цепочки больше не утверждают,
+  что сервер стоит на позиции цепочки, когда он лишь входит в стоящее там
+  Направление или группу: они пишут «позиция 2 (Направление «VPN ①»
+  включает «server»)».)
 
 ## [2.26.5] — 2026-12-12
 

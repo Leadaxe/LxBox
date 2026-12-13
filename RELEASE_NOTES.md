@@ -1,36 +1,36 @@
-# L×Box v2.27.0-rc.2
+# L×Box v2.27.0-rc.3
 
-**The second release candidate on core 1.15, on top of [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+**The third release candidate on core 1.15, on top of [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
 
-What is new since [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.1):
+What is new since [v2.27.0-rc.2](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.2):
 
-- **Core `v1.15.0-lx.1-rc.3`: turning the VPN on with several WireGuard or
-  AmneziaWG servers no longer hangs.** With tunnels built on first use and a
-  limit on built tunnels, the core could get stuck while starting. The
-  workaround of setting the limit to 0 is no longer needed.
-- **A server name you set yourself is kept exactly as written.** The default
-  emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes up. A
-  server added as `warp-v6` stays `warp-v6`, so a rule with that target finds
-  it. Servers added before keep their names.
-- **New preset «Tg => ipv6» for Telegram through WARP.** Through WARP
-  Telegram answers over IPv6 and not over IPv4. The preset sends Telegram
-  to the IPv6 addresses of its servers and its websites (web.telegram.org,
-  telegram.org, t.me) through the Direction you pick, for example WARP.
-  IPv6 on your own connection is not needed. Off by default.
-- **A rule of several parts can take its Direction from the list.** In a
-  Raw JSON rule written as an array, a part with `"outbound": "@outbound"`
-  goes to the Direction chosen for the rule, with the usual picker in the
-  rule's row and window. The choice is kept in backups and survives a
-  renamed Direction. With no Direction chosen the rule is left out of the
-  config with a warning. Same as in the desktop launcher.
-- **The app no longer forces the IP version.** The tunnel gets an IPv6
-  address by default, so IPv6 traffic can go through WARP even when your
-  network has no IPv6. The DNS and Resolve strategies are «Not set» by
-  default; «IPv4 only» moved into the presets that send traffic direct. A
-  rule's DNS tab has one «IP version» list in place of Force IPv4. Details
-  under Changed.
-- **Tailscale: an Accept routes switch on the server's Network tab.**
-  Before, it could be set only when adding the server.
+- **Usage statistics, if you agree to share them.** On the first launch of
+  this version the app asks once, in the window «Help improve L×Box» with
+  one box. In the Google Play and GitHub versions the box is ticked, in the
+  F-Droid version it is not; while it is unticked a red note is shown and
+  the buttons are **No, thanks** and **OK, send**. With sharing on, the app
+  sends a summary at most once a day, by default only while the VPN or the
+  local proxy runs and after a random wait. It carries the app and Android
+  versions, the app language, the language and region set in the phone
+  settings (not your location), the install day during the first 30 days
+  and only the month after that, which features are on and what failed,
+  with a random ID. App Settings → General → Usage statistics turns it on
+  and off and has **See what is sent** and **Delete my data**.
+- **vpn-1 can be used as detour.** The main Direction now has the **Use as
+  detour** checkbox. A save that would leave vpn-1 without servers is
+  refused. A backup with this checkbox on vpn-1, opened in an older version
+  of L×Box, loses it, and the servers that went through vpn-1 go direct with
+  a warning. The desktop launcher does not have this yet.
+- **DNS: a server of a DNS group can be turned off.** A group with no
+  enabled servers is marked ⚠ and left out of the config. DNS Final, Default
+  Domain Resolver or a server's own `domain_resolver` that points at a DNS
+  server no longer in the config no longer breaks it. With Ru internet
+  segment on and every server of `dns_shield` turned off, the app's DNS no
+  longer goes to Yandex.
+- **Truthful texts for hop chains and detour.** The chain editor and the
+  broken-chain banner name the Direction or group a server is part of,
+  instead of saying the server itself stands at that position. A warning
+  about a server left out of a Direction names the Direction as in the list.
 
 The lists below cover everything since v2.26.4, the stable v2.26.5 included.
 
@@ -49,38 +49,38 @@ can be duplicated and can hold hop chains, an **AdGuard VPN diagnostics
 report** pasted whole becomes a server, a detour can go through a server of
 any folder, and an auto group is checked when the screen comes on.
 
-**Второй релиз-кандидат на ядре 1.15 поверх [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+**Третий релиз-кандидат на ядре 1.15 поверх [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
 
-Что нового после [v2.27.0-rc.1](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.1):
+Что нового после [v2.27.0-rc.2](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.2):
 
-- **Ядро `v1.15.0-lx.1-rc.3`: включение VPN с несколькими серверами
-  WireGuard или AmneziaWG больше не зависает.** Когда туннели собираются при
-  первом использовании и число собранных туннелей ограничено, ядро могло
-  застрять на старте. Обход с лимитом 0 больше не нужен.
-- **Имя сервера, которое вы задали сами, сохраняется как написано.** Значок
-  по умолчанию (⚡, 🏠, 🚀 и др.) ставится только имени, которое придумывает
-  приложение. Сервер, добавленный как `warp-v6`, остаётся `warp-v6`, и
-  правило с такой целью его находит. Уже добавленные серверы сохраняют свои
-  имена.
-- **Новый пресет «Tg => ipv6» для Telegram через WARP.** Через WARP
-  Telegram отвечает по IPv6 и не отвечает по IPv4. Пресет ведёт Telegram на
-  IPv6-адреса его серверов и сайтов (web.telegram.org, telegram.org, t.me)
-  через выбранное Направление, например WARP. IPv6 у вашего подключения не
-  нужен. По умолчанию выключен.
-- **Правило из нескольких частей может брать Направление из списка.** В
-  правиле Raw JSON, записанном массивом, часть с `"outbound": "@outbound"`
-  ведёт в Направление, выбранное у правила, — обычный выбор в строке и в
-  окне правила. Выбор сохраняется в бэкапе и переживает переименование
-  Направления. Без выбора правило не попадает в конфиг, с предупреждением.
-  Так же, как в десктопном лаунчере.
-- **Приложение больше не навязывает версию IP.** Туннель по умолчанию
-  получает IPv6-адрес, поэтому IPv6-трафик может идти через WARP, даже если
-  у вашей сети IPv6 нет. Стратегии DNS и Resolve по умолчанию «Not set»;
-  «IPv4 only» переехал в пресеты, которые ведут трафик напрямую. На вкладке
-  DNS правила вместо Force IPv4 один список «IP version». Подробнее — в
-  разделе «Изменено».
-- **Tailscale: переключатель Accept routes на вкладке Network сервера.**
-  Раньше его можно было задать только при добавлении сервера.
+- **Статистика использования, если вы согласны ею делиться.** При первом
+  запуске этой версии приложение один раз спрашивает об этом в окне «Help
+  improve L×Box» с одной галочкой. В версиях для Google Play и GitHub
+  галочка стоит, в версии для F-Droid снята; пока она снята, виден красный
+  блок и кнопки **No, thanks** и **OK, send**. Со включённой статистикой
+  приложение отправляет сводку не чаще раза в сутки, по умолчанию только при
+  работающем VPN или локальном прокси и после случайной паузы. В ней версии
+  приложения и Android, язык приложения, язык и регион из настроек телефона
+  (это не местоположение), день установки в первые 30 дней, дальше только
+  месяц, какие функции включены и что сбоило, и случайный ID. App Settings →
+  General → Usage statistics включает и выключает её, там же **See what is
+  sent** и **Delete my data**.
+- **vpn-1 можно использовать как detour.** У главного Направления теперь
+  есть галочка **Use as detour**. Сохранение, после которого в vpn-1 не
+  останется серверов, отклоняется. Бэкап с этой галочкой на vpn-1, открытый
+  в старой версии L×Box, её теряет, и серверы, шедшие через vpn-1, идут
+  напрямую с предупреждением. В десктопном лаунчере этого пока нет.
+- **DNS: сервер из DNS-группы можно выключить.** Группа без включённых
+  серверов помечается ⚠ и в конфиг не пишется. DNS Final, Default Domain
+  Resolver или свой `domain_resolver` сервера, указывающие на DNS-сервер,
+  которого нет в конфиге, больше его не ломают. При включённом Ru internet
+  segment и всех выключенных серверах `dns_shield` DNS приложения больше не
+  уходит в Яндекс.
+- **Правдивые тексты у цепочек и detour.** Редактор цепочки и баннер
+  сломанной цепочки называют Направление или группу, в которую входит
+  сервер, а не утверждают, что на этой позиции стоит сам сервер.
+  Предупреждение о сервере, вынутом из Направления, называет Направление
+  так, как в списке.
 
 Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
 
@@ -104,6 +104,56 @@ any folder, and an auto group is checked when the screen comes on.
 <summary><h2>🇬🇧 English</h2></summary>
 
 ## ✨ New
+
+- **Usage statistics, if you agree to share them.** App Settings → General
+  → Usage statistics has **Share usage statistics** and **Send only through
+  the VPN or proxy** (on). On the first launch of this version the app asks
+  once, after the update-check question, in the window «Help improve L×Box»
+  with one box. In the Google Play and GitHub versions the box is ticked and
+  the window has **OK**; in the F-Droid version it is unticked. While the box
+  is unticked a red note with a link to the full list is shown, and the
+  buttons are **No, thanks** and **OK, send**. Back leaves statistics off.
+  With sharing on, at most once a day, or less often if the statistics
+  server asks, the app sends one summary of the whole days since the last
+  send: the app and Android versions, the app language, the language and
+  region set in the phone settings (not your location), the install day
+  during the first 30 days and only the month after that, which features are
+  on and what failed, as numbers only, with a random ID that is not linked
+  to you. By default it leaves only while the VPN or the local proxy runs,
+  after a random wait of 5–60 minutes. **See what is sent** shows the exact
+  summary with the ID. **Delete my data** asks the server to delete
+  everything under the ID; once the server accepts, statistics are turned
+  off and the ID is erased on the device. Turning sharing off erases the ID
+  too. The ID and the switches are not part of a backup, a transfer or a
+  support dump. The privacy policy has a new section about it.
+
+- **vpn-1 can be used as detour.** The main Direction now has the **Use as
+  detour** checkbox in its editor, like every other Direction. With it on,
+  the title gets the ⚙ mark and vpn-1 is offered in the detour picker of a
+  server, a folder, a subscription and a chain position. Its role as the
+  default target of rules, DNS and the default route does not change. A save
+  that would leave vpn-1 without servers, because every server in it would
+  go through it, is refused and the previous value stays: `This would leave
+  %s without servers: every server in it would go through it. Keep at least
+  one server in %s that does not use it as detour.`, where `%s` is the title
+  of the main Direction, for example `VPN ①`. Before, the only way was a
+  second Direction holding vpn-1.
+
+- **New preset «Tg => ipv6» for Telegram through WARP.** Through WARP
+  Telegram answers over IPv6 and not over IPv4. The preset sends Telegram to
+  the IPv6 addresses of its servers and its websites (web.telegram.org,
+  telegram.org, t.me) through the Direction you pick, for example WARP. IPv6
+  on your own connection is not needed. Off by default.
+
+- **A rule of several parts can take its Direction from the list.** In a Raw
+  JSON rule written as an array, a part with `"outbound": "@outbound"` goes
+  to the Direction chosen for the rule, with the usual picker in the rule's
+  row and window. The choice is kept in backups and survives a renamed
+  Direction. With no Direction chosen the rule is left out of the config
+  with a warning. Same as in the desktop launcher.
+
+- **Tailscale: an Accept routes switch on the server's Network tab.**
+  Before, it could be set only when adding the server.
 
 - **Subscriptions and rule sets update with the app window closed.**
   Android wakes the app about once an hour when a network is available. A
@@ -203,6 +253,14 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🔄 Changed
 
+- **A server name you set yourself is kept exactly as written.** The default
+  emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes up: a
+  link with no name after `#`, a JSON node with no `tag`, a `vpn://` key with
+  no profile name, a WireGuard config with no name. A server added as
+  `warp-v6` stays `warp-v6`, so a rule with that target finds it. The SOCKS5,
+  HTTP, Tailscale and OpenConnect forms open with the default name and its
+  emoji already in the Tag field. Servers added before keep their names.
+
 - **The app no longer forces the IP version.** Enable IPv6 is on by
   default and only gives the tunnel an IPv6 address, so IPv6 traffic can go
   through WARP even when your own network has no IPv6. The DNS strategy and
@@ -254,6 +312,35 @@ any folder, and an auto group is checked when the screen comes on.
   time the subscription's servers are loaded.
 
 ## 🐛 Fixed
+
+- **Turning the VPN on with several WireGuard or AmneziaWG servers no
+  longer hangs.** With tunnels built on first use and a limit on built
+  tunnels, the core could get stuck while starting. The workaround of
+  setting the limit to 0 is no longer needed.
+
+- **A DNS server that belongs to a DNS group can be turned off.** Before,
+  its switch sprang back with `Locked: used by Shield DNS. Remove the
+  reference first.`, even when the group itself was off. The group skips
+  servers that are off. A group with no enabled servers left is not written
+  to the config, and its row shows ⚠ `No enabled servers in this group: it
+  is not written to the config.` Before, such a group stopped the config
+  from being built. DNS Final and Default Domain Resolver chosen on it use
+  the first suitable server of your own DNS list meanwhile (servers that
+  presets bring are skipped); the choice itself is kept. A server whose own
+  `domain_resolver` points at a DNS server that is off, removed or an
+  emptied group uses the Default Domain Resolver in the config instead; the
+  server itself is not changed. With the Ru internet segment preset on and
+  every server of the `dns_shield` group turned off, the app's DNS no longer
+  goes to the preset's Yandex servers. Deleting a group member still
+  requires deleting the group first. Same as in the desktop launcher.
+
+- **Truthful texts for hop chains and detour.** The chain editor and the
+  broken-chain banner no longer claim that a server stands at a chain
+  position when it is only part of the Direction or group there: they say
+  `position 2 (direction "VPN ①" includes "server")`. The build warning
+  about a server left out of a Direction because its detour goes through
+  that Direction names the Direction by its title, as in the list, and gives
+  one line for the Direction and its auto twin, not two lines with tags.
 
 - **A rule edit or deletion is saved at once.** Before, it was written only
   when you left the Rules screen, and if the app was closed by the system
@@ -378,6 +465,11 @@ any folder, and an auto group is checked when the screen comes on.
   (`route.rules[action=resolve,strategy=prefer_ipv4]`, as in the older
   docs) no longer finds its target: the common resolve has no strategy by
   default now. Such a mixin needs to be edited by hand.
+- A backup with **Use as detour** on vpn-1, opened in an older version of
+  L×Box, loses the checkbox: the servers that went through vpn-1 then go
+  direct, with a warning.
+- The desktop launcher cannot use its main group as detour yet; this is in
+  progress.
 
 </details>
 
@@ -385,6 +477,56 @@ any folder, and an auto group is checked when the screen comes on.
 <summary><h2>🇷🇺 Русский</h2></summary>
 
 ## ✨ Новое
+
+- **Статистика использования, если вы согласны ею делиться.** App Settings
+  → General → Usage statistics: **Share usage statistics** и **Send only
+  through the VPN or proxy** (вкл.). При первом запуске этой версии
+  приложение один раз, после вопроса о проверке обновлений, спрашивает об
+  этом в окне «Help improve L×Box» с одной галочкой. В версиях для Google
+  Play и GitHub галочка стоит, и в окне кнопка **OK**; в версии для F-Droid
+  она снята. Пока галочка снята, виден красный блок со ссылкой на полный
+  список и кнопки **No, thanks** и **OK, send**. «Назад» оставляет
+  статистику выключенной. Со включённой статистикой приложение не чаще раза
+  в сутки (или реже, если так просит сервер статистики) отправляет одну
+  сводку за полные дни после прошлой отправки: версии приложения и Android,
+  язык приложения, язык и регион из настроек телефона (это не
+  местоположение), день установки в первые 30 дней, дальше только месяц,
+  какие функции включены и что сбоило — только числами, со случайным ID, не
+  связанным с вами. По умолчанию сводка уходит только при работающем VPN или
+  локальном прокси, после случайной паузы 5–60 минут. **See what is sent**
+  показывает сводку целиком, с ID. **Delete my data** просит сервер удалить
+  всё под этим ID; когда сервер принял запрос, статистика выключается, а ID
+  на устройстве стирается. Выключение статистики тоже стирает ID. ID и
+  переключатели не входят в бэкап, перенос и дамп для поддержки. В политике
+  конфиденциальности — новый раздел.
+
+- **vpn-1 можно использовать как detour.** В редакторе главного Направления
+  появилась галочка **Use as detour**, как у остальных Направлений. С ней к
+  названию добавляется ⚙, и vpn-1 предлагается в выборе detour у сервера,
+  папки, подписки и позиции цепочки. Его роль цели по умолчанию для правил,
+  DNS и маршрута по умолчанию не меняется. Сохранение, после которого в
+  vpn-1 не осталось бы серверов, потому что каждый шёл бы через него самого,
+  отклоняется, прежнее значение остаётся: `This would leave %s without
+  servers: every server in it would go through it. Keep at least one server
+  in %s that does not use it as detour.`, где `%s` — название главного
+  Направления, например `VPN ①`. Раньше для этого приходилось заводить
+  второе Направление, в котором лежит vpn-1.
+
+- **Новый пресет «Tg => ipv6» для Telegram через WARP.** Через WARP
+  Telegram отвечает по IPv6 и не отвечает по IPv4. Пресет ведёт Telegram на
+  IPv6-адреса его серверов и сайтов (web.telegram.org, telegram.org, t.me)
+  через выбранное Направление, например WARP. IPv6 у вашего подключения не
+  нужен. По умолчанию выключен.
+
+- **Правило из нескольких частей может брать Направление из списка.** В
+  правиле Raw JSON, записанном массивом, часть с `"outbound": "@outbound"`
+  ведёт в Направление, выбранное у правила, — обычный выбор в строке и в
+  окне правила. Выбор сохраняется в бэкапе и переживает переименование
+  Направления. Без выбора правило не попадает в конфиг, с предупреждением.
+  Так же, как в десктопном лаунчере.
+
+- **Tailscale: переключатель Accept routes на вкладке Network сервера.**
+  Раньше его можно было задать только при добавлении сервера.
 
 - **Подписки и наборы правил обновляются и при закрытом окне приложения.**
   Android будит приложение примерно раз в час, когда есть сеть. Подписка или
@@ -482,6 +624,15 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## 🔄 Изменено
 
+- **Имя сервера, которое вы задали сами, сохраняется как написано.** Значок
+  по умолчанию (⚡, 🏠, 🚀 и др.) ставится только имени, которое придумывает
+  приложение: ссылке без имени после `#`, JSON-узлу без `tag`, ключу
+  `vpn://` без имени профиля, WireGuard-конфигу без имени. Сервер,
+  добавленный как `warp-v6`, остаётся `warp-v6`, и правило с такой целью его
+  находит. Формы SOCKS5, HTTP, Tailscale и OpenConnect открываются с именем
+  по умолчанию и значком уже в поле Tag. Уже добавленные серверы сохраняют
+  свои имена.
+
 - **Приложение больше не навязывает версию IP.** Enable IPv6 включён по
   умолчанию и только даёт туннелю IPv6-адрес, поэтому IPv6-трафик может идти
   через WARP, даже если у вашей сети IPv6 нет. Стратегия DNS и Resolve
@@ -536,6 +687,35 @@ any folder, and an auto group is checked when the screen comes on.
   серверов подписки.
 
 ## 🐛 Исправлено
+
+- **Включение VPN с несколькими серверами WireGuard или AmneziaWG больше
+  не зависает.** Когда туннели собираются при первом использовании и число
+  собранных туннелей ограничено, ядро могло застрять на старте. Обход с
+  лимитом 0 больше не нужен.
+
+- **Сервер, входящий в DNS-группу, можно выключить.** Раньше выключатель
+  возвращался с подсказкой `Locked: used by Shield DNS. Remove the reference
+  first.`, даже когда сама группа выключена. Группа выключенные серверы
+  пропускает. Группа, в которой не осталось включённых серверов, в конфиг
+  не пишется, а в её строке ⚠ `No enabled servers in this group: it is not
+  written to the config.` Раньше такая группа не давала собрать конфиг. DNS
+  Final и Default Domain Resolver, выбранные на неё, на это время берут
+  первый подходящий сервер вашего списка DNS (серверы пресетов
+  пропускаются); сам выбор сохраняется. Сервер, у которого свой
+  `domain_resolver` указывает на выключенный или удалённый DNS-сервер либо
+  на опустевшую группу, в конфиге берёт Default Domain Resolver; сам сервер
+  не меняется. При включённом пресете Ru internet segment и всех
+  выключенных серверах группы `dns_shield` DNS приложения больше не уходит на
+  серверы Яндекса из пресета. Удалить участника группы по-прежнему можно
+  только после удаления группы. Так же, как в десктопном лаунчере.
+
+- **Правдивые тексты у цепочек и detour.** Редактор цепочки и баннер
+  сломанной цепочки больше не утверждают, что сервер стоит на позиции
+  цепочки, когда он лишь входит в стоящее там Направление или группу: они
+  пишут «позиция 2 (Направление «VPN ①» включает «server»)». Предупреждение
+  сборки о сервере, вынутом из Направления, потому что его detour идёт
+  через это Направление, называет Направление так, как в списке, и даёт
+  одну строку на Направление и его авто-двойника, а не две строки с тегами.
 
 - **Правка и удаление правила сохраняются сразу.** Раньше они записывались
   только при уходе с экрана правил, и если система закрывала приложение
@@ -657,6 +837,11 @@ any folder, and an auto group is checked when the screen comes on.
   (`route.rules[action=resolve,strategy=prefer_ipv4]`, как в прежней
   документации), больше не находит цель: у общего resolve теперь по
   умолчанию нет стратегии. Такой миксин нужно поправить вручную.
+- Бэкап с галочкой **Use as detour** на vpn-1, открытый в старой версии
+  L×Box, галочку теряет: серверы, шедшие через vpn-1, идут напрямую, с
+  предупреждением.
+- В десктопном лаунчере главную группу пока нельзя использовать как
+  detour; это в работе.
 
 </details>
 
@@ -665,7 +850,7 @@ any folder, and an auto group is checked when the screen comes on.
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.27.0-rc.2-arm64-v8a.apk
+adb install -r LxBox-v2.27.0-rc.3-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.

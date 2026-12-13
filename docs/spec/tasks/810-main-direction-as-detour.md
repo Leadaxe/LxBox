@@ -1,6 +1,6 @@
 # 810 — The main direction can be used as detour
 
-Status: implemented, accepted on the emulator (13.12.2026).
+Status: implemented, accepted on the emulator (13.12.2026); released in v2.27.0-rc.3.
 Owner decision: 13.12.2026 00:15 — "принято" on showing the "Use as detour"
 checkbox on vpn-1, and "да, принято" on refusing a detour that would leave
 vpn-1 without servers. It replaces the answer given in issue #188 (01.11.2026).

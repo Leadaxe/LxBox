@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent); stage 2 done (event counters: failures, rates, network kind, Auto switches, newcomers, panel kind); stage 3 done in the app (consent, ID, sending, Delete my data), not released |
+| Status | Stage 1 done (counters, dictionary, report, Settings block, See what is sent); stage 2 done (event counters: failures, rates, network kind, Auto switches, newcomers, panel kind); stage 3 done in the app (consent, ID, sending, Delete my data); released in v2.27.0-rc.3 |
 | Date | 2026-12-12 |
 | Related tasks | 395 (first-run question about the update check), 390 (install channel) |
 | Owner decision | 2026-12-12, in discussion: consent only; through the VPN; two switches; a local summary sent at most once a day; a generated ID for unique users; features sent as numbers; details in "Owner decisions" below |

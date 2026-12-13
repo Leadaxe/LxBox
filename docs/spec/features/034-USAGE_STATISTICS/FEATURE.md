@@ -13,7 +13,7 @@ VPN or the app's own proxy.
 | Feature | 034-USAGE_STATISTICS |
 | Type | Product feature |
 | Absorbed | — (new; owner's decisions 2026-12-12 and 2026-12-13) |
-| State | ✓ implemented in the app, 2026-12-13: checked by tests and on the emulator together with the statistics server; not yet released |
+| State | ✓ implemented in the app, 2026-12-13: checked by tests and on the emulator together with the statistics server; released in v2.27.0-rc.3 |
 
 ## Purpose
 
@@ -55,7 +55,7 @@ the second switch ("only through the VPN or proxy") is on.
 
 ## Promises
 
-The feature is implemented in the app and not yet released. A witness names
+The feature is implemented in the app and released in v2.27.0-rc.3. A witness names
 the test that checks the promise; a part no test covers keeps its manual
 check, and a promise with no test at all is `no witness`. Tests live in
 `app/test/services/usage_stats/` unless a path is given.

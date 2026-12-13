@@ -9,7 +9,7 @@ the period since the last successful send.
 |------|----------|
 | Feature | [034-USAGE_STATISTICS](../FEATURE.md) |
 | Promises | P2 P3 P6 P8 P10 |
-| State | ✓ implemented in the app, 2026-12-13; not yet released |
+| State | ✓ implemented in the app, 2026-12-13; released in v2.27.0-rc.3 |
 
 ## What it does
 
