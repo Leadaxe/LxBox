@@ -122,6 +122,14 @@ class BackgroundUpdateJobService : JobService() {
                         // Путь отправки «только через туннель»: состояние
                         // у `:bg`. Проход статистики будят, только когда
                         // журнал говорит «туннель поднят».
+                        // Конфиг работающего ядра — для пути статистики (вид
+                        // и порт локального прокси). Тот же вызов `:bg`, что у
+                        // окна; большой ответ служба отдаёт файлом-посылкой
+                        // (`BgControlProvider.putBytes`). Нет клиента ядра —
+                        // `null`, Dart берёт файл конфига.
+                        "ccGetRunningConfig" -> BgClient.forward(
+                            applicationContext, call.method, call.arguments, result,
+                        )
                         "getVpnStatus" -> BgClient.onLane {
                             val snap = runCatching {
                                 BgClient.call(applicationContext, "tunnelSnapshot") as? Map<*, *>

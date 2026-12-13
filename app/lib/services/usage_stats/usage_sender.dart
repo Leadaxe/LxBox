@@ -261,33 +261,74 @@ Future<void> usageMarkOnceSent() =>
 /// «только прокси» на SOCKS клиент приложения прокси не умеет — пути нет.
 /// Режим — по конфигу работающего туннеля (без туннеля — по файлу конфига,
 /// с которым его поднимет плитка); настройки — только запасной источник.
-Future<bool> usageModeHasPath(bool onlyTunnel) async {
+Future<bool> usageModeHasPath(bool onlyTunnel,
+    {Future<UsagePath?> Function()? tunnelPath}) async {
   if (!onlyTunnel) return true;
   try {
-    return (await usageTunnelPath()) != null;
+    return (await (tunnelPath ?? usageTunnelPath)()) != null;
   } catch (_) {
     return true;
   }
 }
 
-/// Конфиг туннеля: работающего ядра (окно, туннель поднят), иначе файл
-/// конфига — с ним сервис стартует (проход без окна канала ядра не имеет).
-Future<String?> usageTunnelConfig() async {
+/// Конфиг туннеля: работающего ядра (туннель поднят; у прохода без окна —
+/// тем же вызовом через службу), иначе файл конфига — с ним служба стартует.
+Future<String?> usageTunnelConfig({
+  Future<String?> Function()? running,
+  Future<String?> Function()? file,
+}) async {
   try {
-    final running = await CcChannel.instance.getRunningConfig();
-    if (running != null) return running;
+    final r =
+        await (running ?? CcChannel.instance.getRunningConfig)();
+    if (r != null && r.isNotEmpty) return r;
   } catch (_) {}
   try {
-    return await ConfigDirtyCheck.readSavedConfig();
+    return await (file ?? ConfigDirtyCheck.readSavedConfig)();
   } catch (_) {
     return null;
   }
 }
 
-/// Путь отправки по режиму туннеля: конфиг ([usageTunnelConfig]), а если
-/// его не прочитать — сохранённые настройки.
-Future<UsagePath?> usageTunnelPath() async => usagePathChoose(
-    await usageTunnelConfig(), () => SettingsStorage.getVpnMode());
+/// Путь отправки по режиму туннеля: конфиг ядра → файл конфига →
+/// сохранённые настройки (только когда конфиг не прочитать).
+Future<UsagePath?> usageTunnelPath({
+  Future<String?> Function()? running,
+  Future<String?> Function()? file,
+  Future<VpnModeConfig> Function()? saved,
+}) async =>
+    usagePathChoose(await usageTunnelConfig(running: running, file: file),
+        saved ?? SettingsStorage.getVpnMode);
+
+/// Только массив `inbounds` конфига — без разбора всего (мегабайты узлов):
+/// срез от ключа до парной скобки с учётом строк. Не нашлось — `null`.
+String? usageInboundsSlice(String raw) {
+  final k = raw.indexOf('"inbounds"');
+  if (k < 0) return null;
+  final start = raw.indexOf('[', k);
+  if (start < 0) return null;
+  var depth = 0;
+  var inStr = false;
+  for (var i = start; i < raw.length; i++) {
+    final c = raw.codeUnitAt(i);
+    if (inStr) {
+      if (c == 0x5C) {
+        i++;
+      } else if (c == 0x22) {
+        inStr = false;
+      }
+      continue;
+    }
+    if (c == 0x22) {
+      inStr = true;
+    } else if (c == 0x5B) {
+      depth++;
+    } else if (c == 0x5D) {
+      depth--;
+      if (depth == 0) return raw.substring(start, i + 1);
+    }
+  }
+  return null;
+}
 
 /// Конфиг туннеля решает; настройки ([saved]) — только когда конфиг не
 /// прочитать.
@@ -304,8 +345,14 @@ Future<UsagePath?> usagePathChoose(
 ({UsagePath? path})? usagePathFromConfig(String? raw) {
   if (raw == null || raw.isEmpty) return null;
   try {
-    final j = jsonDecode(raw);
-    final inbounds = j is Map ? j['inbounds'] : null;
+    final slice = usageInboundsSlice(raw);
+    final Object? inbounds;
+    if (slice != null) {
+      inbounds = jsonDecode(slice);
+    } else {
+      final j = jsonDecode(raw);
+      inbounds = j is Map ? j['inbounds'] : null;
+    }
     if (inbounds is! List) return null;
     final list = inbounds.whereType<Map>().toList();
     if (list.any((i) => i['type'] == 'tun')) {
@@ -553,10 +600,11 @@ class UsageSender with WidgetsBindingObserver {
         hasDays = (await _period(s, now)).isNotEmpty;
       } catch (_) {}
     }
-    await _schedule(
-        usageDueAt(s, now,
-            hasDays: hasDays, pathPossible: await _modeHasPath(s.onlyTunnel)),
-        s.onlyTunnel);
+    // Режим туннеля (чтение конфига) — только когда статистика включена и
+    // срок иначе был бы: у выключенной ничего не читается.
+    var bg = usageDueAt(s, now, hasDays: hasDays);
+    if (bg != null && s.onlyTunnel && !await _modeHasPath(true)) bg = null;
+    await _schedule(bg, s.onlyTunnel);
     if (!s.share || s.stopped) return;
     DateTime? due;
     for (final t in [s.notBefore, s.delayUntil]) {

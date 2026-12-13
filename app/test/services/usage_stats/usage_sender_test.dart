@@ -986,10 +986,108 @@ void main() {
         proxyPassword: '');
     final savedSocks = savedHttp.copyWith(proxyProtocol: 'socks');
 
-    test('saved http, running socks: no path (no send into a SOCKS listener), '
-        'and the background job is not woken', () async {
-      final p = await usagePathChoose(cfg(type: 'socks'), () async => savedHttp);
-      expect(p, isNull);
+    /// Отправщик стенда, у которого путь и признак «путь бывает» берутся
+    /// настоящей цепочкой: ядро → файл → настройки.
+    Future<(UsageCheck, DateTime?)> runWith({
+      String? running,
+      String? file,
+      required VpnModeConfig saved,
+    }) async {
+      final hh = _Harness(Directory('${tmp.path}/p${running.hashCode}${file.hashCode}/no_backup/u'));
+      Future<UsagePath?> tunnelPath() => usageTunnelPath(
+          running: () async => running,
+          file: () async => file,
+          saved: () async => saved);
+      DateTime? due = DateTime(2000);
+      final s = UsageSender(
+        store: () async => hh.store,
+        resolvePath: (_) => tunnelPath(),
+        period: (_, _) async => const [],
+        report: hh.report,
+        post: (p, api, body) async => const UsageAnswer.none(),
+        modeHasPath: (o) => usageModeHasPath(o, tunnelPath: tunnelPath),
+        schedule: (d, _) async => due = d,
+        claim: (_) async => true,
+        release: (_) async {},
+        clock: () => hh.now,
+        checkOnChange: false,
+      );
+      await s.setShare(true);
+      return (await s.check(), due);
+    }
+
+    test('saved http, running socks: no send into the SOCKS listener, and the '
+        'background job is handed no due time', () async {
+      final (r, due) =
+          await runWith(running: cfg(type: 'socks'), saved: savedHttp);
+      expect(r, UsageCheck.noPath);
+      expect(due, isNull);
+    });
+
+    test('saved socks, running http: sent, and the job keeps a due time',
+        () async {
+      final (r, due) =
+          await runWith(running: cfg(type: 'http'), saved: savedSocks);
+      expect(r, UsageCheck.registration);
+      expect(due, isNotNull, reason: 'no answer — retry in an hour');
+    });
+
+    test('source order: the kernel, then the config file, then the settings',
+        () async {
+      // Ядро отвечает — файл и настройки не решают.
+      expect((await usageTunnelPath(
+              running: () async => cfg(type: 'http'),
+              file: () async => cfg(type: 'socks'),
+              saved: () async => savedSocks))
+          ?.proxy, '127.0.0.1:2080');
+      // Ядра нет — файл.
+      expect(
+          await usageTunnelPath(
+              running: () async => null,
+              file: () async => cfg(type: 'socks'),
+              saved: () async => savedHttp),
+          isNull);
+      // Ни ядра, ни файла — настройки.
+      expect((await usageTunnelPath(
+              running: () async => null,
+              file: () async => null,
+              saved: () async => savedHttp))
+          ?.proxy, '127.0.0.1:3128');
+      expect((await usageTunnelPath(
+              running: () async => throw StateError('no channel'),
+              file: () async => throw const FileSystemException('none'),
+              saved: () async => savedHttp))
+          ?.proxy, '127.0.0.1:3128');
+    });
+
+    test('only the inbounds are parsed: a node list after them is not read',
+        () {
+      final raw = '{"log":{},"inbounds":[{"type":"http","tag":"mixed-in",'
+          '"listen":"127.0.0.1","listen_port":2080,"x":"a]b\\"c["}],'
+          '"outbounds":[{"broken json';
+      expect(usageInboundsSlice(raw), startsWith('[{"type":"http"'));
+      expect(usagePathFromConfig(raw)?.path?.proxy, '127.0.0.1:2080');
+    });
+
+    test('statistics off: the tunnel config is not read at all', () async {
+      var reads = 0;
+      final s = UsageSender(
+        store: () async => h.store,
+        resolvePath: (_) async => null,
+        period: (_, _) async => const [],
+        modeHasPath: (_) async {
+          reads++;
+          return true;
+        },
+        schedule: (_, _) async {},
+        claim: (_) async => true,
+        release: (_) async {},
+        clock: () => h.now,
+        checkOnChange: false,
+      );
+      expect(await s.check(), UsageCheck.off);
+      await s.rescheduleBackground();
+      expect(reads, 0);
     });
 
     test('saved socks, running http: a path through the running listener',

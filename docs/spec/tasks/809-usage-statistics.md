@@ -1135,6 +1135,14 @@ through the `usageState` channel method. The once-sent mark goes the same way.
 - Known limit: the tunnel journal's "alive" mark may be older than three
   minutes in deep sleep; an hourly wake then skips, the send moves, not lost.
 
+**Send path by the running tunnel (81c94d2a1 and the fix after it).** The
+proxy kind, address, port and login come from the running kernel config — the
+window and the windowless pass ask `:bg` the same way (a large answer travels
+as a transfer file) — else from the config file the service starts with, else
+from the saved settings. Only the `inbounds` array is parsed. The config is
+read only while statistics are on and a due time would otherwise be handed to
+the background job.
+
 **Debug API.** `GET /usage/state` gains `registered` (settled for this ID)
 and `registration_due`; `POST /usage/send` may answer `check: registration`.
 
