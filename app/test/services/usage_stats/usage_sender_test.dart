@@ -1069,6 +1069,22 @@ void main() {
       expect(usagePathFromConfig(raw)?.path?.proxy, '127.0.0.1:2080');
     });
 
+    test('"inbounds" as a value before the real key is skipped; a slice '
+        'without tun or mixed-in falls back to the full parse', () {
+      const listener = '{"type":"socks","tag":"mixed-in","listen":"127.0.0.1",'
+          '"listen_port":2080}';
+      const asValue = '{"log":{"output":"inbounds"},"tag":"inbounds" ,'
+          '"inbounds" : [$listener]}';
+      expect(usageInboundsSlice(asValue), startsWith('[{"type":"socks"'));
+      expect(usagePathFromConfig(asValue), isNotNull);
+      expect(usagePathFromConfig(asValue)!.path, isNull, reason: 'SOCKS');
+      // Первый настоящий ключ — чужой массив без приёмников (вложенный
+      // объект раньше верхнего ключа): решает полный разбор.
+      const nested = '{"x":{"inbounds":[{"type":"direct"}]},"inbounds":[{"type":'
+          '"http","tag":"mixed-in","listen":"127.0.0.1","listen_port":2081}]}';
+      expect(usagePathFromConfig(nested)?.path?.proxy, '127.0.0.1:2081');
+    });
+
     test('statistics off: the tunnel config is not read at all', () async {
       var reads = 0;
       final s = UsageSender(

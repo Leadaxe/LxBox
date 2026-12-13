@@ -53,6 +53,23 @@ internal object BgCcMethods {
     /// Существующий клиент — для обработчиков, которые только гасят.
     private fun current(): BoxCommandClient? = ScreenCoreSession.client
 
+    /// Конфиг работающего ядра без клиента экрана (окна нет): разовый клиент,
+    /// закрывается сразу. Туннель не поднят — `null`. Блокирующий connect —
+    /// поток вызова провайдера, не главный.
+    private fun runningConfigOnce(): String? {
+        if (ScreenCoreSession.client != null) return null
+        if (TunnelState.snapshot.status != VpnStatus.Started) return null
+        val client = newCommandCallClient() ?: return null
+        return try {
+            client.getRunningConfig().content().takeIf { it.isNotEmpty() }
+        } catch (t: Throwable) {
+            Log.d("BgCcMethods", "running config once unavailable: ${t.message}")
+            null
+        } finally {
+            runCatching { client.disconnect() }
+        }
+    }
+
     private fun noClientError(): Map<String, String> =
         mapOf("error" to "error", "message" to NO_CLIENT)
 
@@ -243,7 +260,9 @@ internal object BgCcMethods {
         "ccGetGroup" -> ensure()?.getGroup(a.str("tag"))
         "ccGetOutbounds" -> ensure()?.getOutbounds()
         "ccGetDnsGroups" -> ensure()?.getDnsGroups()
-        "ccGetRunningConfig" -> ensure()?.getRunningConfig()
+        // Клиент экрана есть только при окне; проходу без окна (статистика:
+        // вид прокси работающего туннеля) — разовый клиент. Окну — как было.
+        "ccGetRunningConfig" -> ensure()?.getRunningConfig() ?: runningConfigOnce()
         "ccGetEffectiveConfig" -> ensure()?.getEffectiveConfig()
         "ccGetOutboundConfig" -> ensure()?.getOutboundConfig(a.str("tag"))
         "ccGetPool" -> ensure()?.getPool(a.str("tag"))

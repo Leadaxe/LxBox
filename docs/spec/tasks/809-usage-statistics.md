@@ -1136,10 +1136,16 @@ through the `usageState` channel method. The once-sent mark goes the same way.
   minutes in deep sleep; an hourly wake then skips, the send moves, not lost.
 
 **Send path by the running tunnel (81c94d2a1 and the fix after it).** The
-proxy kind, address, port and login come from the running kernel config — the
-window and the windowless pass ask `:bg` the same way (a large answer travels
-as a transfer file) — else from the config file the service starts with, else
-from the saved settings. Only the `inbounds` array is parsed. The config is
+proxy kind, address, port and login come from the running kernel config —
+the window and the windowless pass ask `:bg` the same way (a large answer
+travels as a transfer file); the service answers through the window's client
+when the window is present, otherwise through a one-off kernel client closed
+right after the call — else from the config file the service starts with,
+else from the saved settings. Only the `inbounds` array is parsed (the key
+must be followed by a colon; a slice with neither `tun` nor `mixed-in` falls
+back to the full parse). The kernel config is not cached between checks: a
+core reload does not always change the tunnel state, so a cached copy could
+go stale without a signal. The config is
 read only while statistics are on and a due time would otherwise be handed to
 the background job.
 

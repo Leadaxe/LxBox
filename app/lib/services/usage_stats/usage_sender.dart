@@ -300,12 +300,31 @@ Future<UsagePath?> usageTunnelPath({
         saved ?? SettingsStorage.getVpnMode);
 
 /// Только массив `inbounds` конфига — без разбора всего (мегабайты узлов):
-/// срез от ключа до парной скобки с учётом строк. Не нашлось — `null`.
+/// срез от ключа (за ним двоеточие) до парной скобки с учётом строк. Строка
+/// `"inbounds"` в роли значения (тег) пропускается. Не нашлось — `null`.
 String? usageInboundsSlice(String raw) {
-  final k = raw.indexOf('"inbounds"');
-  if (k < 0) return null;
-  final start = raw.indexOf('[', k);
-  if (start < 0) return null;
+  bool ws(int c) => c == 0x20 || c == 0x0A || c == 0x0D || c == 0x09;
+  var from = 0;
+  while (true) {
+    final k = raw.indexOf('"inbounds"', from);
+    if (k < 0) return null;
+    from = k + 10;
+    var i = from;
+    while (i < raw.length && ws(raw.codeUnitAt(i))) {
+      i++;
+    }
+    if (i >= raw.length || raw.codeUnitAt(i) != 0x3A) continue;
+    i++;
+    while (i < raw.length && ws(raw.codeUnitAt(i))) {
+      i++;
+    }
+    if (i >= raw.length || raw.codeUnitAt(i) != 0x5B) continue;
+    final arr = _matchArray(raw, i);
+    if (arr != null) return arr;
+  }
+}
+
+String? _matchArray(String raw, int start) {
   var depth = 0;
   var inStr = false;
   for (var i = start; i < raw.length; i++) {
@@ -330,6 +349,55 @@ String? usageInboundsSlice(String raw) {
   return null;
 }
 
+/// Путь по конфигу ядра: есть `tun` — обычный трафик приложения; иначе
+/// приёмник `mixed-in` (вид, адрес, порт, логин). `null` — конфиг не
+/// прочитать или в нём нет ни того, ни другого: судить по настройкам.
+/// Сначала — по срезу `inbounds`; срез без `tun` и `mixed-in` — полный разбор.
+({UsagePath? path})? usagePathFromConfig(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  final slice = usageInboundsSlice(raw);
+  if (slice != null) {
+    try {
+      final r = _pathFromInbounds(jsonDecode(slice));
+      if (r != null) return r;
+    } catch (_) {}
+  }
+  try {
+    final j = jsonDecode(raw);
+    return _pathFromInbounds(j is Map ? j['inbounds'] : null);
+  } catch (_) {
+    return null;
+  }
+}
+
+({UsagePath? path})? _pathFromInbounds(Object? inbounds) {
+  if (inbounds is! List) return null;
+  final list = inbounds.whereType<Map>().toList();
+  if (list.any((i) => i['type'] == 'tun')) {
+    return (path: const UsagePath.plain());
+  }
+  final m = list.where((i) => i['tag'] == 'mixed-in').firstOrNull;
+  if (m == null) return null;
+  final port = m['listen_port'];
+  if (port is! int) return null;
+  final users = m['users'];
+  final u = users is List && users.isNotEmpty && users.first is Map
+      ? users.first as Map
+      : null;
+  final user = u?['username'];
+  final pass = u?['password'];
+  return (
+    path: usageProxyFor(
+      protocol: '${m['type']}',
+      listen: m['listen'] is String ? m['listen'] as String : '127.0.0.1',
+      port: port,
+      auth: u != null,
+      user: user is String ? user : '',
+      password: pass is String ? pass : '',
+    )
+  );
+}
+
 /// Конфиг туннеля решает; настройки ([saved]) — только когда конфиг не
 /// прочитать.
 Future<UsagePath?> usagePathChoose(
@@ -337,50 +405,6 @@ Future<UsagePath?> usagePathChoose(
   final fromConfig = usagePathFromConfig(config);
   if (fromConfig != null) return fromConfig.path;
   return usagePathFromMode(await saved());
-}
-
-/// Путь по конфигу ядра: есть `tun` — обычный трафик приложения; иначе
-/// приёмник `mixed-in` (вид, адрес, порт, логин). `null` — конфиг не
-/// прочитать или в нём нет ни того, ни другого: судить по настройкам.
-({UsagePath? path})? usagePathFromConfig(String? raw) {
-  if (raw == null || raw.isEmpty) return null;
-  try {
-    final slice = usageInboundsSlice(raw);
-    final Object? inbounds;
-    if (slice != null) {
-      inbounds = jsonDecode(slice);
-    } else {
-      final j = jsonDecode(raw);
-      inbounds = j is Map ? j['inbounds'] : null;
-    }
-    if (inbounds is! List) return null;
-    final list = inbounds.whereType<Map>().toList();
-    if (list.any((i) => i['type'] == 'tun')) {
-      return (path: const UsagePath.plain());
-    }
-    final m = list.where((i) => i['tag'] == 'mixed-in').firstOrNull;
-    if (m == null) return null;
-    final port = m['listen_port'];
-    if (port is! int) return null;
-    final users = m['users'];
-    final u = users is List && users.isNotEmpty && users.first is Map
-        ? users.first as Map
-        : null;
-    final user = u?['username'];
-    final pass = u?['password'];
-    return (
-      path: usageProxyFor(
-        protocol: '${m['type']}',
-        listen: m['listen'] is String ? m['listen'] as String : '127.0.0.1',
-        port: port,
-        auth: u != null,
-        user: user is String ? user : '',
-        password: pass is String ? pass : '',
-      )
-    );
-  } catch (_) {
-    return null;
-  }
 }
 
 /// Путь по сохранённым настройкам режима (запасной источник).

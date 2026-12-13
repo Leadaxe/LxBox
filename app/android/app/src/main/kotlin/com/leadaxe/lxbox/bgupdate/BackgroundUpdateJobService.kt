@@ -124,9 +124,11 @@ class BackgroundUpdateJobService : JobService() {
                         // журнал говорит «туннель поднят».
                         // Конфиг работающего ядра — для пути статистики (вид
                         // и порт локального прокси). Тот же вызов `:bg`, что у
-                        // окна; большой ответ служба отдаёт файлом-посылкой
-                        // (`BgControlProvider.putBytes`). Нет клиента ядра —
-                        // `null`, Dart берёт файл конфига.
+                        // окна; клиента экрана без окна нет, и служба берёт
+                        // конфиг разовым клиентом ядра. Большой ответ служба
+                        // отдаёт файлом-посылкой (`BgControlProvider.putBytes`).
+                        // Туннель не поднят или ядро не ответило — `null`,
+                        // Dart берёт файл конфига.
                         "ccGetRunningConfig" -> BgClient.forward(
                             applicationContext, call.method, call.arguments, result,
                         )
