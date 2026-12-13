@@ -1,6 +1,8 @@
 # 810 — The main direction can be used as detour
 
 Status: implemented, accepted on the emulator (13.12.2026); released in v2.27.0-rc.3.
+Follow-up (13.12.2026, contract 1.1.221): build warnings for a direction left
+without servers — implemented, unit tests green; not checked on the emulator.
 Owner decision: 13.12.2026 00:15 — "принято" on showing the "Use as detour"
 checkbox on vpn-1, and "да, принято" on refusing a detour that would leave
 vpn-1 without servers. It replaces the answer given in issue #188 (01.11.2026).
@@ -175,6 +177,50 @@ Not covered by tests: the chain Debug API path.
 The screens (server, folder, subscription, chain editor) call the same check
 and show the message in the SnackBar already used for save refusals there;
 they are not covered by widget tests.
+
+### Build warnings for a direction left without servers (contract 1.1.221)
+
+Was: a server left out of a direction it goes through got
+`node_detour_through_group` with the advice "Nothing to do… the nodes keep
+working and still dial through it" — false when the direction is left with no
+servers.
+
+Now, when the group is a direction (not a folder's collapsed group, not a
+`-auto` twin of a direction that still has servers) and after the exclusion
+only `block` / `direct-out` are left in it:
+
+- traffic goes to `block` (the default without Include direct-out) →
+  `node_detour_through_blocked_direction`;
+- traffic goes to `direct-out` (Include direct-out on) →
+  `node_detour_direction_now_direct`.
+
+"Traffic goes to" is the selector's `default`, or its first option without
+one — the same rule the core follows. Parameters: `direction` — the direction
+title as shown in the list, `count`, `tags`; one entry per source ×
+direction, an entry through the twin joins it; addressed to the source and
+each node, like the old code. A node whose detour the build removed (it goes
+direct) keeps the old code: "still goes through" would be false for it.
+Titles, texts, causes and steps come from the registry; the code-specific
+part is only the choice of the code.
+
+Checked by unit tests (13.12.2026), `test/builder/detour_direction_gates_test.dart`:
+direction emptied with Include direct-out off → the blocked code, no old code
+for those nodes, parameters `direction` (title), `count`, `tags`; with it on →
+the direct code; another server left → old code with `group` = tag; a twin
+with a live direction and a folder's collapsed group → old code; a direction
+with an auto twin emptied whole → one entry of the new code; the EN and RU
+texts of both codes render from the registry with no placeholders left; the
+classification on literal configs (`[block, direct-out]` with default block,
+`[direct-out]`, `[block]` — Include block only, `[direct-out, block]` — both
+options, a server or another direction left) and "the detour still leads
+there" (through a group; a node whose detour was removed does not).
+Existing tests that pinned the old code on an emptied direction now expect
+the new one.
+
+Not checked on the emulator: the ⚠ on the server row, the "⚠ N" badge on the
+source, the note under the server and the Debug log line with the new codes.
+To check: a direction (Use as detour on) whose filter selects one server, set
+that server to go through it; with Include direct-out off and on.
 
 ## Unresolved / follow-up
 

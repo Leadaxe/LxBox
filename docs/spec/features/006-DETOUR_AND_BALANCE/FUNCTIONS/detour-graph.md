@@ -43,7 +43,8 @@ Build fixes (repeated to a fixpoint):
 | `detour` in a node body pointing to a non-existent tag | key removed, the node goes direct; one line per target (first five names + counter) |
 | a group member does not exist | excluded; an emptied Direction → `[block, direct-out]`, any other group drops out |
 | a group's `default` outside the membership | the first member, a warning |
-| a node with `detour` to a group it belongs to | out of the membership (and of `<tag>-auto`), detour kept; one line per node |
+| a node with `detour` to a group it belongs to | out of the membership (and of `<tag>-auto`), detour kept; one warning per source × group, at the source and at each node: "N node(s) left out of …" |
+| the same, and the group is a Direction left with no servers | detour kept; instead of "left out of": the Direction went to block — "Direction … is blocked: N node(s) blocked too"; only direct is left in it (Include direct-out on) — "Direction … has no servers: N node(s) go directly". The Direction is named by its title; nodes through its `<tag>-auto` join the same warning |
 | any other ring | the closing edge is broken: `detour` removed ("the node dials directly") or the member excluded |
 | detour nodes into a Direction that went to block | detour kept, a separate warning "…which is now blocked — their traffic is blocked too" |
 

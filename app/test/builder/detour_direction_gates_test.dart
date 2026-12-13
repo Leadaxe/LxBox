@@ -14,6 +14,8 @@ import 'package:lxbox/screens/subscriptions_screen/entry_warnings.dart';
 import 'package:lxbox/services/l10n/get_local_text.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/parser/uri_parsers.dart';
+import 'package:lxbox/services/contract/registry_warning.dart';
+import 'package:lxbox/models/source_replace.dart';
 
 import '../parser/engine_test_setup.dart';
 
@@ -252,12 +254,15 @@ void main() {
       expect(cyclesOf(r), isEmpty, reason: '§254-fatal больше не нужен');
       expect(byTag(r, 'Relay Berlin')['detour'], 'vpn-2',
           reason: 'fail-open: detour пользователя сохранён');
-      // §612 (контракт 1.1.113) — код `node_detour_through_group`; группа-
-      // Направление названа подписью, как в списке.
+      // Контракт 1.1.221 — Направление опустело и ушло в block: вместо
+      // `node_detour_through_group` — код заблокированного Направления,
+      // Направление названо подписью, как в списке.
       expect(
           r.emitWarnings,
-          contains(contains(
-              'left out of ⚙ Relay: Relay Berlin [node_detour_through_group]')));
+          contains('Direction ⚙ Relay is blocked: 1 node(s) blocked too: '
+              'Relay Berlin [node_detour_through_blocked_direction]'));
+      expect(r.emitWarnings,
+          isNot(contains(contains('[node_detour_through_group]'))));
       // Единственный член ушёл → Направление в block-fallback (§201/§274).
       expect(byTag(r, 'vpn-2')['outbounds'], ['block', 'direct-out']);
       expect(byTag(r, 'vpn-2')['default'], 'block');
@@ -288,13 +293,25 @@ void main() {
       expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
       final codes = r.sourceBuildCodes['sub-1'];
       expect(codes, hasLength(1), reason: 'одна запись на пару источник × группа');
-      expect(codes!.single.code, kNodeDetourThroughGroupCode);
-      // Параметр контракта — ТЕГ (лаунчер читает тег); подпись — только в
-      // тексте для человека.
-      expect(codes.single.params['group'], 'vpn-2');
-      expect(codes.single.displayParams['group'], '⚙ Relay');
-      expect(codes.single.renderEn(), '2 node(s) left out of ⚙ Relay');
-      expect(codes.single.params['count'], '2');
+      // Контракт 1.1.221 — vpn-2 опустел и заблокирован: код Направления в
+      // блоке; `direction` — название, как его видит человек.
+      expect(codes!.single.code, kNodeDetourThroughBlockedDirectionCode);
+      expect(codes.single.params, {
+        'direction': '⚙ Relay',
+        'count': '2',
+        'tags': 'Relay A, Relay B',
+      });
+      expect(codes.single.ownerTag, 'Main');
+      expect(codes.single.renderEn(),
+          'Direction ⚙ Relay is blocked: 2 node(s) blocked too');
+      for (final tag in ['Relay A', 'Relay B']) {
+        final mine = r.nodeBuildWarningsByEmittedTag[tag]!
+            .whereType<RegistryWarning>()
+            .map((w) => w.code)
+            .toList();
+        expect(mine, contains(kNodeDetourThroughBlockedDirectionCode));
+        expect(mine, isNot(contains(kNodeDetourThroughGroupCode)));
+      }
 
       final entry = SubscriptionEntry(list: sub);
       expect(entryWarningSummary(entry), isNull,
@@ -464,7 +481,8 @@ void main() {
       expect(
           r.emitWarnings,
           contains(contains(
-              'left out of Plain: Node X [node_detour_through_group]')));
+              'Direction Plain is blocked: 1 node(s) blocked too: Node X '
+              '[node_detour_through_blocked_direction]')));
       expect(byTag(r, 'Node X')['detour'], 'vpn-2');
     });
 
@@ -496,17 +514,20 @@ void main() {
       // Направления, и из его auto-двойника — запись двойника слита с
       // записью Направления (одна строка, подпись Направления, без «…» в
       // шторке источника); узлы клиентов не названы.
+      // Контракт 1.1.221 — Направление опустело целиком (и селектор, и
+      // двойник): одна запись кода заблокированного Направления, на
+      // Направление, а не на двойник; старого кода нет.
       final cyclicLines = r.emitWarnings
-          .where((w) => w.contains('[node_detour_through_group]'))
+          .where((w) => w.contains('[node_detour_'))
           .toList();
       expect(cyclicLines, [
-        '1 node(s) left out of ⚙ Relay: Relay Berlin '
-            '[node_detour_through_group]',
+        'Direction ⚙ Relay is blocked: 1 node(s) blocked too: Relay Berlin '
+            '[node_detour_through_blocked_direction]',
       ]);
       expect(
           r.nodeBuildWarningsByEmittedTag['Relay Berlin']
               ?.whereType<RegistryWarning>()
-              .where((w) => w.code == 'node_detour_through_group'),
+              .where((w) => w.code == kNodeDetourThroughBlockedDirectionCode),
           hasLength(1),
           reason: 'запись ложится в предупреждения узла (карточка)');
       for (final tag in ['Relay Berlin', 'Client A', 'Client B']) {
@@ -617,7 +638,7 @@ void main() {
       // §612 — запись на пару (источник, группа): узел каждого кольца назван
       // только в записях своей группы.
       final degraded = r.emitWarnings
-          .where((w) => w.contains('[node_detour_through_group]'))
+          .where((w) => w.contains('[node_detour_through_blocked_direction]'))
           .toList();
       expect(degraded.where((w) => w.contains(': Node X [')), isNotEmpty);
       expect(degraded.where((w) => w.contains(': Node Y [')), isNotEmpty);
@@ -763,6 +784,255 @@ void main() {
       );
       expect((r.config['route'] as Map)['final'], 'vpn-2');
     });
+  });
+
+  // Контракт 1.1.221 — Направление, из которого правило 4 вынуло все
+  // серверы: узлам через него — код исхода (block / direct) вместо
+  // `node_detour_through_group`; `direction` — название Направления.
+  group('опустевшее Направление — код исхода', () {
+    Future<BuildResult> buildRaw(
+            List<ServerList> lists, List<Direction> directions) =>
+        buildConfig(
+          lists: lists,
+          template: template(),
+          settings: BuildSettings(directions: directions),
+        );
+
+    List<RegistryWarning> codesOf(BuildResult r, String node) =>
+        (r.nodeBuildWarningsByEmittedTag[node] ?? const [])
+            .whereType<RegistryWarning>()
+            .where((w) => w.code.startsWith('node_detour_'))
+            .toList();
+
+    UserServer fa(List<String> names) => vlessServer(
+        id: 'FA',
+        names: names,
+        policy: const DetourPolicy(overrideDetour: NodeLink(tag: 'vpn-2')));
+
+    test('Include direct-out выключен → Направление в block, код блокировки',
+        () async {
+      final r = await buildRaw([
+        fa(['⚡ FA1', '⚡ FA2']),
+      ], [
+        const Direction(tag: 'vpn-1', label: 'VPN ①'),
+        const Direction(
+            tag: 'vpn-2', label: 'VPN ②', isDetour: true, nodeFilter: 'FA'),
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      expect(byTag(r, 'vpn-2')['outbounds'], ['block', 'direct-out']);
+      final w = r.sourceBuildCodes['FA']!.single;
+      expect(w.code, kNodeDetourThroughBlockedDirectionCode);
+      expect(w.params, {
+        'direction': '⚙ VPN ②',
+        'count': '2',
+        'tags': '⚡ FA1, ⚡ FA2',
+      });
+      for (final n in ['⚡ FA1', '⚡ FA2']) {
+        expect(codesOf(r, n).map((w) => w.code),
+            [kNodeDetourThroughBlockedDirectionCode]);
+      }
+      expect(r.buildCodes.where((w) => w.code == kNodeDetourThroughGroupCode),
+          isEmpty);
+      expect(
+          r.emitWarnings,
+          contains('Direction ⚙ VPN ② is blocked: 2 node(s) blocked too: '
+              '⚡ FA1, ⚡ FA2 [node_detour_through_blocked_direction]'));
+    });
+
+    test('Include direct-out включён → остался только direct, код «напрямую»',
+        () async {
+      final r = await buildRaw([
+        fa(['⚡ FA1']),
+      ], [
+        const Direction(tag: 'vpn-1', label: 'VPN ①'),
+        const Direction(
+            tag: 'vpn-2',
+            label: 'VPN ②',
+            isDetour: true,
+            nodeFilter: 'FA',
+            includeDirect: true),
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      expect(byTag(r, 'vpn-2')['outbounds'], ['direct-out']);
+      final w = r.sourceBuildCodes['FA']!.single;
+      expect(w.code, kNodeDetourDirectionNowDirectCode);
+      expect(w.params,
+          {'direction': '⚙ VPN ②', 'count': '1', 'tags': '⚡ FA1'});
+      expect(codesOf(r, '⚡ FA1').map((w) => w.code),
+          [kNodeDetourDirectionNowDirectCode]);
+      expect(
+          r.emitWarnings,
+          contains('Direction ⚙ VPN ② has no servers: 1 node(s) go directly: '
+              '⚡ FA1 [node_detour_direction_now_direct]'));
+    });
+
+    test('в Направлении остался другой сервер → прежний код, group = тег',
+        () async {
+      final r = await buildRaw([
+        fa(['⚡ FA1']),
+        vlessServer(id: 'free', names: ['FA free']),
+      ], [
+        const Direction(tag: 'vpn-1', label: 'VPN ①'),
+        const Direction(
+            tag: 'vpn-2', label: 'VPN ②', isDetour: true, nodeFilter: 'FA'),
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      expect(byTag(r, 'vpn-2')['outbounds'], ['FA free']);
+      final w = r.sourceBuildCodes['FA']!.single;
+      expect(w.code, kNodeDetourThroughGroupCode);
+      expect(w.params['group'], 'vpn-2');
+      expect(codesOf(r, '⚡ FA1').map((w) => w.code),
+          [kNodeDetourThroughGroupCode]);
+    });
+
+    test('двойник -auto при живом Направлении → прежний код по двойнику',
+        () async {
+      // Узел ходит через двойник и вынут только из него; в селекторе
+      // Направления он остаётся, Направление живо.
+      final r = await buildRaw([
+        vlessServer(
+            id: 'FA',
+            names: ['⚡ FA1'],
+            policy:
+                const DetourPolicy(overrideDetour: NodeLink(tag: 'vpn-2-auto'))),
+        vlessServer(id: 'free', names: ['FA free']),
+      ], [
+        const Direction(tag: 'vpn-1', label: 'VPN ①'),
+        const Direction(
+            tag: 'vpn-2',
+            label: 'VPN ②',
+            isDetour: true,
+            nodeFilter: 'FA',
+            auto: DirectionAuto()),
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      final w = r.sourceBuildCodes['FA']!.single;
+      expect(w.code, kNodeDetourThroughGroupCode);
+      expect(w.params['group'], 'vpn-2-auto');
+    });
+
+    test('Направление с автовыбором опустело целиком → одна запись нового кода',
+        () async {
+      final r = await buildRaw([
+        fa(['⚡ FA1', '⚡ FA2']),
+      ], [
+        const Direction(tag: 'vpn-1', label: 'VPN ①'),
+        const Direction(
+            tag: 'vpn-2',
+            label: 'VPN ②',
+            isDetour: true,
+            nodeFilter: 'FA',
+            auto: DirectionAuto()),
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      expect(byTag(r, 'vpn-2')['outbounds'], ['block', 'direct-out']);
+      final codes = r.sourceBuildCodes['FA']!;
+      expect(codes, hasLength(1));
+      expect(codes.single.code, kNodeDetourThroughBlockedDirectionCode);
+      expect(codes.single.params,
+          {'direction': '⚙ VPN ②', 'count': '2', 'tags': '⚡ FA1, ⚡ FA2'});
+      expect(
+          r.buildCodes.where((w) => w.code.startsWith('node_detour_')),
+          hasLength(1));
+      for (final n in ['⚡ FA1', '⚡ FA2']) {
+        expect(codesOf(r, n), hasLength(1));
+      }
+    });
+
+    test('свёртка папки при живом Направлении → прежний код', () async {
+      // Член папки ходит через свёртку своей же папки: вынут из её состава,
+      // свёртка жива вторым членом.
+      final folder = FolderServers(
+        id: 'f1',
+        name: 'F',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: const DetourPolicy(),
+        replace: const SourceReplace(mode: ReplaceMode.manual, tag: 'X'),
+        members: [
+          FolderMember(
+              raw: 'vless://u-a@h-a.com:443?type=ws&security=tls#FA one',
+              detour: const NodeLink(tag: 'X')),
+          FolderMember(
+              raw: 'vless://u-b@h-b.com:443?type=ws&security=tls#FA two'),
+        ],
+      );
+      final r = await buildRaw([
+        folder,
+      ], [
+        const Direction(tag: 'vpn-1', label: 'VPN ①'),
+      ]);
+      expect(r.validation.isOk, isTrue, reason: r.validation.issues.join('\n'));
+      final w = r.sourceBuildCodes['f1']!.single;
+      expect(w.code, kNodeDetourThroughGroupCode);
+      expect(w.params['group'], 'X');
+    });
+  });
+
+  test('emptiedDirectionCodes / detourLeadsTo', () {
+    const dirs = [
+      Direction(tag: 'vpn-1', label: 'VPN ①'),
+      Direction(tag: 'vpn-2', label: 'VPN ②', isDetour: true),
+    ];
+    Map<String, dynamic> cfg(List<String> members, {String? def}) => {
+          'outbounds': [
+            {'tag': 'vpn-1', 'type': 'selector', 'outbounds': ['S']},
+            {
+              'tag': 'vpn-2',
+              'type': 'selector',
+              'outbounds': members,
+              'default': ?def,
+            },
+            {'tag': 'S', 'type': 'vless'},
+            {'tag': 'N', 'type': 'vless', 'detour': 'G'},
+            {'tag': 'M', 'type': 'vless'},
+            {'tag': 'G', 'type': 'urltest', 'outbounds': ['vpn-2']},
+          ],
+        };
+    expect(emptiedDirectionCodes(
+        cfg(['block', 'direct-out'], def: 'block'), dirs), {
+      'vpn-2': kNodeDetourThroughBlockedDirectionCode,
+    });
+    expect(emptiedDirectionCodes(cfg(['direct-out']), dirs),
+        {'vpn-2': kNodeDetourDirectionNowDirectCode});
+    expect(emptiedDirectionCodes(cfg(['block']), dirs),
+        {'vpn-2': kNodeDetourThroughBlockedDirectionCode});
+    // Обе галки: трафик идёт по первой опции (default нет) — direct.
+    expect(emptiedDirectionCodes(cfg(['direct-out', 'block']), dirs),
+        {'vpn-2': kNodeDetourDirectionNowDirectCode});
+    expect(emptiedDirectionCodes(cfg(['direct-out', 'S']), dirs), isEmpty);
+    expect(emptiedDirectionCodes(cfg(['vpn-1']), dirs), isEmpty);
+
+    final byTag = configEntriesByTag(cfg(['block', 'direct-out']));
+    expect(detourLeadsTo(byTag, 'N', 'vpn-2'), isTrue,
+        reason: 'через группу, в составе которой Направление');
+    expect(detourLeadsTo(byTag, 'M', 'vpn-2'), isFalse,
+        reason: 'detour снят — узел идёт напрямую');
+    expect(detourLeadsTo(byTag, 'S', 'vpn-2'), isFalse);
+  });
+
+  // Тексты новых кодов — из реестра дословно (название «⚙ VPN ②», узел
+  // «⚡ FA1»).
+  test('тексты кодов опустевшего Направления — из реестра', () {
+    const p = {'direction': '⚙ VPN ②', 'count': '1', 'tags': '⚡ FA1'};
+    for (final code in [
+      kNodeDetourThroughBlockedDirectionCode,
+      kNodeDetourDirectionNowDirectCode,
+    ]) {
+      for (final lang in RegistryLang.values) {
+        final title = registryTitle(code, lang, params: p);
+        final text = registryText(code, lang, params: p);
+        final cause = registryCause(code, lang, params: p);
+        final fix = registryFix(code, lang, params: p);
+        expect(title, isNot(code));
+        expect(title, contains('⚙ VPN ②'));
+        expect(text, contains('⚡ FA1'));
+        expect(cause, isNotNull);
+        expect(fix, hasLength(2));
+        expect([title, text, cause!, ...fix].join('\n'),
+            isNot(contains('{')));
+      }
+    }
   });
 
   // Подсказка у источника: запись по двойнику `-auto` слита с Направлением
