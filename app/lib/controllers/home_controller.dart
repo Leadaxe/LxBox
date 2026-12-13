@@ -990,6 +990,8 @@ class HomeController extends ChangeNotifier
     }
     _transientTimeoutTimer = Timer(timeout, () async {
       if (_state.tunnel != expected) return;
+      // Статистика использования: старт не уложился в срок окна (1020).
+      if (expected == TunnelStatus.connecting) usageEvent(1020, split: true);
       _addDebug(
           DebugSource.app, 'Timeout in ${expected.name}, forcing disconnect');
       // §129 — таймаут transient-фазы = ядро НЕ отдало Stopped само (зависло

@@ -204,9 +204,26 @@ void main() {
     test('Auto switches: only Direction auto groups, a real change', () {
       const auto = {'vpn-1-auto', 'vpn-2-auto'};
       expect(
-          usageAutoSwitches({'vpn-1-auto': 'a', 'vpn-2-auto': 'x', 'sub-auto': 'p'},
-              {'vpn-1-auto': 'b', 'vpn-2-auto': 'x', 'sub-auto': 'q'}, auto),
+          usageAutoSwitches({
+            'vpn-1': 'vpn-1-auto',
+            'vpn-2': 'vpn-2-auto',
+            'vpn-1-auto': 'a',
+            'vpn-2-auto': 'x',
+            'sub-auto': 'p'
+          }, {
+            'vpn-1': 'vpn-1-auto',
+            'vpn-2': 'vpn-2-auto',
+            'vpn-1-auto': 'b',
+            'vpn-2-auto': 'x',
+            'sub-auto': 'q'
+          }, auto),
           1);
+      // Направление на сервере, выбранном руками: автогруппа переключается
+      // вхолостую — не в счёт.
+      expect(
+          usageAutoSwitches({'vpn-1': 'srv', 'vpn-1-auto': 'a'},
+              {'vpn-1': 'srv', 'vpn-1-auto': 'b'}, auto),
+          0);
       // После остановки снимок пуст; группа без выбора — не переключение.
       expect(usageAutoSwitches({}, {'vpn-1-auto': 'b'}, auto), 0);
       expect(usageAutoSwitches({'vpn-1-auto': ''}, {'vpn-1-auto': 'b'}, auto), 0);

@@ -130,8 +130,10 @@ class BoxApplication : Application() {
      * выключает его Dart, `setAutoRecordWifi`). Ядро здесь не грузится.
      */
     private fun initUiSide() {
-        // Статистика использования (958/959): установка новая — один раз.
+        // Статистика использования (958/959): установка новая — один раз;
+        // старые сутки счётчиков событий окна стираются.
         UsageJournal.markInstall(this)
+        UsageEvents.trimNow(this)
 
         // §051 Phase 3 — singleton observer. start()/stop() driven by
         // `auto_record_wifi_history` storage flag. Dart запускает на

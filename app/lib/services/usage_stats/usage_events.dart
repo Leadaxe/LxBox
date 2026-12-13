@@ -189,6 +189,10 @@ int? usageSilentShareCode(Iterable<int> delays) {
 /// автогрупп Направлений ([autoTags]), у которых выбранный сервер сменился.
 /// Снимок до — тот же туннель ([before] пуст после остановки), пустой выбор
 /// (группа ещё не проверена) не в счёт.
+///
+/// Считается только автогруппа, на которую указывает её Направление в обоих
+/// снимках (выбран Auto): при сервере, выбранном руками, автогруппа
+/// переключается вхолостую, трафик её не видит.
 int usageAutoSwitches(
   Map<String, String> before,
   Map<String, String> after,
@@ -196,6 +200,9 @@ int usageAutoSwitches(
 ) {
   var n = 0;
   for (final tag in autoTags) {
+    if (!tag.endsWith('-auto')) continue;
+    final dir = tag.substring(0, tag.length - '-auto'.length);
+    if (before[dir] != tag || after[dir] != tag) continue;
     final was = before[tag], now = after[tag];
     if (was == null || now == null || was.isEmpty || now.isEmpty) continue;
     if (was != now) n++;

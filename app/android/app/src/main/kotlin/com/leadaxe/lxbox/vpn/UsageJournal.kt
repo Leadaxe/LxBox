@@ -63,6 +63,8 @@ object UsageJournal {
 
     @Synchronized
     fun onNetwork(ctx: Context) = write(ctx) { log, _, wall, el ->
+        // Только при поднятом туннеле: монитор сети работает и у пробы.
+        if (TunnelState.status != VpnStatus.Started) return@write
         val net = UsageEvents.markOf(UsageEvents.netKind(ctx))
         if (net == lastNet) return@write
         val lines = readLines(log)
@@ -100,6 +102,8 @@ object UsageJournal {
     @Synchronized
     fun trimNow(ctx: Context) = write(ctx) { log, alive, wall, _ ->
         rewriteTrimmed(log, wall)
+        // Этап 2: старые сутки событий стираются и без новых событий.
+        UsageEvents.trimNow(ctx)
         val a = readAlive(alive)
         if (a != null && a.wall < cutoff(wall, WINDOW_DAYS, TimeZone.getDefault())) {
             alive.delete()
@@ -182,7 +186,10 @@ object UsageJournal {
     /// последние различимы только на Android 11+ (`ApplicationExitInfo`).
     private fun countDangling(ctx: Context, start: Mark, elapsedNow: Long) {
         runCatching {
-            if (elapsedNow < start.elapsed) return
+            // Перезагрузка: момент загрузки (настенное − монотонное) другой.
+            val bootThen = start.wall - start.elapsed
+            val bootNow = System.currentTimeMillis() - elapsedNow
+            if (elapsedNow < start.elapsed || kotlin.math.abs(bootNow - bootThen) > 60_000) return
             val updated = ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime
             if (updated >= start.wall) return
             if (ExitMarks.bgDeathIsNotFailure(ctx, start.wall)) return

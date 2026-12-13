@@ -680,7 +680,8 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
   them in its own thread (several events between writes go in one write),
   rewrites the file whole through a temporary file and a rename, and keeps
   today plus the window's past days (the same window as the journal; stage 3
-  raises it). Unreadable lines are dropped, so a broken file counts as empty
+  raises it); each process also trims its file when it starts, so old days
+  go even without new events. Unreadable lines are dropped, so a broken file counts as empty
   and is overwritten. A count is one line at the place of the event, in
   `try`, not awaited.
 - A failure is counted three times when the network is known: the entry
@@ -701,7 +702,7 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
 - VPN time by network kind: the service journal gets marks `W`/`M`/`O`/`N`
   (Wi-Fi, mobile data, other, none) right after a start and when the kind
   under the tunnel changes (default-network callback; written only on a
-  change and only while a session is open). Trimming carries the kind in
+  change, only while the tunnel is up and a session is open). Trimming carries the kind in
   force to the window border. 950/951 are the share of VPN time, not of the
   day; without VPN time nothing is sent.
 - The report sums the event files over the whole days of the period and
@@ -712,15 +713,15 @@ Owner, 2026-12-13: «да, начинай». Nothing is sent; no network code.
 | Entries | Where it is counted |
 |---|---|
 | 1010 core refused the config | the core's start call threw (any error of that call: the app does not tell a config error from a busy port or a locked cache file) |
-| 1020 start timed out | the service's own start limit fired |
+| 1020 start timed out | the service's own start limit fired, or the window's limit for a start that did not connect (the window then force-stops the service, so the two do not both fire) |
 | 1030 VPN permission | the system VPN consent was not given: refused in the dialog (window or quick start), or a start without a window (Debug API / automation, AI assistant) found no permission |
 | 1040 other | core library did not load, empty config, no command server |
 | 1050 no location permission | the config needs Wi-Fi state, the location permission is missing |
-| 1100 tunnel stopped by itself | the core restart over its limit or refused on a running tunnel; the service process died with the tunnel up (found at the next start), except a phone restart, an app update and — on Android 11+ — a stop by the person in system settings, the process's own exit and a crash. Not counted: a stop command (button, notification, automation, tile), another VPN app taking the slot |
+| 1100 tunnel stopped by itself | the core restart over its limit or refused on a running tunnel; the service process died with the tunnel up (found at the next start), except a phone restart (the boot moment differs), an app update and — on Android 11+ — a stop by the person in system settings, the process's own exit and a crash. Not counted: a stop command (button, notification, automation, tile), another VPN app taking the slot |
 | 1200 subscription update failed | the two failure exits of one update attempt (zero servers parsed; any error) — manual, periodic and background alike; retries inside one attempt are one count |
 | 1300 config build failed | the config builder failed (a dropped build of a stale workspace controller and a locked config are not failures) |
 | 1400 app crash | an unhandled asynchronous Dart error of the window; a core panic of the previous service process (the core's crash file); a crash of the service process found in the system exit list (Android 11+) — one count per death |
-| 952 Auto switches | the window compares two snapshots of the core's groups of the same tunnel: a Direction's auto group changed its server |
+| 952 Auto switches | the window compares two snapshots of the core's groups of the same tunnel: a Direction's auto group changed its server while the Direction pointed at it (Auto chosen) in both snapshots; with a server picked by hand the auto group switches idle and is not counted |
 | 10 server pick | the window, at the same snapshot: the shown Direction's selection — its auto group (Auto), `direct-out` (direct), otherwise by hand; kept on change |
 | 953 non-answering servers | the end of a finished mass check of a Direction: share of checked servers with no answer |
 | 958 first server | the first add while the server list is empty: Get WARP / MASQUE (free WARP), a subscription address or file (subscription), a pasted text (pasted link), QR, file, the manual form (other); remembered at the first save |

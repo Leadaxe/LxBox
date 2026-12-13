@@ -69,7 +69,16 @@ object UsageEvents {
         }.onFailure { Log.w(TAG, "count failed: ${it.javaClass.simpleName}") }
     }
 
-    private fun flush() {
+    /// Подрезать файл событий своего процесса окном хранения (старт
+    /// процесса): старые сутки стираются и без новых событий.
+    fun trimNow(ctx: Context) {
+        runCatching {
+            synchronized(pending) { appCtx = ctx.applicationContext }
+            io.execute { flush(force = true) }
+        }
+    }
+
+    private fun flush(force: Boolean = false) {
         runCatching {
             val adds: Map<String, Map<Int, Int>>
             val ctx: Context
@@ -79,7 +88,7 @@ object UsageEvents {
                 adds = pending.mapValues { HashMap(it.value) }
                 pending.clear()
             }
-            if (adds.isEmpty()) return@runCatching
+            if (adds.isEmpty() && !force) return@runCatching
             val dir = File(ctx.noBackupFilesDir, UsageJournal.DIR)
             dir.mkdirs()
             val name = if (ProcessRole.isBg) FILE_BG else FILE_UI
@@ -90,6 +99,7 @@ object UsageEvents {
                 TimeZone.getDefault(),
             )
             val out = merge(old, adds, keepFrom)
+            if (old.isEmpty() && out.isEmpty()) return@runCatching
             val tmp = File(dir, "$name.tmp")
             tmp.writeText(out.joinToString("\n", postfix = if (out.isEmpty()) "" else "\n"))
             if (!tmp.renameTo(target)) {
