@@ -1,15 +1,17 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 14 August 2026
+**Last updated:** 13 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
 ## Summary
 
 L×Box is a VPN and proxy client. It does not have user accounts, does not
-contain analytics or advertising SDKs, and does not send your browsing activity
-anywhere.
+contain third-party analytics or advertising SDKs, and does not send your
+browsing activity anywhere. Usage statistics are sent only after you answer a
+one-time question and can be turned off any time (see
+[Usage statistics](#usage-statistics)).
 
 The developer operates no servers that carry your traffic. Every server L×Box
 connects to is one **you** added. Your traffic goes to those servers under
@@ -27,9 +29,21 @@ All application data stays on your device:
 None of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
 
+The app also keeps usage counters for the last 2 days on the device: on which
+days the VPN was on, for how long, and how many times it was started. Older days
+are erased. For each subscription it also keeps the format of its last response
+(a list of links, sing-box JSON, Xray JSON, a WireGuard file or Clash) for as
+long as the subscription exists. It also counts failures (a VPN start that did
+not succeed, a subscription that did not update), server switches and how often
+some actions are used, and whether this was on Wi-Fi or mobile data — only
+numbers, with no error texts, addresses or network names. The counters leave the
+device only if you turn on [usage statistics](#usage-statistics), and are not
+part of the backup.
+
 ## Network requests the app makes on its own
 
-Two automatic requests, both plain HTTP GET with no request body:
+Two automatic requests, both plain HTTP GET with no request body (usage
+statistics, when you turn them on, are described in the next section):
 
 | Endpoint | Purpose | Frequency |
 |---|---|---|
@@ -40,6 +54,97 @@ These send the application version in the `User-Agent` header. As with any
 network request, the receiving server sees your IP address. Both endpoints
 belong to GitHub and are covered by
 [GitHub's Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## Usage statistics
+
+At first run the app shows a one-time question with the box **Share anonymous
+usage statistics**. In the versions from Google Play and GitHub the box is
+already ticked and **OK** turns statistics on; in the version from F-Droid the
+box is unticked and statistics stay off until you turn them on yourself.
+Closing the question with Back leaves them off. Nothing below happens until
+statistics are on. You can turn them off any time with **Share usage
+statistics** in App Settings → General. To remove what was already sent, see
+[How to delete your data](#how-to-delete-your-data).
+
+**What is sent.** At most once a day, one summary of the whole days since the
+last successful send (up to 30 days): the app version, the install channel
+(GitHub, Google Play, F-Droid, other), the Android version, the interface
+language, the language and region set in the phone settings, the date the app was first installed (the day during the first month, then only the month), the days of the period on which
+the VPN was on, the average share of the day it was on and VPN starts per
+day, and the features and settings in use, the failures and how often things
+happen — as numbers from a fixed list. Never: server addresses, IPs, domains,
+subscription addresses or their hashes, names and tags, rule values, Wi-Fi
+names, package names, keys, exact times or your location: the country is not
+determined from the SIM, the network or your address, only the region set in
+the phone settings is sent. **See what is sent**
+in Settings shows the exact summary that would leave now.
+
+**The ID.** The summary carries a random ID created on your device when you
+turn statistics on. It is not derived from the device and is not linked to you;
+it lets the server count how many people use the app. It is erased when you
+turn statistics off or delete your data, and replaced by a new one after 12
+months or when the server asks for it.
+The server does not store the ID itself, only its irreversible fingerprint:
+the ID cannot be restored from what is in the database.
+
+**When and how.** With **Send only through the VPN or proxy** on (the default),
+the summary leaves only while the VPN is on — in proxy-only mode, through the
+app's local proxy — so the server sees the address of your VPN server, not
+yours. The app does not check which way the request actually goes: your own
+routing rules can send it past the VPN. With that switch off, it can leave any
+time there is a network.
+
+**Where it goes.** To the developer's statistics server
+`stats.lxbox-bot.workers.dev`, run on Cloudflare Workers, over HTTPS. The
+server does not store the address a summary came from.
+
+**How long it is kept.** The server remembers your days for no longer than 90
+days; if you stop using the app, the whole record is erased by itself 90 days
+after the last summary. Under the ID the server keeps:
+
+- the product, the install channel, the install date (the day during the first month, then the month) and the
+  day of the first summary;
+- which days the app was used and the VPN was on — for the last 90 days only,
+  older days are cut off;
+- the details of the last summary (features, failures) — no longer than 3
+  days; the phone language and region — until the next nightly count, no
+  longer than 2 days.
+
+The app replaces the ID at least once every 12 months, so no record lives
+longer than 12 months and 90 days. Totals with no ID (how many people use a
+feature, a version, a channel, a region) are kept without a time limit and
+only for groups of at least 5 people. Deleted data can stay in the database's
+backup history at Cloudflare for up to 7 days.
+
+### How to delete your data
+
+1. Open the menu → **App Settings** → **General** → **Usage statistics**.
+2. Tap **Delete my data**. The app asks the server to delete everything stored
+   under your ID. The server deletes it at once and answers; only then the app
+   erases the ID and the accumulated counters on the device and turns
+   statistics off. If the server cannot be reached (with **Send only through
+   the VPN or proxy** on, the VPN must be on), the app says so and nothing
+   changes — try again.
+
+Order matters: delete first, turn off second. **Delete my data** needs the ID,
+and turning **Share usage statistics** off erases the ID on the device — after
+that the button is not available and the app can no longer tell the server
+which records are yours.
+
+When the app is uninstalled or its data is cleared, the ID is erased together
+with the app's data; it is not included in Android backups and is not carried
+over to a new device or a reinstall. After that — and after statistics are
+turned off — nothing links the record left on the server to you or to your
+device: neither the developer nor you can find it. Such a record gets no new
+summaries and is erased by the server on its own: the details of a summary
+within 3 days, the whole record 90 days after its last summary.
+
+What is deleted: the ID and everything stored next to it. Totals with no ID
+are not deleted — they hold nothing about a single person. A deleted record
+can stay in the database's backup history at Cloudflare for up to 7 days.
+
+To only stop sending, turn **Share usage statistics** off: nothing more is
+sent. The server can stop the sending remotely; it can never turn it on.
 
 ## Network requests you trigger
 
@@ -105,22 +210,25 @@ assistant does with it is governed by that assistant's privacy policy.
 ## What the app does not do
 
 * No account, registration or login
-* No analytics, telemetry or crash reporting services
+* No third-party analytics, advertising or crash reporting SDKs. Usage
+  statistics are sent only after you answer the one-time question and can be
+  turned off any time
 * No advertising SDKs, and no use of the Advertising ID
 * No collection of browsing history, visited domains or traffic contents
-* No sale or sharing of personal data — none is collected to begin with
+* No sale or sharing of personal data
 
 Crash logs are written to local storage. They are shared only if you explicitly
 choose to send them, using the system share dialog, to a destination you pick.
 
 ## Children
 
-L×Box is not directed at children and collects no data from anyone, including
-children.
+L×Box is not directed at children. It collects no data from anyone, including
+children, unless usage statistics are turned on.
 
 ## Third parties
 
-The developer shares nothing, because nothing is collected. Requests you or the
+The developer shares nothing: usage statistics, when turned on, stay with the
+developer and are not passed to anyone. Requests you or the
 app make reach the operators of those endpoints — GitHub, Cloudflare, and the
 subscription and rule-set providers you configured — each under its own terms.
 
