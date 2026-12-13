@@ -183,10 +183,10 @@ object BackgroundUpdate {
                 KICK_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
             )
                 .setMinimumLatency(KICK_DELAY_MS)
-                // Будильник задержки не будит устройство: при погашенном экране
-                // и без окна задание ждало больше 12 минут (замер на эмуляторе,
-                // все условия выполнены, в очередь не встало). Будильник
-                // крайнего срока — будящий.
+                // Без крайнего срока задание, поставленное из процесса службы
+                // при отсутствии окна, ждало больше 12 минут при выполненных
+                // условиях (эмулятор, Android 16, экран включён); со сроком —
+                // 18 секунд. Почему система его держала, не установлено.
                 .setOverrideDeadline(KICK_DEADLINE_MS)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .build()
