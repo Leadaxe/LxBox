@@ -113,9 +113,9 @@ void main() {
       if (call.method == 'ccSelectOutbound') return true;
       if (call.method == 'ccGetGroups') {
         return <dynamic>[
-          {'tag': 'vpn-1', 'type': 'Selector', 'selectable': true,
+          {'tag': 'vpn-1', 'type': 'selector', 'selectable': true,
             'selected': 'vpn-1-auto', 'items': <dynamic>[]},
-          {'tag': 'vpn-1-auto', 'type': 'URLTest', 'selectable': false,
+          {'tag': 'vpn-1-auto', 'type': 'urltest', 'selectable': false,
             'selected': 'srv-b', 'items': <dynamic>[]},
         ];
       }
@@ -124,14 +124,16 @@ void main() {
       }
       return null;
     });
-    controller.debugSeedNodeState(
-        group: 'vpn-1', activeNode: 'srv-a', directionAutoTags: {'vpn-1-auto'});
+    // Список Направлений окна не засеян — как после создания Направления
+    // через Debug API (state его не знает): узел берётся из снимка ядра.
+    controller.debugSeedNodeState(group: 'vpn-1', activeNode: 'srv-a');
 
-    await controller.switchNode('vpn-1-auto');
+    // Тот же путь, что касание «Use this node» и Debug API `switch-node`.
+    await automation.actionSwitchNode('vpn-1-auto', ctx());
     await pumpEventQueue();
 
     expect(active, isNotEmpty);
-    expect(active.last['node'], 'srv-b');
+    expect(active.map((a) => a['node']), everyElement('srv-b'));
     expect(active.last['group'], 'vpn-1');
   });
 

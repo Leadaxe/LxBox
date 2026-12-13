@@ -577,7 +577,6 @@ class HomeController extends ChangeNotifier
     bool tunnelUp = true,
     List<String>? groups,
     Map<String, Map<String, int>>? delayByDirection,
-    Set<String>? directionAutoTags,
   }) =>
       _emit(_state.copyWith(
         tunnel: tunnelUp ? TunnelStatus.connected : TunnelStatus.disconnected,
@@ -586,7 +585,6 @@ class HomeController extends ChangeNotifier
         highlightedNode: activeNode,
         groups: groups ?? <String>[group],
         delayByDirection: delayByDirection,
-        directionAutoTags: directionAutoTags,
       ));
 
   /// Счётчик смен состояния туннеля и показанных причин стопа. Поиск имени

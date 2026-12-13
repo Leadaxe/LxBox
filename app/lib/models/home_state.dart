@@ -383,13 +383,13 @@ class HomeState {
   /// Узел для условия Tasker «Active node» (`setAutomationActiveState`):
   /// выбор селектора Направления [direction], а при выбранном Auto — сервер,
   /// выбранный его автогруппой (тот же узел пишет служба при автосмене).
+  /// Автогруппа — urltest-двойник `<direction>-auto` в снимке ядра; список
+  /// Направлений окна не нужен (он обновляется не на всех путях создания).
   /// Автогруппа ещё не проверена — её тег. Выбора нет — `null`.
   String? automationNodeOf(String direction) {
     final sel = groupOf(direction)?.selected;
     if (sel == null || sel.isEmpty) return null;
-    if (sel == '$direction-auto' && directionAutoTags.contains(sel)) {
-      return urltestNowOf(sel) ?? sel;
-    }
+    if (sel == '$direction-auto') return urltestNowOf(sel) ?? sel;
     return sel;
   }
 

@@ -9,22 +9,31 @@ void main() {
   CcGroup g(String tag, String type, String selected) => CcGroup(
         tag: tag,
         type: type,
-        selectable: type == 'Selector',
+        selectable: type == 'selector',
         selected: selected,
         isExpand: false,
         items: const [],
       );
 
-  HomeState state(String dirSelected, String autoSelected) => HomeState(
-        directionAutoTags: const {'vpn-1-auto'},
+  // Типы — как их отдаёт ядро.
+  HomeState state(String dirSelected, String autoSelected,
+          {Set<String> autoTags = const {'vpn-1-auto'}}) =>
+      HomeState(
+        directionAutoTags: autoTags,
         ccGroups: [
-          g('vpn-1', 'Selector', dirSelected),
-          g('vpn-1-auto', 'URLTest', autoSelected),
+          g('vpn-1', 'selector', dirSelected),
+          g('vpn-1-auto', 'urltest', autoSelected),
         ],
       );
 
   test('Auto selected: the auto group server', () {
     expect(state('vpn-1-auto', 'b').automationNodeOf('vpn-1'), 'b');
+  });
+
+  test('window does not know the Direction yet: still the auto group server',
+      () {
+    expect(state('vpn-1-auto', 'b', autoTags: const {}).automationNodeOf('vpn-1'),
+        'b');
   });
 
   test('Auto group not checked yet: its tag', () {
