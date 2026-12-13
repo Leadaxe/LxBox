@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/screens/home/usage_stats_prompt.dart';
 import 'package:lxbox/services/usage_stats/usage_counters.dart';
 import 'package:lxbox/services/usage_stats/usage_dictionary.dart';
+import 'package:lxbox/services/usage_stats/usage_events.dart';
 import 'package:lxbox/services/usage_stats/usage_identity.dart';
 import 'package:lxbox/services/usage_stats/usage_sender.dart';
 
@@ -27,28 +28,60 @@ class _Harness {
   final answers = <UsageAnswer>[];
   final posts = <(String, Map<String, dynamic>)>[];
   Future<void> Function()? duringPost;
+  Future<void> Function()? duringPath;
+  int onceMarks = 0;
+  final schedules = <(DateTime?, bool)>[];
 
-  late final sender = UsageSender(
-    store: () async => store,
-    resolvePath: (_) async => path,
-    period: (s, n) async => days,
-    report: (d, id, re, n) async => {
-      'p': 'm',
-      'id': id,
-      if (re) 're': 1,
-      'from': usageDate(d.first.day),
-      'to': usageDate(d.last.day),
-      'f': <String, num>{},
-    },
-    post: (p, api, body) async {
-      posts.add((api, jsonDecode(body) as Map<String, dynamic>));
-      await duringPost?.call();
-      return answers.isEmpty ? const UsageAnswer(200, '{"ok":true,"next":1}') : answers.removeAt(0);
-    },
-    clock: () => now,
-    random: Random(7),
-    checkOnChange: false,
-  );
+  /// Захват Kotlin (один на процесс `:ui`): общий у всех отправщиков стенда.
+  String? claimedBy;
+
+  Future<Map<String, Object?>> report(
+          List<UsageDay> d, String id, bool re, DateTime n) async =>
+      {
+        'p': 'm',
+        'id': id,
+        if (re) 're': 1,
+        if (d.isNotEmpty) 'from': usageDate(d.first.day),
+        if (d.isNotEmpty) 'to': usageDate(d.last.day),
+        'f': <String, num>{...f},
+      };
+  Map<String, num> f = {};
+
+  UsageSender make({int seed = 11}) => UsageSender(
+        store: () async => store,
+        resolvePath: (_) async {
+          // Путь — на момент вызова; хук меняет его для следующих проверок.
+          final p = path;
+          final d = duringPath;
+          duringPath = null;
+          await d?.call();
+          return p;
+        },
+        period: (s, n) async => days,
+        report: report,
+        post: (p, api, body) async {
+          posts.add((api, jsonDecode(body) as Map<String, dynamic>));
+          await duringPost?.call();
+          return answers.isEmpty
+              ? const UsageAnswer(200, '{"ok":true,"next":1}')
+              : answers.removeAt(0);
+        },
+        clock: () => now,
+        random: Random(seed),
+        claim: (t) async {
+          if (claimedBy != null && claimedBy != t) return false;
+          claimedBy = t;
+          return true;
+        },
+        release: (t) async {
+          if (claimedBy == t) claimedBy = null;
+        },
+        schedule: (due, tunnel) async => schedules.add((due, tunnel)),
+        markOnceSent: () => onceMarks++,
+        checkOnChange: false,
+      );
+
+  late final sender = make(seed: 7);
 
   Future<UsageStatsState> get s => store.read();
 
@@ -157,8 +190,10 @@ void main() {
       expect(await h.sender.check(), UsageCheck.delay);
     });
 
-    test('no whole day — no request at all', () async {
+    test('no whole day and the registration is done — no request at all',
+        () async {
       await h.onAndPastDelay();
+      await h.store.write((await h.s).copyWith(registered: true));
       h.days = [];
       expect(await h.sender.check(), UsageCheck.noDays);
       expect(h.posts, isEmpty);
@@ -334,6 +369,287 @@ void main() {
       expect(res, [null, 1, 1, null]);
       expect(h.posts[1].$2['id'], isNot(h.posts[0].$2['id']));
       expect(h.posts[3].$2['id'], h.posts[1].$2['id']);
+    });
+  });
+
+
+  group('registration — a report without days', () {
+    const period = [
+      'from', 'to', 'days', 'active_days', 'act', 'on_share', 'starts_per_day'
+    ];
+
+    test('no whole day, nothing settled: one request at once, no period '
+        'fields, the sent-through day stays, next in a day', () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      expect(await h.sender.check(), UsageCheck.registration,
+          reason: 'no random delay');
+      expect(h.posts, hasLength(1));
+      final (api, body) = h.posts.single;
+      expect(api, kUsageReportPath);
+      for (final k in period) {
+        expect(body.containsKey(k), isFalse, reason: k);
+      }
+      expect(body['id'], (await h.s).id);
+      final s = await h.s;
+      expect(s.registered, isTrue);
+      expect(s.floor, isNull);
+      expect(s.notBefore, h.now.add(const Duration(days: 1)));
+      expect(s.delayUntil, isNull);
+    });
+
+    test('sent once: not again for the same ID', () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      await h.sender.check();
+      h.now = h.now.add(const Duration(days: 1, minutes: 1));
+      expect(await h.sender.check(), UsageCheck.noDays);
+      expect(h.posts, hasLength(1));
+    });
+
+    test('an accepted regular report settles it too', () async {
+      await h.onAndPastDelay();
+      expect(await h.sender.check(), UsageCheck.sent);
+      expect((await h.s).registered, isTrue);
+      h.days = [];
+      h.now = h.now.add(const Duration(days: 2));
+      expect(await h.sender.check(), UsageCheck.noDays);
+      expect(h.posts, hasLength(1));
+    });
+
+    test('a person who agrees with whole days already sends a regular report',
+        () async {
+      await h.sender.setShare(true);
+      expect(await h.sender.check(), UsageCheck.delay);
+      expect(h.posts, isEmpty);
+    });
+
+    for (final code in [400, 413]) {
+      test('$code: settled, never repeated', () async {
+        h.days = [];
+        h.answers.add(UsageAnswer(code, '{"error":"bad"}'));
+        await h.sender.setShare(true);
+        await h.sender.check();
+        final s = await h.s;
+        expect(s.registered, isTrue);
+        expect(s.floor, isNull);
+        h.now = h.now.add(const Duration(days: 3));
+        expect(await h.sender.check(), UsageCheck.noDays);
+        expect(h.posts, hasLength(1));
+      });
+    }
+
+    test('no answer: again in an hour', () async {
+      h.days = [];
+      h.answers.add(const UsageAnswer.none());
+      await h.sender.setShare(true);
+      await h.sender.check();
+      final s = await h.s;
+      expect(s.registered, isFalse);
+      expect(s.notBefore, h.now.add(const Duration(hours: 1)));
+      h.now = h.now.add(const Duration(minutes: 59));
+      expect(await h.sender.check(), UsageCheck.wait);
+      h.now = h.now.add(const Duration(minutes: 2));
+      expect(await h.sender.check(), UsageCheck.registration);
+      expect(h.posts, hasLength(2));
+      expect((await h.s).registered, isTrue);
+    });
+
+    test('429 and 503: not settled, again after `next` days as a report',
+        () async {
+      h.days = [];
+      h.answers.add(const UsageAnswer(503, '{"next":2}'));
+      await h.sender.setShare(true);
+      await h.sender.check();
+      final s = await h.s;
+      expect(s.registered, isFalse);
+      expect(s.notBefore, h.now.add(const Duration(days: 2)));
+      h.now = h.now.add(const Duration(days: 2, minutes: 1));
+      expect(await h.sender.check(), UsageCheck.registration);
+    });
+
+    test('no path — no registration', () async {
+      h.days = [];
+      h.path = null;
+      await h.sender.setShare(true);
+      expect(await h.sender.check(), UsageCheck.noPath);
+      expect(h.posts, isEmpty);
+    });
+
+    test('switch off and on, or Delete my data: a new ID registers again, '
+        'after the next-attempt time', () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      await h.sender.check();
+      final first = (await h.s).id;
+      await h.sender.setShare(false);
+      await h.sender.setShare(true);
+      expect((await h.s).registered, isFalse);
+      expect(await h.sender.check(), UsageCheck.wait,
+          reason: 'the next-attempt time still holds');
+      h.now = h.now.add(const Duration(days: 1, minutes: 1));
+      expect(await h.sender.check(), UsageCheck.registration);
+      expect(h.posts.last.$2['id'], isNot(first));
+
+      await h.sender.deleteMyData();
+      await h.sender.setShare(true);
+      h.now = h.now.add(const Duration(days: 1, minutes: 1));
+      expect(await h.sender.check(), UsageCheck.registration);
+      expect(h.posts.where((p) => p.$1 == kUsageReportPath), hasLength(3));
+    });
+
+    test('newid in the answer: a new ID marked re, and no registration for it',
+        () async {
+      h.days = [];
+      h.answers.add(const UsageAnswer(200, '{"ok":true,"newid":1}'));
+      await h.sender.setShare(true);
+      await h.sender.check();
+      final s = await h.s;
+      expect(s.re, isTrue);
+      expect(usageRegistrationDue(s), isFalse);
+      h.now = h.now.add(const Duration(days: 1, minutes: 1));
+      expect(await h.sender.check(), UsageCheck.noDays);
+      expect(h.posts, hasLength(1));
+    });
+
+    test('an ID replaced by the server before any registration waits for the '
+        'regular report', () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      await h.store.write((await h.s).copyWith(re: true));
+      expect(await h.sender.check(), UsageCheck.noDays);
+      expect(h.posts, isEmpty);
+    });
+
+    test('the body equals what "See what is sent" builds at that moment',
+        () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      h.f = {'959': 0, '1': 1};
+      final p = await h.sender.previewInputs();
+      final shown = await h.report(p.days, p.id!, p.re, h.now);
+      await h.sender.check();
+      expect(h.posts.single.$2, shown);
+    });
+
+    test('a check asked for while one runs is not lost', () async {
+      h.days = [];
+      h.path = null;
+      await h.store.write(const UsageStatsState()
+          .turnedOn(h.now, Random(1))
+          .copyWith(asked: true));
+      // Проверка на «подключается» ещё идёт, когда приходит «подключён».
+      h.duringPath = () async {
+        h.path = const UsagePath.plain();
+        expect(await h.sender.check(), UsageCheck.busy);
+      };
+      expect(await h.sender.check(), UsageCheck.registration);
+      expect(h.posts, hasLength(1));
+    });
+
+    test('the window and the windowless pass never send at once', () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      final other = h.make();
+      h.claimedBy = 'the other engine';
+      expect(await other.check(), UsageCheck.busy);
+      expect(await h.sender.check(), UsageCheck.busy);
+      expect(h.posts, isEmpty);
+      h.claimedBy = null;
+      expect(await other.check(), UsageCheck.registration);
+      expect(h.claimedBy, isNull, reason: 'released after the check');
+      expect(await h.sender.check(skipWait: true), UsageCheck.noDays,
+          reason: 'the state is read inside the claim: already registered');
+      expect(await h.sender.check(), UsageCheck.wait);
+      expect(h.posts, hasLength(1));
+    });
+  });
+
+  group('sent once (958, 959)', () {
+    test('before: with no mark the values go in every report', () {
+      const first = '1765612800000 1765526400000';
+      final a = usageOnceFeatures(newbie: '1', firstStart: first, state: {});
+      final b = usageOnceFeatures(newbie: '1', firstStart: first, state: {});
+      expect(a, isNotEmpty);
+      expect(b, a, reason: 'nothing marked them sent');
+      expect(
+          usageOnceFeatures(
+              newbie: '1', firstStart: first, state: {kUsageOnceSentKey: 1}),
+          isEmpty);
+    });
+
+    test('marked once, after an accepted regular report that carried them',
+        () async {
+      await h.onAndPastDelay();
+      h.f = {'959': 1};
+      await h.sender.check();
+      expect(h.onceMarks, 1);
+    });
+
+    test('not marked after a registration, a refused or a dropped report',
+        () async {
+      h.days = [];
+      h.f = {'959': 1, '958': 2};
+      await h.sender.setShare(true);
+      expect(await h.sender.check(), UsageCheck.registration);
+      expect(h.onceMarks, 0, reason: 'the server keeps no f of a registration');
+      h.days = [UsageDay(DateTime(2026, 12, 13))];
+      h.now = h.now.add(const Duration(days: 1, minutes: 1));
+      h.answers
+        ..add(const UsageAnswer(400))
+        ..add(const UsageAnswer(503));
+      await h.sender.check(skipDelay: true);
+      h.now = h.now.add(const Duration(days: 1, minutes: 1));
+      h.days = [UsageDay(DateTime(2026, 12, 14))];
+      await h.sender.check(skipDelay: true);
+      expect(h.posts, hasLength(3));
+      expect(h.onceMarks, 0);
+    });
+
+    test('not marked when the report did not carry them', () async {
+      await h.onAndPastDelay();
+      await h.sender.check();
+      expect(h.onceMarks, 0);
+    });
+  });
+
+  group('windowless check', () {
+    test('due time handed to the background job', () async {
+      final now = DateTime(2026, 12, 13, 12);
+      const off = UsageStatsState();
+      expect(usageDueAt(off, now, hasDays: true), isNull);
+      final on = off.turnedOn(now, Random(1));
+      expect(usageDueAt(on, now, hasDays: false), now,
+          reason: 'registration pending');
+      expect(usageDueAt(on.copyWith(registered: true), now, hasDays: false),
+          DateTime(2026, 12, 14), reason: 'nothing until local midnight');
+      expect(usageDueAt(on.copyWith(registered: true), now, hasDays: true), now);
+      final nb = now.add(const Duration(hours: 5));
+      expect(usageDueAt(on.copyWith(notBefore: nb), now, hasDays: true), nb);
+      expect(
+          usageDueAt(on.copyWith(stopped: true), now, hasDays: true), isNull);
+    });
+
+    test('every check hands the job the next due time and the tunnel rule',
+        () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      await h.sender.check();
+      expect(h.schedules.last,
+          (h.now.add(const Duration(days: 1)), true));
+      await h.sender.setShare(false);
+      await h.sender.check();
+      expect(h.schedules.last.$1, isNull);
+    });
+
+    test('the background pass runs the same check and send', () async {
+      h.days = [];
+      await h.sender.setShare(true);
+      expect(await usageBackgroundCheck(due: false, sender: h.sender), isNull);
+      expect(h.posts, isEmpty);
+      expect(await usageBackgroundCheck(due: true, sender: h.sender),
+          UsageCheck.registration);
+      expect(h.posts, hasLength(1));
     });
   });
 

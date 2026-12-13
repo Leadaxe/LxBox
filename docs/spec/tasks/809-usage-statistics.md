@@ -1033,3 +1033,80 @@ Owner, 2026-12-13: «ну надо писать как давно установ
   not move.
 - The server counts "new" by this date, not by a new ID; `re` stays for the
   flood guard only.
+
+## Revision: first registration and the windowless check, 2026-12-13
+
+Owner, 2026-12-13 ~19:20: «мне кажется, что при первом выходе в VPN он должен
+сразу же пойти клиент и представиться на сервер, сказать, что вот я новенький,
+новая регистрация. А то, получается, это какая-то лажа ждать еще черт знает
+сколько». The registration leaves at once, without the random delay.
+
+**Problem.** A new install reached the server only on the third day: the day
+of the first launch is not a whole day, and a report goes only for whole past
+days. Whoever connected once and never opened the window again was never
+counted — the "is it time" check lived in the window only.
+
+**Registration — a report without days.**
+- Same address `/v1/report`, same header and `f` as "See what is sent" shows
+  on the install day; the seven period fields (`from`, `to`, `days`,
+  `active_days`, `act`, `on_share`, `starts_per_day`) are absent.
+- Leaves when all hold: consent is on; there is a path (same path rules as a
+  report); there is no whole day for a regular report; nothing with this ID has
+  been settled yet (state field `reg`); the ID was not issued by the server's
+  `newid` (`re`) — a replaced ID waits for its regular report, or the server
+  would count the same person as new.
+- At once: no random 5–60-minute delay. The next-attempt time is honoured as
+  for a regular report.
+- `200`: registration settled; next attempt after `next` days (no field — one
+  day); the sent-through day (`floor`) does not move. `newid` is handled as
+  before, and no registration follows it (`re`).
+- `400`, `413`: settled, never repeated (an older server does not know this
+  body).
+- No answer: retry no earlier than an hour; `429`, `503`, other codes: no
+  earlier than `next` days, exactly as a regular report (decision of
+  2026-12-13 on the daily request limit; open question to the owner whether a
+  registration should retry hourly on `429`/`503`).
+- Switch off and on, "Delete my data" → new ID → registration possible again.
+  Any settled regular report also marks it settled. A person who agrees later
+  and already has whole days sends a regular report; no registration.
+- 958/959 ("sent once") are marked sent (`once_sent` in `state.ui`) only after
+  a `200` to a regular report whose `f` carried them. Not after a
+  registration: the server does not store a registration's `f`.
+
+**The check without the window.**
+- Window alive: on open, return from background, every tunnel state change,
+  right after consent, and by the window timer. A check asked for while
+  another runs is not dropped: it runs once more after it.
+- Window closed: the background update job (the same job and engine as the
+  windowless subscription update, no new service) also wakes for statistics.
+  The window and each check hand Android one statistics due time and whether
+  it needs the tunnel. The hourly job starts the engine when subscriptions or
+  statistics are due; for statistics that need the tunnel it first reads the
+  tunnel journal (`sessions.log`/`alive`) and does nothing when the tunnel is
+  down. The subscription part of the pass runs only when subscriptions are
+  due, exactly as before.
+- The VPN service, when the tunnel comes up, asks for a one-off run of the same
+  job soon (within about a minute, network required) when statistics are on
+  (`window` marker present). Started by a tile, autostart, always-on or
+  automation, the registration leaves without the window.
+- Due time: off or stopped — none; a pending next-attempt time or delay — that
+  time; otherwise now, except when the registration is settled and there are
+  no whole days yet — the next local midnight.
+- The engine builds the same body as the window: it reads the install channel,
+  the app language, the device facts and the subscription nodes the same way.
+- After an app update, until the window is opened once, the engine does not
+  start (unchanged rule of the background job): statistics wait for the
+  window too.
+
+**No two sends at once.** The window and the windowless engine are two Dart
+isolates in one process (`:ui`), so the in-isolate "running" flag does not
+cover both. Each check takes a claim held by the `BackgroundUpdate` Kotlin
+object (main thread of `:ui`, so taking it is atomic) and releases it at the
+end; a claim is dropped after two minutes and when the windowless pass ends.
+A check that does not get the claim returns "busy". Inside the claim the state
+file is read from disk, and the next-attempt time is written before the
+request. Only `:ui` sends: the service in `:bg` only asks for the job.
+
+**`state.ui` writer.** Only Kotlin `UsageState.put` in `:ui` writes it, on one
+single-thread executor; the window and the windowless engine both reach it
+through the `usageState` channel method. The once-sent mark goes the same way.

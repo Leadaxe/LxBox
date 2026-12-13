@@ -8,7 +8,7 @@ import '../transport/response.dart';
 /// `/usage/*` — статистика использования на эмуляторе без часа ожидания.
 ///
 /// - `GET  /usage/state` — включена ли, есть ли ID (самого ID нет), сроки,
-///   последний ответ сервера;
+///   последний ответ сервера, сделана ли регистрация (`registered`);
 /// - `POST /usage/send`  — проверка «пора ли» без случайной задержки;
 ///   остальные условия (галочка, туннель, срок следующей попытки, полные
 ///   сутки) действуют. `?skip_wait=true` снимает и срок следующей попытки.
@@ -41,6 +41,9 @@ Map<String, Object?> usageStateForDebug(UsageStatsState s) {
     'last_code': s.lastCode,
     'last_result': s.lastResult,
     'last_at': t(s.lastAt),
+    // Регистрация (сводка без дней): сделана ли с этим ID и нужна ли ещё.
+    'registered': s.registered,
+    'registration_due': usageRegistrationDue(s),
   };
 }
 

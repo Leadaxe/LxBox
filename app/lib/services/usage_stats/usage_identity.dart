@@ -60,6 +60,7 @@ class UsageStatsState {
     this.lastCode,
     this.lastResult,
     this.lastAt,
+    this.registered = false,
   });
 
   /// «Share usage statistics».
@@ -100,6 +101,11 @@ class UsageStatsState {
   final String? lastResult;
   final DateTime? lastAt;
 
+  /// С этим ID сервер уже что-то принял (или отверг навсегда: `400`, `413`) —
+  /// регистрация (сводка без дней) больше не нужна. Сбрасывается вместе с ID
+  /// при выключении и включении галочки.
+  final bool registered;
+
   DateTime? get floorDay => _parseDate(floor);
 
   /// Окно счётчиков, суток.
@@ -122,6 +128,7 @@ class UsageStatsState {
     Object? lastCode = _unset,
     Object? lastResult = _unset,
     Object? lastAt = _unset,
+    bool? registered,
   }) =>
       UsageStatsState(
         share: share ?? this.share,
@@ -147,6 +154,7 @@ class UsageStatsState {
             ? this.lastResult
             : lastResult as String?,
         lastAt: identical(lastAt, _unset) ? this.lastAt : lastAt as DateTime?,
+        registered: registered ?? this.registered,
       );
 
   /// Счётчики — до последних 2 полных суток: всё раньше не войдёт ни в один
@@ -167,6 +175,7 @@ class UsageStatsState {
         idCreated: now,
         re: false,
         delayUntil: null,
+        registered: false,
       );
 
   /// Галочка выключена: ID стёрт, счётчики — до 2 суток.
@@ -176,6 +185,7 @@ class UsageStatsState {
         idCreated: null,
         re: false,
         delayUntil: null,
+        registered: false,
       ).cutToOffWindow(now);
 
   Map<String, Object?> toJson() => {
@@ -193,6 +203,7 @@ class UsageStatsState {
         if (lastCode != null) 'last_code': lastCode,
         if (lastResult != null) 'last_result': lastResult,
         if (lastAt != null) 'last_at': lastAt!.toIso8601String(),
+        if (registered) 'reg': true,
       };
 
   factory UsageStatsState.fromJson(Map<String, dynamic> j) {
@@ -213,6 +224,7 @@ class UsageStatsState {
       lastCode: j['last_code'] is int ? j['last_code'] as int : null,
       lastResult: j['last_result'] is String ? j['last_result'] as String : null,
       lastAt: t('last_at'),
+      registered: j['reg'] == true,
     );
   }
 }

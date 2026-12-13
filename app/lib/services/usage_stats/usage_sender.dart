@@ -3,23 +3,34 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
+import '../../vpn/platform_channels.dart';
 import '../settings_storage.dart';
 import '../subscription/user_agent.dart';
 import 'usage_counters.dart';
+import 'usage_events.dart';
 import 'usage_identity.dart';
 import 'usage_stats_service.dart';
 
 /// Статистика использования, этап 3 — отправка отчёта и удаление данных.
 ///
-/// Без своих фоновых служб и будильников: проверка «пора ли» идёт при
-/// событиях, которые у окна уже есть, — открытие, возврат из фона, смена
-/// состояния туннеля, — и по одному таймеру окна на ближайший срок. Все сроки
-/// («не раньше», случайная задержка) лежат в файле состояния, так что
-/// закрытое окно ничего не теряет: проверка случится при следующем открытии.
+/// Проверка «пора ли» идёт при событиях окна — открытие, возврат из фона,
+/// смена состояния туннеля, согласие — и по таймеру окна на ближайший срок.
+/// Без окна её делает фоновый проход обновления (`BackgroundUpdateJobService`,
+/// тот же движок без окна): после каждой проверки сюда уходит срок следующей
+/// ([usageDueAt]), а сервис VPN при подъёме туннеля просит проход сам. Все
+/// сроки («не раньше», случайная задержка) лежат в файле состояния.
+///
+/// Регистрация — сводка без дней: уходит сразу, один раз на ID, пока полных
+/// суток ещё нет ([usageRegistrationDue]).
+///
+/// Окно и проход без окна — два изолята одного процесса `:ui`: проверка идёт
+/// только под захватом в Kotlin (`BackgroundUpdate`, `usageClaim`), поэтому
+/// двух отправок сразу не бывает.
 ///
 /// Ни ID, ни тело отчёта в журнал приложения не пишутся: журнал уходит в дамп.
 
@@ -85,14 +96,17 @@ int usageNextDays(Map<String, dynamic>? j) {
   return n is int && n >= 1 && n <= 7 ? n : 1;
 }
 
-/// Новое состояние после ответа на отчёт за период, кончающийся [periodTo].
+/// Новое состояние после ответа на отчёт за период, кончающийся [periodTo];
+/// `null` — регистрация (сводка без дней): граница отправленных суток не
+/// двигается.
 UsageStatsState applyUsageAnswer(
   UsageStatsState s,
   UsageAnswer a, {
   required DateTime now,
-  required String periodTo,
+  required String? periodTo,
   Random? random,
 }) {
+  final registration = periodTo == null;
   var out = s.copyWith(lastCode: a.code, lastAt: now, delayUntil: null);
   if (a.code == null) {
     return out.copyWith(
@@ -107,15 +121,20 @@ UsageStatsState applyUsageAnswer(
   final next = Duration(days: usageNextDays(j));
   if (a.accepted) {
     out = out.copyWith(
-      floor: periodTo,
+      floor: registration ? s.floor : periodTo,
       lastSent: now,
       notBefore: now.add(next),
       re: false,
+      registered: true,
       lastResult: 'accepted',
     );
   } else if (a.code == 400 || a.code == 413) {
+    // Регистрацию старый сервер не знает — больше не повторять.
     out = out.copyWith(
-        floor: periodTo, notBefore: now.add(next), lastResult: 'dropped');
+        floor: registration ? s.floor : periodTo,
+        registered: registration ? true : null,
+        notBefore: now.add(next),
+        lastResult: 'dropped');
   } else {
     out = out.copyWith(notBefore: now.add(next), lastResult: 'refused');
   }
@@ -124,6 +143,38 @@ UsageStatsState applyUsageAnswer(
     out = out.copyWith(id: newUsageId(random), idCreated: now, re: true);
   }
   return out;
+}
+
+/// Регистрация нужна: согласие есть, с этим ID сервер ещё ничего не принял и
+/// ID не выдан взамен по `newid` (иначе сервер посчитает сменённого человека
+/// новым). Полных суток нет — это проверяет отправка.
+bool usageRegistrationDue(UsageStatsState s) =>
+    s.share && !s.stopped && !s.registered && !s.re;
+
+/// Срок следующей проверки для прохода без окна; `null` — будить не нужно.
+/// [hasDays] — есть полные сутки для обычной сводки.
+DateTime? usageDueAt(UsageStatsState s, DateTime now, {required bool hasDays}) {
+  if (!s.share || s.stopped) return null;
+  DateTime? due;
+  for (final t in [s.notBefore, s.delayUntil]) {
+    if (t != null && t.isAfter(now) && (due == null || t.isAfter(due))) due = t;
+  }
+  // Срок дальше 7 суток проверка не ждёт (перевод часов назад).
+  if (due != null && due.difference(now) > const Duration(days: 7, hours: 1)) {
+    return now;
+  }
+  if (due != null) return due;
+  // Регистрация сделана, полных суток нет — до местной полуночи слать нечего.
+  if (!hasDays && !usageRegistrationDue(s)) {
+    return DateTime(now.year, now.month, now.day + 1);
+  }
+  return now;
+}
+
+/// В сводке были записи «уходит один раз» (958, 959).
+bool usageReportHasOnce(Map<String, Object?> report) {
+  final f = report['f'];
+  return f is Map && (f.containsKey('958') || f.containsKey('959'));
 }
 
 /// Итог проверки «пора ли».
@@ -140,11 +191,14 @@ enum UsageCheck {
   /// Условия выполнены, идёт случайная задержка.
   delay,
 
-  /// Нет ни одних полных суток — запроса нет.
+  /// Нет ни одних полных суток, регистрация уже сделана — запроса нет.
   noDays,
 
   /// Попытка сделана.
   sent,
+
+  /// Отправлена регистрация — сводка без дней.
+  registration,
 
   /// Другая попытка уже идёт.
   busy,
@@ -155,6 +209,41 @@ enum UsageDeleteResult { deleted, noId, unreachable, refused }
 
 typedef UsagePost = Future<UsageAnswer> Function(
     UsagePath path, String apiPath, String body);
+
+const _bgChannel = MethodChannel(PlatformChannels.bgUpdate);
+
+/// Захват отправки в Kotlin (`BackgroundUpdate`, процесс `:ui`): один на окно
+/// и проход без окна. Без канала (тесты) — свободен.
+Future<bool> usageClaim(String token) async {
+  try {
+    return await _bgChannel.invokeMethod<bool>('usageClaim', {'token': token}) ??
+        true;
+  } on MissingPluginException {
+    return true;
+  } catch (_) {
+    return true;
+  }
+}
+
+Future<void> usageRelease(String token) async {
+  try {
+    await _bgChannel.invokeMethod<void>('usageRelease', {'token': token});
+  } catch (_) {}
+}
+
+/// Срок следующей проверки — будильнику прохода без окна.
+Future<void> usageScheduleBackground(DateTime? due, bool needsTunnel) async {
+  try {
+    await _bgChannel.invokeMethod<void>('scheduleUsage', {
+      'dueAtMs': due?.millisecondsSinceEpoch ?? (1 << 62),
+      'needsTunnel': needsTunnel,
+    });
+  } catch (_) {}
+}
+
+/// Отметка «один раз ушёл» (958, 959) — через единственного писателя
+/// `state.ui` (Kotlin `UsageState`).
+void usageMarkOnceSent() => usageState(kUsageOnceSentKey, 1, once: true);
 
 class UsageSender with WidgetsBindingObserver {
   UsageSender({
@@ -167,8 +256,16 @@ class UsageSender with WidgetsBindingObserver {
     UsagePost? post,
     DateTime Function()? clock,
     Random? random,
+    Future<bool> Function(String token)? claim,
+    Future<void> Function(String token)? release,
+    Future<void> Function(DateTime? due, bool needsTunnel)? schedule,
+    void Function()? markOnceSent,
     this.checkOnChange = true,
-  })  : _store = store ?? UsageStatsStore.locate,
+  })  : _claim = claim ?? usageClaim,
+        _release = release ?? usageRelease,
+        _schedule = schedule ?? usageScheduleBackground,
+        _markOnceSent = markOnceSent ?? usageMarkOnceSent,
+        _store = store ?? UsageStatsStore.locate,
         _resolvePath = resolvePath ?? resolveUsagePath,
         _period = period ?? _readPeriod,
         _report = report ?? _buildReport,
@@ -187,11 +284,22 @@ class UsageSender with WidgetsBindingObserver {
   final UsagePost _post;
   final DateTime Function() _clock;
   final Random _random;
+  final Future<bool> Function(String token) _claim;
+  final Future<void> Function(String token) _release;
+  final Future<void> Function(DateTime? due, bool needsTunnel) _schedule;
+  final void Function() _markOnceSent;
+
+  /// Метка захвата этого изолята.
+  late final String _token = newUsageId(_random);
 
   /// Смена галочки сразу запускает проверку (тесты зовут её сами).
   final bool checkOnChange;
 
   bool _running = false;
+
+  /// Проверку просили, пока шла другая: сделать ещё одну после неё (событие
+  /// «туннель поднят» не должно теряться за проверкой на «подключается»).
+  bool _again = false;
   Timer? _timer;
   StreamSubscription<TunnelStatusEvent>? _status;
 
@@ -217,16 +325,35 @@ class UsageSender with WidgetsBindingObserver {
   /// случайную задержку, [skipWait] — и срок следующей попытки (только Debug
   /// API); остальные условия действуют.
   Future<UsageCheck> check({bool skipDelay = false, bool skipWait = false}) async {
-    if (_running) return UsageCheck.busy;
+    if (_running) {
+      _again = true;
+      return UsageCheck.busy;
+    }
     _running = true;
     try {
-      final r = await _check(skipDelay: skipDelay, skipWait: skipWait);
+      var r = await _claimed(skipDelay: skipDelay, skipWait: skipWait);
+      for (var i = 0; _again && i < 3; i++) {
+        _again = false;
+        r = await _claimed(skipDelay: false, skipWait: false);
+      }
       await _arm();
       return r;
     } catch (_) {
       return UsageCheck.wait;
     } finally {
+      _again = false;
       _running = false;
+    }
+  }
+
+  /// Проверка под захватом: окно и проход без окна не шлют одновременно.
+  Future<UsageCheck> _claimed(
+      {required bool skipDelay, required bool skipWait}) async {
+    if (!await _claim(_token)) return UsageCheck.busy;
+    try {
+      return await _check(skipDelay: skipDelay, skipWait: skipWait);
+    } finally {
+      await _release(_token);
     }
   }
 
@@ -250,7 +377,14 @@ class UsageSender with WidgetsBindingObserver {
       if (s.delayUntil != null) await store.write(s.copyWith(delayUntil: null));
       return UsageCheck.noPath;
     }
-    if (!skipDelay && !skipWait) {
+    // Период — до задержки: без полных суток идёт регистрация, без задержки.
+    final days = await _period(s, now);
+    final registration = days.isEmpty;
+    if (registration && !usageRegistrationDue(s)) {
+      if (s.delayUntil != null) await store.write(s.copyWith(delayUntil: null));
+      return UsageCheck.noDays;
+    }
+    if (!registration && !skipDelay && !skipWait) {
       final d = s.delayUntil;
       if (d == null) {
         final minutes = 5 + _random.nextInt(56);
@@ -259,11 +393,6 @@ class UsageSender with WidgetsBindingObserver {
         return UsageCheck.delay;
       }
       if (now.isBefore(d)) return UsageCheck.delay;
-    }
-    final days = await _period(s, now);
-    if (days.isEmpty) {
-      if (s.delayUntil != null) await store.write(s.copyWith(delayUntil: null));
-      return UsageCheck.noDays;
     }
     // 12 месяцев — новый ID (без `re`: это не просьба сервера).
     final created = s.idCreated;
@@ -274,7 +403,9 @@ class UsageSender with WidgetsBindingObserver {
     }
     final id = s.id!;
     final report = await _report(days, id, s.re, now);
-    final periodTo = report['to'] as String? ?? usageDate(days.last.day);
+    final periodTo = registration
+        ? null
+        : report['to'] as String? ?? usageDate(days.last.day);
     // Срок «не раньше» — до запроса: падение посреди запроса не даст второй
     // отправки сразу.
     await store.write(
@@ -283,19 +414,32 @@ class UsageSender with WidgetsBindingObserver {
     final after = _clock();
     final cur = await store.read();
     // Пока шёл запрос, галочку выключили или нажали «Delete my data».
-    if (!cur.share || cur.id != id) return UsageCheck.sent;
+    final done = registration ? UsageCheck.registration : UsageCheck.sent;
+    if (!cur.share || cur.id != id) return done;
     await store.write(
         applyUsageAnswer(cur, answer, now: after, periodTo: periodTo, random: _random));
-    return UsageCheck.sent;
+    // «Один раз» (958, 959) — только после принятой обычной сводки с ними:
+    // `f` регистрации сервер не хранит.
+    if (!registration && answer.accepted && usageReportHasOnce(report)) {
+      _markOnceSent();
+    }
+    return done;
   }
 
-  /// Таймер окна на ближайший срок (пока окно живо).
+  /// Таймер окна на ближайший срок (пока окно живо) и срок прохода без окна.
   Future<void> _arm() async {
     _timer?.cancel();
     _timer = null;
     final s = await state();
-    if (!s.share || s.stopped) return;
     final now = _clock();
+    var hasDays = false;
+    if (s.share && !s.stopped) {
+      try {
+        hasDays = (await _period(s, now)).isNotEmpty;
+      } catch (_) {}
+    }
+    await _schedule(usageDueAt(s, now, hasDays: hasDays), s.onlyTunnel);
+    if (!s.share || s.stopped) return;
     DateTime? due;
     for (final t in [s.notBefore, s.delayUntil]) {
       if (t != null && t.isAfter(now) && (due == null || t.isAfter(due))) {
@@ -357,7 +501,18 @@ class UsageSender with WidgetsBindingObserver {
     final now = _clock();
     final cur = await store.read();
     await store.write(cur.turnedOff(now).copyWith(asked: true));
+    await _arm();
     return UsageDeleteResult.deleted;
+  }
+
+  /// Входы сборщика для «See what is sent»: период — тем же чтением, что у
+  /// отправки; ID и `re` — только при включённой галочке.
+  Future<({List<UsageDay> days, String? id, bool re})> previewInputs(
+      {DateTime? now}) async {
+    final at = now ?? _clock();
+    final s = await state();
+    final days = await _period(s, at);
+    return (days: days, id: s.share ? s.id : null, re: s.share && s.re);
   }
 
   static Future<List<UsageDay>> _readPeriod(
@@ -372,19 +527,21 @@ class UsageSender with WidgetsBindingObserver {
       (await buildUsageStatsView(now: now, days: days, id: id, re: re)).report;
 }
 
-/// «See what is sent»: то, что ушло бы сейчас, — тем же путём, что отчёт.
+/// Проход без окна: проверка и отправка — та же, что у окна, когда Android
+/// разбудил проход ради статистики ([due]). `null` — не будили.
+Future<UsageCheck?> usageBackgroundCheck(
+    {required bool due, UsageSender? sender}) async {
+  if (!due) return null;
+  return (sender ?? UsageSender.I).check();
+}
+
+/// «See what is sent»: то, что ушло бы сейчас, — тот же период и та же
+/// идентичность, что у отправки ([UsageSender.previewInputs]), и тот же
+/// сборщик. Без полных суток это и есть тело регистрации.
 Future<UsageStatsView> buildCurrentUsageStatsView({DateTime? now}) async {
   final at = now ?? DateTime.now();
-  final s = await UsageSender.I.state();
-  final files = await UsageCounterFiles.locate();
-  final days =
-      files == null ? const <UsageDay>[] : await readUsagePeriod(files, s, at);
-  return buildUsageStatsView(
-    now: at,
-    days: days,
-    id: s.share ? s.id : null,
-    re: s.share && s.re,
-  );
+  final p = await UsageSender.I.previewInputs(now: at);
+  return buildUsageStatsView(now: at, days: p.days, id: p.id, re: p.re);
 }
 
 /// Путь запроса сейчас. С [onlyTunnel] — только при поднятом туннеле, а в
