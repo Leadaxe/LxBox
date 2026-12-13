@@ -96,11 +96,23 @@ time there is a network.
 `stats.lxbox-bot.workers.dev`, run on Cloudflare Workers, over HTTPS. The
 server does not store the address a summary came from.
 
-**How long it is kept.** The ID: while summaries keep arriving from it and 90
-days after the last one. The details of a summary (features, failures) next to
-the ID: no longer than 3 days. Totals with no ID (how many people use a
-feature, a version, a channel): without a time limit. Deleted data can stay in
-the database's backup history at Cloudflare for up to 7 days.
+**How long it is kept.** The server remembers your days for no longer than 90
+days; if you stop using the app, the whole record is erased by itself 90 days
+after the last summary. Under the ID the server keeps:
+
+- the product, the install channel, the month of install and the day of the
+  first summary;
+- which days the app was used and the VPN was on — for the last 90 days only,
+  older days are cut off;
+- the details of the last summary (features, failures) — no longer than 3
+  days; the phone language and region — until the next nightly count, no
+  longer than 2 days.
+
+The app replaces the ID at least once every 12 months, so no record lives
+longer than 12 months and 90 days. Totals with no ID (how many people use a
+feature, a version, a channel, a region) are kept without a time limit and
+only for groups of at least 5 people. Deleted data can stay in the database's
+backup history at Cloudflare for up to 7 days.
 
 ### How to delete your data
 
