@@ -157,10 +157,12 @@ Every key is described in detail in the sections below.
 
 ## Disk layout
 
-Every path is relative to the **Android internal documents directory** (`getApplicationDocumentsDirectory()`). On a device that directory is unreachable without root or the Debug API (`GET /state/storage`).
+All paths are in the app's private data directory (`/data/data/<package>/`), split into five roots: `app_flutter/`, `files/`, `no_backup/`, `cache/` and `shared_prefs/`. On a device they are unreachable without root or the Debug API (`GET /state/storage`). Exports and received Taildrop files also go outside it (the last block of the tree).
+
+Most writers write a sibling temporary file whose name ends in `.tmp` and rename it over the target, so a reader in another process sees the old file or the new one whole. A write killed halfway can leave such a file behind; the settings orphans (`lxbox_settings.json.<n>.tmp`) are swept on the next load, and workspace copies skip `*.tmp`. The temporary files are not listed below.
 
 ```
-getApplicationDocumentsDirectory()/         # Android: Context.getDir("flutter") = app_flutter/
+app_flutter/                                # getApplicationDocumentsDirectory() = Context.getDir("flutter")
 ├── lxbox_settings.json                     # [workspace]
 ├── lxbox_settings.json.bak                 # [device] the previous file, written by _atomicSave
 ├── lxbox_settings.json.v0.bak              # [device] §439 — the original 2.23.2-form file, copied once before the migration
@@ -169,7 +171,7 @@ getApplicationDocumentsDirectory()/         # Android: Context.getDir("flutter")
 │   └── <ruleId>.meta.json                  # §366 sidecar
 ├── workspaces.json                         # §417 — the workspace manifest: current, slots, pending
 ├── workspaces/                             # §417 — saved workspaces, one folder per name
-│   └── <name>/
+│   └── <name>/                             #   exactly the [workspace] entries, plus the slot's own .v0.bak
 │       ├── lxbox_settings.json
 │       ├── lxbox_settings.json.v0.bak      # §439 — the slot's 2.23.2-form original, copied on its first Load
 │       ├── rule_sets/
@@ -178,24 +180,68 @@ getApplicationDocumentsDirectory()/         # Android: Context.getDir("flutter")
 ├── applog.txt                              # [device]
 └── corelog.txt                             # [device]
 
-Context.filesDir/                           # native `files/` = Dart getApplicationSupportDirectory();
-├── singbox_config.json                     #   NOT the documents dir above (§414); rebuilt after a workspace load
+files/                                      # Context.filesDir = Dart getApplicationSupportDirectory();
+                                            #   NOT the documents dir above (§414); the core's basePath and workingPath
+├── singbox_config.json                     # [device] the core config; rebuilt after a workspace load
+├── singbox_config.version                  # [device] versionCode of the app that wrote the config
+├── start_after_rebuild                     # [device] a background start was refused for an old-version config
 ├── last_build_records.json                 # [device] the build warnings of the saved config, for a start without a rebuild
+├── rule_origins.json                       # [device] the last 4 builds: core rule → Rules tab entry, for hit counters
 ├── pending_group_picks.json                # [device] server picks made where the core does not see them, applied by the service after the core starts
 ├── pending_group_picks.lock                # [device] lock of the file above, shared by the window and the service
-├── cache.db                                # libbox cache_file (basePath = filesDir); [device], rebuilt by the core
+├── last_core_stop.json                     # [device] why the VPN was stopped because the core did not come up
+├── core_hang_limit_ms                      # [device] Debug API only: exact core start limit
+├── bg_update.properties                    # [device] due times and pending notices of the windowless update pass
+├── notification_trace.json                 # [device] re-posts of the VPN notification, for the dump
+├── bg_exit_journal.json                    # [device] the last 20 deaths of the VPN process, for the dump
+├── stop_stuck_goroutines.txt               # [device] goroutine dump of the last hung VPN stop (≤ 1 MB)
+├── cache.db                                # [device] libbox cache_file, rebuilt by the core
+├── CrashReport-lxbox.log                   # [device] written by the core: stderr of the running core process
+├── crash_reports/<timestamp>/              # [device] written by the core: go.log, metadata.json, configuration.json
+├── oom_reports/<timestamp>/                # [device] written by the core: metadata.json, go.log, heap profiles
 ├── tailscale/<name>/                       # [device] §435/§445 — tsnet state of one Tailscale node (machine/node keys, login)
+│   └── taildrop/                           #   incoming Taildrop files of that node (+ the core's *.deleted marks)
+├── Taildrop/                               # [device] the old shared Taildrop inbox; moved into a node's taildrop/ once, then removed
 ├── tailscale_state.json                    # [device] §445 — index: workspace → node key → directory name in tailscale/
 └── sub_cache/                              # [workspace] HttpCache — the raw subscription bodies (§027/§129)
     ├── <url.hashCode>
     └── <url.hashCode>.headers
 
-Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, lxbox_native_cache and
-                                            #   lxbox_automation (plus Flutter's own file) —
-                                            #   see ARCHITECTURE §5 "Persistent storage"
+no_backup/                                  # Context.noBackupFilesDir — outside the Android system backup
+└── usage_stats/                            # [device] usage statistics counters, consent and ID
+    ├── sessions.log                        #   tunnel journal (written by the service)
+    ├── alive                               #   heartbeat of the running tunnel (service)
+    ├── events.bg                           #   daily event counters of the service process
+    ├── events.ui                           #   daily event counters of the window process
+    ├── state.ui                            #   last values (window)
+    ├── newbie                              #   was the first window start a fresh install (window)
+    ├── first_start                         #   first tunnel of a fresh install (service)
+    ├── since                               #   start of counting (window)
+    ├── window                              #   retention days for the service; only while sending is on
+    ├── share.json                          #   consent, random ID, send marks (window)
+    └── sub_formats.json                    #   response kind per subscription ID (window)
+
+cache/                                      # Context.cacheDir = Dart getTemporaryDirectory(); the system may clear it
+├── core-tmp/                               # [device] the core's tempPath
+├── bg-xfer/xfer-*.bin                      # [device] large call arguments and replies between the two processes
+├── taildrop-save/<uuid>                    # [device] a Taildrop file on its way to the user's folder
+├── share_plus/                             # [device] the share plugin's copy of the files being shared
+└── <share and export files>                # [device] lxbox-dump-<ts>.json, profiles, lxbox_config.json, exports
+
+shared_prefs/                               # Android SharedPreferences: boxvpn_boot, lxbox_native_cache,
+                                            #   lxbox_automation (Kotlin) and FlutterSharedPreferences —
+                                            #   see "SharedPreferences (Android)" below
+
+Outside the app directory:
+Downloads/ (MediaStore, Android 10+)        # a backup or rules export saved to Downloads; a received Taildrop file
+                                            #   (saved by the user, or by autosave of the node)
+<a place the user picks>                    # the system "Save as" dialog: a backup or rules export;
+                                            #   a received Taildrop file on Android 7–9
 ```
 
-`[workspace]` — part of a saved workspace (§417): copied into `workspaces/<name>/` on Save as and back on Load. `[device]` — stays with the device, never copied.
+`[workspace]` — part of a saved workspace (§417): copied into `workspaces/<name>/` on Save as and back on Load; the set is `WorkspaceStore.kSlotEntries`. `[device]` — stays with the device, never copied.
+
+**Backups.** "Backup" in the table ("the app backup", "a backup", "the backup") means the backup file of the Backup screen and of the Debug API (`/backup/export`), not the Android system backup. For the system backup, none of the app's manifests sets `android:allowBackup`, `android:fullBackupContent` or `android:dataExtractionRules`, so the documented Android default applies: system backup and device-to-device transfer are allowed, and by default they leave out only `cache/` and `no_backup/` (plus the platform's code cache).
 
 | File / directory | Written by | What is inside | Spec |
 |---|---|---|---|
@@ -205,16 +251,35 @@ Android SharedPreferences (shared_prefs/):  # three Kotlin files, boxvpn_boot, l
 | `workspaces/<name>/` | `WorkspaceStore` (Dart) | A saved workspace: a copy of `lxbox_settings.json`, `rule_sets/` and `sub_cache/`. Not `singbox_config.json` (rebuilt after a load) and not `cache.db` (open under a running core; the core rebuilds it). | [§417] |
 | `lxbox_settings.json` | `SettingsStorage` (Dart) | App settings, vars, sources, rules, DNS, ping. **The main subject of this document.** | — |
 | `lxbox_settings.json.v0.bak` | `SettingsStorage` (Dart) | §439 — the bytes of the 2.23.2-form file as they were before the storage migration. Written once (never overwritten), kept while the app is installed, not part of a workspace or a backup. `GET /backup/export?include=storage&from=v0_bak` returns it for downgrade tests. | [§439] |
-| `singbox_config.json` | `ConfigManager` (Kotlin) | The final sing-box JSON fed to libbox. Regenerated on every `buildConfig`. Not part of a backup. Lives in native `Context.filesDir` (`files/`), not in the documents dir — Dart reaches it via `BoxVpnClient.getFilesDir()` (§316/§414). | [§414] |
+| `singbox_config.json` | `ConfigFile` (Kotlin, window process; the VPN process reads it through `ConfigManager`) | The final sing-box JSON fed to libbox. Written on every config save (a build in the window or in the windowless update pass, import, the config editor, Debug API) through `singbox_config.json.tmp` and a rename; `experimental.clash_api` is stripped on write and on read. Not part of a workspace or the app backup. Lives in native `Context.filesDir` (`files/`), not in the documents dir — Dart reaches it via `BoxVpnClient.getFilesDir()` (§316/§414). | [§414] |
+| `singbox_config.version` | `ConfigFile` (Kotlin, with every config write) | The `versionCode` of the app that wrote `singbox_config.json`, as text. Rewritten with every config write; a failed write keeps the old mark (one extra rebuild). A config without the mark, or with another `versionCode`, counts as written by another app version: the window's start check counts it as dirty and rebuilds it; a background start (boot, Quick Settings tile, Intent API) does not start the core, stops with a message and writes `start_after_rebuild`; the windowless update pass does not run and waits for the window. Not part of a workspace or the app backup. | — |
+| `start_after_rebuild` | `ConfigFile` (Kotlin, VPN process) | The text `1`: a background start was refused because the config came from another app version. The window takes it when it next opens (the file is deleted as it is read), rebuilds the config and brings the VPN up itself. Not part of a workspace or the app backup. | — |
+| `rule_origins.json` | `RuleOriginsStore` (Dart) | `{"builds": [{"sha": <fingerprint of the route and DNS rules of a built config>, "origins": <config rule → Rules tab entry>}]}`, the newest first, at most 4 builds: a build shown without saving does not wipe the map of the saved config. Written after every build. Read by the Rules tab to lay out the core's rule hit counters: the map whose fingerprint matches the saved config; none (built before the map existed or edited by hand) — no counters. Not part of a workspace or the app backup. | — |
 | `last_build_records.json` | `BuildRecordsStore` (Dart) | The records of the last build that the screens read: the build warnings by config tag (⚠ on server rows), the codes addressed to a whole source (the «⚠ N» badge of a subscription or folder) the config tag → node map (`nodes`) and the config tag → auto-select group map (`groups`: pool badges, remembering a manual group pick) as references (source `id`, position in the source, chain hop depth, the node's tag, the config tag when it is not the plain prefixed one). Also `format` (2; a format 1 file, without `groups`, is dropped), `app` (version+build), `workspace` (the current slot name) and `config_sha256` (SHA-256 of the saved config text). Rewritten on every save of a config that came out of the last build (window and the windowless update pass); a build without warnings writes an empty set; a save of any other text (import, editor, Debug API) deletes the file. Read once on a cold start that does not rebuild: a different config hash, format, app version or slot, a corrupt file or a config locked through the Debug API — no records, silently; a warning whose code the contract registry does not know is dropped alone; a node reference that no longer matches is skipped. Not part of a workspace or a backup; removed only with the app data. | — |
 | `pending_group_picks.json` | `PendingGroupPicks` (Dart, writes) · `PendingGroupPicks.kt` (`:bg`, applies) | `{"format": 1, "config_sha256": <SHA-256 of the config the members refer to>, "workspace": <slot>, "picks": {group config tag: member config tag}, "settings_replaced": <SHA-256 of the config on disk when the settings were replaced>}` (the last key only while a seed is due; older files hold `true`). A server picked where the core does not see it: a manual group's node screen with the VPN off; «Selected server» in a folder group's editor and a direction's «default server» filter (screen or Debug API), with the VPN on or off. The core takes a selector's member from `cache.db` before the config `default`, and only a pick in a running core writes `cache.db`. An empty member is known after the next build; it is also written empty when the disk config is not the last build's text (no matching `last_build_records.json`) or is locked in the Debug API. **Writes** the window: the pick, under the hash of the config on disk; before every save of a built config (window or windowless update pass, after the queued edits), a recompute of every pair from that text's `default`. A missing selector, no `default`, the `-auto` twin or `block` drop the pair. A save of any other text drops the pairs; a build in another slot clears them. A slot load or a backup restore or import drops the pairs and sets `settings_replaced`: the next build save puts a pair for every manual group of that build with a pick stored in the settings (not directions, not auto groups), resolved from `default` like any pair, and removes the key; the key survives a save of a non-build text. While the key is set and the config on disk still has that hash, the start check counts the config as dirty (the in-memory flag of a slot load dies with the process). A tap on the already marked member of a manual group with the VPN off also writes a pair. **Applies** the VPN service after the core starts and after a reload, with or without the window. The config hash must match. The core is called without the lock. Per pair: the core already on the member — dropped; group or member gone, or not a selector — dropped; otherwise `selectOutbound`, dropped when accepted, kept when refused. Only pairs unchanged since the read are removed. The window calls the same function as a fallback when a core session starts; that pass keeps pairs whose group or member is missing, since the core may still run an older config. **Drops** a pick in the running core (node screen, main screen, the assistant). File changes go under the fcntl lock `pending_group_picks.lock` (read again, temporary file, rename). An empty set deletes the file unless `settings_replaced` is set (the service keeps the key and does nothing with it). Not part of a workspace or a backup. | — |
-| `tailscale/<name>/` | the core (tsnet) | The state directory of one Tailscale node: `tailscaled.state` (machine and node keys, login), logs. Created by the core on the node's first start; the path comes from `state_directory`, which the build sets from `tailscale_state.json`. Deleted with the node (while the core is stopped) and when no workspace references it. Not part of a workspace copy or a backup. | [§435], [§445] |
+| `tailscale/<name>/` | the core (tsnet) | The state directory of one Tailscale node: `tailscaled.state` (machine and node keys, login), logs, `taildrop/` (the node's incoming Taildrop files, see below). Created by the core on the node's first start; the path comes from `state_directory`, which the build sets from `tailscale_state.json`. Deleted with the node (while the core is stopped) and when no workspace references it. Not part of a workspace copy or a backup. | [§435], [§445] |
 | `tailscale_state.json` | `TailscaleStateStore` (Dart) | The index of Tailscale state directories: `slots` (workspace name → node key → directory name; the key is the server `id`, or the folder/subscription `id` + the raw tag; an endpoint reached through a node's `detour` adds `>` + the link tags), `legacy` (directories found when the index was created, kept while a workspace has no records), `explicit` (directories under `tailscale/` ever set by a node's own `state_directory`; never deleted, also after the node is removed). Renaming or moving a node rewrites the key, the directory name never changes. Save as copies a workspace's records, Delete drops them. Not part of a workspace copy or a backup. | [§445] |
+| `tailscale/<name>/taildrop/` | the core (tsnet) · `Taildrop` (Kotlin, VPN process) | The incoming Taildrop files of one Tailscale node; the build sets the node's `taildrop_directory` to `<state_directory>/taildrop` unless the node sets its own (not written into the stored node). `*.partial` — a file still arriving, `<name>.deleted` — the core's deletion mark. A file leaves the inbox when it is saved (Downloads or a place the user picks) or deleted; with the node's autosave on, ready files go to Downloads before the core starts. Goes with the node's state directory. | — |
+| `Taildrop/` | the core (before per-node inboxes) | The old shared inbox of all nodes. Before the core starts, the service moves its files (not `*.partial` or deletion marks) once into the inbox of the first Tailscale node of the config and removes the folder; its absence means the move is done. | — |
+| `bg_update.properties` | `BackgroundUpdate` (Kotlin, window process) | Java properties of the windowless update pass, outside the settings (a write there would move the settings mtime and go into the backup): `next_due_at_ms` (when subscriptions are due; the "when" rule lives in Dart, which writes only this number), `notice_servers` / `notice_rule_sets` (what the pass updated, shown by the window and removed when taken), `rule_sets_attempt_ms` (the last rule-set update attempt), `usage_due_at_ms` / `usage_needs_tunnel` (when usage statistics are due and whether sending needs the tunnel up). The VPN process only reads it. Not part of a workspace or the app backup. | — |
+| `notification_trace.json` | `NotificationTrace` (Kotlin, VPN process) | Re-posts of the VPN notification: `last` and `last_missing` (time, reason, whether it was present before, channel state), `counters` per reason, `since_ms`. Read into the support dump; survives the death of the VPN process. Never deleted, removed only with the app data. Not part of a workspace or the app backup. | — |
+| `bg_exit_journal.json` | `ExitMarks` (Kotlin, VPN process, at its start) | A JSON array of the last 20 deaths of the VPN process that were not its own exit (the system keeps only 16 records per app, and closing the window pushes them out): time, pid, reason, status, description. New crashes found here are also counted by usage statistics. Read into the support dump. Not part of a workspace or the app backup. | — |
+| `stop_stuck_goroutines.txt` | `StopTrace` (Kotlin, VPN process) | The trace of the last VPN stop that hung on a step, plus the core's goroutine dump, cut at 1 MB. Overwritten by the next hang, never deleted. The support dump carries it as `stop_stuck_goroutines`. Not part of a workspace or the app backup. | — |
+| `CrashReport-lxbox.log` | the core (`crashReportSource = "lxbox"`) | The stderr of the running core process. Empty after a clean run; non-empty means the previous run crashed: before the next core setup the VPN process deletes `cache.db` and clears `cache/core-tmp/`, then the core moves the report into `crash_reports/` and starts a new empty file. Not part of a workspace or the app backup. | — |
+| `crash_reports/<timestamp>/` | the core | One core crash: `go.log` (the trace), `metadata.json` (core and Go versions, crash time), `configuration.json` (the config at the moment of the crash). The window keeps the 10 newest at its start and deletes the rest; it shows them in Debug and in the "core crashed" banner. Not part of a workspace or the app backup. | — |
+| `oom_reports/<timestamp>/` | the core (oom-killer) | One memory snapshot taken when the core's oom-killer fired: `metadata.json` (memory stats), `go.log` and heap profiles (≈ 750 KB in all). The window keeps the 5 newest at its start and deletes the rest. Not part of a workspace or the app backup. | — |
+| `no_backup/usage_stats/` | `UsageJournal` / `UsageEvents` (Kotlin) · `lib/services/usage_stats/` (Dart) | Usage statistics: what is counted and sent is described in [Usage statistics](spec/features/034-USAGE_STATISTICS/FEATURE.md). Every file has one writer. `sessions.log` — tunnel journal lines `s` / `e` / `c` (start, stop, a session cut at the retention window) and `W` / `M` / `O` / `N` (network kind: Wi-Fi, mobile, other, none), each with wall and elapsed ms (service). `alive` — one line rewritten every minute while the tunnel is up, so a killed process loses at most a minute (service). `events.bg` / `events.ui` — lines `<day> <dictionary number> <count>` of the service and of the window process. `state.ui` — lines `<key> <number>`, the last values (window). `newbie` — `1` if the first window start was a fresh install, written once (window). `first_start` — `<wall_ms> <install_ms>` of a newbie's first tunnel, or `-`, written once (service). `since` — the start of counting, written once (window). `window` — the number of days the service keeps the journal (30); exists only while sending is on, otherwise 2 days are kept. `share.json` — consent switches, the random ID and its date, send marks and the last result (window). `sub_formats.json` — subscription ID → response kind, only for existing subscriptions (window). Holds no addresses, names or error texts. Not part of a workspace, the app backup or the support dump; outside the Android system backup. | [Usage statistics](spec/features/034-USAGE_STATISTICS/FEATURE.md) |
+| `cache/core-tmp/` | the core (`tempPath`) | The core's temporary directory. Cleared (the directory kept) together with deleting `cache.db` when the previous core run crashed. | — |
+| `cache/bg-xfer/xfer-*.bin` | `BgControlProvider` (Kotlin, both processes) | A call argument or reply between the window and the VPN process larger than 256 KB (the Binder limit is ~1 MB): a config to check or format (may hold node keys), a profile. Deleted right after it is read; leftovers older than 10 minutes are swept at each process start. | — |
+| `cache/taildrop-save/<uuid>` | `Taildrop` (Kotlin, VPN process) | A received Taildrop file downloaded from the core before it is copied to Downloads or to the place the user picked. Deleted when the save ends, success or not. | — |
+| `cache/<share and export files>` | Dart (screens and services) | Files written for "Share" and for the support pack: `lxbox-dump-<ts>.json` (the support dump), pprof profiles and `goroutines-<ts>.txt` / `cpu-<ts>.pb` (Debug → profiling), `lxbox_config.json` (config screen), the backup, rules and node `.conf` exports. The app does not delete them; the system may clear `cache/`. On every "Share" the `share_plus` plugin copies the files into `cache/share_plus/` and empties that folder at the next share. | — |
+| Downloads (MediaStore) | `MainActivity` · `Taildrop` (Kotlin) | Android 10+, no storage permission: a backup or rules export saved to Downloads, a received Taildrop file (saved by the user or by the node's autosave). A taken name gets a ` (1)` suffix. Outside the app's data. | — |
+| A place the user picks | the system "Save as" dialog | A backup or rules export; a received Taildrop file on Android 7–9. Outside the app's data. | — |
 | `sub_cache/<url.hashCode>` + `.headers` | `HttpCache` (Dart) | The raw body and headers of a subscription, for the offline rehydrate at startup. **The only persisted source of subscription nodes** — `nodes` is not stored, it is re-parsed from here on every launch. Lives in native `files/` (Dart App Support), not in the documents dir. | [§027], [§129] |
 | `rule_sets/<ruleId>.srs` + `.meta.json` | `RuleSetDownloader` (Dart) | A cache of binary `.srs` rule-set files plus the §366 sidecar (`lastUpdated`, `etag`, `lastError`). The config references them by absolute path; the core never downloads them itself. | [§011] |
 | `applog.txt` | `AppLog` (Dart) | The app-side warn/error log, JSON lines, a ring buffer of 200 lines / 64 KB. | [§038], [§043][043-applog] |
 | `corelog.txt` | `AppLog` (Dart) | The sing-box warn/error log. Lines arrive from Kotlin over `EventChannel lxbox/coreLog` (`BoxService.coreLogDrainer`, in `List<String>` batches); `ClashLogPump` (a legacy name — NOT the Clash API, which was removed in §122) receives them and `AppLog.add(source: core)` writes them here through the same ring-buffer mechanism as `applog.txt`. TRACE and DEBUG are filtered out on the native side. 200 lines / 64 KB. | [§043][043-applog] |
-| Android `SharedPreferences` | Kotlin (`BoxApplication`) plus Flutter (`shared_preferences`) | Pre-Flutter boot flags and UI prefs. See the [“SharedPreferences”](#sharedpreferences-android) section below. | — |
+| Android `SharedPreferences` | Kotlin (`BootReceiver`, `NativeCache`, `AutomationCache`); Flutter's file is only read once | Mirrors of settings for the moments without Dart, Kotlin's own run state, the automation cache. See the [“SharedPreferences”](#sharedpreferences-android) section below. | — |
 
 ---
 
@@ -1900,7 +1965,14 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 
 ## SharedPreferences (Android)
 
-Not part of `lxbox_settings.json`. It serves two categories: **pre-Flutter boot flags** (read by Kotlin before the engine starts) and **UI preferences** (written by Flutter through `shared_preferences`).
+Not part of `lxbox_settings.json`. Files in `shared_prefs/`:
+
+- `boxvpn_boot` — **mirrors** of settings that Kotlin reads without Dart (boot, a swipe, the tile, the service), and a few computed values pushed by the window (`BootReceiver`).
+- `lxbox_native_cache` — **Kotlin's own state**, which the user does not configure (`NativeCache`). Dart does not know it; not in the app backup.
+- `lxbox_automation` — the **automation cache**: the active node and group and the lists for the automation apps' condition and edit screens (`AutomationCache`). Written by the window through the VPN process; read by `LocaleConditionReceiver` and `LocaleApi` while the Flutter engine may be asleep.
+- `FlutterSharedPreferences` — Flutter's `shared_preferences` file. Nothing is written there any more: at startup the theme moves once from its old key `flutter.app_theme_mode` into `native_prefs.app_theme_mode` (only when the settings have no theme yet), and the key is removed.
+
+None of them is part of a workspace or the app backup (`boxvpn_boot` is rebuilt from `native_prefs` and the settings). The old files `lxbox_taildrop` and `lxbox_notification_buttons` are deleted without carrying values over, at every window start while they exist.
 
 > **§189 — `boxvpn_boot.*` is now a MIRROR, not the original.** The native prefs
 > (`auto_start` / `keep_vpn_on_exit` / `background_mode` / `core_logs_enabled` /
@@ -1923,6 +1995,8 @@ Not part of `lxbox_settings.json`. It serves two categories: **pre-Flutter boot 
 | `boxvpn_boot.keep_vpn_on_exit` | `Boolean` | Kotlin (mirrors the JSON) | [§189]/§188 | Do not kill the tun on a swipe-kill. |
 | `boxvpn_boot.background_mode` | `String` | Kotlin (mirrors the JSON) | [§189] | The foreground-service mode (`never` / `lazy` / `always`). |
 | `boxvpn_boot.core_logs_enabled` | `Boolean` | Kotlin (mirrors the JSON) | [§189], [§043][043-applog] | Forward the sing-box logs into Dart. |
+| `boxvpn_boot.core_logs_verbose` | `Boolean` | Kotlin (mirrors the JSON) | — | Keep the core's TRACE and DEBUG lines (switched live), default `false`. |
+| `boxvpn_boot.memory_limit` | `String` | Kotlin (mirrors the JSON) | — | The core memory limit: `auto` (default; `off` is read the same) or a number of megabytes. Read when the core is set up in the VPN process. |
 | `boxvpn_boot.allow_bypass` | `Boolean` | Kotlin (mirrors the JSON) | [§189]/§069 | Allow VPN bypass. The truth lives in `native_prefs`. |
 | `boxvpn_boot.auto_redirect` | `Boolean` | Kotlin (mirrors the JSON) | [§189] | Auto-redirect. The truth lives in `native_prefs`. |
 | `boxvpn_boot.has_tun` | `Boolean` | Kotlin (mirrors `vpn_mode`) | [§192] | **Computed**, default `true`. Gates `VpnService.prepare()`; not stored in the JSON. |
@@ -1931,11 +2005,18 @@ Not part of `lxbox_settings.json`. It serves two categories: **pre-Flutter boot 
 | `boxvpn_boot.taildrop_commands_off_tags` / `taildrop_autosave_off_tags` | `StringSet` | Kotlin (mirrors the node fields) | §707 | **Computed**: the final tags of the nodes with `disable_taildrop_commands` / `disable_taildrop_autosave`; a tag not in the set has the feature on. Pushed after a config build, on a switch change and at startup; not stored in the JSON. |
 | `boxvpn_boot.direction_auto_tags` | `StringSet` | Kotlin (mirrors the Directions) | — | **Computed**: the auto group tags of the Directions (`<tag>-auto`). The service watches their node switches (the `ACTIVE_NODE_CHANGED` event with `reason=urltest`, the Auto switches counter) with the window closed. Pushed after a config build and at startup; absent until the first push (then the service takes every selector + `-auto` pair of the config); not stored in the JSON. |
 | `boxvpn_boot.automation_emit_state` | `Boolean` | Kotlin (mirrors `vars.automation_emit_state`) | §047 | A copy of the State events switch for the service, default `false`. Pushed at startup and on every switch change. The VPN does not start after an update until the window opens, so the copy is there whenever the service runs the tunnel. |
+| `boxvpn_boot.appfunctions_enabled` | `Boolean` | Kotlin (mirrors `vars.appfunctions_enabled`) | — | The "AI assistant control" switch (Android AppFunctions: start, stop, status), default `false`. |
 | `lxbox_native_cache.clip_tag` / `clip_peer` / `clip_name` | `String` | Kotlin (`NativeCache`) | §707 | The last recipient of the Send window. Kotlin's own cache, not in the backup. |
 | `lxbox_native_cache.vpn_desired`, `sticky_restart_count`, `sticky_restart_window_start`, `shortcut_relabel_pending` | — | Kotlin (`NativeCache`) | §707 | Kotlin's run state, moved out of `boxvpn_boot`; old values there are not carried over. |
 | `lxbox_native_cache.last_pushed_locale` | `String` | Kotlin (`NativeCache`) | [§279] | The last value the app itself pushed into `LocaleManager` (Android 13+). |
+| `lxbox_native_cache.core_version` / `core_version_stamp` | `String` / `Long` | Kotlin (`NativeCache`) | — | The core version and the package update time it was read for: the version line is shown without the tunnel, while the core in the VPN process loads lazily. A different stamp (the app was updated) — no value. |
+| `lxbox_native_cache.tunnel_revoked` | `Boolean` | Kotlin (`NativeCache`) | — | The last stop came from `onRevoke` ("Taken by another VPN"). Kept on disk because the VPN process exits or restarts after a stop; cleared by a tunnel start. |
+| `lxbox_native_cache.quic_gso_disabled` / `quic_ecn_disabled` | `Boolean` | Kotlin (`NativeCache`) | — | Debug API only (`POST /action/quic-knobs`): the quic-go GSO / ECN switches, applied to the core each time the VPN process loads it. Default `false`. |
+| `lxbox_automation.active_node` / `active_group` | `String` | Kotlin (`AutomationCache`, written for Dart) | — | The active node and group as the window last reported them. |
+| `lxbox_automation.all_nodes` / `all_groups` | `String` (JSON array of strings) | Kotlin (`AutomationCache`, written for Dart) | — | The node and group lists for the automation apps' edit screens. Left as is when the window sends no list. |
+| `FlutterSharedPreferences` → `flutter.app_theme_mode` | `String` | Flutter (`ThemeNotifier`), read and removed once | — | The theme before it moved into `native_prefs.app_theme_mode`. Not written any more. |
 
-`lxbox_automation` and the Flutter `shared_preferences` file are reviewed separately. The app theme is `native_prefs.app_theme_mode`, not mirrored here.
+The app theme is `native_prefs.app_theme_mode`, not mirrored into `boxvpn_boot`.
 
 ---
 
