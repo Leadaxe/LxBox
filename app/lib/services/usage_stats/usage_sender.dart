@@ -451,6 +451,14 @@ class UsageSender with WidgetsBindingObserver {
     return done;
   }
 
+  /// Пересчитать срок для фона (и таймер окна) без проверки — после смены
+  /// режима VPN или протокола прокси. No-throw.
+  Future<void> rescheduleBackground() async {
+    try {
+      await _arm();
+    } catch (_) {}
+  }
+
   /// Таймер окна на ближайший срок (пока окно живо) и срок прохода без окна.
   Future<void> _arm() async {
     _timer?.cancel();

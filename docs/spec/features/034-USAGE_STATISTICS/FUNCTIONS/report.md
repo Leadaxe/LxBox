@@ -47,7 +47,7 @@ the statistics server when the conditions are met. The same summary is what
   statistics due time, and, when sending needs the tunnel, only while the
   tunnel journal shows the tunnel up. In proxy-only mode on SOCKS with
   "only through the VPN or proxy" there is never a path, so the job is not
-  woken for statistics at all; changing the mode is picked up by the window.
+  woken for statistics at all; saving another mode recomputes it at once.
   Known limit: the journal's "alive" mark is refreshed once a minute, and in
   deep sleep it may be older than three minutes — an hourly wake then skips,
   the send moves to a later wake, nothing is lost. The VPN service asks for a run of that
@@ -75,8 +75,9 @@ first day, not on the third.
 - An answer that is not the server's (502, 520, a body that is not JSON) is
   a passing failure: the registration retries in an hour, as with no answer;
   `429`/`503` from the server wait `next` days, as a summary.
-- An install updated from an older version whose ID the server already
-  accepted (a summary sent or dropped by the server) is taken as registered.
+- An install updated from an older version whose current ID the server
+  already accepted (a summary sent or dropped by the server after that ID was
+  created) is taken as registered.
 - Once per ID: settled by `200` and by `400`/`413`; any accepted regular
   summary settles it too. Turning the switch off and on and **Delete my data**
   create a new ID, which registers again. The next-attempt time holds as for

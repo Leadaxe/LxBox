@@ -1120,8 +1120,12 @@ through the `usageState` channel method. The once-sent mark goes the same way.
   manifest — no longer 0 when the (closed) screen was not opened.
 - A registration answered by something that is not the server (502/520, not
   JSON) retries in an hour; the server's `429`/`503` wait `next` days.
-- A state file of an older version (no `reg` key) with a send accepted or
-  dropped by the server counts as registered; the key is now always written.
+- A state file of an older version (no `reg` key) counts as registered only
+  when a send accepted or dropped by the server is not older than the
+  current ID (a switch turned off and on before the update leaves the new ID
+  unregistered); the key is now always written.
+- Saving the VPN mode or the proxy protocol recomputes the background due
+  time at once (leaving SOCKS no longer waits for the next window event).
 - The once-sent mark is answered after the file is written, and the sender
   awaits it: the windowless engine does not close before the write.
 - The body-equals-screen test runs the real screen builder and the real send

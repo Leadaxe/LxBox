@@ -519,8 +519,28 @@ void main() {
         'id_at': '2026-12-12T10:00:00.000',
       }));
       expect((await h.s).registered, isFalse);
+      // Отправки прежнего ID не в счёт: выключили и включили до обновления —
+      // ID выдан после последней отправки.
+      await h.store.file.writeAsString(jsonEncode({
+        'share': true,
+        'id': '7f3c9a52-0000-4000-8000-000000000001',
+        'id_at': '2026-12-12T12:00:00.000',
+        'floor': '2026-12-11',
+        'last_sent': '2026-12-12T09:00:00.000',
+        'last_result': 'accepted',
+      }));
+      expect((await h.s).registered, isFalse);
+      // Сброшенная сервером (400) сводка этого ID — тоже знакомство.
+      await h.store.file.writeAsString(jsonEncode({
+        'share': true,
+        'id': '7f3c9a52-0000-4000-8000-000000000001',
+        'id_at': '2026-12-12T12:00:00.000',
+        'last_result': 'dropped',
+        'last_at': '2026-12-12T13:00:00.000',
+      }));
+      expect((await h.s).registered, isTrue);
       // Новый файл пишет ключ всегда: «нет ключа» значит только прежнюю версию.
-      await h.store.write(await h.s);
+      await h.store.write((await h.s).copyWith(registered: false));
       expect(jsonDecode(await h.store.file.readAsString())['reg'], isFalse);
     });
 
@@ -740,11 +760,12 @@ void main() {
         'the job for statistics', () async {
       final hh = _Harness(Directory('${tmp.path}/socks/no_backup/u'));
       final schedules = <DateTime?>[];
+      var socks = true;
       final s = UsageSender(
         store: () async => hh.store,
         resolvePath: (_) async => null,
         period: (_, _) async => const [],
-        modeHasPath: (onlyTunnel) async => !onlyTunnel,
+        modeHasPath: (onlyTunnel) async => !onlyTunnel || !socks,
         schedule: (due, _) async => schedules.add(due),
         claim: (_) async => true,
         release: (_) async {},
@@ -753,6 +774,13 @@ void main() {
       );
       await s.setShare(true);
       expect(await s.check(), UsageCheck.noPath);
+      expect(schedules.last, isNull);
+      // Режим сохранили (ушли с SOCKS) — срок для фона сразу, без проверки.
+      socks = false;
+      await s.rescheduleBackground();
+      expect(schedules.last, isNotNull);
+      socks = true;
+      await s.rescheduleBackground();
       expect(schedules.last, isNull);
       await s.setOnlyTunnel(false);
       await s.check();

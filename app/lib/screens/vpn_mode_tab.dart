@@ -27,6 +27,7 @@ import '../services/settings_storage.dart'
     show SettingsStorage, VpnModeConfig, NativePrefsKeys;
 import '../services/subscription/subscription_identity.dart'
     show generateProxyPassword;
+import '../services/usage_stats/usage_sender.dart';
 import 'lazy_persist_mixin.dart';
 import '../services/l10n/locale_controller.dart';
 
@@ -149,6 +150,9 @@ class _VpnModeTabState extends State<VpnModeTab>
   @override
   Future<void> stageChanges() async {
     await SettingsStorage.setVpnMode(_cfg, flush: false);
+    // Статистика: в режиме «только прокси» на SOCKS фон не будят; новый
+    // режим — новый срок для фона сразу, без ожидания событий окна.
+    unawaited(UsageSender.I.rescheduleBackground());
   }
 
   /// Любая мутация: staging + sync configDirty (mixin) + restart-banner если

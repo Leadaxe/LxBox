@@ -229,12 +229,22 @@ class UsageStatsState {
       // ID — регистрация не нужна.
       registered: j.containsKey('reg')
           ? j['reg'] == true
-          : (j['share'] == true &&
-              (j['last_sent'] is String ||
-                  j['last_result'] == 'accepted' ||
-                  j['last_result'] == 'dropped')),
+          : _legacyRegistered(j, t('id_at')),
     );
   }
+}
+
+/// Файл прежней версии: сервер уже принимал (или отверг) сводку именно с
+/// нынешним ID — отметка отправки не раньше выдачи ID. Отправки прежнего ID
+/// (выключили и включили до обновления) не в счёт.
+bool _legacyRegistered(Map<String, dynamic> j, DateTime? idAt) {
+  if (j['share'] != true || idAt == null) return false;
+  DateTime? t(String k) => j[k] is String ? DateTime.tryParse(j[k]) : null;
+  final at = t('last_sent') ??
+      (j['last_result'] == 'accepted' || j['last_result'] == 'dropped'
+          ? t('last_at')
+          : null);
+  return at != null && !at.isBefore(idAt);
 }
 
 /// Файл состояния. Читается с диска перед каждым решением; пишется через
