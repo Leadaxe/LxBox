@@ -238,6 +238,14 @@ class BuildRecordsStore {
     _staged = (config: configJson, records: records);
   }
 
+  /// [configJson] — текст последней сборки (его сохранение — сохранение
+  /// сборки, а не импорт, редактор или Debug API).
+  static bool isStaged(String configJson) {
+    final staged = _staged;
+    return staged != null &&
+        (identical(staged.config, configJson) || staged.config == configJson);
+  }
+
   @visibleForTesting
   static void resetForTesting() {
     _staged = null;

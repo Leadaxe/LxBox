@@ -2,10 +2,10 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Parts 1–2 accepted on the emulator (13.12, f3fe3ef9a); part 3 implemented, unit tests green, not checked on the emulator |
+| Status | Parts 1–2 accepted on the emulator (13.12, f3fe3ef9a); part 3 accepted except step 15 (13.12, 4ad020ca6); part 4 (the service applies server picks the core does not see) implemented, Dart tests green, Kotlin compiled and tested only in CI, not checked on the emulator |
 | Start date | 2026-12-13 |
 | End date | — |
-| Commits | `280fa26ef` warnings, tag map; `f3fe3ef9a` group map; part 3 — not committed yet |
+| Commits | `280fa26ef` warnings, tag map; `f3fe3ef9a` group map; `cc7fcaedc` node screen with the VPN off; part 4 — not committed yet |
 | Related specs | task 772 (startup timing, «no rebuild»), §505, §615, task 791 |
 
 ## Problem
@@ -260,6 +260,282 @@ no rebuild — the screen shows G1; tap G2 — it is selected, the group editor
 shows G2; start the VPN — traffic through G2. A group without a stored pick
 (a subscription selector never touched) still shows the config `default`.
 
+## Emulator check of part 3 (13.12.2026, build 4ad020ca6)
+
+Accepted: steps 14, 16 and 17 — with the VPN stopped the node screen shows
+the member picked live, not the config `default`; a group without a stored
+pick keeps the config `default`. Step 15 failed: with the VPN off G2 was
+picked (the settings, the editor and the config `default` at the start all
+held G2), but after the start the core reported `GSel = G1` and traffic went
+through G1. That is part 4.
+
+## Part 4 — a pick made with the VPN off reaches the core (13.12.2026)
+
+### Problem
+
+With the VPN off a person picks G2 in a manual group. The settings and the
+config `default` hold G2, the screens show G2, but after the start the core
+runs the group on the old G1.
+
+### Diagnosis
+
+- The core: `sing-box-lx/protocol/group/selector.go:93-104` — on start a
+  selector takes the member stored in `cache.db` (`LoadSelected`) and only
+  without it the config `default` (`:107`). `cache.db` is written by
+  `SelectOutbound` (`:150-153`), i.e. by a live pick only; the template keeps
+  the cache on (`wizard_template.json` `experimental.cache_file.enabled`).
+- It was so before part 1: a pick with the VPN off has existed since the
+  manual group got its node screen (`4ae15377c`, 26.09) and always ended in
+  the settings and the config `default` only. Part 1–3 only made the pick
+  possible after a restart of the window and shown correctly.
+- No mechanism hands a stored pick to the core after start. After a core
+  session starts the app re-applies only the disabled endpoints
+  (`home_controller.dart` `_reapplyDisabledEndpoints`) and the restart flag;
+  the direction picked on the main screen is not re-applied (with the tunnel
+  down `switchNode` returns at once, so there is no offline direction pick
+  to lose). The «§107» marks in `home_screen.dart` are the single-flight
+  rebuild and the settings staging, not a restore of picks.
+  `loadSavedDirection` restores which direction the main screen shows, not
+  the core's member; `_applyGroups` only reads the core.
+- A direction has the same core rule for its «default» server filter
+  (`direction_edit_screen.dart`, `Direction.defaultFilter` → the selector's
+  `default`): after a live pick in that direction a new filter changes the
+  config but not the core, which keeps the member from `cache.db`. The
+  «Selected server» of a manual group in the group editor
+  (`auto_group_form.dart`, saved by `updateAutoMemberAt`) writes
+  `manualDefault` past the node screen's path and has the same problem.
+
+### Solution
+
+Four entries make a pair «group config tag → member config tag»:
+
+| Entry | When | Member |
+|---|---|---|
+| Manual group node screen | pick with the VPN off (`rememberGroupMember(live: false)`) | final tag from the last build's map (`storedGroupMember`) |
+| Group editor, «Selected server» of a folder group | changed, VPN on or off (`updateAutoMemberAt`) | the same; a new or renamed group is not in the map — no pair, the next build's `default` decides |
+| Direction «default server» filter | changed, VPN on or off: editor from Routing, from the main screen's filter menu (`node_list.dart`), Debug API `PATCH` of a direction | known after the build (empty until then); a cleared filter removes the pair |
+
+The file `pending_group_picks.json` next to the config:
+`{"format": 1, "config_sha256": <SHA-256 of the config the members refer
+to>, "workspace": <slot>, "picks": {group: member}}`.
+
+**The window writes** (`pending_group_picks.dart`). Every edit is queued in
+the window and takes the fcntl lock `pending_group_picks.lock`. It reads the
+file again and writes a temporary file, then renames it.
+- A pick hashes the config on disk. A pair written for an older config loses
+  its member (it waits for the build).
+- The member is written only when the disk holds the text of the last build
+  (the build records `last_build_records.json` carry the same hash) and the
+  config is not locked in the Debug API. Otherwise the tags of the build map
+  may not belong to that config, and the pair is written without a member.
+  The pick is already in the settings, so the next build gives the member;
+  nothing is lost.
+- Before every save of a built config (window and windowless update pass)
+  every pair is recomputed from the `default` of the text about to be
+  saved, under its hash. This waits for the queued edits and is awaited
+  before the native save. A start or reload of the new config thus sees the
+  new hash, and an edit sent without waiting just before the build (the
+  main screen's filter menu) is already in the file.
+  - A missing selector, no `default`, the direction's own `-auto` twin or
+    `block` (the filter caught nothing, an empty direction) drop the pair.
+  - The save of any other text (import, editor, Debug API) deletes the file.
+- A slot load and a restore or import of a backup clear the file
+  (`WorkspaceController.load`, `remountAfterExternalWrite`). The pairs
+  belonged to the settings that were replaced; kept, they would move the
+  core to the restored `default` though nobody picked it. A build save in
+  another slot also clears them.
+
+**The service applies** (`PendingGroupPicks.kt` in `:bg`).
+- `BoxService` calls it after `Started` and after a successful reload. It
+  retries every 250 ms, up to 20 times, while the core does not list its
+  groups.
+- It reads the pairs under the lock. All members empty — nothing more. The
+  hash must match `singbox_config.json`, otherwise nothing is touched.
+- The core is called without the lock: a unary call has no deadline, and a
+  hung core would hold a window's config save.
+- Per pair it reads the full group (`getGroup`: the list carries at most 10
+  members) and decides:
+  - member empty, or the group could not be read — keep;
+  - the core already on the member — drop, no call;
+  - group gone, not a selector, member not in it — drop, no call;
+  - otherwise `selectOutbound`: accepted — drop; refused — keep for the next
+    start.
+- Then, under the lock again, it reads the file once more and removes only
+  the pairs whose value has not changed since the first read. A pick the
+  window wrote during the calls survives.
+- When the core took a pick and the window is attached, the screen client
+  pushes a fresh groups snapshot into the window's stream
+  (`BoxCommandClient.pushGroupsSnapshot`). The core sends no groups frame on
+  `selectOutbound`. Without a window there is nothing to refresh; an opened
+  window pulls the groups itself.
+
+**The window is the fallback.**
+- On the capture of a new core session's snapshot (start, reload, attach to
+  a running tunnel), `HomeController` calls the same Kotlin function through
+  `ccApplyPendingGroupPicks`. It does so only if the file exists (after the
+  queued edits), no pass of the window is running and the core runs the
+  config on disk (the running config compared with the saved one, the same
+  check as the «restart needed» banner). A build saved without a restart
+  leaves the core on the older config: the pairs belong to the config on
+  disk and wait for the restart; the window neither selects nor drops them.
+- If the check passes but the core's groups still differ (the comparison
+  could not tell), a missing group, a missing member or a non-selector keep
+  the pair here; only the service's pass right after a start or reload
+  drops them.
+- When the core took a pick, the window pulls a fresh groups snapshot.
+- Both passes run in `:bg` under one monitor, so there is no double pick.
+  A pair is removed after the pick only if neither its member nor the
+  file's `config_sha256` changed meanwhile.
+  The decision has one implementation (Kotlin).
+
+**Removal by a pick in the running core.** The pair is dropped even when
+remembering the pick failed (no group map yet):
+- a node screen or main screen pick (`selectInGroup` and `switchNode`, both
+  through `rememberGroupMember(live: true)`);
+- the assistant's «pick an exit» (`AssistantCore.selectExit` → `forget`).
+
+**With the VPN on.** A filter or editor change makes a pair too. The
+rebuild and reload that usually follow apply it, and the service drops it.
+A live pick after the change drops it. A change to the same value makes no
+pair.
+
+**Why pairs and not a plain compare of settings and core on every start.**
+The assistant picks in any live selector, a source's manual group too, and
+does not write the settings: a plain compare would undo that pick. The
+service does not know the settings either.
+
+**Two processes.**
+- Window and service lock the file with the same fcntl lock. Inside `:bg` a
+  monitor guards the file, because fcntl does not separate threads of one
+  process.
+- The windowless update pass is a second Dart engine in the same `:ui`
+  process as the window, and fcntl does not separate them either. It
+  touches the file only on a config save, so a lost edit needs two writes
+  within the same few milliseconds.
+
+**Hash.** Dart hashes the text it saves, the service hashes the file. The
+window writes the file as is (`ConfigFile.write` strips only `clash_api`,
+which the builder does not emit). Parts 1–2 on the emulator confirmed that
+`config_sha256` equals the SHA-256 of `singbox_config.json`.
+
+**Between the start of the core and its first answer to the groups list,**
+traffic still goes through the old member: one retry step at most, as a
+rule.
+
+### Start without the window
+
+The tile (`LxBoxTileService.kt:112`), autostart (`BootReceiver.kt:371`) and
+the automation intents (`LxBoxIntentReceiver.kt:93`, `:142`) start
+`BoxVpnService` directly. The service applies the pairs itself after the
+core starts, with or without the window. Only pairs whose member is known
+are applied; an edit not yet built waits for a build, as any settings
+change does.
+
+### Verification
+
+Dart, `pending_group_picks_test.dart` (19 tests):
+- The file:
+  - the pair carries the hash of the config on disk;
+  - a changed config empties the old members;
+  - a disk config that is not the last build's text, or a config locked in
+    the Debug API, gives a pair without a member;
+  - removing the last pair deletes the file;
+  - the direction filter: unchanged — nothing, set — waits, cleared — gone;
+  - service fields and foreign keys are read.
+- Saving a config:
+  - a build save resolves members from `default`; the `-auto` twin,
+    `block`, a missing group and a missing `default` drop the pair;
+  - a foreign save deletes the file; another slot clears the pairs; no
+    file — a save does not create one;
+  - an edit sent without waiting just before the build is resolved by that
+    build's save (the file is read from disk, past the queue);
+  - VPN on: edit, then build — the pair is under the new config;
+  - `clear` deletes the file;
+  - `pickedDefault`.
+- The subscription controller:
+  - an offline pick on the node screen gives the final member tag; a foreign
+    group gives nothing;
+  - a live pick drops the pair without a group map, a direction's too;
+  - the folder group editor: unchanged — no pair, changed — pair, and a
+    live pick afterwards drops it.
+- Breaking the queue wait in `exists`, the «last build only» member rule,
+  the forget in `rememberGroupMember` or the editor hook makes the matching
+  tests fail.
+
+Dart, `pending_group_pick_on_start_test.dart` (9 tests, real
+`HomeController`, channel mocked):
+- «Started» with the file → one `ccApplyPendingGroupPicks`, then the groups
+  snapshot shows G2;
+- service already applied (0) and core not answering (-1) — one call, no
+  error;
+- the core still on the older config (a build saved without a restart) —
+  no call;
+- no file — no call; a reload — a second pass; a pass held in the service
+  is not overlapped by the reload's pass;
+- `saveParsedConfig` of a built text: when `saveConfig` reaches the native
+  side, the file already has the new hash and member; a foreign text — the
+  file is already gone.
+- Without the call in the capture, the overlap flag or the call in
+  `saveParsedConfig`, the tests fail.
+
+Kotlin, `PendingGroupPicksTest.kt` (13 tests, JVM):
+- the decision table, the service's pass and the window's pass;
+- the pick goes once; a second pass makes no call (the service applied, the
+  window does not apply again);
+- already on the member, member or group gone, not a selector — no call,
+  dropped;
+- a refused select keeps the pair;
+- the core not answering — `NOT_READY`, file untouched;
+- pairs for another config are not applied;
+- an empty member waits while others apply, and the window's fields
+  survive;
+- the window's pass on an old core keeps pairs whose group or member is
+  missing;
+- a pair whose member or `config_sha256` changed during the core call is not
+  removed;
+- the file lock is free during the core call;
+- the assistant drops its group;
+- no file — nothing asked.
+
+The Kotlin code has not been compiled locally. The first compile and these
+tests run in CI (`:app:testDebugUnitTest`). The hooks in `BoxService`
+(start, reload, retries, push to the window) have no unit test; the emulator
+checks them.
+
+On the emulator:
+1. **Tile with the window closed.** VPN on, pick G1; VPN off, pick G2; close
+   the window; start from the tile. The log has `pending group pick
+   applied: <group> → G2`, the core is on G2, traffic goes through G2.
+   Restart — no such line.
+2. **Direction default server, VPN off.** Change the filter to another
+   server; start from the window (it rebuilds) — the core is on the matched
+   server. Clear the filter — no pair, the core stays on its member.
+3. **Direction default server, VPN on.** Change the filter. The rebuild and
+   reload (or a restart, if asked for) put the core on the matched server,
+   and the file is gone. Pick another server on the main screen right after
+   the change, before the reload — the core stays on that pick.
+4. **Group editor, VPN off and on.** VPN off: change «Selected server»,
+   Save, start — the core is on it. VPN on: change it, Save, reload — the
+   core is on it.
+5. **Quick Stop.** VPN off, pick G2; Start and Stop at once. Either the log
+   has the «applied» line (the core on G2 at the next start, the file gone),
+   or it has none and `pending_group_picks.json` still holds `GSel → G2`;
+   then the next start gives the line and G2. Never: no line, no file and
+   the core on G1.
+6. **Assistant.** VPN off, pick G2; start from the tile with the window
+   closed; the assistant picks G3; open the window — the core stays on G3.
+7. **Imported or locked config.** Import a config (or lock it in the Debug
+   API settings) and, with the VPN off, pick G2 on the group's screen. The
+   file holds `GSel → ""` and a tile start does not touch the core. A start
+   from the window rebuilds (the settings changed): the core is on G2. With
+   the config locked, the build does not replace it; the pair waits and the
+   core keeps its member.
+8. **Window with VPN on.** VPN off, pick G2; start from the tile with the
+   window open in the background. The main screen shows G2 without a pull
+   to refresh.
+
 ## Unresolved / follow-up
 
-—
+- A pair without a member waits for a build; with the config locked in the
+  Debug API no build replaces the config, so such a pair stays until the
+  lock is lifted (harmless: the service skips empty members).

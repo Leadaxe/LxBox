@@ -82,6 +82,9 @@ class BoxService(
         /// уведомления при старте без UI. Даём ядру устаканить `selected` у
         /// selector'ов после Started, прежде чем читать getGroups().
         private const val NOTIFICATION_SNAPSHOT_DELAY_MS = 3000L
+        /// [applyPendingGroupPicks]: повторы, пока ядро не отдаёт список групп.
+        private const val PENDING_PICKS_ATTEMPTS = 20
+        private const val PENDING_PICKS_STEP_MS = 250L
 
         /// §747 — сколько новый старт ждёт доводки force-stop прошлого туннеля
         /// (сумма сроков её шагов).
@@ -961,6 +964,9 @@ class BoxService(
             // без окна (AutoSwitch).
             cc.syncAutoSwitchWatch(ConfigManager.load(), BootReceiver.directionAutoTags(service), coreRestarted = true)
         }.onFailure { Log.w(TAG, "ServiceCommandClient start failed: ${it.message}") }
+        // Выбор групп, сделанный без VPN, — ядру (PendingGroupPicks): ядро
+        // взяло члена из `cache.db`, а не из `default` конфига.
+        applyPendingGroupPicks()
         // §747 — клиент экрана: создаётся, только если окно подключено; иначе —
         // когда оно подключится (`UiPresence`).
         runCatching { ScreenCoreSession.ensure() }
@@ -1489,6 +1495,8 @@ class BoxService(
                     runCatching {
                         CoreSession.client?.syncAutoSwitchWatch(config, BootReceiver.directionAutoTags(service), coreRestarted = true)
                     }
+                    // Выбор групп, сделанный без VPN, — ядру (PendingGroupPicks).
+                    applyPendingGroupPicks()
                     // §707 итер. 7 — узел с Allow Taildrop появился или
                     // пропал: пункты и кнопка уведомления — следом.
                     runCatching {
@@ -1635,6 +1643,31 @@ class BoxService(
         val plain = ansiEscapeRe.replace(message, "")
         if (!coreLogsVerbose && traceDebugRe.containsMatchIn(plain)) return
         BgEventPipe.logLine(plain)
+    }
+
+    /// Пары [PendingGroupPicks] — ядру новой сессии. Сразу после `Started`
+    /// ядро может ещё не отвечать на список групп: короткие повторы, пока
+    /// туннель запущен. Старт не ждёт.
+    private fun applyPendingGroupPicks() {
+        val dir = service.filesDir
+        if (!java.io.File(dir, PendingGroupPicks.FILE).exists()) return
+        serviceScope.launch {
+            repeat(PENDING_PICKS_ATTEMPTS) {
+                if (status != VpnStatus.Started) return@launch
+                val cc = CoreSession.client ?: return@launch
+                val r = runCatching {
+                    PendingGroupPicks.applyIn(dir, PendingGroupPicks.coreOf(cc), fresh = true) { appLogLine("INFO [vpn] $it") }
+                }.getOrElse {
+                    Log.w(TAG, "pending group picks failed: ${it.message}")
+                    return@launch
+                }
+                // Ядро о `selectOutbound` кадра групп не шлёт: окну, если оно
+                // подключено, — свежий снимок.
+                if (r > 0) runCatching { ScreenCoreSession.client?.pushGroupsSnapshot() }
+                if (r != PendingGroupPicks.NOT_READY) return@launch
+                delay(PENDING_PICKS_STEP_MS)
+            }
+        }
     }
 
     /// §668 — своя строка в журнал приложения тем же каналом, что core-лог,

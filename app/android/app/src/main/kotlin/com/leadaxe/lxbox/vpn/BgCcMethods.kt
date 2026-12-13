@@ -248,6 +248,14 @@ internal object BgCcMethods {
         "ccGetOutboundConfig" -> ensure()?.getOutboundConfig(a.str("tag"))
         "ccGetPool" -> ensure()?.getPool(a.str("tag"))
         "ccSelectOutbound" -> ensure()?.selectOutbound(a.str("group"), a.str("tag")) ?: false
+        // Запасной путь окна для выбора групп, сделанного без VPN: то же, что
+        // служба делает сама после старта ядра (PendingGroupPicks). Число
+        // принятых ядром выборов; -1 — ядро ещё не отвечает или туннеля нет.
+        "ccApplyPendingGroupPicks" -> {
+            val cc = CoreSession.client
+            if (cc == null) PendingGroupPicks.NOT_READY
+            else PendingGroupPicks.applyIn(ctx.filesDir, PendingGroupPicks.coreOf(cc), fresh = false) { BgEventPipe.logLine("INFO [vpn] $it") }
+        }
         // §762 — impair: null = клиента нет (Dart → 409, не код `error`),
         // отказ ядра — BgError с кодом, успех — JSON статуса строкой.
         "ccGetImpairStatus" -> impairResult(ensure()?.getImpairStatus(a.str("tag")))

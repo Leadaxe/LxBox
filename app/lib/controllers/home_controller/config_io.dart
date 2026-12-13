@@ -61,6 +61,10 @@ mixin _ConfigIoMixin on ChangeNotifier {
       _addDebug(DebugSource.app,
           '[vpn] saveParsedConfig ENTER tunnelUp=${_state.tunnelUp} need_restart_before=${_state.configChangedNeedRestart}');
     }
+    // Задача 811 — пары выбора групп, сделанного без VPN, — под этот текст
+    // до его записи: служба, стартуя на новом конфиге, видит его отпечаток.
+    await PendingGroupPicks.configSaving(canonicalJson,
+        fromBuild: BuildRecordsStore.isStaged(canonicalJson));
     final ok = await _vpn.saveConfig(canonicalJson);
     if (!ok) {
       _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToSaveConfig)));

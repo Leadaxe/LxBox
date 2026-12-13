@@ -37,6 +37,7 @@ class _CcMethods {
   static const ccResumeClients = 'ccResumeClients';
   static const ccResyncForReopen = 'ccResyncForReopen';
   static const ccSelectOutbound = 'ccSelectOutbound';
+  static const ccApplyPendingGroupPicks = 'ccApplyPendingGroupPicks';
   static const ccSetEndpointEnabled = 'ccSetEndpointEnabled';
   static const ccSetStatusFast = 'ccSetStatusFast';
   static const ccSetTailscaleExitNode = 'ccSetTailscaleExitNode';

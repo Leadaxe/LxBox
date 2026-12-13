@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../app_log.dart';
 import '../automation/automation_sync.dart';
 import '../l10n/locale_controller.dart';
+import '../pending_group_picks.dart';
 import '../settings_storage.dart';
 import '../template_loader.dart';
 import 'workspace_store.dart';
@@ -127,6 +128,8 @@ class WorkspaceController extends ChangeNotifier {
       // настроек, а любой `_save()` при снятом флаге выравнивает его снова —
       // новый HomeScreen видел «чисто» и стартовал с конфигом прежнего слота.
       SettingsStorage.markConfigDirty();
+      // Задача 811 — пары выбора групп относились к прежнему слоту.
+      await PendingGroupPicks.clear();
       await _reloadStateFromDisk();
       _manifest = await _store.readManifest();
       _pendingAutoConnect = wasUp;
@@ -164,6 +167,8 @@ class WorkspaceController extends ChangeNotifier {
       // конфига, и после смерти процесса старый конфиг считался бы свежим.
       SettingsStorage.markConfigDirty();
       await SettingsStorage.flushToDisk();
+      // Задача 811 — пары выбора групп относились к прежним настройкам.
+      await PendingGroupPicks.clear();
       await _reloadStateFromDisk();
       onExternalRemount?.call();
       _pendingSubscriptionRefresh = true;

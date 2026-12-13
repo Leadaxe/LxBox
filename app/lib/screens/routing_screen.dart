@@ -18,6 +18,7 @@ import '../models/parser_config.dart';
 import '../services/builder/preset_expand.dart' show PresetNode;
 import '../services/builder/rule_order.dart';
 import '../services/app_log.dart';
+import '../services/pending_group_picks.dart';
 import '../services/builder/direction_pool_preview.dart';
 import '../services/direction_mutations.dart';
 import '../services/error_format.dart';
@@ -764,6 +765,10 @@ class _RoutingScreenState extends State<RoutingScreen>
       // flag-unset — detour-ссылки; счётчики — в SnackBar ниже.
       // §275 — DirectionMutations зеркалит detour-heal в _entries контроллера.
       final healed = await DirectionMutations.update(saved, widget.subController);
+      // Задача 811 — сервер по умолчанию сменился: ядро на старте держит
+      // члена из `cache.db`, новый `default` ждёт старта ядра парой.
+      unawaited(PendingGroupPicks.defaultFilterEdited(
+          saved.tag, direction.defaultFilter, saved.defaultFilter));
       if (!mounted) return;
       await _resyncHealedRefs(healed);
       if (!mounted) return;

@@ -972,6 +972,15 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §795 — одна группа полностью (`getGroupVia`), тот же pingClient.
     fun getGroup(tag: String): Map<String, Any>? = getGroupVia(ensurePingClient(), tag)
 
+    /// Задача 811 — свежий снимок групп в поток окна после выбора, сделанного
+    /// не окном (служба отдала ядру выбор, сделанный без VPN): ядро о
+    /// `selectOutbound` кадра групп не шлёт. Окно не подписано — ничего.
+    fun pushGroupsSnapshot() {
+        if (StreamSinks.ccGroupsSink == null) return
+        val list = getGroups() ?: return
+        groupsEmitter.offer(list)
+    }
+
     /// §535 (ядро SPEC 097) — unary pull плоского списка outbound'ов и
     /// endpoint'ов. Единственный путь, по которому доезжают `endpointState` и
     /// `idleSinceSeconds`: ядро заполняет их ТОЛЬКО в ответе `GetOutbounds`.

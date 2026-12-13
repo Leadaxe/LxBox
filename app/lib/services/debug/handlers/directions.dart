@@ -1,5 +1,6 @@
 import '../../../models/direction.dart';
 import '../../direction_mutations.dart';
+import '../../pending_group_picks.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -157,6 +158,9 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
     _requireIncludeAbove(directions, tag, include, ctx);
   }
   final healed = await DirectionMutations.update(next, ctx.registry.sub);
+  // Задача 811 — сервер по умолчанию сменился: тот же путь, что у экрана.
+  await PendingGroupPicks.defaultFilterEdited(
+      tag, ch.defaultFilter, next.defaultFilter);
   final extras = await maybeRebuild(req, ctx);
   // §238-паттерн «снапшот в ответе»: healed-счётчики — API-аналог
   // UI-SnackBar'а о вылеченных ссылках (§202/§248), heal молчаливым не бывает.

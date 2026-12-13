@@ -7,6 +7,7 @@ import '../../../controllers/subscription_controller.dart';
 import '../../../models/home_state.dart';
 import '../../../models/node_warning.dart';
 import '../../../services/direction_mutations.dart';
+import '../../../services/pending_group_picks.dart';
 import '../../../services/settings_storage.dart';
 import '../../../services/tag_resolver.dart';
 import '../../../services/haptic_service.dart';
@@ -893,6 +894,11 @@ class HomeNodeList extends StatelessWidget {
     // ниже идёт от in-memory контроллера, без ресинка он воскресил бы
     // вылеченный storage.
     final healed = await DirectionMutations.update(result.saved!, subController);
+    // Задача 811 — сервер по умолчанию сменился: ядро держит члена из
+    // `cache.db`, новый `default` ждёт старта или перезагрузки ядра парой.
+    // Без ожидания: пересчёт пар при записи конфига ниже ждёт очередь.
+    unawaited(PendingGroupPicks.defaultFilterEdited(direction.tag,
+        direction.defaultFilter, result.saved!.defaultFilter));
     await controller.refreshDirectionLabels();
     if (!context.mounted) return;
     final config = await subController.generateConfig();

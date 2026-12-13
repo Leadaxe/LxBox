@@ -24,6 +24,7 @@ import '../models/validation.dart';
 import '../services/rule_hits.dart';
 import '../services/app_log.dart';
 import '../services/build_records_store.dart';
+import '../services/pending_group_picks.dart';
 import '../services/automation/automation_sync.dart' show pushDirectionAutoTags;
 import '../services/taildrop_tags_sync.dart' show pushTaildropTags;
 import 'subscription_controller/cache_rehydrate.dart';
@@ -286,6 +287,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// §675 — итоговый тег узла автовыбора последней сборки → его spec
   /// (значки пула на главном). До первой сборки пусто.
   Map<String, AutoSelectSpec> _lastGroupTagMap = const {};
+  @override
   Map<String, AutoSelectSpec> get lastEmittedGroupMap => _lastGroupTagMap;
 
   @visibleForTesting
@@ -2286,6 +2288,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   ///
   /// Выбор, сделанный вживую при туннеле ([rememberGroupMember] с `live`),
   /// лежит здесь до пересборки, а `default` конфига на диске — прежний.
+  @override
   String? storedGroupMember(String groupTag) {
     final group = _lastGroupTagMap[groupTag];
     if (group is! AutoSelectSpec || !group.isManual) return null;
@@ -2340,6 +2343,23 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// устарел. `false` — группа не своя (Направление, свёртка) или член не
   /// из неё: выбор живёт только в ядре.
   Future<bool> rememberGroupMember(String groupTag, String memberTag,
+      {required bool live}) async {
+    // Задача 811 — живой выбор уже в ядре (и в `cache.db`): ждущая пара
+    // группы снимается, даже если запомнить выбор не вышло.
+    if (live) unawaited(PendingGroupPicks.forget(groupTag));
+    final ok = await _rememberGroupMember(groupTag, memberTag, live: live);
+    // Выбор без VPN ядро на старте не видит (`cache.db` раньше `default`):
+    // пара «группа → член» ждёт старта ядра.
+    if (ok && !live) {
+      final member = storedGroupMember(groupTag);
+      await (member == null
+          ? PendingGroupPicks.awaitBuild(groupTag)
+          : PendingGroupPicks.picked(groupTag, member));
+    }
+    return ok;
+  }
+
+  Future<bool> _rememberGroupMember(String groupTag, String memberTag,
       {required bool live}) async {
     // Группа — не узел: её итоговый тег знает карта групп сборки.
     final group = _lastGroupTagMap[groupTag];

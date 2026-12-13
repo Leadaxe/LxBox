@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../controllers/subscription_controller.dart';
 import '../app_log.dart';
 import '../build_records_store.dart' show BuildRecordsStore;
+import '../pending_group_picks.dart';
 import '../contract/registry.dart';
 import '../debug/debug_registry.dart';
 import '../install_source.dart';
@@ -133,6 +134,9 @@ Future<void> runBackgroundUpdatePass() async {
     if (rebuild && !halted) {
       final config = await sub.generateConfig();
       if (config != null) {
+        // Пары выбора групп без VPN — под этот текст до его записи.
+        await PendingGroupPicks.configSaving(config,
+            fromBuild: BuildRecordsStore.isStaged(config));
         final saved = await BackgroundUpdateBridge.saveConfig(config);
         // Записи сборки — рядом с конфигом, как у окна.
         if (saved.ok) await BuildRecordsStore.configSaved(config);

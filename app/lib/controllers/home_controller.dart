@@ -21,6 +21,7 @@ import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_display_names.dart';
 import '../services/rule_hits.dart' show RuleOriginsStore;
 import '../services/build_records_store.dart' show BuildRecordsStore;
+import '../services/pending_group_picks.dart';
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
@@ -1703,6 +1704,7 @@ class HomeController extends ChangeNotifier
               '[cc] running config captured (${raw.length} bytes)');
           _reapplyDisabledEndpoints(); // §557 — новый box стартовал
           unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
+          unawaited(_applyPendingGroupPicks()); // задача 811
           return;
         }
         // null = ядро ещё не STARTED; == staleRaw = box ещё не подменён.
@@ -1721,6 +1723,7 @@ class HomeController extends ChangeNotifier
             '[cc] running config unchanged after reload (${echoedRaw.length} bytes)');
         _reapplyDisabledEndpoints(); // §557 — новый box стартовал
         unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
+        unawaited(_applyPendingGroupPicks()); // задача 811
       } else if (!_disposed) {
         _addDebug(DebugSource.app,
             '[cc] running config unavailable after $_groupsPullMaxAttempts attempts');
@@ -1876,6 +1879,36 @@ class HomeController extends ChangeNotifier
     final idle = Map<String, int>.of(_state.endpointIdleSince);
     if (st != CcEndpointState.asleep) idle.remove(tag);
     _emit(_state.copyWith(endpointStates: next, endpointIdleSince: idle));
+  }
+
+  /// Задача 811 — запасной путь для выбора сервера, который ядро не видит
+  /// (пары [PendingGroupPicks]): служба отдаёт его ядру сама после старта и
+  /// перезагрузки; здесь — на захвате снимка новой сессии, если пары ещё
+  /// ждут. Решает и выбирает та же функция службы в `:bg` под её монитором:
+  /// второй проход видит пару снятой. Проходы окна не накладываются. Ядро
+  /// крутит не тот конфиг, что на диске (сборка сохранена без перезапуска,
+  /// вердикт §324 не `fresh`), — пары ждут перезапуска: теги относятся к
+  /// конфигу на диске.
+  bool _applyingPendingPicks = false;
+
+  Future<void> _applyPendingGroupPicks() async {
+    if (_applyingPendingPicks || _disposed || !_state.tunnelUp) return;
+    _applyingPendingPicks = true;
+    try {
+      if (!await PendingGroupPicks.exists()) return;
+      final saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null || saved.trim().isEmpty) return;
+      if (await _checkStaleness(saved) != StalenessVerdict.fresh) return;
+      if (_disposed || !_state.tunnelUp) return;
+      final applied = await _cc.applyPendingGroupPicks();
+      if (applied <= 0 || _disposed || !_state.tunnelUp) return;
+      final fresh = await _cc.getGroups();
+      if (fresh != null && !_disposed) _applyGroups(fresh);
+    } catch (e) {
+      _addDebug(DebugSource.app, 'pending group picks: $e');
+    } finally {
+      _applyingPendingPicks = false;
+    }
   }
 
   /// §557 — переприменить множество выключенных после старта/reload'а ядра.

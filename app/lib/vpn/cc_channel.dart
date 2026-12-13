@@ -1214,6 +1214,22 @@ class CcChannel {
       }) ??
       false;
 
+  /// Задача 811 — отдать ядру пары выбора групп, сделанного без VPN
+  /// (`pending_group_picks.json`), функцией службы (`:bg`), как она делает
+  /// сама после старта ядра. Число выборов, принятых ядром; `-1` — ядро ещё
+  /// не отвечает или клиента нет.
+  Future<int> applyPendingGroupPicks() async {
+    try {
+      return await _methods
+              .invokeMethod<int>(_CcMethods.ccApplyPendingGroupPicks) ??
+          -1;
+    } on PlatformException {
+      return -1;
+    } on MissingPluginException {
+      return -1;
+    }
+  }
+
   /// §557 (ядро SPEC 106) — вкл/выкл WG/AWG-endpoint'а на лету. Возвращает
   /// состояние узла после вызова (строки [CcEndpointState]). Отказ ядра —
   /// [PlatformException] с кодом `not_found` / `invalid_argument` /

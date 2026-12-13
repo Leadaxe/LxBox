@@ -17,6 +17,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<void> _persist();
   Future<void> _persistAccount(Future<void> Function() write);
   void _warnAccountDropped(String kind);
+  Map<String, AutoSelectSpec> get lastEmittedGroupMap;
+  String? storedGroupMember(String groupTag);
   Future<NodeLinkChange?> _relink(
     List<ServerList> before, {
     Map<NodeSpec, NodeSpec> renamed = const {},
@@ -960,7 +962,31 @@ mixin _FolderOpsMixin on ChangeNotifier {
     await _relink(before, renamed: {?previous: group});
     await _persist();
     notifyListeners();
+    await _pendingPickAfterEdit(previous, group);
     return null;
+  }
+
+  /// Задача 811 — «Selected server» ручной группы сменился в редакторе (с
+  /// VPN или без): ядро
+  /// на старте держит члена из `cache.db`, поэтому выбор ждёт старта ядра
+  /// парой «группа → член» ([PendingGroupPicks]). Группа ищется в карте
+  /// последней сборки (тот же тег и `id`); новой или переименованной группы
+  /// там нет — пары нет, ядро возьмёт `default` новой сборки.
+  Future<void> _pendingPickAfterEdit(
+      NodeSpec? previous, AutoSelectSpec group) async {
+    if (previous is! AutoSelectSpec || !group.isManual) return;
+    if (previous.isManual && previous.manualDefault == group.manualDefault) {
+      return;
+    }
+    String? groupTag;
+    for (final e in lastEmittedGroupMap.entries) {
+      if (e.value == group) groupTag = e.key;
+    }
+    if (groupTag == null) return;
+    final member = storedGroupMember(groupTag);
+    await (member == null
+        ? PendingGroupPicks.awaitBuild(groupTag)
+        : PendingGroupPicks.picked(groupTag, member));
   }
 
   /// Удалить члена из папки (совсем).
