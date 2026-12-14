@@ -7306,6 +7306,24 @@
   "Nothing is cut on the way": {
     "value": "По пути ничего не режется"
   },
+  "Nothing is cut on the way. The limit is the interface MTU (%s), it is set by the network, not by L×Box": {
+    "value": "По пути ничего не режется. Предел — MTU интерфейса (%s), его задаёт сеть, а не L×Box"
+  },
+  "Upper limit": {
+    "value": "Верхний предел"
+  },
+  "Interface MTU (%s)": {
+    "value": "MTU интерфейса (%s)"
+  },
+  "Interface MTU": {
+    "value": "MTU интерфейса"
+  },
+  "Probe sizes up to this value even above the interface MTU": {
+    "value": "Пробовать размеры до этого значения, даже выше MTU интерфейса"
+  },
+  "From %s to %s": {
+    "value": "От %s до %s"
+  },
   "Network drops packets above %s": {
     "value": "Сеть роняет пакеты больше %s"
   },

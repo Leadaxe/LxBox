@@ -7003,6 +7003,24 @@
   "Nothing is cut on the way": {
     "value": "路径上没有截断"
   },
+  "Nothing is cut on the way. The limit is the interface MTU (%s), it is set by the network, not by L×Box": {
+    "value": "路径上没有截断。上限是接口 MTU (%s)，由网络决定，而非 L×Box"
+  },
+  "Upper limit": {
+    "value": "上限"
+  },
+  "Interface MTU (%s)": {
+    "value": "接口 MTU (%s)"
+  },
+  "Interface MTU": {
+    "value": "接口 MTU"
+  },
+  "Probe sizes up to this value even above the interface MTU": {
+    "value": "探测大小直到此值，即使超过接口 MTU"
+  },
+  "From %s to %s": {
+    "value": "从 %s 到 %s"
+  },
   "Network drops packets above %s": {
     "value": "网络丢弃大于 %s 的数据包"
   },

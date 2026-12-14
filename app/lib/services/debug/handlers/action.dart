@@ -70,13 +70,19 @@ Future<DebugResponse> actionHandler(
   };
 }
 
-/// POST /action/pathmtu[?target=<host|ip>]
+/// `POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]`
 ///
 /// §725 — замер Path MTU мимо туннеля (тот же поиск, что остров Path MTU у
 /// узла direct). Синхронно: поиск укладывается в ~20 с; страховочная отмена
 /// через 25 с, чтобы ответ успел до таймаута запроса.
 Future<DebugResponse> _pathMtu(DebugRequest req) async {
   final target = (req.q('target') ?? '').trim();
+  final int? limit;
+  try {
+    limit = parsePathMtuLimit(req.q('limit') ?? '');
+  } on FormatException {
+    throw const BadRequest('limit: 576..9000');
+  }
   final cancel = PathMtuCancel();
   final guard = Timer(const Duration(seconds: 25), cancel.cancel);
   try {
@@ -85,6 +91,7 @@ Future<DebugResponse> _pathMtu(DebugRequest req) async {
       const ChannelPathMtuProber(),
       target.isEmpty ? kPathMtuDefaultTarget : target,
       cancel: cancel,
+      limit: limit,
     );
     return JsonResponse({
       'ok': true,

@@ -66,58 +66,80 @@ void main() {
     expect(r.probes.first.size, kPathMtuSmallProbe);
   });
 
-  test('всё проходит — итог равен MTU интерфейса, выше не влезает', () async {
-    final p = FakeProber(threshold: 9000, mtu: 1480, ifaceLimit: 1480);
+  test('всё проходит — итог равен MTU интерфейса, выше не пробуется',
+      () async {
+    final p = FakeProber(threshold: 9000, mtu: 1480);
     final r = await findPathMtu(p, '8.8.8.8');
     expect(r.pathMtu, 1480);
     expect(r.nothingCut, isTrue);
-    expect(p.sent, [kPathMtuSmallProbe, 1480, 1481]);
+    expect(r.atInterfaceLimit, isTrue);
+    expect(p.sent, [kPathMtuSmallProbe, 1480]);
   });
 
-  test('сеть режет ровно на MTU интерфейса — не «ничего не режется»',
-      () async {
-    final p = FakeProber(threshold: 1500, mtu: 1500);
-    final r = await findPathMtu(p, '8.8.8.8');
+  test('MTU интерфейса неизвестен — потолок 1500', () async {
+    final r = await findPathMtu(FakeProber(threshold: 9000, mtu: 0), 'x');
     expect(r.pathMtu, 1500);
-    expect(r.nothingCut, isFalse);
+    expect(r.atInterfaceLimit, isFalse);
   });
 
-  test('система занизила MTU интерфейса — поиск идёт выше, до 9000',
-      () async {
-    final p = FakeProber(threshold: 4000, mtu: 1500, ifaceLimit: 9000);
-    final r = await findPathMtu(p, '8.8.8.8');
-    expect(r.pathMtu, 4000);
-    expect(r.nothingCut, isFalse);
-  });
+  group('свой предел', () {
+    test('9000 на интерфейсе 1500 — упор в интерфейс тремя пробами',
+        () async {
+      final p = FakeProber(threshold: 9000, mtu: 1500, ifaceLimit: 1500);
+      final r = await findPathMtu(p, '8.8.8.8', limit: 9000);
+      expect(r.pathMtu, 1500);
+      expect(r.nothingCut, isTrue);
+      expect(r.atInterfaceLimit, isTrue);
+      expect(p.sent, [kPathMtuSmallProbe, 1500, 1501]);
+    });
 
-  test('занижен MTU, упёрлись в настоящий интерфейс', () async {
-    final p = FakeProber(threshold: 9000, mtu: 1500, ifaceLimit: 3000);
-    final r = await findPathMtu(p, '8.8.8.8');
-    expect(r.pathMtu, 3000);
-    expect(r.nothingCut, isTrue);
-  });
+    test('сеть режет ровно на MTU интерфейса — не «ничего не режется»',
+        () async {
+      final r = await findPathMtu(
+          FakeProber(threshold: 1500, mtu: 1500), '8.8.8.8',
+          limit: 9000);
+      expect(r.pathMtu, 1500);
+      expect(r.nothingCut, isFalse);
+      expect(r.atInterfaceLimit, isFalse);
+    });
 
-  test('jumbo: интерфейс 9000, всё проходит — 9000 двумя пробами', () async {
-    final p = FakeProber(threshold: 9000, mtu: 9000);
-    final r = await findPathMtu(p, '8.8.8.8');
-    expect(r.pathMtu, 9000);
-    expect(r.nothingCut, isTrue);
-    expect(p.sent, [kPathMtuSmallProbe, 9000]);
-  });
+    test('система занизила MTU интерфейса — поиск идёт выше', () async {
+      final p = FakeProber(threshold: 4000, mtu: 1500, ifaceLimit: 9000);
+      final r = await findPathMtu(p, '8.8.8.8', limit: 9000);
+      expect(r.pathMtu, 4000);
+      expect(r.nothingCut, isFalse);
+    });
 
-  test('jumbo: интерфейс 9000, сеть режет на 1500', () async {
-    final r =
-        await findPathMtu(FakeProber(threshold: 1500, mtu: 9000), '8.8.8.8');
-    expect(r.pathMtu, 1500);
-    expect(r.nothingCut, isFalse);
-  });
+    test('занижен MTU, упёрлись в настоящий интерфейс', () async {
+      final p = FakeProber(threshold: 9000, mtu: 1500, ifaceLimit: 3000);
+      final r = await findPathMtu(p, '8.8.8.8', limit: 9000);
+      expect(r.pathMtu, 3000);
+      expect(r.atInterfaceLimit, isTrue);
+    });
 
-  test('MTU интерфейса неизвестен — поиск от 9000', () async {
-    final p = FakeProber(threshold: 9000, mtu: 0, ifaceLimit: 1500);
-    final r = await findPathMtu(p, 'x');
-    expect(r.pathMtu, 1500);
-    expect(r.nothingCut, isTrue);
-    expect(p.sent[1], 9000);
+    test('предел ниже MTU интерфейса — поиск до предела', () async {
+      final p = FakeProber(threshold: 9000, mtu: 1500);
+      final r = await findPathMtu(p, '8.8.8.8', limit: 1400);
+      expect(r.pathMtu, 1400);
+      expect(r.atInterfaceLimit, isFalse);
+      expect(p.sent, [kPathMtuSmallProbe, 1400]);
+    });
+
+    test('jumbo: интерфейс 9000, сеть режет на 1500', () async {
+      final r = await findPathMtu(
+          FakeProber(threshold: 1500, mtu: 9000), '8.8.8.8',
+          limit: 9000);
+      expect(r.pathMtu, 1500);
+      expect(r.nothingCut, isFalse);
+    });
+
+    test('разбор поля', () {
+      expect(parsePathMtuLimit(''), isNull);
+      expect(parsePathMtuLimit(' 9000 '), 9000);
+      expect(() => parsePathMtuLimit('9001'), throwsFormatException);
+      expect(() => parsePathMtuLimit('575'), throwsFormatException);
+      expect(() => parsePathMtuLimit('x'), throwsFormatException);
+    });
   });
 
   test('маленький не проходит — unreachable после двух попыток', () async {

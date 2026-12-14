@@ -10,25 +10,25 @@
 
 ### Changed
 
-- **Path MTU: search up to 9000 bytes, and a tab in Diagnostics
-  ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The
-  measurement no longer stops at the interface MTU the system reports: after
-  that size passes it tries one byte more, and if the system understated the
-  MTU it searches on up to 9000 (jumbo frames). On an ordinary 1500 interface
-  the result is the same — a larger packet that may not be fragmented does not
-  leave the device. «Nothing is cut on the way» is now shown only when the
-  next size did not fit the interface; if it left and got no answer, the text
-  is «Network drops packets above N». Menu → Diagnostics has a Path MTU tab
-  with the same block as on the `direct` node. (RU: Path MTU: поиск до 9000
-  байт и вкладка в Diagnostics. Замер больше не останавливается на MTU
-  интерфейса, который сообщила система: после него пробует на байт больше и,
-  если система занизила MTU, ищет дальше до 9000 (jumbo-кадры). На обычном
-  интерфейсе 1500 результат прежний — более крупный пакет с запретом
-  фрагментации с устройства не уходит. «Nothing is cut on the way» теперь
-  показывается, только когда следующий размер не влез в интерфейс; если он
-  ушёл и остался без ответа — «Network drops packets above N». В меню →
-  Diagnostics появилась вкладка Path MTU с тем же блоком, что у узла
-  `direct`.)
+- **Path MTU: a tab in Diagnostics and an upper limit setting
+  ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** Menu →
+  Diagnostics has a Path MTU tab with the same block as on the `direct` node.
+  The gear in the block header opens Upper limit: empty — the search goes up
+  to the interface MTU as before; a number from 576 to 9000 makes it probe
+  sizes up to that value, above the interface MTU too. The setting is not
+  stored. A result that reached the interface MTU now says so: «The limit is
+  the interface MTU (1500), it is set by the network, not by L×Box» — a
+  larger packet that may not be fragmented does not leave the device. Debug
+  API: `limit=` on `POST /action/pathmtu`. (RU: Path MTU: вкладка в
+  Diagnostics и настройка верхнего предела. В меню → Diagnostics появилась
+  вкладка Path MTU с тем же блоком, что у узла `direct`. Шестерёнка в
+  заголовке блока открывает Upper limit: пусто — поиск идёт до MTU интерфейса,
+  как раньше; число от 576 до 9000 заставляет пробовать размеры до него, в
+  том числе выше MTU интерфейса. Настройка не сохраняется. Итог, дошедший до
+  MTU интерфейса, теперь говорит об этом: «The limit is the interface MTU
+  (1500), it is set by the network, not by L×Box» — более крупный пакет с
+  запретом фрагментации с устройства не уходит. Debug API: `limit=` у
+  `POST /action/pathmtu`.)
 
 - **Core sing-box-lx `v1.15.0-lx.1-rc.5`.** Tailscale between two devices on
   the beta, and with the official Tailscale client 1.106 and newer, brings the

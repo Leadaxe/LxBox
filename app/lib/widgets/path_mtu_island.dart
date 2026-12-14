@@ -26,6 +26,10 @@ class PathMtuIsland extends StatefulWidget {
 
 class _PathMtuIslandState extends State<PathMtuIsland> {
   String _target = kPathMtuDefaultTarget;
+
+  /// Поле Upper limit; пусто — до MTU интерфейса. Не сохраняется.
+  String _limit = '';
+  bool _showSettings = false;
   PathMtuNetwork? _network;
   bool _noNetwork = false;
   bool _running = false;
@@ -57,8 +61,25 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
     }
   }
 
+  bool get _limitValid {
+    try {
+      parsePathMtuLimit(_limit);
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  String get _interfaceMtuLabel {
+    final mtu = _network?.mtu ?? 0;
+    return mtu > 0
+        ? getLocalText.s("Interface MTU (%s)", mtu)
+        : getLocalText.s("Interface MTU");
+  }
+
   Future<void> _run() async {
-    if (_running) return;
+    if (_running || !_limitValid) return;
+    final limit = parsePathMtuLimit(_limit);
     final cancel = PathMtuCancel();
     setState(() {
       _running = true;
@@ -70,6 +91,7 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
       widget.prober,
       _target.trim().isEmpty ? kPathMtuDefaultTarget : _target.trim(),
       cancel: cancel,
+      limit: limit,
       onNetwork: (n) {
         if (mounted) {
           setState(() {
@@ -128,9 +150,14 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
   (String?, String) _summary(PathMtuResult r) => switch (r.status) {
         PathMtuStatus.ok => (
             getLocalText.s("Path MTU %s", r.pathMtu),
-            r.nothingCut
-                ? getLocalText.s("Nothing is cut on the way")
-                : getLocalText.s("Network drops packets above %s", r.pathMtu),
+            r.atInterfaceLimit
+                ? getLocalText.s(
+                    "Nothing is cut on the way. The limit is the interface MTU (%s), it is set by the network, not by L×Box",
+                    r.pathMtu)
+                : r.nothingCut
+                    ? getLocalText.s("Nothing is cut on the way")
+                    : getLocalText.s(
+                        "Network drops packets above %s", r.pathMtu),
           ),
         PathMtuStatus.belowFloor => (
             getLocalText.s("Path MTU below %s", r.isIpv6 ? 1280 : 576),
@@ -154,6 +181,9 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
         '${r.ip.isNotEmpty && r.ip != r.target ? ' (${r.ip})' : ''}');
     final iface = _interfaceLine();
     if (iface != null) b.writeln('${getLocalText.s("Interface")}: $iface');
+    if (_limit.trim().isNotEmpty) {
+      b.writeln('${getLocalText.s("Upper limit")}: ${_limit.trim()}');
+    }
     if (r.hasRecommendation) {
       b.writeln(getLocalText.s("Recommended tunnel MTU"));
       b.writeln('WireGuard / AWG ≤ ${r.wireguardMtu}');
@@ -179,6 +209,14 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
       title: getLocalText.s("Path MTU"),
       description: getLocalText.s(
           "Largest packet that reaches the target unfragmented. Probes bypass the tunnel."),
+      trailing: IconButton(
+        key: const ValueKey('path-mtu-settings'),
+        icon: Icon(_showSettings ? Icons.settings : Icons.settings_outlined,
+            size: 20),
+        tooltip: getLocalText.s("Settings"),
+        visualDensity: VisualDensity.compact,
+        onPressed: () => setState(() => _showSettings = !_showSettings),
+      ),
       children: [
         if (iface != null)
           Padding(
@@ -205,6 +243,28 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
           suggestionLabels: [for (final t in kPathMtuTargets) t.$1],
           onChanged: (v) => setState(() => _target = v),
         ),
+        // Свой предел виден и при закрытой шестерёнке, пока задан: скрытая
+        // настройка не должна менять замер незаметно.
+        if (_showSettings || _limit.trim().isNotEmpty)
+          VarTextField(
+            key: const ValueKey('path-mtu-limit'),
+            value: _limit,
+            label: getLocalText.s("Upper limit"),
+            tooltip: getLocalText.s(
+                "Probe sizes up to this value even above the interface MTU"),
+            numeric: true,
+            hintText: _interfaceMtuLabel,
+            errorText: _limitValid
+                ? null
+                : getLocalText.s("From %s to %s", kPathMtuLimitMin,
+                    kPathMtuLimitMax),
+            suggestions: ['', for (final n in kPathMtuLimits) '$n'],
+            suggestionLabels: [
+              _interfaceMtuLabel,
+              for (final n in kPathMtuLimits) '$n',
+            ],
+            onChanged: (v) => setState(() => _limit = v),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SizedBox(
@@ -218,7 +278,7 @@ class _PathMtuIslandState extends State<PathMtuIsland> {
                   )
                 : FilledButton.icon(
                     key: const ValueKey('path-mtu-run'),
-                    onPressed: () => unawaited(_run()),
+                    onPressed: _limitValid ? () => unawaited(_run()) : null,
                     icon: const Icon(Icons.play_arrow),
                     label: Text(getLocalText.s("Run")),
                   ),
