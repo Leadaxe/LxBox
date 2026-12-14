@@ -178,14 +178,18 @@ class PathMtuResult {
 
   bool get isIpv6 => ip.contains(':');
 
-  /// Верхняя граница поиска (MTU интерфейса, иначе 1500).
-  int get ceiling {
-    final mtu = network?.mtu ?? 0;
-    return mtu > 0 ? mtu : kPathMtuFallbackCeiling;
+  /// Путь пропускает всё, что пропускает интерфейс: прошёл сам потолок
+  /// поиска, либо следующий размер не влез в интерфейс (`too_big`), а не
+  /// пропал в сети.
+  bool get nothingCut {
+    if (status != PathMtuStatus.ok) return false;
+    if (pathMtu >= kPathMtuMax) return true;
+    PathMtuProbe? next;
+    for (final p in probes) {
+      if (p.size > pathMtu && (next == null || p.size < next.size)) next = p;
+    }
+    return next?.status == PathMtuProbeStatus.tooBig;
   }
-
-  /// Путь пропускает всё, что пропускает интерфейс.
-  bool get nothingCut => status == PathMtuStatus.ok && pathMtu >= ceiling;
 
   bool get hasRecommendation => status == PathMtuStatus.ok;
 
@@ -258,7 +262,11 @@ String pathMtuHost(String input) {
   }
   return t;
 }
-const int kPathMtuFallbackCeiling = 1500;
+
+/// Потолок поиска — jumbo-кадр. MTU интерфейса потолком не служит: система
+/// может сообщить его заниженным, а размер сверх настоящего MTU интерфейса
+/// ядро отклоняет сразу (`too_big`), без ожидания.
+const int kPathMtuMax = 9000;
 const int kPathMtuSmallProbe = 84;
 const int kPathMtuTimeoutMs = 1000;
 
@@ -314,7 +322,9 @@ Future<PathMtuResult> findPathMtu(
 
   final v6 = ip.contains(':');
   final floor = v6 ? 1280 : 576;
-  final hi = net.mtu > 0 ? net.mtu : kPathMtuFallbackCeiling;
+  // Заявленный MTU интерфейса — первая большая проба (обычный случай
+  // кончается на ней), но не предел.
+  final hi = net.mtu > 0 && net.mtu < kPathMtuMax ? net.mtu : kPathMtuMax;
 
   /// Проба размера: до двух попыток; `too_big` — без повтора.
   Future<PathMtuProbe?> attempt(int size) async {
@@ -344,14 +354,28 @@ Future<PathMtuResult> findPathMtu(
 
     final top = await attempt(hi);
     if (top == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
-    if (top.passed) return done(PathMtuStatus.ok, pathMtu: hi);
-    var bad = hi;
-
-    if (floor >= hi) return done(PathMtuStatus.belowFloor, pathMtu: lo);
-    final atFloor = await attempt(floor);
-    if (atFloor == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
-    if (!atFloor.passed) return done(PathMtuStatus.belowFloor, pathMtu: lo);
-    lo = floor;
+    int bad;
+    if (top.passed) {
+      if (hi >= kPathMtuMax) return done(PathMtuStatus.ok, pathMtu: hi);
+      // На байт больше заявленного: не влез в интерфейс — упёрлись в него;
+      // пропал — режет сеть; прошёл — система занизила MTU, ищем выше.
+      lo = hi;
+      final above = await attempt(hi + 1);
+      if (above == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
+      if (!above.passed) return done(PathMtuStatus.ok, pathMtu: lo);
+      lo = hi + 1;
+      final max = await attempt(kPathMtuMax);
+      if (max == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
+      if (max.passed) return done(PathMtuStatus.ok, pathMtu: kPathMtuMax);
+      bad = kPathMtuMax;
+    } else {
+      bad = hi;
+      if (floor >= hi) return done(PathMtuStatus.belowFloor, pathMtu: lo);
+      final atFloor = await attempt(floor);
+      if (atFloor == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
+      if (!atFloor.passed) return done(PathMtuStatus.belowFloor, pathMtu: lo);
+      lo = floor;
+    }
 
     while (bad - lo > 1) {
       final mid = (lo + bad) ~/ 2;

@@ -7,12 +7,13 @@ import '../services/diagnostics/path_mtu.dart';
 import '../services/l10n/locale_controller.dart';
 import 'template_var_list.dart';
 
-/// §725 — остров Path MTU на вкладке Diagnostics узла `direct`: наибольший
+/// §725 — остров Path MTU на вкладке Diagnostics узла `direct` и на вкладке
+/// Path MTU раздела Diagnostics: наибольший
 /// IP-пакет, который доходит до цели без фрагментации, и рекомендация MTU
 /// узлам WireGuard / AWG / MASQUE.
 ///
-/// Пробы идут мимо туннеля (ICMP-сокет на физической сети), поэтому остров
-/// есть только у direct-узла: через прокси ICMP не ходит. Подключает экран
+/// Пробы идут мимо туннеля (ICMP-сокет на физической сети), поэтому из узлов
+/// остров есть только у direct: через прокси ICMP не ходит. Подключает экран
 /// просмотра outbound'а слотом вкладки, сама вкладка о direct не знает.
 class PathMtuIsland extends StatefulWidget {
   const PathMtuIsland({super.key, this.prober = const ChannelPathMtuProber()});

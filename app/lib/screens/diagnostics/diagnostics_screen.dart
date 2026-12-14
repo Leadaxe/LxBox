@@ -4,14 +4,15 @@ import '../../controllers/home_controller.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../speed_test_screen.dart';
 import 'network_quality_tab.dart';
+import 'path_mtu_tab.dart';
 import 'stun_tab.dart';
 import 'url_check_tab.dart';
 import '../../widgets/focus_safe_tab_bar_view.dart';
 
 /// §687 — вкладки раздела Diagnostics в порядке показа.
-enum DiagnosticsTab { urlCheck, stun, networkQuality, speedTest }
+enum DiagnosticsTab { urlCheck, stun, networkQuality, speedTest, pathMtu }
 
-/// §687 — раздел Diagnostics: URL Check | STUN [UDP] (§774) | Network Quality (§778) | Speed Test. Обе вкладки держат
+/// §687 — раздел Diagnostics: URL Check | STUN [UDP] (§774) | Network Quality (§778) | Speed Test | Path MTU (§725). Вкладки держат
 /// состояние при переключении (идущий тест не обрывается).
 class DiagnosticsScreen extends StatelessWidget {
   const DiagnosticsScreen({
@@ -53,6 +54,10 @@ class DiagnosticsScreen extends StatelessWidget {
                 icon: const Icon(Icons.speed_outlined),
                 text: getLocalText.s("Speed Test"),
               ),
+              Tab(
+                icon: const Icon(Icons.straighten),
+                text: getLocalText.s("Path MTU"),
+              ),
             ],
           ),
         ),
@@ -62,6 +67,7 @@ class DiagnosticsScreen extends StatelessWidget {
             StunTab(homeController: homeController),
             NetworkQualityTab(homeController: homeController),
             SpeedTestScreen(homeController: homeController, embedded: true),
+            const PathMtuTab(),
           ],
         ),
       ),

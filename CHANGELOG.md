@@ -10,6 +10,26 @@
 
 ### Changed
 
+- **Path MTU: search up to 9000 bytes, and a tab in Diagnostics
+  ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The
+  measurement no longer stops at the interface MTU the system reports: after
+  that size passes it tries one byte more, and if the system understated the
+  MTU it searches on up to 9000 (jumbo frames). On an ordinary 1500 interface
+  the result is the same — a larger packet that may not be fragmented does not
+  leave the device. «Nothing is cut on the way» is now shown only when the
+  next size did not fit the interface; if it left and got no answer, the text
+  is «Network drops packets above N». Menu → Diagnostics has a Path MTU tab
+  with the same block as on the `direct` node. (RU: Path MTU: поиск до 9000
+  байт и вкладка в Diagnostics. Замер больше не останавливается на MTU
+  интерфейса, который сообщила система: после него пробует на байт больше и,
+  если система занизила MTU, ищет дальше до 9000 (jumbo-кадры). На обычном
+  интерфейсе 1500 результат прежний — более крупный пакет с запретом
+  фрагментации с устройства не уходит. «Nothing is cut on the way» теперь
+  показывается, только когда следующий размер не влез в интерфейс; если он
+  ушёл и остался без ответа — «Network drops packets above N». В меню →
+  Diagnostics появилась вкладка Path MTU с тем же блоком, что у узла
+  `direct`.)
+
 - **Core sing-box-lx `v1.15.0-lx.1-rc.5`.** Tailscale between two devices on
   the beta, and with the official Tailscale client 1.106 and newer, brings the
   tunnel up again: clipboard, files, SSH and exit through a peer failed after

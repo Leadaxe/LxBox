@@ -102,7 +102,7 @@ void main() {
     });
 
     testWidgets('путь пропускает всё', (tester) async {
-      await pump(tester, FakeProber(threshold: 9000));
+      await pump(tester, FakeProber(threshold: 9000, ifaceLimit: 1500));
       await tester.tap(find.byKey(const ValueKey('path-mtu-run')));
       await tester.pumpAndSettle();
       expect(find.text('Path MTU 1500'), findsOneWidget);

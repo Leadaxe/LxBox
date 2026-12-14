@@ -2,7 +2,7 @@
 
 # Path MTU — the largest packet the user's network lets through
 
-Measured on the direct node, past the tunnel and without the core.
+Measured in the Diagnostics section and on the direct node, past the tunnel and without the core.
 
 | Field | Value |
 |-------|-------|
@@ -24,7 +24,7 @@ plus the MTU to set on tunnel nodes.
 | Parameter | Value |
 |-----------|-------|
 | Target | field, default `8.8.8.8`; an IP or a host name (resolved by the physical network's DNS, not the tunnel's); ▾ lists well-known addresses (Google, Cloudflare, Quad9, OpenDNS, Yandex, two IPv6); a port (`host:443`, `[v6]:443`) is silently dropped — ICMP has no ports |
-| Upper bound | the MTU of the physical interface; 1500 when the system does not report it |
+| Upper bound | 9000 bytes. The MTU of the physical interface, as the system reports it, is tried first; a size above the real interface MTU is refused by the system at once, without waiting |
 | Lower floor | 576 (IPv4 target) / 1280 (IPv6 target) |
 | Reachability probe | 84 bytes |
 | Attempts per size | up to 2, 1 s timeout each; "does not fit the interface" is not repeated |
@@ -39,8 +39,8 @@ plus the MTU to set on tunnel nodes.
 | What is visible | When |
 |-----------------|------|
 | "Interface  wlan0 (Wi-Fi) · MTU 1500" | at once, before a run |
-| "Path MTU N" + "Network drops packets above N" | something below the interface MTU is cut |
-| "Path MTU N" + "Nothing is cut on the way" | the interface MTU itself passed |
+| "Path MTU N" + "Network drops packets above N" | a packet one byte larger than N left and got no answer |
+| "Path MTU N" + "Nothing is cut on the way" | a packet one byte larger than N did not fit the interface, or all 9000 bytes passed |
 | "Recommended tunnel MTU": WireGuard / AWG ≤ N − 60 (IPv6 target: − 80), MASQUE ≤ N − 51 | with a result |
 | "Path MTU below 576/1280" | even the floor size did not pass |
 | "Target does not answer ping" | the small packet got no answer twice; no numbers, no recommendation |
@@ -61,7 +61,18 @@ Debug API: `POST /action/pathmtu[?target=]` — the same search, JSON answer
   the floor, then a binary search to a difference of 1.
 - A reply of any length counts (some servers cut the echo).
 - Stop takes effect between probes; leaving the screen stops the run.
-- Only on the `direct` node: ICMP does not go through proxy nodes.
+- Among nodes — only on `direct`: ICMP does not go through proxy nodes. The
+  Path MTU tab of the Diagnostics section (menu) holds the same island; a
+  running measurement survives switching the section's tabs.
+- The result never exceeds the interface MTU: a packet with "do not fragment"
+  larger than the interface does not leave the device. Above 1500 shows up on
+  a jumbo-frame network (interface MTU up to 9000).
+- The search above the reported interface MTU: a probe one byte larger; did
+  not fit or got no answer — done; passed (the system understated the MTU) —
+  a 9000 probe and a binary search in between. Interface MTU unknown or not
+  below 9000 — 9000 is the first large probe.
+- On a 9000 interface with a network that cuts large packets the search takes
+  up to ~30 s.
 
 ## Boundaries
 
@@ -78,3 +89,4 @@ Debug API: `POST /action/pathmtu[?target=]` — the same search, JSON answer
 | # | Revision | Status | Summary |
 |---|----------|--------|---------|
 | 1 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Path MTU island on the direct node, Debug API `/action/pathmtu` |
+| 2 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Search ceiling 9000 instead of the interface MTU; Path MTU tab in the Diagnostics section |

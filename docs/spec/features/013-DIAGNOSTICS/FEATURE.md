@@ -268,7 +268,7 @@ START → core connection and DNS stream → buffer (retention window) → Profi
 | Live events | Records TCP/UDP and DNS events of the device on an explicit START within a retention window, exports them and raises the owner and DNS banners. | P20, P21 | [live-events.md](FUNCTIONS/live-events.md) |
 | Coded notifications | Groups same-code notifications into one entry with a count and opens the link of a notification sent by the core. | P22, P23 | [coded-notifications.md](FUNCTIONS/coded-notifications.md) |
 | URL Check | Runs the core's connection test for one address as a stage tree and, at the Full depth, shows the server's reply — status, headers, body — of the test's own request. | P26 | [url-check.md](FUNCTIONS/url-check.md) |
-| Path MTU | Measures the largest packet that reaches a target unfragmented past the tunnel on the direct node and recommends the MTU for WireGuard / AWG / MASQUE nodes. | P25 | [path-mtu.md](FUNCTIONS/path-mtu.md) |
+| Path MTU | Measures the largest packet that reaches a target unfragmented past the tunnel, in the Diagnostics section and on the direct node, and recommends the MTU for WireGuard / AWG / MASQUE nodes. | P25 | [path-mtu.md](FUNCTIONS/path-mtu.md) |
 | STUN check | Sends a STUN request over UDP through the running core, by the routing rules or through a node, and shows the external address, the latency and the NAT type with a verdict for calls and games. | P27 | [stun-check.md](FUNCTIONS/stun-check.md) |
 | Network Quality | Runs the core's network quality test by the routing rules or through a node and shows download and upload speed, RPM under load and idle latency. | P28 | [network-quality.md](FUNCTIONS/network-quality.md) |
 
