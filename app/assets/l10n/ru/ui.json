@@ -8477,6 +8477,12 @@
   "See what is sent": {
     "value": "Посмотреть, что отправляется"
   },
+  "Last sent: %s": {
+    "value": "Последняя отправка: %s"
+  },
+  "Not sent yet": {
+    "value": "Ещё не отправлялось"
+  },
   "Phone language": {
     "value": "Язык телефона"
   },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/format_utils.dart' show formatDayMonthTime;
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/project_links.dart';
 import '../../../services/url_launcher.dart' as ul;
@@ -118,6 +119,14 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
         ListTile(
           leading: const Icon(Icons.data_object),
           title: Text(getLocalText.s("See what is sent")),
+          // Когда ушла прошлая сводка или регистрация: время с этого
+          // устройства, в его часовом поясе.
+          subtitle: s == null
+              ? null
+              : Text(s.lastSent == null
+                  ? getLocalText.s("Not sent yet")
+                  : getLocalText.s("Last sent: %s",
+                      formatDayMonthTime(s.lastSent!.toLocal()))),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const UsageStatsScreen())),

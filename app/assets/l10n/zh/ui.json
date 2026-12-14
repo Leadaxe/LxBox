@@ -8132,6 +8132,12 @@
   "See what is sent": {
     "value": "查看发送内容"
   },
+  "Last sent: %s": {
+    "value": "上次发送：%s"
+  },
+  "Not sent yet": {
+    "value": "尚未发送"
+  },
   "Phone language": {
     "value": "手机语言"
   },

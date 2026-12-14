@@ -30,6 +30,7 @@ Usage statistics
     Never send from your real address.
 
     See what is sent
+    Last sent: 14 Dec, 09:12
     Delete my data
 ```
 
@@ -47,6 +48,11 @@ Usage statistics
   Before the first whole day it shows the registration — the header and `f`
   without the period fields — which is what leaves after consent once there
   is a path and the next-attempt time allows.
+- **Last sent** — a line under **See what is sent** with the day and time the
+  last report or registration was accepted by the server, in the phone's time
+  zone and the interface language: `Last sent: 14 Dec, 09:12`. **Not sent
+  yet** until the first one is accepted. Turning the first switch off and
+  **Delete my data** do not clear it.
 - **Delete my data** asks the server to delete everything stored under the
   current ID; once the server accepts, it turns statistics off, erases the
   local ID and keeps only the last 2 days of counters on the phone.

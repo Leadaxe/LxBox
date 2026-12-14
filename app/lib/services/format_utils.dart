@@ -92,3 +92,7 @@ String formatDateTime(DateTime t) {
   String pad(int n) => n.toString().padLeft(2, '0');
   return '${t.year}-${pad(t.month)}-${pad(t.day)} ${formatTime(t)}';
 }
+
+/// День, месяц словом и время без секунд: `14 Dec, 09:12` (в локали
+/// интерфейса — `14 дек., 09:12`). Для строк «когда это было» в настройках.
+String formatDayMonthTime(DateTime t) => DateFormat('d MMM, HH:mm').format(t);

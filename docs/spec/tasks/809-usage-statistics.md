@@ -75,6 +75,7 @@ Usage statistics
     Never send from your real address.
 
     See what is sent
+    Last sent: 14 Dec, 09:12
     Delete my data
 ```
 
@@ -88,6 +89,11 @@ Usage statistics
   each only when the report has it), then decoded by the dictionary
   (`Auto groups, Fastest: 1`), below it the exact JSON. Available with the first switch off too: it shows what the
   first report would carry, built from the last 2 days; nothing is sent.
+- **Last sent** — a line under **See what is sent** with the day and time the
+  last report or registration was accepted by the server, in the phone's time
+  zone and the interface language: `Last sent: 14 Dec, 09:12`. **Not sent
+  yet** until the first one is accepted. Turning the first switch off and
+  **Delete my data** do not clear it.
 - **Delete my data** — asks the server to delete everything stored under the
   current ID, then erases the local ID and the accumulated data. Confirmation:
   **Delete the statistics sent from this device?** [Cancel] [Delete]. If the
@@ -1158,3 +1164,23 @@ and `registration_due`; `POST /usage/send` may answer `check: registration`.
 the service, shared device facts and installer) is not compiled locally — CI
 builds it; the device path is checked by the emulator scenario. The live
 server accepts the registration body (coordinator, 2026-12-13).
+
+## Revision: the time of the last send in Settings, 2026-12-14
+
+Owner, 2026-12-14: «хочу видеть это на телефоне, и думаю всего добавить одну
+строку под «See what is sent», например «Last sent: 14 Dec, 09:12» и «Not sent
+yet», пока ничего не уходило».
+
+**Problem.** The Settings block did not say when the last report left; the
+time was only in the Debug API (`last_sent`), that is from a computer.
+
+**Done.** **See what is sent** in the Settings block has a second line:
+`Last sent: 14 Dec, 09:12` — the stored time of the last accepted report or
+registration (the same value as `last_sent` in the Debug API), in the phone's
+time zone, month name in the interface language; **Not sent yet** while there
+is none. The sender and the stored state are not touched: the line survives
+turning statistics off and **Delete my data**, as the stored time does. The
+block reads the state when it opens, so a send that happens while Settings is
+on screen shows after reopening. Russian and Chinese translations added.
+
+Not run, by the owner's word: no tests, no emulator.
