@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress — reworked 2026-12-14 to the look and logic of the subscription Filters tab (a list of rules, the same rule editor); the earlier one-form version was emulator-verified on dev.42 and dev.48, the rework is not yet |
+| Status | Done — reworked 2026-12-14 to the look and logic of the subscription Filters tab (a list of rules, the same rule editor); the rework is covered by unit and widget tests and a green CI run, not run on the emulator (owner, 2026-12-14: «давай без эмулятора. задача стандартная»); the earlier one-form version was emulator-verified on dev.42 and dev.48 |
 | Date | 2026-12-11 |
 | Related tasks | 234 (folders), 236 (folder test actions), 237 (member settings), 302 / 307 / 332 (subscription import rules), 439 (node links) |
 | Source | GitHub issue #238 |
