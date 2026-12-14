@@ -577,6 +577,9 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
                   child: DropdownButtonFormField<ImportRuleOperator>(
                     initialValue: c.op,
                     isDense: true,
+                    // Узкий экран и длинный перевод: текст сжимается, а не
+                    // вылезает за поле.
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       border: OutlineInputBorder(),
                       isDense: true,
@@ -687,6 +690,9 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
       controller: controller,
       requestFocusOnTap: true,
       enableFilter: true,
+      // Без подсветки первой подходящей подсказки: иначе Done на клавиатуре
+      // подменяет набранный путь (`server` → `server_port`).
+      enableSearch: false,
       label: Text(label),
       hintText: hint,
       helperText: helper,

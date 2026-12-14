@@ -55,7 +55,7 @@ void main() {
           'vless://u2@h2.example:443?type=ws&security=tls#RU-1\n'
           'vless://u3@h3.example:443?type=ws&security=tls#RU-2');
     });
-    await tester.binding.setSurfaceSize(const Size(700, 1400));
+    await tester.binding.setSurfaceSize(const Size(400, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(MaterialApp(
