@@ -8,12 +8,12 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/import_rule.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
-import 'package:lxbox/services/folder_find_replace.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../parser/engine_test_setup.dart';
+import '../services/folder_rule_helper.dart';
 
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
@@ -69,9 +69,9 @@ void main() {
     final (c, id) = await folderWithDetour();
     final plan = await c.applyFolderEdit(
         0,
-        const FolderEditQuery(
+        oneRule(
           value: 'tribukvy.ltd',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           find: 'tribukvy.ltd',
           replaceWith: 'limonix.pw',
         ));
@@ -88,11 +88,11 @@ void main() {
     final (c, id) = await folderWithDetour();
     await c.applyFolderEdit(
         0,
-        const FolderEditQuery(
+        oneRule(
           field: 'tag',
           op: ImportRuleOperator.equals,
           value: 'Exit',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'tag',
           replaceWith: 'Exit-NL',
         ));
@@ -106,11 +106,11 @@ void main() {
     final (c, _) = await folderWithDetour();
     final plan = await c.applyFolderEdit(
         0,
-        const FolderEditQuery(
+        oneRule(
           field: 'tag',
           value: 'Exit',
           negate: true,
-          action: FolderEditAction.disable,
+          action: ImportRuleAction.disable,
         ));
     expect(plan!.changes, 1);
     final f = c.entries.single.list as FolderServers;

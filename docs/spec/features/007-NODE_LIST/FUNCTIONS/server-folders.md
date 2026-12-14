@@ -90,9 +90,11 @@ the folder record in the single source list.
 - A node's membership in a folder for the main screen filter is by the
   folder's tag prefix ([filters](node-filters.md)).
 
-- **Find & replace** (the folder's second tab): one condition (field —
-  value; comparison — Not), one action (Enable, Disable, Replace), a preview
-  of the servers it hits, Apply. The edit is made once, in place, the way a
+- **Find & replace** (the folder's second tab): a list of rules in the
+  look of the subscription Filters tab — each rule is one or more conditions
+  (path, comparison, value, Not, Case-sensitive; AND / OR) and an action
+  (Enable, Disable, Replace); a rule with no value acts on every server. A
+  preview of the servers the rules hit, Apply. The edit is made once, in place, the way a
   hand edit is: each server keeps its own form (link, `.conf`, JSON), its
   links follow a rename; a change the server's form can't keep leaves that
   server as is with the reason. Nothing is stored in the folder and nothing
@@ -130,5 +132,5 @@ the folder record in the single source list.
 | 9 | [568](../../../tasks/568-source-replace-fold.md) | Implemented, awaiting merge | Replace with a group for a folder |
 | 10 | [675](../../../tasks/675-folder-auto-node-silent-drop-and-pool-gates.md) | Done | Auto node: report on an empty or unreachable group, pool gates as in Directions |
 | 11 | [686](../../../tasks/686-folder-auto-node-source-tab.md) | In progress | A member is edited in its card; "Edit…" only for a broken member |
-| 12 | [804](../../../tasks/804-folder-find-and-replace.md) | Done | Find & replace tab: one condition, Enable / Disable / Replace, preview, Apply |
+| 12 | [804](../../../tasks/804-folder-find-and-replace.md) | In progress | Find & replace tab: a list of rules as in subscription Filters, Enable / Disable / Replace, preview, Apply |
 | 13 | [806](../../../tasks/806-folder-duplicate.md) | In progress | Duplicate a folder with its servers, turned off |

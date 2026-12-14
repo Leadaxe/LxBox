@@ -876,12 +876,12 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// один `_relink` на все переименования), Enable/Disable — как
   /// [toggleMemberAt]. Возвращает применённый план (`null` — не папка).
   Future<FolderEditPlan?> applyFolderEdit(
-      int index, FolderEditQuery query) async {
+      int index, List<ImportRule> rules) async {
     if (index < 0 || index >= _entries.length) return null;
     final entry = _entries[index];
     final folder = entry.list;
     if (folder is! FolderServers) return null;
-    final plan = planFolderEdit(folder, query);
+    final plan = planFolderEdit(folder, rules);
     if (plan.changes == 0) return plan;
     final before = _lists();
     final members = [...folder.members];
@@ -890,7 +890,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
       if (item.status != FolderEditStatus.change) continue;
       final m = members[item.memberIndex];
       final on = item.enabledAfter;
-      if (on != null) {
+      if (item.newRaw == null) {
+        if (on == null) continue;
         members[item.memberIndex] = m.copyWith(
           enabled: on,
           warnings: on ? dropVerdict(m.warnings) : null,
@@ -902,6 +903,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
       if (verdictDroppedByEdit(
           warnings: next.warnings, before: previous, after: next.node)) {
         next = next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
+      }
+      // Явное Enable / Disable в правилах сильнее автовключения после правки.
+      if (on != null) {
+        next = next.copyWith(
+          enabled: on,
+          warnings: on ? dropVerdict(next.warnings) : null,
+        );
       }
       members[item.memberIndex] = next;
       if (previous != null && next.node != null) {

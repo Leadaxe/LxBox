@@ -1,5 +1,5 @@
 // ignore_for_file: depend_on_referenced_packages
-// Задача 804 — вкладка Find & replace: предпросмотр, Disable, возврат на Servers.
+// Задача 804 — вкладка Find & replace: правило, предпросмотр, Apply, возврат на Servers.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -55,7 +55,7 @@ void main() {
           'vless://u2@h2.example:443?type=ws&security=tls#RU-1\n'
           'vless://u3@h3.example:443?type=ws&security=tls#RU-2');
     });
-    await tester.binding.setSurfaceSize(const Size(500, 1400));
+    await tester.binding.setSurfaceSize(const Size(700, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(MaterialApp(
@@ -65,26 +65,31 @@ void main() {
     await tester.tap(find.text('Find & replace'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Which servers'), findsOneWidget);
-    // Пустое значение — все серверы, Enable первым: менять нечего.
-    expect(find.text('3 of 3 servers'), findsOneWidget);
+    // Список правил пуст: применять нечего.
+    expect(find.textContaining('No rules yet'), findsOneWidget);
     expect(find.text('Nothing to change'), findsOneWidget);
 
+    // Тот же редактор правила, что у Filters подписки; действие по умолчанию
+    // — Disable.
+    await tester.tap(find.byTooltip('Add rule'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conditions'), findsOneWidget);
     await tester.enterText(
         find.widgetWithText(TextField, 'Value'), 'WARP');
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Not'));
-    await tester.tap(find.text('Disable'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
     expect(find.text('2 of 3 servers'), findsOneWidget);
-    expect(find.text('Disable 2 servers'), findsOneWidget);
+    expect(find.text('Change 2 servers'), findsOneWidget);
 
     await tester.runAsync(() async {
-      await tester.tap(find.text('Disable 2 servers'));
+      await tester.tap(find.text('Change 2 servers'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
-    expect(find.text('Disabled 2 servers.'), findsOneWidget);
+    expect(find.text('Changed 2 servers.'), findsOneWidget);
     final f = c.entries.single.list as FolderServers;
     expect({for (final m in f.members) m.node!.tag: m.enabled},
         {'WARP-1': true, 'RU-1': false, 'RU-2': false});

@@ -26,6 +26,22 @@
   Сервер OpenVPN со встроенным сертификатом из файла Windows больше не срывает
   включение VPN.)
 
+- **Find & replace in a folder looks and works like subscription
+  Filters.** The tab is now a list of rules, each opened in the same editor
+  as a subscription rule: several conditions joined by AND / OR, Not and
+  Case-sensitive, "Set whole value" or "Substitute part" for Replace. Several
+  rules run in one Apply, top to bottom. A rule with no value acts on every
+  server of the folder. The rules still run once and are not kept. The Path
+  fields of the rule editor, in a folder and in a subscription, suggest the
+  paths of the servers. (RU: Find & replace в папке выглядит и работает как
+  Filters подписки. Вкладка стала списком правил, каждое открывается в том
+  же редакторе, что правило подписки: несколько условий через AND / OR, Not
+  и Case-sensitive, для Replace — «Set whole value» или «Substitute part».
+  Несколько правил выполняются за один Apply, сверху вниз. Правило без
+  значения действует на каждый сервер папки. Правила по-прежнему разовые и
+  не сохраняются. Поля Path в редакторе правила, в папке и в подписке,
+  подсказывают пути серверов.)
+
 - **A server name you set yourself is kept exactly as written.** The
   default emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes
   up: a link with no name after `#`, a JSON node with no `tag`, a `vpn://`

@@ -370,3 +370,39 @@ String _expandPockets(String template, List<String> pockets) {
   }
   return out.toString();
 }
+
+/// Подсказки поля пути: пути листьев тел [bodies], частые — первыми.
+List<String> jsonFieldPaths(Iterable<Map<String, dynamic>> bodies,
+    {int limit = 60}) {
+  final count = <String, int>{};
+  void walk(Object? v, String prefix) {
+    if (v is Map) {
+      for (final e in v.entries) {
+        walk(e.value, prefix.isEmpty ? '${e.key}' : '$prefix.${e.key}');
+      }
+    } else if (v is List) {
+      for (var k = 0; k < v.length; k++) {
+        final x = v[k];
+        // Список значений (адреса, allowed_ips) — путь самого списка.
+        if (x is Map || x is List) {
+          walk(x, '$prefix.$k');
+        } else {
+          count[prefix] = (count[prefix] ?? 0) + 1;
+          break;
+        }
+      }
+    } else if (prefix.isNotEmpty && prefix != 'type') {
+      count[prefix] = (count[prefix] ?? 0) + 1;
+    }
+  }
+
+  for (final b in bodies) {
+    walk(b, '');
+  }
+  final paths = count.keys.toList()
+    ..sort((a, b) {
+      final c = count[b]!.compareTo(count[a]!);
+      return c != 0 ? c : a.compareTo(b);
+    });
+  return paths.take(limit).toList();
+}

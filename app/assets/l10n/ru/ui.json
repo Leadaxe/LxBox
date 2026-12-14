@@ -8309,29 +8309,23 @@
   "Find & replace": {
     "value": "Найти и заменить"
   },
-  "Which servers": {
-    "value": "Какие серверы"
+  "Leave the value empty to act on every server.": {
+    "value": "Оставьте значение пустым, чтобы действие шло на каждый сервер."
   },
-  "Field": {
-    "value": "Поле"
+  "No servers in this folder yet.": {
+    "value": "В этой папке пока нет серверов."
   },
-  "Replace with": {
-    "value": "Заменить на"
+  "Rules change the servers of this folder once, when you tap the button below. They are not kept after you leave the folder.": {
+    "value": "Правила меняют серверы этой папки один раз — по кнопке внизу. После выхода из папки они не сохраняются."
+  },
+  "No rules yet. Add one to change or switch many servers at once.": {
+    "value": "Правил пока нет. Добавьте правило, чтобы изменить или переключить сразу много серверов."
   },
   "Show all %s": {
     "value": "Показать все: %s"
   },
-  "whole server": {
-    "value": "весь сервер"
-  },
-  "whole value": {
-    "value": "значение целиком"
-  },
   "every server": {
     "value": "все серверы"
-  },
-  "No change": {
-    "value": "Без изменений"
   },
   "Already on": {
     "value": "Уже включён"
@@ -8366,25 +8360,6 @@
   "This source form can't be edited here": {
     "value": "такой вид источника здесь не правится"
   },
-  "Choose a field, or type the text to find.": {
-    "value": "Выберите поле или впишите, что найти."
-  },
-  "Enabled %d servers": {
-    "value": {
-      "one": "Включён %d сервер",
-      "few": "Включены %d сервера",
-      "many": "Включено %d серверов",
-      "other": "Включено %d сервера"
-    }
-  },
-  "Disabled %d servers": {
-    "value": {
-      "one": "Выключен %d сервер",
-      "few": "Выключены %d сервера",
-      "many": "Выключено %d серверов",
-      "other": "Выключено %d сервера"
-    }
-  },
   "Changed %d servers": {
     "value": {
       "one": "Изменён %d сервер",
@@ -8401,22 +8376,6 @@
       "other": "%d остались как были."
     }
   },
-  "Enable %d servers": {
-    "value": {
-      "one": "Включить %d сервер",
-      "few": "Включить %d сервера",
-      "many": "Включить %d серверов",
-      "other": "Включить %d сервера"
-    }
-  },
-  "Disable %d servers": {
-    "value": {
-      "one": "Выключить %d сервер",
-      "few": "Выключить %d сервера",
-      "many": "Выключить %d серверов",
-      "other": "Выключить %d сервера"
-    }
-  },
   "Change %d servers": {
     "value": {
       "one": "Изменить %d сервер",
@@ -8425,20 +8384,8 @@
       "other": "Изменить %d сервера"
     }
   },
-  "Enabled 1 server": {
-    "value": "Включён 1 сервер"
-  },
-  "Disabled 1 server": {
-    "value": "Выключен 1 сервер"
-  },
   "Changed 1 server": {
     "value": "Изменён 1 сервер"
-  },
-  "Enable 1 server": {
-    "value": "Включить 1 сервер"
-  },
-  "Disable 1 server": {
-    "value": "Выключить 1 сервер"
   },
   "Change 1 server": {
     "value": "Изменить 1 сервер"
