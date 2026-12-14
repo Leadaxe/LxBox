@@ -1,51 +1,64 @@
-# L×Box v2.27.0-rc.3
+# L×Box v2.27.0-rc.4
 
-**The third release candidate on core 1.15, on top of [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+**The fourth release candidate on core 1.15, on top of [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
 
-What is new since [v2.27.0-rc.2](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.2):
+What is new since [v2.27.0-rc.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.3):
 
-- **Usage statistics, if you agree to share them.** On the first launch of
-  this version the app asks once, in the window «Help improve L×Box» with
-  one box. In the Google Play and GitHub versions the box is ticked, in the
-  F-Droid version it is not; while it is unticked a red note is shown and
-  the buttons are **No, thanks** and **OK, send**. With sharing on, the app
-  sends a summary at most once a day, by default only while the VPN or the
-  local proxy runs and after a random wait. It carries the app and Android
-  versions, the app language, the language and region set in the phone
-  settings (not your location), the install day during the first 30 days
-  and only the month after that, which features are on and what failed,
-  with a random ID. App Settings → General → Usage statistics turns it on
-  and off and has **See what is sent** and **Delete my data**.
-- **vpn-1 can be used as detour.** The main Direction now has the **Use as
-  detour** checkbox. A save that would leave vpn-1 without servers is
-  refused. A backup with this checkbox on vpn-1, opened in an older version
-  of L×Box, loses it, and the servers that went through vpn-1 go direct with
-  a warning. The desktop launcher does not have this yet.
-- **DNS: a server of a DNS group can be turned off.** A group with no
-  enabled servers is marked ⚠ and left out of the config. DNS Final, Default
-  Domain Resolver or a server's own `domain_resolver` that points at a DNS
-  server no longer in the config no longer breaks it. The replacement for
-  DNS Final and Default Domain Resolver is taken only from your own DNS
-  list, so with Ru internet segment on the app's DNS no longer goes to the
-  preset's Yandex servers.
-- **Truthful texts for hop chains and detour.** The chain editor and the
-  broken-chain banner name the Direction or group a server is part of,
-  instead of saying the server itself stands at that position. A warning
-  about a server left out of a Direction names the Direction as in the list.
-- **Settings → Automation names the events in full.** Under Lifecycle it
-  read `DISCONNECTED · ERROR · REVOKED`, while the broadcasts are
-  `VPN_DISCONNECTED`, `VPN_ERROR` and `VPN_REVOKED`; an automation app set
-  up by that label never fired. The label now shows the real names.
+- **A server picked in a group while the VPN is off is used when the VPN
+  starts.** In a group with manual choice the core itself remembers the
+  last server. A pick made with the VPN off (on the group screen, in the
+  group editor, or as a Direction's default server) reached only the app
+  settings: the screen showed the new server, and the VPN came up through
+  the old one. Now the app keeps the pick and hands it to the core right
+  after the start. The VPN service does it, so a start from the tile, on
+  boot or by an automation app works too, and so does a start after a
+  Workspaces slot switch or a backup restore.
+- **A server picked in a manual group is remembered after an app
+  restart.** Before, with the VPN off the pick was refused with «Could not
+  select this server», and with the VPN on it was not saved. With the VPN
+  off the group screen shows the server picked in settings, not the old
+  one.
+- **A start from the tile after a Workspaces slot switch no longer brings
+  the VPN up on the old settings.** The same for a start on boot or by an
+  automation app, and after a backup restore. The VPN does not start, and
+  a notification says «Settings were replaced. Open the app once — the VPN
+  starts then». Opening the app rebuilds the config and starts the VPN.
+- **The ⚠ marks of a config build do not disappear after an app
+  restart.**
+- **Usage statistics are checked and sent without the app window.** The
+  summary goes the way the tunnel really runs, not the way saved in
+  settings. A new install introduces itself to the server at once, without
+  waiting for the first whole day.
+- **Warnings on servers that go through a Direction left without
+  servers.** Each such server and the Direction itself say what happens to
+  the traffic: «blocked too» or «now directly». A Direction whose filter
+  selects no servers warns the same way.
+- **A tap on the right part of the traffic bar opens Statistics again.**
+  A tap on the up/down chips still switches volume and speed.
+- **Automation: an auto group's own switch is reported with the window
+  closed.** `ACTIVE_NODE_CHANGED` with `reason=urltest` and the Auto
+  switches counter work with the window closed and the screen off. A VPN
+  start or a core restart no longer sends this event. Tasker gets the auto
+  group's server at once when Auto is picked.
+- **Core sing-box-lx `v1.15.0-lx.1-rc.5`.** Tailscale between two devices
+  on the beta, and with the official Tailscale client 1.106 and newer,
+  brings the tunnel up again: clipboard, files, SSH and exit through a
+  peer failed after 25 seconds with «context deadline exceeded». Core
+  memory no longer grows on connections that one side has finished and the
+  other keeps open: such a connection is closed after 2 minutes without a
+  byte either way. An OpenVPN server whose inline certificate came from a
+  Windows file no longer fails the VPN start.
 
 The lists below cover everything since v2.26.4, the stable v2.26.5 included.
 
 This is a pre-release on GitHub; in Google Play it goes to Open testing. It is
 not offered to users of the stable release. It carries everything from
-v2.26.5 and moves the app to **core `v1.15.0-lx.1-rc.3`** on upstream
+v2.26.5 and moves the app to **core `v1.15.0-lx.1-rc.5`** on upstream
 sing-box 1.15: every L×Box core change up to `v1.14.9-lx.54` is carried over,
 the core has its own TCP/IP stack (gVisor is gone from it), and a VPN stop and
 start no longer leaves the previous core in memory. The 1.15 core is itself a
-pre-release and was checked on emulators only.
+pre-release. This beta was not run on an emulator or a phone before the
+release; see Known issues.
 
 **Subscriptions and rule sets now update with the app window closed.**
 **When the core refuses a restart, the VPN stops and the main screen says
@@ -54,54 +67,66 @@ can be duplicated and can hold hop chains, an **AdGuard VPN diagnostics
 report** pasted whole becomes a server, a detour can go through a server of
 any folder, and an auto group is checked when the screen comes on.
 
-**Третий релиз-кандидат на ядре 1.15 поверх [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
+**Четвёртый релиз-кандидат на ядре 1.15 поверх [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5).**
 
-Что нового после [v2.27.0-rc.2](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.2):
+Что нового после [v2.27.0-rc.3](https://github.com/Leadaxe/LxBox/releases/tag/v2.27.0-rc.3):
 
-- **Статистика использования, если вы согласны ею делиться.** При первом
-  запуске этой версии приложение один раз спрашивает об этом в окне «Help
-  improve L×Box» с одной галочкой. В версиях для Google Play и GitHub
-  галочка стоит, в версии для F-Droid снята; пока она снята, виден красный
-  блок и кнопки **No, thanks** и **OK, send**. Со включённой статистикой
-  приложение отправляет сводку не чаще раза в сутки, по умолчанию только при
-  работающем VPN или локальном прокси и после случайной паузы. В ней версии
-  приложения и Android, язык приложения, язык и регион из настроек телефона
-  (это не местоположение), день установки в первые 30 дней, дальше только
-  месяц, какие функции включены и что сбоило, и случайный ID. App Settings →
-  General → Usage statistics включает и выключает её, там же **See what is
-  sent** и **Delete my data**.
-- **vpn-1 можно использовать как detour.** У главного Направления теперь
-  есть галочка **Use as detour**. Сохранение, после которого в vpn-1 не
-  останется серверов, отклоняется. Бэкап с этой галочкой на vpn-1, открытый
-  в старой версии L×Box, её теряет, и серверы, шедшие через vpn-1, идут
-  напрямую с предупреждением. В десктопном лаунчере этого пока нет.
-- **DNS: сервер из DNS-группы можно выключить.** Группа без включённых
-  серверов помечается ⚠ и в конфиг не пишется. DNS Final, Default Domain
-  Resolver или свой `domain_resolver` сервера, указывающие на DNS-сервер,
-  которого нет в конфиге, больше его не ломают. Замена для DNS Final и
-  Default Domain Resolver берётся только из вашего списка DNS, поэтому при
-  включённом Ru internet segment DNS приложения больше не уходит на серверы
-  Яндекса из пресета.
-- **Правдивые тексты у цепочек и detour.** Редактор цепочки и баннер
-  сломанной цепочки называют Направление или группу, в которую входит
-  сервер, а не утверждают, что на этой позиции стоит сам сервер.
-  Предупреждение о сервере, вынутом из Направления, называет Направление
-  так, как в списке.
-- **Settings → Automation называет события полными именами.** Под
-  Lifecycle было написано `DISCONNECTED · ERROR · REVOKED`, а сами события
-  называются `VPN_DISCONNECTED`, `VPN_ERROR` и `VPN_REVOKED`; приложение
-  автоматизации, настроенное по этой подписи, не срабатывало. Теперь
-  подпись показывает настоящие имена.
+- **Сервер, выбранный в группе при выключенном VPN, применяется при
+  запуске.** У группы с ручным выбором последний сервер помнит само ядро.
+  Выбор при выключенном VPN (на экране группы, в редакторе группы или как
+  сервер по умолчанию у Направления) попадал только в настройки
+  приложения: экран показывал новый сервер, а VPN включался через старый.
+  Теперь приложение запоминает выбор и передаёт его ядру сразу после
+  запуска. Передаёт служба VPN, поэтому это работает и при запуске
+  плиткой, при загрузке телефона и из приложения автоматизации, а также
+  после смены набора настроек Workspaces или восстановления копии.
+- **Сервер, выбранный в ручной группе, запоминается после перезапуска
+  приложения.** Раньше при выключенном VPN выбор отклонялся с «Could not
+  select this server», а при включённом не сохранялся. При выключенном
+  VPN экран группы показывает сервер, выбранный в настройках, а не старый.
+- **Запуск плиткой после смены набора настроек больше не поднимает VPN на
+  старых настройках.** То же при запуске при загрузке телефона и из
+  приложения автоматизации, и после восстановления копии. VPN не
+  включается, уведомление говорит «Настройки заменены. Откройте приложение
+  один раз — после этого VPN запустится». При открытии приложение
+  пересобирает конфиг и включает VPN.
+- **Отметки ⚠ после сборки конфига не пропадают после перезапуска
+  приложения.**
+- **Статистика проверяется и отправляется без открытого окна.** Сводка
+  уходит тем путём, которым на деле работает туннель, а не тем, что
+  сохранён в настройках. Новая установка представляется серверу сразу, не
+  дожидаясь первого полного дня.
+- **Предупреждения у серверов, которые ходят через опустевшее
+  направление.** У каждого такого сервера и у самого Направления сказано,
+  что будет с трафиком: «blocked too» или «now directly». Направление,
+  фильтр которого не выбрал ни одного сервера, предупреждает так же.
+- **Нажатие на правую часть полосы трафика снова открывает статистику.**
+  Нажатие на значки отдачи и загрузки по-прежнему переключает объём и
+  скорость.
+- **Автоматизация: о смене сервера автогруппой сообщается и при закрытом
+  окне.** `ACTIVE_NODE_CHANGED` с `reason=urltest` и счётчик Auto switches
+  работают при закрытом окне и выключенном экране. Включение VPN и
+  перезапуск ядра это событие больше не шлют. Tasker сразу получает сервер
+  автогруппы, когда выбран Auto.
+- **Ядро sing-box-lx `v1.15.0-lx.1-rc.5`.** Tailscale между двумя
+  устройствами на бете и с официальным клиентом Tailscale 1.106 и новее
+  снова поднимает туннель: буфер обмена, файлы, SSH и выход через соседа
+  обрывались через 25 секунд с «context deadline exceeded». Память ядра
+  больше не растёт на соединениях, которые одна сторона закончила, а
+  другая держит открытыми: такое соединение закрывается через 2 минуты
+  без единого байта в обе стороны. Сервер OpenVPN со встроенным
+  сертификатом из файла Windows больше не срывает включение VPN.
 
 Списки ниже охватывают всё после v2.26.4, включая стабильную v2.26.5.
 
 На GitHub это pre-release; в Google Play он уходит в открытое тестирование.
 Пользователям стабильной версии не предлагается. В нём всё из v2.26.5
-и переход на **ядро `v1.15.0-lx.1-rc.3`** на апстримном sing-box
+и переход на **ядро `v1.15.0-lx.1-rc.5`** на апстримном sing-box
 1.15: все доработки ядра L×Box по `v1.14.9-lx.54` перенесены, у ядра
 собственный стек TCP/IP (gVisor из него убран), а остановка и запуск VPN
 больше не оставляют прошлое ядро в памяти. Ядро 1.15 само пока
-пре-релиз и проверено только на эмуляторах.
+пре-релиз. Эта бета перед выпуском не проходила проверку на эмуляторе и
+телефоне; см. «Известные проблемы».
 
 **Подписки и наборы правил теперь обновляются и при закрытом окне
 приложения.** **Если ядро отказало при перезапуске, VPN останавливается, а
@@ -226,8 +251,8 @@ any folder, and an auto group is checked when the screen comes on.
   On the auto group screen a small spinner turns next to **Checking…** in the
   **Next check** row while the check runs.
 
-- **Core sing-box-lx `v1.15.0-lx.1-rc.3`, on upstream sing-box 1.15.**
-  The new upstream line (sing-box `1.15.0-alpha.18`) with every L×Box core
+- **Core sing-box-lx `v1.15.0-lx.1-rc.5`, on upstream sing-box 1.15.**
+  The new upstream line (sing-box `1.15.0-beta.1`) with every L×Box core
   change up to `v1.14.9-lx.54`. The core's TUN, WireGuard, Tailscale,
   OpenVPN and OpenConnect run on its own TCP/IP stack; gVisor is gone. A VPN
   stop and start no longer leaves the previous core in memory: on an
@@ -247,6 +272,15 @@ any folder, and an auto group is checked when the screen comes on.
   until the traffic stopped. UDP sessions that come in from the tailnet close
   after 5 minutes of silence (or the node's `udp_timeout`) instead of living
   until the VPN stops.
+  New in `rc.5`:
+  Tailscale between two devices
+  on the beta, and with the official Tailscale client 1.106 and newer,
+  brings the tunnel up again: clipboard, files, SSH and exit through a
+  peer failed after 25 seconds with «context deadline exceeded». Core
+  memory no longer grows on connections that one side has finished and the
+  other keeps open: such a connection is closed after 2 minutes without a
+  byte either way. An OpenVPN server whose inline certificate came from a
+  Windows file no longer fails the VPN start.
 
 - **A REALITY node with an ML-DSA-65 key says the extra check is not done.**
   A share link with `pqv` or an Xray config with `mldsa65Verify` now gives the
@@ -323,6 +357,50 @@ any folder, and an auto group is checked when the screen comes on.
   time the subscription's servers are loaded.
 
 ## 🐛 Fixed
+
+- **A server picked in a group while the VPN is off is used when the VPN
+  starts.** In a group with manual choice the core itself remembers the
+  last server. A pick made with the VPN off (on the group screen, in the
+  group editor, or as a Direction's default server) reached only the app
+  settings: the screen showed the new server, and the VPN came up through
+  the old one. Now the app keeps the pick and hands it to the core right
+  after the start. The VPN service does it, so a start from the tile, on
+  boot or by an automation app works too, and so does a start after a
+  Workspaces slot switch or a backup restore.
+
+- **A server picked in a manual group is remembered after an app
+  restart.** Before, with the VPN off the pick was refused with «Could not
+  select this server», and with the VPN on it was not saved. With the VPN
+  off the group screen shows the server picked in settings, not the old
+  one.
+
+- **A start from the tile after a Workspaces slot switch no longer brings
+  the VPN up on the old settings.** The same for a start on boot or by an
+  automation app, and after a backup restore. The VPN does not start, and
+  a notification says «Settings were replaced. Open the app once — the VPN
+  starts then». Opening the app rebuilds the config and starts the VPN.
+
+- **The ⚠ marks of a config build do not disappear after an app
+  restart.**
+
+- **Usage statistics are checked and sent without the app window.** The
+  summary goes the way the tunnel really runs, not the way saved in
+  settings. A new install introduces itself to the server at once, without
+  waiting for the first whole day.
+
+- **Warnings on servers that go through a Direction left without
+  servers.** Each such server and the Direction itself say what happens to
+  the traffic: «blocked too» or «now directly». A Direction whose filter
+  selects no servers warns the same way.
+
+- **A tap on the right part of the traffic bar opens Statistics again.**
+  A tap on the up/down chips still switches volume and speed.
+
+- **Automation: an auto group's own switch is reported with the window
+  closed.** `ACTIVE_NODE_CHANGED` with `reason=urltest` and the Auto
+  switches counter work with the window closed and the screen off. A VPN
+  start or a core restart no longer sends this event. Tasker gets the auto
+  group's server at once when Auto is picked.
 
 - **Turning the VPN on with several WireGuard or AmneziaWG servers no
   longer hangs.** With tunnels built on first use and a limit on built
@@ -476,6 +554,16 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Known issues
 
+- This beta was not run on an emulator or a phone before the release; the
+  core `v1.15.0-lx.1-rc.5` was checked by tests and on a router stand.
+  Tailscale between devices is left to the beta testers.
+- A connection whose app does not read the data already sent to it for
+  longer than about 77 seconds (a paused download, a sleeping device, a
+  Wi-Fi change) can be dropped or lose the rest of the data. This is a
+  limit of the core's TCP stack on the 1.15 line.
+- A connection that one side has finished and the other keeps open without
+  a single byte for 2 minutes is now closed by the core. A request that
+  waits for its answer longer than that after closing its own side breaks.
 - Older versions of L×Box and the launcher don't know rules of several
   parts: importing a rules exchange file skips such a rule, and restoring a
   backup splits it into "name", "name #2"…
@@ -605,8 +693,8 @@ any folder, and an auto group is checked when the screen comes on.
   На экране авто-группы рядом с **Checking…** в строке **Next check**
   крутится маленький кружок, пока идёт проверка.
 
-- **Ядро sing-box-lx `v1.15.0-lx.1-rc.3` на апстримном sing-box 1.15.**
-  Новая линия апстрима (sing-box `1.15.0-alpha.18`) со всеми доработками
+- **Ядро sing-box-lx `v1.15.0-lx.1-rc.5` на апстримном sing-box 1.15.**
+  Новая линия апстрима (sing-box `1.15.0-beta.1`) со всеми доработками
   ядра L×Box по `v1.14.9-lx.54`. TUN, WireGuard, Tailscale, OpenVPN и
   OpenConnect в ядре работают на его собственном стеке TCP/IP, gVisor убран.
   Остановка и запуск VPN больше не оставляют прошлое ядро в памяти: на
@@ -626,6 +714,15 @@ any folder, and an auto group is checked when the screen comes on.
   оставаться мёртвым, пока трафик не прекратится. UDP-сессии, пришедшие из
   tailnet, закрываются после 5 минут тишины (или `udp_timeout` узла), а не
   живут до остановки VPN.
+  Новое в `rc.5`:
+  Tailscale между двумя
+  устройствами на бете и с официальным клиентом Tailscale 1.106 и новее
+  снова поднимает туннель: буфер обмена, файлы, SSH и выход через соседа
+  обрывались через 25 секунд с «context deadline exceeded». Память ядра
+  больше не растёт на соединениях, которые одна сторона закончила, а
+  другая держит открытыми: такое соединение закрывается через 2 минуты
+  без единого байта в обе стороны. Сервер OpenVPN со встроенным
+  сертификатом из файла Windows больше не срывает включение VPN.
 
 - **Узел REALITY с ключом ML-DSA-65 предупреждает, что дополнительная проверка не идёт.**
   У ссылки с `pqv` и у Xray-конфига с `mldsa65Verify` появляется
@@ -705,6 +802,51 @@ any folder, and an auto group is checked when the screen comes on.
   серверов подписки.
 
 ## 🐛 Исправлено
+
+- **Сервер, выбранный в группе при выключенном VPN, применяется при
+  запуске.** У группы с ручным выбором последний сервер помнит само ядро.
+  Выбор при выключенном VPN (на экране группы, в редакторе группы или как
+  сервер по умолчанию у Направления) попадал только в настройки
+  приложения: экран показывал новый сервер, а VPN включался через старый.
+  Теперь приложение запоминает выбор и передаёт его ядру сразу после
+  запуска. Передаёт служба VPN, поэтому это работает и при запуске
+  плиткой, при загрузке телефона и из приложения автоматизации, а также
+  после смены набора настроек Workspaces или восстановления копии.
+
+- **Сервер, выбранный в ручной группе, запоминается после перезапуска
+  приложения.** Раньше при выключенном VPN выбор отклонялся с «Could not
+  select this server», а при включённом не сохранялся. При выключенном
+  VPN экран группы показывает сервер, выбранный в настройках, а не старый.
+
+- **Запуск плиткой после смены набора настроек больше не поднимает VPN на
+  старых настройках.** То же при запуске при загрузке телефона и из
+  приложения автоматизации, и после восстановления копии. VPN не
+  включается, уведомление говорит «Настройки заменены. Откройте приложение
+  один раз — после этого VPN запустится». При открытии приложение
+  пересобирает конфиг и включает VPN.
+
+- **Отметки ⚠ после сборки конфига не пропадают после перезапуска
+  приложения.**
+
+- **Статистика проверяется и отправляется без открытого окна.** Сводка
+  уходит тем путём, которым на деле работает туннель, а не тем, что
+  сохранён в настройках. Новая установка представляется серверу сразу, не
+  дожидаясь первого полного дня.
+
+- **Предупреждения у серверов, которые ходят через опустевшее
+  направление.** У каждого такого сервера и у самого Направления сказано,
+  что будет с трафиком: «blocked too» или «now directly». Направление,
+  фильтр которого не выбрал ни одного сервера, предупреждает так же.
+
+- **Нажатие на правую часть полосы трафика снова открывает статистику.**
+  Нажатие на значки отдачи и загрузки по-прежнему переключает объём и
+  скорость.
+
+- **Автоматизация: о смене сервера автогруппой сообщается и при закрытом
+  окне.** `ACTIVE_NODE_CHANGED` с `reason=urltest` и счётчик Auto switches
+  работают при закрытом окне и выключенном экране. Включение VPN и
+  перезапуск ядра это событие больше не шлют. Tasker сразу получает сервер
+  автогруппы, когда выбран Auto.
 
 - **Включение VPN с несколькими серверами WireGuard или AmneziaWG больше
   не зависает.** Когда туннели собираются при первом использовании и число
@@ -856,6 +998,16 @@ any folder, and an auto group is checked when the screen comes on.
 
 ## ⚠️ Известные проблемы
 
+- Эта бета перед выпуском не проходила проверку на эмуляторе и телефоне;
+  ядро `v1.15.0-lx.1-rc.5` проверено тестами и на стенде с роутером.
+  Tailscale между устройствами проверяют тестеры беты.
+- Соединение, по которому приложение дольше примерно 77 секунд не читает
+  уже отправленные ему данные (загрузка на паузе, устройство уснуло,
+  сменился Wi-Fi), может оборваться или не отдать остаток. Это предел
+  стека TCP ядра на линии 1.15.
+- Соединение, которое одна сторона закончила, а другая держит открытым
+  без единого байта 2 минуты, ядро теперь закрывает. Запрос, который
+  после закрытия своей стороны ждёт ответ дольше, обрывается.
 - Старые версии L×Box и лаунчера не знают правил из нескольких частей:
   при импорте файла обмена правилами такое правило пропускается, а при
   восстановлении бэкапа делится на «имя», «имя #2»…
@@ -876,7 +1028,7 @@ any folder, and an auto group is checked when the screen comes on.
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.27.0-rc.3-arm64-v8a.apk
+adb install -r LxBox-v2.27.0-rc.4-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.

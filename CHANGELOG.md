@@ -10,6 +10,22 @@
 
 ### Changed
 
+- **Core sing-box-lx `v1.15.0-lx.1-rc.5`.** Tailscale between two devices on
+  the beta, and with the official Tailscale client 1.106 and newer, brings the
+  tunnel up again: clipboard, files, SSH and exit through a peer failed after
+  25 seconds with «context deadline exceeded». Core memory no longer grows on
+  connections that one side has finished and the other keeps open: such a
+  connection is closed after 2 minutes without a byte either way. An OpenVPN
+  server whose inline certificate came from a Windows file no longer fails the
+  VPN start. (RU: Ядро sing-box-lx `v1.15.0-lx.1-rc.5`. Tailscale между двумя
+  устройствами на бете и с официальным клиентом Tailscale 1.106 и новее снова
+  поднимает туннель: буфер обмена, файлы, SSH и выход через соседа обрывались
+  через 25 секунд с «context deadline exceeded». Память ядра больше не растёт
+  на соединениях, которые одна сторона закончила, а другая держит открытыми:
+  такое соединение закрывается через 2 минуты без единого байта в обе стороны.
+  Сервер OpenVPN со встроенным сертификатом из файла Windows больше не срывает
+  включение VPN.)
+
 - **A server name you set yourself is kept exactly as written.** The
   default emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes
   up: a link with no name after `#`, a JSON node with no `tag`, a `vpn://`
@@ -146,6 +162,80 @@
   десктопном лаунчере этого пока нет.)
 
 ### Fixed
+
+- **A server picked in a group while the VPN is off is used when the VPN
+  starts.** In a group with manual choice the core itself remembers the last
+  server. A pick made with the VPN off (on the group screen, in the group
+  editor, or as a Direction's default server) reached only the app settings:
+  the screen showed the new server, and the VPN came up through the old one.
+  Now the app keeps the pick and hands it to the core right after the start.
+  The VPN service does it, so a start from the tile, on boot or by an
+  automation app works too, and so does a start after a Workspaces slot switch
+  or a backup restore. (RU: Сервер, выбранный в группе при выключенном VPN,
+  применяется при запуске. У группы с ручным выбором последний сервер помнит
+  само ядро. Выбор при выключенном VPN (на экране группы, в редакторе группы
+  или как сервер по умолчанию у Направления) попадал только в настройки
+  приложения: экран показывал новый сервер, а VPN включался через старый.
+  Теперь приложение запоминает выбор и передаёт его ядру сразу после запуска.
+  Передаёт служба VPN, поэтому это работает и при запуске плиткой, при
+  загрузке телефона и из приложения автоматизации, а также после смены набора
+  настроек Workspaces или восстановления копии.)
+
+- **A server picked in a manual group is remembered after an app restart.**
+  Before, with the VPN off the pick was refused with «Could not select this
+  server», and with the VPN on it was not saved. With the VPN off the group
+  screen shows the server picked in settings, not the old one. (RU: Сервер,
+  выбранный в ручной группе, запоминается после перезапуска приложения. Раньше
+  при выключенном VPN выбор отклонялся с «Could not select this server», а при
+  включённом не сохранялся. При выключенном VPN экран группы показывает
+  сервер, выбранный в настройках, а не старый.)
+
+- **A start from the tile after a Workspaces slot switch no longer brings the
+  VPN up on the old settings.** The same for a start on boot or by an
+  automation app, and after a backup restore. The VPN does not start, and a
+  notification says «Settings were replaced. Open the app once — the VPN
+  starts then». Opening the app rebuilds the config and starts the VPN. (RU:
+  Запуск плиткой после смены набора настроек больше не поднимает VPN на старых
+  настройках. То же при запуске при загрузке телефона и из приложения
+  автоматизации, и после восстановления копии. VPN не включается, уведомление
+  говорит «Настройки заменены. Откройте приложение один раз — после этого VPN
+  запустится». При открытии приложение пересобирает конфиг и включает VPN.)
+
+- **The ⚠ marks of a config build do not disappear after an app restart.**
+  (RU: Отметки ⚠ после сборки конфига не пропадают после перезапуска
+  приложения.)
+
+- **Usage statistics are checked and sent without the app window.** The
+  summary goes the way the tunnel really runs, not the way saved in settings.
+  A new install introduces itself to the server at once, without waiting for
+  the first whole day. (RU: Статистика проверяется и отправляется без
+  открытого окна. Сводка уходит тем путём, которым на деле работает туннель, а
+  не тем, что сохранён в настройках. Новая установка представляется серверу
+  сразу, не дожидаясь первого полного дня.)
+
+- **Warnings on servers that go through a Direction left without servers.**
+  Each such server and the Direction itself say what happens to the traffic:
+  «blocked too» or «now directly». A Direction whose filter selects no servers
+  warns the same way. (RU: Предупреждения у серверов, которые ходят через
+  опустевшее направление. У каждого такого сервера и у самого Направления
+  сказано, что будет с трафиком: «blocked too» или «now directly».
+  Направление, фильтр которого не выбрал ни одного сервера, предупреждает так
+  же.)
+
+- **A tap on the right part of the traffic bar opens Statistics again.** A tap
+  on the up/down chips still switches volume and speed. (RU: Нажатие на правую
+  часть полосы трафика снова открывает статистику. Нажатие на значки отдачи и
+  загрузки по-прежнему переключает объём и скорость.)
+
+- **Automation: an auto group's own switch is reported with the window
+  closed.** `ACTIVE_NODE_CHANGED` with `reason=urltest` and the Auto switches
+  counter work with the window closed and the screen off. A VPN start or a
+  core restart no longer sends this event. Tasker gets the auto group's server
+  at once when Auto is picked. (RU: Автоматизация: о смене сервера автогруппой
+  сообщается и при закрытом окне. `ACTIVE_NODE_CHANGED` с `reason=urltest` и
+  счётчик Auto switches работают при закрытом окне и выключенном экране.
+  Включение VPN и перезапуск ядра это событие больше не шлют. Tasker сразу
+  получает сервер автогруппы, когда выбран Auto.)
 
 - **A DNS server that belongs to a DNS group can be turned off.** Before,
   its switch sprang back with «Locked: used by Shield DNS. Remove the
