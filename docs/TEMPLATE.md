@@ -860,7 +860,7 @@ the base sniff/hijack-dns/resolve rules.
 | `block-https` | false | — | 10 | — | — | — | ✓ (§755: `query_type [HTTPS, SVCB]` → `predefined NOERROR`) | — |
 | `block-ads` | false | — | — | — | ✓ (remote ads-all) | ✓ (action: reject) | — | — |
 | `ru-direct` | true | — | — | ✓ (outbound, dns_enable §257, dns_server, dns_ip, dns_dot_ip, dns_doh_ip §697 (IP или `off`; `off` снимает сервер `#enable` и член группы `#if`), dns_encrypted_via_outbound §684 (UDP — через `outbound` пресета, DoT/DoH — галочкой туда же), geoip_enabled, force_ipv4) | ✓ (inline `.ru` suffixes) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ an array: `[predefined-NOERROR ip_version:6 #if @force_ipv4, → @dns_server]` (§253) | ✓ (yandex_udp/doh/dot) |
-| `fakeip` | false | — | — | ✓ (rule_enable §266 pseudo + on_change, dns_enable §257 + on_change, dns_server — **hidden**, inet4_range / inet6_range §690 — пулы, inet6_enabled — тумблер фейковых AAAA) | — | — | ✓ (`query_type: [A,AAAA]` → `@dns_server`) | ✓ (type `fakeip`, ranges `@inet4_range` / `@inet6_range`, defaults 198.18/15 + fc00::/18; `inet6_range` под map-spread `#if @inet6_enabled`) |
+| `fakeip` | false | — | — | ✓ (rule_enable §266 pseudo + on_change, dns_enable §257 + on_change, dns_server — **hidden**, inet4_range / inet6_range §690 — пулы, inet6_enabled — тумблер фейковых AAAA) | — | — | ✓ (`query_type: [A,AAAA]` → `@dns_server`) | ✓ (type `fakeip`, ranges `@inet4_range` / `@inet6_range`, defaults 198.18/15 + 2001:2::/48; `inet6_range` под map-spread `#if @inet6_enabled`) |
 | `ru-inside` | (false) | — | — | ✓ (outbound, force_ipv4) | ✓ (remote ru-inside) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ (`ip_version: 6` → `predefined NOERROR` #if @force_ipv4) | — |
 | `bittorrent` | true | — | — | ✓ (outbound) | — | ✓ (`protocol: bittorrent` → `@outbound`) | — | — |
 | `private-ip` | (false) | — | — | ✓ (outbound) | — | ✓ (`ip_is_private` → `@outbound`) | — | — |
@@ -877,7 +877,7 @@ the base sniff/hijack-dns/resolve rules.
 
 **The `reject`→`action` backstop.** `unknown-traffic` offers `reject` as a value of its `outbound` var (the default is `direct`) and has `rule.outbound: "@outbound"`. In sing-box `reject` is an `action`, NOT an outbound tag: the literal `{outbound: "reject"}` is rejected by the validator as a dangling ref and the core will not start. That is why `preset_expand.dart` normalises it UNCONDITIONALLY.
 
-**`fakeip` (§228)** is FakeIP DNS: `dns_servers` supplies a server of `type: fakeip` (the ranges 198.18.0.0/15 and fc00::/18), and `dns_rule` routes every `A` and `AAAA` query to it. The application receives a placeholder IP instantly (zero latency, no pre-tunnel DNS leak), while the real domain resolution happens inside the tunnel.
+**`fakeip` (§228)** is FakeIP DNS: `dns_servers` supplies a server of `type: fakeip` (the ranges 198.18.0.0/15 and 2001:2::/48), and `dns_rule` routes every `A` and `AAAA` query to it. The application receives a placeholder IP instantly (zero latency, no pre-tunnel DNS leak), while the real domain resolution happens inside the tunnel.
 
 ### The presets' magic variables (§033, §228, §257, §264, §265, §266)
 

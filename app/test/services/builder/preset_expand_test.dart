@@ -1352,7 +1352,7 @@ void main() {
 
       final def = server(const {});
       expect(def['inet4_range'], '198.18.0.0/15');
-      expect(def['inet6_range'], 'fc00::/18');
+      expect(def['inet6_range'], '2001:2::/48');
 
       final own = server(const {'inet4_range': '10.233.0.0/16', 'inet6_range': 'fd00:233::/48'});
       expect(own['inet4_range'], '10.233.0.0/16');
@@ -1363,7 +1363,7 @@ void main() {
         'tag': 'fakeip:fakeip',
         'inet4_range': '198.18.0.0/15',
         'description': 'FakeIP allocator',
-        'inet6_range': 'fc00::/18',
+        'inet6_range': '2001:2::/48',
       }, reason: 'тело по умолчанию — прежние поля, `#if` снят');
 
       // #181 — пустой пул сохранить нельзя (Н3/Н4 контракта): IPv6 гасится
@@ -1885,7 +1885,7 @@ SelectableRule _fakeip() => SelectableRule(
           'type': 'fakeip',
           'tag': 'fakeip',
           'inet4_range': '198.18.0.0/15',
-          'inet6_range': 'fc00::/18',
+          'inet6_range': '2001:2::/48',
           'description': 'FakeIP allocator',
         },
       ],

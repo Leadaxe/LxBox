@@ -907,7 +907,7 @@
         {"name": "force", "type": "bool", "default_value": "true", "title": "Block HTTPS records", "tooltip": "Reply empty to HTTPS/SVCB DNS records (RFC 9460) so apps fall back to plain A/AAAA. Keeps these queries from leaking to the fallback DNS."},
         {"name": "inet4_range", "type": "text", "default_value": "198.18.0.0/15", "wizard_ui": "edit", "title": "IPv4 pool", "tooltip": "Fake IPv4 addresses are taken from this range (CIDR). Change it if the default range is used in your network or excluded from the tunnel. Changing it resets the saved fake addresses."},
         {"name": "inet6_enabled", "type": "bool", "default_value": "true", "wizard_ui": "edit", "title": "Fake IPv6 addresses", "tooltip": "Answer AAAA queries with a fake address from the IPv6 pool. Turn off to answer AAAA queries with no address; the IPv4 pool stays in use."},
-        {"name": "inet6_range", "type": "text", "default_value": "fc00::/18", "wizard_ui": "edit", "title": "IPv6 pool", "tooltip": "Fake IPv6 addresses are taken from this range (CIDR). Used while \"Fake IPv6 addresses\" is on. Changing it resets the saved fake addresses."}
+        {"name": "inet6_range", "type": "text", "default_value": "2001:2::/48", "wizard_ui": "edit", "title": "IPv6 pool", "tooltip": "Fake IPv6 addresses are taken from this range (CIDR). Used while \"Fake IPv6 addresses\" is on. Changing it resets the saved fake addresses."}
       ],
       "dns_rules": [
         {"#if": {"#and": ["@force"], "#value": {

@@ -31,7 +31,7 @@
 
 Отдаёт ядру:
 
-- сервер `{type: fakeip, tag: fakeip, inet4_range: 198.18.0.0/15, inet6_range: fc00::/18}`
+- сервер `{type: fakeip, tag: fakeip, inet4_range: 198.18.0.0/15, inet6_range: 2001:2::/48}`
   (в конфиге — в пространстве пресета);
 - правила: при `force` — `{query_type: [HTTPS, SVCB], action: predefined, rcode: NOERROR}`,
   затем `{query_type: [A, AAAA], server: <fakeip>}`;

@@ -1109,7 +1109,7 @@ The other parameters:
 | FakeIP | Block HTTPS records | On | Answers HTTPS and SVCB DNS records with an empty response, and apps fall back to plain A and AAAA. |
 | FakeIP | IPv4 pool | `198.18.0.0/15` | The range substitute IPv4 addresses come from. Change it when the network already uses this range or excludes it from the tunnel. |
 | FakeIP | Fake IPv6 addresses | On | Off: AAAA queries get an answer with no address, and only the IPv4 pool is used. |
-| FakeIP | IPv6 pool | `fc00::/18` | The range substitute IPv6 addresses come from. |
+| FakeIP | IPv6 pool | `2001:2::/48` | The range substitute IPv6 addresses come from. |
 | Tunnel ingress | Incoming from tunnels | `reject` | What happens to connections the server's switches did not let in: `reject` and `drop` close them, an exit forwards them. |
 | Tunnel ingress | Device and local network go to | direct | The exit for peers allowed to reach this device or the local network. |
 | Tunnel ingress | Gateway traffic goes to | `vpn-1` | The exit for peers allowed to use this device as a gateway. |

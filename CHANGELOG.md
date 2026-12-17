@@ -10,6 +10,15 @@
 
 ### Changed
 
+- **FakeIP hands out IPv6 addresses from `2001:2::/48`
+  ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default
+  IPv6 pool was `fc00::/18`. Chrome and Edge treat `fc00::` addresses as a
+  local network and blocked a site's images and scripts when the page came over
+  a fake IPv4 address and the rest over a fake IPv6 one. A pool typed by hand
+  stays; the core forgets the old fake addresses once. (RU: FakeIP раздаёт
+  IPv6-адреса из `2001:2::/48` вместо `fc00::/18`: Chrome и Edge считают
+  `fc00::` локальной сетью и блокировали картинки и скрипты сайта. Свой
+  диапазон остаётся; ядро один раз забывает старые подменные адреса.)
 - **Path MTU: a tab in Diagnostics and an upper limit setting
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** Menu →
   Diagnostics has a Path MTU tab with the same block as on the `direct` node.
