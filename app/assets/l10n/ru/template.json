@@ -68,6 +68,9 @@
   "AdGuard · ad block": {
     "value": "AdGuard · блокировка рекламы"
   },
+  "Allow moving this rule": {
+    "value": "Разрешить перемещение правила"
+  },
   "Announce a local HTTP proxy to the VPN network (Android 10+).": {
     "value": "Объявить локальный HTTP-прокси в сети VPN (Android 10+)."
   },
@@ -116,8 +119,8 @@
   "Connection and routing behavior": {
     "value": "Поведение подключений и маршрутизации"
   },
-  "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules.": {
-    "value": "Базовая обработка пакетов: определение домена, перехват DNS в туннель, резолв адресов назначения для маршрутизации. Применяется первым, до всех остальных правил."
+  "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules, unless you allow moving it.": {
+    "value": "Базовая обработка пакетов: определение домена, перехват DNS в туннель, резолв адресов назначения для маршрутизации. Применяется первым, до всех остальных правил, если не разрешить его перемещение."
   },
   "DNS": {
     "value": "DNS"
@@ -173,8 +176,14 @@
   "Fallback delay": {
     "value": "Резервная задержка"
   },
+  "Fast fail for unsupported traffic": {
+    "value": "Быстрый отказ, если туннель не может передать трафик"
+  },
   "Firefox": {
     "value": "Firefox"
+  },
+  "For advanced users: drag Traffic Processing in the rules list like any other rule. Rules placed above it run before sniffing and DNS hijacking: they do not see the domain or the protocol, and DNS queries they match do not reach the tunnel's DNS engine. Off: the rule returns to the top.": {
+    "value": "Для опытных пользователей: правило можно перетаскивать в списке, как любое другое. Правила выше него выполняются до анализа трафика и перехвата DNS: они не видят домен и протокол, а подходящие под них DNS-запросы не попадают в DNS туннеля. Выключено: правило возвращается наверх."
   },
   "General": {
     "value": "Общие"
@@ -199,6 +208,9 @@
   },
   "Not set (default)": {
     "value": "Не задано (по умолчанию)"
+  },
+  "Refuse a connection at once when the selected tunnel cannot carry it, for example IPv6 through a tunnel without an IPv6 address. Apps can then switch to IPv4 without waiting. Off: such connections are accepted and then dropped.": {
+    "value": "Сразу отказывать в соединении, которое выбранный туннель передать не может, например IPv6 через туннель без IPv6-адреса. Тогда приложение без ожидания перейдёт на IPv4. Выключено: такие соединения принимаются, а потом обрываются."
   },
   "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Turn off if your network has working IPv6.": {
     "value": "Определять адреса этих доменов только как IPv4. Так они работают в сетях без рабочего IPv6. Выключите, если в вашей сети IPv6 работает."

@@ -617,7 +617,8 @@ Future<DebugResponse> _move(DebugRequest req) async {
 
   final sortable = await _sortablePredicate();
   if (!sortable(moved)) {
-    throw const BadRequest('rule is not sortable (isSortable:false)');
+    throw const BadRequest('rule is not sortable (isSortable:false); set '
+        'vars_values.$kMoveEnabledVar to "true" if its preset has that setting');
   }
 
   // Разметка на случай storage до §370 — иначе `num` null и сдвиг некорректен.
@@ -645,10 +646,7 @@ Future<DebugResponse> _move(DebugRequest req) async {
 Future<bool Function(CustomRule)> _sortablePredicate() async {
   final template = await TemplateLoader.load();
   final byId = {for (final sr in template.selectableRules) sr.presetId: sr};
-  return (CustomRule r) {
-    if (r.kind != CustomRuleKind.preset) return true;
-    return byId[r.presetId]?.isSortable ?? true;
-  };
+  return (CustomRule r) => isRuleSortable(r, byId[r.presetId]);
 }
 
 /// §370 — шаблонный `num` пресета (null, если пресета в шаблоне нет).

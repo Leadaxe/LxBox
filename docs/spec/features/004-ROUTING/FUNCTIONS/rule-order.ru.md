@@ -31,7 +31,7 @@ traffic (no rule matched)** — `route.final`, куда идёт трафик, �
 
 | Зона | Номера | Кто |
 |---|---|---|
-| Голова | 0 | Traffic Processing (не двигается) |
+| Голова | 0 | Traffic Processing (не двигается, пока не включено «Allow moving this rule») |
 | Специфичные пресеты | 945–990 | Tailscale, Private IPs, Block Ads, Tg => ipv6, FCM, BitTorrent, VoWiFi |
 | Свои правила | 1000–1100 | inline / `.srs` / JSON |
 | Широкие перехватчики | 1110–1150 | Russia-only, Ru internet segment, FakeIP, Unknown traffic |

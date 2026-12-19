@@ -679,13 +679,14 @@
   "selectable_rules": [
     {
       "preset_id": "traffic-processing",
-      "ui": {"label": "Traffic Processing", "description": "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules.", "default": true, "locked": true, "num": 0, "isSortable": false},
+      "ui": {"label": "Traffic Processing", "description": "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules, unless you allow moving it.", "default": true, "locked": true, "num": 0, "isSortable": false},
       "vars": [
         {"name": "sniff_enabled", "type": "bool", "default_value": "true", "wizard_ui": "edit", "title": "Packet sniffing", "tooltip": "Detect protocol and domain from packets for accurate routing.\n⚠️ WARNING: turning this off stops protocol matching (e.g. BitTorrent, TLS, QUIC), and domain matching too unless FakeIP is on."},
         { "name": "sniff_timeout", "type": "enum", "wizard_ui": "edit", "title": "Sniff timeout", "tooltip": "How long to wait for the domain to appear in the packet before giving up.",
           "default_value": "300ms", "required": true,
           "options": ["100ms", "300ms", "500ms", "1s", "3s"]
         },
+        {"name": "fast_fail_enabled", "type": "bool", "default_value": "true", "wizard_ui": "edit", "title": "Fast fail for unsupported traffic", "tooltip": "Refuse a connection at once when the selected tunnel cannot carry it, for example IPv6 through a tunnel without an IPv6 address. Apps can then switch to IPv4 without waiting. Off: such connections are accepted and then dropped."},
         {"name": "hijack_dns_enabled", "type": "bool", "default_value": "true", "wizard_ui": "edit", "title": "Hijack DNS", "tooltip": "Route all DNS queries through the tunnel's DNS engine.\n⚠️ WARNING: turning this off disables FakeIP and all DNS rules — apps query their own DNS directly, uncontrolled. Keep on unless you know exactly why."},
         {"ref": "resolve_enabled"},
         { "name": "resolve_strategy", "type": "enum", "wizard_ui": "edit", "title": "Resolve strategy", "tooltip": "IP version for destination address resolution, applied to connections from every inbound. Not set: the core looks up both IPv4 and IPv6 addresses and tries IPv4 first. A value set here applies to every destination at once; to limit one group of sites, use the IPv4 only option of a rule preset or a rule of your own instead.",
@@ -697,7 +698,8 @@
             {"title": "ipv4_only", "value": "ipv4_only"},
             {"title": "ipv6_only", "value": "ipv6_only"}
           ]
-        }
+        },
+        {"name": "move_enabled", "type": "bool", "default_value": "false", "wizard_ui": "edit", "title": "Allow moving this rule", "tooltip": "For advanced users: drag Traffic Processing in the rules list like any other rule. Rules placed above it run before sniffing and DNS hijacking: they do not see the domain or the protocol, and DNS queries they match do not reach the tunnel's DNS engine. Off: the rule returns to the top."}
       ],
       "rule": [
         {"#if": {"#and": ["@sniff_enabled"], "#value": {

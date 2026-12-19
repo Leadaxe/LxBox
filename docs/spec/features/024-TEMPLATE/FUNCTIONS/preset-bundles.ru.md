@@ -41,7 +41,7 @@ DNS-серверы и DNS-правила.
 
 | Пресет | Умолч. | Номер | Что делает | Переменные |
 |---|---|---|---|---|
-| Traffic Processing | вкл, закреплён | 0 | `sniff`, `hijack-dns` для `protocol: dns` или `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Hijack DNS, Resolve destination IP¹, Resolve strategy¹ |
+| Traffic Processing | вкл, закреплён | 0 | `sniff`, `hijack-dns` для `protocol: dns` или `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Fast fail for unsupported traffic, Hijack DNS, Resolve destination IP¹, Resolve strategy¹, Allow moving this rule |
 | Block HTTPS/SVCB records | выкл | 10 | только DNS: на HTTPS/SVCB-запросы любого домена — пустой ответ, приложения не используют ECH, правила по домену видят имя сайта (§755) | — |
 | Tunnel ingress | вкл | 940 | соединения из клиентского туннеля (WireGuard, AWG, OpenVPN, OpenConnect): разрешённое переключателями `allow_*` узла идёт в свой outbound, остальное — reject; DNS закрытых пиров — reject | Incoming from tunnels (`reject`), Device and local network go to (`direct-out`), Gateway traffic goes to (`vpn-1`) |
 | Tailscale networks | вкл | 945 | на каждый узел Tailscale: `preferred_by` → узел, резолв его DNS | DNS |
@@ -97,7 +97,8 @@ DNS-часть — в [005-DNS](../../005-DNS/FEATURE.ru.md); теги в про
   пресетов регистрируются один раз; разные с одним тегом — первый побеждает,
   предупреждение.
 - **Traffic Processing:** засевается всегда, если его нет; его свич
-  недоступен, удаление скрыто, drag запрещён. Выключение Packet sniffing
+  недоступен, удаление скрыто, drag запрещён, пока не включено «Allow moving this
+  rule». Выключение Packet sniffing
   отключает матч по протоколу (и по домену без FakeIP); выключение Hijack
   DNS отключает FakeIP и все DNS-правила — предупреждение в подсказке.
 - Засев на чистой установке: пресеты с `default: true`, один раз. Пресет,

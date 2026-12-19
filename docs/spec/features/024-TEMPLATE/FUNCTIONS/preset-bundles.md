@@ -41,7 +41,7 @@ sets, several route rules, DNS servers and DNS rules at once.
 
 | Preset | Default | Number | What it does | Variables |
 |---|---|---|---|---|
-| Traffic Processing | on, pinned | 0 | `sniff`, `hijack-dns` for `protocol: dns` or `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Hijack DNS, Resolve destination IP¹, Resolve strategy¹ |
+| Traffic Processing | on, pinned | 0 | `sniff`, `hijack-dns` for `protocol: dns` or `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Fast fail for unsupported traffic, Hijack DNS, Resolve destination IP¹, Resolve strategy¹, Allow moving this rule |
 | Block HTTPS/SVCB records | off | 10 | DNS only: HTTPS/SVCB queries answered empty for every domain — apps do not use ECH, domain rules see the site name (§755) | — |
 | Tunnel ingress | on | 940 | connections from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect): what the node's `allow_*` switches permit goes to its outbound, the rest is rejected; DNS of the closed peers is rejected | Incoming from tunnels (`reject`), Device and local network go to (`direct-out`), Gateway traffic goes to (`vpn-1`) |
 | Tailscale networks | on | 945 | for each Tailscale node: `preferred_by` → the node, resolving its DNS | DNS |
@@ -97,7 +97,8 @@ namespaced tags `<preset_id>:<tag>`.
   Identical rule sets of two presets are registered once; different ones with
   the same tag — the first wins, a warning.
 - **Traffic Processing:** always seeded if missing; its switch
-  is unavailable, deletion is hidden, drag is forbidden. Turning off Packet sniffing
+  is unavailable, deletion is hidden, drag is forbidden until "Allow moving this
+  rule" is on. Turning off Packet sniffing
   disables matching by protocol (and by domain without FakeIP); turning off Hijack
   DNS disables FakeIP and all DNS rules — a warning in the hint.
 - Seeding on a clean install: presets with `default: true`, once. A preset

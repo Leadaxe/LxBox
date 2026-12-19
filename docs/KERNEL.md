@@ -1424,7 +1424,7 @@ until the pin matches `app/android/libbox.version`.
 
 The first pin whose core has `lx.fast_fail` also fills `kFastFailMinCore`
 (`app/lib/services/builder/fast_fail.dart`) with the version of that pin, from
-its own line; until then LxBox does not write the keys
+its own line; until then LxBox does not write the keys and does not show the switch
 ([a tunnel without IPv6 refuses at once](spec/tasks/814-fast-fail-ipv6-refusal.md)).
 
 `with_ikev2` is **in** since `v1.15.0-lx.1-rc.4` (the upstream `ikev2-client` /
