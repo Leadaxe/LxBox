@@ -6,6 +6,8 @@ import '../../../models/record_codec.dart';
 import '../../l10n/locale_controller.dart';
 import '../../vpn_settings/vpn_settings_facade.dart';
 import '../../settings_storage.dart';
+import '../../template_loader.dart';
+import '../../tun_stack.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
@@ -322,15 +324,27 @@ final _varDeleteHooks = <String, Future<void> Function()>{
   'app_language': () => LocaleController.I.set('system'),
 };
 
+/// У переменной шаблона с закрытым списком годны только его значения: чужое
+/// сборка отдаёт ядру как есть. Список тот же, что на экране настроек.
+Future<void> _checkListedValue(String key, String value) async {
+  final decl = (await TemplateLoader.load()).globalVar(key);
+  if (decl == null || decl.acceptsValue(value)) return;
+  throw BadRequest('$key must be one of: '
+      '${decl.optionValues.map((v) => '"$v"').join(', ')}');
+}
+
 Future<DebugResponse> _putVar(String key, DebugRequest req, DebugContext ctx) async {
   if (_varBlocklist.contains(key)) {
     throw Conflict('var "$key" is managed via App Settings UI only');
   }
   final body = strictBody(req, const {'value'});
-  final value = fieldString(body, 'value');
-  if (value == null) {
+  final sent = fieldString(body, 'value');
+  if (sent == null) {
     throw const BadRequest('field "value" required (string)');
   }
+  // 815 — прежние имена стека принимаются, в ответе — то, что записано.
+  final value = key == kTunStackVar ? canonicalTunStack(sent) : sent;
+  await _checkListedValue(key, value);
   final hook = _varPutHooks[key];
   if (hook != null) {
     await hook(value);

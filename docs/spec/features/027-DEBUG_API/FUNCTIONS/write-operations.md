@@ -81,7 +81,10 @@ top-level `dropped[]` with the parse reasons.
   Directions owner (live entries are re-synced, `healed` reports reset
   references), `app_language` through the locale owner. A generic
   `/settings/vars/{key}` write is a plain variable write, except the
-  protected `debug_*` keys (409).
+  protected `debug_*` keys (409). A template variable with a closed list of
+  values takes only those: anything else is 400 that lists them, and nothing
+  is written. The former stack names `gvisor` and `mixed` are accepted for
+  `tun_stack` and saved as `go`.
 - **Config-significant writes mark the config stale.** Writing a template
   variable, `vpn_mode`, `tun_apps`, `dns_options`, rules or sources without
   `?rebuild=true` raises the same "config changed" banner on the home screen

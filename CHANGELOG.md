@@ -79,6 +79,17 @@
   `GET` можно отправить обратно; замаскированный `url` подписки больше не
   заменяет настоящий. `label`, `idle_timeout`, `strip_evasion` и `strip` у
   цепочки → 400.)
+- **Debug API: a setting with a fixed list of values refuses any other
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  `PUT /settings/vars/tun_stack` with `lwip` was saved and went into the core
+  config. Now a value outside the list → 400 with the allowed values, and nothing
+  is written; the same goes for every setting whose list is closed. `gvisor` and
+  `mixed` are still accepted and saved as `go`. (RU: Debug API: настройка с
+  фиксированным списком значений не принимает чужое. `PUT
+  /settings/vars/tun_stack` с `lwip` сохранялось и уходило в конфиг ядра. Теперь
+  значение не из списка → 400 с перечнем допустимых, ничего не записано; так у
+  каждой настройки с закрытым списком. `gvisor` и `mixed` по-прежнему
+  принимаются и сохраняются как `go`.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as
@@ -332,6 +343,14 @@
 
 ### Fixed
 
+- **Debug API: `POST /backup/import` answers again
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#ответ-на-запрос-который-перезапускает-сервер)).**
+  A full replace of `storage` was saved, but the connection was cut before the
+  answer. Now the answer arrives; if the port or the token has changed, or the
+  API is turned off, requests in progress are finished first. (RU: Debug API:
+  `POST /backup/import` снова отвечает. Полная замена `storage` сохранялась, но
+  соединение рвалось до ответа. Теперь ответ приходит; если сменились порт или
+  токен либо API выключили, начатые запросы сначала завершаются.)
 - **Path MTU and the MTU it recommends are no longer too high
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
   packets were 8 bytes smaller than the size shown next to them, for IPv4 and

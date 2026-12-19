@@ -52,9 +52,11 @@ import 'router.dart';
 ///
 /// Lifecycle:
 /// * `start(config, ctx)` — bind на `127.0.0.1:port`, accept connections
-/// * `stop()` — force-close сервера, in-flight responses обрываются
+/// * `stop()` — порт закрывается сразу, идущие запросы дописывают ответ,
+///   потом рвутся оставшиеся соединения (потоки событий)
 /// * `restartFromSettings(ctx)` — читает `SettingsStorage.debug_*` и
-///   запускает/останавливает/рестартит согласно состоянию
+///   запускает/останавливает/рестартит согласно состоянию; настройки те же —
+///   сервер не трогает
 ///
 /// Thread-safety: внутри event loop'а Dart, весь state под одним
 /// "потоком" — mutex не нужен.
@@ -78,13 +80,29 @@ class DebugServer {
   static const _bindRetries = 10;
   static const _bindRetryDelay = Duration(seconds: 1);
 
+  /// Запросы, ответ на которые ещё не дописан. Потока событий здесь нет: он
+  /// сам не кончается, остановка его не ждёт.
+  final Set<Future<void>> _inFlight = {};
+
+  /// Идущая остановка прежнего сервера: следующий старт ждёт её, даже если
+  /// остановку начал другой вызов.
+  Future<void>? _closing;
+
+  /// Сколько остановка ждёт идущие ответы. Обычный запрос кончается раньше сам
+  /// ([DebugServerConfig.requestTimeout]), предел — для путей с большим сроком.
+  static const _drainLimit = Duration(seconds: 30);
+
   bool get running => _server != null;
   int get port => _config?.port ?? 0;
 
   /// Биндит сервер на `127.0.0.1:config.port`. При активном предыдущем
   /// инстансе сначала [stop]. Бросает [SocketException] если порт занят.
+  /// Новый вызов или [stop], пришедший за время ожидания, отменяет этот.
   Future<void> start(DebugServerConfig config, DebugContext context) async {
-    await stop();
+    final stopped = stop();
+    final gen = _generation;
+    await stopped;
+    if (gen != _generation) return;
 
     if (config.token.isEmpty) {
       AppLog.I.warning('Debug API: token empty — refusing to start');
@@ -98,6 +116,10 @@ class DebugServer {
       InternetAddress.loopbackIPv4,
       config.port,
     );
+    if (gen != _generation) {
+      await server.close(force: true);
+      return;
+    }
 
     _server = server;
     _config = config;
@@ -111,7 +133,7 @@ class DebugServer {
     AppLog.I.info('Debug API: listening on 127.0.0.1:${config.port}');
 
     server.listen(
-      _onRequest,
+      _accept,
       onError: (Object e, StackTrace st) {
         AppLog.I.error('Debug API listen: $e');
       },
@@ -119,17 +141,36 @@ class DebugServer {
     );
   }
 
+  /// Порт закрывается сразу, новых запросов нет. Идущий запрос получает свой
+  /// ответ: остановку мог вызвать он сам (`POST /backup/import` пересоздаёт
+  /// главный экран, тот снова применяет настройки Debug API).
   Future<void> stop() async {
     _generation++;
     final s = _server;
-    if (s == null) return;
-    _server = null;
-    _config = null;
-    _context = null;
-    _router = null;
-    _pipeline = null;
+    if (s != null) {
+      _server = null;
+      _config = null;
+      _context = null;
+      _router = null;
+      _pipeline = null;
+      final closing = _shutDown(s, _inFlight.toList());
+      _closing = closing;
+      unawaited(closing.whenComplete(() {
+        if (identical(_closing, closing)) _closing = null;
+      }));
+    }
+    await _closing;
+  }
+
+  static Future<void> _shutDown(
+      HttpServer server, List<Future<void>> inFlight) async {
     try {
-      await s.close(force: true);
+      await server.close();
+      await Future.wait(inFlight).timeout(_drainLimit, onTimeout: () {
+        AppLog.I.warning('Debug API: a request outlived the stop — dropped');
+        return const [];
+      });
+      await server.close(force: true);
       AppLog.I.info('Debug API: stopped');
     } catch (e) {
       AppLog.I.warning('Debug API: stop error: $e');
@@ -138,7 +179,9 @@ class DebugServer {
 
   /// Перечитывает `debug_enabled/port/token` из [SettingsStorage] и
   /// приводит сервер в соответствие: start/stop/rebind. Вызывается
-  /// из `main.dart` на старте и из App Settings toggle/port-change.
+  /// при каждом создании главного экрана и из App Settings toggle/port-change.
+  /// Порт и токен те же — работающий сервер остаётся: пересоздание экрана
+  /// после импорта не рвёт ни запрос, ни поток событий.
   Future<void> restartFromSettings(DebugContext context) async {
     final enabled = await SettingsStorage.getDebugEnabled();
     if (!enabled) {
@@ -147,6 +190,11 @@ class DebugServer {
     }
     final port = await SettingsStorage.getDebugPort();
     final token = await SettingsStorage.getDebugToken();
+    final current = _config;
+    if (_server != null && current?.port == port && current?.token == token) {
+      _context = context.withConfig(current!);
+      return;
+    }
     await startRetrying(DebugServerConfig(port: port, token: token), context);
   }
 
@@ -161,10 +209,15 @@ class DebugServer {
   }) async {
     final port = config.port;
     for (var attempt = 0;; attempt++) {
+      final starting = start(config, context);
+      // `start` поднял поколение синхронно: дальше его меняет только новый
+      // вызов или остановка.
+      final gen = _generation;
       try {
-        await start(config, context);
+        await starting;
         return;
       } on SocketException catch (e) {
+        if (gen != _generation) return;
         if (attempt >= retries) {
           AppLog.I.error('Debug API: bind failed on :$port — ${e.message}');
           return;
@@ -173,9 +226,8 @@ class DebugServer {
           AppLog.I.warning(
               'Debug API: port $port busy — retrying (${e.message})');
         }
-        // `start` уже снял прежний сервер (`stop` поднял поколение): ждём и
-        // повторяем, если за это время не было нового вызова или остановки.
-        final gen = _generation;
+        // Ждём и повторяем, если за это время не было нового вызова или
+        // остановки.
         await Future<void>.delayed(retryDelay);
         if (gen != _generation) return;
       } catch (e) {
@@ -224,7 +276,21 @@ class DebugServer {
     ];
   }
 
-  Future<void> _onRequest(HttpRequest raw) async {
+  void _accept(HttpRequest raw) {
+    final answered = Completer<void>();
+    _inFlight.add(answered.future);
+    void done() {
+      if (answered.isCompleted) return;
+      _inFlight.remove(answered.future);
+      answered.complete();
+    }
+
+    unawaited(_onRequest(raw, onStream: done).whenComplete(done));
+  }
+
+  /// [onStream] — ответом стал поток событий: остановка сервера его не ждёт.
+  Future<void> _onRequest(HttpRequest raw,
+      {required void Function() onStream}) async {
     final cfg = _config;
     final ctx = _context;
     final router = _router;
@@ -255,6 +321,7 @@ class DebugServer {
       resp = ErrorResponse(InternalError('$e'));
     }
 
+    if (resp is SseResponse) onStream();
     try {
       await resp.writeTo(raw.response);
     } catch (e) {
