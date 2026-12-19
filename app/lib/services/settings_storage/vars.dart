@@ -22,7 +22,8 @@ Future<void> _setVar(String name, String value, {bool flush = true}) async {
   if (decl != null && decl.isInternal) {
     vars.remove(name);
   } else {
-    vars[name] = applyVarUnique(decl, value);
+    vars[name] = applyVarUnique(
+        decl, name == kTunStackVar ? canonicalTunStack(value) : value); // 815
   }
   data['vars'] = vars;
   SettingsStorage._cache = data;

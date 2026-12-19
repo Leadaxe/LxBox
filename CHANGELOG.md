@@ -10,6 +10,19 @@
 
 ### Changed
 
+- **TUN `Stack`: `go` instead of `gvisor` and `mixed`, and it is the default
+  ([task 815](docs/spec/tasks/815-tun-stack-go.md)).** On core 1.15 both old
+  names already ran the core's own stack, and its name is `go`. The list is now
+  `go` and `system`; a saved `gvisor` or `mixed` shows as `go`, a saved `system`
+  stays. Who never changed Stack moves from `system` to `go`. In a backup and in
+  the desktop transfer file `go` is written as `gvisor`, so L×Box 2.26 and the
+  launcher can still use the file. (RU: TUN `Stack`: `go` вместо `gvisor` и
+  `mixed`, и он же по умолчанию. На ядре 1.15 оба прежних имени и так запускали
+  собственный стек ядра, его имя — `go`. В списке теперь `go` и `system`;
+  сохранённые `gvisor` и `mixed` показываются как `go`, сохранённый `system`
+  остаётся. Кто Stack не менял, переходит с `system` на `go`. В бэкапе и в файле
+  переноса на компьютер `go` записан как `gvisor`, поэтому файл по-прежнему
+  подходит L×Box 2.26 и лаунчеру.)
 - **The MTU of an AmneziaWG server is no longer lowered
   ([task 473](docs/spec/tasks/473-contract-115-awg-mtu-by-registry.md)).** A
   value from a link, a `.conf`, a `vpn://` profile or a subscription used to be

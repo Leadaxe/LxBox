@@ -43,6 +43,7 @@ import 'subscription/http_cache.dart';
 import 'automation/automation_sync.dart' show pushDirectionAutoTags;
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
+import 'tun_stack.dart';
 import 'warp/masque_account.dart';
 import 'warp/warp_account.dart';
 
@@ -1461,9 +1462,13 @@ class SettingsStorage {
   static Future<Map<String, dynamic>> dumpCache() => _dumpCache();
 
   /// Backup: глубокая копия всего `lxbox_settings.json` для export'а через
-  /// [BackupService]. Возвращает то же что [dumpCache] — alias для ясности
-  /// семантики на call-site.
-  static Future<Map<String, dynamic>> exportRaw() => dumpCache();
+  /// [BackupService]. То же, что [dumpCache], кроме стека TUN: файл может
+  /// открыть L×Box на ядре 1.14, а оно значения `go` не знает (815).
+  static Future<Map<String, dynamic>> exportRaw() async {
+    final doc = await dumpCache();
+    exportTunStackIn(doc);
+    return doc;
+  }
 
   /// §439 §3.5 — документ `lxbox_settings.json.v0.bak`: состояние хранения
   /// формы 2.23.2 на момент миграции. null — копии нет или она не читается.

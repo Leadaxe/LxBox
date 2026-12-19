@@ -124,7 +124,7 @@ VPN действительно использует другой конфиг.
 | TUN: Enable IPv6 | вкл/выкл; при включении стратегии → `prefer_ipv4`, при выключении → `ipv4_only` | выкл | `address[1]` = IPv6 address |
 | TUN: IPv6 address | CIDR | `fdfe:dcba:9876::1/126` | `inbounds[tun-in].address[1]` |
 | TUN: Custom tunnel routes | вкл/выкл | выкл | `route_address` (четыре половинки v4/v6) |
-| TUN: interface / MTU / Stack | имя · int · `system`/`gvisor`/`mixed` | `lxbox` · 1492 · `system` | `interface_name` · `mtu` · `stack` |
+| TUN: interface / MTU / Stack | имя · int · `go`/`system` | `lxbox` · 1492 · `go` | `interface_name` · `mtu` · `stack` |
 | TUN: Auto route / Strict route | вкл/выкл | вкл / выкл | `auto_route` · `strict_route` |
 | Auto-restart VPN on settings change | вкл/выкл | выкл | — (поведение применения) |
 

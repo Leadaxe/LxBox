@@ -193,12 +193,11 @@ renders a field, the build coerces the value by `type`:
 "type": "enum",
 "wizard_ui": "edit",
 "title": "Stack",
-"tooltip": "system (default), gvisor (userspace), mixed",
-"default_value": "system",
+"tooltip": "go (default) is the core's own TCP/IP stack; system uses the stack of Android.",
+"default_value": "go",
 "options": [
-  "system",
-  "gvisor",
-  "mixed"
+  "go",
+  "system"
 ]
 ```
 

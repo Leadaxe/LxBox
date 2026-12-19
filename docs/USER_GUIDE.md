@@ -2019,7 +2019,7 @@ turned on here too, but the decision and the order of steps are described in
 | **MTU** | The largest packet size on the tunnel interface; 9000 is the sing-box default and fits any network, since the core re-sends TCP at the real network MTU | `9000` |
 | **Auto route** | The core manages the routing table by itself | On |
 | **Strict route** | The on-screen hint warns: `May break connectivity on some devices` | Off |
-| **Stack** | The tunnel's network stack: `system`, `gvisor` (in user space), `mixed` | `system` |
+| **Stack** | The tunnel's network stack: `go` — the core's own TCP/IP stack, `system` — the stack of Android. `gvisor` and `mixed` chosen in earlier versions now read `go` | `go` |
 
 Turn on Split default route only if the device ignores the VPN's default
 route.

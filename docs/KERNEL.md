@@ -40,6 +40,13 @@ base upstream sing-box `v1.15.0-beta.1`; it carries every core change of the
 stable line up to `v1.14.9-lx.54`. Its rows are at the top of “Version
 history” below.
 
+**TUN stack on the 1.15 line.** The core is built without gVisor: `gvisor` and
+`mixed` silently run its own stack, named `go`. L×Box offers `go` (default) and
+`system` and writes `"stack": "go"`. The 1.14 line does not know `go` and does
+not start with it, so an older core never gets it
+([task 815](spec/tasks/815-tun-stack-go.md)). Any non-empty `stack` is
+deprecated in 1.15 and goes away in 1.17: drop the key before that bump.
+
 **The pin of the stable line (`main`, v2.26.x): `v1.14.9-lx.54`** — lx.1
 plus XHTTP HTTP-version parity (**SPEC 104**, lx.2), Vision on top of VLESS
 Encryption (**SPEC 105**, lx.3), the runtime WG/AWG endpoint toggle
