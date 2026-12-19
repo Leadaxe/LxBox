@@ -264,6 +264,23 @@
 
 ### Fixed
 
+- **Path MTU and the MTU it recommends are no longer too high
+  ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
+  packets were 8 bytes smaller than the size shown next to them, for IPv4 and
+  IPv6 targets. The result, the recommended WireGuard / AWG and MASQUE MTU and
+  the answer of `POST /action/pathmtu` were 8 bytes too high. The MASQUE
+  recommendation also left out the IP and UDP headers of the outer packet: now
+  it is Path MTU − 79 (− 99 for an IPv6 target) instead of − 51. A tunnel with
+  such an MTU connects and small requests pass, but HTTPS pages can hang. **If
+  you set a node's MTU from this measurement, measure again.** (RU: Path MTU
+  и советы по MTU больше не завышены. Ping-пакеты были
+  на 8 байт меньше показанного размера, для целей IPv4 и IPv6. Итог,
+  рекомендация MTU для WireGuard / AWG и MASQUE и ответ `POST /action/pathmtu`
+  были завышены на 8 байт. Совет для MASQUE к тому же не учитывал заголовки IP
+  и UDP внешнего пакета: теперь это Path MTU − 79 (− 99 для цели IPv6) вместо
+  − 51. Туннель с таким MTU подключается, мелкие запросы
+  проходят, а страницы HTTPS могут зависать. **Если вы ставили MTU узла по
+  этому замеру, измерьте заново.**)
 - **XHTTP headers are no longer lost on import
   ([#251](https://github.com/Leadaxe/LxBox/issues/251),
   [task 399](docs/spec/tasks/399-xhttp-fields-lost-in-json-branches.md)).** The
