@@ -60,9 +60,12 @@ events, and an old query would look like a fresh one.
 The core format (branch, not released): the refusals come in the connections
 stream, only to a client that asks for them, at most 1000 records.
 
-- Only the screen's client asks; the profiler's does not.
-- A refusal has a closing time, so it must be separated before closed
-  connections are counted: on Conns, in Stats and in the speed test.
+- Only the screen's client asks. This alone does not keep refusals away from the
+  others: the screen's and the profiler's clients feed one receiver in the app.
+- So refusals must be taken out before the connection list is handed out, into a
+  list of their own. Otherwise all four readers see them: Conns and Stats, the
+  speed test, and the profiler, which would mark a refusal as "likely RST /
+  blocked".
 - Words: "Rejected" / «Отклонено» / «已拒绝», the same as in the launcher.
 
 ## Not covered

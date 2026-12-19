@@ -76,6 +76,8 @@ void main() {
       });
     });
 
+    tearDown(() => messenger.setMockMethodCallHandler(methods, null));
+
     List<String> dnsCalls() =>
         calls.where((c) => c.endsWith('ScreenDns')).toList();
 

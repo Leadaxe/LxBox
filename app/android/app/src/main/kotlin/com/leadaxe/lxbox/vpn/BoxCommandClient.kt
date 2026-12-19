@@ -1515,8 +1515,10 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §816 — DNS для вкладки Conns.
     private inner class ScreenDnsHandler(gen: Int) : CcBaseHandler(gen) {
         override fun writeDNSQuery(query: DnsQuery?) {
-            if (gen != screenDnsGen.get() || profilerDnsActive) return
-            emitDnsQuery(query)
+            runCatching {
+                if (gen != screenDnsGen.get() || profilerDnsActive) return
+                emitDnsQuery(query)
+            }
         }
     }
 
