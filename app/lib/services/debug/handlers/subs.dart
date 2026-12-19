@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' show max;
 
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
@@ -10,8 +9,6 @@ import '../../../models/codec/node_link_record.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_entry.dart';
 import '../../node_link_address.dart';
-import '../../parser/body_decoder.dart';
-import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
@@ -285,6 +282,7 @@ Future<DebugResponse> _update(
   // 031F — всё тело запроса проверяется до первой записи: негодное поле — 400,
   // и ни одно другое поле не применено.
   final rawField = fieldString(body, 'raw');
+  final force = fieldBool(body, 'force') ?? false;
   final name = fieldString(body, 'name');
   final enabled = fieldBool(body, 'enabled');
   final tagPrefix = fieldString(body, 'tag_prefix');
@@ -297,7 +295,7 @@ Future<DebugResponse> _update(
   final hasIdentity = body.containsKey('identity');
   final identity = hasIdentity ? _identityField(body['identity']) : null;
   final tls = fieldTlsPatch(body, entry.tls); // §636
-  final raw = rawField == null ? null : await _checkRaw(entry, rawField);
+  final raw = rawField == null ? null : await _checkRaw(entry, rawField, force: force);
   // Главное Направление не должно остаться без серверов: detour-поля тела,
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
@@ -400,11 +398,12 @@ Future<DebugResponse> _update(
   });
 }
 
-/// 031F — проверка поля `raw` до записи. Текст — новый вход, как на Save
-/// вкладки Source (§722): вид определяет движок, документ обрезается до
-/// узловых массивов. Отказы — 400, запись не тронута; не одиночный сервер —
-/// 409.
-Future<SourceItem> _checkRaw(SubscriptionEntry entry, String raw) async {
+/// 031F — `raw` правит только одиночный сервер; папка и подписка — 409.
+Future<SourceItem> _checkRaw(
+  SubscriptionEntry entry,
+  String raw, {
+  required bool force,
+}) {
   final list = entry.list;
   if (list is FolderServers) {
     throw Conflict('raw: entry ${entry.id} is a folder; edit its member with '
@@ -414,51 +413,12 @@ Future<SourceItem> _checkRaw(SubscriptionEntry entry, String raw) async {
     throw Conflict('raw: entry ${entry.id} is a subscription; its nodes come '
         'from the fetched body and cannot be edited');
   }
-  if (raw.trim().isEmpty) throw const BadRequest('field "raw" is empty');
-  final c = classifySource(raw);
-  if (c.jsonError != null) {
-    throw BadRequest('raw rejected: invalid JSON: ${c.jsonError}');
-  }
-  if (c.items.isEmpty) {
-    throw const BadRequest('raw rejected: not a node (link, WireGuard .conf, '
-        'sing-box or Xray outbound, or a document with outbounds/endpoints)');
-  }
-  final dropped = <NodeWarning>[];
-  final (:parsed, :written) = _countNodes(raw, dropped);
-  // Запись с несколькими узлами (документ с двумя корнями) остаётся
-  // правимой: прочитанный `raw` принимается обратно.
-  final limit = max(1, _countNodes(list.rawBody).written);
-  // Массив — форма ввода, а не хранения: из него записался бы один элемент.
-  if (c.items.length > 1 || written > limit) {
-    throw BadRequest('raw rejected: ${max(c.items.length, written)} nodes, '
-        'expected $limit; add other nodes with POST /subs');
-  }
-  if (parsed == 0) {
-    throw BadRequest('raw rejected: no node could be parsed, '
-        'the current one is kept',
-        dropped: [
-          for (final w in dropped)
-            if (w is RegistryWarning) serializeParseDrop(w),
-        ]);
-  }
-  final item = c.items.first;
-  await requireCoreAccepts(item.text, item.dialect);
-  return item;
-}
-
-/// Узлы текста [raw]: [parsed] — разобранные, [written] — написанные, вместе с
-/// отвергнутыми записями и неразобранными строками: иначе из двух узлов
-/// негодный пропал бы молча. Повторы одного сервера в документе разбор
-/// схлопывает в один узел. Звено цепочки (`detour`) — часть своего узла.
-({int parsed, int written}) _countNodes(String raw,
-    [List<NodeWarning>? dropped]) {
-  final decoded = decode(raw);
-  final out = dropped ?? <NodeWarning>[];
-  final parsed = parseAll(decoded, own: true, dropped: out).length;
-  final lines = decoded is UriLines && decoded.records == null
-      ? decoded.lines.length
-      : 0;
-  return (parsed: parsed, written: max(parsed + out.length, lines));
+  return checkNodeRaw(
+    raw,
+    currentRaw: list.rawBody,
+    current: list.nodes.firstOrNull,
+    force: force,
+  );
 }
 
 /// §323 — `on_update_action`. Строго, в отличие от толерантного fromJson: там

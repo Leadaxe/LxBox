@@ -390,6 +390,7 @@ void main() {
       );
       await refused<Conflict>(2, {'raw': uriC, 'enabled': false});
       expect((await stored())[2].node!.isGroup, isTrue);
+      await refused<Conflict>(2, {'raw': uriC, 'force': true});
       // Остальные поля группы правятся как прежде.
       await patch(2, {'enabled': false});
       expect((await stored())[2].enabled, isFalse);
@@ -412,6 +413,16 @@ void main() {
       expect(m[1].detour, NodeLink(folderId: id, tag: 'Gamma'));
     });
 
+    test('raw проверяется как у одиночного сервера', () async {
+      for (final raw in ['', 'garbage', '$uriC\n$uriB', '$uriC\ngarbage']) {
+        await refused<BadRequest>(0, {'raw': raw, 'force': true});
+      }
+      const trojan = 'trojan://p@h9.example:443?security=tls#Tr';
+      await refused<Conflict>(0, {'raw': trojan, 'enabled': false});
+      await patch(0, {'raw': trojan, 'force': true});
+      expect((await stored())[0].node!.protocol, 'trojan');
+    });
+
     test('ядро: отказ → 400; папка изменилась за время проверки → 409',
         () async {
       const methods = MethodChannel(PlatformChannels.methods);
@@ -431,15 +442,17 @@ void main() {
         await meanwhile?.call();
         return {'ok': ok, 'error': ok ? '' : 'bad port'};
       });
-      await refused<BadRequest>(0, {'raw': raw, 'enabled': false});
+      await refused<BadRequest>(
+          0, {'raw': raw, 'enabled': false, 'force': true});
 
       ok = true;
       meanwhile = () => controller.removeMemberAt(0, 0);
-      await expectLater(patch(0, {'raw': raw}), throwsA(isA<Conflict>()));
+      await expectLater(
+          patch(0, {'raw': raw, 'force': true}), throwsA(isA<Conflict>()));
       expect([for (final m in await stored()) m.raw], [uriB]);
 
       meanwhile = null;
-      await patch(0, {'raw': raw});
+      await patch(0, {'raw': raw, 'force': true});
       expect((await stored()).single.raw, raw);
     });
   });

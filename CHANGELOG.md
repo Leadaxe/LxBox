@@ -33,7 +33,9 @@
   the old node stays. A bad field in this request no longer leaves the other
   fields applied, and the same goes for a node in a folder
   (`PATCH /folders/{id}/members/{idx}`): a refused detour no longer leaves the
-  new text saved, and the core checks a JSON node there too. `raw` sent to an auto node in a folder
+  new text saved, and the core checks a JSON node there too. Text of another node type
+  (VLESS → Trojan) → 409 unless the request has `"force": true`; several nodes
+  sent to one folder node → 400. `raw` sent to an auto node in a folder
   → 409 instead of replacing the group with a server. (RU: Debug API: тело одиночного сервера можно править.
   `PATCH /subs/{id}` принимает `raw` — текст самого узла, запись как на вкладке
   Source: id, место, вкл/выкл, detour, TLS и ссылки на узел остаются. Пустой
@@ -41,7 +43,9 @@
   Негодное поле в этом запросе больше не оставляет остальные поля
   применёнными. То же у узла в папке (`PATCH /folders/{id}/members/{idx}`):
   отказ по detour больше не оставляет новый текст записанным, а JSON-узел там
-  тоже проверяет ядро. `raw` узлу автовыбора в папке → 409, раньше группа
+  тоже проверяет ядро. Текст узла другого
+  типа (VLESS → Trojan) → 409, пока в запросе нет `"force": true`; несколько
+  узлов на место одного в папке → 400. `raw` узлу автовыбора в папке → 409, раньше группа
   заменялась сервером.)
 - **FakeIP hands out IPv6 addresses from `2001:2::/48`
   ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default

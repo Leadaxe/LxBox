@@ -64,7 +64,7 @@ top-level `dropped[]` with the parse reasons.
   as the form: a chain with one position, a self-reference or a forward
   reference is 400 and the list is unchanged; a DNS record in the old form is
   400 and storage is untouched; a folder member whose new `raw` does not parse
-  keeps the old one.
+  keeps the old one; a `raw` of another node type is 409 without `force`.
 - **A chain rename rewrites references.** PATCH `/chains/{tag}` with `tag`
   keeps the chain's place in the source list and moves references to the old
   tag (other chains' positions, rules, `route_final`, detours, DNS) to the new

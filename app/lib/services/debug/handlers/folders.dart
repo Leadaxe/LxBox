@@ -3,7 +3,6 @@ import '../../../models/codec/node_link_record.dart';
 import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
 import '../../../models/server_list.dart';
 import '../../node_link_address.dart';
-import '../../parser/source_classify.dart' show sourceDialectOf;
 import '../../probe/probe_controller.dart' show ProbeController;
 import '../../probe/probe_detour.dart';
 import '../../probe/probe_runner.dart';
@@ -239,14 +238,15 @@ Future<DebugResponse> _updateMember(
   final (_, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
 
-  final raw = fieldString(body, 'raw');
+  final rawField = fieldString(body, 'raw');
+  final force = fieldBool(body, 'force') ?? false;
   final enabled = fieldBool(body, 'enabled');
   // §439 (D-112) — ссылка `{folder_id?, tag}`; строка читается терпимо:
   // сырой тег соседа по папке — парой (S1), иначе корневой ссылкой.
   final detourField = fieldNodeLink(body, 'detour');
   // §636 — узловая TLS-политика члена; проверка до любых записей.
   final tlsField = fieldTlsPatch(body, folder.members[i].tls);
-  if (raw == null &&
+  if (rawField == null &&
       enabled == null &&
       detourField == null &&
       tlsField == null) {
@@ -255,7 +255,8 @@ Future<DebugResponse> _updateMember(
   }
 
   // Узел автовыбора — группа со своим составом: текст сервера её бы стёр.
-  if (raw != null && folder.members[i].node?.isGroup == true) {
+  final member = folder.members[i];
+  if (rawField != null && member.node?.isGroup == true) {
     throw Conflict('member $i is an auto node: "raw" would replace the group '
         'with a server; to do that, DELETE the member and POST the server to '
         '/folders/{id}/members');
@@ -263,8 +264,20 @@ Future<DebugResponse> _updateMember(
 
   // 031F — всё проверяется до первой записи: отказ не оставляет применённой
   // половину запроса. Detour — по папке, какой она станет после правки текста.
-  final edited =
-      sub.folderWithMemberEdit(folder, i, raw: raw, enabled: enabled);
+  final raw = rawField == null
+      ? null
+      : await checkNodeRaw(
+          rawField,
+          currentRaw: member.raw,
+          current: member.node,
+          force: force,
+        );
+  final edited = sub.folderWithMemberEdit(
+    folder,
+    i,
+    raw: raw?.text,
+    enabled: enabled,
+  );
   if (edited == null) {
     throw const BadRequest('raw rejected: no node could be parsed, '
         'the current one is kept');
@@ -279,7 +292,6 @@ Future<DebugResponse> _updateMember(
     if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
     if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
   }
-  if (raw != null) await requireCoreAccepts(raw, sourceDialectOf(raw));
   // Члены адресуются местом: папку изменили за время проверок — не писать.
   final idx = sub.entries.indexOf(entry);
   if (idx < 0 || !identical(entry.list, folder)) {
@@ -288,7 +300,8 @@ Future<DebugResponse> _updateMember(
   }
 
   if (raw != null) {
-    final err = await sub.updateMemberAt(idx, i, raw);
+    final err = await sub.updateMemberAt(idx, i, raw.text,
+        dialect: raw.dialect);
     if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
   }
   if (enabled != null) {
@@ -311,6 +324,7 @@ Future<DebugResponse> _updateMember(
     'action': 'folder-member-update',
     'member': serializeFolderMember(current, i, reveal: reveal),
     'folder': serializeFolderEntry(entry, reveal: reveal),
+    if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
     ...extras,
   });
 }
