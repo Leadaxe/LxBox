@@ -3,6 +3,8 @@ import '../../models/direction.dart';
 import '../../models/custom_rule.dart';
 import '../../models/parser_config.dart';
 import '../../models/preset_rule_set.dart';
+import '../../services/builder/fast_fail.dart'
+    show kFastFailMinCore, kFastFailVar;
 import '../../services/rule_display_names.dart';
 import '../../services/rule_set_downloader.dart' show RuleSetDownloader;
 import '../../services/l10n/locale_controller.dart';
@@ -247,6 +249,39 @@ class RoutingHelpers {
         CustomRuleKind.inline || CustomRuleKind.srs => true,
       };
 
+  /// «Название: значение» теми же словами, что в окне правила: название и
+  /// подпись варианта — из (локализованного) шаблона, Направление — своей
+  /// подписью. Нет названия — имя переменной.
+  static String _presetVarSummary(WizardVar v, String value,
+      SelectableRule preset, String Function(String tag)? targetLabel) {
+    final title = v.title.isNotEmpty ? v.title : v.name;
+    if (v.type == 'bool') {
+      return value == 'true'
+          ? getLocalText.s("%s: on", title)
+          : getLocalText.s("%s: off", title);
+    }
+    String optionTitle(String raw) => v.options
+        .firstWhere((o) => o.value == raw,
+            orElse: () => WizardOption(value: raw, title: raw))
+        .title;
+    final text = switch (v.type) {
+      'outbound' => targetLabel?.call(value) ?? value,
+      'dns_servers' => preset.dnsServers
+              .where((s) => s['tag'] == value)
+              .map((s) => s['description'])
+              .whereType<String>()
+              .firstOrNull ??
+          value,
+      'text_list' => value
+          .split('\n')
+          .where((l) => l.trim().isNotEmpty)
+          .map(optionTitle)
+          .join(', '),
+      _ => optionTitle(value),
+    };
+    return '$title: $text';
+  }
+
   static String ruleSubtitle(CustomRule rule, SelectableRule? preset,
       {String Function(String tag)? targetLabel}) {
     if (rule.kind == CustomRuleKind.preset) {
@@ -262,9 +297,11 @@ class RoutingHelpers {
         // §266 — hidden-var (rule_enable и т.п.) служебная, не для показа;
         // §643 — internal (только для сборки) тоже.
         if (v.isFormHidden) continue;
+        // 814 — выключателя в форме нет, пока ядро быстрого отказа не умеет.
+        if (v.name == kFastFailVar && kFastFailMinCore == null) continue;
         final value = rule.varsValues[v.name] ?? v.defaultValue;
         if (value.isEmpty || value == v.defaultValue) continue;
-        extras.add('${v.name}: $value');
+        extras.add(_presetVarSummary(v, value, preset, targetLabel));
       }
       if (extras.isEmpty) return getLocalText.s("Tap to edit");
       return getLocalText.s("%s — tap to edit", extras.take(2).join(' · '));

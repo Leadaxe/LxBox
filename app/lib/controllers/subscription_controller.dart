@@ -3422,21 +3422,29 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// (`{tag: префикс + тег}`): смена [oldPrefix] на текущий переписывает
   /// ссылки на его узлы. У папки и подписки префикс адрес не меняет
   /// (NODE_LINK §6 п. 2), но входит в финальный тег сервера папки: за ним идут
-  /// правила и DNS (задача 790). У подписки — no-op.
+  /// правила и DNS (задача 790), а занятое имя сменяется свободным (§3,
+  /// контракт 1.1.236). У подписки — no-op.
   Future<void> relinkServerTagPrefix(
       SubscriptionEntry entry, String oldPrefix) async {
-    final list = entry.list;
-    if (list.tagPrefix == oldPrefix) return;
+    if (entry.list.tagPrefix == oldPrefix) return;
+    final names = entry.list is FolderServers ? await _serverNamesNow() : null;
+    // Пока читались корневые имена, запись могла сдвинуться или смениться.
     final index = _entries.indexOf(entry);
     if (index < 0) return;
     final before = _lists();
-    if (list is FolderServers) {
-      before[index] = list.copyWith(tagPrefix: oldPrefix);
-      return _retargetServerTargets(before, _lists(), const {});
+    var freed = const <NodeSpec, NodeSpec>{};
+    switch (entry.list) {
+      case SubscriptionServers():
+        return;
+      case final UserServer list:
+        before[index] = list.copyWith(tagPrefix: oldPrefix);
+      case final FolderServers list:
+        before[index] = list.copyWith(tagPrefix: oldPrefix);
+        freed = _freePrefixedNames(
+            entry, list, names!((l, _) => l.id == list.id));
     }
-    if (list is! UserServer) return;
-    before[index] = list.copyWith(tagPrefix: oldPrefix);
-    if (await _relink(before) == null) return;
+    final change = await _relink(before, renamed: freed);
+    if (change == null && freed.isEmpty) return;
     await _persist();
     notifyListeners();
   }

@@ -8,6 +8,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/import_rule.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
@@ -331,6 +332,84 @@ void main() {
       await c.applyFolderEdit(at, rules);
       expect((c.entries[at].list as FolderServers).members.single.node!.tag,
           'NL-2');
+    });
+  });
+
+  group('смена префикса папки', () {
+    Future<void> setPrefix(SubscriptionController c, int at, String to) async {
+      final entry = c.entries[at];
+      final was = entry.tagPrefix;
+      entry.tagPrefix = to;
+      await c.persistSources();
+      await c.relinkServerTagPrefix(entry, was);
+    }
+
+    test('занятое вне папки имя, выключенным тоже, сменяется свободным; '
+        'ссылки, правило и DNS идут следом, соседи прежние', () async {
+      final c = await boot([
+        folder('f0', 'Off', [member('X DE', enabled: false)]),
+        folder('f1', 'Work', [
+          member('DE'),
+          member('DE-2'),
+          member('NL'),
+          member('Dep', detour: const NodeLink(folderId: 'f1', tag: 'DE')),
+        ], prefix: 'W'),
+        server('s1', 'Root').copyWith(
+            detourPolicy: DetourPolicy.defaults.copyWith(
+                useDetourServers: true,
+                overrideDetour: const NodeLink(folderId: 'f1', tag: 'DE'))),
+      ]);
+      await SettingsStorage.saveCustomRules([
+        for (final t in ['W DE', 'W NL'])
+          CustomRuleTree.flat(name: t, domains: const ['x.example'], outbound: t),
+      ]);
+      await SettingsStorage.saveDnsServers([
+        DnsServerInline(enabled: true, tag: 'doh', body: const {
+          'type': 'https', 'server': '1.1.1.1', 'detour': 'W DE', //
+        }),
+      ]);
+
+      await setPrefix(c, 1, 'X');
+
+      const want = ['X DE', 'X DE-3', 'X DE-2', 'X NL', 'X Dep', 'Root'];
+      expect(names(c), want);
+      const link = NodeLink(folderId: 'f1', tag: 'DE-3');
+      expect((c.entries[1].list as FolderServers).members[3].detour, link);
+      expect(c.entries[2].list.detourPolicy.overrideDetour, link);
+      expect([
+        for (final r in await SettingsStorage.getCustomRules()) r.outbound,
+      ], ['X DE-3', 'X NL']);
+      final dns = (await SettingsStorage.getDnsServers()).single;
+      expect((dns as DnsServerInline).body['detour'], 'X DE-3');
+      expect(await stored(), want);
+    });
+
+    test('выключенный сервер папки тоже уступает имя, правило идёт за ним',
+        () async {
+      final c = await boot([
+        server('s1', 'DE'),
+        folder('f1', 'Work', [member('DE', enabled: false)], prefix: 'W'),
+      ]);
+      await SettingsStorage.saveCustomRules([
+        CustomRuleTree.flat(
+            name: 'r', domains: const ['x.example'], outbound: 'W DE'),
+      ]);
+      await setPrefix(c, 1, '');
+      expect(await stored(), ['DE', 'DE-2']);
+      expect((await SettingsStorage.getCustomRules()).single.outbound, 'DE-2');
+    });
+
+    test('тёзки внутри папки, чьё имя вне её свободно, остаются; '
+        'без смены префикса имена не трогаются', () async {
+      final c = await boot([
+        server('s1', 'W NL'),
+        folder('f1', 'Work', [member('DE'), member('DE'), member('NL')],
+            prefix: 'W'),
+      ]);
+      await setPrefix(c, 1, 'W');
+      expect(names(c), ['W NL', 'W DE', 'W DE', 'W NL']);
+      await setPrefix(c, 1, 'X');
+      expect(names(c), ['W NL', 'X DE', 'X DE', 'X NL']);
     });
   });
 }

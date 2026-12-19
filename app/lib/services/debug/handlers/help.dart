@@ -319,6 +319,9 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  member's raw tag when one matches). Responses carry the same
                                                  shape (null when unset). tag_prefix of a standalone server is
                                                  part of its root address: changing it rewrites links to it.
+                                                 tag_prefix of a folder: a member whose new final name is
+                                                 taken outside the folder gets a free raw tag (-2, -3…);
+                                                 links, rules and DNS servers follow it.
                                                  DELETE of a source clears links to its nodes.
                                                  on_update_action: rebuild|reload|none.
                                                  identity is a tristate: omit = keep, null = Default (global

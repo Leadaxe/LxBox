@@ -1293,6 +1293,15 @@ void main() {
       expect(coreAtLeast('', '1.14.1-lx.4'), isTrue);
     });
 
+    test('coreKnownAtLeast: версию не разобрать — false', () {
+      for (final v in ['', 'unknown', 'dev', 'lx.4', '1.15']) {
+        expect(coreKnownAtLeast(v, '1.14.1-lx.4'), isFalse, reason: v);
+      }
+      expect(coreKnownAtLeast('1.14.1-lx.4', 'unknown'), isFalse);
+      expect(coreKnownAtLeast('1.14.1-lx.4', '1.14.1-lx.4'), isTrue);
+      expect(coreKnownAtLeast('1.14.1-lx.3', '1.14.1-lx.4'), isFalse);
+    });
+
     test('пре-релиз: lx.30-rc.1 < lx.30-rc.2 < lx.30 (контракт 1.1.150)', () {
       expect(coreAtLeast('1.14.4-lx.30-rc.1', '1.14.4-lx.30-rc.2'), isFalse,
           reason: 'иначе поле rc.2 уйдёт в rc.1 и ядро отвергнет конфиг');
