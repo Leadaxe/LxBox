@@ -203,7 +203,11 @@ void main() {
       return (res as JsonResponse).body as Map<String, dynamic>;
     }
 
-    final inline = await create({'name': 'user-1', 'kind': 'inline'});
+    final inline = await create({
+      'name': 'user-1',
+      'kind': 'inline',
+      'domains': ['example.com'],
+    });
     expect(inline['num'], 1000, reason: 'первое пользовательское — старт зоны');
 
     final preset =

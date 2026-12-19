@@ -571,7 +571,7 @@ Alias для `/state/rules` (с `srs_cached`/`srs_mtime`).
   "enabled": true,
   "kind": "inline",
   "domain_suffixes": ["googlevideo.com","youtube.com"],
-  "target": "vpn-1"
+  "outbound": "vpn-1"
 }
 ```
 Server генерит `id` (UUID v4). Response: полный созданный ресурс (с `id`), status 201.
@@ -589,8 +589,8 @@ curl -X PATCH ... -d '{"enabled": false}' /rules/<id>
 # Добавить суффикс
 curl -X PATCH ... -d '{"domain_suffixes": ["tube.com","googlevideo.com","youtube.com"]}' /rules/<id>
 
-# Сменить target
-curl -X PATCH ... -d '{"target": "reject"}' /rules/<id>
+# Сменить выход
+curl -X PATCH ... -d '{"outbound": "reject"}' /rules/<id>
 ```
 
 **Quirk:** обновить массив — только целиком (replace). Нет `add_item`/`remove_item` — это избыточно для debug-tool'а, и вероятность race условий выше.

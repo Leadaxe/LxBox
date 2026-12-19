@@ -221,6 +221,12 @@ POST /warp/quick                               WARP quick start headless (the Au
 GET    /rules                                  alias /state/rules
 GET    /rules/{id}                             Single rule
 POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, kind=inline|srs|preset|json
+                                                 Match fields and "outbound" go at the top level:
+                                                 {"name":"Ads","domain_suffixes":["ads.example.com"],"outbound":"reject"}
+                                                 — not inside "body" (that is the storage form of /state/storage).
+                                                 An unknown field, a field of another kind or a rule without
+                                                 conditions → 400, nothing is written. The exit of a preset is
+                                                 "vars_values": {"outbound": "vpn-1"}.
                                                  (409 for a preset already in the rules: one rule per preset).
                                                  kind=json: "json" is the rule text — an object, or an array of
                                                  objects = ONE rule of several parts (they go to route.rules in a
@@ -228,7 +234,10 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  A part with "outbound": "@outbound" goes to the rule's Direction: field
                                                  "outbound" of the rule (POST and PATCH; "" = none chosen, the build
                                                  leaves the rule out). "outbound" on a json rule without "@outbound" → 400.
-PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields)
+PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields, same checks as POST).
+                                                 The GET answer can be sent back: id, num, srs, preset, ready and
+                                                 effective_outbound are read-only and ignored; "body" (a rule with
+                                                 condition groups) is accepted only unchanged
 DELETE /rules/{id}[?rebuild=true]              Delete. Rule-set files of the rule go only with rebuild=true
                                                  (the saved config uses them until rebuilt)
 POST   /rules/reorder                          Body: {"order":[id1,id2,...]} — all ids required; renumbers the num axis
@@ -912,8 +921,8 @@ const Map<String, dynamic> _capabilityJson = {
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
-    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': 'CustomRule JSON (kind: inline|srs|preset)', 'description': 'Create'},
-    {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update'},
+    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"outbound"?:"vpn-1"}', 'description': 'Create → 201. Match fields and "outbound" go at the top level, not inside "body" (the storage form). An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
+    {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update, same checks as POST. The GET answer can be sent back: read-only fields are ignored, "body" is accepted only unchanged.'},
     {'method': 'DELETE', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'description': 'Delete'},
     {'method': 'POST', 'path': '/rules/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (all ids required). Renumbers the num axis so the order survives a reload.'},
     {'method': 'POST', 'path': '/rules/move', 'body': '{"id":"<uuid>","after":"<uuid>"|null}', 'description': '§370 — move one rule along the num axis; mirrors the UI drag (lazy neighbour shift, pinned rules refuse).'},
