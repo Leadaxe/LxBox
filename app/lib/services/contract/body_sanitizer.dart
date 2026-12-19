@@ -3004,6 +3004,15 @@ bool coreAtLeast(String version, String required) {
   return true;
 }
 
+/// Строгий вариант [coreAtLeast] для ключей, которые пишет само приложение:
+/// версию не удалось разобрать (пусто, `unknown` у ядра, собранного без
+/// версии) — `false`. Лишний ключ валит загрузку конфига, а без него VPN
+/// работает.
+bool coreKnownAtLeast(String version, String required) =>
+    _parseCore(version) != null &&
+    _parseCore(required) != null &&
+    coreAtLeast(version, required);
+
 /// Контракт 1.1.150 (гейты сборки) — пре-релиз учитывается:
 /// `lx.30-rc.1 < lx.30-rc.2 < lx.30`. Суффикс не вида `-rc<K>`/`-rc.<K>`
 /// (`-g1a2b3c4` сборки не с тега) сравнивается как релиз своего `lx.N`.

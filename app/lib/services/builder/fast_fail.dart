@@ -1,4 +1,4 @@
-import '../contract/body_sanitizer.dart' show coreAtLeast;
+import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
 import 'rule_origins.dart' show ruleOwner;
 
 /// 814 — первая версия ядра с ключами `lx.fast_fail` и `tcp_lookahead`.
@@ -24,8 +24,8 @@ const String kFastFailVar = 'fast_fail_enabled';
 /// идёт только IPv6: IPv4 ждёт имени, как раньше. Строки `sniff` из правил
 /// пользователя не трогаются.
 ///
-/// Ядро ниже [minCore] и ядро неизвестной версии ключей не получают:
-/// неизвестный ключ валит загрузку конфига.
+/// Ядро ниже [minCore] и ядро, версию которого не удалось разобрать, ключей не
+/// получают: неизвестный ключ валит загрузку конфига.
 void applyFastFail(
   Map<String, dynamic> config, {
   required String coreVersion,
@@ -34,8 +34,7 @@ void applyFastFail(
   String? minCore = kFastFailMinCore,
 }) {
   if (!enabled) return;
-  if (minCore == null || coreVersion.isEmpty) return;
-  if (!coreAtLeast(coreVersion, minCore)) return;
+  if (minCore == null || !coreKnownAtLeast(coreVersion, minCore)) return;
 
   final lx = config['lx'];
   config['lx'] = <String, dynamic>{

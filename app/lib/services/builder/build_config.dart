@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../models/direction.dart';
 import '../../models/mixin.dart';
 import '../../models/custom_rule.dart';
@@ -260,6 +262,7 @@ Future<BuildResult> buildConfig({
   required List<ServerList> lists,
   BuildSettings settings = const BuildSettings(),
   WizardTemplate? template,
+  @visibleForTesting String? fastFailMinCore = kFastFailMinCore,
 }) {
   final templateWarnings = TemplateWarnings();
   return collectTemplateWarnings(
@@ -269,6 +272,7 @@ Future<BuildResult> buildConfig({
       settings: settings,
       template: template,
       templateWarnings: templateWarnings,
+      fastFailMinCore: fastFailMinCore,
     ),
   ).then((r) => r!);
 }
@@ -329,6 +333,7 @@ Future<BuildResult?> _buildConfig({
   required WizardTemplate? template,
   required TemplateWarnings templateWarnings,
   List<String>? poolSink,
+  String? fastFailMinCore = kFastFailMinCore,
 }) async {
   template ??= await TemplateLoader.load();
 
@@ -980,6 +985,7 @@ Future<BuildResult?> _buildConfig({
     enabled: trafficPreset == null ||
         trafficRule == null ||
         presetBoolVar(trafficRule, trafficPreset, kFastFailVar) != false,
+    minCore: fastFailMinCore,
   );
 
   // §125 — деградация dangling route_final → vpn-1. Ссылка на удалённое Направление
