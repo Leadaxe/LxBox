@@ -330,6 +330,10 @@ Future<DebugResponse> _update(
     if (at < 0) throw NotFound('sub: $id');
     final err =
         await sub.updateConnectionAt(at, [raw.text], dialect: raw.dialect);
+    if (err is ServerNameTaken) {
+      throw Conflict('raw rejected: ${err.renderEn()} Free name: '
+          '"${err.suggested}"', suggested: err.suggested);
+    }
     if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
   }
 

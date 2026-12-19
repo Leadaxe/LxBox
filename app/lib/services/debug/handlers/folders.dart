@@ -1,6 +1,6 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
-import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
+import '../../../models/ui_msg.dart' show MainDirectionWithoutServers, ServerNameTaken;
 import '../../../models/server_list.dart';
 import '../../node_link_address.dart';
 import '../../probe/probe_controller.dart' show ProbeController;
@@ -307,6 +307,10 @@ Future<DebugResponse> _updateMember(
   if (raw != null) {
     final err = await sub.updateMemberAt(idx, i, raw.text,
         dialect: raw.dialect);
+    if (err is ServerNameTaken) {
+      throw Conflict('raw rejected: ${err.renderEn()} Free name: '
+          '"${err.suggested}"', suggested: err.suggested);
+    }
     if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
   }
   if (enabled != null) {

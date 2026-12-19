@@ -8152,5 +8152,23 @@
   },
   "No full day counted yet": {
     "value": "尚无完整一天的计数"
+  },
+  "“%s” is already in the folder “%s”.": {
+    "value": "“%s”已在文件夹“%s”中。"
+  },
+  "“%s” is already the name of a server outside folders.": {
+    "value": "“%s”已是文件夹外某个服务器的名称。"
+  },
+  "“%s” is already the name of a Direction, chain or group.": {
+    "value": "“%s”已是某个方向、链或组的名称。"
+  },
+  "Every server needs its own name.": {
+    "value": "每个服务器都需要自己的名称。"
+  },
+  "New name:": {
+    "value": "新名称："
+  },
+  "Name already taken": {
+    "value": "名称已被占用"
   }
 }

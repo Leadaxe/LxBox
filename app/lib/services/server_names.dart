@@ -1,0 +1,116 @@
+import '../models/direction.dart';
+import '../models/node_spec.dart';
+import '../models/server_list.dart';
+import 'node_link_address.dart';
+
+/// Кто носит имя: сервер вне папок, узел папки или корневое имя
+/// (Направление, цепочка, группа, свёртка, служебный тег).
+enum ServerNameHolderKind { server, folder, root }
+
+final class ServerNameHolder {
+  const ServerNameHolder(this.name, this.kind, {this.folder = ''});
+
+  /// Занятое имя — финальное: у папки с префиксом оно длиннее сырого.
+  final String name;
+  final ServerNameHolderKind kind;
+
+  /// Имя папки при [ServerNameHolderKind.folder].
+  final String folder;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ServerNameHolder &&
+      other.name == name &&
+      other.kind == kind &&
+      other.folder == folder;
+
+  @override
+  int get hashCode => Object.hash(name, kind, folder);
+}
+
+/// Занятые финальные имена (NODE_LINK §3, контракт 1.1.234): имя своего
+/// сервера — корневого или в папке, выключенного тоже — одно на всех.
+/// Сверяется тег с префиксом контейнера, без суффикса сборки. Узлы подписок не
+/// считаются: их состав меняется сам.
+class ServerNames {
+  ServerNames._(this._taken);
+
+  final Map<String, ServerNameHolder> _taken;
+
+  /// [rootNames] — Направления, цепочки, группы и свёртки ([rootNamesOf]).
+  /// [except] — узел, который имени не занимает: сам сохраняемый или ещё не
+  /// получивший имя.
+  factory ServerNames.of(
+    Iterable<ServerList> lists, {
+    Set<String> rootNames = const {},
+    bool Function(ServerList list, NodeSpec node)? except,
+  }) {
+    final taken = <String, ServerNameHolder>{};
+    for (final l in lists) {
+      if (l is SubscriptionServers) continue;
+      for (final n in containerNodes(l)) {
+        if (n.tag.isEmpty || (except?.call(l, n) ?? false)) continue;
+        final name = containerFinalForm(l, n.tag);
+        taken.putIfAbsent(
+            name,
+            () => l is FolderServers
+                ? ServerNameHolder(name, ServerNameHolderKind.folder,
+                    folder: l.name)
+                : ServerNameHolder(name, ServerNameHolderKind.server));
+      }
+    }
+    for (final name in rootNames) {
+      taken.putIfAbsent(
+          name, () => ServerNameHolder(name, ServerNameHolderKind.root));
+    }
+    return ServerNames._(taken);
+  }
+
+  /// Корневые имена, кроме серверов: служебные, Направления и их `-auto`
+  /// (двойник есть только у автовыбора), [tags] цепочек и групп, свёртки.
+  static Set<String> rootNamesOf({
+    required Iterable<Direction> directions,
+    required Iterable<String> tags,
+    required Iterable<ServerList> lists,
+  }) =>
+      {
+        ...kReservedDirectionTags,
+        for (final d in directions) ...[d.tag, if (d.auto != null) d.autoTag],
+        ...tags,
+        ...sourceReplaceNames(lists),
+      }..remove('');
+
+  Set<String> get all => _taken.keys.toSet();
+
+  /// Кто носит имя, которое дал бы сырой тег [raw] в контейнере [at]; `null` —
+  /// свободно.
+  ServerNameHolder? holder(ServerList at, String raw) =>
+      _taken[containerFinalForm(at, raw.trim())];
+
+  /// [raw] или первое свободное `raw-2`, `raw-3`…. [avoid] — финальные имена,
+  /// которые вот-вот займут.
+  String suggest(ServerList at, String raw, {Set<String> avoid = const {}}) {
+    final base = raw.trim();
+    if (holder(at, base) == null) return raw;
+    for (var i = 2;; i++) {
+      final name = '$base-$i';
+      if (holder(at, name) == null &&
+          !avoid.contains(containerFinalForm(at, name))) {
+        return name;
+      }
+    }
+  }
+
+  /// То же, что [suggest], и имя сразу занимается: для пачки серверов.
+  String claim(ServerList at, String raw, {Set<String> avoid = const {}}) {
+    final name = suggest(at, raw, avoid: avoid);
+    final tag = containerFinalForm(at, name);
+    _taken[tag] = ServerNameHolder(
+        tag,
+        at is FolderServers
+            ? ServerNameHolderKind.folder
+            : ServerNameHolderKind.server,
+        folder: at is FolderServers ? at.name : '');
+    return name;
+  }
+}

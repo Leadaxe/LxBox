@@ -429,10 +429,16 @@ it member) separately and can give it its own detour (detour section). A
 subscription does not go into a folder: folders hold only servers added by
 hand.
 
+Every server has its own name, in all folders and outside them, even when it
+is off. If you save a server under a taken name, a window shows who has it and
+offers a free one, such as `NL-2`. A server you add or move gets a free name
+by itself, and the rules that use it follow.
+
 To make a second folder like the first one (for example one for Wi-Fi and
 one for mobile data), long-press the folder on the Servers screen and choose
 **Duplicate…**. The copy appears right below, turned off, with the same
-servers, auto nodes and settings; turn it on when it is ready. A detour or
+servers, auto nodes and settings; the servers get their own names (`NL-2`).
+Turn the copy on when it is ready. A detour or
 auto node that points at a server of the folder points at the same server of
 the copy. Replace with a group and hop chains are not copied, and a Tailscale
 server of the copy signs in as a new machine.

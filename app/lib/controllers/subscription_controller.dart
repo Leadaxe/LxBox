@@ -66,6 +66,7 @@ import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_target_servers.dart';
+import '../services/server_names.dart';
 import '../services/settings_storage.dart';
 import '../services/main_direction_guard.dart';
 import '../services/startup_timing.dart';
@@ -733,8 +734,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     try {
       // Имя узла — ровно то, что в поле формы: значок по умолчанию форма
       // ставит в само поле, человек видит его и может стереть.
+      final before = _lists();
       _entries.add(SubscriptionEntry(list: us, nodeCount: us.nodes.length));
-      await _persist();
+      await _persistAdded(before);
       AppLog.I.info(
           'addUserServer: ${us.id} ${us.name} (${us.nodes.length} node)');
     } catch (e) {
@@ -835,7 +837,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // §137 — НЕ удаляем прежние WARP-узлы: каждый Get WARP добавляет новый,
       // юзер сам решает нужны ли дубли (разные endpoint/SNI/обфускация). Тег с
       // коллизия-суффиксом (` 2`/` 3`), эмодзи внутри тега (☁️ plain / ⛈️ AWG).
-      final tag = _uniqueWarpTag(
+      final tag = await _uniqueWarpTag(
           WarpAccount.nodeTag(warpPlus: account.warpPlus, hasAwg: account.awg != null));
 
       // §142 — reserved (client_id) в узел не пишется никогда (ни plain, ни
@@ -933,7 +935,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         );
       }
 
-      final tag = _uniqueWarpTag(MasqueAccount.nodeTag());
+      final tag = await _uniqueWarpTag(MasqueAccount.nodeTag());
       await _addMasqueNode(account, tag, vhttp: vhttp);
       if (_lastError != null) return null;
       return account;
@@ -1009,14 +1011,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return account.copyWith(awg: WarpClient.buildAmneziaAwg(quicParams));
   }
 
-  /// §137 — базовый [base]-тег + суффикс ` 2`/` 3`/… если уже занят среди
-  /// активных узлов. Эмодзи уже в [base] (☁️/⛈️).
-  String _uniqueWarpTag(String base) {
-    final existing = <String>{
-      for (final e in _entries)
-        if (e.list is UserServer)
-          for (final n in (e.list as UserServer).nodes) n.tag,
-    };
+  /// §137 — базовый [base]-тег + суффикс ` 2`/` 3`/… если уже занят любым
+  /// своим сервером или корневым именем. Эмодзи уже в [base] (☁️/⛈️).
+  Future<String> _uniqueWarpTag(String base) async {
+    final existing = (await _serverNames()).all;
     if (!existing.contains(base)) return base;
     for (var i = 2;; i++) {
       final candidate = '$base $i';
@@ -1277,6 +1275,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // этому адресу вместо отказа.
     final trimmed = subscriptionUrlOfLink(pasted) ?? pasted;
 
+    final before = _lists();
     _busy = true;
     _lastError = null;
     _lastExtrasDropped = false;
@@ -1352,7 +1351,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         );
         _entries.add(SubscriptionEntry(
             list: wgServer, nodeCount: wgServer.nodes.length));
-        await _persist();
+        await _persistAdded(before);
       } else if (isAmneziaVpnLink(trimmed)) {
         // §110 — Amnezia vpn://: один UserServer на ссылку, нод может быть
         // несколько (по WG/AWG контейнеру). rawBody = оригинальная ссылка,
@@ -1383,7 +1382,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         final vpnServer = named ? added : _autoEmoji(added);
         _entries.add(SubscriptionEntry(
             list: vpnServer, nodeCount: vpnServer.nodes.length));
-        await _persist();
+        await _persistAdded(before);
       } else if (isDirectLink(trimmed) &&
           _isLinkList(trimmed) &&
           decode(trimmed) is UriLines) {
@@ -1393,7 +1392,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         if (await _addUriLines(decode(trimmed) as UriLines, trimmed,
                 origin: origin) ==
             _JsonAdd.added) {
-          await _persist();
+          await _persistAdded(before);
         }
       } else if (isDirectLink(trimmed)) {
         final verdict = XrayDropVerdict();
@@ -1415,13 +1414,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         ));
         _entries.add(SubscriptionEntry(
             list: dlServer, nodeCount: dlServer.nodes.length));
-        await _persist();
+        await _persistAdded(before);
       } else {
         // §741 — комментарии `//`, `/* */`, `#` остаются в источнике записи
         // как набраны; разбор снимает их сам (`decode` → `jsonSourceText`).
         switch (await _addJsonNodes(trimmed, origin: origin)) {
           case _JsonAdd.added:
-            await _persist();
+            await _persistAdded(before);
           case _JsonAdd.empty:
             // Форму опознали, узлов не собралось — ошибку уже выставил
             // `_addJsonNodes`, и она точнее, чем «не распознано».
@@ -3452,6 +3451,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   ///
   /// §722 — [dialect]: вид нового текста из классификации входа; не задан —
   /// вход, вид определяет движок.
+  ///
+  /// Имя занято другим своим сервером, папкой или корнем — запись не
+  /// пишется, возвращается [ServerNameTaken] (NODE_LINK §3).
   Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
       {String? nameHint, SourceDialect? dialect}) async {
     if (index < 0 || index >= _entries.length) {
@@ -3475,6 +3477,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         nameWrittenByEdit(list.rawBody, sources.join('\n')) ??
         (list.nodes.isEmpty ? '' : list.nodes.first.tag);
     nodes.first.applyRecordName(name);
+    final refused = await _nameTaken(list, nodes.first,
+        except: (l, _) => l.id == list.id);
+    if (refused != null) return refused;
+    // Пока читались занятые имена, запись могла сдвинуться или смениться.
+    index = _entries.indexWhere((e) => identical(e.list, list));
+    if (index < 0) return const ErrMsg(ErrKey.serverNotFound);
     final before = _lists();
     // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело ручного сервера:
     // вердикт ядра привязан к ТЕЛУ и на изменённом теле недействителен.

@@ -50,6 +50,7 @@ import 'node_settings/auto_group_source.dart';
 import 'node_settings/node_document.dart';
 import 'subscriptions_screen/entry_warnings.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../widgets/name_taken_dialog.dart';
 
 /// Настройки одиночного сервера (UserServer) ИЛИ члена папки (§237).
 /// Вкладки: **Settings** (Protocol/Server/Tag + эмодзи-пикер + Detour),
@@ -807,16 +808,23 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       final mi = widget.memberIndex;
       // §237 — член папки: транзакционная правка raw (битый → откат).
       // §603 — одиночный сервер так же: битый источник не пишется.
-      final err = mi != null
-          ? await widget.subController.updateMemberAt(widget.index, mi, raw,
-              nameHint: nameHint, dialect: dialect)
-          : await widget.subController.updateConnectionAt(widget.index, [raw],
-              nameHint: nameHint, dialect: dialect);
-      if (!mounted) return err == null;
+      // Имя занято другим сервером — окно со свободным именем; отмена
+      // оставляет правку на экране.
+      final (:saved, error: err) = await saveWithFreeName(
+        context,
+        (name) => mi != null
+            ? widget.subController.updateMemberAt(widget.index, mi, raw,
+                nameHint: name, dialect: dialect)
+            : widget.subController.updateConnectionAt(widget.index, [raw],
+                nameHint: name, dialect: dialect),
+        nameHint: nameHint,
+      );
+      if (!mounted) return saved;
       if (err != null) {
         _snack(err.render());
         return false;
       }
+      if (!saved) return false;
       // Перечитать узел: Source показывает записанный текст, JSON — тело,
       // предупреждения — свежие.
       await _load();
