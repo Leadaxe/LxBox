@@ -146,6 +146,7 @@ Future<DebugResponse> _update(
   if (problem != null && problem != _ruleProblem(current)) {
     throw BadRequest(problem);
   }
+  _checkKindFollows(updated, _fieldKind(body, 'kind'));
   rules[idx] = updated;
   await SettingsStorage.saveCustomRules(rules);
   final extras = await maybeRebuild(req, ctx);
@@ -174,7 +175,7 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> request) {
   final domainKeywords = fieldStringList(body, 'domain_keywords');
   final domainRegexes = fieldStringList(body, 'domain_regexes'); // §712
   final ipCidrs = fieldStringList(body, 'ip_cidrs');
-  final ports = fieldStringList(body, 'ports');
+  final ports = _fieldPorts(body);
   final portRanges = fieldStringList(body, 'port_ranges');
   final packages = fieldStringList(body, 'packages');
   final packageRegexes = fieldStringList(body, 'package_regexes'); // §712
@@ -436,97 +437,61 @@ CustomRule _patchTree(CustomRuleTree r, CustomRuleTree Function() patch) {
   }
 }
 
-/// Правило вида [kind] с полями [r], которые этот вид умеет держать; прочее —
-/// дефолты вида. Тот же вид — [r] как есть.
-///
-/// У inline и srs общие доп-фильтры, `outbound`, `dns`, `resolve`; домены и
-/// `ip_cidr` есть только у inline, наборы `.srs` и TTL — только у srs. У
-/// preset и json своего `outbound` нет: из них правило уходит на direct-out.
+/// Правило [r], переведённое в вид [kind]. `inline` и `srs` — одно дерево,
+/// вид у него вычисляется, поэтому между ними правило остаётся как есть, со
+/// всеми условиями. У прочих видов общих с деревом полей нет: остаются id,
+/// имя, вкл/выкл и место.
 CustomRule _retype(CustomRule r, CustomRuleKind kind) {
   if (r.kind == kind) return r;
-  // §757 — вид правила с группами выводится из дерева; пересборка по
-  // плоским полям потеряла бы условия под-правил.
-  if (r is CustomRuleTree &&
-      r.hasGroups &&
-      (kind == CustomRuleKind.inline || kind == CustomRuleKind.srs)) {
-    throw const BadRequest(
-        'rule has condition groups: kind follows the rule tree');
+  switch (kind) {
+    case CustomRuleKind.inline:
+    case CustomRuleKind.srs:
+      if (r is! CustomRuleTree) {
+        return CustomRuleTree(
+            id: r.id, name: r.name, enabled: r.enabled, orderNum: r.orderNum);
+      }
+      // §757 — наборы правила с группами лежат в под-правилах и здесь не
+      // правятся.
+      if (r.hasGroups) {
+        throw const BadRequest(
+            'rule has condition groups: kind follows the rule tree');
+      }
+      return r;
+    case CustomRuleKind.preset:
+      return CustomRulePreset(
+          id: r.id,
+          name: r.name,
+          enabled: r.enabled,
+          orderNum: r.orderNum,
+          presetId: '');
+    case CustomRuleKind.json:
+      return CustomRuleJson(
+          id: r.id, name: r.name, enabled: r.enabled, orderNum: r.orderNum);
   }
-  final outbound = switch (r) {
-    CustomRuleTree(:final outbound) =>
-      outbound,
-    _ => kDirectOutboundTag,
-  };
-  return switch (kind) {
-    CustomRuleKind.inline => CustomRuleTree.flat(
-        id: r.id,
-        name: r.name,
-        enabled: r.enabled,
-        orderNum: r.orderNum,
-        domains: r.domains,
-        domainSuffixes: r.domainSuffixes,
-        domainKeywords: r.domainKeywords,
-        domainRegexes: r.domainRegexes,
-        ipCidrs: r.ipCidrs,
-        ports: r.ports,
-        portRanges: r.portRanges,
-        packages: r.packages,
-        packageRegexes: r.packageRegexes,
-        protocols: r.protocols,
-        network: r.network,
-        ipIsPrivate: r.ipIsPrivate,
-        sourceIpCidrs: r.sourceIpCidrs,
-        sourceIpIsPrivate: r.sourceIpIsPrivate,
-        inbounds: r.inbounds,
-        wifiSsids: r.wifiSsids,
-        wifiBssids: r.wifiBssids,
-        networkTypes: r.networkTypes,
-        networkIsExpensive: r.networkIsExpensive,
-        outbound: outbound,
-        dns: r.dns,
-        resolve: r.resolve,
-      ),
-    CustomRuleKind.srs => CustomRuleTree.flat(
-        id: r.id,
-        name: r.name,
-        enabled: r.enabled,
-        orderNum: r.orderNum,
-        srsUrls: r.srsUrls,
-        ports: r.ports,
-        portRanges: r.portRanges,
-        packages: r.packages,
-        packageRegexes: r.packageRegexes,
-        protocols: r.protocols,
-        network: r.network,
-        ipIsPrivate: r.ipIsPrivate,
-        sourceIpCidrs: r.sourceIpCidrs,
-        sourceIpIsPrivate: r.sourceIpIsPrivate,
-        inbounds: r.inbounds,
-        wifiSsids: r.wifiSsids,
-        wifiBssids: r.wifiBssids,
-        networkTypes: r.networkTypes,
-        networkIsExpensive: r.networkIsExpensive,
-        outbound: outbound,
-        dns: r.dns,
-        resolve: r.resolve,
-      ),
-    CustomRuleKind.preset => CustomRulePreset(
-        id: r.id,
-        name: r.name,
-        enabled: r.enabled,
-        orderNum: r.orderNum,
-        presetId: r.presetId,
-        varsValues: r.varsValues,
-      ),
-    CustomRuleKind.json => CustomRuleJson(
-        id: r.id,
-        name: r.name,
-        enabled: r.enabled,
-        orderNum: r.orderNum,
-        json: r.json,
-        out: r is CustomRuleJson ? r.out : '',
-      ),
-  };
+}
+
+/// `kind` запроса должен совпасть с видом, который следует из полей: иначе
+/// `"kind": "srs"` без набора молча осталось бы `inline`.
+void _checkKindFollows(CustomRule rule, CustomRuleKind? asked) {
+  if (asked == null || asked == rule.kind) return;
+  throw BadRequest(asked == CustomRuleKind.srs
+      ? 'kind=srs needs a rule set: add "srs_urls": ["https://example.com/a.srs"]'
+      : 'kind=${asked.name} does not match a rule with rule sets: drop "kind" '
+          'or remove the sets with "srs_urls": []');
+}
+
+/// `ports` — числа 0–65535 строками. Негодное значение модель отбросила бы
+/// молча, и правило ловило бы больше, чем просили.
+List<String>? _fieldPorts(Map<String, dynamic> m) {
+  final ports = fieldStringList(m, 'ports');
+  for (final p in ports ?? const <String>[]) {
+    final n = int.tryParse(p.trim());
+    if (n == null || n < 0 || n > 65535) {
+      throw BadRequest('field "ports": "$p" is not a port (0-65535); '
+          'a range goes in "port_ranges", e.g. "8000:9000"');
+    }
+  }
+  return ports;
 }
 
 Future<DebugResponse> _delete(
@@ -720,6 +685,7 @@ CustomRule _ruleFromJsonStrict(Map<String, dynamic> j) {
   final rule = _readNewRule(j);
   final problem = _ruleProblem(rule);
   if (problem != null) throw BadRequest(problem);
+  _checkKindFollows(rule, _fieldKind(j, 'kind'));
   return rule;
 }
 
@@ -762,7 +728,7 @@ CustomRule _readNewRule(Map<String, dynamic> j) {
         domainKeywords: fieldStringList(j, 'domain_keywords') ?? const [],
         domainRegexes: fieldStringList(j, 'domain_regexes') ?? const [],
         ipCidrs: fieldStringList(j, 'ip_cidrs') ?? const [],
-        ports: fieldStringList(j, 'ports') ?? const [],
+        ports: _fieldPorts(j) ?? const [],
         portRanges: fieldStringList(j, 'port_ranges') ?? const [],
         packages: fieldStringList(j, 'packages') ?? const [],
         packageRegexes: fieldStringList(j, 'package_regexes') ?? const [],

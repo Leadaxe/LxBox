@@ -378,7 +378,7 @@ Rules матчатся **first-wins** сверху вниз, так что reord
 
 | `kind` | Поля кроме `name`, `enabled`, `kind` |
 |---|---|
-| `inline`, `srs` | все условия, `srs_url`, `srs_urls`, `outbound`, `dns`, `resolve`. Вид вычисляется: есть наборы — `srs`, нет — `inline` |
+| `inline`, `srs` | все условия, `srs_url`, `srs_urls`, `outbound`, `dns`, `resolve`. Вид вычисляется: есть наборы — `srs`, нет — `inline`; `kind` можно не писать, а не совпавший с полями → 400. Добавить набор к правилу с доменами — `PATCH` с `srs_urls`, домены остаются |
 | `preset` | `preset_id`, `vars_values`; выход — `"vars_values": {"outbound": "vpn-1"}` |
 | `json` | `json`, `outbound` |
 
@@ -391,6 +391,7 @@ Rules матчатся **first-wins** сверху вниз, так что reord
   сборка его пропускает, экран правила не сохраняет. `PATCH` не даёт снять
   последнее условие, но правило, которое уже пустое, переименовать и выключить
   можно;
+- порт в `ports` не из 0–65535 (диапазон — в `port_ranges`);
 - `id` в теле `PATCH`, не равный `id` в пути.
 
 **Ответ `GET /rules/{id}` можно отправить обратно** в `PATCH` и `POST`. Поля

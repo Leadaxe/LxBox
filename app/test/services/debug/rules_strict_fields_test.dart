@@ -283,6 +283,39 @@ void main() {
           contains('srs_url'));
     });
 
+    test('вид, который не следует из полей, → 400', () async {
+      expect(
+          await refused('POST', '/rules', {
+            'name': 'S',
+            'kind': 'srs',
+            'domains': ['example.com'],
+          }),
+          contains('srs_urls'));
+      expect(
+          await refused('POST', '/rules', {
+            'name': 'I',
+            'kind': 'inline',
+            'srs_urls': [_a],
+          }),
+          contains('srs_urls'));
+    });
+
+    test('негодный порт → 400, а не правило без порта', () async {
+      for (final bad in ['80-90', '70000', 'http']) {
+        final body = {
+          'ports': ['443', bad],
+        };
+        expect(
+            await refused('POST', '/rules', {
+              'name': 'P',
+              'domains': ['example.com'],
+              ...body,
+            }),
+            contains(bad));
+        expect(await refused('PATCH', '/rules/inline1', body), contains(bad));
+      }
+    });
+
     test('ни одного условия → 400', () async {
       expect(await refused('POST', '/rules', {'name': 'E'}),
           contains('no conditions'));
@@ -352,6 +385,35 @@ void main() {
             'ports': ['80'],
           }),
           contains('ports'));
+    });
+
+    test('смена вида inline ↔ srs не теряет условия', () async {
+      final toSrs = await call('PATCH', '/rules/inline1', {
+        'kind': 'srs',
+        'srs_urls': [_a],
+      });
+      expect(toSrs['kind'], 'srs');
+      final r = await stored('inline1');
+      expect(r.srsUrls, [_a]);
+      expect(r.domainSuffixes, ['ru']);
+      // Вид следует из наборов: одного `kind` мало, и это сказано.
+      expect(await refused('PATCH', '/rules/inline1', {'kind': 'inline'}),
+          contains('srs_urls'));
+      final back = await call('PATCH', '/rules/inline1',
+          {'kind': 'inline', 'srs_urls': <String>[]});
+      expect(back['kind'], 'inline');
+      expect(back['domain_suffixes'], ['ru']);
+      expect(await refused('PATCH', '/rules/inline1', {'kind': 'srs'}),
+          contains('srs_urls'));
+      expect(await refused('PATCH', '/rules/group1', {'kind': 'inline'}),
+          contains('kind'));
+    });
+
+    test('поля ответа с пересборкой принимаются', () async {
+      final got = await call('GET', '/rules/inline1');
+      final patched = await call('PATCH', '/rules/inline1',
+          {...got, 'rebuilt': true, 'config_bytes': 1});
+      expect(patched, got);
     });
 
     test('чужой id в теле → 400', () async {
