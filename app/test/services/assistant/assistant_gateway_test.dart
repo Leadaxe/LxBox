@@ -176,7 +176,13 @@ void main() {
       bindControllers();
       await SettingsStorage.setAppFunctionsAllowChanges(true);
       final r = await assistantGatewayCall(
-          'post', '/rules', jsonEncode({'name': 'Chat', 'kind': 'inline'}));
+          'post',
+          '/rules',
+          jsonEncode({
+            'name': 'Chat',
+            'kind': 'inline',
+            'packages': ['org.example.chat'],
+          }));
       expect(r.status, 201);
       expect(jsonDecode(r.body)['name'], 'Chat');
       final rules = await SettingsStorage.getCustomRules();

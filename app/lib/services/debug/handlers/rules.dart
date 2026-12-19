@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+
 import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../models/custom_rule.dart';
 import '../../../models/parser_config.dart'
     show SelectableRule, kUserRuleNumStart;
+import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
 import '../../builder/rule_order.dart';
 import '../../rule_set_files.dart';
 import '../../settings_storage.dart';
@@ -98,9 +101,9 @@ Future<DebugResponse> _single(String id) async {
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   final body = req.jsonBodyAsMap();
-  // id из body игнорируется — сервер всегда генерит fresh UUID.
-  final stripped = Map<String, dynamic>.from(body)..remove('id');
-  final rule = _ruleFromJsonStrict(stripped);
+  // `id` и `num` из body (например, из ответа GET) не применяются: id — всегда
+  // новый UUID, место даёт ось порядка ниже, двигает правило `/rules/move`.
+  final rule = _ruleFromJsonStrict(body);
   final rules = await SettingsStorage.getCustomRules();
   // §398 — пресет в списке один (экран Routing схлопывает повторы и молча
   // теряет лишнюю копию); каталог в UI второй копии не даёт, API — тоже.
@@ -112,7 +115,6 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   }
   // §370 — тот же путь, что UI (`_addCustomRule`): пресет садится на свой
   // шаблонный `num`, пользовательское правило — в конец занятой части зоны.
-  // Явный `num` в body уважаем: он нужен, чтобы гонять раскладку из тестов.
   rule.orderNum ??= rule.kind == CustomRuleKind.preset
       ? (await _templateNumFor(rule.presetId)) ?? nextUserRuleNum(rules)
       : nextUserRuleNum(rules);
@@ -132,7 +134,18 @@ Future<DebugResponse> _update(
   final rules = await SettingsStorage.getCustomRules();
   final idx = rules.indexWhere((r) => r.id == id);
   if (idx < 0) throw NotFound('rule: $id');
-  final updated = _patchRule(rules[idx], body);
+  final current = rules[idx];
+  if (body.containsKey('id') && body['id'] != id) {
+    throw BadRequest('field "id" is read-only and differs from the rule in '
+        'the path ("$id")');
+  }
+  final updated = _patchRule(current, body);
+  // Правило, негодное ещё до запроса, остаётся правимым: его можно
+  // переименовать и выключить.
+  final problem = _ruleProblem(updated);
+  if (problem != null && problem != _ruleProblem(current)) {
+    throw BadRequest(problem);
+  }
   rules[idx] = updated;
   await SettingsStorage.saveCustomRules(rules);
   final extras = await maybeRebuild(req, ctx);
@@ -145,15 +158,17 @@ Future<DebugResponse> _update(
 /// Отсутствующий ключ оставляет поле как есть; `"dns": null` и
 /// `"resolve": null` очищают опцию. Смена `kind` сначала переводит правило в
 /// новый вид ([_retype]), затем поля патчатся `copyWith` этого вида; поле,
-/// которого у вида нет (`preset_id` у inline, `srs_url` у preset), молча не
-/// применяется.
+/// которого у вида нет (`preset_id` у inline, `srs_url` у preset), — 400
+/// ([_checkRuleFields]).
 ///
 /// Поля читаются в прежнем порядке: при нескольких битых полях 400 называет
 /// то же поле.
-CustomRule _patchRule(CustomRule current, Map<String, dynamic> body) {
+CustomRule _patchRule(CustomRule current, Map<String, dynamic> request) {
+  final body = _withoutUnchanged(current, request);
   final name = fieldString(body, 'name');
   final enabled = fieldBool(body, 'enabled');
   final kind = _fieldKind(body, 'kind') ?? current.kind;
+  _checkRuleFields(body, kind);
   final domains = fieldStringList(body, 'domains');
   final domainSuffixes = fieldStringList(body, 'domain_suffixes');
   final domainKeywords = fieldStringList(body, 'domain_keywords');
@@ -188,6 +203,7 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> body) {
   // Preset-kind поля (task 011 / spec §033).
   final presetId = fieldString(body, 'preset_id');
   final varsValues = fieldStringMap(body, 'vars_values');
+  final json = fieldString(body, 'json');
   // §117 задача 3 — DNS-опция. `"dns": null` явно очищает поле.
   final clearDns = body.containsKey('dns') && body['dns'] == null;
   final dns = clearDns ? null : _fieldRuleDns(body, 'dns');
@@ -235,9 +251,161 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> body) {
         varsValues: varsValues,
       ),
     final CustomRuleJson r =>
-      _withPartsOut(r, outbound).copyWith(name: name, enabled: enabled),
+      _withPartsOut(_withJsonText(r, json), outbound)
+          .copyWith(name: name, enabled: enabled),
   };
 }
+
+/// Текст json-правила: прежний текст не перепроверяется, новый проходит ту же
+/// проверку, что при создании.
+CustomRuleJson _withJsonText(CustomRuleJson r, String? json) {
+  if (json == null || json == r.json) return r;
+  _checkJsonText(json);
+  return r.copyWith(json: json);
+}
+
+/// Поля, которые правило-дерево (`inline` | `srs`) применяет. Вид у дерева
+/// вычисляемый, поэтому набор полей у них один: правило с наборами и доменами
+/// `GET` отдаёт как `srs` вместе с `domains`.
+const _treeRuleFields = {
+  'name',
+  'enabled',
+  'kind',
+  'outbound',
+  'domains',
+  'domain_suffixes',
+  'domain_keywords',
+  'domain_regexes',
+  'ip_cidrs',
+  'ports',
+  'port_ranges',
+  'packages',
+  'package_regexes',
+  'protocols',
+  'network',
+  'ip_is_private',
+  'source_ip_cidrs',
+  'source_ip_is_private',
+  'inbounds',
+  'wifi_ssids',
+  'wifi_bssids',
+  'network_type',
+  'network_is_expensive',
+  'srs_url',
+  'srs_urls',
+  'dns',
+  'resolve',
+};
+const _presetRuleFields = {
+  'name',
+  'enabled',
+  'kind',
+  'preset_id',
+  'vars_values',
+};
+const _jsonRuleFields = {'name', 'enabled', 'kind', 'json', 'outbound'};
+
+/// Поля ответа, которые запись принимает и не применяет: ответ `GET`, `POST`
+/// или `PATCH` можно отправить обратно. `body` здесь нет — см.
+/// [_withoutUnchanged].
+const _readOnlyRuleFields = {
+  'id',
+  'num',
+  'rebuilt',
+  'config_bytes',
+  'rebuild_error',
+};
+const _readOnlyTreeFields = {'srs'};
+const _readOnlyPresetFields = {'effective_outbound', 'preset', 'ready'};
+
+/// 031F — поле, которое не будет применено, отклоняется до записи: иначе
+/// ответ об успехе скрывал бы потерянное условие или выход.
+void _checkRuleFields(Map<String, dynamic> j, CustomRuleKind kind) {
+  if (j.containsKey('body')) {
+    throw const BadRequest('field "body" is read-only: it is the storage form '
+        'of a rule. Conditions and "outbound" go at the top level, e.g. '
+        '"domain_suffixes": ["example.com"], "outbound": "vpn-1"; condition '
+        'groups and inverted conditions are edited only in the app');
+  }
+  final (known, readOnly) = switch (kind) {
+    CustomRuleKind.inline ||
+    CustomRuleKind.srs =>
+      (_treeRuleFields, _readOnlyTreeFields),
+    CustomRuleKind.preset => (_presetRuleFields, _readOnlyPresetFields),
+    CustomRuleKind.json => (_jsonRuleFields, const <String>{}),
+  };
+  if (kind == CustomRuleKind.preset && j.containsKey('outbound')) {
+    throw const BadRequest('field "outbound" does not apply to a preset rule; '
+        'use "vars_values": {"outbound": "vpn-1"}');
+  }
+  final extra = [
+    for (final k in j.keys)
+      if (!known.contains(k) &&
+          !readOnly.contains(k) &&
+          !_readOnlyRuleFields.contains(k))
+        k,
+  ];
+  if (extra.isNotEmpty) {
+    bool elsewhere(String k) =>
+        _treeRuleFields.contains(k) ||
+        _presetRuleFields.contains(k) ||
+        _jsonRuleFields.contains(k);
+    final other = extra.where(elsewhere).toList();
+    final unknown = extra.whereNot(elsewhere).toList();
+    throw BadRequest([
+      if (unknown.isNotEmpty) 'rule: unknown field(s) ${unknown.join(', ')}',
+      if (other.isNotEmpty)
+        'rule: field(s) ${other.join(', ')} do not apply to kind=${kind.name}',
+      'allowed: ${known.join(', ')}',
+    ].join('; '));
+  }
+  // `"srs": "https://…"` — не сводка из ответа, а перепутанное имя поля.
+  if (j['srs'] != null && j['srs'] is! Map) {
+    throw const BadRequest(
+        'field "srs" is read-only; rule sets go in "srs_url" or "srs_urls"');
+  }
+}
+
+/// Ответ `GET` правила, чьё дерево плоскими полями не выражается, несёт `body`
+/// и ссылки наборов всего дерева. Отправленные без изменений, они ничего не
+/// меняют и снимаются; изменённые остаются и будут отклонены.
+Map<String, dynamic> _withoutUnchanged(
+    CustomRule current, Map<String, dynamic> request) {
+  if (current is! CustomRuleTree) return request;
+  final refs = current.allRefs;
+  final shown = <String, Object?>{
+    'body': ruleTreeBodyToJson(current.body),
+    if (current.hasGroups && refs.isNotEmpty) ...{
+      'srs_url': refs.first,
+      'srs_urls': refs,
+    },
+  };
+  const eq = DeepCollectionEquality();
+  return {
+    for (final e in request.entries)
+      if (!shown.containsKey(e.key) || !eq.equals(shown[e.key], e.value))
+        e.key: e.value,
+  };
+}
+
+/// Чего правилу не хватает, чтобы работать; `null` — годно. Правило без
+/// условий не ловит всё: сборка его пропускает, экран правила не сохраняет.
+String? _ruleProblem(CustomRule r) => switch (r) {
+      CustomRuleTree(:final root)
+          when root is RuleLeaf &&
+              root.conditions.isEmpty &&
+              root.refs.isEmpty &&
+              root.ruleSet.isEmpty =>
+        'the rule has no conditions: add at least one, e.g. '
+            '"domain_suffixes": ["example.com"]',
+      CustomRuleTree() => null,
+      CustomRulePreset(:final presetId) => presetId.isEmpty
+          ? 'field "preset_id" required for preset rules'
+          : null,
+      CustomRuleJson(:final json) => json.trim().isEmpty
+          ? 'field "json" required for json rules'
+          : null,
+    };
 
 /// Контракт 1.1.216 — `outbound` json-правила: Направление частей с `@outbound`
 /// (`vars.outbound` записи); `""` снимает выбор. У правила без `@outbound` в частях
@@ -545,12 +713,21 @@ CustomRuleKind? _fieldKind(Map<String, dynamic> m, String key) {
   throw BadRequest('unknown kind: $v (expected inline|srs|preset|json)');
 }
 
-/// Строгий парсинг для POST — отклоняет пустое `name`, wrong-types.
-/// Возвращает конкретный подкласс по `kind` (sealed dispatch).
+/// Строгий парсинг для POST — отклоняет пустое `name`, wrong-types, поля не
+/// своего вида ([_checkRuleFields]) и правило, которое не работает
+/// ([_ruleProblem]). Возвращает конкретный подкласс по `kind`.
 CustomRule _ruleFromJsonStrict(Map<String, dynamic> j) {
+  final rule = _readNewRule(j);
+  final problem = _ruleProblem(rule);
+  if (problem != null) throw BadRequest(problem);
+  return rule;
+}
+
+CustomRule _readNewRule(Map<String, dynamic> j) {
   final name = fieldString(j, 'name') ?? '';
   if (name.trim().isEmpty) throw const BadRequest('field "name" required');
   final kind = _fieldKind(j, 'kind') ?? CustomRuleKind.inline;
+  _checkRuleFields(j, kind);
   final enabled = fieldBool(j, 'enabled') ?? true;
   final outbound = fieldString(j, 'outbound') ?? kDirectOutboundTag;
 
@@ -572,10 +749,14 @@ CustomRule _ruleFromJsonStrict(Map<String, dynamic> j) {
   final resolve = _fieldRuleResolve(j, 'resolve');
 
   switch (kind) {
+    // Вид дерева вычисляется: есть наборы — `srs`, нет — `inline`.
     case CustomRuleKind.inline:
+    case CustomRuleKind.srs:
       return CustomRuleTree.flat(
         name: name,
         enabled: enabled,
+        srsUrl: fieldString(j, 'srs_url') ?? '',
+        srsUrls: fieldStringList(j, 'srs_urls') ?? const [], // ## 12
         domains: fieldStringList(j, 'domains') ?? const [],
         domainSuffixes: fieldStringList(j, 'domain_suffixes') ?? const [],
         domainKeywords: fieldStringList(j, 'domain_keywords') ?? const [],
@@ -599,61 +780,44 @@ CustomRule _ruleFromJsonStrict(Map<String, dynamic> j) {
         dns: dns,
         resolve: resolve,
       );
-    case CustomRuleKind.srs:
-      return CustomRuleTree.flat(
-        name: name,
-        enabled: enabled,
-        srsUrl: fieldString(j, 'srs_url') ?? '',
-        srsUrls: fieldStringList(j, 'srs_urls') ?? const [], // ## 12
-        ports: fieldStringList(j, 'ports') ?? const [],
-        portRanges: fieldStringList(j, 'port_ranges') ?? const [],
-        packages: fieldStringList(j, 'packages') ?? const [],
-        packageRegexes: fieldStringList(j, 'package_regexes') ?? const [],
-        protocols: fieldStringList(j, 'protocols') ?? const [],
-        network: fieldStringList(j, 'network') ?? const [],
-        ipIsPrivate: fieldBool(j, 'ip_is_private') ?? false,
-        sourceIpCidrs: sourceIpCidrs,
-        sourceIpIsPrivate: sourceIpIsPrivate,
-        inbounds: inbounds,
-        wifiSsids: wifiSsids,
-        wifiBssids: wifiBssids,
-        networkTypes: networkTypes,
-        networkIsExpensive: networkIsExpensive,
-        outbound: outbound,
-        dns: dns,
-        resolve: resolve,
-      );
     case CustomRuleKind.preset:
-      final presetId = fieldString(j, 'preset_id') ?? '';
-      if (presetId.isEmpty) {
-        throw const BadRequest('field "preset_id" required for preset rules');
-      }
       return CustomRulePreset(
         name: name,
         enabled: enabled,
-        presetId: presetId,
+        presetId: fieldString(j, 'preset_id') ?? '',
         varsValues: fieldStringMap(j, 'vars_values'),
       );
     case CustomRuleKind.json:
       // §225 — raw-JSON правило: тело в поле `json` (сырой текст route.rule).
-      final body = fieldString(j, 'json') ?? '';
-      if (body.trim().isEmpty) {
-        throw const BadRequest('field "json" required for json rules');
-      }
-      // Правило из нескольких частей: массив — одно правило; проверка та
-      // же, что в редакторе, текст ошибки — английский.
-      Object? decoded;
-      try {
-        decoded = jsonDecode(body);
-      } on FormatException {
-        // Битый текст сохраняется как есть (как раньше): сборка пропустит.
-      }
-      if (decoded is List) {
-        final err = jsonRuleArrayErrorEn(decoded);
-        if (err != null) throw BadRequest(err);
-      }
-      return _withPartsOut(CustomRuleJson(name: name, enabled: enabled, json: body),
+      final text = fieldString(j, 'json') ?? '';
+      if (text.isNotEmpty) _checkJsonText(text);
+      return _withPartsOut(CustomRuleJson(name: name, enabled: enabled, json: text),
           fieldString(j, 'outbound'));
+  }
+}
+
+/// Текст json-правила. Правило из нескольких частей: массив — одно правило;
+/// проверка та же, что в редакторе, текст ошибки — английский.
+void _checkJsonText(String text) {
+  Object? decoded;
+  try {
+    decoded = jsonDecode(text);
+  } on FormatException {
+    // Битый текст сохраняется как есть (как раньше): сборка пропустит.
+  }
+  if (decoded is List) {
+    final err = jsonRuleArrayErrorEn(decoded);
+    if (err != null) throw BadRequest(err);
+  }
+}
+
+/// Опечатка внутри `dns` / `resolve` не теряется молча, как и на верхнем
+/// уровне.
+void _checkOptionFields(Map<dynamic, dynamic> v, String key, Set<String> known) {
+  final unknown = v.keys.where((k) => !known.contains(k)).toList();
+  if (unknown.isNotEmpty) {
+    throw BadRequest('$key: unknown field(s) ${unknown.join(', ')}; '
+        'allowed: ${known.join(', ')}');
   }
 }
 
@@ -672,6 +836,13 @@ RuleDns? _fieldRuleDns(Map<String, dynamic> m, String key) {
   if (!m.containsKey(key)) return null;
   final v = m[key];
   if (v is! Map) throw BadRequest('field "$key" must be object');
+  _checkOptionFields(v, key, const {
+    'enabled',
+    'server_tag',
+    'force_ipv4',
+    'block_https',
+    'fixed_ips',
+  });
   final enabledRaw = v['enabled'];
   if (enabledRaw != null && enabledRaw is! bool) {
     throw BadRequest('field "$key.enabled" must be bool');
@@ -726,6 +897,16 @@ RuleResolve? _fieldRuleResolve(Map<String, dynamic> m, String key) {
   if (!m.containsKey(key)) return null;
   final v = m[key];
   if (v is! Map) throw BadRequest('field "$key" must be object');
+  _checkOptionFields(v, key, const {
+    'only',
+    'strategy',
+    'server_tag',
+    'disable_cache',
+    'disable_optimistic_cache',
+    'rewrite_ttl',
+    'timeout',
+    'client_subnet',
+  });
   const strategies = {'prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 'ipv6_only'};
   final strategy = v['strategy']?.toString() ?? '';
   if (strategy.isNotEmpty && !strategies.contains(strategy)) {

@@ -25,6 +25,18 @@
   созданные приложением, не меняются. **Если после обновления сервер AmneziaWG
   подключается, а данные не идут, поставьте ему MTU 1360, а если не поможет —
   1280.**)
+- **Debug API: a routing rule with a wrong field is refused
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#правила-маршрутизации--лишнее-поле-в-post-rules-и-patch-rulesid)).**
+  `POST /rules` with the conditions and `outbound` inside `body` answered 201
+  and created a rule without conditions. Now an unknown field, a field of
+  another rule kind or a rule without conditions → 400 that names the field,
+  and nothing is written; `PATCH /rules/{id}` checks the same way and applies
+  `json`. A rule set and domains in one `POST` are both kept. (RU: Debug API:
+  правило маршрутизации с неверным полем отклоняется. `POST /rules` с условиями
+  и `outbound` внутри `body` отвечал 201 и создавал правило без условий. Теперь
+  неизвестное поле, поле другого вида или правило без условий → 400 с названием
+  поля, ничего не записано; `PATCH /rules/{id}` проверяет так же и применяет
+  `json`. Набор правил и домены в одном `POST` сохраняются оба.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as
