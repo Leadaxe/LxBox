@@ -124,7 +124,7 @@ Three principles the feature protects:
 | TUN: Enable IPv6 | on/off; when enabled the strategies → `prefer_ipv4`, when disabled → `ipv4_only` | off | `address[1]` = IPv6 address |
 | TUN: IPv6 address | CIDR | `fdfe:dcba:9876::1/126` | `inbounds[tun-in].address[1]` |
 | TUN: Custom tunnel routes | on/off | off | `route_address` (four v4/v6 halves) |
-| TUN: interface / MTU / Stack | name · int · `system`/`gvisor`/`mixed` | `lxbox` · 1492 · `system` | `interface_name` · `mtu` · `stack` |
+| TUN: interface / MTU / Stack | name · int · `go`/`system` | `lxbox` · 1492 · `go` | `interface_name` · `mtu` · `stack` |
 | TUN: Auto route / Strict route | on/off | on / off | `auto_route` · `strict_route` |
 | Auto-restart VPN on settings change | on/off | off | — (apply behaviour) |
 

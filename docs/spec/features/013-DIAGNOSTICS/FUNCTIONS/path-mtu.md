@@ -43,7 +43,7 @@ plus the MTU to set on tunnel nodes.
 | "Path MTU N" + "Network drops packets above N" | a size above N left and got no answer |
 | "Path MTU N" + "Nothing is cut on the way. The limit is the interface MTU (N), it is set by the network, not by L×Box" | the interface MTU itself passed, or the next size did not fit the interface |
 | "Path MTU N" + "Nothing is cut on the way" | an own limit below the interface MTU passed, or the interface MTU is unknown |
-| "Recommended tunnel MTU": WireGuard / AWG ≤ N − 60 (IPv6 target: − 80), MASQUE ≤ N − 51 | with a result |
+| "Recommended tunnel MTU": WireGuard / AWG ≤ N − 60 (IPv6 target: − 80), MASQUE ≤ N − 79 (IPv6 target: − 99) | with a result |
 | "Path MTU below 576/1280" | even the floor size did not pass |
 | "Target does not answer ping" | the small packet got no answer twice; no numbers, no recommendation |
 | "No network" | no physical network |
@@ -94,3 +94,4 @@ Debug API: `POST /action/pathmtu[?target=]` — the same search, JSON answer
 |---|----------|--------|---------|
 | 1 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Path MTU island on the direct node, Debug API `/action/pathmtu` |
 | 2 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Path MTU tab in the Diagnostics section; own search limit (gear, Upper limit, up to 9000); a note that the limit is the interface MTU and the network sets it |
+| 3 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Probes are sent at exactly the size shown; before, they were 8 bytes smaller and the result was 8 bytes too high. The MASQUE recommendation counts the outer IP and UDP headers (− 79 / − 99 instead of − 51) |

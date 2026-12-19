@@ -105,6 +105,7 @@ Future<({Map<String, dynamic> filtered, List<String> dropped})>
         '${migration.warnings.join('; ')}');
   }
   final clean = migration.doc;
+  canonicalizeTunStackIn(clean); // 815 — прежние имена стека из файла
 
   final allowedVars =
       SettingsStorage.allowedVarKeys(template.vars.map((v) => v.name));

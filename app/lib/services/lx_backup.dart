@@ -49,6 +49,7 @@ import 'storage_migration/urltest_mode_names.dart';
 import 'settings_storage.dart' show NativePrefsKeys;
 import 'storage_migration/legacy_autogroup.dart';
 import 'tag_resolver.dart';
+import 'tun_stack.dart';
 
 part 'lx_backup/constants.dart';
 part 'lx_backup/models.dart';

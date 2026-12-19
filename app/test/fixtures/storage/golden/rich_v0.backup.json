@@ -900,7 +900,7 @@
     "tls_mixed_case_sni": "false",
     "tls_record_fragment": "false",
     "tun_mtu": "1400",
-    "tun_stack": "mixed",
+    "tun_stack": "gvisor",
     "urltest_interval": "10m"
   },
   "route": {

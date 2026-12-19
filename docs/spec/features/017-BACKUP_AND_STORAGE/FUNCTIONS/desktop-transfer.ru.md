@@ -28,7 +28,7 @@ make it.»). Полной копии эта карточка не заменяе
 | Имя файла экспорта | `lx-backup.json` |
 | Версия записи | `lx_backup: 2` (контракт 1.0) |
 | Версии чтения | `1` (семейство 0.x) и `2`; больше — отказ «обновите приложение»; не число / нет поля — «не файл LX Backup» |
-| Переносимые переменные | `auto_detect_interface`, `dns_cache_capacity`, `dns_default_domain_resolver`, `dns_final`, `dns_optimistic`, `dns_store_cache`, `dns_strategy`, `ipv6_enabled`, `log_level`, `resolve_strategy`, `tls_fragment`, `tls_fragment_fallback_delay`, `tls_mixed_case_sni`, `tls_record_fragment`, `tun_address`, `tun_address6`, `tun_mtu`, `tun_stack`, `urltest_interval`, `urltest_tolerance`, `urltest_url` — зеркало реестра контракта |
+| Переносимые переменные | `auto_detect_interface`, `dns_cache_capacity`, `dns_default_domain_resolver`, `dns_final`, `dns_optimistic`, `dns_store_cache`, `dns_strategy`, `ipv6_enabled`, `log_level`, `resolve_strategy`, `tls_fragment`, `tls_fragment_fallback_delay`, `tls_mixed_case_sni`, `tls_record_fragment`, `tun_address`, `tun_address6`, `tun_mtu`, `tun_stack`, `urltest_interval`, `urltest_tolerance`, `urltest_url` — зеркало реестра контракта. `tun_stack`: `go` пишется в файл как `gvisor` (ядра линии 1.14 с `go` не стартуют); `gvisor` и `mixed` читаются как `go` |
 | Способ сохранения | тот же лист, что у полной копии |
 
 ## Входы / Выходы

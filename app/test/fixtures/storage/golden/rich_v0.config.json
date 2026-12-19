@@ -256,7 +256,7 @@
       "mtu": 1400,
       "auto_route": true,
       "strict_route": false,
-      "stack": "mixed",
+      "stack": "gvisor",
       "exclude_package": [
         "com.example.bank",
         "com.example.bypass"

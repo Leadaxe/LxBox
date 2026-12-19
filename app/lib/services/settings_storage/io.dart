@@ -155,6 +155,7 @@ Future<Map<String, dynamic>> _loadFromDisk() async {
     if (mainRead != null) {
       SettingsStorage._cache =
           await _migrateOnLoad(mainRead, main: main, bak: bak);
+      canonicalizeTunStackIn(SettingsStorage._cache!); // 815
       return SettingsStorage._cache!;
     }
 
@@ -172,6 +173,7 @@ Future<Map<String, dynamic>> _loadFromDisk() async {
       // записывает результат сразу (§439 §3.2).
       SettingsStorage._cache =
           await _migrateOnLoad(bakRead, main: main, bak: bak);
+      canonicalizeTunStackIn(SettingsStorage._cache!); // 815
       return SettingsStorage._cache!;
     }
 
