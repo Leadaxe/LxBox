@@ -275,6 +275,64 @@ while the real request went by the rule. The same for any domain rule.
   Connect → `final` with the note; with Chrome the same. Proxy mode — inbound
   `mixed-in`, the same routes. The assistant summary matches the root route.
 
+## Update 2026-12-19: folder servers as targets (Planned)
+
+Owner, 19.12.2026: rules should offer folder servers the same way the detour
+picker does, in both apps. Not implemented yet: the contract forbids folder
+nodes as targets (NODE_LINK.md §9.2, BACKUP.md §3), and the contract is
+changed first, from the launcher repo.
+
+**Before → after, the target picker** (rule Action, DNS server detour, the
+outbound variable of a preset rule and of a template DNS server):
+
+```
+Before                     After
+System                     System
+  direct, block, Reject      direct, block, Reject
+Directions                 Directions
+  VPN ①                      VPN ①
+▸ Servers (4)              ▸ Servers (4)
+                           ▸ 📁 Work (5)
+                           ▸ 📁 Home (3)
+```
+
+- One collapsed branch per enabled folder, in the order of the sources, after
+  Servers, as in the Detour server picker (239). It expands in place and is
+  already expanded when the current target is in it. The search covers folder
+  servers too. The row and the closed field look like those of a server:
+  name · kind.
+- Offered: an enabled member that parses. Not offered: a member that is off,
+  an auto node or a hop chain of the folder, a member whose final tag got a
+  collision suffix, any subscription node. A folder with nothing to offer has
+  no branch.
+- Default traffic is unchanged.
+
+**Storage.** The same string: the final tag, for a member it is the folder
+prefix + its tag. No new field in the backup or the rule exchange file. A
+member tag is stable: a folder has no refresh, only the user changes it.
+
+**References follow the user's actions** (one map of final tags before →
+after, as `rootServerTargetMoves`):
+
+| Action | Rules and DNS servers on the server |
+|---|---|
+| rename of the server, Find & replace, change of the folder prefix | move to the new final tag |
+| move into a folder, out of it, to another folder, ungroup | move to the new final tag |
+| the server or its folder is turned off | stay; left out of the config with the task 784 warning until it is back |
+| the new final tag has a collision suffix | stay on the old tag; left out of the config |
+| delete of the server, of several, of the folder with its servers | the replacement question of task 783, `vpn-1` by default |
+
+**Tag capture.** A subscription node holding the target tag: the rule is left
+out, as today. A folder member holding it: allowed, except when another own
+server (standalone or in a folder) has the same final tag before suffixes: it
+is unclear which one was meant, so the rule is left out with
+`rule_target_not_root` (DNS server: `dns_detour_not_root`).
+
+**Order of work.** 1) the contract: the two norms above, the texts of the two
+codes (they call the target "a subscription node"), a corpus case; 2) the
+launcher and L×Box; 3) both apps released close to each other: an app without
+this change leaves a rule on a folder server out of the config.
+
 ## Docs to update
 
 - `docs/spec/features/004-ROUTING/FEATURE.md` (+ ru): P21, the Rule target row.
