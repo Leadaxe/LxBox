@@ -161,6 +161,11 @@ void main() {
       );
     });
 
+    test('короткая строка видна 4 секунды, длиннее 60 знаков — 10', () {
+      expect(lxImportSnackDuration('x' * 60), const Duration(seconds: 4));
+      expect(lxImportSnackDuration('x' * 61), const Duration(seconds: 10));
+    });
+
     // Узкий экран 320, крупный шрифт: строка переносится и не обрезается.
     for (final tag in ['en', 'ru', 'zh']) {
       testWidgets('самая длинная строка помещается — $tag', (tester) async {

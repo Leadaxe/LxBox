@@ -53,7 +53,8 @@ folders: 1" (rules, directions, subscriptions, servers, folders, chains, auto
 groups, settings), then ". Rules replaced: N" when rules were replaced and
 ". Not applied: N". Nothing applied — "Nothing imported. Not applied: N";
 nothing added and nothing refused — "Import finished: nothing has changed."; an
-empty file — "Nothing to import: the file is empty."
+empty file — "Nothing to import: the file is empty." A
+line longer than 60 characters stays for 10 s, a shorter one for 4 s.
 
 ## Rules and invariants
 

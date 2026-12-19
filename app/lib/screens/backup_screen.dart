@@ -577,9 +577,10 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
           .runExternalWrite(() => importer.apply(plan));
 
       // §641 — итог одной строкой, по видам.
+      final summary = lxImportSnackText(result);
       messenger.showSnackBar(SnackBar(
-        content: Text(lxImportSnackText(result)),
-        duration: const Duration(seconds: 4),
+        content: Text(summary),
+        duration: lxImportSnackDuration(summary),
       ));
     } catch (e) {
       if (!mounted) return;

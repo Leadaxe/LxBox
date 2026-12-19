@@ -130,6 +130,11 @@ String lxImportSnackText(LxImportResult r) {
   ].join('. ');
 }
 
+/// Сколько показывать [text]: строку длиннее 60 знаков за 4 секунды не
+/// прочесть.
+Duration lxImportSnackDuration(String text) =>
+    Duration(seconds: text.length > 60 ? 10 : 4);
+
 bool _isEmptyFile(LxBackupFile f) =>
     f.rules.isEmpty &&
     f.directions.isEmpty &&

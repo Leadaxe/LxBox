@@ -51,7 +51,8 @@ stay.» (ключа `rules` нет), «Importing adds the file's rules.» (кл�
 авто-группы, настройки), затем «. Rules replaced: N», если правила заменены, и
 «. Not applied: N». Не применилось ничего — «Nothing imported. Not applied: N»;
 ни добавленного, ни неприменённого — «Import finished: nothing has changed.»;
-пустой файл — «Nothing to import: the file is empty.».
+пустой файл — «Nothing to import: the file is empty.». Строка
+длиннее 60 знаков видна 10 с, короче — 4 с.
 
 ## Правила и инварианты
 

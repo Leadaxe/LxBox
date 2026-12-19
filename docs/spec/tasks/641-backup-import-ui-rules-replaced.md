@@ -134,6 +134,8 @@
 | ни того, ни другого, файл не пуст | «Import finished: nothing has changed.» |
 | файл пуст | «Nothing to import: the file is empty.» |
 
+Строка длиннее 60 знаков видна 10 секунд, остальные — 4, как раньше.
+
 Проверка — `app/test/services/lx_backup_import_counts_test.dart` (счётчики),
 `app/test/screens/lx_import_summary_test.dart` (строки; самая длинная на экране
 320 с крупным шрифтом, en/ru/zh).
