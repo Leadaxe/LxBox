@@ -222,8 +222,15 @@ typedef BackupServerMerge = ({
   /// неясно какой ([_folderFileTargets]).
   Map<String, String?> folderTargets,
 
+  /// Корневой сервер файла: его финальный тег там → здесь; из двух под одним
+  /// тегом — первый.
+  Map<String, String> rootTargets,
+
   /// Серверы папок, которым имя дало слияние: файл этого имени не знал.
   Set<NodeLink> renamedMembers,
+
+  /// То же для корневых серверов: финальные теги.
+  Set<String> renamedRoots,
 });
 
 /// §439 — перевод ссылки файла в адрес здесь ([BackupServerMerge.linkOf]).
@@ -419,6 +426,17 @@ BackupServerMerge mergeBackupServers(
   final landings = <(int, String), String>{};
   final landed = <_LandedServer>[];
   final renamedMembers = <NodeLink>{};
+  // Тег корневого сервера уникален среди корневых имён (NODE_LINK §3).
+  final rootTags = {...rootNames, ...lxImportRootNodeTags(merged)};
+  final rootTargets = <String, String>{};
+  final renamedRoots = <String>{};
+  void landRoot(LxServer srv, UserServer here) {
+    final tag = lxImportRootNodeTags([here]).firstOrNull;
+    if (srv.name.isEmpty || tag == null) return;
+    rootTargets.putIfAbsent(
+        TagResolver.displayTag(srv.tagPrefix ?? '', srv.name), () => tag);
+  }
+
   final autoGroups = <_BackupAutoGroup>[];
   for (final (position, _, _, item) in events) {
     if (item is LxFolder) {
@@ -544,20 +562,32 @@ BackupServerMerge mergeBackupServers(
           );
           applied++;
         }
+        landRoot(srv, merged[hit] as UserServer);
         touched.add((list: hit, member: -1));
         continue;
       }
+      final prefix = srv.tagPrefix ?? '';
+      var name = srv.name;
+      for (var n = 2;
+          name.isNotEmpty &&
+              rootTags.contains(TagResolver.displayTag(prefix, name));
+          n++) {
+        name = '${srv.name}-$n';
+      }
+      final tag = TagResolver.displayTag(prefix, name);
+      if (name.isNotEmpty) rootTags.add(tag);
+      if (name != srv.name) renamedRoots.add(tag);
       merged.add(UserServer(
         id: _adoptSourceId(srv.id, takenIds),
-        name: srv.name,
+        name: name,
         enabled: srv.enabled,
-        tagPrefix: srv.tagPrefix ?? '',
+        tagPrefix: prefix,
         detourPolicy: srv.detourPolicy ?? DetourPolicy.defaults,
         tls: srv.tls ?? TlsPolicy.none,
         origin: UserSource.manual,
         rawBody: body,
         dialect: srv.dialect, // §722; `null` — 0.x, вид от движка
-        nodes: _namedNodes(body, srv.name), // §456
+        nodes: _namedNodes(body, name), // §456
         // Фича 478 — прочие warnings записи; вердикт страховки срезан (§489).
         warnings: srv.warnings,
         // §578/§656 — поля записи из файла.
@@ -577,6 +607,7 @@ BackupServerMerge mergeBackupServers(
         count: false,
       ));
       singleBodies[key] = merged.length - 1;
+      landRoot(srv, merged.last as UserServer);
       touched.add((list: merged.length - 1, member: -1));
       added[merged.last.id] = position;
       applied++;
@@ -602,6 +633,7 @@ BackupServerMerge mergeBackupServers(
     ids: linkIds,
     landings: landings,
     rootNames: rootNames,
+    rootTargets: rootTargets,
   );
   final folderTargets = _folderFileTargets(
     merged: merged,
@@ -659,7 +691,9 @@ BackupServerMerge mergeBackupServers(
     linkOf: (NodeLink link, {bool legacy = false}) =>
         linkOf(link, legacy: legacy),
     folderTargets: folderTargets,
+    rootTargets: rootTargets,
     renamedMembers: renamedMembers,
+    renamedRoots: renamedRoots,
   );
 }
 
@@ -722,6 +756,7 @@ Map<String, String?> _folderFileTargets({
 ///   лёг член ([landings]); S3 — финальный тег группы этой папки вместо
 ///   сырого при единственном кандидате. Прочий контейнер — по карте [ids],
 ///   нет в карте — как есть (разбирает сборка).
+/// - `{tag}` корневого сервера файла — его тег здесь ([rootTargets]).
 /// - `{tag}`, занятый корнем результата (одиночный сервер здесь, [rootNames]:
 ///   Направления, цепочки, служебные теги), не трогается.
 /// - S1 — носитель в папке [at], тег — сырой тег члена этой папки (файла или
@@ -739,6 +774,7 @@ NodeLink Function(NodeLink link, {int? at, bool legacy}) _backupLinkMapper({
   required Map<String, String> ids,
   required Map<(int, String), String> landings,
   required Set<String> rootNames,
+  required Map<String, String> rootTargets,
 }) {
   // Задача 782 — места в [merged] годятся только до упорядочивания хвоста
   // новых источников: после него на прежнем месте стоит другой источник
@@ -830,6 +866,8 @@ NodeLink Function(NodeLink link, {int? at, bool legacy}) _backupLinkMapper({
       return local == null ? link : NodeLink(folderId: local, tag: link.tag);
     }
     final t = link.tag;
+    // Корневой сервер файла — под тем тегом, под которым он лёг (§7.2).
+    if (rootTargets[t] case final here?) return NodeLink(tag: here);
     if (rootTaken.contains(t)) return link;
     // S1 — сосед по папке носителя.
     if (at != null && at >= 0 && at < merged.length) {

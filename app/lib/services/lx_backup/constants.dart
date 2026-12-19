@@ -33,6 +33,14 @@ const String kLxAppLauncher = 'launcher';
 /// Коды предупреждений (общие с Go-стороной, реестр —
 /// `contract/registry/backup_warnings.json`).
 const String kWarnUnknownOutbound = 'backup_unknown_outbound';
+
+/// Причины [kWarnUnknownOutbound] (контракт 1.1.232): цели здесь нет либо
+/// неясно, какой из серверов с этим именем выбран.
+const String kTargetReasonNotFound = 'not_found';
+const String kTargetReasonAmbiguous = 'ambiguous';
+
+/// `kind` того же кода у DNS-сервера; у правила пусто.
+const String kTargetKindDnsServer = 'dns_server';
 const String kWarnFinalDropped = 'backup_final_dropped';
 const String kWarnUnknownPreset = 'backup_unknown_preset';
 const String kWarnVarSkipped = 'backup_var_skipped';

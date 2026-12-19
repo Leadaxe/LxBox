@@ -327,6 +327,12 @@
   "%s · (optional)": {
     "value": "%s · （可选）"
   },
+  "%s — it is unclear which of the servers with this name is meant, the DNS server is imported turned off": {
+    "value": "%s — 无法确定指的是哪个同名服务器，DNS 服务器已导入但处于关闭状态"
+  },
+  "%s — it is unclear which of the servers with this name is meant, the rule is imported turned off": {
+    "value": "%s — 无法确定指的是哪个同名服务器，规则已导入但处于关闭状态"
+  },
   "%s: %d ms": {
     "value": "%s：%d 毫秒"
   },

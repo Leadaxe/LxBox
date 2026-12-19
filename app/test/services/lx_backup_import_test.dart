@@ -6,6 +6,8 @@ import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/parser_config.dart';
+import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
@@ -511,6 +513,40 @@ void main() {
           planLxBackupImport(file([root, folder('F1', 'Work', 'p1')], 'WorkDE'),
               const LxImportReceiver()),
           'WorkDE');
+    });
+
+    test('корневой сервер файла: цель и detour узла идут за его именем здесь',
+        () {
+      Map<String, dynamic> root(String tag, String password,
+              [Map<String, dynamic>? detour]) =>
+          {
+            ...(folder('x', '', password)['nodes'] as List).single
+                as Map<String, dynamic>,
+            'tag': tag,
+            'detour': ?detour,
+          };
+      LxImportPlan onto(String here, String password, List<Map<String, dynamic>> f) =>
+          planLxBackupImport(
+              file(f, 'DE'),
+              LxImportReceiver(
+                  lists: planLxBackupImport(file([root(here, password)], here),
+                          const LxImportReceiver())
+                      .lists));
+      UserServer last(LxImportPlan p) => p.lists.last as UserServer;
+
+      // Имя занято здесь: файл лёг как DE-2.
+      final taken = onto('DE', 'other', [
+        root('DE', 'p1'),
+        root('NL', 'p2', {'tag': 'DE'}),
+      ]);
+      expectTarget(taken, 'DE-2');
+      expect(last(taken).detourPolicy.overrideDetour,
+          const NodeLink(tag: 'DE-2'));
+      // Узнан по телу под другим именем.
+      expectTarget(onto('Home', 'p1', [root('DE', 'p1')]), 'Home');
+      // Два под одним тегом — первый.
+      expectTarget(
+          onto('US', 'other', [root('DE', 'p1'), root('DE', 'p2')]), 'DE');
     });
 
     test('части json-правила: имя переводится, неясное выключает', () {

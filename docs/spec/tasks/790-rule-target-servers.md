@@ -279,7 +279,7 @@ while the real request went by the rule. The same for any domain rule.
 
 Owner, 19.12.2026: rules should offer folder servers the same way the detour
 picker does, in both apps. The look below: «да, согласен, делаем в таком
-виде». **Status:** implemented in L×Box on a branch, contract 1.1.231 (launcher
+виде». **Status:** implemented in L×Box on a branch, contract 1.1.232 (launcher
 branch `claude/folder-rule-targets`, not merged there yet). Not checked on the
 emulator.
 
@@ -340,19 +340,29 @@ when a rule or a DNS server holds a tag that changed); the picker —
 `confirmTargetDelete`, `confirmFolderTargets`; Debug API — `?target=` of
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}`.
 
-**Import** (contract 1.1.231, BACKUP.md §3; `LxFileTargets`). A target of the
+**Import** (contract 1.1.232, BACKUP.md §3; `LxFileTargets`). A target of the
 file is looked up in this order: root names of the file, the servers of its
-folders, the names of the receiver. A folder server has two names in a file,
-`WorkDE` (launcher) and `Work DE` (L×Box), both with the postfix of the folder.
-Exactly one server must match (the ones that are off do not count next to a
-single one that is on); the target becomes its final tag after the merge. Several
-matches, or a final tag that a root name or another server also has here: the
-value stays, the rule or the DNS server arrives turned off with
-`backup_unknown_outbound`. The same for the parts of a JSON rule and the
-outbound variables of presets. `route.final` does not take folder servers.
+folders, the names of the receiver. A name that the merge itself gave is not a
+name of the receiver.
 
-A server that the import adds to a folder under a taken name gets `-2`
-(NODE_LINK.md §3); before, the folder got two servers with one name.
+- A standalone server of the file: the target becomes its tag after the merge
+  (`DE` landed as `DE-2`, or was recognised by its body under another name).
+  Two under one tag: the first. The name of a Direction, a fold, a chain or a
+  group of the file is stronger. Links of nodes and chains (`{tag}`) follow the
+  server the same way.
+- A folder server has two names in a file, `WorkDE` (launcher) and `Work DE`
+  (L×Box), both with the postfix of the folder. One match is taken even if it is
+  off. Of several, the only one that is on; several on, or all off: unclear.
+  Also unclear: a root name or another server has its final tag here.
+
+An unclear or unknown target: the value stays, the rule or the DNS server
+arrives turned off with `backup_unknown_outbound`, `reason` `ambiguous` or
+`not_found`; the import preview has its own text for `ambiguous`. The same for
+the parts of a JSON rule and the outbound variables of presets, where only an
+unclear target turns the rule off. `route.final` does not take folder servers.
+
+A server that the import adds under a taken name gets `-2` (NODE_LINK.md §3),
+in a folder and in the root; before, there were two servers with one name.
 
 **Deletion through the Debug API** (owner, 19.12.2026). `DELETE /subs/{id}`,
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}` no longer move

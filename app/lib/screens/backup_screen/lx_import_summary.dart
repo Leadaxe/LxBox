@@ -64,7 +64,7 @@ List<String> lxImportPreviewLines(LxBackupFile parsed) {
     lines.add('');
     lines.add(getLocalText.s("Not applied as-is:"));
     for (final w in notApplied.take(8)) {
-      lines.add('• ${w.detail}');
+      lines.add('• ${_warningText(w)}');
     }
     if (notApplied.length > 8) {
       lines.add('… +${notApplied.length - 8}');
@@ -171,4 +171,19 @@ String lxImportSnackText(
     if (appliedChains > 0) getLocalText.s("chains: %d", appliedChains),
     if (appliedGroups > 0) getLocalText.s("auto groups: %d", appliedGroups),
   ].join('; ');
+}
+
+/// Строка предупреждения: у неясной цели (контракт 1.1.232) — что случилось с
+/// записью, у прочих — что затронуто.
+String _warningText(LxBackupWarning w) {
+  if (w.code != kWarnUnknownOutbound || w.reason != kTargetReasonAmbiguous) {
+    return w.detail;
+  }
+  return w.kind == kTargetKindDnsServer
+      ? getLocalText.s(
+          "%s — it is unclear which of the servers with this name is meant, the DNS server is imported turned off",
+          w.detail)
+      : getLocalText.s(
+          "%s — it is unclear which of the servers with this name is meant, the rule is imported turned off",
+          w.detail);
 }

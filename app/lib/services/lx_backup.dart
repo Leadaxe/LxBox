@@ -932,11 +932,11 @@ Set<String>? lxImportKnownTargets({
 }
 
 /// Известные цели правил и DNS-серверов: [known] и серверы папок [lists],
-/// выключенные тоже (контракт 1.1.230, BACKUP.md §3), кроме [except] — имён,
-/// которые дало само слияние. `route.final` и подъём ссылок серверов папок не
+/// выключенные тоже (контракт 1.1.230, BACKUP.md §3), кроме имён, которые дало
+/// само слияние: серверов папок [except] и корневых [exceptRoots]. `route.final` и подъём ссылок серверов папок не
 /// видят. `null` — проверять нечем.
 Set<String>? lxImportRuleTargets(Set<String>? known, List<ServerList> lists,
-    {Set<NodeLink> except = const {}}) {
+    {Set<NodeLink> except = const {}, Set<String> exceptRoots = const {}}) {
   final folderServers = {
     for (final l in lists)
       if (l is FolderServers)
@@ -947,47 +947,58 @@ Set<String>? lxImportRuleTargets(Set<String>? known, List<ServerList> lists,
                   !except.contains(NodeLink(folderId: l.id, tag: n.tag)))
             containerFinalForm(l, n.tag),
   };
-  if (folderServers.isEmpty) return known;
-  return {..._reservedOutbounds, ...?known, ...folderServers};
+  if (folderServers.isEmpty && known == null) return null;
+  return {
+    ..._reservedOutbounds,
+    ...?known?.difference(exceptRoots),
+    ...folderServers,
+  };
 }
 
 /// Поиск цели файла (BACKUP.md §3): корневые имена файла, серверы его папок,
 /// последними — имена приёмника, иначе правило молча ушло бы на здешний
-/// сервер, случайно названный так же.
+/// сервер, случайно названный так же. Найденный сервер файла называется
+/// здешним тегом.
 class LxFileTargets {
   LxFileTargets({
     required this.known,
     Map<String, String?> folder = const {},
+    Map<String, String> rootServers = const {},
     Set<String> fileRoot = const {},
-  }) : _folder = {
-          for (final e in folder.entries)
+  }) : _servers = {
+          // Имя Направления, свёртки, цепочки или группы файла сильнее узла.
+          for (final e in {...folder, ...rootServers}.entries)
             if (!_isKnownOutbound(e.key, fileRoot)) e.key.trim(): e.value,
         };
 
   /// Имена приёмника ([lxImportRuleTargets]); `null` — проверять нечем.
   final Set<String>? known;
 
-  /// Имя сервера папки файла → тег здесь; `null` — неясно, какой сервер.
-  final Map<String, String?> _folder;
+  /// Имя сервера файла → тег здесь; `null` — неясно, какой сервер папки.
+  final Map<String, String?> _servers;
 
   bool isUnclear(String tag) =>
-      _folder.containsKey(tag.trim()) && _folder[tag.trim()] == null;
+      _servers.containsKey(tag.trim()) && _servers[tag.trim()] == null;
 
   bool isFound(String tag) {
     final t = tag.trim();
-    if (_folder.containsKey(t)) return _folder[t] != null;
+    if (_servers.containsKey(t)) return _servers[t] != null;
     return known == null || _isKnownOutbound(t, known!);
   }
 
+  /// Причина [kWarnUnknownOutbound] у ненайденной цели [tag].
+  String reasonOf(String tag) =>
+      isUnclear(tag) ? kTargetReasonAmbiguous : kTargetReasonNotFound;
+
   /// Имена файла, которые здесь пишутся иначе.
   late final Map<String, String> renames = {
-    for (final e in _folder.entries)
+    for (final e in _servers.entries)
       if (e.value case final to? when to != e.key) e.key: to,
   };
 
   /// [known] и здешние теги найденных серверов файла.
   Set<String>? get landed =>
-      known == null ? null : {...known!, ..._folder.values.nonNulls};
+      known == null ? null : {...known!, ..._servers.values.nonNulls};
 }
 
 /// Правило файла с целями этой машины: `outbound`, переменные пресета и каждая
@@ -1087,7 +1098,8 @@ LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known,
       continue;
     }
     warnings.add(LxBackupWarning(kWarnUnknownOutbound,
-        '${r.name.isEmpty ? r.kind.name : r.name} → $bad'));
+        '${r.name.isEmpty ? r.kind.name : r.name} → $bad',
+        reason: find.reasonOf(bad)));
     rules.add(here.withEnabled(false));
   }
   var routeFinal = file.routeFinal;

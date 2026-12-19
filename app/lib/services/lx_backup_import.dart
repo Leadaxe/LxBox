@@ -33,7 +33,6 @@ import 'dns/dns_backup.dart';
 import 'lx_backup.dart';
 import 'record_vars.dart';
 import 'settings_storage.dart';
-import 'tag_resolver.dart';
 import 'template_loader.dart';
 import 'warp/warp_backup.dart';
 
@@ -357,7 +356,9 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
   // папок, последними имена приёмника (BACKUP.md §3).
   final targets = LxFileTargets(
     known: lxImportRuleTargets(known, srvMerge.lists,
-        except: srvMerge.renamedMembers),
+        except: srvMerge.renamedMembers,
+        exceptRoots: srvMerge.renamedRoots),
+    rootServers: srvMerge.rootTargets,
     folder: srvMerge.folderTargets,
     fileRoot: {
       ...lxImportRootNames(
@@ -372,9 +373,6 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
           for (final f in decoded.folders) ...?f.replace?.names,
         ],
       ),
-      for (final s in decoded.servers)
-        if (s.folderRef.isEmpty && s.folder.isEmpty && s.name.isNotEmpty)
-          TagResolver.displayTag(s.tagPrefix ?? '', s.name),
     },
   );
   var file = gateLxBackupTargets(decoded, known,

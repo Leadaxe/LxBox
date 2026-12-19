@@ -54,6 +54,26 @@ void main() {
       expect(lines.where((l) => l.contains('rules: 5')), isEmpty);
     });
 
+    test('неясная цель — текст говорит, что запись приехала выключенной', () {
+      final lines = lxImportPreviewLines(_file(rules: 1, other: const [
+        LxBackupWarning(kWarnUnknownOutbound, 'A → DE',
+            reason: kTargetReasonAmbiguous),
+        LxBackupWarning(kWarnUnknownOutbound, 'dns:x → DE',
+            kind: kTargetKindDnsServer, reason: kTargetReasonAmbiguous),
+        LxBackupWarning(kWarnUnknownOutbound, 'B → XX',
+            reason: kTargetReasonNotFound),
+      ]));
+      const unclear =
+          'it is unclear which of the servers with this name is meant';
+      expect(lines,
+          contains('• A → DE — $unclear, the rule is imported turned off'));
+      expect(
+          lines,
+          contains(
+              '• dns:x → DE — $unclear, the DNS server is imported turned off'));
+      expect(lines, contains('• B → XX'));
+    });
+
     test('замена и отказ — в списке только отказ', () {
       final lines = lxImportPreviewLines(
         _file(rules: 2, replaced: 5, other: const [_refused]),

@@ -246,14 +246,15 @@ DnsBackupApply applyDnsBackup({
   final touched = <int>{};
   // §681 — позиции записей, заведённых импортом (пустая группа).
   final added = <int>{};
-  // Цели файла, которых здесь нет или неясно какие, по ключу сервера.
-  final lost = <String, Set<String>>{};
+  // Цели файла, которых здесь нет или неясно какие, по ключу сервера: цель →
+  // причина.
+  final lost = <String, Map<String, String>>{};
   for (final fromFile in incoming.servers) {
     final key = _serverKey(fromFile);
     if (targets != null) {
       lost[key] = {
         for (final t in _serverTargets(fromFile, recordVars))
-          if (!targets.isFound(t)) t,
+          if (!targets.isFound(t)) t: targets.reasonOf(t),
       };
     }
     final s = targets == null
@@ -507,17 +508,18 @@ DnsServerRef? _gateServerTarget(
   RecordVarDecls recordVars,
   Set<String>? known,
   List<LxBackupWarning> warnings, {
-  required Set<String> lost,
+  required Map<String, String> lost,
 }) {
   final unknown = [
     for (final t in _serverTargets(server, recordVars))
-      if (lost.contains(t) ||
+      if (lost.containsKey(t) ||
           known != null && !lxIsKnownImportTarget(t, known))
         t,
   ];
   if (unknown.isEmpty) return null;
   for (final t in unknown) {
-    warnings.add(LxBackupWarning(kWarnUnknownOutbound, 'dns:${server.tag} → $t'));
+    warnings.add(LxBackupWarning(kWarnUnknownOutbound, 'dns:${server.tag} → $t',
+        kind: kTargetKindDnsServer, reason: lost[t] ?? kTargetReasonNotFound));
   }
   return server.enabled ? server.withEnabled(false) : null;
 }

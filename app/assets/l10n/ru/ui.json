@@ -486,6 +486,12 @@
   "%s · (optional)": {
     "value": "%s · (необязательно)"
   },
+  "%s — it is unclear which of the servers with this name is meant, the DNS server is imported turned off": {
+    "value": "%s — неясно, какой из серверов с этим именем выбран, DNS-сервер импортирован выключенным"
+  },
+  "%s — it is unclear which of the servers with this name is meant, the rule is imported turned off": {
+    "value": "%s — неясно, какой из серверов с этим именем выбран, правило импортировано выключенным"
+  },
   "%s: %d ms": {
     "value": "%s: %d мс"
   },
