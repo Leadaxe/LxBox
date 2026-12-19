@@ -1105,6 +1105,7 @@ const Map<String, dynamic> _capabilityJson = {
     },
   },
   'notes': [
+    'A body field the route would not apply → 400 that names it, nothing is written. A GET answer can be sent back to PATCH/PUT of the same record. Not covered: keys inside storage / vpn_settings of /backup/import (listed in the answer) and /impair/{tag}/set',
     'Emoji in URL path (✨auto etc.) — must be URL-encoded',
     'Subscription URLs masked default; ?reveal=true for full URL',
     '/rules CRUD: snake_case both ways (domain_suffixes, preset_id, vars_values, dns.server_tag)',

@@ -462,6 +462,29 @@ void main() {
         'https://new.example/sub');
   });
 
+  test('прочитанный raw не проходит путь сохранения: сломанный член', () async {
+    // Текст не разбирается: сохранение отклонило бы его и без изменений.
+    final entryOf = entry(folderId);
+    final folder = entryOf.list as FolderServers;
+    await controller.replaceList(
+        controller.entries.indexOf(entryOf),
+        folder.copyWith(members: [
+          ...folder.members,
+          FolderMember(raw: 'broken text'),
+        ]));
+    final shown = ((await map(foldersHandler, 'GET', '/folders/$folderId',
+        query: {'reveal': 'true'}))['members'] as List)
+        .last as _Json;
+    expect(shown['broken'], isTrue);
+    await call(foldersHandler, 'PATCH', '/folders/$folderId/members/2',
+        body: {...shown, 'enabled': false});
+    final m = (entry(folderId).list as FolderServers).members.last;
+    expect((m.raw, m.enabled), ('broken text', false));
+    // Один `raw` — просьба сохранить текст: проверяется как прежде.
+    await refused(foldersHandler, 'PATCH', '/folders/$folderId/members/2',
+        {'raw': 'broken text'}, 'raw');
+  });
+
   test('изменённое поле только для чтения → 400', () async {
     await refused(subsHandler, 'PATCH', '/subs/$serverId', {'allow_lan': true}, 'allow_lan');
     await refused(subsHandler, 'PATCH', '/subs/$serverId', {'kind': 'FolderServers'}, 'kind');

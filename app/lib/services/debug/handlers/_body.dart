@@ -55,6 +55,14 @@ void checkFields(Map<dynamic, dynamic> v, Set<String> known, {String? at}) {
       'unknown field(s) ${unknown.join(', ')}; allowed: ${known.join(', ')}');
 }
 
+/// Текст узла, прочитанный с `reveal=true` и присланный вместе с другими
+/// полями, не сохраняется заново: разбор и ядро могли бы его отклонить. Один
+/// `raw` — просьба сохранить, остаётся.
+void dropShownRaw(
+    Map<String, dynamic> body, List<Map<String, Object?>> shown) {
+  if (body.length > 1 && isShown(shown, 'raw', body['raw'])) body.remove('raw');
+}
+
 /// Значение [v] поля [key] — то, что уже стоит в одном из ответов [shown].
 bool isShown(List<Map<String, Object?>> shown, String key, Object? v) =>
     shown.any((s) =>

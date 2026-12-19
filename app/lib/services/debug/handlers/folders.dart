@@ -243,14 +243,12 @@ Future<DebugResponse> _updateMember(
   final sub = ctx.requireSub();
   final (_, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
-  final body = strictBody(
-    req,
-    _memberFields,
-    shown: [
-      for (final reveal in const [false, true])
-        serializeFolderMember(folder.members[i], i, reveal: reveal),
-    ],
-  );
+  final shown = [
+    for (final reveal in const [false, true])
+      serializeFolderMember(folder.members[i], i, reveal: reveal),
+  ];
+  final body = strictBody(req, _memberFields, shown: shown);
+  dropShownRaw(body, shown);
 
   final raw = fieldString(body, 'raw');
   final enabled = fieldBool(body, 'enabled');

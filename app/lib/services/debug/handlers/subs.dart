@@ -348,6 +348,7 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
   );
   // Без `reveal` ответ несёт маску адреса: записанная, она стёрла бы его.
   if (isShown(shown, 'url', body['url'])) body.remove('url');
+  dropShownRaw(body, shown);
   return body;
 }
 
