@@ -210,8 +210,9 @@ class PathMtuResult {
   /// MTU узла WireGuard / AWG: внешние IP + UDP + заголовок WG.
   int get wireguardMtu => pathMtu - (isIpv6 ? 80 : 60);
 
-  /// MTU узла MASQUE: внешний QUIC-пакет = mtu + 51 (ядро, SPEC 120).
-  int get masqueMtu => pathMtu - kMasqueOverhead;
+  /// MTU узла MASQUE: внешние IP + UDP + [kMasqueOverhead] (51 + 28 / 48,
+  /// как `TunnelOverhead` ядра).
+  int get masqueMtu => pathMtu - kMasqueOverhead - (isIpv6 ? 48 : 28);
 
   Map<String, Object?> toJson({bool vpnRunning = false}) => {
         'target': target,
@@ -302,8 +303,9 @@ int? parsePathMtuLimit(String input) {
 const int kPathMtuSmallProbe = 84;
 const int kPathMtuTimeoutMs = 1000;
 
-/// Надбавка MASQUE: ядро ставит внешний `InitialPacketSize = mtu + 51`
-/// (docs/KERNEL.md, SPEC 120).
+/// Надбавка MASQUE внутри UDP: ядро ставит внешний
+/// `InitialPacketSize = mtu + 51` (docs/KERNEL.md, SPEC 120) — это нагрузка
+/// UDP, заголовки IP и UDP в неё не входят.
 const int kMasqueOverhead = 51;
 
 /// Поиск Path MTU до [target].

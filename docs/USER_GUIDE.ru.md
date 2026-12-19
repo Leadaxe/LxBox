@@ -1612,7 +1612,7 @@ ping-пакеты разного размера с запретом фрагме
 Результат — наибольший пакет целиком, на который пришёл ответ, например
 `Path MTU 1340` и `Network drops packets above 1340`. Под ним
 **Recommended tunnel MTU**: ставьте узлу MTU не выше числа для WireGuard /
-AWG (`Path MTU − 60`) или для MASQUE (`Path MTU − 51`). `Nothing is cut on
+AWG (`Path MTU − 60`) или для MASQUE (`Path MTU − 79`). `Nothing is cut on
 the way` — сеть пропускает пакеты полного размера. `Target does not answer
 ping` — цель не отвечает на ping или сеть запрещает обход VPN; попробуйте
 другую цель. **Probes** — все опробованные размеры; кнопка копирования

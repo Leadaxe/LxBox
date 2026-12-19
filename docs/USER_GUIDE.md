@@ -1626,7 +1626,7 @@ your server's address there to measure the path to it.
 The result is the largest whole packet that got an answer, for example
 `Path MTU 1340` and `Network drops packets above 1340`. Under it,
 **Recommended tunnel MTU**: set the node's MTU not above the WireGuard / AWG
-number (`Path MTU − 60`) or the MASQUE one (`Path MTU − 51`). `Nothing is
+number (`Path MTU − 60`) or the MASQUE one (`Path MTU − 79`). `Nothing is
 cut on the way` means the network passes full-size packets.
 `Target does not answer ping` means the target ignores ping or the network
 forbids bypassing the VPN — try another target. **Probes** lists every size

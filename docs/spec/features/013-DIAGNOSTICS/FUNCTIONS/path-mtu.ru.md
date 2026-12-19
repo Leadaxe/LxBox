@@ -43,7 +43,7 @@ Diagnostics (меню) и на вкладке Diagnostics узла `direct` — 
 | «Path MTU N» + «Network drops packets above N» | размер больше N ушёл и остался без ответа |
 | «Path MTU N» + «Nothing is cut on the way. The limit is the interface MTU (N), it is set by the network, not by L×Box» | прошёл сам MTU интерфейса, либо следующий размер не влез в интерфейс |
 | «Path MTU N» + «Nothing is cut on the way» | прошёл свой предел, который ниже MTU интерфейса, либо MTU интерфейса неизвестен |
-| «Recommended tunnel MTU»: WireGuard / AWG ≤ N − 60 (IPv6-цель: − 80), MASQUE ≤ N − 51 | при результате |
+| «Recommended tunnel MTU»: WireGuard / AWG ≤ N − 60 (IPv6-цель: − 80), MASQUE ≤ N − 79 (IPv6-цель: − 99) | при результате |
 | «Path MTU below 576/1280» | не прошёл даже пол |
 | «Target does not answer ping» | маленький пакет дважды без ответа; без чисел и рекомендации |
 | «No network» | нет физической сети |
@@ -92,4 +92,4 @@ Debug API: `POST /action/pathmtu[?target=]` — тот же поиск, отве
 |---|---------|--------|------|
 | 1 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Остров Path MTU у узла direct, Debug API `/action/pathmtu` |
 | 2 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Вкладка Path MTU в разделе Diagnostics; свой предел поиска (шестерёнка, Upper limit, до 9000); пояснение, что предел — MTU интерфейса и задаёт его сеть |
-| 3 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Пробы уходят ровно показанного размера; раньше были на 8 байт меньше, и итог был завышен на 8 байт |
+| 3 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Пробы уходят ровно показанного размера; раньше были на 8 байт меньше, и итог был завышен на 8 байт. Рекомендация MASQUE учитывает внешние заголовки IP и UDP (− 79 / − 99 вместо − 51) |

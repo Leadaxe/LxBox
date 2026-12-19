@@ -78,7 +78,7 @@ void main() {
       expect(find.text('Path MTU 1340'), findsOneWidget);
       expect(find.byKey(const ValueKey('path-mtu-recommend')), findsOneWidget);
       expect(find.textContaining('1280'), findsWidgets);
-      expect(find.textContaining('1289'), findsOneWidget);
+      expect(find.textContaining('1261'), findsOneWidget);
 
       await tester.tap(find.textContaining('Probes ('));
       await tester.pumpAndSettle();
@@ -88,7 +88,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('path-mtu-copy')));
       await tester.pump();
       expect(clipboard, contains('Path MTU 1340'));
-      expect(clipboard, contains('MASQUE ≤ 1289'));
+      expect(clipboard, contains('MASQUE ≤ 1261'));
       expect(clipboard, contains('1500 · no reply'));
     });
 
