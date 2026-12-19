@@ -1184,3 +1184,61 @@ block reads the state when it opens, so a send that happens while Settings is
 on screen shows after reopening. Russian and Chinese translations added.
 
 Not run, by the owner's word: no tests, no emulator.
+
+## Revision: the random delay survives a disconnect, the job wakes for it, 2026-12-19
+
+Owner, 2026-12-19, on «Отдаю оба исправления исполнителю в таком виде, без
+добавки случайных минут — согласны?»: «да, делай два исправления».
+
+**Problem.** Of 57 beta devices, 19 sent the registration and then went
+silent; people who keep the VPN on for short stretches got their first regular
+report days late. Two causes in the code:
+1. Every check without a path (tunnel connecting, down, restarting) erased the
+   random 5–60-minute delay, and the next check with the tunnel rolled a new
+   one. With sessions shorter than the delay the report never left.
+2. Without the window nothing woke the app at the delay's end. The VPN service
+   asks for a run only when the tunnel comes up; the hourly job sent only while
+   the journal's "alive" mark was younger than three minutes, and that mark is
+   written by a coroutine timer that stops while the phone sleeps.
+
+**Fix 1 — the delay is rolled once per send.**
+- Rolled at the first check with a path when a regular report is due; stored
+  until the report is sent.
+- A check without a path leaves it alone.
+- Due and a path — the request goes in that same check, without a new delay
+  (no extra random minutes after an expired delay, by the owner's word).
+- Erased as before: just before the request, when there is nothing to send
+  (no whole day and the registration is done), on turning statistics off and
+  on **Delete my data**.
+- A stored delay more than 60 minutes ahead (the clock was set back) is
+  invalid and is rolled again — the erasing on a missing path used to heal
+  this case.
+
+**Fix 2 — the background job wakes at the due time.**
+- When the app hands a future due time to Android, Android also gets a one-off
+  job for that moment (own job id, needs a network, survives a reboot);
+  posting a new time replaces it, "no due time" removes it. The same due time
+  posted again does not repost the job. A pass started by this job is a
+  statistics pass, as one started by the tunnel kick; the job's own pass does
+  not repost it while it runs (that would stop the pass) — the new time is
+  applied when the pass ends.
+- "The tunnel is up" for the job (with **Send only through the VPN or
+  proxy**): the tunnel journal has an open session started in this boot, and
+  the app's VPN-service process is running. No freshness of the "alive" mark.
+  Not the system's VPN flag: proxy-only mode has no system VPN, and the flag is
+  also set by another app's VPN. The final word on the path stays with the
+  check itself. With the tunnel off the job does not start the app's engine
+  for statistics.
+- Kept: the due time is stored in the job's file and the one-off job is
+  re-posted from it whenever the jobs are ensured (every due time the app
+  posts); after an app update the job still waits until the window is opened
+  once.
+- External limit: in Android's deep sleep (Doze) a job runs only in the
+  system's maintenance windows, so "at the due time" means "at the first
+  window after it".
+
+**Verification.** `usage_sender_test.dart`: the delay survives a check without
+a path and the report leaves at it; the delay expires while the tunnel is down
+— the report leaves at the first check with the tunnel; a far-future delay is
+rolled again; the due time handed to Android keeps the stored delay. Kotlin is
+built by CI; the device path is not run in this revision.
