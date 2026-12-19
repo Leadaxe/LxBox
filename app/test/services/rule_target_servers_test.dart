@@ -152,6 +152,47 @@ void main() {
     expect(rootServerTargetMoves(before, before, directions: dirs), isEmpty);
   });
 
+  group('переименование выключенного сервера', () {
+    late final node = _node('NL');
+    late final next = _node('DE');
+    Map<String, String> moves({
+      List<ServerList> above = const [],
+      List<ServerList> below = const [],
+      bool onAfter = false,
+      Set<String> rootTags = const {},
+    }) => rootServerTargetMoves(
+      [...above, _server('s1', node, enabled: false), ...below],
+      [...above, _server('s1', next, enabled: onAfter), ...below],
+      renamed: {node: next},
+      directions: dirs,
+      rootTags: rootTags,
+    );
+    UserServer other(String tag, {bool enabled = true}) => _server(
+      's2',
+      _node(tag, host: '198.51.100.2'),
+      enabled: enabled,
+    );
+
+    test('ссылки идут за ним, в том числе если правка его включила', () {
+      expect(moves(), {'NL': 'DE'});
+      expect(moves(onAfter: true), {'NL': 'DE'});
+      expect(moves(above: [other('FR')]), {'NL': 'DE'});
+    });
+
+    test('прежнее имя носит другой — ссылки остаются за ним', () {
+      expect(moves(above: [other('NL')]), isEmpty);
+      expect(moves(below: [other('NL')]), isEmpty);
+      expect(moves(below: [other('NL', enabled: false)]), isEmpty);
+      expect(moves(rootTags: {'NL'}), isEmpty);
+    });
+
+    test('новое имя занято — правило не уходит на чужой сервер', () {
+      expect(moves(above: [other('DE')]), isEmpty);
+      expect(moves(below: [other('DE')]), isEmpty);
+      expect(moves(rootTags: {'DE'}), isEmpty);
+    });
+  });
+
   test('каждая цель Servers — известная цель импорта бэкапа (D-117)', () {
     final lists = <ServerList>[_server('s1', _node('NL'))];
     final chains = [

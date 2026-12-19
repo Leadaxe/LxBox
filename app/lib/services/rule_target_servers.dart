@@ -107,12 +107,19 @@ Map<NodeSpec, String> rootServerTargetTags(
 /// правки источников [before] → [after] ([renamed] — узел, заменивший
 /// прежний). Узел, переставший быть целью, в карту не попадает: его ссылки
 /// снимает сборка (задача 784) или удаление с выбором замены.
+///
+/// Выключенный переименованный сервер тоже ведёт ссылки за собой: его теги —
+/// какими они были бы при включении. Имя могло достаться другому, поэтому
+/// ссылки остаются на месте, если прежний или новый тег носит другая цель
+/// ([rootTags] — теги групп и цепочек, в том числе выключенных) или прежний
+/// — другой выключенный сервер.
 Map<String, String> rootServerTargetMoves(
   List<ServerList> before,
   List<ServerList> after, {
   Map<NodeSpec, NodeSpec> renamed = const {},
   List<LinkGroup> groups = const [],
   List<Direction> directions = const [],
+  Set<String> rootTags = const {},
 }) {
   final was = rootServerTargetTags(
     before,
@@ -133,6 +140,51 @@ Map<String, String> rootServerTargetMoves(
       moves[tag] = next;
     }
   });
+
+  bool isOff(ServerList l) =>
+      l is UserServer &&
+      !l.enabled &&
+      l.nodes.any((n) => renamed.containsKey(n) || renamed.containsValue(n));
+  final edited = {
+    for (final l in [...before, ...after])
+      if (isOff(l)) l.id,
+  };
+  if (edited.isEmpty) return moves;
+  Map<NodeSpec, String> whenOn(List<ServerList> lists) => rootServerTargetTags(
+    [
+      for (final l in lists)
+        l is UserServer && edited.contains(l.id) ? l.copyWith(enabled: true) : l,
+    ],
+    groups: groups,
+    directions: directions,
+  );
+  final wasOn = whenOn(before);
+  final nowOn = whenOn(after);
+  for (final l in before) {
+    if (!edited.contains(l.id)) continue;
+    for (final node in l.nodes) {
+      final tag = wasOn[node];
+      final successor = renamed[node];
+      final next = nowOn[successor];
+      if (tag == null || next == null || next == tag) continue;
+      final othersTags = {
+        ...rootTags,
+        for (final e in now.entries)
+          if (!identical(e.key, successor)) e.value,
+      };
+      final namesake = after.any(
+        (o) =>
+            o is UserServer &&
+            o.id != l.id &&
+            o.tagPrefix.isEmpty &&
+            o.nodes.any((n) => n.tag == tag),
+      );
+      if (namesake || othersTags.contains(tag) || othersTags.contains(next)) {
+        continue;
+      }
+      moves[tag] = next;
+    }
+  }
   return moves;
 }
 

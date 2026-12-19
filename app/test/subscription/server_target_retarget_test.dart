@@ -111,6 +111,18 @@ void main() {
     expect(await dnsDetour(), want);
   });
 
+  test('переименование выключенного ведёт правило и DNS за сервером', () async {
+    final c = await seeded();
+    await c.toggleAt(0);
+    expect(await c.updateConnectionAt(0, [uriB]), isNull);
+    expect(c.entries.single.enabled, isFalse);
+    await c.toggleAt(0);
+    final want = finalTag(c);
+    expect(want, contains('Beta'));
+    expect(await ruleTarget(), want);
+    expect(await dnsDetour(), want);
+  });
+
   test('удаление переводит правило и DNS на выбранную цель', () async {
     final c = await seeded();
     await c.removeAt(0, to: 'vpn-2');

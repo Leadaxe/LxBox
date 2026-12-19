@@ -254,6 +254,13 @@ Future<DebugResponse> _updateMember(
         '"enabled", "detour", "tls"');
   }
 
+  // Узел автовыбора — группа со своим составом: текст сервера её бы стёр.
+  if (raw != null && folder.members[i].node?.isGroup == true) {
+    throw Conflict('member $i is an auto node: "raw" would replace the group '
+        'with a server; to do that, DELETE the member and POST the server to '
+        '/folders/{id}/members');
+  }
+
   // 031F — всё проверяется до первой записи: отказ не оставляет применённой
   // половину запроса. Detour — по папке, какой она станет после правки текста.
   final edited =

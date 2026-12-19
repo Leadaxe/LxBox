@@ -1813,12 +1813,17 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
             .every((x) => x)) {
       return;
     }
+    final groups = await SettingsStorage.getLinkGroups();
     final moves = rootServerTargetMoves(
       before,
       after,
       renamed: renamed,
-      groups: await SettingsStorage.getLinkGroups(),
+      groups: groups,
       directions: await SettingsStorage.getDirections(),
+      rootTags: {
+        for (final g in groups) g.tag,
+        for (final c in await SettingsStorage.getChains()) c.tag,
+      },
     );
     if (moves.isEmpty) return;
     final r = await SettingsStorage.retargetOutboundRefs(moves);

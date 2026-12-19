@@ -110,6 +110,11 @@ previous dropdown.
 - **Rename.** Renaming a server or Tailscale node, or renaming a chain or
   group, moves the rules and DNS servers to the new final tag (a prefix
   change does not: see Allowed targets). Groups and chains already do this. Servers do it in this task.
+  A server renamed while it is turned off moves them too, to the tag it gets
+  when turned on (fixed 2026-12-19; before, they kept the old name and were
+  left out by the build). They stay where they are when the old or the new
+  name belongs to another target (a server that is on, a group, a chain) or
+  the old name is also carried by another server that is off.
 - **Backup.** The target is the final tag in `body.outbound` of a rule and in
   `detour` / the `outbound` variable of a DNS server. The import already counts
   root node, group and chain tags as known targets (`lxImportKnownTargets`,
