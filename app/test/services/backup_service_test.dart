@@ -244,6 +244,30 @@ void main() {
         }
       });
 
+      test('031F — значение не из списка с экрана не применяется '
+          '(merge=$merge)', () async {
+        await SettingsStorage.setVar('tun_stack', 'system');
+        await SettingsStorage.setNodeSort('nameAsc', const []);
+        const svc = BackupService();
+        final file = jsonEncode({
+          'app': 'lxbox',
+          'kind': 'backup',
+          'storage': {
+            'storage_version': 1,
+            'vars': {'tun_stack': 'lwip', 'mtu_align': 'fill'},
+            'node_sort_mode': 'latency',
+          },
+        });
+        final apply = await svc.applyImport(await svc.parseImport(file),
+            merge: merge, include: all);
+        expect(apply.errors, isEmpty);
+        expect(apply.droppedKeys,
+            unorderedEquals(['vars.tun_stack', 'node_sort_mode']));
+        expect(await SettingsStorage.getVar('tun_stack', ''), 'system');
+        expect(await SettingsStorage.getVar('mtu_align', ''), 'fill');
+        expect((await SettingsStorage.getNodeSort()).mode, 'nameAsc');
+      });
+
       test('чужой ключ рядом с флагами отбрасывается (merge=$merge)',
           () async {
         await seedStorage(sampleSnapshot());
