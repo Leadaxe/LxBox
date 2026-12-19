@@ -110,8 +110,8 @@ suffix for masquerade) is visible in the node row on the main screen
   carry are lost in the link → model transition
   ([002-NODE_IMPORT](../../002-NODE_IMPORT/FEATURE.md)).
 - A sing-box body is checked by the core on save and goes into the config
-  verbatim: the AmneziaWG MTU cap of 1280 is not applied to it — only a
-  message ([002-NODE_IMPORT](../../002-NODE_IMPORT/FEATURE.md), P14 there).
+  verbatim; the AmneziaWG MTU is kept as written in any source form, above
+  1360 with a warning ([002-NODE_IMPORT](../../002-NODE_IMPORT/FEATURE.md), P14 there).
 - "Edit JSON" on an INI or a link replaces the source with the model's
   endpoint body — irreversibly; from then on the node is edited as JSON.
 - Changing the body clears the core's verdict and enables a node disabled
@@ -124,7 +124,7 @@ suffix for masquerade) is visible in the node row on the main screen
 
 ## Boundaries
 
-- Parsing INI, links, `vpn://`, the MTU clamp, codes —
+- Parsing INI, links, `vpn://`, the MTU rule, codes —
   [002-NODE_IMPORT](../../002-NODE_IMPORT/FEATURE.md).
 - Cloudflare WARP with its own obfuscation fields — [015-WARP](../../015-WARP/FEATURE.md).
 - Endpoint state (handshake, asleep) —

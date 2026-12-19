@@ -188,10 +188,11 @@ String legacyNodeIdentityHash(NodeSpec node) =>
 
 /// Текст, от которого берётся [legacyNodeIdentityHash]: эмит без `tag` и
 /// `detour`, ключи отсортированы вглубь.
-String _legacyIdentityText(NodeSpec node) {
+String _legacyIdentityText(NodeSpec node, {int? mtu}) {
   final map = Map<String, dynamic>.from(node.emit(TemplateVars.empty).map)
     ..remove('tag')
     ..remove('detour');
+  if (mtu != null) map['mtu'] = mtu;
   return jsonEncode(deepSortKeys(map));
 }
 
@@ -247,6 +248,10 @@ bool isLegacyIdentityKey(String key) {
   return true;
 }
 
+/// `mtu`, которым прежние версии заменяли большой или отсутствующий `mtu`
+/// AmneziaWG-узла.
+const int _legacyAwgMtu = 1280;
+
 /// Миграция ключей отметок (IDENTITY.md §5.1). Зовётся при ПЕРВОМ разборе
 /// источника, по ПОЛНОМУ списку узлов (до фильтра выключенных: legacy-ключ
 /// опознаётся именно по выключенному узлу).
@@ -285,6 +290,22 @@ Map<String, DateTime> migrateLegacyDisabledKeys(
     // Первый узел с этим содержимым и побеждает: дубли по содержимому
     // различаются только именем, и отметке нужно ОДНО из них.
     byLegacyHash.putIfAbsent(legacyNodeIdentityHash(node), () => identity);
+  }
+  // §473 — legacy-ключи записаны, когда `mtu` AmneziaWG выше 1280 и
+  // отсутствующий заменялись на 1280; сейчас в теле другое число, и хеш с
+  // прежним 1280 опознаёт тот же узел. Вторым проходом: точное совпадение
+  // содержимого сильнее.
+  for (final node in nodes) {
+    if (node is! WireguardSpec) continue;
+    final identity = identities[node];
+    if (identity == null || (node.mtu ?? 0) <= _legacyAwgMtu) continue;
+    final isAwg = node.awg != null ||
+        Awg.hasAwg3Json(node.emit(TemplateVars.empty).map);
+    if (!isAwg) continue;
+    final hash = sha256
+        .convert(utf8.encode(_legacyIdentityText(node, mtu: _legacyAwgMtu)))
+        .toString();
+    byLegacyHash.putIfAbsent(hash, () => identity);
   }
 
   final next = <String, DateTime>{};

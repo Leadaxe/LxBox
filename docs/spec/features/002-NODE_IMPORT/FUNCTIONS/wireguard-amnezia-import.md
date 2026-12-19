@@ -3,7 +3,7 @@
 # WireGuard / AmneziaWG import — .conf files, wg/awg links and Amnezia vpn:// profiles
 
 A WireGuard or AmneziaWG config in any distribution form becomes a sing-box `wireguard` endpoint,
-with the AmneziaWG MTU capped at 1280.
+with the AmneziaWG MTU kept as written.
 
 | Field | Value |
 |------|----------|
@@ -28,7 +28,7 @@ protocol but obfuscation fields on the same endpoint.
 | `Jc`, `Jmin`, `Jmax`, `S1`–`S4`, `H1`–`H4`, `I1`–`I5` | AmneziaWG 1/2 | `H` — a number or a range `N-M`; a reversed range is swapped |
 | AmneziaWG 3.x fields | header protection, padding, tails, timings | booleans `on/true/1`; keepalive allows a range |
 | `DNS` | `[Interface]` | does not go into the body, code `wgconf_dns_ignored` |
-| AmneziaWG MTU | ceiling 1280 | see the rules |
+| AmneziaWG MTU | as written, default 1360 | see the rules |
 
 ## Inputs / Outputs
 
@@ -43,10 +43,9 @@ protocol but obfuscation fields on the same endpoint.
   spaces, Cyrillic letters and brackets is kept as is, without percent-encoding.
 - **Without `Endpoint`, `PrivateKey` or `PublicKey` there is no node** (`field_missing`).
   A broken `PresharedKey` rejects the node.
-- **The AmneziaWG MTU ceiling is 1280.** A node with any AWG field: without MTU → 1280
-  without a code; above 1280 → 1280 with code `awg_mtu_clamped` (the author's value in
-  `value`); below — as is. Plain WireGuard is not touched. An authored sing-box
-  body keeps its value, the info code `awg_mtu_high` is set.
+- **The AmneziaWG MTU is kept as written.** A node with any AWG field: above 1360
+  the value stays and the node gets the warning `awg_mtu_high`; without MTU → 1360
+  without a code. Plain WireGuard is not touched.
   For a `vpn://` profile an explicit `MTU` in `[Interface]` is stronger than `last_config.mtu`.
 - **An unusable AWG field is removed field by field**, the node lives; overlapping
   headers, a broken protection key or short padding with a key remove the node.
@@ -83,7 +82,7 @@ protocol but obfuscation fields on the same endpoint.
 | 7 | [421](../../../tasks/421-awg3-header-protection-timings.md) | Implemented | AmneziaWG 3.x |
 | 8 | [450](../../../tasks/450-awg-conf-base64-link.md) | Implemented | `awg://<base64 .conf>` |
 | 9 | [456](../../../tasks/456-wg-ini-as-source-tag-in-record.md) | Released v2.24.3 | The source is the INI text; the name from the `[Peer]` comment |
-| 10 | [473](../../../tasks/473-contract-115-awg-mtu-by-registry.md) | Released v2.25.0 | MTU ceiling by the registry, codes `awg_mtu_clamped`/`awg_mtu_high` |
+| 10 | [473](../../../tasks/473-contract-115-awg-mtu-by-registry.md) | Released v2.25.0 | AmneziaWG MTU by the registry: kept as written, default 1360, code `awg_mtu_high` |
 | 11 | [481](../../../tasks/481-contract-1111-wg-awg-by-registry.md) | Released v2.25.0 | WG keys and AWG rules are judged by the registry |
 | 12 | [506](../../../tasks/506-silent-parse-loss-reasons.md) | Released v2.25.2 | A bare `.conf` under `vpn://` — a node, not zero |
 | 13 | [538](../../../tasks/538-subscription-dedup-by-identity.md) | Done | `amneziawg://` and `vpn://` of one node — one node |

@@ -374,9 +374,9 @@ void main() {
     });
   });
 
-  // §473 (контракт 1.1.5) — условный потолок MTU у AmneziaWG и исключение по
-  // входу. Правило одно, а исход у него два, и решает вход узла.
-  group('§473 — потолок MTU AmneziaWG', () {
+  // §473 (контракт 1.1.227) — MTU AmneziaWG остаётся как написан на любом
+  // входе, выше 1360 узел получает предупреждение.
+  group('§473 — MTU AmneziaWG', () {
     // AWG-endpoint ТЕЛОМ sing-box своего сервера: вход `singbox` (§576 п.5 —
     // только у своей записи и члена папки).
     String awgBody(int? mtu) => '{"type":"wireguard","tag":"awg-ep",'
@@ -387,28 +387,29 @@ void main() {
         '"public_key":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=",'
         '"allowed_ips":["0.0.0.0/0"]}]}';
 
-    test('тело sing-box с mtu=1420: значение цело, код info', () {
+    test('тело sing-box с mtu=1420: значение цело, предупреждение', () {
       final n = _one(awgBody(1420), own: true);
       expect(n.emit(TemplateVars.empty).map['mtu'], 1420,
           reason: 'написанное человеком в форме ядра не переписывается');
       final w = _byCode(n, 'awg_mtu_high');
       expect(w.path, 'mtu');
       expect(w.value, '1420');
-      // Ровно ОДИН код про MTU: проходов санитайзера у JSON-входа два, и
-      // разойдись они входом, узел получил бы и info, и warning об одном поле.
+      expect(w.applied, isTrue,
+          reason: 'правило только предупреждает — «не применено» было бы '
+              'неправдой');
+      // Ровно ОДИН код про MTU: проходов санитайзера у JSON-входа два.
       expect(
           _registry(n).where((w) => w.code.startsWith('awg_mtu_')), hasLength(1));
     });
 
     // §576 п.5 — вход `singbox` только у своей записи и члена папки. Тот же
-    // JSON узлом подписки — вход `other`: исключение по входу на него не
-    // действует, значение заменено (корпус `body/singbox/endpoints_awg_mtu_high`).
+    // JSON узлом подписки — вход `other`; MTU от входа не зависит
+    // (корпус `body/singbox/endpoints_awg_mtu_high`).
     test('bodySourceOf: узел подписки с sing-box JSON — вход other', () {
       final sub = _one(awgBody(1420));
       expect(bodySourceOf(sub), BodySource.other);
-      expect(sub.emit(TemplateVars.empty).map['mtu'], 1280);
-      expect(_byCode(sub, 'awg_mtu_clamped').value, '1420');
-      expect(_registry(sub).map((w) => w.code), isNot(contains('awg_mtu_high')));
+      expect(sub.emit(TemplateVars.empty).map['mtu'], 1420);
+      expect(_byCode(sub, 'awg_mtu_high').value, '1420');
 
       // Тот же текст своим сервером — вход `singbox`, значение цело.
       final own = _one(awgBody(1420), own: true);
@@ -423,32 +424,25 @@ void main() {
       final n = _one(doc, own: true);
       expect(n.emit(TemplateVars.empty).map['mtu'], 1420);
       expect(_byCode(n, 'awg_mtu_high').value, '1420');
-      expect(_registry(n).map((w) => w.code),
-          isNot(contains('awg_mtu_clamped')));
     });
 
-    test('та же нода ССЫЛКОЙ: значение заменено, код warning', () {
-      // Парность входов нарушена НАМЕРЕННО (решение владельца 18.09.2026):
-      // значение из ссылки сочинял генератор провайдера, а не автор узла.
+    test('та же нода ССЫЛКОЙ: то же — значение цело, предупреждение', () {
       final n = _one(
           'wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@example-3.com:51820'
           '?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA%3D'
           '&address=10.0.0.2/32&mtu=1420&jc=10#awg-link');
-      expect(n.emit(TemplateVars.empty).map['mtu'], 1280);
-      final w = _byCode(n, 'awg_mtu_clamped');
+      expect(n.emit(TemplateVars.empty).map['mtu'], 1420);
+      final w = _byCode(n, 'awg_mtu_high');
       expect(w.path, 'mtu');
-      expect(w.value, '1420',
-          reason: 'в коде исходное значение, а не то, чем его заменили');
+      expect(w.value, '1420');
     });
 
-    test('ссылка без mtu: дефолт 1280, кода нет', () {
+    test('ссылка без mtu: дефолт 1360, кода нет', () {
       final n = _one(
           'wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@example-3.com:51820'
           '?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA%3D'
           '&address=10.0.0.2/32&jc=10#awg-nomtu');
-      expect(n.emit(TemplateVars.empty).map['mtu'], 1280);
-      expect(_registry(n).map((w) => w.code),
-          isNot(contains('awg_mtu_clamped')));
+      expect(n.emit(TemplateVars.empty).map['mtu'], 1360);
       expect(_registry(n).map((w) => w.code), isNot(contains('awg_mtu_high')));
     });
 
@@ -461,20 +455,16 @@ void main() {
       expect(_registry(n).where((w) => w.code.startsWith('awg_mtu_')), isEmpty);
     });
 
-    test('jc: 0 в теле — законный AWG-узел, потолок действует', () {
+    test('jc: 0 в теле — законный AWG-узел, предупреждение есть', () {
       // Условие `any_set` судит НАЛИЧИЕ ключа. Прочитай оно `jc: 0` как «поля
-      // нет» (предикат `conflicts`/`requires`, §467), с такого узла потолок
-      // снялся бы, и туннель молча перестал бы нести данные.
+      // нет» (предикат `conflicts`/`requires`, §467), с такого узла
+      // предупреждение пропало бы.
       final n =
           _one(awgBody(1420).replaceFirst('"jc":10', '"jc":0'), own: true);
       expect(_byCode(n, 'awg_mtu_high').value, '1420');
     });
 
-    test('исключение по входу ПЕРЕЖИВАЕТ перезапуск', () {
-      // Вход определяется по `rawSource` — тому самому тексту, что лежит в
-      // хранении, и разбор идёт заново при каждой загрузке. Считай мы вход из
-      // чего-то сессионного, узел получил бы кламп задним числом при
-      // следующем старте: настройка человека исчезла бы молча.
+    test('написанный MTU ПЕРЕЖИВАЕТ перезапуск', () {
       final raw = awgBody(1420);
       final before = UserServer(
         id: 'src-awg',
@@ -496,8 +486,6 @@ void main() {
           reason: 'тот же mtu после разбор → запись → чтение');
       final codes = node.warnings.map(warningCodeOf).whereType<String>();
       expect(codes, contains('awg_mtu_high'));
-      expect(codes, isNot(contains('awg_mtu_clamped')),
-          reason: 'тот же код, а не подменённый на замену');
     });
   });
 

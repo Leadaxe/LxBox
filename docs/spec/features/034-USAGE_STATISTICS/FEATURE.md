@@ -111,12 +111,15 @@ check, and a promise with no test at all is `no witness`. Tests live in
   A new ID with no whole day yet introduces itself with a summary without days
   (registration) at once, or as soon as the next-attempt time allows, so a new install is seen on its first day, also when the
   VPN was started without the window; a regular summary (with days) waits a
-  random 5–60 minutes after the conditions are met;
+  random 5–60 minutes, set once at the first check with a path and kept
+  through disconnects until the send;
   after a failure the data keeps accumulating and the next attempt comes no
   earlier than an hour later; a successful send clears the period; the period
   never exceeds 30 days and covers whole days only, up to yesterday; a
   summary the server rejects as malformed is dropped, not retried.
-  **Witness:** `usage_sender_test.dart` (random delay of 5–60 minutes; an
+  **Witness:** `usage_sender_test.dart` (random delay of 5–60 minutes,
+  kept through a check without a path, sent at the first check with a path
+  once expired; an
   accepted summary clears the period and the next waits at least a day; no
   answer — the period is kept and the retry comes no earlier than an hour;
   400 and 413 drop the period; registration: no whole day — one summary

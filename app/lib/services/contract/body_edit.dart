@@ -106,7 +106,8 @@ List<RegistryWarning> applyRegistryEdits(
     // §612 (контракт 1.1.110, PARSING_PRINCIPLES §6.3) — info-код, которому
     // нечего было менять (значение по пути одинаково в сыром и чистом теле),
     // идёт без `applied: false`: «правило не применено» было бы неправдой.
-    out.add(!apply && _infoWithoutEdit(w, body, edited) ? w : w2);
+    // То же у правила `max_when` с `keep` при любом уровне кода (1.1.227).
+    out.add(!apply && _noticeWithoutEdit(scheme, w, body, edited) ? w : w2);
   }
   for (final p in hardPaths) {
     _patchFrom(body, edited, p);
@@ -114,19 +115,23 @@ List<RegistryWarning> applyRegistryEdits(
   return out;
 }
 
-/// §612 — код [w] уровня `info`, у которого значение по его пути одинаково
+/// §612 — код [w] уровня `info` либо код правила `max_when` с `keep: true`
+/// (оно только предупреждает, контракт 1.1.227), у которого значение по его пути одинаково
 /// в теле [body] и в чистом теле [edited] (оба без пути — тоже одинаково).
 ///
 /// Сравнение — по смыслу JSON ([deepEqualsJson], контракт 1.1.114): числа по
 /// величине при любом типе (`1420` и `1420.0` — одно значение), объекты и
-/// массивы вглубь, строка и число — разные. Особых кодов нет: `awg_mtu_high`
-/// у авторского тела с `mtu` 1420 идёт без `applied: false` по общей норме.
-bool _infoWithoutEdit(RegistryWarning w,
+/// массивы вглубь, строка и число — разные.
+bool _noticeWithoutEdit(String scheme, RegistryWarning w,
     Map<String, dynamic> body, Map<String, dynamic> edited) {
-  if (ContractRegistry.I.textFor(w.code)?.severity != 'info') return false;
   final path = w.path;
   if (path == null || path.isEmpty) return false;
   final parts = _pathParts(path);
+  if (ContractRegistry.I.textFor(w.code)?.severity != 'info' &&
+      !_fieldsAt(ContractRegistry.I.schemaFor(scheme)?.fields, parts).any((f) =>
+          f.maxWhen?['keep'] == true && f.maxWhen?['code'] == w.code)) {
+    return false;
+  }
   final (fa, a) = _lookup(body, parts);
   final (fb, b) = _lookup(edited, parts);
   if (fa != fb) return false;

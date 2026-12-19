@@ -188,7 +188,7 @@ void main() {
     expect((json['peers'] as List).first['address'], 'x.limonix.pw');
   });
 
-  test('AWG MTU above 1280 in a .conf / link stays as is', () {
+  test('§473 — an MTU change is kept by an AWG .conf / link', () {
     final plan = planFolderEdit(
         _folder(),
         oneRule(
@@ -200,9 +200,10 @@ void main() {
           replaceWith: '1400',
         ));
     final byIndex = {for (final i in plan.items) i.memberIndex: i};
-    expect(byIndex[0]!.status, FolderEditStatus.stays);
-    expect(byIndex[1]!.status, FolderEditStatus.stays);
-    // sing-box объект пишется как есть.
+    expect(byIndex[0]!.status, FolderEditStatus.change);
+    expect(byIndex[0]!.newRaw, contains('MTU = 1400'));
+    expect(byIndex[1]!.status, FolderEditStatus.change);
+    expect(byIndex[1]!.newRaw, contains('mtu=1400'));
     expect(byIndex[2]!.status, FolderEditStatus.change, reason: byIndex[2]!.reason + byIndex[2]!.lines.join());
   });
 

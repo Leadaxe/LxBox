@@ -10,6 +10,21 @@
 
 ### Changed
 
+- **The MTU of an AmneziaWG server is no longer lowered
+  ([task 473](docs/spec/tasks/473-contract-115-awg-mtu-by-registry.md)).** A
+  value from a link, a `.conf`, a `vpn://` profile or a subscription used to be
+  replaced with 1280. Now it is used as written, for saved servers too; above
+  1360 the server gets a warning. A server without an MTU gets 1360 instead of
+  1280. Plain WireGuard and the WARP servers the app creates are not affected.
+  **If an AmneziaWG server connects but no data goes through after the update,
+  set its MTU to 1360, and if that does not help, to 1280.** (RU: MTU сервера
+  AmneziaWG больше не урезается. Раньше значение из ссылки, `.conf`, профиля
+  `vpn://` или подписки заменялось на 1280, теперь оно остаётся как написано, в
+  том числе у сохранённых серверов; выше 1360 сервер получает предупреждение.
+  Сервер без MTU получает 1360 вместо 1280. Обычный WireGuard и серверы WARP,
+  созданные приложением, не меняются. **Если после обновления сервер AmneziaWG
+  подключается, а данные не идут, поставьте ему MTU 1360, а если не поможет —
+  1280.**)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as

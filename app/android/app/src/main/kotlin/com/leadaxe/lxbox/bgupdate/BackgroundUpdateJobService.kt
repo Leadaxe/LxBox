@@ -39,13 +39,14 @@ class BackgroundUpdateJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         if (BackgroundUpdate.passRunning) return false
-        // Разовый запуск сработал по крайнему сроку, а сети нет: запрос упал бы
-        // и отложил отправку на час. Часовое задание (ждёт сеть) подберёт.
-        if (params.jobId == BackgroundUpdate.KICK_JOB_ID &&
+        // Разовый запуск (при подъёме туннеля или к сроку статистики) сработал
+        // по крайнему сроку, а сети нет: запрос упал бы и отложил отправку на
+        // час. Часовое задание (ждёт сеть) подберёт.
+        if ((params.jobId == BackgroundUpdate.KICK_JOB_ID || params.jobId == BackgroundUpdate.DUE_JOB_ID) &&
             params.isOverrideDeadlineExpired &&
             getSystemService(ConnectivityManager::class.java)?.activeNetwork == null
         ) {
-            Log.i(TAG, "usage kick at its deadline with no network — left to the hourly job")
+            Log.i(TAG, "one-off usage run at its deadline with no network — left to the hourly job")
             MainActivity.exitIfWindowless()
             return false
         }
@@ -67,7 +68,7 @@ class BackgroundUpdateJobService : JobService() {
             return false
         }
         this.params = params
-        BackgroundUpdate.passStarting(subs, usage)
+        BackgroundUpdate.passStarting(subs, usage, params.jobId)
         startEngine()
         return true
     }
@@ -184,6 +185,9 @@ class BackgroundUpdateJobService : JobService() {
         BackgroundUpdate.passFinished()
         Log.i(TAG, "background pass finished")
         p?.let { runCatching { jobFinished(it, reschedule) } }
+        // Срок статистики, пришедший во время прохода задания к сроку, — после
+        // его конца: перепостановка идущего задания остановила бы проход.
+        if (p?.jobId == BackgroundUpdate.DUE_JOB_ID) BackgroundUpdate.ensureUsageJob(applicationContext)
         // Процесс поднят ради задачи и окна в нём нет — завершиться тем же
         // путём, что после закрытия окна.
         MainActivity.exitIfWindowless()

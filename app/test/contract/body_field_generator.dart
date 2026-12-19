@@ -763,7 +763,7 @@ final class _Generator {
     final min = f.min?.toInt();
     final max = f.max?.toInt();
     // `max_when` — условный потолок: значение под ним, иначе санитайзер
-    // заменит его и круг сравнивал бы не с тем, что положили.
+    // заменит его или добавит предупреждение.
     final ceiling = f.maxWhen?['max'];
     var v = 8;
     if (min != null && v < min) v = min;

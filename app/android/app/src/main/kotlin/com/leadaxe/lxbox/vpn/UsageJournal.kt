@@ -145,17 +145,28 @@ object UsageJournal {
     }
 
     /// Для процесса окна (будильник фонового прохода): туннель, по журналу,
-    /// поднят — последняя отметка сессии открывает её, а отметка «жив» свежее
-    /// трёх минут (сервис переписывает её раз в минуту). Без вызова `:bg`:
-    /// проверка не поднимает процесс сервиса. Точный ответ даёт проход.
+    /// поднят — последняя отметка сессии открывает её, и сессия начата в этом
+    /// включении телефона (после перезагрузки незакрытая сессия — не туннель).
+    /// Свежесть отметки «жив» не требуется: её пишет таймер сервиса, а он в
+    /// спящем телефоне стоит. Сессию, брошенную убитым сервисом, отсекает
+    /// будильник по живому процессу сервиса. Без вызова `:bg`: проверка не
+    /// поднимает процесс сервиса. Точный ответ даёт проход.
     fun tunnelLikelyUp(ctx: Context): Boolean = runCatching {
-        val d = dir(ctx)
-        val open = lastSession(readLines(File(d, LOG)))?.opens == true
-        val alive = readAlive(File(d, ALIVE))
-        open && alive != null && System.currentTimeMillis() - alive.wall in 0..ALIVE_FRESH_MS
+        val last = lastSession(readLines(File(dir(ctx), LOG)))
+        last != null && last.opens && sameBoot(last)
     }.getOrDefault(false)
 
-    private const val ALIVE_FRESH_MS = 3 * 60 * 1000L
+    /// Отметка этого включения телефона: время с загрузки не меньше её и
+    /// момент загрузки, посчитанный по ней, совпадает с нынешним (запас —
+    /// на подводку часов).
+    private fun sameBoot(m: Mark): Boolean {
+        val el = SystemClock.elapsedRealtime()
+        if (el < m.elapsed) return false
+        val bootNow = System.currentTimeMillis() - el
+        return kotlin.math.abs(bootNow - (m.wall - m.elapsed)) <= BOOT_SLACK_MS
+    }
+
+    private const val BOOT_SLACK_MS = 10 * 60 * 1000L
 
     private fun readLines(f: File): List<String> =
         if (f.exists()) f.readLines().filter { it.isNotBlank() } else emptyList()

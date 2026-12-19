@@ -14,6 +14,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/services/contract/body_sanitizer.dart';
 import 'package:lxbox/services/contract/registry.dart';
 
@@ -21,6 +22,13 @@ import '../contract_paths.dart';
 
 /// Пин ядра реестра: под ним `min_core`-поля корпуса законны.
 const _core = '1.14.1-lx.4';
+
+/// Код [w] дало правило `max_when` с `keep: true`: значение оставлено.
+bool _keepsValue(String type, RegistryWarning w) {
+  final rule =
+      ContractRegistry.I.schemaFor(type)?.fields[w.path ?? '']?.maxWhen;
+  return rule?['keep'] == true && rule?['code'] == w.code;
+}
 
 void main() {
   final corpusRoot = Directory('$kVendorRoot/corpus/body');
@@ -61,13 +69,8 @@ void main() {
           // не трогает, проверять нечего.
           if (ContractRegistry.I.schemaFor(type) == null) continue;
 
-          // §473 — вход берётся из ПУТИ кейса: `body/singbox/**` это тела в
-          // собственной форме ядра, и правило `max_when.except_sources`
-          // оставляет им значение. Прогони мы их входом «ссылка», кейс
-          // `endpoints_awg_mtu_high` был бы зелёным ложно: первый проход
-          // заклампил бы 1420 до 1280, второй промолчал бы, и инвариант
-          // «санитайзер идемпотентен» подтвердился бы на теле, которого в
-          // приложении не бывает.
+          // Вход берётся из ПУТИ кейса: `body/singbox/**` — тела в собственной
+          // форме ядра.
           final source =
               rel.startsWith('singbox/') ? BodySource.singbox : BodySource.other;
 
@@ -92,10 +95,12 @@ void main() {
           // из этого исключены по определению: ими реестр помечает значение,
           // которое ОСТАВЛЯЕТ (`advisory`, `max_when.note_code`), и они
           // повторяются на каждом проходе ровно потому, что тело не меняют.
+          // Так же ведёт себя код правила `max_when` с `keep` (§473).
           // Устойчивость тела проверяет сравнение ниже, а не этот expect.
           final kept = second.warnings
               .where((w) =>
-                  ContractRegistry.I.textFor(w.code)?.severity != 'info')
+                  ContractRegistry.I.textFor(w.code)?.severity != 'info' &&
+                  !_keepsValue(type, w))
               .map((w) => '${w.code}@${w.path}')
               .toList();
           expect(
@@ -324,6 +329,11 @@ void main() {
                 expect(codes, contains('${mw['note_code']}'),
                     reason: '$rel $path: note_code "${mw['note_code']}" '
                         'отсутствует в warnings.json');
+              }
+              if (mw['keep'] == true) {
+                expect(mw.containsKey('except_sources'), isFalse,
+                    reason: '$rel $path: при keep значение не меняется ни на '
+                        'одном входе — исключать нечего');
               }
               final anySet = (mw['when'] as Map?)?['any_set'];
               expect(anySet, isA<List>().having((l) => l.length, 'непустой',

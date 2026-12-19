@@ -180,15 +180,55 @@ void main() {
       expect(h.posts, hasLength(1));
     });
 
-    test('only through the tunnel: no tunnel — no request, delay re-rolled '
-        'when it comes up', () async {
+    test('only through the tunnel: the delay expired while the tunnel was '
+        'down — sent at the first check with the tunnel', () async {
       await h.onAndPastDelay();
+      final d = (await h.s).delayUntil!;
       h.path = null;
       expect(await h.sender.check(), UsageCheck.noPath);
-      expect((await h.s).delayUntil, isNull);
+      expect((await h.s).delayUntil, d, reason: 'kept without a path');
       expect(h.posts, isEmpty);
+      h.now = h.now.add(const Duration(hours: 5));
+      expect(await h.sender.check(), UsageCheck.noPath);
+      h.path = const UsagePath.plain();
+      expect(await h.sender.check(), UsageCheck.sent);
+      expect(h.posts, hasLength(1));
+    });
+
+    test('the delay survives a disconnect: not re-rolled when the tunnel '
+        'comes back, sent at its end', () async {
+      await h.sender.setShare(true);
+      expect(await h.sender.check(), UsageCheck.delay);
+      final d = (await h.s).delayUntil!;
+      h.now = h.now.add(const Duration(minutes: 2));
+      h.path = null;
+      expect(await h.sender.check(), UsageCheck.noPath);
+      expect((await h.s).delayUntil, d);
+      // Срок без пути уходит Android-заданию как есть.
+      expect(h.schedules.last.$1, d);
       h.path = const UsagePath.plain();
       expect(await h.sender.check(), UsageCheck.delay);
+      expect((await h.s).delayUntil, d, reason: 'not re-rolled');
+      expect(h.posts, isEmpty);
+      h.now = d;
+      expect(await h.sender.check(), UsageCheck.sent);
+      expect(h.posts, hasLength(1));
+      expect((await h.s).delayUntil, isNull);
+    });
+
+    test('a delay more than 60 minutes ahead (clock set back) is rolled again',
+        () async {
+      await h.sender.setShare(true);
+      await h.store.write((await h.s)
+          .copyWith(delayUntil: h.now.add(const Duration(days: 2))));
+      h.path = null;
+      expect(await h.sender.check(), UsageCheck.noPath);
+      expect(h.schedules.last.$1, h.now,
+          reason: 'the background job is not held for two days');
+      h.path = const UsagePath.plain();
+      expect(await h.sender.check(), UsageCheck.delay);
+      final m = (await h.s).delayUntil!.difference(h.now).inMinutes;
+      expect(m, inInclusiveRange(5, 60));
     });
 
     test('no whole day and the registration is done — no request at all',

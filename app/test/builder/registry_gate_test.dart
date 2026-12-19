@@ -154,10 +154,7 @@ void main() {
       expect(entry.map, body);
     });
 
-    // §473 — условный потолок MTU у AmneziaWG (`max_when`, контракт 1.1.5) и
-    // его исключение по входу. Гард — единственный, кто тело переписывает, и
-    // именно здесь исключение обязано соблюдаться: §455 обещает, что узел
-    // `origin.kind: json` идёт в ядро ДОСЛОВНО.
+    // §473 — MTU AmneziaWG гард не меняет ни у какого узла, только сообщает.
     Endpoint awgEndpoint(int? mtu, {String tag = 'awg-ep'}) =>
         Endpoint(<String, dynamic>{
           'type': 'wireguard',
@@ -176,7 +173,7 @@ void main() {
           ],
         });
 
-    test('§455 — дословному JSON-телу гард MTU НЕ подменяет, только info', () {
+    test('§455 — дословному JSON-телу гард MTU НЕ подменяет, только сообщает', () {
       final entry = awgEndpoint(1420);
       entry.authored = true;
       final report = applyRegistryGate([entry], coreVersion: _core);
@@ -185,29 +182,26 @@ void main() {
       // настройка человека исчезла бы на сборке, а §455 обещает обратное.
       expect(entry.map['mtu'], 1420);
       expect(report.dropped, isEmpty);
-      // Info-код при этом есть: молчать о завышенном MTU тоже нельзя —
+      // Предупреждение при этом есть: молчать о завышенном MTU тоже нельзя —
       // туннель поднимется, а данные не пойдут.
       expect(report.warnings.single, contains('awg-ep: '));
       expect(report.warnings.single, contains('[mtu=1420]'));
-      expect(report.warnings.single, contains('MTU above 1280'));
+      expect(report.warnings.single, contains('MTU above 1360'));
+      expect(report.warnings.single, isNot(contains('not applied')));
     });
 
-    test('то же тело БЕЗ метки дословности: MTU заменён потолком', () {
-      // Узел из ссылки/INI: тело собрал наш разбор, и потолок работает
-      // заменой. Пара к тесту выше — различие входов НАМЕРЕННОЕ, и держать
-      // его надо на виду.
+    test('то же тело БЕЗ метки дословности: MTU тоже остаётся', () {
       final entry = awgEndpoint(1420);
       final report = applyRegistryGate([entry], coreVersion: _core);
 
-      expect(entry.map['mtu'], 1280);
-      expect(report.warnings.single, contains('[mtu=1420]'),
-          reason: 'в коде — ИСХОДНОЕ значение, а не то, чем его заменили');
-      expect(report.warnings.single, contains('MTU lowered to 1280'));
+      expect(entry.map['mtu'], 1420);
+      expect(report.warnings.single, contains('[mtu=1420]'));
+      expect(report.warnings.single, contains('MTU above 1360'));
     });
 
-    test('обычный WireGuard: потолка нет ни на каком входе', () {
+    test('обычный WireGuard: предупреждения нет', () {
       // `max_when.when.any_set` судит РОД узла. Сработай он по полю, а не по
-      // набору awg-ключей, каждый plain-WG-узел потерял бы свой MTU.
+      // набору awg-ключей, каждый plain-WG-узел получил бы предупреждение.
       final entry = Endpoint(<String, dynamic>{
         'type': 'wireguard',
         'tag': 'plain-wg',
@@ -228,26 +222,26 @@ void main() {
       expect(report.warnings, isEmpty);
     });
 
-    test('jc: 0 — законный AWG-узел, потолок с него не снимается', () {
+    test('jc: 0 — законный AWG-узел, предупреждение есть', () {
       // Предикат условия судит НАЛИЧИЕ ключа, а не непустоту значения
       // (в отличие от `conflicts`/`requires`, §467). `jc: 0` значит «мусорные
       // пакеты выключены» у настоящего AmneziaWG — прочитай условие это как
-      // «поля нет», туннель молча перестал бы нести данные.
+      // «поля нет», предупреждение пропало бы.
       final entry = awgEndpoint(1420, tag: 'awg-jc0');
       entry.map['jc'] = 0;
       final report = applyRegistryGate([entry], coreVersion: _core);
-      expect(entry.map['mtu'], 1280);
+      expect(entry.map['mtu'], 1420);
       expect(report.warnings.single, contains('awg-jc0: '));
     });
 
-    // §577 — ожидание изменено: прежде дефолт 1280 дописывался и дословному
+    // §577 — ожидание изменено: прежде дефолт дописывался и дословному
     // телу. Тихий `default_when` без `core_rejects` — мягкое правило, и
     // авторское тело уходит в ядро как написано (критерий 1 спеки 577).
     // Обычному телу дефолт дописывается по-прежнему.
-    test('MTU не задан — дефолт 1280 у обычного тела, авторское как есть', () {
+    test('MTU не задан — дефолт 1360 у обычного тела, авторское как есть', () {
       final plain = awgEndpoint(null);
       expect(applyRegistryGate([plain], coreVersion: _core).warnings, isEmpty);
-      expect(plain.map['mtu'], 1280);
+      expect(plain.map['mtu'], 1360);
 
       final entry = awgEndpoint(null);
       entry.authored = true;

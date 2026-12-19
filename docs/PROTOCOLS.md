@@ -980,7 +980,7 @@ AmneziaWG 3.x panels hand out links in this shape (contract 1.1.23, L×Box 2.24.
 
 Both must hold: an authority without `@` is legal for a link that keeps the key in the query, so `@` alone does not decide.
 
-**How it is read.** The authority is base64-decoded (std and url-safe, padded and unpadded alike), and the result is parsed as **INI, by the same rules as section 9** — `[Interface]` / `[Peer]`, the same field spellings, the same AWG and AWG 3.x keys, the same MTU clamp. There is one set of value rules for the two inputs, not two. Every parameter of the section names its source per form, so `privatekey`, for one, comes from the userinfo in the `url` form and from `Interface.PrivateKey` in `conf_b64`.
+**How it is read.** The authority is base64-decoded (std and url-safe, padded and unpadded alike), and the result is parsed as **INI, by the same rules as section 9** — `[Interface]` / `[Peer]`, the same field spellings, the same AWG and AWG 3.x keys, the same MTU rule. There is one set of value rules for the two inputs, not two. Every parameter of the section names its source per form, so `privatekey`, for one, comes from the userinfo in the `url` form and from `Interface.PrivateKey` in `conf_b64`.
 
 **The fragment is a label and is optional.** With no fragment the name falls back, in order, to the first `=`-less comment under `[Peer]` (where Proton and friends write the server name), then an import hint, then the peer address. The hint link is optional and L×Box passes none, so here the chain ends at the peer address — `awg://<blob>` with no fragment is named after the `Endpoint` host, not the literal `WireGuard`. The node's `rawSource` stays the original `awg://` link, not a `wireguard://` URI synthesised while parsing: the identity hash and the exported source are built from it.
 
@@ -993,7 +993,7 @@ One link is one node. A blob holding several `[Interface]` blocks is not an erro
 | Private key | userinfo | WireGuard private key |
 | Public key | `publickey` | Peer public key (required) |
 | Address | `address` | Comma-separated local addresses (required) |
-| MTU | `mtu` | The MTU value (default 1408; on every AmneziaWG node, 3.x included, the registry caps it at 1280 — replaced on link/INI inputs, kept with an info code on a sing-box body, see [8.5](#85-amneziawg-awg-awg2)) |
+| MTU | `mtu` | The MTU value (default 1408; on every AmneziaWG node, 3.x included, the default is 1360 and a value above 1360 is kept with a warning, see [8.5](#85-amneziawg-awg-awg2)) |
 | Pre-shared key | `presharedkey` | Peer pre-shared key |
 | Keepalive | `keepalive` | Persistent keepalive interval: `N` seconds, or an AWG 3.x range `N-M` (emitted as the string `"N-M"`; the core re-picks the interval on every timer, §421) |
 | Allowed IPs | `allowedips` | Peer allowed IPs (default: `0.0.0.0/0, ::/0`) |
@@ -1084,7 +1084,7 @@ Rules for the query form:
   `curl`; `ip=quic` needs `id`.
 - `headerprotectionkey` needs each of `s1`–`s4` to be at least 12, otherwise the
   node is dropped.
-- Of the node's `mtu`, at most 1280 is used (see “MTU clamp” below).
+- The node's `mtu` is used as written; without one it is 1360 (see “AmneziaWG MTU” below).
 
 **The node name** is taken from the first source that has one: the fragment
 `#name` → the first comment under `[Peer]` without `=` (the base64 `.conf` and
@@ -1125,32 +1125,23 @@ AmneziaWG 3.x panels more often hand out the other form — `awg://<base64 of th
 
 The model is the `Awg` class in [`node_spec.dart`](../app/lib/models/node_spec.dart) (`WireguardSpec.awg`, where `null` means ordinary WG). The round trip is complete: URI / INI / sing-box JSON → `Awg` → `emit()` / `toUri()` with no loss. The order of AWG keys in the body is the same on all three inputs — AWG 3.x first, then the numeric AWG2 fields and `i*` — because golden configs are compared byte for byte.
 
-### MTU clamp
+### AmneziaWG MTU
 
-Since contract 1.1.5 (§473) the rule lives in the **registry**, not in Dart: the ceiling, the default and the set of marker fields that make a node AmneziaWG all come from `wireguard.body.fields.mtu` (`max_when`, `default_when`). Since §472 step 7 the registry also **executes** it, on every input, through `RegistrySanitizer`; the hand-written `awgClampMtu` / `awgMtuByRegistry` / `awgMtuWarnings` are gone. Two cases the sanitiser cannot reach stay with the pipeline, and both would otherwise fail silently: a node that **asked** for AmneziaWG but kept no valid AWG field (the condition judges keys in the body, and none are left — §463), and a registry that failed to load (`kAwgMtuFallback`). No second copy of the numbers exists in the code.
+The app never changes a written `mtu`, on any input: link (`wireguard://`, `awg://`), `.conf`, Amnezia export, subscription, sing-box body, editor, Debug API. The rule lives in the **registry** (`wireguard.body.fields.mtu`: `default_when`, `max_when` with `keep: true`) and is executed by `RegistrySanitizer`.
 
-For AWG nodes the client MTU is **clamped to `min(mtu, 1280)`**, and with no explicit `mtu` the default is **1280**. Ordinary WG is left alone (the core's own default of 1408 applies, and the field is not emitted at all).
-
-**What makes a node AmneziaWG** is the presence of any one of ~27 marker keys (`jc`, `jmin`, `jmax`, `s1`–`s4`, `h1`–`h4`, `i1`–`i5`, `id`, `ip`, `ib`, `header_protection_key`, `content_padding_addition`, the AWG 3.x timers, `random_trailers`, `disable_cookies`). The condition judges the **presence of the key**, not whether the value is non-empty: `jc: 0` means “junk packets off” on a genuine AmneziaWG node, and reading it as “no field” would lift the ceiling off a node that needs it. This is the opposite of how `conflicts`/`requires` are judged (§467, by value) — the two predicates are deliberately separate.
-
-**The input decides whether the value is replaced** (owner's decision of 2026-09-18 — the only place in the contract where the input affects the result):
-
-| Input | `mtu > 1280` on an AWG node | Code |
+| `mtu` of an AmneziaWG node | In the config | Code |
 |---|---|---|
-| sing-box body (`origin.kind: json`, subscription bodies, a pasted object) | **kept as written** | `awg_mtu_high`, info |
-| link (`wireguard://`, `awg://`), `.conf`, Amnezia export, editor form | replaced with 1280 | `awg_mtu_clamped`, warning |
-| any input, `mtu` not set | 1280 substituted | none — a default is not a replacement |
+| up to 1360 | as written | none |
+| above 1360 | as written | `awg_mtu_high`, warning |
+| not set | 1360 | none — a default is not a replacement |
 
-The grounds are about ownership, not technology: a sing-box body was written in the core's own form by the user or the subscription, and rewriting that silently is not the app's to do; a value in a link or a `.conf` was made up by the provider's generator. The exception survives a restart by construction — the input is derived from `rawSource`, the very text kept in storage, and parsing runs afresh on every load. It is honoured by the build gate too, so §455 (a `json` node reaches the core verbatim) still holds.
+Ordinary WireGuard is left alone: the core's own default of 1408 applies, and the field is not emitted at all.
 
-Why 1280:
-- it is both AmneziaWG's own recommended client MTU and the minimum IPv6 MTU, so it is safe on any path (PPPoE 1492, mobile, nested tunnels);
-- the “exact” ceiling of `1500 − 60 − max(s3, s4)` is fragile — it assumes a path MTU of exactly 1500, which AWG users usually do not have;
-- the risks are asymmetric: setting it too low only makes packets slightly smaller, while setting it too high fails silently (the handshake works, no data flows).
+**What makes a node AmneziaWG** is the presence of any one of ~27 marker keys (`jc`, `jmin`, `jmax`, `s1`–`s4`, `h1`–`h4`, `i1`–`i5`, `id`, `ip`, `ib`, `header_protection_key`, `content_padding_addition`, the AWG 3.x timers, `random_trailers`, `disable_cookies`), a ranged `keepalive`, or an input that asked for AmneziaWG (`source_kind`). The condition judges the **presence of the key**, not whether the value is non-empty: `jc: 0` means “junk packets off” on a genuine AmneziaWG node. This is the opposite of how `conflicts`/`requires` are judged (§467, by value) — the two predicates are deliberately separate.
 
-An explicitly lower MTU (≤ 1280) is respected as given.
+Why 1360: the WireGuard wrapper adds 60 bytes over IPv4 and 80 over IPv6, so a full packet takes 1420 or 1440 bytes and fits a 1500 or 1492 (PPPoE) network. It may not fit when the operator's limit is about 1400, when the node goes through another tunnel with a smaller MTU, or when the server pads every data packet (`s4`). The handshake then works and no data flows; lowering the MTU to 1280 helps. Below 1360 no warning is shown.
 
-**AWG 3.x is treated the same way** (§421, decision of 2026-09-05 after the device acceptance: with the 1376 an Amnezia export carries, no data flowed through the owner's server; with 1280 the tunnel worked). An AWG 3.x marker on its own — any AWG 3.x key, even a malformed one, or a ranged `keepalive` — makes the node AmneziaWG even without a single AWG 2.0 field, so it gets the 1280 default and the ceiling like any other AWG node. An explicitly lower value (1200) is respected.
+Until contract 1.1.227 a value above 1280 was replaced with 1280 on every input except the user's own sing-box body, and the default was 1280. WARP nodes the app creates itself write `mtu: 1280` explicitly and are not affected.
 
 ### INI
 

@@ -37,7 +37,7 @@ void main() {
         )!;
     expect(
       spec.warnings.whereType<RegistryWarning>().map((w) => w.code),
-      contains('awg_mtu_clamped'),
+      contains('awg_mtu_high'),
       reason: 'sanitizer должен поставить warning до сборки',
     );
     return spec;
@@ -110,7 +110,7 @@ void main() {
       );
       expect(topWarningSeverity(ws), WarningSeverity.warning);
       expect(
-        ws.whereType<RegistryWarning>().any((w) => w.code == 'awg_mtu_clamped'),
+        ws.whereType<RegistryWarning>().any((w) => w.code == 'awg_mtu_high'),
         isTrue,
       );
     });
@@ -171,7 +171,7 @@ void main() {
       );
       expect(topWarningSeverity(ws), WarningSeverity.warning);
       expect(
-        ws.whereType<RegistryWarning>().any((w) => w.code == 'awg_mtu_clamped'),
+        ws.whereType<RegistryWarning>().any((w) => w.code == 'awg_mtu_high'),
         isTrue,
       );
     });
@@ -180,7 +180,7 @@ void main() {
       final node = awgHomeNode();
       final entries = [userServerEntry(node)];
       const buildWarn = RegistryWarning(
-        code: 'awg_mtu_clamped',
+        code: 'awg_mtu_high',
         path: 'mtu',
         value: '1420',
       );

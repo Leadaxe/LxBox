@@ -95,11 +95,11 @@ Principles the feature protects:
   **Witness:** widget test "private_key role" and the `copyNodeUri` group (dialog
   "Link contains a private key", cancel does not touch the clipboard). **Mutation:** detecting a
   private key by the node class rather than by the field's role in the registry.
-- **P14. AmneziaWG gets an MTU ceiling of 1280.** A link/INI without MTU → 1280, above
-  → 1280 with code `awg_mtu_clamped`; plain WireGuard is not touched; an authored
-  sing-box body keeps the value with an info code. **Witness:** unit test "sing-box body with mtu=1420:
-  value intact, info code". **Mutation:** clamping by the `wireguard` protocol without
-  the AWG marker.
+- **P14. The MTU of an AmneziaWG node is not changed.** A written value goes into the
+  config as is on every input; above 1360 the node gets the warning `awg_mtu_high`;
+  without MTU → 1360 without a code; plain WireGuard is not touched. **Witness:** corpus
+  cases `awg_mtu_1360_kept`, `awg_mtu_1361_warned`, `awg_mtu_1420_clamped`. **Mutation:**
+  replacing the value, or a warning on the `wireguard` protocol without the AWG marker.
 - **P15. A provider banner does not become a node.** A link to `0.0.0.0`,
   loopback or `localhost` is dropped with code `provider_banner_link`, the remark
   after `#` travels as a message. **Witness:** unit tests "a banner as the ONLY entry of
@@ -123,7 +123,7 @@ limits.
 | Amnezia profile decompression | ≤ 4 MiB (anti-bomb) | registry limit |
 | Depth of base64 wrapper removal | 2 | `max_unwrap_depth` of source kinds |
 | `detour` chain length at import | ≤ 8 links, beyond that truncated with a code | registry limit |
-| AmneziaWG MTU ceiling | 1280 | registry rule `wireguard.mtu` |
+| AmneziaWG MTU: default and warning threshold | 1360 | registry rule `wireguard.mtu` |
 | Comments in a link list | lines with `#`, `//`, `;` | `line_comment_prefixes` |
 | Banner targets | `0.0.0.0`, `127.0.0.1`, `::`, `::1`, `localhost` | `banner_targets` |
 | Service schemes | `incy`, `happ` with path `routing/…` → info code | `service_schemes` |

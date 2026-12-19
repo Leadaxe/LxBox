@@ -1482,7 +1482,8 @@ final class _Ctx {
   /// §473 — условный потолок `max_when`. Возвращает значение, которое
   /// остаётся в теле: заменённое потолком либо исходное.
   ///
-  /// Три исхода, и путать их нельзя:
+  /// `keep: true` (контракт 1.1.227) — значение остаётся на ЛЮБОМ входе, узел
+  /// получает `code`: так судится `mtu` у AmneziaWG. Без `keep` три исхода:
   ///
   /// 1. условие `when` не выполнено (узел не того рода) — правила нет вовсе;
   /// 2. выполнено, вход НЕ в `except_sources` — значение заменяется потолком,
@@ -1491,8 +1492,7 @@ final class _Ctx {
   ///    `note_code` (severity info).
   ///
   /// Исход 3 — единственное место контракта, где вход узла влияет на
-  /// результат (решение владельца 18.09.2026): тело в форме ядра человек или
-  /// подписка написали сами, и молча переписывать его нельзя.
+  /// результат: авторское тело молча переписывать нельзя.
   ///
   /// Условие читается по ИСХОДНОМУ телу объекта ([root] через [_anySetInBody]),
   /// а не по уже очищенному: род узла задаёт то, что автор написал. Битый
@@ -1506,6 +1506,12 @@ final class _Ctx {
     if (v <= ceiling) return v;
     if (!_conditionHolds(rule['when'], root)) return v;
 
+    final code = rule['code'] as String?;
+    if (rule['keep'] == true) {
+      if (code != null) warn(code, path: path, value: v, secret: f.secret);
+      return v;
+    }
+
     final except = (rule['except_sources'] as List?)?.map((e) => '$e');
     if (except != null && except.contains(source.registryName)) {
       final note = rule['note_code'] as String?;
@@ -1515,7 +1521,6 @@ final class _Ctx {
       return v;
     }
 
-    final code = rule['code'] as String?;
     // Код на ИСХОДНОМ значении: человеку нужно видеть, что он написал.
     if (code != null) warn(code, path: path, value: v, secret: f.secret);
     return ceiling;

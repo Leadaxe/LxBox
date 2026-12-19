@@ -35,8 +35,14 @@ the statistics server when the conditions are met. The same summary is what
   the owner.
 - With it off: any time there is a network.
 - A regular summary (one with days) does not leave at the moment of
-  connecting: it waits a random 5–60 minutes once the conditions are first
-  met. The registration (below) leaves at once.
+  connecting: at the first check when it is due and there is a path, the app
+  sets a time a random 5–60 minutes ahead and keeps it until the send. A
+  check without a path leaves it alone: a tunnel taken down and brought up
+  again does not move it. The time has come and there is a path — the summary
+  leaves in that same check, with no new delay. The time is erased just before
+  the request, when there is nothing to send, on turning statistics off and on
+  **Delete my data**; a time more than 60 minutes ahead (the clock was set
+  back) is set again. The registration (below) leaves at once.
 - Whole local days only: the period ends yesterday; today stays in the next
   period.
 - The period is at most 30 days; older days fall out.
@@ -49,12 +55,17 @@ the statistics server when the conditions are met. The same summary is what
 - Without the window the background update job (the same job that updates
   subscriptions with the window closed) runs the same check: it wakes at the
   statistics due time, and, when sending needs the tunnel, only while the
-  tunnel journal shows the tunnel up. In proxy-only mode on SOCKS with
+  phone's own signs show the tunnel up: the tunnel journal has an open session
+  from this boot and the VPN service process is running (the "alive" mark
+  need not be fresh). The check itself has the final word on the path. Besides
+  the hourly run, a one-off run of the job is set for a future statistics due
+  time (needs a network; survives a reboot; a new time replaces it, "no due
+  time" removes it). External limit: in deep sleep Android runs jobs only in
+  its maintenance windows, so "at the due time" means "at the first such
+  window after it". In proxy-only mode on SOCKS with
   "only through the VPN or proxy" there is never a path, so the job is not
   woken for statistics at all; saving another mode recomputes it at once.
-  Known limit: the journal's "alive" mark is refreshed once a minute, and in
-  deep sleep it may be older than three minutes — an hourly wake then skips,
-  the send moves to a later wake, nothing is lost. The VPN service asks for a run of that
+  The VPN service asks for a run of that
   job about ten seconds after the tunnel comes up (as a rule within a minute),
   so a VPN started by a tile,
   autostart, always-on or automation sends without the window. After an app
@@ -185,3 +196,4 @@ the server already has from the same ID replaces the earlier one.
 |---|---|---|---|
 | 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | Summary format, sending conditions, server answers, the ID |
 | 2 | [Registration and the windowless check](../../../tasks/809-usage-statistics.md#revision-first-registration-and-the-windowless-check-2026-12-13) | Done | A summary without days at once, the check without the window, the sent-once mark |
+| 3 | [The delay survives a disconnect](../../../tasks/809-usage-statistics.md#revision-the-random-delay-survives-a-disconnect-the-job-wakes-for-it-2026-12-19) | Done | The random delay is kept until the send; the background job wakes at the due time |
