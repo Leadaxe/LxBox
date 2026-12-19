@@ -218,9 +218,12 @@ typedef BackupServerMerge = ({
   /// тегом члена. Позиции цепочек переводит [resolveBackupChainHops].
   BackupLinkMapper linkOf,
 
-  /// Задача 790 — цель файла на сервер папки файла → его финальный тег здесь
-  /// (BACKUP.md §3); только сменившиеся.
-  Map<String, String> targetRenames,
+  /// Задача 790 — имя сервера папки в файле → его финальный тег здесь, `null` —
+  /// неясно какой ([_folderFileTargets]).
+  Map<String, String?> folderTargets,
+
+  /// Серверы папок, которым имя дало слияние: файл этого имени не знал.
+  Set<NodeLink> renamedMembers,
 });
 
 /// §439 — перевод ссылки файла в адрес здесь ([BackupServerMerge.linkOf]).
@@ -414,6 +417,8 @@ BackupServerMerge mergeBackupServers(
   // §439 N2 — куда легли члены папок файла (тег в файле → тег здесь) и
   // группы, чей состав переводится в адреса здесь после всех членов.
   final landings = <(int, String), String>{};
+  final landed = <_LandedServer>[];
+  final renamedMembers = <NodeLink>{};
   final autoGroups = <_BackupAutoGroup>[];
   for (final (position, _, _, item) in events) {
     if (item is LxFolder) {
@@ -495,7 +500,8 @@ BackupServerMerge mergeBackupServers(
       final count = (merged[at] as FolderServers).members.length;
       applied += _mergeFolderMember(
           merged, at, srv, body, NodeLink.none, touched,
-          landings: landings, stateDirs: stateDirs);
+          landings: landings, stateDirs: stateDirs, renamed: renamedMembers);
+      landed.add((srv: srv, at: at, member: touched.last.member));
       if ((merged[at] as FolderServers).members.length > count) {
         pendingLinks
             .add((at: at, member: count, link: srv.detour, count: false));
@@ -581,7 +587,8 @@ BackupServerMerge mergeBackupServers(
     final at =
         _folder0xAt(merged, srv, folderByName, takenIds, added, position);
     applied += _mergeFolderMember(merged, at, srv, body, NodeLink.none, touched,
-        landings: landings, stateDirs: stateDirs);
+        landings: landings, stateDirs: stateDirs, renamed: renamedMembers);
+    landed.add((srv: srv, at: at, member: touched.last.member));
   }
 
   applied += _bindBackupAutoGroups(merged, autoGroups, linkIds, landings);
@@ -596,13 +603,10 @@ BackupServerMerge mergeBackupServers(
     landings: landings,
     rootNames: rootNames,
   );
-  final targetRenames = _folderTargetRenames(
+  final folderTargets = _folderFileTargets(
     merged: merged,
-    incoming: incoming,
+    landed: landed,
     folders: folders,
-    folderAtKey: folderAtKey,
-    folderByName: folderByName,
-    landings: landings,
     rootNames: rootNames,
   );
   for (final p in pendingLinks) {
@@ -654,47 +658,61 @@ BackupServerMerge mergeBackupServers(
     touched: touched,
     linkOf: (NodeLink link, {bool legacy = false}) =>
         linkOf(link, legacy: legacy),
-    targetRenames: targetRenames,
+    folderTargets: folderTargets,
+    renamedMembers: renamedMembers,
   );
 }
 
-/// Финальный тег сервера папки в файле → его финальный тег здесь. Сервер мог
-/// получить суффикс при слиянии или узнаться по телу под другим тегом, а
-/// экспортёр — склеить префикс по-своему. Корневое имя сильнее; тег, под
-/// который подходят несколько серверов файла, не переводится. Группы папок —
-/// не цели.
-Map<String, String> _folderTargetRenames({
+/// Сервер папки файла [srv] и место, куда он лёг.
+typedef _LandedServer = ({LxServer srv, int at, int member});
+
+/// Имена серверов папок в файле → финальный тег здесь (BACKUP.md §3); `null` —
+/// неясно, какой это сервер: имя в файле у нескольких (выключенные рядом с
+/// единственным включённым не считаются) или здешний тег носит ещё корневое
+/// имя либо другой сервер папки, идущий в конфиг (NODE_LINK §9.2).
+Map<String, String?> _folderFileTargets({
   required List<ServerList> merged,
-  required List<LxServer> incoming,
+  required List<_LandedServer> landed,
   required List<LxFolder> folders,
-  required Map<String, int> folderAtKey,
-  required Map<String, int> folderByName,
-  required Map<(int, String), String> landings,
   required Set<String> rootNames,
 }) {
   final folderByKey = {for (final f in folders) f.key: f};
-  final rootTaken = {...rootNames, ...lxImportRootNodeTags(merged)};
-  final byForm = <String, Set<(int, String)>>{};
-  for (final srv in incoming) {
-    if (srv.autoGroup != null || srv.name.isEmpty) continue;
-    final f = folderByKey[srv.folderRef];
-    final at = srv.folderRef.isNotEmpty
-        ? folderAtKey[srv.folderRef]
-        : folderByName[srv.folder];
-    if (at == null || at < 0 || at >= merged.length) continue;
-    for (final form in _fileFinalForms(f?.tagPrefix ?? '', srv.name)) {
-      (byForm['$form${f?.tagPostfix ?? ''}'] ??= {}).add((at, srv.name));
+  final hereRoot = {...rootNames, ...lxImportRootNodeTags(merged)};
+  // Финальный тег → сколько серверов папок идёт под ним в конфиг.
+  final emitted = <String, int>{};
+  for (final l in merged) {
+    if (l is! FolderServers || !l.enabled) continue;
+    for (final n in l.nodes) {
+      if (n.isGroup || n.tag.isEmpty) continue;
+      final tag = containerFinalForm(l, n.tag);
+      emitted[tag] = (emitted[tag] ?? 0) + 1;
     }
   }
-  final out = <String, String>{};
-  byForm.forEach((form, servers) {
-    if (servers.length != 1 || rootTaken.contains(form)) return;
-    final (at, name) = servers.single;
-    final here =
-        containerFinalForm(merged[at], landings[(at, name)] ?? name);
-    if (here != form) out[form] = here;
-  });
-  return out;
+  final byName = <String, List<_LandedServer>>{};
+  for (final e in landed) {
+    if (e.srv.name.isEmpty) continue;
+    final f = folderByKey[e.srv.folderRef];
+    for (final form in _fileFinalForms(f?.tagPrefix ?? '', e.srv.name)) {
+      (byName['$form${f?.tagPostfix ?? ''}'] ??= []).add(e);
+    }
+  }
+  bool on(_LandedServer e) =>
+      e.srv.enabled && (folderByKey[e.srv.folderRef]?.enabled ?? true);
+  String? here(List<_LandedServer> hits) {
+    final only =
+        hits.length == 1 ? hits.single : hits.where(on).singleOrNull;
+    if (only == null) return null;
+    final folder = merged[only.at] as FolderServers;
+    final member = folder.members[only.member];
+    final raw = member.node?.tag ?? '';
+    if (raw.isEmpty) return null;
+    final tag = containerFinalForm(folder, raw);
+    final self = folder.enabled && member.enabled ? 1 : 0;
+    if (hereRoot.contains(tag) || (emitted[tag] ?? 0) > self) return null;
+    return tag;
+  }
+
+  return {for (final e in byName.entries) e.key: here(e.value)};
 }
 
 /// §439 — перевод ссылок файла в адреса здесь (NODE_LINK §7.2, §7.3), общий
@@ -871,7 +889,8 @@ int _mergeFolderMember(
   String body,
   NodeLink detour,
   List<BackupNodeRef> touched, {
-  Map<(int, String), String>? landings,
+  required Map<(int, String), String> landings,
+  required Set<NodeLink> renamed,
   StateDirNames? stateDirs,
 }) {
   final folder = merged[folderAt] as FolderServers;
@@ -880,7 +899,7 @@ int _mergeFolderMember(
   if (hit >= 0) {
     final here = folder.members[hit].node?.tag ?? '';
     if (srv.name.isNotEmpty && here.isNotEmpty) {
-      landings?[(folderAt, srv.name)] = here;
+      landings.putIfAbsent((folderAt, srv.name), () => here);
     }
     touched.add((list: folderAt, member: hit));
     // §578/§656 — поля записи: `true` из файла; отсутствие своё не
@@ -909,7 +928,7 @@ int _mergeFolderMember(
     merged[folderAt] = folder.copyWith(members: members);
     return 1;
   }
-  final member = FolderMember(
+  var member = FolderMember(
     raw: body,
     dialect: srv.dialect, // §722; `null` — 0.x, вид от движка
     nameHint: srv.name, // §456 — имя записи главнее имени из текста
@@ -928,9 +947,19 @@ int _mergeFolderMember(
     stateDirId: stateDirs?.adopt(srv.stateDirId) ?? srv.stateDirId,
     tls: srv.tls ?? TlsPolicy.none, // §636
   );
-  final here = member.node?.tag ?? '';
+  // Сырой тег уникален в папке (NODE_LINK §3): занятое имя получает `-2`.
+  var here = member.node?.tag ?? '';
+  final taken = containerRawTagSet(folder);
+  if (taken.contains(here)) {
+    final base = here;
+    for (var n = 2; taken.contains(here); n++) {
+      here = '$base-$n';
+    }
+    member = member.copyWith(nameHint: here);
+    renamed.add(NodeLink(folderId: folder.id, tag: here));
+  }
   if (srv.name.isNotEmpty && here.isNotEmpty) {
-    landings?[(folderAt, srv.name)] = here;
+    landings.putIfAbsent((folderAt, srv.name), () => here);
   }
   merged[folderAt] = folder.copyWith(members: [...folder.members, member]);
   touched.add((list: folderAt, member: folder.members.length));

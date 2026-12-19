@@ -188,10 +188,11 @@ typedef DnsBackupApply = ({
 ///
 /// Н9 (первая линия fail-closed): у записей, которых импорт коснулся
 /// (дописанные template/user и template с наложенными именами), цель
-/// маршрута вне [knownTargets] — переменная типа `outbound` по объявлению
-/// сервера или `body.detour` пользовательского — выключает запись с
-/// `backup_unknown_outbound`; значение остаётся. [knownTargets] `null` —
-/// проверять нечем, цели не режутся. Значения типа `dns_server` не
+/// маршрута, которую [targets] не нашёл, — переменная типа `outbound` по
+/// объявлению сервера или `body.detour` пользовательского — выключает запись с
+/// `backup_unknown_outbound`; значение остаётся. Цель файла на сервер его папки
+/// ставится под здешним тегом; значение, которое запись держала до импорта,
+/// именем файла не считается. Значения типа `dns_server` не
 /// проверяются (висячий резолвер лечит сборка).
 ///
 /// §680/§681 — состав шаблонных записей (контракт 1.1.135, D-139, BACKUP.md
@@ -222,7 +223,7 @@ DnsBackupApply applyDnsBackup({
   required String strategy,
   String defaultDomainResolver = '',
   RecordVarDecls recordVars = RecordVarDecls.none,
-  Set<String>? knownTargets,
+  LxFileTargets? targets,
   List<LxBackupWarning>? warnings,
   String exportedByApp = '',
   DnsImportScene scene = const DnsImportScene(),
@@ -245,8 +246,19 @@ DnsBackupApply applyDnsBackup({
   final touched = <int>{};
   // §681 — позиции записей, заведённых импортом (пустая группа).
   final added = <int>{};
-  for (final s in incoming.servers) {
-    final key = _serverKey(s);
+  // Цели файла, которых здесь нет или неясно какие, по ключу сервера.
+  final lost = <String, Set<String>>{};
+  for (final fromFile in incoming.servers) {
+    final key = _serverKey(fromFile);
+    if (targets != null) {
+      lost[key] = {
+        for (final t in _serverTargets(fromFile, recordVars))
+          if (!targets.isFound(t)) t,
+      };
+    }
+    final s = targets == null
+        ? fromFile
+        : retargetDnsServerDirectionRefs(fromFile, recordVars, targets.renames);
     final incomingVars = s is DnsServerTemplate
         ? _declaredFileVars(s, recordVars, sink)
         : const <String, String>{};
@@ -272,9 +284,12 @@ DnsBackupApply applyDnsBackup({
     added.add(outServers.length - 1);
     applied++;
   }
-  if (knownTargets != null) {
+  if (targets != null) {
+    final known = targets.landed;
     for (final i in touched.toList()..sort()) {
-      final gated = _gateServerTarget(outServers[i], recordVars, knownTargets, sink);
+      final gated = _gateServerTarget(
+          outServers[i], recordVars, known, sink,
+          lost: lost[_serverKey(outServers[i])] ?? const {});
       if (gated != null) outServers[i] = gated;
     }
   }
@@ -471,28 +486,34 @@ Map<String, String> _declaredFileVars(
   return out;
 }
 
+/// Цели маршрута записи: у template — значения переменных типа `outbound` по
+/// объявлению, у пользовательской — `body.detour`.
+List<String> _serverTargets(DnsServerRef server, RecordVarDecls recordVars) => [
+      if (server case DnsServerTemplate(:final tag, :final varValues))
+        for (final d in recordVars.dnsServers[tag] ?? const <RecordVarDecl>[])
+          if (d.type == 'outbound' && (varValues[d.name] ?? '').isNotEmpty)
+            varValues[d.name]!,
+      if (server case DnsServerInline(:final body))
+        if (body['detour'] case final String detour
+            when detour.trim().isNotEmpty)
+          detour,
+    ];
+
 /// §441 (SPEC 129 Н9) — запись, чья цель маршрута не известна приёмнику,
-/// выключенной; `null` — цель известна или проверять нечем. Template-сервер —
-/// значения переменных типа `outbound` по объявлению; пользовательский —
-/// `body.detour`.
+/// выключенной; `null` — цель известна или проверять нечем. [lost] — цели
+/// файла, которых поиск не нашёл.
 DnsServerRef? _gateServerTarget(
   DnsServerRef server,
   RecordVarDecls recordVars,
-  Set<String> known,
-  List<LxBackupWarning> warnings,
-) {
-  final targets = <String>[
-    if (server case DnsServerTemplate(:final tag, :final varValues))
-      for (final d in recordVars.dnsServers[tag] ?? const <RecordVarDecl>[])
-        if (d.type == 'outbound' && (varValues[d.name] ?? '').isNotEmpty)
-          varValues[d.name]!,
-    if (server case DnsServerInline(:final body))
-      if (body['detour'] case final String detour when detour.trim().isNotEmpty)
-        detour,
-  ];
+  Set<String>? known,
+  List<LxBackupWarning> warnings, {
+  required Set<String> lost,
+}) {
   final unknown = [
-    for (final t in targets)
-      if (!lxIsKnownImportTarget(t, known)) t,
+    for (final t in _serverTargets(server, recordVars))
+      if (lost.contains(t) ||
+          known != null && !lxIsKnownImportTarget(t, known))
+        t,
   ];
   if (unknown.isEmpty) return null;
   for (final t in unknown) {

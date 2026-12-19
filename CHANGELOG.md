@@ -72,6 +72,15 @@
   удаление сервера или папки спрашивает другую цель. Одиночный сервер,
   переименованный выключенным, больше не теряет свои правила. Серверов подписок
   в списке по-прежнему нет.)
+- **Backup import finds the folder server a rule or a DNS server points to**,
+  also when the launcher wrote its name without a space after the folder prefix
+  or the server has another name here. If it is unclear which server is meant,
+  the rule arrives turned off. A server added to a folder where its name is
+  taken gets `-2`. (RU: Импорт бэкапа находит сервер папки, на который ведёт
+  правило или DNS-сервер, и когда лаунчер записал имя без пробела после
+  префикса папки, и когда здесь сервер назван иначе. Если неясно, какой сервер
+  имелся в виду, правило приезжает выключенным. Сервер, чьё имя в папке занято,
+  получает `-2`.)
 - **Debug API: a server in use is not deleted without a replacement.** When a
   rule, the default route or a DNS server uses the server, `DELETE /subs/{id}`,
   `/folders/{id}` and `/folders/{id}/members/{idx}` answer 409 with the list of

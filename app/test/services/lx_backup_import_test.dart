@@ -496,13 +496,51 @@ void main() {
       expectTarget(plan, 'W NL');
     });
 
-    test('корневое имя сильнее сервера папки', () {
+    test('имя приёмника — последнее, корневое имя файла — первое', () {
       expectTarget(
           planLxBackupImport(
               file([folder('F1', 'Work', 'p1')], 'WorkDE'),
               const LxImportReceiver(
                   directions: [Direction(tag: 'WorkDE', label: 'x')])),
+          'Work DE');
+      final root = {
+        ...(folder('x', '', 'p9')['nodes'] as List).single as Map<String, dynamic>,
+        'tag': 'WorkDE',
+      };
+      expectTarget(
+          planLxBackupImport(file([root, folder('F1', 'Work', 'p1')], 'WorkDE'),
+              const LxImportReceiver()),
           'WorkDE');
+    });
+
+    test('части json-правила: имя переводится, неясное выключает', () {
+      LxImportPlan plan(List<Map<String, dynamic>> folders) {
+        final f = jsonDecode(file(folders, 'WorkDE')) as Map<String, dynamic>;
+        ((f['rules'] as List).single as Map)['body'] = [
+          {'domain': ['a.example'], 'action': 'resolve'},
+          {'domain': ['a.example'], 'outbound': 'WorkDE'},
+        ];
+        return planLxBackupImport(jsonEncode(f), const LxImportReceiver());
+      }
+
+      final ok = plan([folder('F1', 'Work', 'p1')]).rules.single;
+      expect(ok.enabled, isTrue);
+      expect((jsonDecode((ok as CustomRuleJson).json) as List).last['outbound'],
+          'Work DE');
+      expect(
+          plan([folder('F1', 'Work', 'p1'), folder('F2', 'Work', 'p2')])
+              .rules
+              .single
+              .enabled,
+          isFalse);
+    });
+
+    test('занятое в папке имя — суффикс, цель идёт за сервером файла', () {
+      final here = planLxBackupImport(
+          file([folder('F1', 'W', 'other')], 'W DE'), const LxImportReceiver());
+      final plan = planLxBackupImport(file([folder('F1', 'W', 'p1')], 'W DE'),
+          LxImportReceiver(lists: here.lists));
+      expectTarget(plan, 'W DE-2');
     });
 
     test('подходят два сервера файла — строка остаётся', () {

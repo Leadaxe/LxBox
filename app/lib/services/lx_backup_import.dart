@@ -33,6 +33,7 @@ import 'dns/dns_backup.dart';
 import 'lx_backup.dart';
 import 'record_vars.dart';
 import 'settings_storage.dart';
+import 'tag_resolver.dart';
 import 'template_loader.dart';
 import 'warp/warp_backup.dart';
 
@@ -352,13 +353,32 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     systemTags: receiver.systemTags,
     receiverTargets: receiver.receiverTargets,
   );
-  // Задача 790 — сервер папки: сперва цель файла на его имя здесь, потом гейт.
-  final ruleTargets = lxImportRuleTargets(known, srvMerge.lists);
-  var file = gateLxBackupTargets(
-    retargetLxBackupFile(decoded, srvMerge.targetRenames, receiver.recordVars),
-    known,
-    ruleTargets: ruleTargets,
+  // Задача 790 — цели файла: сперва корневые имена файла, потом серверы его
+  // папок, последними имена приёмника (BACKUP.md §3).
+  final targets = LxFileTargets(
+    known: lxImportRuleTargets(known, srvMerge.lists,
+        except: srvMerge.renamedMembers),
+    folder: srvMerge.folderTargets,
+    fileRoot: {
+      ...lxImportRootNames(
+        directions: decoded.directions,
+        chainTags: [
+          for (final c in decoded.chains) c.tag,
+          for (final g in decoded.groups) g.tag,
+        ],
+        systemTags: receiver.systemTags,
+        replaceTags: [
+          for (final s in decoded.subscriptions) ...?s.replace?.names,
+          for (final f in decoded.folders) ...?f.replace?.names,
+        ],
+      ),
+      for (final s in decoded.servers)
+        if (s.folderRef.isEmpty && s.folder.isEmpty && s.name.isNotEmpty)
+          TagResolver.displayTag(s.tagPrefix ?? '', s.name),
+    },
   );
+  var file = gateLxBackupTargets(decoded, known,
+      targets: targets, decls: receiver.recordVars);
 
   final incomingChains = resolveBackupChainHops(
     file,
@@ -457,7 +477,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
           strategy: file.vars['dns_strategy'] ?? receiver.dns.strategy,
           defaultDomainResolver: receiver.dns.defaultDomainResolver,
           recordVars: receiver.recordVars,
-          knownTargets: ruleTargets,
+          targets: targets,
           warnings: extraWarnings,
           exportedByApp: file.exportedByApp,
           scene: DnsImportScene(
