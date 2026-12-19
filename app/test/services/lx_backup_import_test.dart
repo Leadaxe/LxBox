@@ -11,6 +11,7 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
+import 'package:lxbox/services/node_link_address.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 
@@ -547,6 +548,60 @@ void main() {
       // Два под одним тегом — первый.
       expectTarget(
           onto('US', 'other', [root('DE', 'p1'), root('DE', 'p2')]), 'DE');
+    });
+
+    test('добавленный сервер не берёт имя ни одного узла здесь', () {
+      List<String> names(LxImportPlan p) => [
+            for (final l in p.lists)
+              for (final n in containerNodes(l)) containerFinalForm(l, n.tag),
+          ];
+      final here = planLxBackupImport(
+              file([folder('F1', '', 'other')], 'DE'), const LxImportReceiver())
+          .lists;
+      final root = {
+        ...(folder('x', '', 'p1')['nodes'] as List).single
+            as Map<String, dynamic>,
+      };
+      // Корневой сервер файла против сервера здешней папки.
+      final plan = planLxBackupImport(
+          file([root], 'DE'), LxImportReceiver(lists: here));
+      expect(names(plan), ['DE', 'DE-2']);
+      expectTarget(plan, 'DE-2');
+
+      // Узел подписки: имена приходят отдельно, в хранении узлов нет.
+      final sub = SubscriptionServers(
+        id: 's',
+        name: 's',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example-1.com/sub',
+      );
+      expectTarget(
+          planLxBackupImport(
+              file([folder('F2', '', 'p1')], 'DE'),
+              LxImportReceiver(lists: [sub], subscriptionTags: const {
+                'https://example-1.com/sub': {'DE', 'DE-2'},
+              })),
+          'DE-3');
+
+      // Между собой: корневой, включённый в папке, выключенный.
+      final off = folder('F3', '', 'p3');
+      ((off['nodes'] as List).single as Map)['enabled'] = false;
+      final all = planLxBackupImport(
+          file([off, folder('F4', '', 'p4'), root], 'DE'),
+          const LxImportReceiver());
+      expect(names(all), unorderedEquals(['DE', 'DE-2', 'DE-3']));
+      expect((all.lists.last as UserServer).name, 'DE');
+      expect(
+          all.lists
+              .whereType<FolderServers>()
+              .singleWhere((f) => f.name == 'Folder F3')
+              .members
+              .single
+              .node!
+              .tag,
+          'DE-3');
     });
 
     test('части json-правила: имя переводится, неясное выключает', () {

@@ -279,7 +279,7 @@ while the real request went by the rule. The same for any domain rule.
 
 Owner, 19.12.2026: rules should offer folder servers the same way the detour
 picker does, in both apps. The look below: «да, согласен, делаем в таком
-виде». **Status:** implemented in L×Box on a branch, contract 1.1.232 (launcher
+виде». **Status:** implemented in L×Box on a branch, contract 1.1.233 (launcher
 branch `claude/folder-rule-targets`, not merged there yet). Not checked on the
 emulator.
 
@@ -340,7 +340,7 @@ when a rule or a DNS server holds a tag that changed); the picker —
 `confirmTargetDelete`, `confirmFolderTargets`; Debug API — `?target=` of
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}`.
 
-**Import** (contract 1.1.232, BACKUP.md §3; `LxFileTargets`). A target of the
+**Import** (contract 1.1.233, BACKUP.md §3; `LxFileTargets`). A target of the
 file is looked up in this order: root names of the file, the servers of its
 folders, the names of the receiver. A name that the merge itself gave is not a
 name of the receiver.
@@ -361,8 +361,14 @@ arrives turned off with `backup_unknown_outbound`, `reason` `ambiguous` or
 the parts of a JSON rule and the outbound variables of presets, where only an
 unclear target turns the rule off. `route.final` does not take folder servers.
 
-A server that the import adds under a taken name gets `-2` (NODE_LINK.md §3),
-in a folder and in the root; before, there were two servers with one name.
+A server that the import ADDS gets a free name (BACKUP.md §9 item 2, the owner's
+decision of 19.12.2026): its final tag is compared with every node and root name
+here, the ones that are off too, and with the other servers of the file; a taken
+one gets `-2`, `-3` on the raw tag. Names are given to standalone servers first,
+then to the folder servers that are on, then to the rest. A node that was here,
+or was recognised by its body, keeps its name. Names of subscription nodes are
+not in the storage, so `cachedSubscriptionNodeTags` reads them from the saved
+responses, in a separate isolate.
 
 **Deletion through the Debug API** (owner, 19.12.2026). `DELETE /subs/{id}`,
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}` no longer move

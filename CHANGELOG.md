@@ -77,12 +77,13 @@
   server without a space after the folder prefix. Before, the rule could go to
   a local server with the same name. If it is unclear which server is meant,
   the rule arrives turned off, and the import preview says why. A server added
-  under a taken name gets `-2`. (RU: Импорт бэкапа находит сервер, на который
+  under the name of any server or node already here gets `-2`. (RU: Импорт бэкапа находит сервер, на который
   ведёт правило или DNS-сервер, и когда здесь он назван иначе, и когда лаунчер
   записал имя сервера папки без пробела после префикса. Раньше правило могло
   уйти на здешний сервер с тем же именем. Если неясно, какой сервер
   имелся в виду, правило приезжает выключенным, и превью импорта называет
-  причину. Сервер, чьё имя занято, получает `-2`.)
+  причину. Добавленный сервер, чьё имя уже носит любой
+  здешний сервер или узел, получает `-2`.)
 - **Debug API: a server in use is not deleted without a replacement.** When a
   rule, the default route or a DNS server uses the server, `DELETE /subs/{id}`,
   `/folders/{id}` and `/folders/{id}/members/{idx}` answer 409 with the list of

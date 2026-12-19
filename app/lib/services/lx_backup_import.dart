@@ -33,6 +33,7 @@ import 'dns/dns_backup.dart';
 import 'lx_backup.dart';
 import 'record_vars.dart';
 import 'settings_storage.dart';
+import 'subscription/cached_node_tags.dart';
 import 'template_loader.dart';
 import 'warp/warp_backup.dart';
 
@@ -53,10 +54,15 @@ class LxImportReceiver {
     this.dnsFinalDefault = '',
     this.dnsDefaultResolverDefault = '',
     this.mixins = const [],
+    this.subscriptionTags = const {},
   });
 
   /// Источники приёмника в порядке списка.
   final List<ServerList> lists;
+
+  /// Адрес подписки приёмника → сырые теги её узлов
+  /// ([cachedSubscriptionNodeTags]): в [lists] узлов подписок нет.
+  final Map<String, Set<String>> subscriptionTags;
 
   /// Направления приёмника в порядке списка.
   final List<Direction> directions;
@@ -328,6 +334,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     sourceIds: subMerge.ids,
     addedSources: subMerge.added,
     sourceDetours: subMerge.detours,
+    subscriptionTags: receiver.subscriptionTags,
     rootNames: lxImportRootNames(
       directions: directions,
       // Фича 033 — тег группы — корневое имя: ссылка на него не поднимается
@@ -584,8 +591,10 @@ class LxBackupImportService {
       return '';
     }
 
+    final lists = await SettingsStorage.getServerLists();
     return LxImportReceiver(
-      lists: await SettingsStorage.getServerLists(),
+      lists: lists,
+      subscriptionTags: await cachedSubscriptionNodeTags(lists),
       directions: await SettingsStorage.getDirections(),
       chains: await SettingsStorage.getChains(),
       groups: await SettingsStorage.getLinkGroups(),
