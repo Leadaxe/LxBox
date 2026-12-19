@@ -281,9 +281,9 @@ Custom routing rules. `id` = UUID v4, генерится сервером при
 | Endpoint | Метод | Body |
 |---|---|---|
 | `/rules` | GET | — |
-| `/rules` | POST | CustomRule без `id` |
+| `/rules` | POST | CustomRule ([поля](#поля-правила)); лишнее поле → 400 |
 | `/rules/{id}` | GET | — |
-| `/rules/{id}` | PATCH | любой subset полей (strict type check) |
+| `/rules/{id}` | PATCH | любой subset полей; лишнее поле или не тот тип → 400, ничего не записано |
 | `/rules/{id}` | DELETE | — |
 | `/rules/reorder` | POST | `{"order":[id1,id2,...]}` — должен содержать все текущие ID |
 | `/rules/move` | POST | `{"id":"<uuid>","after":"<uuid>"\|null}` — зеркало drag'n'drop в UI |
@@ -333,7 +333,14 @@ Rules матчатся **first-wins** сверху вниз, так что reord
 `srs`) — раньше builder делал 2 прохода и cross-kind ordering терялся, теперь
 порядок единый ([спека](../spec/tasks/062-custom-rules-unified-order.md)).
 
-**Shape CustomRule body** (все optional кроме `name`):
+#### Поля правила
+
+Условия и `outbound` лежат на **верхнем уровне** тела. `GET /state/storage`
+показывает правила в форме хранения, с вложенным `body`, — для `/rules` она не
+годится: `POST` с `body` → 400.
+
+Обязательны `name` и хотя бы одно условие (у `preset` — `preset_id`, у `json` —
+`json`):
 ```json
 {
   "name": "string",                 // required, non-empty
@@ -346,10 +353,12 @@ Rules матчатся **first-wins** сверху вниз, так что reord
   "domains": ["exact.domain"],
   "domain_suffixes": [".ru","xn--p1ai"],
   "domain_keywords": ["tracker"],
+  "domain_regexes": ["^ads[0-9]+\\."],
   "ip_cidrs": ["10.0.0.0/8"],
   "ports": ["443","80"],
   "port_ranges": ["8000:9000",":3000"],
   "packages": ["org.mozilla.firefox"],
+  "package_regexes": ["^org\\.example\\."],
   "protocols": ["tls","quic"],      // subset of sing-box known (tls/quic/http/...)
   "network": ["tcp","udp"],         // L4 transport, subset of tcp/udp/icmp
   "ip_is_private": false,
@@ -363,9 +372,35 @@ Rules матчатся **first-wins** сверху вниз, так что reord
   "srs_url": "https://...rule-set.srs", // srs: первый набор
   "srs_urls": ["https://a.srs","https://b.srs"], // srs: все наборы по порядку; главнее srs_url
   "resolve": {"only": false, "strategy": "ipv4_only", "server_tag": "<tag>", "timeout": "5s"}, // inline/srs; null — снять
-  "outbound": "vpn-1|direct-out|reject" // inline/srs; default direct-out
+  "outbound": "vpn-1|direct-out|reject" // inline/srs; default direct-out; json — только при "@outbound" в частях; preset — vars_values.outbound
 }
 ```
+
+| `kind` | Поля кроме `name`, `enabled`, `kind` |
+|---|---|
+| `inline`, `srs` | все условия, `srs_url`, `srs_urls`, `outbound`, `dns`, `resolve`. Вид вычисляется: есть наборы — `srs`, нет — `inline`; `kind` можно не писать, а не совпавший с полями → 400. Добавить набор к правилу с доменами — `PATCH` с `srs_urls`, домены остаются |
+| `preset` | `preset_id`, `vars_values`; выход — `"vars_values": {"outbound": "vpn-1"}` |
+| `json` | `json`, `outbound` |
+
+**Что отклоняется с 400 до записи:**
+
+- неизвестное поле, в том числе внутри `dns` и `resolve`, — ответ называет его и
+  перечисляет допустимые;
+- поле другого вида: `srs_url` или `outbound` у `preset`, `domains` у `json`;
+- правило `inline`/`srs` без единого условия. Такое правило не ловит всё:
+  сборка его пропускает, экран правила не сохраняет. `PATCH` не даёт снять
+  последнее условие, но правило, которое уже пустое, переименовать и выключить
+  можно;
+- порт в `ports` не из 0–65535 (диапазон — в `port_ranges`);
+- `id` в теле `PATCH`, не равный `id` в пути.
+
+**Ответ `GET /rules/{id}` можно отправить обратно** в `PATCH` и `POST`. Поля
+только для чтения принимаются и не применяются: `id`, `num`, `srs`, `preset`,
+`ready`, `effective_outbound`, а из ответов записи ещё `rebuilt`,
+`config_bytes`, `rebuild_error`. Исключение — правило с группами условий,
+инверсией или условиями вне списка выше: у него в ответе есть `body`. `PATCH`
+принимает `body` только без изменений, `POST` такого правила → 400: условия из
+`body` были бы потеряны.
 
 В ответе у `kind=srs` дополнительно `srs:{cached,path,mtime}`; у `kind=preset`
 вместо `outbound` — `effective_outbound`, плюс `preset:{…}` и `ready`.

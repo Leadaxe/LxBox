@@ -63,8 +63,10 @@ top-level `dropped[]` with the parse reasons.
 - **Validation before the write; a rejection changes nothing.** The same gate
   as the form: a chain with one position, a self-reference or a forward
   reference is 400 and the list is unchanged; a DNS record in the old form is
-  400 and storage is untouched; a folder member whose new `raw` does not parse
-  keeps the old one; a `raw` of another node type is 409 without `force`.
+  400 and storage is untouched; a custom rule with an unknown field, a field of
+  another rule kind or no conditions is 400 and is not created; a folder member
+  whose new `raw` does not parse keeps the old one; a `raw` of another node type
+  is 409 without `force`.
 - **A chain rename rewrites references.** PATCH `/chains/{tag}` with `tag`
   keeps the chain's place in the source list and moves references to the old
   tag (other chains' positions, rules, `route_final`, detours, DNS) to the new
@@ -128,3 +130,4 @@ top-level `dropped[]` with the parse reasons.
 | 7 | [520](../../../tasks/520-debug-api-warnings-keyed-by-unique-tag.md) | Released v2.25.3 | Warnings of same-named nodes are not lost |
 | 8 | [577](../../../tasks/577-authored-json-registry-reports-only.md) | Done | `warnings[].applied` — the registry reports, it does not rewrite |
 | 9 | [031F](../../../tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid) | Implemented | `raw` in `PATCH /subs/{id}`: the body of a standalone server; the request body is validated before the first write |
+| 10 | [031F](../../../tasks/031F-debug-api/spec.md#правила-маршрутизации--лишнее-поле-в-post-rules-и-patch-rulesid) | Implemented | `/rules`: a field that would not be applied is 400 instead of being lost |
