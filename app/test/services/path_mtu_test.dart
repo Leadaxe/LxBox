@@ -61,7 +61,7 @@ void main() {
     expect(r.status, PathMtuStatus.ok);
     expect(r.pathMtu, 1340);
     expect(r.wireguardMtu, 1280);
-    expect(r.masqueMtu, 1289);
+    expect(r.masqueMtu, 1261);
     expect(r.nothingCut, isFalse);
     expect(r.probes.first.size, kPathMtuSmallProbe);
   });
@@ -179,6 +179,7 @@ void main() {
         FakeProber(ip: '2001:db8::1', threshold: 1400), 'h');
     expect(r.pathMtu, 1400);
     expect(r.wireguardMtu, 1320);
+    expect(r.masqueMtu, 1301);
   });
 
   test('нет сети — no_network', () async {
@@ -219,7 +220,7 @@ void main() {
     expect(j['path_mtu'], 1340);
     expect(j['iface'], 'wlan0');
     expect(j['vpn_running'], true);
-    expect(j['recommend'], {'wireguard': 1280, 'masque': 1289});
+    expect(j['recommend'], {'wireguard': 1280, 'masque': 1261});
     expect((j['probes'] as List).first, {
       'size': kPathMtuSmallProbe,
       'status': 'ok',

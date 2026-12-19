@@ -123,7 +123,7 @@ wizard_template.json
 │   │       ├─ mtu                 "@tun_mtu"
 │   │       ├─ auto_route          "@tun_auto_route"
 │   │       ├─ strict_route        "@tun_strict_route"
-│   │       └─ stack               "@tun_stack"
+│   │       └─ stack               "@tun_stack"  go (default) / system; a core older than 1.15 never gets go (services/tun_stack.dart)
 │   ├─ endpoints[]                 list          the wireguard endpoints (filled in from the storage sources[])
 │   ├─ outbounds[]                 list[2]       the base — direct-out plus block; the rest is added by the builder
 │   │   ├─ {type:"direct", tag:"direct-out"}

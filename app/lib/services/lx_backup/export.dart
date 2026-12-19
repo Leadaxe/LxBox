@@ -85,7 +85,7 @@ Future<LxBackupExport> buildLxBackup({
     for (final e in allVars)
       if (kLxPortableVars.contains(e.key) &&
           !recordVars.internalGlobals.contains(e.key))
-        e.key: e.value,
+        e.key: e.key == kTunStackVar ? exportTunStack(e.value) : e.value,
   };
 
   final ruleRecords = <Map<String, dynamic>>[];

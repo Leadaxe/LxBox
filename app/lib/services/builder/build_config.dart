@@ -26,6 +26,7 @@ import '../storage_migration/rule_set_cache_ids.dart';
 import '../tailscale_state/state_keys.dart';
 import '../settings_storage.dart';
 import '../template_loader.dart';
+import '../tun_stack.dart';
 import 'chain_nodes.dart';
 import 'core_chain_capability.dart';
 import 'fast_fail.dart';
@@ -360,6 +361,15 @@ Future<BuildResult?> _buildConfig({
     final raw = vars[e.key];
     if (v == null || raw == null) continue;
     if (!varIntInBounds(e.key, raw)) vars[e.key] = v.defaultValue;
+  }
+  // 815 — `go` получает только ядро, которое его знает (1.15+).
+  final tunStack = vars[kTunStackVar];
+  if (tunStack != null) {
+    vars[kTunStackVar] = tunStackForCore(
+      tunStack,
+      coreVersion: settings.coreVersion,
+      stored: (settings.userVars[kTunStackVar] ?? '').isNotEmpty,
+    );
   }
   // Также пропускаем user-override'ы, которые могут прийти вне template.vars
   // (например, clash_api/secret, сохранённые раньше).

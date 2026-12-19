@@ -563,8 +563,8 @@
   "prefer_ipv6": {
     "value": "prefer_ipv6"
   },
-  "system (default). On this core gvisor and mixed both run the core's own stack.": {
-    "value": "system (по умолчанию). На этом ядре gvisor и mixed оба работают на собственном стеке ядра."
+  "go (default) is the core's own TCP/IP stack; system uses the stack of Android.": {
+    "value": "go (по умолчанию) — собственный стек TCP/IP ядра; system использует стек Android."
   },
   "system name": {
     "value": "системное имя"

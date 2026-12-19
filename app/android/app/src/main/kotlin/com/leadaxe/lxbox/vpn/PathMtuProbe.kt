@@ -45,16 +45,6 @@ object PathMtuProbe {
     private const val IPV6_PMTUDISC_PROBE = 3
     private const val IPV6_DONTFRAG = 62
 
-    private const val ICMP_ECHO_REQUEST = 8
-    private const val ICMP_ECHO_REPLY = 0
-    private const val ICMPV6_ECHO_REQUEST = 128
-    private const val ICMPV6_ECHO_REPLY = 129
-
-    /// Заголовки IP + ICMP: нагрузка эха = size − это число.
-    private const val HDR_V4 = 28
-    private const val HDR_V6 = 48
-
-
     /// Сторона окна: канал Dart. §747 — сама проба исполняется в `:bg`
     /// (ICMP-сокет защищает живой `BoxVpnService`, сеть по умолчанию знает
     /// `DefaultNetworkMonitor` сервиса), сюда приходят только ответы. Каждый
@@ -162,8 +152,8 @@ object PathMtuProbe {
     private fun probe(net: Network, ip: String, size: Int, timeoutMs: Int, seq: Int): Map<String, Any> {
         val addr = InetAddress.getByName(ip) // литерал — без DNS
         val v6 = addr is Inet6Address
-        val payload = size - if (v6) HDR_V6 else HDR_V4
-        if (payload < 8) return outcome("error", error = "size too small")
+        val packet = PathMtuPacket.echoRequest(size, v6, seq)
+            ?: return outcome("error", error = "size too small")
         val fd: FileDescriptor = if (v6) {
             Os.socket(OsConstants.AF_INET6, OsConstants.SOCK_DGRAM, OsConstants.IPPROTO_ICMPV6)
         } else {
@@ -194,15 +184,6 @@ object PathMtuProbe {
                 }
             }
 
-            // Эхо-запрос: type, code, checksum (ping-сокет считает сам),
-            // identifier (ядро подставит порт сокета), sequence, нагрузка.
-            val packet = ByteArray(payload)
-            packet[0] = (if (v6) ICMPV6_ECHO_REQUEST else ICMP_ECHO_REQUEST).toByte()
-            val seq16 = seq and 0xffff
-            packet[6] = (seq16 shr 8).toByte()
-            packet[7] = (seq16 and 0xff).toByte()
-            for (i in 8 until payload) packet[i] = (i and 0xff).toByte()
-
             val started = SystemClock.elapsedRealtime()
             try {
                 Os.sendto(fd, packet, 0, packet.size, 0, addr, 0)
@@ -211,7 +192,7 @@ object PathMtuProbe {
                 return outcome("error", error = e.message ?: "sendto")
             }
 
-            val buf = ByteArray(maxOf(payload, 2048))
+            val buf = ByteArray(maxOf(packet.size, 2048))
             val deadline = started + timeoutMs
             while (true) {
                 val left = deadline - SystemClock.elapsedRealtime()
@@ -234,12 +215,7 @@ object PathMtuProbe {
                     if (e.errno == OsConstants.EAGAIN || e.errno == OsConstants.EINTR) continue
                     return outcome("timeout", error = e.message ?: "recv")
                 }
-                if (got < 8) continue
-                val type = buf[0].toInt() and 0xff
-                val replySeq = ((buf[6].toInt() and 0xff) shl 8) or (buf[7].toInt() and 0xff)
-                val want = if (v6) ICMPV6_ECHO_REPLY else ICMP_ECHO_REPLY
-                // Ответ любой длины: часть серверов обрезает эхо.
-                if (type == want && replySeq == seq16) {
+                if (PathMtuPacket.isEchoReply(buf, got, v6, seq)) {
                     return outcome("ok", SystemClock.elapsedRealtime() - started)
                 }
             }

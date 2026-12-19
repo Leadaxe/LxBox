@@ -29,7 +29,7 @@ exactly what did not make it."). This card does not replace the full backup.
 | Export file name | `lx-backup.json` |
 | Written version | `lx_backup: 2` (contract 1.0) |
 | Read versions | `1` (the 0.x family) and `2`; greater — rejected with "update the app"; not a number / no field — "not an LX Backup file" |
-| Portable vars | `auto_detect_interface`, `dns_cache_capacity`, `dns_default_domain_resolver`, `dns_final`, `dns_optimistic`, `dns_store_cache`, `dns_strategy`, `ipv6_enabled`, `log_level`, `resolve_strategy`, `tls_fragment`, `tls_fragment_fallback_delay`, `tls_mixed_case_sni`, `tls_record_fragment`, `tun_address`, `tun_address6`, `tun_mtu`, `tun_stack`, `urltest_interval`, `urltest_tolerance`, `urltest_url` — a mirror of the contract registry |
+| Portable vars | `auto_detect_interface`, `dns_cache_capacity`, `dns_default_domain_resolver`, `dns_final`, `dns_optimistic`, `dns_store_cache`, `dns_strategy`, `ipv6_enabled`, `log_level`, `resolve_strategy`, `tls_fragment`, `tls_fragment_fallback_delay`, `tls_mixed_case_sni`, `tls_record_fragment`, `tun_address`, `tun_address6`, `tun_mtu`, `tun_stack`, `urltest_interval`, `urltest_tolerance`, `urltest_url` — a mirror of the contract registry. `tun_stack`: `go` is written as `gvisor` (cores of the 1.14 line do not start with `go`); `gvisor` and `mixed` are read as `go` |
 | Save method | the same sheet as for the full backup |
 
 ## Inputs / Outputs
