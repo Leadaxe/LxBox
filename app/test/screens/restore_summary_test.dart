@@ -3,6 +3,7 @@ import 'package:lxbox/models/ui_msg.dart';
 import 'package:lxbox/screens/backup_screen/restore_summary.dart';
 import 'package:lxbox/services/backup_service.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
+import 'package:lxbox/services/settings_storage.dart';
 
 /// §607 — итог восстановления бэкапа, общий для экрана Backup и главного
 /// экрана. Раньше путь с главного экрана не сообщал о числе ошибок.
@@ -47,6 +48,20 @@ void main() {
     expect(text, isNot(contains('1 VPN settings')));
     expect(text, contains('1 error '));
     expect(text, contains('1 setting not applied'));
+  });
+
+  test('снятые приложением ключи не считаются, незнакомые — считаются', () {
+    final retired = [
+      for (final k in SettingsStorage.retiredVarKeys) 'vars.$k',
+    ];
+    String text(List<String> dropped) => restoreSummaryText(
+        BackupApplyResult(appSettingsApplied: 1, droppedKeys: dropped));
+    expect(text(['vars.hijack_dns_enabled']), 'Imported: 1 app setting');
+    expect(text(retired), 'Imported: 1 app setting');
+    // Тот же ключ не в `vars` — незнакомый.
+    expect(
+        text([...retired, 'vars.zzz', 'hijack_dns_enabled', 'vars.sniff_enabled']),
+        endsWith(' · 3 settings not applied'));
   });
 
   test('неприменённые настройки — на трёх языках', () async {

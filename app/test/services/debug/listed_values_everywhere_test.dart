@@ -305,20 +305,18 @@ void main() {
       expect((raw['vpn_mode'] as Map)['mode'], 'vpn_proxy');
     });
 
-    Map<String, dynamic> nulls() => {
+    // Значение не строкой: до конфига оно дошло бы текстом "null" или "{a: 1}".
+    Map<String, dynamic> raws(Object? v) => {
           'storage_version': 1,
-          'vars': {
-            'tun_stack': null,
-            'log_level': null,
-            'urltest_interval': null,
-          },
+          // `urltest_interval` — без закрытого списка.
+          'vars': {'tun_stack': v, 'log_level': v, 'urltest_interval': v},
           'rules': [
             {
               'kind': 'preset',
               'id': 'p9',
               'ref': 'ru-direct',
               'enabled': true,
-              'vars': {'dns_ip': null, 'dns_dot_ip': ''},
+              'vars': {'dns_ip': v, 'dns_dot_ip': ''},
             },
           ],
           'dns': {
@@ -327,47 +325,72 @@ void main() {
                 'kind': 'template',
                 'tag': 'google_udp',
                 'enabled': true,
-                'vars': {'dns_ip': null},
+                'vars': {'dns_ip': v},
               },
             ],
           },
-          'node_sort_mode': null,
-          'vpn_mode': {'mode': null, 'proxy_port': 3456},
+          'node_sort_mode': v,
+          'vpn_mode': {'mode': v, 'proxy_port': 3456},
         };
 
-    for (final own in [false, true]) {
-      test('null вместо значения — как чужое (своё ${own ? 'есть' : 'нет'})',
-          () async {
-        if (own) await import(mine());
-        expect(dropped(await import(nulls())),
-            unorderedEquals([
-              'vars.tun_stack',
-              'vars.log_level',
-              'vars.urltest_interval',
-              'node_sort_mode',
-              'vpn_mode.mode',
-            ]));
-        final raw = await SettingsStorage.exportRaw();
-        expect(raw['vars'],
-            own ? {'tun_stack': 'system', 'log_level': 'info'} : isEmpty);
-        // В записях `null` — «не задано»: действует умолчание шаблона.
-        expect(
-            (await SettingsStorage.getCustomRules())
-                .whereType<CustomRulePreset>()
-                .single
-                .varsValues,
-            isEmpty);
-        expect(
-            (await SettingsStorage.getDnsServers())
-                .whereType<DnsServerTemplate>()
-                .firstWhere((s) => s.tag == 'google_udp')
-                .varValues,
-            isEmpty);
-        expect(raw['node_sort_mode'], own ? 'nameAsc' : null);
-        final vpn = await SettingsStorage.getVpnMode();
-        expect((vpn.mode, vpn.proxyPort), (own ? 'vpn_proxy' : 'vpn', 3456));
-      });
+    for (final (what, v) in <(String, Object?)>[
+      ('null', null),
+      ('объект', {'a': 1}),
+      ('список', ['go']),
+      ('число', 5),
+      ('флаг', true),
+    ]) {
+      for (final own in [false, true]) {
+        test('$what вместо значения — как чужое (своё ${own ? 'есть' : 'нет'})',
+            () async {
+          if (own) await import(mine());
+          // Число и флаг у настройки без списка — обычное значение.
+          final open = v is num || v is bool;
+          expect(dropped(await import(raws(v))),
+              unorderedEquals([...names, if (!open) 'vars.urltest_interval']));
+          final raw = await SettingsStorage.exportRaw();
+          expect(raw['vars'], {
+            if (own) ...{'tun_stack': 'system', 'log_level': 'info'},
+            if (open) 'urltest_interval': v,
+          });
+          expect(
+              (await SettingsStorage.getCustomRules())
+                  .whereType<CustomRulePreset>()
+                  .single
+                  .varsValues,
+              own ? {'dns_ip': '77.88.8.1'} : isEmpty);
+          expect(
+              (await SettingsStorage.getDnsServers())
+                  .whereType<DnsServerTemplate>()
+                  .firstWhere((s) => s.tag == 'google_udp')
+                  .varValues,
+              own ? {'dns_ip': '8.8.4.4'} : isEmpty);
+          expect(raw['node_sort_mode'], own ? 'nameAsc' : null);
+          final vpn = await SettingsStorage.getVpnMode();
+          expect((vpn.mode, vpn.proxyPort), (own ? 'vpn_proxy' : 'vpn', 3456));
+        });
+      }
     }
+
+    test('vpn_mode не объектом: режим остаётся прежним', () async {
+      await import(mine());
+      for (final v in [null, 'tun', 5, <Object>[]]) {
+        expect(
+            dropped(await import({'storage_version': 1, 'vpn_mode': v})),
+            ['vpn_mode']);
+        final vpn = await SettingsStorage.getVpnMode();
+        expect((vpn.mode, vpn.proxyPort), ('vpn_proxy', 2080));
+      }
+    });
+
+    test('снятый ключ приложения API называет', () async {
+      expect(
+          dropped(await import({
+            'storage_version': 1,
+            'vars': {'hijack_dns_enabled': 'false'},
+          })),
+          ['vars.hijack_dns_enabled']);
+    });
 
     test('gvisor и mixed читаются как go и отброшенными не считаются',
         () async {

@@ -1962,6 +1962,10 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 | `show_detour_servers` | removed | — |
 | `vars.auto_rebuild` | up to §107 | — (a rebuild is always automatic) |
 
+Keys of `vars` the app retired without losing a user's choice are listed in
+`SettingsStorage.retiredVarKeys`. On a backup import they are dropped and named in
+`dropped_keys`, but the restore summary does not count them.
+
 ---
 
 ## SharedPreferences (Android)

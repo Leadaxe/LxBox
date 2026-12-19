@@ -67,11 +67,9 @@ List<String> refuseForeignValues(
 ) {
   final refused = <String>[];
 
-  // `null` у переменной шаблона — не значение: сохранённый, он дошёл бы до
-  // конфига строкой "null".
   _refuseIn(doc['vars'], current['vars'], (k, v) {
     final decl = template.globalVar(k);
-    return decl == null || (v != null && decl.acceptsValue(v));
+    return decl == null || (_isScalar(v) && decl.acceptsValue('$v'));
   }, (k) => refused.add('vars.$k'));
 
   for (final r in _records(doc[kRulesKey], 'preset')) {
@@ -83,7 +81,9 @@ List<String> refuseForeignValues(
       _records(current[kRulesKey], 'preset')
           .where((c) => c['ref'] == ref)
           .firstOrNull?['vars'],
-      (k, v) => recordValueFits(presetVarDecl(template, ref, k), v ?? ''),
+      (k, v) =>
+          _isScalar(v) &&
+          recordValueFits(presetVarDecl(template, ref, k), '$v'),
       (k) => refused.add('rules.$ref.vars.$k'),
     );
   }
@@ -102,7 +102,9 @@ List<String> refuseForeignValues(
       _records(servers(current), 'template')
           .where((c) => c['tag'] == tag)
           .firstOrNull?['vars'],
-      (k, v) => recordValueFits(dnsServerVarDecl(template, tag, k), v ?? ''),
+      (k, v) =>
+          _isScalar(v) &&
+          recordValueFits(dnsServerVarDecl(template, tag, k), '$v'),
       (k) => refused.add('dns.servers.$tag.vars.$k'),
     );
   }
@@ -118,6 +120,11 @@ List<String> refuseForeignValues(
   // Без годного `mode` чтение берёт умолчания всего блока, поэтому режим
   // ставится явно, а остальные поля остаются из файла.
   final vpn = doc['vpn_mode'];
+  if (doc.containsKey('vpn_mode') && vpn is! Map) {
+    refused.add('vpn_mode');
+    final have = current['vpn_mode'];
+    have is Map ? doc['vpn_mode'] = have : doc.remove('vpn_mode');
+  }
   if (vpn is Map && vpn.containsKey('mode')) {
     bool fits(Object? m) => m is String && VpnModeConfig.isValidMode(m);
     if (!fits(vpn['mode'])) {
@@ -134,23 +141,26 @@ Iterable<Map> _records(Object? list, String kind) => list is List
     ? list.whereType<Map>().where((r) => r['kind'] == kind)
     : const [];
 
-/// Н3 — `null` и пустое в записи значат «ключа нет»: иначе сборка прочла бы
-/// пустое у пресета как «ничего», а не как умолчание.
+/// Н3 — пустое в записи значит «ключа нет»: иначе сборка прочла бы его у
+/// пресета как «ничего», а не как умолчание.
 void _dropUnset(Object? vars) {
   if (vars is! Map) return;
-  vars.removeWhere((_, v) => v == null || v.toString().trim().isEmpty);
+  vars.removeWhere((_, v) => v is String && v.trim().isEmpty);
 }
+
+/// Значение переменной — строка, число или флаг. `null`, объект и список
+/// дошли бы до конфига текстом вида `null` или `{a: 1}`.
+bool _isScalar(Object? v) => v is String || v is num || v is bool;
 
 void _refuseIn(
   Object? vars,
   Object? current,
-  bool Function(String key, String? value) fits,
+  bool Function(String key, Object? value) fits,
   void Function(String key) onRefused,
 ) {
   if (vars is! Map) return;
   for (final k in vars.keys.toList()) {
-    final value = vars[k];
-    if (fits(k.toString(), value?.toString())) continue;
+    if (fits(k.toString(), vars[k])) continue;
     onRefused(k.toString());
     if (current is Map && current[k] != null) {
       vars[k] = current[k];

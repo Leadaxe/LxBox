@@ -54,9 +54,10 @@ String restoreSummaryText(
   }
   // §159 — allowlist отбросил неизвестные/чужеродные ключи; 031F — сюда же
   // настройки, чьё значение не из списка.
-  if (apply.droppedKeys.isNotEmpty) {
+  final notApplied = apply.settingsNotApplied;
+  if (notApplied > 0) {
     out.write(
-      ' · ${countLabel(apply.droppedKeys.length, getLocalText.plural("%d settings not applied", apply.droppedKeys.length), getLocalText.s("1 setting not applied"))}',
+      ' · ${countLabel(notApplied, getLocalText.plural("%d settings not applied", notApplied), getLocalText.s("1 setting not applied"))}',
     );
   }
   return out.toString();
