@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.204",
+  "contract_version": "1.1.227",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -367,7 +367,7 @@
         "transport_header_unsupported": 1
       },
       "warnings": {
-        "awg_mtu_clamped": 1,
+        "awg_mtu_high": 1,
         "duplicates_collapsed": 225,
         "field_requires": 9,
         "reality_fp_not_chrome": 38,
