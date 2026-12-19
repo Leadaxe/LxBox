@@ -2367,7 +2367,7 @@ The core emits changes and the UI subscribes. The old flow of three pollers is g
 `ScreenCoreSession`, and the window gets its data as frames — see “Process boundary”. The service-role client is `ServiceCommandClient` (openconnect, the
 notification node label, Taildrop from notifications), with a unary client of its own.
 
-Five independent `CommandClient`s decouple the update rates and the lifecycles.
+Six independent `CommandClient`s decouple the update rates and the lifecycles.
 
 | Client | Commands | Lifecycle |
 |---|---|---|
