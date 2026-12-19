@@ -27,7 +27,7 @@ void main() {
   late int port;
 
   Future<int> freePort() async {
-    for (var p = 41000 + DateTime.now().microsecondsSinceEpoch % 4000;; p++) {
+    for (var p = 30000 + DateTime.now().microsecondsSinceEpoch % 9000;; p++) {
       try {
         final s = await ServerSocket.bind(InternetAddress.loopbackIPv4, p);
         await s.close();
@@ -82,7 +82,8 @@ void main() {
   /// настройки Debug API ([settings] — сменить их перед этим). С `rebuild=true`
   /// запрос ждёт новый контроллер, и перезапуск приходит до ответа.
   Future<(int, Map<String, dynamic>)> importWithRemount(
-      {Future<void> Function()? settings}) async {
+      {Future<void> Function()? settings,
+      Map<String, String> vars = const {}}) async {
     final applied = Completer<void>();
     void onRemount() {
       if (applied.isCompleted) return;
@@ -103,7 +104,7 @@ void main() {
       final r = await call('POST', '/backup/import?rebuild=true', body: {
         'storage': {
           'storage_version': kStorageVersion,
-          'vars': {'log_level': 'info'},
+          'vars': {'log_level': 'info', ...vars},
         },
       });
       await applied.future;
@@ -139,6 +140,21 @@ void main() {
     expectApplied(await importWithRemount(
         settings: () => SettingsStorage.setDebugPort(next)));
     expect((await call('GET', '/ping', onPort: next)).$1, 200);
+    await expectLater(call('GET', '/ping'), throwsA(isA<SocketException>()));
+  });
+
+  test('порт и токен принёс сам файл — ответ доходит, дальше отвечает новый',
+      () async {
+    final next = await freePort();
+    expectApplied(await importWithRemount(vars: {
+      'debug_enabled': 'true',
+      'debug_port': '$next',
+      'debug_token': 'from-file',
+    }));
+    expect(
+        (await call('GET', '/state/storage', onPort: next, auth: 'from-file'))
+            .$1,
+        200);
     await expectLater(call('GET', '/ping'), throwsA(isA<SocketException>()));
   });
 

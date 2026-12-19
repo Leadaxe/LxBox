@@ -507,7 +507,8 @@ BackupServerMerge mergeBackupServers(
     if (srv.autoGroup != null) {
       final at = srv.folderRef.isNotEmpty
           ? folderAtKey[srv.folderRef]
-          : _folder0xAt(merged, srv, folderByName, takenIds, added, position);
+          : _folder0xAt(merged, srv, folderByName, takenIds, added, position,
+              onAdded: () => appliedFolders++);
       if (at == null) continue;
       appliedAutoGroups += _mergeFolderAutoGroup(merged, at, srv, autoGroups);
       continue;
@@ -612,7 +613,8 @@ BackupServerMerge mergeBackupServers(
 
     // Член папки 0.x: папка — имя.
     final at =
-        _folder0xAt(merged, srv, folderByName, takenIds, added, position);
+        _folder0xAt(merged, srv, folderByName, takenIds, added, position,
+            onAdded: () => appliedFolders++);
     appliedServers += _mergeFolderMember(merged, at, srv, body, NodeLink.none, touched,
         landings: memberLandings, stateDirs: stateDirs, fresh: fresh);
     landed.add((srv: srv, at: at, member: touched.last.member));
@@ -1133,8 +1135,9 @@ int _folder0xAt(
   Map<String, int> folderByName,
   Set<String> takenIds,
   Map<String, int> added,
-  int position,
-) {
+  int position, {
+  required void Function() onAdded,
+}) {
   final at = folderByName[srv.folder];
   if (at != null && at >= 0) return at;
   merged.add(FolderServers(
@@ -1146,6 +1149,7 @@ int _folder0xAt(
   ));
   folderByName[srv.folder] = merged.length - 1;
   added[merged.last.id] = position;
+  onAdded();
   return merged.length - 1;
 }
 

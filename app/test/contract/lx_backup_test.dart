@@ -1796,6 +1796,8 @@ void main() {
       expect(folder.members.map((m) => m.raw), [a, b],
           reason: 'порядок членов — порядок записей файла');
       expect(second.appliedServers, 1);
+      expect(first.appliedFolders, 1);
+      expect(second.appliedFolders, 0);
     });
 
     test('одиночный и член папки с одним телом — РАЗНЫЕ записи', () {
