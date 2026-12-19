@@ -576,16 +576,9 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
       final result = await WorkspaceController.I
           .runExternalWrite(() => importer.apply(plan));
 
-      // §641 — итог одной строкой: замена правил приёмника названа хвостом,
-      // а не посчитана в «не применено».
+      // §641 — итог одной строкой, по видам.
       messenger.showSnackBar(SnackBar(
-        content: Text(lxImportSnackText(
-          result.file,
-          appliedDirections: result.appliedDirections,
-          appliedSettings: result.appliedSettings,
-          appliedChains: result.appliedChains,
-          appliedGroups: result.appliedGroups,
-        )),
+        content: Text(lxImportSnackText(result)),
         duration: const Duration(seconds: 4),
       ));
     } catch (e) {

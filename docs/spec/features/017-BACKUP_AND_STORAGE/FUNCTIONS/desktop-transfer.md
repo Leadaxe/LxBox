@@ -47,11 +47,13 @@ as-is:" list (without `backup_rules_replaced`; no heading when the list is
 empty) and a closing line about rules: "This file has no rules. The current
 rules stay." (no `rules` key), "Importing adds the file's rules." (key
 present, no rules here) or "Importing replaces the current N rule(s).".
-Result — "Imported N rules, M directions and K settings" (variants), or
-"Imported N rule(s), M items not applied" (replaced rules are not counted
-as not applied), followed by ", replaced N rule(s)" when rules were replaced
-and "; chains: N"; all counters zero — "Nothing to import: the file has no
-rules, directions or settings."
+Result — one line
+with what was applied, by kind, only what is above zero: "Imported. Servers: 3,
+folders: 1" (rules, directions, subscriptions, servers, folders, chains, auto
+groups, settings), then ". Rules replaced: N" when rules were replaced and
+". Not applied: N". Nothing applied — "Nothing imported. Not applied: N";
+nothing added and nothing refused — "Import finished: nothing has changed."; an
+empty file — "Nothing to import: the file is empty."
 
 ## Rules and invariants
 

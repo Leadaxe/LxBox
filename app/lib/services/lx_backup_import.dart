@@ -127,12 +127,15 @@ class LxImportPlan {
     required this.directionPing,
     required this.listsBefore,
     required this.lists,
-    required this.appliedSources,
+    required this.appliedSubscriptions,
+    required this.appliedServers,
+    required this.appliedFolders,
     required this.touched,
     required this.chains,
     required this.appliedChains,
     this.groups = const [],
     this.appliedGroups = 0,
+    this.appliedFolderGroups = 0,
     required this.rules,
     this.dns,
     this.sourceOrder = const [],
@@ -165,8 +168,11 @@ class LxImportPlan {
   /// Источники после слияния.
   final List<ServerList> lists;
 
-  /// Сколько источников и узлов применено слиянием.
-  final int appliedSources;
+  /// Сколько подписок, серверов (корневых и в папках) и папок применено
+  /// слиянием.
+  final int appliedSubscriptions;
+  final int appliedServers;
+  final int appliedFolders;
 
   /// Узлы, пришедшие или узнанные этим импортом (ось правил узлов).
   final List<BackupNodeRef> touched;
@@ -183,6 +189,9 @@ class LxImportPlan {
 
   /// Сколько групп файла создано.
   final int appliedGroups;
+
+  /// Сколько групп автовыбора применено в папках.
+  final int appliedFolderGroups;
 
   /// Корневые правила на оси порядка (полная замена, BACKUP.md §9 п. 7).
   /// §640 — файл без ключа `rules`: правила приёмника как есть, без записи.
@@ -213,6 +222,9 @@ typedef LxImportResult = ({
   int appliedChains,
   int appliedSettings,
   int appliedGroups,
+  int appliedSubscriptions,
+  int appliedServers,
+  int appliedFolders,
 });
 
 /// Служебные теги шаблона (BACKUP.md §3): outbound'ы и endpoint'ы `config`
@@ -507,7 +519,9 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     directionPing: directionPing,
     listsBefore: receiver.lists,
     lists: srvMerge.lists,
-    appliedSources: subMerge.applied + srvMerge.applied,
+    appliedSubscriptions: subMerge.applied,
+    appliedServers: srvMerge.appliedServers,
+    appliedFolders: srvMerge.appliedFolders,
     touched: srvMerge.touched,
     chains: chains,
     appliedChains: incomingChains
@@ -517,6 +531,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     appliedGroups: incomingGroups
         .where((g) => acceptedGroupTags.contains(g.tag))
         .length,
+    appliedFolderGroups: srvMerge.appliedAutoGroups,
     rules: rules,
     dns: dns,
     sourceOrder: _importedSourceOrder(
@@ -660,7 +675,10 @@ class LxBackupImportService {
       appliedDirections: plan.appliedDirections,
       appliedChains: plan.appliedChains,
       appliedSettings: settings,
-      appliedGroups: plan.appliedGroups,
+      appliedGroups: plan.appliedGroups + plan.appliedFolderGroups,
+      appliedSubscriptions: plan.appliedSubscriptions,
+      appliedServers: plan.appliedServers,
+      appliedFolders: plan.appliedFolders,
     );
   }
 
@@ -679,7 +697,8 @@ class LxBackupImportService {
     await SettingsStorage.reorderSources(keys);
   }
 
-  /// §393 B6-B9 — остальные секции. Возвращает число применённых сущностей.
+  /// §393 B6-B9 — остальные секции. Возвращает число применённых
+  /// настроек; источники считает план.
   ///
   /// Всё идёт через штатные сейверы [SettingsStorage] с `flush: false` и одним
   /// flush в конце: прерывание в середине не оставит половину настроек.
@@ -705,7 +724,6 @@ class LxBackupImportService {
     // не меняется.
     final before = plan.listsBefore;
     final merged = plan.lists;
-    applied += plan.appliedSources;
     final listsChanged = merged.length != before.length ||
         plan.touched.isNotEmpty ||
         [

@@ -351,6 +351,14 @@
   `POST /backup/import` снова отвечает. Полная замена `storage` сохранялась, но
   соединение рвалось до ответа. Теперь ответ приходит; если сменились порт или
   токен либо API выключили, начатые запросы сначала завершаются.)
+- **The summary after importing a desktop transfer file names what was imported
+  ([task 641](docs/spec/tasks/641-backup-import-ui-rules-replaced.md)).** A file
+  with three servers and no rules showed "Imported 0 rules and 4 settings". Now
+  it is "Imported. Servers: 3, folders: 1"; importing the same file again says
+  that nothing has changed. (RU: Итог импорта файла с компьютера называет, что
+  импортировано. После файла с тремя серверами без правил было «Импортировано
+  правил: 0, настроек: 4». Теперь «Импортировано. Серверов: 3, папок: 1», а
+  повторный импорт того же файла говорит, что ничего не изменилось.)
 - **Path MTU and the MTU it recommends are no longer too high
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
   packets were 8 bytes smaller than the size shown next to them, for IPv4 and

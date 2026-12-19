@@ -46,11 +46,12 @@ as-is:» (без `backup_rules_replaced`; пустой список — без �
 итоговая строка о правилах: «This file has no rules. The current rules
 stay.» (ключа `rules` нет), «Importing adds the file's rules.» (ключ есть,
 своих правил нет) или «Importing replaces the current N rule(s).». Итог —
-«Imported N rules, M directions and K settings» (варианты) или «Imported
-N rule(s), M items not applied» (замена правил в «не применено» не
-считается), затем «, replaced N rule(s)», если правила заменены, и
-«; chains: N»; все счётчики нулевые — «Nothing to import: the file has no
-rules, directions or settings.».
+одна строка: что применилось, по видам, только больше нуля: «Imported. Servers:
+3, folders: 1» (правила, Направления, подписки, серверы, папки, цепочки,
+авто-группы, настройки), затем «. Rules replaced: N», если правила заменены, и
+«. Not applied: N». Не применилось ничего — «Nothing imported. Not applied: N»;
+ни добавленного, ни неприменённого — «Import finished: nothing has changed.»;
+пустой файл — «Nothing to import: the file is empty.».
 
 ## Правила и инварианты
 

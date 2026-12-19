@@ -198,8 +198,11 @@ typedef BackupServerMerge = ({
   /// `id` здесь → место записи в `sources[]` файла.
   Map<String, int> added,
 
-  /// Сколько записей файла реально применилось.
-  int applied,
+  /// Сколько записей файла реально применилось: серверы (корневые и члены
+  /// папок), папки и группы автовыбора в папках — порознь.
+  int appliedServers,
+  int appliedFolders,
+  int appliedAutoGroups,
 
   /// §438 — `id` контейнера в файле → `id` здесь: папки этого слияния и
   /// подписки из [mergeBackupSubscriptions] (`sourceIds`). Совпавший
@@ -311,7 +314,7 @@ String canonicalNodeBody(String body) {
 /// **Узлы.** Идентичность узла — его ТЕЛО, приведённое к канону
 /// ([canonicalNodeBody]): корневые дедупятся против корневых, члены — в
 /// пределах своей папки (один сервер в двух папках законен). §405 —
-/// совпавшее по телу пропускается МОЛЧА и `applied` не растёт, иначе
+/// совпавшее по телу пропускается МОЛЧА и счётчик не растёт, иначе
 /// повторный импорт одного файла удваивал бы список. Порядок членов —
 /// порядок записей файла; новые встают в конец.
 ///
@@ -334,7 +337,9 @@ BackupServerMerge mergeBackupServers(
   final merged = lists.toList();
   final takenIds = <String>{for (final l in merged) l.id};
   final stateDirs = StateDirNames.of(merged);
-  var applied = 0;
+  var appliedServers = 0;
+  var appliedFolders = 0;
+  var appliedAutoGroups = 0;
   final touched = <BackupNodeRef>[];
   // Заведённые этим импортом источники → место в файле (подписки приходят
   // уже заведёнными из [mergeBackupSubscriptions]).
@@ -465,7 +470,7 @@ BackupServerMerge mergeBackupServers(
             replace: item.replace,
             clearReplace: item.replace == null,
           );
-          applied++;
+          appliedFolders++;
         }
         pendingLinks
             .add((at: at, member: -1, link: item.detour, count: !changed));
@@ -493,7 +498,7 @@ BackupServerMerge mergeBackupServers(
           folderByName[item.name] = merged.length - 1;
         }
         added[merged.last.id] = position;
-        applied++;
+        appliedFolders++;
       }
       continue;
     }
@@ -504,7 +509,7 @@ BackupServerMerge mergeBackupServers(
           ? folderAtKey[srv.folderRef]
           : _folder0xAt(merged, srv, folderByName, takenIds, added, position);
       if (at == null) continue;
-      applied += _mergeFolderAutoGroup(merged, at, srv, autoGroups);
+      appliedAutoGroups += _mergeFolderAutoGroup(merged, at, srv, autoGroups);
       continue;
     }
     final body = srv.uri.isNotEmpty
@@ -517,7 +522,7 @@ BackupServerMerge mergeBackupServers(
       final at = folderAtKey[srv.folderRef];
       if (at == null) continue;
       final count = (merged[at] as FolderServers).members.length;
-      applied += _mergeFolderMember(
+      appliedServers += _mergeFolderMember(
           merged, at, srv, body, NodeLink.none, touched,
           landings: memberLandings, stateDirs: stateDirs, fresh: fresh);
       landed.add((srv: srv, at: at, member: touched.last.member));
@@ -561,7 +566,7 @@ BackupServerMerge mergeBackupServers(
             disableTaildropCommands: rec?.commandsOff,
             disableTaildropAutosave: rec?.autosaveOff,
           );
-          applied++;
+          appliedServers++;
         }
         landRoot(srv, hit);
         touched.add((list: hit, member: -1));
@@ -601,14 +606,14 @@ BackupServerMerge mergeBackupServers(
       fresh.add((list: merged.length - 1, member: -1));
       touched.add((list: merged.length - 1, member: -1));
       added[merged.last.id] = position;
-      applied++;
+      appliedServers++;
       continue;
     }
 
     // Член папки 0.x: папка — имя.
     final at =
         _folder0xAt(merged, srv, folderByName, takenIds, added, position);
-    applied += _mergeFolderMember(merged, at, srv, body, NodeLink.none, touched,
+    appliedServers += _mergeFolderMember(merged, at, srv, body, NodeLink.none, touched,
         landings: memberLandings, stateDirs: stateDirs, fresh: fresh);
     landed.add((srv: srv, at: at, member: touched.last.member));
   }
@@ -633,7 +638,7 @@ BackupServerMerge mergeBackupServers(
       e.key: ?(merged[e.key.$1] as FolderServers).members[e.value].node?.tag,
   };
 
-  applied += _bindBackupAutoGroups(merged, autoGroups, linkIds, landings);
+  appliedAutoGroups += _bindBackupAutoGroups(merged, autoGroups, linkIds, landings);
 
   final linkOf = _backupLinkMapper(
     merged: merged,
@@ -663,7 +668,7 @@ BackupServerMerge mergeBackupServers(
         UserServer u => u.copyWith(detourPolicy: policy),
         FolderServers f => f.copyWith(detourPolicy: policy),
       };
-      if (p.count) applied++;
+      if (p.count) appliedFolders++; // `count` ставится только папке
     } else if (l is FolderServers && p.member < l.members.length) {
       if (l.members[p.member].detour == link) continue;
       merged[p.at] = l.copyWith(
@@ -696,7 +701,9 @@ BackupServerMerge mergeBackupServers(
   return (
     lists: merged,
     added: added,
-    applied: applied,
+    appliedServers: appliedServers,
+    appliedFolders: appliedFolders,
+    appliedAutoGroups: appliedAutoGroups,
     folderIds: linkIds,
     touched: touched,
     linkOf: (NodeLink link, {bool legacy = false}) =>
