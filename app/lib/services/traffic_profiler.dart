@@ -646,6 +646,10 @@ class TrafficProfiler extends ChangeNotifier {
         // НЕ пропускаем: новый conn (snap нет — короткий, open проскочил между
         // тиками) пройдёт open-ветку (emit tcpOpen + snap), затем diff закроет →
         // обе фазы. Если был открыт — обновит байты, diff закроет.
+      } else if (_closedHandled.containsKey(id)) {
+        // 605 — id у ядра не повторяется: закрытое «снова открыто» — только
+        // в отставшем снимке (смена клиента-источника).
+        continue;
       } else {
         seenIds.add(id);
       }

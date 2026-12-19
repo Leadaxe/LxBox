@@ -373,6 +373,23 @@
   импортировано. После файла с тремя серверами без правил было «Импортировано
   правил: 0, настроек: 4». Теперь «Импортировано. Серверов: 3, папок: 1», а
   повторный импорт того же файла говорит, что ничего не изменилось.)
+- **Profiler keeps recording after Reload
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  After Reload with the VPN on, the recording looked active but got no new
+  events until it was switched off and on. Now it goes on by itself, and the
+  events already recorded stay. The connection list in Statistics had the same
+  break. (RU: Запись в Profiler продолжается после Reload. После Reload при
+  включённом VPN запись выглядела включённой, но новых событий не получала, пока
+  её не выключить и не включить. Теперь она идёт дальше сама, записанные события
+  остаются. Тот же обрыв был у списка соединений в Statistics.)
+- **Profiler no longer records one connection twice
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  While recording, a connection could get a second open and close, so its
+  traffic was counted twice in the domain and IP lists, and Statistics could
+  show a live connection as closed. (RU: Profiler больше не записывает одно
+  соединение дважды. Во время записи у соединения могли появиться повторные
+  открытие и закрытие: его трафик в списках доменов и IP считался дважды, а
+  Statistics могла показать живое соединение закрытым.)
 - **Path MTU and the MTU it recommends are no longer too high
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
   packets were 8 bytes smaller than the size shown next to them, for IPv4 and

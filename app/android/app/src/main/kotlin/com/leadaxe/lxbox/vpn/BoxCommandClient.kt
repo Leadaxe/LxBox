@@ -59,7 +59,8 @@ import java.util.concurrent.atomic.AtomicReference
 ///    refcount по открытию экрана узлов/stats/conn; §164 спит в фоне (pauseScreen).
 ///  - `profilerClient` — `CommandConnections` + `CommandDNS` (§261, SPEC 018 v2:
 ///    DNS-стрим в мультиплексе). connect/disconnect по recording (§048). Живёт в
-///    фоне ПОКА идёт запись; DNS авто-реконнектится с клиентом. См. feature 123.
+///    фоне ПОКА идёт запись; после reload ядра — [resubscribeAfterReload].
+///    См. feature 123.
 ///  - `pingClient`     — голый `CcPingHandler`, БЕЗ подписок (§175). §209: носитель
 ///    ВСЕХ unary RPC роли UI (urlTestOutbound + getPool/getGroups/getRules +
 ///    select/close*). lifecycle-НЕзависим — pause не трогает → unary работают в
@@ -293,7 +294,23 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     fun connectProfiler() = lane.post("connectProfiler") { connectProfilerClient() }
     fun disconnectProfiler() = lane.post("disconnectProfiler") {
         // §261 — DNS в мультиплексе, гаснет с клиентом. Отдельной подписки нет.
+        connectionsFeed.profilerDown()
         disconnectClient(profilerClient, "disconnectProfiler")
+    }
+
+    /// 605 — ядро перезапущено на месте (reload): статус туннеля не менялся,
+    /// командный сервер тот же, но потоки соединений и DNS ядро держит на
+    /// прежнем экземпляре и закончило вместе с ним, а libbox сам не
+    /// переподписывается. Поднятые экранный и профайлерный клиенты подключаются
+    /// заново; опущенные (запись выключена, окно в фоне) остаются опущенными.
+    /// Условие — на полосе: до задачи запись могли выключить. Статус, группы и
+    /// узлы ядро отдаёт с нового экземпляра само.
+    fun resubscribeAfterReload() = lane.post("resubscribeAfterReload") {
+        val screen = screenClient.get() != null
+        val profiler = profilerClient.get() != null
+        if (screen) connectScreenClient()
+        if (profiler) connectProfilerClient()
+        Log.i(TAG, "resubscribed after core reload (screen=$screen, profiler=$profiler)")
     }
 
     /// Полный teardown — из `BoxService.doStop`/`closeCommandServerAtomic`.
@@ -308,6 +325,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         statusPaused = false
         disconnectClient(statusClient, "shutdownAll")
         disconnectClient(screenClient, "shutdownAll")
+        connectionsFeed.profilerDown()
         disconnectClient(profilerClient, "shutdownAll")
         disconnectClient(pingClient, "shutdownAll") // §175
         disconnectClient(testClient, "shutdownAll") // §786
@@ -375,12 +393,13 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     private fun connectProfilerClient() {
         if (!tunnelAlive) return // §732
         val gen = profilerGen.incrementAndGet()
+        connectionsFeed.profilerUp(gen)
         ensureAccumulator(profilerAccumulator)
         runCatching {
             // §261 — DNS теперь ЧЛЕН мультиплекса (SPEC 018 v2), рядом с
             // CommandConnections: живёт на общем c.ctx, поднимается/умирает с
-            // profilerClient, авто-восстанавливается через Connect() при обрыве
-            // (фон/Doze). Отдельной подписки/reconnect-хука больше нет.
+            // profilerClient. Сам libbox не переподключается: после reload ядра
+            // клиента поднимает заново resubscribeAfterReload.
             // setDNSIncludeAnswers(true) — CNAME-цепочка (Q3, как includeAnswers).
             val options = CommandClientOptions().apply {
                 addCommand(Libbox.CommandConnections)
@@ -1353,9 +1372,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     // независимых gRPC-горутин ядра → ядро падало `fatal error: concurrent map
     // iteration and map write` (libbox command_types.go:170, ApplyEvents по
     // connectionMap без мьютекса) → SIGABRT, весь процесс. Два аккумулятора =
-    // две независимые map = горутины не пересекаются, гонки нет. Оба эмитят в
-    // один ccConnectionsSink (Dart broadcast, SnapshotEmitter coalesce'ит дубль
-    // когда Stats+Live открыты разом — безвредно).
+    // две независимые map = горутины не пересекаются, гонки нет. Поток
+    // ccConnectionsSink у них общий; чей снимок в него уходит — [ConnectionsFeed].
     private val screenAccumulator = AtomicReference<Connections?>(null)
     private val profilerAccumulator = AtomicReference<Connections?>(null)
 
@@ -1438,7 +1456,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
 
         override fun writeConnectionEvents(message: ConnectionEvents?) {
-            applyConnectionEvents(message, screenGen, gen, screenAccumulator)
+            applyConnectionEvents(message, screenGen, gen, screenAccumulator) { connectionsFeed.fromScreen(it) }
         }
     }
 
@@ -1449,7 +1467,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// DnsHandler.onQuery. JNI-no-throw (§050/§151): body в runCatching.
     private inner class ProfilerHandler(gen: Int) : CcBaseHandler(gen) {
         override fun writeConnectionEvents(message: ConnectionEvents?) {
-            applyConnectionEvents(message, profilerGen, gen, profilerAccumulator)
+            applyConnectionEvents(message, profilerGen, gen, profilerAccumulator) { connectionsFeed.fromProfiler(gen, it) }
+        }
+
+        override fun disconnected(message: String) {
+            super.disconnected(message)
+            runCatching { connectionsFeed.profilerLost(gen) }
         }
 
         override fun writeDNSQuery(query: DnsQuery?) {
@@ -1576,6 +1599,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         genRef: AtomicInteger,
         gen: Int,
         accRef: AtomicReference<Connections?>,
+        feed: (() -> Any?) -> Unit,
     ) {
         runCatching {
             if (gen != genRef.get()) return
@@ -1602,7 +1626,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             // подписчику (см. reEmitScreenConnections), закрывая потерю стартового
             // reset-снапшота (connections — single-shot, pull в ядре нет).
             if (StreamSinks.ccConnectionsSink == null) return
-            connectionsEmitter.offer(serializeConnections(acc))
+            feed { serializeConnections(acc) }
         }.onFailure { Log.w(TAG, "applyConnectionEvents failed: ${it.message}") }
     }
 
@@ -1673,7 +1697,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         return list
     }
 
-    /// §193 — переэмитить текущий screenAccumulator новому connections-подписчику.
+    /// §193 — переэмитить накопленный снимок новому connections-подписчику.
     /// Зовётся из VpnPlugin.onListen (connections-канал) при появлении sink.
     /// Закрывает корень: connections — single-shot reset-снапшот от ядра (pull
     /// в libbox нет), и при повторном открытии Stats screenClient НЕ
@@ -1681,8 +1705,10 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// отдаём его сразу. Идемпотентно: пустой/null acc → пустой list, безопасно.
     fun reEmitScreenConnections() {
         runCatching {
-            val acc = screenAccumulator.get() ?: return
-            connectionsEmitter.offer(serializeConnections(acc))
+            connectionsFeed.repeat(
+                profiler = { profilerAccumulator.get()?.let(::serializeConnections) },
+                screen = { screenAccumulator.get()?.let(::serializeConnections) },
+            )
         }.onFailure { Log.w(TAG, "reEmitScreenConnections failed: ${it.message}") }
     }
 
@@ -1692,6 +1718,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     private val outboundsEmitter = SnapshotEmitter(mainHandler) { StreamSinks.ccOutboundsSink }
     private val groupsEmitter = SnapshotEmitter(mainHandler) { StreamSinks.ccGroupsSink }
     private val connectionsEmitter = SnapshotEmitter(mainHandler) { StreamSinks.ccConnectionsSink }
+    private val connectionsFeed = ConnectionsFeed { connectionsEmitter.offer(it) }
     // §180 — DNS: событийный (НЕ coalesce), батч-доставка.
     private val dnsQueriesEmitter = EventEmitter(mainHandler) { StreamSinks.ccDnsQueriesSink }
     // §579 — состояние узлов Tailscale: снапшот, coalesce.
