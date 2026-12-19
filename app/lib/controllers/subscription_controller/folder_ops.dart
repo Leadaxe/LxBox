@@ -100,7 +100,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
           final next = _renamedServer(l, tags);
           if (next.nodes.length == l.nodes.length) {
             for (final (i, n) in l.nodes.indexed) {
-              renamed[n] = next.nodes[i];
+              if (!identical(n, next.nodes[i])) renamed[n] = next.nodes[i];
             }
           }
           e._replaceList(next);
@@ -200,10 +200,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
       }
     }
     if (tags[0] == null) return u;
+    // Текст, который читается иначе, остаётся при своём имени.
     final nodes = read(u.rawBody);
-    if (nodes != null) return u.copyWith(nodes: nodes);
-    u.nodes.first.applyRecordName(record);
-    return u;
+    return nodes == null ? u : u.copyWith(nodes: nodes);
   }
 
   /// Текст записи [u] с именами [tags] у узлов после первого.
