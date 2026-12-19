@@ -1,5 +1,6 @@
 package com.leadaxe.lxbox.bgupdate
 
+import android.app.ActivityManager
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
@@ -30,8 +31,11 @@ import java.util.Properties
  * Статистика использования (задача 809, ревизия «регистрация и проверка без
  * окна»): тот же будильник будит проход и ради отправки статистики. Срок —
  * одно число от Dart ([scheduleUsage]); если отправке нужен туннель, будильник
- * сначала смотрит журнал туннеля и при опущенном туннеле движок не поднимает.
- * Сервис VPN (`:bg`) при подъёме туннеля просит разовый запуск ([kickUsage]).
+ * сначала смотрит журнал туннеля и процесс сервиса и при опущенном туннеле
+ * движок не поднимает. К сроку в будущем ставится разовое задание
+ * ([USAGE_JOB_ID], ревизия «задержка переживает отключение»): часовое задание
+ * в спящем телефоне срок пропускало. Сервис VPN (`:bg`) при подъёме туннеля
+ * просит разовый запуск ([kickUsage]).
  * Захват отправки ([claimUsage]) — один на окно и проход без окна: два
  * изолята одного процесса не шлют одновременно.
  *
@@ -47,6 +51,9 @@ object BackgroundUpdate {
     /** Разовый запуск ради статистики, когда туннель поднялся (из `:bg`). */
     const val KICK_JOB_ID = 7802
 
+    /** Разовый запуск ради статистики к её сроку ([ensureUsageJob]). */
+    const val USAGE_JOB_ID = 7803
+
     private const val STORE_FILE = "bg_update.properties"
     private const val KEY_NEXT_DUE = "next_due_at_ms"
     private const val KEY_NOTICE_SUBS = "notice_servers"
@@ -54,6 +61,9 @@ object BackgroundUpdate {
     private const val KEY_RULE_SETS_ATTEMPT = "rule_sets_attempt_ms"
     private const val KEY_USAGE_DUE = "usage_due_at_ms"
     private const val KEY_USAGE_TUNNEL = "usage_needs_tunnel"
+
+    /** Срок, на который поставлено разовое задание [USAGE_JOB_ID]. */
+    private const val KEY_USAGE_JOB_DUE = "usage_job_due_at_ms"
 
     /** Срок не позже этого — «никогда» (Dart шлёт `1 << 62`). */
     private const val NEVER_MS = 1L shl 62
@@ -109,16 +119,29 @@ object BackgroundUpdate {
 
     /**
      * Статистике пора: срок вышел, и, если ей нужен туннель, он по журналу
-     * поднят (без вызова `:bg`).
+     * поднят в этом включении телефона, а процесс сервиса VPN жив (без вызова
+     * `:bg`). Свежесть отметки «жив» не нужна: в спящем телефоне её таймер
+     * стоит. Окончательно путь проверяет Dart.
      */
     fun usageDueNow(ctx: Context): Boolean {
         val p = load(ctx)
         val due = p.long(KEY_USAGE_DUE, Long.MAX_VALUE)
         if (due >= NEVER_MS || System.currentTimeMillis() < due) return false
         if (p.getProperty(KEY_USAGE_TUNNEL) == "true" &&
-            !com.leadaxe.lxbox.vpn.UsageJournal.tunnelLikelyUp(ctx)
+            !(com.leadaxe.lxbox.vpn.UsageJournal.tunnelLikelyUp(ctx) && serviceProcessAlive(ctx))
         ) return false
         return true
+    }
+
+    /**
+     * Процесс сервиса VPN (`:bg`) запущен. Список процессов своего приложения
+     * система отдаёт всегда; процесс сервиса не поднимается. Убитый без
+     * остановки сервис оставляет в журнале открытую сессию — она не туннель.
+     */
+    private fun serviceProcessAlive(ctx: Context): Boolean {
+        val am = ctx.getSystemService(ActivityManager::class.java) ?: return true
+        val name = ctx.packageName + ":bg"
+        return am.runningAppProcesses.orEmpty().any { it.processName == name }
     }
 
     /**
@@ -143,6 +166,7 @@ object BackgroundUpdate {
     }
 
     private fun ensureJob(ctx: Context) {
+        ensureUsageJob(ctx)
         val p = load(ctx)
         val enabled = p.long(KEY_NEXT_DUE, Long.MAX_VALUE) < NEVER_MS ||
             p.long(KEY_USAGE_DUE, Long.MAX_VALUE) < NEVER_MS
@@ -194,6 +218,55 @@ object BackgroundUpdate {
             Log.i(TAG, "usage kick scheduled: ${if (r == JobScheduler.RESULT_SUCCESS) "ok" else "failed"}")
         }.onFailure { Log.w(TAG, "usage kick failed: ${it.message}") }
     }
+
+    /**
+     * Разовое задание к сроку статистики: срок в будущем — поставить (новый
+     * срок заменяет прежний, тот же срок при стоящем задании не трогается);
+     * срок прошёл или его нет — снять. Пока идёт проход этого же задания, оно
+     * не трогается: перепостановка или снятие остановили бы проход — срок
+     * применит конец прохода ([BackgroundUpdateJobService]). Задание
+     * переживает перезагрузку, а после обновления приложения его восстановит
+     * любой срок от Dart: число срока лежит в файле.
+     */
+    fun ensureUsageJob(ctx: Context) {
+        runCatching {
+            if (passRunning && passJobId == USAGE_JOB_ID) return
+            val js = ctx.getSystemService(JobScheduler::class.java) ?: return
+            val p = load(ctx)
+            val due = p.long(KEY_USAGE_DUE, Long.MAX_VALUE)
+            val now = System.currentTimeMillis()
+            val pending = js.getPendingJob(USAGE_JOB_ID) != null
+            if (due >= NEVER_MS || due <= now) {
+                if (pending) {
+                    js.cancel(USAGE_JOB_ID)
+                    Log.i(TAG, "usage job cancelled — no due time ahead")
+                }
+                if (p.getProperty(KEY_USAGE_JOB_DUE) != null) edit(ctx) { it.remove(KEY_USAGE_JOB_DUE) }
+                return
+            }
+            if (pending && p.getProperty(KEY_USAGE_JOB_DUE) == due.toString()) return
+            val latency = due - now + USAGE_JOB_LAG_MS
+            val info = JobInfo.Builder(
+                USAGE_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
+            )
+                .setMinimumLatency(latency)
+                .setOverrideDeadline(latency + USAGE_JOB_SLACK_MS)
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true)
+                .build()
+            val r = js.schedule(info)
+            if (r == JobScheduler.RESULT_SUCCESS) {
+                edit(ctx) { it.setProperty(KEY_USAGE_JOB_DUE, due.toString()) }
+            }
+            Log.i(TAG, "usage job scheduled in ${latency / 1000} s: ${if (r == JobScheduler.RESULT_SUCCESS) "ok" else "failed"}")
+        }.onFailure { Log.w(TAG, "usage job failed: ${it.message}") }
+    }
+
+    /** Задание к сроку — чуть позже срока: «пора» считается по часам. */
+    private const val USAGE_JOB_LAG_MS = 2_000L
+
+    /** Крайний срок задания к сроку статистики: не дольше этого после него. */
+    private const val USAGE_JOB_SLACK_MS = 15 * 60 * 1000L
 
     /** Туннелю — время устояться (статус, локальный прокси). */
     private const val KICK_DELAY_MS = 10_000L
@@ -346,12 +419,16 @@ object BackgroundUpdate {
     private var passSubs = false
     private var passUsage = false
 
+    /** Задание, поднявшее идущий проход. */
+    private var passJobId = 0
+
     /** Синхронно в `onStartJob`: окно, закрытое в эти миллисекунды, не
      *  завершит процесс под стартующим движком. */
-    fun passStarting(subs: Boolean, usage: Boolean) {
+    fun passStarting(subs: Boolean, usage: Boolean, jobId: Int) {
         passRunning = true
         passSubs = subs
         passUsage = usage
+        passJobId = jobId
     }
 
     fun passStarted(channel: MethodChannel) {
@@ -365,6 +442,7 @@ object BackgroundUpdate {
         passChannel = null
         passSubs = false
         passUsage = false
+        passJobId = 0
         // Движок прохода закрыт — его захват отправки больше никто не снимет.
         if (usageHolderPass) usageHolder = null
         val waiters = idleWaiters.toList()

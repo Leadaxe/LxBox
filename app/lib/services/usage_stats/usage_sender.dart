@@ -158,6 +158,15 @@ UsageStatsState applyUsageAnswer(
 bool usageRegistrationDue(UsageStatsState s) =>
     s.share && !s.stopped && !s.registered && !s.re;
 
+/// Случайная задержка не длиннее этого: срок дальше — после перевода часов
+/// назад, проверка разыграет его заново.
+const kUsageDelayMax = Duration(minutes: 60);
+
+/// Срок задержки, если он правдоподобен ([kUsageDelayMax] от [now]), иначе
+/// `null`.
+DateTime? usageDelayValid(DateTime? d, DateTime now) =>
+    d == null || d.isAfter(now.add(kUsageDelayMax)) ? null : d;
+
 /// Срок следующей проверки для прохода без окна; `null` — будить не нужно.
 /// [hasDays] — есть полные сутки для обычной сводки; [pathPossible] — в
 /// текущем режиме путь вообще бывает (нет — «только прокси» на SOCKS при
@@ -166,7 +175,7 @@ DateTime? usageDueAt(UsageStatsState s, DateTime now,
     {required bool hasDays, bool pathPossible = true}) {
   if (!s.share || s.stopped || !pathPossible) return null;
   DateTime? due;
-  for (final t in [s.notBefore, s.delayUntil]) {
+  for (final t in [s.notBefore, usageDelayValid(s.delayUntil, now)]) {
     if (t != null && t.isAfter(now) && (due == null || t.isAfter(due))) due = t;
   }
   // Срок дальше 7 суток проверка не ждёт (перевод часов назад).
@@ -550,11 +559,10 @@ class UsageSender with WidgetsBindingObserver {
       return UsageCheck.wait;
     }
     final path = await _resolvePath(s.onlyTunnel);
-    if (path == null) {
-      // Условия перестали выполняться — задержка разыграется заново.
-      if (s.delayUntil != null) await store.write(s.copyWith(delayUntil: null));
-      return UsageCheck.noPath;
-    }
+    // Нет пути — срок задержки не трогаем: он разыгран один раз на отправку
+    // и ждёт следующего подъёма туннеля (короткие включения VPN его не
+    // сбрасывают).
+    if (path == null) return UsageCheck.noPath;
     // Период — до задержки: без полных суток идёт регистрация, без задержки.
     final days = await _period(s, now);
     final registration = days.isEmpty;
@@ -563,7 +571,9 @@ class UsageSender with WidgetsBindingObserver {
       return UsageCheck.noDays;
     }
     if (!registration && !skipDelay && !skipWait) {
-      final d = s.delayUntil;
+      // Срок дальше 60 минут вперёд бывает только после перевода часов
+      // назад — разыгрывается заново.
+      final d = usageDelayValid(s.delayUntil, now);
       if (d == null) {
         final minutes = 5 + _random.nextInt(56);
         await store.write(
@@ -631,7 +641,7 @@ class UsageSender with WidgetsBindingObserver {
     await _schedule(bg, s.onlyTunnel);
     if (!s.share || s.stopped) return;
     DateTime? due;
-    for (final t in [s.notBefore, s.delayUntil]) {
+    for (final t in [s.notBefore, usageDelayValid(s.delayUntil, now)]) {
       if (t != null && t.isAfter(now) && (due == null || t.isAfter(due))) {
         due = t;
       }
