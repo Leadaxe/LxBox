@@ -44,8 +44,10 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   can yield several rules in a row. **Witness:** unit tests "storage [preset,
   inline, preset] → config rules in the same order", "storage [preset, srs,
   preset] → srs middle". **Mutation:** building grouped by kind.
-- **P2. Traffic Processing is always first and cannot be removed:** it is seeded
-  if lost; it cannot be moved, disabled or deleted. **Witness:**
+- **P2. Traffic Processing is first by default and cannot be removed:** it is seeded
+  if lost; it cannot be disabled or deleted, and cannot be moved unless the user
+  turns on "Allow moving this rule" in it; turning that off returns it to the top.
+  **Witness:**
   unit tests "the head cannot be dragged down by any drag", "the head is seeded
   even if storage lost it", "a rule dropped at the very beginning lands
   BELOW the head". **Mutation:** dragging the head — `sniff` is not first.
@@ -184,7 +186,9 @@ The Traffic Processing preset (head of the list): Packet sniffing (on) and Sniff
 timeout (`100ms`…`3s`, `300ms`) → `action: sniff` on `tun-in`/`mixed-in` by
 mode; Hijack DNS (on) → `{protocol: dns, action: hijack-dns}`; Resolve
 destination IP (on, a global variable) and Resolve strategy (`ipv4_only`)
-→ `action: resolve`.
+→ `action: resolve`; Fast fail for unsupported traffic (on, shown once the core
+supports it) → `lx.fast_fail` and `tcp_lookahead`; Allow moving this rule (off) —
+only the place in the list.
 
 A rule's DNS option ("Send DNS to dedicated server", "Force IPv4 (drop
 AAAA)") and the DNS parts of presets — only a trace in `dns.rules`/`dns.servers`,
@@ -306,7 +310,8 @@ Directions moved to [026-DIRECTIONS](../026-DIRECTIONS/FEATURE.md) (as "Directio
 
 - `sniff` must be the first rule: any rule above Traffic Processing
   matches without a domain. That is why the head is the only unsortable preset, and
-  its number is healed at load, build and import.
+  its number is healed at load, build and import, unless "Allow moving this rule"
+  is on.
 - `ip_is_private`, `protocol`, `network`, `inbound` live at the route
   rule level, while domains are in a headless rule_set: by the core's formula, address
   conditions are combined by OR. A "domain + Private IP" rule matches both

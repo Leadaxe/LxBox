@@ -45,8 +45,9 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks.
   может дать несколько правил подряд. Свидетель: юниты «storage [preset,
   inline, preset] → config rules в том же order», «storage [preset, srs,
   preset] → srs middle». Мутация: сборка группами по виду.
-- **P2. Traffic Processing — всегда первый и неустраним:** засевается,
-  если потерян; не двигается, не выключается, не удаляется. Свидетель:
+- **P2. Traffic Processing — по умолчанию первый и неустраним:** засевается,
+  если потерян; не выключается, не удаляется и не двигается, пока пользователь не
+  включит в нём «Allow moving this rule»; выключил — правило снова наверху. Свидетель:
   юниты «шапку нельзя утащить вниз никаким drag-ом», «шапка засевается,
   даже если storage её потерял», «правило, бросённое в самое начало, встаёт
   ПОД шапку». Мутация: drag головы — `sniff` не первый.
@@ -186,7 +187,9 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks.
 timeout (`100ms`…`3s`, `300ms`) → `action: sniff` на `tun-in`/`mixed-in` по
 режиму; Hijack DNS (вкл) → `{protocol: dns, action: hijack-dns}`; Resolve
 destination IP (вкл, глобальная переменная) и Resolve strategy (`ipv4_only`)
-→ `action: resolve`.
+→ `action: resolve`; Fast fail for unsupported traffic (вкл, виден, когда ядро это
+умеет) → `lx.fast_fail` и `tcp_lookahead`; Allow moving this rule (выкл) — только
+место в списке.
 
 DNS-опция правила («Send DNS to dedicated server», «Force IPv4 (drop
 AAAA)») и DNS-части пресетов — только след в `dns.rules`/`dns.servers`,
@@ -307,7 +310,8 @@ num, isSortable}`, `vars`, `rule`/`rules`, `rule_set`, DNS-части);
 
 - `sniff` обязан быть первым правилом: любое правило выше Traffic Processing
   матчит без домена. Поэтому голова — единственный несортируемый пресет, и
-  её номер лечится при загрузке, сборке и импорте.
+  её номер лечится при загрузке, сборке и импорте, если не включено «Allow moving
+  this rule».
 - `ip_is_private`, `protocol`, `network`, `inbound` живут на уровне правила
   маршрута, а домены — в headless rule_set: по формуле ядра адресные
   условия объединяются по ИЛИ. Правило «домен + Private IP» матчит и то, и

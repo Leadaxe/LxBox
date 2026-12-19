@@ -68,6 +68,9 @@
  "AdGuard · ad block": {
   "value": "AdGuard · 广告拦截"
  },
+ "Allow moving this rule": {
+  "value": "允许移动此规则"
+ },
  "Announce a local HTTP proxy to the VPN network (Android 10+).": {
   "value": "向 VPN 网络声明本地 HTTP 代理（Android 10+）。"
  },
@@ -116,8 +119,8 @@
  "Connection and routing behavior": {
   "value": "连接与路由行为"
  },
- "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules.": {
-  "value": "内核数据包处理：嗅探域名、把 DNS 劫持进隧道、为路由解析目标地址。最先应用，早于所有其它规则。"
+ "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules, unless you allow moving it.": {
+  "value": "核心数据包处理：嗅探域名、将 DNS 劫持到隧道、为路由解析目标地址。默认最先应用，先于所有其他规则，除非您允许移动它。"
  },
  "DNS": {
   "value": "DNS"
@@ -173,8 +176,14 @@
  "Fallback delay": {
   "value": "兜底延迟"
  },
+ "Fast fail for unsupported traffic": {
+  "value": "隧道无法承载流量时快速拒绝"
+ },
  "Firefox": {
   "value": "Firefox"
+ },
+ "For advanced users: drag Traffic Processing in the rules list like any other rule. Rules placed above it run before sniffing and DNS hijacking: they do not see the domain or the protocol, and DNS queries they match do not reach the tunnel's DNS engine. Off: the rule returns to the top.": {
+  "value": "适合高级用户：可以像其他规则一样在规则列表中拖动“流量处理”。位于其上方的规则会在嗅探和 DNS 劫持之前执行：它们看不到域名和协议，匹配到的 DNS 查询也不会进入隧道的 DNS 引擎。关闭：规则回到顶部。"
  },
  "General": {
   "value": "通用"
@@ -199,6 +208,9 @@
  },
  "Not set (default)": {
   "value": "未设置（默认）"
+ },
+ "Refuse a connection at once when the selected tunnel cannot carry it, for example IPv6 through a tunnel without an IPv6 address. Apps can then switch to IPv4 without waiting. Off: such connections are accepted and then dropped.": {
+  "value": "当所选隧道无法承载某个连接时立即拒绝，例如通过没有 IPv6 地址的隧道访问 IPv6。应用随后可以立即切换到 IPv4。关闭：此类连接会先被接受，随后被丢弃。"
  },
  "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Turn off if your network has working IPv6.": {
   "value": "将这些域名仅解析为 IPv4。使其在没有可用 IPv6 的网络中也能正常工作。如果您的网络 IPv6 可用，请关闭。"

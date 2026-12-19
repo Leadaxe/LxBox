@@ -53,6 +53,29 @@ bool markRuleOrder(
   return changed;
 }
 
+/// 814 — переменная пресета «Allow moving this rule»: снимает закрепление с
+/// несортируемого пресета шаблона, который её объявил (Traffic Processing).
+const String kMoveEnabledVar = 'move_enabled';
+
+/// Можно ли двигать правило [rule]; [preset] — его пресет в шаблоне (`null` —
+/// правило пользователя или пресет, которого в шаблоне нет). Один судья для
+/// экрана, Debug API, сборки и импорта.
+bool isRuleSortable(CustomRule rule, SelectableRule? preset) {
+  if (rule.kind != CustomRuleKind.preset || preset == null) return true;
+  return preset.isSortable ||
+      presetBoolVar(rule, preset, kMoveEnabledVar) == true;
+}
+
+/// Значение bool-переменной [name] пресета: своё у правила, иначе умолчание
+/// объявления; `null` — пресет её не объявляет.
+bool? presetBoolVar(CustomRule rule, SelectableRule preset, String name) {
+  for (final v in preset.vars) {
+    if (v.name != name) continue;
+    return (rule.varsValues[name] ?? v.defaultValue) == 'true';
+  }
+  return null;
+}
+
 /// D-117 (BACKUP.md §9 п. 7) — несортируемый пресет шаблона (`isSortable:
 /// false`, голова `traffic-processing`) встаёт на номер шаблона, даже если
 /// номер у него уже стоит.
@@ -65,23 +88,34 @@ bool markRuleOrder(
 ///
 /// Сортируемые пресеты и пользовательские правила не трогаются: их номер
 /// ставит и перетаскивание, и отличить одно от другого по состоянию нечем.
+/// 814 — пресет, которому пользователь разрешил двигаться
+/// ([isRuleSortable]), держит свой номер. Когда разрешение снято, он
+/// возвращается на 0, а правила, стоявшие на этом месте, сдвигаются ниже.
 /// Мутирует элементы на месте; возвращает true, если номер хоть у одного
 /// правила изменён — вызывающий персистит.
 bool pinRequiredRuleNums(
   List<CustomRule> customRules,
   List<SelectableRule> selectableRules,
 ) {
-  final pinned = {
-    for (final sr in selectableRules)
-      if (!sr.isSortable) sr.presetId: sr.num,
-  };
+  final pinned = _pinnedRules(customRules, selectableRules);
   if (pinned.isEmpty) return false;
   var changed = false;
-  for (final cr in customRules) {
-    if (cr.kind != CustomRuleKind.preset) continue;
-    final n = pinned[cr.presetId];
-    if (n == null || cr.orderNum == n) continue;
+  for (final (cr, n) in pinned) {
+    if (cr.orderNum == n) continue;
     cr.orderNum = n;
+    changed = true;
+  }
+  if (!pinned.any((p) => p.$2 == 0)) return changed;
+  // Место головы занято правилом, которое поставили выше неё: сплошной блок
+  // от 0 уходит ниже, первая дырка его останавливает.
+  final heads = {for (final p in pinned) p.$1};
+  var last = 0;
+  for (final cr in sortRulesByNum([
+    for (final r in customRules)
+      if (r.orderNum != null && !heads.contains(r)) r,
+  ])) {
+    if (cr.orderNum! > last) break;
+    cr.orderNum = ++last;
     changed = true;
   }
   return changed;
@@ -94,14 +128,24 @@ bool requiredRuleNumsShifted(
   List<CustomRule> customRules,
   List<SelectableRule> selectableRules,
 ) {
-  final pinned = {
+  return _pinnedRules(customRules, selectableRules)
+      .any((p) => p.$1.orderNum != p.$2);
+}
+
+/// Правила, закреплённые на номере шаблона, с этим номером.
+List<(CustomRule, int)> _pinnedRules(
+  List<CustomRule> customRules,
+  List<SelectableRule> selectableRules,
+) {
+  final byId = {
     for (final sr in selectableRules)
-      if (!sr.isSortable) sr.presetId: sr.num,
+      if (!sr.isSortable) sr.presetId: sr,
   };
-  return customRules.any((cr) =>
-      cr.kind == CustomRuleKind.preset &&
-      pinned.containsKey(cr.presetId) &&
-      cr.orderNum != pinned[cr.presetId]);
+  return [
+    for (final cr in customRules)
+      if (byId[cr.presetId] case final sr?)
+        if (!isRuleSortable(cr, sr)) (cr, sr.num),
+  ];
 }
 
 /// §370 — отсортировать правила по оси `num` (возрастание).
@@ -262,9 +306,10 @@ void placeRuleAfter(
   required bool Function(CustomRule) isSortable,
 }) {
   if (!isSortable(moved)) return;
-  // target == null → правило уезжает в самое начало сортируемой части.
+  // target == null → правило уезжает в самое начало сортируемой части. Когда
+  // закреплённых нет (814), начало — место первого правила списка.
   final want = target == null
-      ? kUserRuleNumStart
+      ? _topNum(customRules, moved, isSortable)
       : (target.orderNum ?? kDefaultRuleNum) + 1;
 
   // Занятые номера от `want` вверх — без самого moved и без несортируемых
@@ -287,6 +332,21 @@ void placeRuleAfter(
     cr.orderNum = cr.orderNum! + 1;
   }
   moved.orderNum = want;
+}
+
+int _topNum(
+  List<CustomRule> customRules,
+  CustomRule moved,
+  bool Function(CustomRule) isSortable,
+) {
+  int? top;
+  for (final cr in customRules) {
+    if (!isSortable(cr)) return kUserRuleNumStart;
+    if (identical(cr, moved)) continue;
+    final n = cr.orderNum ?? kDefaultRuleNum;
+    if (top == null || n < top) top = n;
+  }
+  return top ?? kUserRuleNumStart;
 }
 
 /// §265/§266 — вычистить ref-var значения из `varsValues` пресетов.

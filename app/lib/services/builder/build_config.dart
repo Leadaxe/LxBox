@@ -22,6 +22,8 @@ import '../json_clone.dart';
 import '../node_hash.dart';
 import '../safe_regex.dart';
 import '../rule_set_downloader.dart';
+import '../storage_migration/ip_version_not_forced.dart'
+    show kTrafficProcessingPresetId;
 import '../storage_migration/rule_set_cache_ids.dart';
 import '../tailscale_state/state_keys.dart';
 import '../settings_storage.dart';
@@ -964,7 +966,21 @@ Future<BuildResult?> _buildConfig({
   applySniffGuardGate(config, coreVersion: settings.coreVersion);
   if (config['lx'] is Map && (config['lx'] as Map).isEmpty) config.remove('lx');
   // 814 — быстрый отказ туннеля: пара ключей, только ядру, которое их знает.
-  applyFastFail(config, coreVersion: settings.coreVersion);
+  // Выключатель — переменная пресета Traffic Processing.
+  final trafficPreset = template.selectableRules
+      .where((sr) => sr.presetId == kTrafficProcessingPresetId)
+      .firstOrNull;
+  final trafficRule = customRules
+      .where((cr) => cr.presetId == kTrafficProcessingPresetId)
+      .firstOrNull;
+  applyFastFail(
+    config,
+    coreVersion: settings.coreVersion,
+    sniffOwner: trafficRule?.id,
+    enabled: trafficPreset == null ||
+        trafficRule == null ||
+        presetBoolVar(trafficRule, trafficPreset, kFastFailVar) != false,
+  );
 
   // §125 — деградация dangling route_final → vpn-1. Ссылка на удалённое Направление
   // или legacy ✨auto (которого больше нет, Решение 2/3) схлопывается в vpn-1

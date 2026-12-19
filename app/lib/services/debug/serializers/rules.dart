@@ -1,5 +1,6 @@
 import '../../../models/custom_rule.dart';
 import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
+import '../../builder/rule_order.dart' show isRuleSortable;
 import '../../rule_set_downloader.dart';
 import '../../template_loader.dart';
 
@@ -143,7 +144,7 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
             // §264/§370 — locked + ось порядка (симметрия Debug API).
             'locked': preset.locked,
             'num': preset.num,
-            'is_sortable': preset.isSortable,
+            'is_sortable': isRuleSortable(r, preset),
             'inline_rule_sets': inlineCount,
             'remote_rule_sets': remoteRuleSets,
             'has_dns_rule': preset.dnsRules.isNotEmpty,

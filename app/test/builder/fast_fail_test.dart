@@ -3,11 +3,14 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/fast_fail.dart';
+import 'package:lxbox/services/builder/rule_order.dart' show kMoveEnabledVar;
+import 'package:lxbox/services/builder/rule_origins.dart' show ruleOwner;
 import 'package:lxbox/services/parser/uri_parsers.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
@@ -38,8 +41,19 @@ void main() {
   // Порог в тестах вымышленный: настоящий появится с выпуском ядра.
   const minCore = '1.15.0-lx.900';
 
-  Map<String, dynamic> sniff({List<String> inbound = const ['tun-in']}) =>
-      {'action': 'sniff', 'inbound': inbound, 'timeout': '300ms'};
+  // Владелец строки sniff — правило Traffic Processing.
+  const owner = 'tp';
+
+  Map<String, dynamic> sniff(
+      {List<String> inbound = const ['tun-in'], String? by = owner}) {
+    final r = <String, dynamic>{
+      'action': 'sniff',
+      'inbound': inbound,
+      'timeout': '300ms',
+    };
+    ruleOwner[r] = by;
+    return r;
+  }
 
   Map<String, dynamic> config(List<Map<String, dynamic>> rules,
           {Map<String, dynamic>? lx}) =>
@@ -48,8 +62,10 @@ void main() {
         'route': {'rules': rules, 'final': 'vpn-1'},
       };
 
-  void apply(Map<String, dynamic> c, String core, {String? min = minCore}) =>
-      applyFastFail(c, coreVersion: core, minCore: min);
+  void apply(Map<String, dynamic> c, String core,
+          {String? min = minCore, String? by = owner, bool enabled = true}) =>
+      applyFastFail(c,
+          coreVersion: core, sniffOwner: by, enabled: enabled, minCore: min);
 
   String shape(Object? v) => jsonEncode(v);
 
@@ -108,11 +124,28 @@ void main() {
 
   test('сниффинг выключен: только lx.fast_fail, чужая строка sniff цела', () {
     final own = {'domain_suffix': ['example.com'], 'outbound': 'direct-out'};
-    final userSniff = sniff();
+    final userSniff = sniff(by: 'user');
     final c = config([own, userSniff]);
     apply(c, minCore);
     expect(c['lx'], {'fast_fail': true});
     expect(userSniff.containsKey('tcp_lookahead'), isFalse);
+  });
+
+  test('выключатель снят — конфиг не меняется', () {
+    final c = config([sniff()]);
+    final before = shape(c);
+    apply(c, minCore, enabled: false);
+    expect(shape(c), before);
+  });
+
+  test('пресет сдвинут вниз: ключ на его строке, не на sniff пользователя', () {
+    final userSniff = sniff(by: 'user');
+    final own = sniff();
+    apply(config([userSniff, own]), minCore);
+    expect(userSniff.containsKey('tcp_lookahead'), isFalse);
+    expect(own['tcp_lookahead'], {
+      'ip_version': [6],
+    });
   });
 
   test('режим прокси без tun: на строке sniff ключа нет', () {
@@ -123,7 +156,8 @@ void main() {
     expect(shape(c['route']).contains('tcp_lookahead'), isFalse);
   });
 
-  Future<Map<String, dynamic>> build(String core) async {
+  Future<Map<String, dynamic>> build(String core,
+      {List<CustomRule> rules = const []}) async {
     final template = WizardTemplate.fromJson(
         jsonDecode(File('assets/wizard_template.json').readAsStringSync())
             as Map<String, dynamic>);
@@ -145,6 +179,7 @@ void main() {
       settings: BuildSettings(
         directions: const [Direction(tag: 'vpn-1', label: 'VPN ①')],
         coreVersion: core,
+        customRules: rules,
       ),
     );
     return r.config;
@@ -172,11 +207,30 @@ void main() {
     final c = await build('');
     final rules = (c['route'] as Map)['rules'] as List;
     expect((rules.first as Map)['action'], 'sniff');
-    apply(c, minCore);
+    apply(c, minCore, by: ruleOwner[rules.first as Object]);
     expect((rules.first as Map)['tcp_lookahead'], {
       'ip_version': [6],
     });
     expect('tcp_lookahead'.allMatches(shape(c)).length, 1);
     expect((c['lx'] as Map)['fast_fail'], isTrue);
+  });
+
+  test('«Allow moving this rule»: сдвинутый пресет стоит в конфиге ниже, '
+      'без разрешения — снова первый', () async {
+    for (final (allowed, firstIsSniff) in [('true', false), ('false', true)]) {
+      final c = await build('', rules: [
+        CustomRuleJson(
+          name: 'top',
+          orderNum: 0,
+          json: '{"ip_cidr":["192.0.2.0/24"],"action":"reject"}'),
+        CustomRulePreset(
+          name: 'Traffic Processing',
+          presetId: 'traffic-processing',
+          orderNum: 1,
+          varsValues: {kMoveEnabledVar: allowed}),
+      ]);
+      final first = ((c['route'] as Map)['rules'] as List).first as Map;
+      expect(first['action'] == 'sniff', firstIsSniff, reason: allowed);
+    }
   });
 }

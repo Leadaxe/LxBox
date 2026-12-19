@@ -1183,11 +1183,11 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   /// §370 — можно ли двигать правило drag'ом. Несортируемые
   /// (`traffic-processing`) держат позицию: они несут `sniff`, который обязан
-  /// быть первым правилом `route.rules`. Правило, которого нет в шаблоне
+  /// быть первым правилом `route.rules`, — пока пользователь не включил
+  /// «Allow moving this rule» (814). Правило, которого нет в шаблоне
   /// (пользовательское inline/srs/json), сортируемо всегда.
   bool _isSortable(CustomRule rule) {
-    if (rule.kind != CustomRuleKind.preset) return true;
-    return _presetFor(rule.presetId)?.isSortable ?? true;
+    return isRuleSortable(rule, _presetFor(rule.presetId));
   }
 
   Widget _buildCustomRuleTile(int index) {
@@ -1490,6 +1490,15 @@ class _RoutingScreenState extends State<RoutingScreen>
             ? saved.withEnabled(false)
             : saved;
         _customRules[index] = next;
+        // 814 — «Allow moving this rule» выключили: правило возвращается
+        // наверх сразу, а не при следующем открытии экрана.
+        if (pinRequiredRuleNums(
+            _customRules, _template?.selectableRules ?? const [])) {
+          final sorted = sortRulesByNum(_customRules);
+          _customRules
+            ..clear()
+            ..addAll(sorted);
+        }
         if (urlChanged || kindChanged) _srsCached.remove(current.id);
         _markDirty();
       });

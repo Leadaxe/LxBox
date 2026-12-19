@@ -1117,7 +1117,8 @@ the config.
 All kinds carry it. The layout: `0` is the head (`traffic-processing`), `950..990` are
 the specific presets, `1000..1100` is the user-rule zone, and `1110..1150` are the broad
 catch-alls; the step of 10 between template rules leaves room for future insertions (see
-`ui.num` in TEMPLATE.md).
+`ui.num` in TEMPLATE.md). The head is put back on `0` at every load, build and import,
+unless its record has `vars.move_enabled: "true"`.
 
 When the key is **absent**, the rule has not been numbered yet. Numbering happens on the
 first load of the Routing screen (`markRuleOrder`): a preset takes its `num` from the

@@ -8,6 +8,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Traffic Processing can be moved
+  ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)).** A new setting
+  in the rule, "Allow moving this rule", off by default, for advanced users.
+  Rules placed above it run before sniffing and DNS hijacking. Turned off again,
+  the rule returns to the top. (RU: Правило Traffic Processing можно двигать:
+  в нём появилась настройка «Разрешить перемещение правила», по умолчанию
+  выключена, для опытных пользователей. Правила выше него выполняются до анализа
+  трафика и перехвата DNS. Если настройку выключить, правило возвращается
+  наверх.)
+
 ### Changed
 
 - **TUN `Stack`: `go` instead of `gvisor` and `mixed`, and it is the default
