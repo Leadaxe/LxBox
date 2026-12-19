@@ -37,6 +37,7 @@ import 'subscriptions_screen/entry_warnings.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/group_check_text.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../widgets/name_taken_dialog.dart';
 
 /// §258 — экран деталей outbound'а («View details» из меню ноды): вкладки
 /// **Overview** (основные параметры + рантайм-цепочка detour, хопы
@@ -220,9 +221,16 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   Future<bool> _storeTailscaleFields(Map<String, Object?> fields) async {
     final target = _exitNodeTarget;
     if (target == null) return false;
-    final err =
-        await storeTailscaleFields(widget.subController, target, fields);
-    if (!mounted) return err == null;
+    var cancelled = false;
+    final err = await storeTailscaleFields(
+        widget.subController, target, fields, write: (store) async {
+      if (!mounted) return store(null);
+      final r = await saveWithFreeName(context, store);
+      cancelled = !r.saved && r.error == null;
+      return r.error;
+    });
+    if (!mounted) return err == null && !cancelled;
+    if (cancelled) return false;
     if (err == null) {
       final body = Map<String, dynamic>.of(_networkBody);
       for (final f in fields.entries) {

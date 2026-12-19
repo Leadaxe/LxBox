@@ -415,6 +415,9 @@ void main() {
     });
 
     test('raw проверяется как у одиночного сервера', () async {
+      // Имя соседа по папке занято.
+      await refused<Conflict>(
+          0, {'raw': uriC.replaceFirst('#Gamma', '#Beta'), 'enabled': false});
       for (final raw in ['', 'garbage', '$uriC\n$uriB', '$uriC\ngarbage']) {
         await refused<BadRequest>(0, {'raw': raw, 'force': true});
       }

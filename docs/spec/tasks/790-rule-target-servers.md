@@ -388,53 +388,61 @@ codes (they call the target "a subscription node"), a corpus case; 2) the
 launcher and L×Box; 3) both apps released close to each other: an app without
 this change leaves a rule on a folder server out of the config.
 
-## Update 2026-12-19: unique names on save (Planned)
+## Update 2026-12-19: every own server has its own name
 
-Owner, 19.12.2026: «не давать сохранить узел с уже существующим названием и
-добавлять префикс через окно подтверждения», «лучше имена собирать сразу
-уникальными — в обоих проектах». Not implemented; the dialog below waits for
-the owner.
+Owner, 19.12.2026: «лучше имена собирать сразу уникальными — в обоих проектах»,
+the look of the window — «да все так». Contract 1.1.234, NODE_LINK.md §3.
 
-**Now.** L×Box saves two own servers under one name; the build gives the second
-one `-1`, `-2` in the order of the sources. The contract already asks for more
-(NODE_LINK.md §3): the raw tag is unique inside a container and an edit that
-makes a duplicate is rejected; the tag of a root node is unique in the root
-space. The launcher rejects such an edit; L×Box does not. Neither app compares
-a root server with the servers of folders.
+**Was.** L×Box saved two own servers under one name, and the build gave the
+second one `-1`, `-2` in the order of the sources.
 
-**Rule.** The final name (folder prefix + tag) of an own server is unique among
-own servers (standalone and in folders, the ones that are off too), hop chains,
-auto groups, directions and their `-auto`. Nodes of subscriptions do not take
-names from own servers.
+**Rule.** The final name (container prefix + tag, without the build suffix) of
+an own server differs from every other own server (standalone and in folders,
+the ones that are off too), auto node of a folder, hop chain, auto group,
+Direction and its `-auto`, "Replace with a group" name and built-in tag. Nodes
+of subscriptions do not count: their set changes by itself.
 
 | Action | When the name is taken |
 |---|---|
-| rename or edit of one server, adding one server, moving it, ungroup | the dialog below; Cancel leaves everything as it was |
-| adding a list or a file, Find & replace, folder prefix, dissolving a folder, backup import | the first free `-2`, `-3` without a dialog, the result message says how many were renamed |
-| Duplicate folder | the copy gets its own folder prefix, so its servers differ |
-| Debug API | 409 with the free name in `suggested`, nothing is saved |
-| names that are already duplicated in storage | stay until the server is edited; the build works as today |
+| Save of one server: the node screen, the editor in a folder, the Network tab | the window below; nothing is saved until the name is free. A name that was a duplicate before the edit is checked the same way |
+| adding: paste, file, link, form, WARP, snapshot of a subscription, Debug API | a free name at once, no window |
+| move into a folder, out of it or between folders, dissolving a folder, Duplicate folder, Find & replace | a free name at once, no window; rules, DNS servers and links follow the server. The preview of Find & replace shows the final name, also when one rule gives several servers the same name |
+| `raw` in the Debug API | 409 with the free name in `suggested`, nothing is saved |
 
 ```
-Name already in use
-"NL" is already used by another server in "Work".
-Save as "NL-2"?
-                              Cancel   Save
+Name already taken
+“NL” is already in the folder “Work”.
+Every server needs its own name.
+New name:
+[ NL-2                         ]
+                   Cancel   Save
 ```
 
-**Subscriptions.** Inside one subscription names are already unique at load
-(`X`, `X-2`, IDENTITY.md §1). Between sources they cannot be written into the
-node: the name from the provider is its identity, and references and switch-off
-marks hold on to it. The build suffix therefore stays for a subscription node
-that meets a taken name, and own servers take names first, so the suffix never
-lands on an own server.
+The first line for the other owners of the name: `“%s” is already the name of a
+server outside folders.`, `“%s” is already the name of a Direction, chain or
+group.` The field is filled with the first free `X-2`, `X-3`. Save is off while
+the name in the field is taken or empty. Cancel returns to the edit, the text
+stays. Where a switch or a choice is written at once (the Network tab,
+Masquerade, Edit JSON, Edit INI), Cancel leaves the node as it is stored: no
+unsaved edit, the same tab.
 
-**With this in place** the case "two own servers with one name" of the section
-above is left only for old data.
+**Where.** `services/server_names.dart` (`ServerNames`: taken names, holder,
+free name), `_nameTaken` and `_freeNewNames` in
+`subscription_controller/folder_ops.dart`, `widgets/name_taken_dialog.dart`
+(`saveWithFreeName`).
 
-**Order of work.** The contract (NODE_LINK.md §3: root space includes the final
-names of folder servers; own servers take names first in `uniq`), then both
-apps.
+**A record with several nodes** (a list of links, a JSON document). On adding,
+every node gets a free name: the first one in the record, the others in the
+text. On Save only the name of the record, that is of its first node, is
+checked. A `vpn://` key with several servers keeps the names of all but the
+first: they are inside the key.
+
+**Not covered.** Changing the prefix of a folder does not check names. Names
+duplicated in storage stay until the server is saved; until then the build
+gives the suffix, as before.
+
+Tests: `app/test/subscription/unique_server_names_test.dart`,
+`app/test/widgets/name_taken_dialog_test.dart`.
 
 ## Docs to update
 

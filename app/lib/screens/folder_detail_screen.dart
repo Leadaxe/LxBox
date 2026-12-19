@@ -48,6 +48,7 @@ import '../services/file_import.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../widgets/name_taken_dialog.dart';
 import '../services/link_groups/link_group_refs.dart';
 import 'folder_detail/find_replace_tab.dart';
 
@@ -918,13 +919,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   // ───────────────────────── Member actions ─────────────────────────
 
-  Future<void> _editMember(int memberIndex) async {
+  /// [draft] — текст, к которому вернула отмена окна «Имя уже занято».
+  Future<void> _editMember(int memberIndex, {String? draft}) async {
     // §278 — тап из шита, пережившего removeRoute экрана: State unmounted,
     // геттер context бросит на первой же строке (showDialog).
     if (!mounted) return;
     final member = _folder.members[memberIndex];
 
-    final ctl = TextEditingController(text: member.raw);
+    final ctl = TextEditingController(text: draft ?? member.raw);
     final newRaw = await showDialog<String>(
       context: context,
       // §626 — Back и тап по фону с правкой спрашивают общий диалог
@@ -984,8 +986,15 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     if (newRaw == null || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
-    final err = await widget.controller.updateMemberAt(idx, memberIndex, newRaw);
+    final (:saved, error: err) = await saveWithFreeName(
+      context,
+      (name) => widget.controller
+          .updateMemberAt(idx, memberIndex, newRaw, nameHint: name),
+    );
     if (!mounted) return;
+    if (!saved && err == null) {
+      return _editMember(memberIndex, draft: newRaw);
+    }
     if (err != null) {
       await _showError(err.render());
       return;

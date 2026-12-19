@@ -22,6 +22,17 @@
 
 ### Changed
 
+- **Every server has its own name
+  ([task 790](docs/spec/tasks/790-rule-target-servers.md)).** Saving a server
+  under a name that another of your servers already has, in any folder and even
+  if it is off, opens a window with a free name. A server you add, move or copy
+  with its folder gets a free name at once, and the rules that use it follow.
+  Before, the second one got a number only in the config. (RU: у каждого сервера
+  своё имя. Если сохранить сервер под именем, которое уже носит другой ваш
+  сервер, в любой папке и даже выключенный, откроется окно со свободным именем.
+  Добавленный, перенесённый или скопированный с папкой сервер сразу получает
+  свободное имя, и правила на него идут за ним. Раньше номер второму серверу
+  давала только сборка конфига.)
 - **TUN `Stack`: `go` instead of `gvisor` and `mixed`, and it is the default
   ([task 815](docs/spec/tasks/815-tun-stack-go.md)).** On core 1.15 both old
   names already ran the core's own stack, and its name is `go`. The list is now

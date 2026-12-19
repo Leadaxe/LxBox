@@ -347,11 +347,11 @@ void main() {
 
   test('force принимают оба маршрута правки узла, но только вместе с raw',
       () async {
-    const trojan = 'trojan://p@h4.example:443?security=tls#Delta';
-    for (final (h, path) in <(_Handler, String)>[
-      (subsHandler, '/subs/$serverId'),
-      (foldersHandler, '/folders/$folderId/members/1'),
+    for (final (h, path, name) in <(_Handler, String, String)>[
+      (subsHandler, '/subs/$serverId', 'Delta'),
+      (foldersHandler, '/folders/$folderId/members/1', 'Echo'),
     ]) {
+      final trojan = 'trojan://p@h4.example:443?security=tls#$name';
       for (final body in [
         {'force': true},
         {'force': true, 'enabled': false},
