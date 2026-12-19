@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../controllers/subscription_controller.dart';
-import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/import_rule.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
@@ -14,7 +13,6 @@ import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
 import '../../tag_resolver.dart';
 import '../context.dart';
-import '../../settings_storage.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
@@ -517,16 +515,7 @@ Future<DebugResponse> _delete(
   final sub = ctx.requireSub();
   final idx = sub.entries.indexWhere((e) => e.id == id);
   if (idx < 0) throw NotFound('sub: $id');
-  // Задача 790 — правила, route_final и DNS на узлах одиночного сервера
-  // переходят на одну цель замены (как DELETE /directions); без параметра —
-  // vpn-1.
-  final target = req.q('target') ?? 'vpn-1';
-  final allowed =
-      deleteReplacementTags(await SettingsStorage.getDirections(), '');
-  if (!allowed.contains(target)) {
-    throw BadRequest('target "$target" is not a replacement target; '
-        'allowed: ${allowed.join(', ')}');
-  }
+  final target = await deleteTarget(req);
   final retargeted = await sub.serverTargetTagsAt(idx);
   await sub.removeAt(idx, to: target);
   final extras = await maybeRebuild(req, ctx);

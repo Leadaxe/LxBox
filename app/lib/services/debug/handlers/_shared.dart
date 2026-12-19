@@ -1,6 +1,7 @@
 import 'dart:math' show max;
 
 import '../../../models/codec/node_link_record.dart';
+import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/node_link.dart';
 import '../../../models/node_spec.dart' show NodeSpec;
 import '../../../models/node_warning.dart';
@@ -12,6 +13,7 @@ import '../../core_duration.dart';
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
+import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart' show serializeParseDrop;
@@ -173,6 +175,19 @@ TlsPolicy? fieldTlsPatch(Map<String, dynamic> m, TlsPolicy current) {
         'like 500ms or 1s');
   }
   return next;
+}
+
+/// Задача 790 — `?target=`: куда уходят правила, `route_final` и DNS-серверы
+/// удаляемого сервера (как `DELETE /directions`); без параметра — vpn-1.
+Future<String> deleteTarget(DebugRequest req) async {
+  final target = req.q('target') ?? 'vpn-1';
+  final allowed =
+      deleteReplacementTags(await SettingsStorage.getDirections(), '');
+  if (!allowed.contains(target)) {
+    throw BadRequest('target "$target" is not a replacement target; '
+        'allowed: ${allowed.join(', ')}');
+  }
+  return target;
 }
 
 /// 031F — проверка поля `raw` до записи, одна для одиночного сервера

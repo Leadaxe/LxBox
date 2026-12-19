@@ -275,12 +275,14 @@ while the real request went by the rule. The same for any domain rule.
   Connect → `final` with the note; with Chrome the same. Proxy mode — inbound
   `mixed-in`, the same routes. The assistant summary matches the root route.
 
-## Update 2026-12-19: folder servers as targets (Planned)
+## Update 2026-12-19: folder servers as targets
 
 Owner, 19.12.2026: rules should offer folder servers the same way the detour
-picker does, in both apps. Not implemented yet: the contract forbids folder
-nodes as targets (NODE_LINK.md §9.2, BACKUP.md §3), and the contract is
-changed first, from the launcher repo.
+picker does, in both apps. The look below: «да, согласен, делаем в таком
+виде». **Status:** implemented in L×Box on a branch; not merged and not
+released until the contract allows folder nodes as targets (NODE_LINK.md §9.2
+and BACKUP.md §3 still forbid them; changed from the launcher repo). Not
+checked on the emulator.
 
 **Before → after, the target picker** (rule Action, DNS server detour, the
 outbound variable of a preset rule and of a template DNS server):
@@ -312,7 +314,7 @@ prefix + its tag. No new field in the backup or the rule exchange file. A
 member tag is stable: a folder has no refresh, only the user changes it.
 
 **References follow the user's actions** (one map of final tags before →
-after, as `rootServerTargetMoves`):
+after, `serverTargetMoves`):
 
 | Action | Rules and DNS servers on the server |
 |---|---|
@@ -326,7 +328,22 @@ after, as `rootServerTargetMoves`):
 out, as today. A folder member holding it: allowed, except when another own
 server (standalone or in a folder) has the same final tag before suffixes: it
 is unclear which one was meant, so the rule is left out with
-`rule_target_not_root` (DNS server: `dns_detour_not_root`).
+`rule_target_not_root` (DNS server: `dns_detour_not_root`), and the picker does
+not offer such a server. A namesake counts when it goes into the config or is a
+standalone server that is off; a folder server that is off does not count, so a
+turned-off copy of a folder (Duplicate) does not break the rules of the
+original.
+
+**Code.** `app/lib/services/rule_target_servers.dart` (`serverTargetTags`,
+`folderTargetTags`, `serverTargetMoves`; the pool of all nodes is computed only
+when a rule or a DNS server holds a tag that changed); the picker —
+`app/lib/widgets/outbound_picker_servers.dart`; deletion —
+`confirmTargetDelete`, `confirmFolderTargets`; Debug API — `?target=` of
+`DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}`.
+
+**Verification.** `rule_target_servers_test.dart`,
+`captured_rule_targets_test.dart`, `server_target_retarget_test.dart`,
+`outbound_picker_servers_test.dart`, `folders_handler_test.dart`.
 
 **Order of work.** 1) the contract: the two norms above, the texts of the two
 codes (they call the target "a subscription node"), a corpus case; 2) the

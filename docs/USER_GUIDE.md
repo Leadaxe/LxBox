@@ -953,7 +953,11 @@ The Action list can also send traffic to one server. It has three groups:
 System (direct, Reject, Resolve only), Directions and Servers. Servers stays
 collapsed until tapped and offers standalone servers, Tailscale nodes, auto
 groups and hop chains, with the protocol or kind on the right of each row.
-Servers of subscriptions and folders are not offered: their tags change on
+Below Servers each folder that is on has its own collapsed branch with its
+servers. A rule follows its server when you rename it, change the folder's
+prefix or move the server to another folder; deleting it asks where the rule
+should go. A folder server is not offered when another server of yours has the
+same name. Subscription servers are not offered: their tags change on
 refresh. The exit of a preset rule offers the same groups.
 
 The **Conditions / Raw JSON** switch picks how the rule is set: with form
@@ -1206,7 +1210,7 @@ over UDP, DoT and DoH. Each server has an IP or profile and a direction it
 travels through — the **Outbound (detour)** field. To send DNS queries through
 the tunnel so the resolver sees the server's IP rather than your ISP's,
 set the server's Outbound to your VPN direction. The Outbound field has the
-same System, Directions and Servers groups as a rule's Action, so a DNS
+same System, Directions, Servers and folder groups as a rule's Action, so a DNS
 server can also travel through one server. By default the catalog's plain
 UDP servers go through `vpn-1`, and its DoT and DoH servers go direct.
 

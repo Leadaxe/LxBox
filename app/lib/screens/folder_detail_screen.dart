@@ -32,6 +32,7 @@ import 'subscription_detail_screen/detour_mode.dart';
 import 'subscription_detail_screen/tag_prefix_cascade.dart';
 import 'subscription_detail_screen/widgets/subscription_settings_tab.dart';
 import 'subscriptions_screen/folder_picker.dart';
+import 'target_delete_confirm.dart';
 import '../widgets/detour_path_line.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/lx_code_editor.dart';
@@ -243,6 +244,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     final newPrefix = widget.entry.tagPrefix;
     if (oldPrefix == newPrefix) return;
     _committedTagPrefix = newPrefix;
+    // Задача 790 — правила и DNS на серверах папки идут за новым префиксом.
+    await widget.controller.relinkServerTagPrefix(widget.entry, oldPrefix);
+    if (!mounted) return;
     await _loadDirections();
     if (!mounted) return;
     final outcome = await applyTagPrefixCascade(
@@ -604,28 +608,22 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       await _showError(getLocalText.s("No unreachable or broken servers in last test"));
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Delete unreachable?")),
-        content: Text(getLocalText.plural("Remove %d servers that failed the test (unreachable or broken)?", dead.length)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(getLocalText.s("Cancel"))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error),
-            child: Text(getLocalText.s("Delete")),
-          ),
-        ],
-      ),
+    final message = getLocalText.plural("Remove %d servers that failed the test (unreachable or broken)?", dead.length);
+    // Задача 790 — правила и DNS на этих серверах: выбор цели замены.
+    final tags =
+        await widget.controller.serverTargetTagsAt(_index, members: dead);
+    if (!mounted) return;
+    final target = await confirmTargetDelete(
+      context,
+      title: getLocalText.s("Delete unreachable?"),
+      lead: message,
+      message: message,
+      tags: tags,
     );
-    if (confirmed != true || !mounted) return;
+    if (target == null || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
-    await widget.controller.removeMembersAt(idx, dead);
+    await widget.controller.removeMembersAt(idx, dead, to: target);
     if (!mounted) return;
     // §326 — результаты выживших остаются валидными: ключ = идентичность узла,
     // а не позиция. До §326 здесь стоял `_probe.clear()` (индексы съезжали).
@@ -757,12 +755,19 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       await _clearFolder();
       return;
     }
+    final target = choice == 'keep'
+        ? 'vpn-1'
+        : await confirmFolderTargets(
+            context, widget.controller, widget.entry);
+    if (target == null || !mounted) return;
+    final at = _index;
+    if (at < 0) return;
     // §278 — свой явный pop ниже; гасим авто-pop слушателя (двойной pop
     // снял бы экран под нами).
     _leaving = true;
     try {
       await widget.controller
-          .deleteFolderAt(idx, keepServers: choice == 'keep');
+          .deleteFolderAt(at, keepServers: choice == 'keep', to: target);
     } catch (_) {
       // deleteFolderAt мог упасть ПОСЛЕ removeAt (на _persist): notify и наш
       // pop ниже не случатся, а защёлка навсегда заглушила бы авто-pop —
@@ -1025,28 +1030,21 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         getLocalText.s("Remove \"%s\" from this folder?", _memberTitle(member)),
         address == null ? (_) => false : linkGroupHitsNode(address));
     if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Delete server?")),
-        content: Text(message),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(getLocalText.s("Cancel"))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error),
-            child: Text(getLocalText.s("Delete")),
-          ),
-        ],
-      ),
+    // Задача 790 — правила и DNS на этом сервере: выбор цели замены.
+    final tags = await widget.controller
+        .serverTargetTagsAt(_index, members: {memberIndex});
+    if (!mounted) return;
+    final target = await confirmTargetDelete(
+      context,
+      title: getLocalText.s("Delete server?"),
+      lead: message,
+      message: message,
+      tags: tags,
     );
-    if (confirmed != true || !mounted) return;
+    if (target == null || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
-    await widget.controller.removeMemberAt(idx, memberIndex);
+    await widget.controller.removeMemberAt(idx, memberIndex, to: target);
     setState(() {});
   }
 

@@ -177,7 +177,10 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
   final sub = ctx.requireSub();
   final (idx, _, folder) = _requireFolder(sub, id);
   final keepServers = req.qBool('keep_servers');
-  await sub.deleteFolderAt(idx, keepServers: keepServers);
+  final target = await deleteTarget(req);
+  final retargeted =
+      keepServers ? const <String>[] : await sub.serverTargetTagsAt(idx);
+  await sub.deleteFolderAt(idx, keepServers: keepServers, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
@@ -185,6 +188,8 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
     'id': id,
     'keep_servers': keepServers,
     'members_count': folder.members.length,
+    if (retargeted.isNotEmpty)
+      'healed': {'target': target, 'tags': retargeted},
     ...extras,
   });
 }
@@ -338,12 +343,16 @@ Future<DebugResponse> _removeMember(
   final sub = ctx.requireSub();
   final (idx, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
-  await sub.removeMemberAt(idx, i);
+  final target = await deleteTarget(req);
+  final retargeted = await sub.serverTargetTagsAt(idx, members: {i});
+  await sub.removeMemberAt(idx, i, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
     'action': 'folder-member-delete',
     'index': i,
+    if (retargeted.isNotEmpty)
+      'healed': {'target': target, 'tags': retargeted},
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
     ...extras,
   });

@@ -904,7 +904,15 @@ Set<String>? lxImportKnownTargets({
   Set<String> systemTags = const {},
   Set<String> receiverTargets = const {},
 }) {
-  final rootNodes = lxImportRootNodeTags(lists);
+  final rootNodes = {
+    ...lxImportRootNodeTags(lists),
+    // Задача 790 — сервер папки тоже цель: префикс папки + тег.
+    for (final l in lists)
+      if (l is FolderServers)
+        for (final m in l.members)
+          if (m.node case final n? when !n.isGroup && n.tag.isNotEmpty)
+            containerFinalForm(l, n.tag),
+  };
   final replaceTags = sourceReplaceNames(lists);
   final receiver = {
     for (final t in receiverTargets)

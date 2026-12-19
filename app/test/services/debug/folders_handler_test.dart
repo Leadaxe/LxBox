@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/auto_select.dart';
+import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
@@ -555,6 +556,43 @@ void main() {
     final left = ((asMap(r2)['folder'] as Map)['members'] as List);
     expect(left, hasLength(1));
     expect((left.single as Map)['tag'], 'Alpha');
+  });
+
+  test('DELETE member и папки: правило на сервере уходит на ?target=',
+      () async {
+    final id = await createFolder('F');
+    await foldersHandler(
+      req('POST', '/folders/$id/members', body: {'input': '$uriA\n$uriB'}),
+      ctx(),
+    );
+    await SettingsStorage.setDirections(const [
+      Direction(tag: 'vpn-1', label: 'Main'),
+      Direction(tag: 'vpn-2', label: 'Aux'),
+    ]);
+    await SettingsStorage.saveCustomRules([
+      for (final t in ['Alpha', 'Beta'])
+        CustomRuleTree.flat(name: t, domains: const ['a.example'], outbound: t),
+    ]);
+    Future<List<String>> targets() async => [
+          for (final r in await SettingsStorage.getCustomRules()) r.outbound,
+        ];
+    await expectLater(
+      foldersHandler(
+          req('DELETE', '/folders/$id/members/0', query: {'target': 'nope'}),
+          ctx()),
+      throwsA(isA<BadRequest>()),
+    );
+    expect(await targets(), ['Alpha', 'Beta']);
+    final r = asMap(await foldersHandler(
+        req('DELETE', '/folders/$id/members/0', query: {'target': 'vpn-2'}),
+        ctx()));
+    expect(r['healed'], {
+      'target': 'vpn-2',
+      'tags': ['Alpha'],
+    });
+    expect(await targets(), ['vpn-2', 'Beta']);
+    await foldersHandler(req('DELETE', '/folders/$id'), ctx());
+    expect(await targets(), ['vpn-2', 'vpn-1']);
   });
 
   test('ungroup — член становится одиночным сервером после папки', () async {

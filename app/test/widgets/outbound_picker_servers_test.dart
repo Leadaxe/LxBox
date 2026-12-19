@@ -141,6 +141,57 @@ void main() {
     expect(find.text('chain · 2'), findsOneWidget);
   });
 
+  testWidgets('папки — свёрнутые ветки после Servers; выбор и раскрытие',
+      (tester) async {
+    const folder = [
+      RuleTargetServer(
+        tag: 'W DE',
+        kind: RuleTargetKind.server,
+        protocol: 'trojan',
+        folderId: 'F1',
+        folderName: 'Work',
+      ),
+      RuleTargetServer(
+        tag: 'H FR',
+        kind: RuleTargetKind.server,
+        protocol: 'vless',
+        folderId: 'F2',
+        folderName: 'Home',
+      ),
+    ];
+    String? picked;
+    await pump(tester, 'vpn-1',
+        list: [...servers, ...folder], onChanged: (v) => picked = v);
+    await tester.tap(find.text('vpn-1'));
+    await tester.pumpAndSettle();
+    double y(String t) => tester.getTopLeft(find.text(t)).dy;
+    expect(y('Servers (4)'), lessThan(y('Work (1)')));
+    expect(y('Work (1)'), lessThan(y('Home (1)')));
+    expect(find.text('W DE'), findsNothing);
+    expect(find.byIcon(Icons.search), findsOneWidget);
+    await tester.tap(find.text('Work (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trojan'), findsOneWidget);
+    expect(find.text('H FR'), findsNothing);
+    await tester.tap(find.text('W DE'));
+    await tester.pumpAndSettle();
+    expect(picked, 'W DE');
+
+    // Цель в папке: её ветка раскрыта, остальные — нет. Без своих серверов
+    // поиск остаётся в первой ветке.
+    await pump(tester, 'H FR', list: folder);
+    expect(find.text('H FR'), findsOneWidget);
+    await tester.tap(find.text('H FR'));
+    await tester.pumpAndSettle();
+    expect(find.text('H FR'), findsNWidgets(2));
+    expect(find.text('W DE'), findsNothing);
+    expect(find.textContaining('Servers'), findsNothing);
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('W DE'), findsOneWidget);
+  });
+
   testWidgets('выбор Направления из меню с разделом', (tester) async {
     String? picked;
     await pump(tester, 'Home NL', onChanged: (v) => picked = v);

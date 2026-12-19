@@ -26,6 +26,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
     NodeLinkSubject? subject,
   });
 
+  Future<List<String>> serverTargetTagsAt(int index, {Set<int>? members});
+  Future<void> _checkReplacement(List<String> targets, String to);
+  Future<void> _retargetDeleted(List<String> targets, String to);
+
   // ──────────────────────── §234 — Server folders ────────────────────────
 
   /// §456 — имя члена папки, хранимое полем записи: имя узла у любого вида
@@ -410,7 +414,14 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// место папки (порядок и per-member enabled сохраняются). Авто-узлы
   /// удаляются и при [keepServers]: текста у группы нет, одиночным сервером
   /// она стала бы пустой записью, а её пул — узлы этой папки.
-  Future<void> deleteFolderAt(int index, {required bool keepServers}) async {
+  /// Правила и DNS на удаляемых серверах переходят на цель замены [to]
+  /// (задача 790).
+  Future<void> deleteFolderAt(int index,
+      {required bool keepServers, String to = 'vpn-1'}) async {
+    // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final targets =
+        keepServers ? const <String>[] : await serverTargetTagsAt(index);
+    await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final list = _entries[index].list;
     if (list is! FolderServers) return;
@@ -432,6 +443,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         }),
       );
     }
+    await _retargetDeleted(targets, to);
     // §439 — при `keepServers` члены остаются одиночными серверами: ссылки
     // на них переписываются с пары на корневой адрес (D-113). Без
     // keepServers уходит вся папка — ссылки на её членов гаснут (D-114).
@@ -1018,7 +1030,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
   }
 
   /// Удалить члена из папки (совсем).
-  Future<void> removeMemberAt(int index, int memberIndex) async {
+  /// Правила и DNS на удаляемых серверах переходят на цель замены [to]
+  /// (задача 790).
+  Future<void> removeMemberAt(int index, int memberIndex,
+      {String to = 'vpn-1'}) async {
+    // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final targets = await serverTargetTagsAt(index, members: {memberIndex});
+    await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final entry = _entries[index];
     final folder = entry.list;
@@ -1029,6 +1047,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final members = [...folder.members]..removeAt(memberIndex);
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
+    await _retargetDeleted(targets, to);
     // §439 (D-114) — ссылки на удалённого члена гаснут; тёзка, чей сырой тег
     // сдвинулся (`X-2` → `X`), уносит свои ссылки с собой.
     await _relink(before, subject: NodeLinkSubject.member(folder, gone));
@@ -1212,7 +1231,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
   }
 
   /// §236 — массовое удаление членов (Delete unreachable).
-  Future<void> removeMembersAt(int index, Set<int> memberIndexes) async {
+  /// Правила и DNS на удаляемых серверах переходят на цель замены [to]
+  /// (задача 790).
+  Future<void> removeMembersAt(int index, Set<int> memberIndexes,
+      {String to = 'vpn-1'}) async {
+    // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final targets = await serverTargetTagsAt(index, members: memberIndexes);
+    await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final entry = _entries[index];
     final folder = entry.list;
@@ -1229,6 +1254,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     ];
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
+    await _retargetDeleted(targets, to);
     // §439 (D-114) — как одиночное удаление члена, только пачкой.
     await _relink(
       before,

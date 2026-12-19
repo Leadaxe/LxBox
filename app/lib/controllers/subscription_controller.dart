@@ -1801,20 +1801,21 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return cleared;
   }
 
-  /// Задача 790 — одиночные серверы не трогали — пул не считаем: он идёт
-  /// по всем источникам.
+  /// Задача 790 — правила и DNS идут за своим сервером (одиночным и из
+  /// папки). Пул источников считается, только когда на ушедший тег есть
+  /// ссылка: он идёт по всем узлам.
   Future<void> _retargetServerTargets(List<ServerList> before,
       List<ServerList> after, Map<NodeSpec, NodeSpec> renamed) async {
-    final ub = before.whereType<UserServer>().toList();
-    final ua = after.whereType<UserServer>().toList();
-    if (renamed.isEmpty &&
-        ub.length == ua.length &&
-        [for (var i = 0; i < ub.length; i++) identical(ub[i], ua[i])]
-            .every((x) => x)) {
+    final tags = renamedServerTags(before, after, renamed: renamed);
+    if (tags.isEmpty) return;
+    final impact = await SettingsStorage.outboundRefImpact(tags);
+    if (impact.rules.isEmpty &&
+        !impact.routeFinal &&
+        impact.dnsServers.isEmpty) {
       return;
     }
     final groups = await SettingsStorage.getLinkGroups();
-    final moves = rootServerTargetMoves(
+    final moves = serverTargetMoves(
       before,
       after,
       renamed: renamed,
@@ -1832,21 +1833,51 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         '${r.rules} rule(s), ${r.dnsServers} DNS server(s)');
   }
 
-  /// Задача 790 — финальные теги целей Servers одиночного сервера [index]
-  /// (на них могут ссылаться правила и DNS). Пусто — не одиночный сервер
-  /// или ни один узел не цель.
-  Future<List<String>> serverTargetTagsAt(int index) async {
+  /// Задача 790 — финальные теги целей источника [index] (на них могут
+  /// ссылаться правила и DNS): одиночный сервер или папка, у папки — только
+  /// члены [members], если заданы. Пусто — ни один узел не цель.
+  @override
+  Future<List<String>> serverTargetTagsAt(int index,
+      {Set<int>? members}) async {
     if (index < 0 || index >= _entries.length) return const [];
     final list = _entries[index].list;
-    if (list is! UserServer) return const [];
-    final tags = rootServerTargetTags(
+    final nodes = switch (list) {
+      UserServer() => list.nodes,
+      FolderServers() => [
+          for (var i = 0; i < list.members.length; i++)
+            if (members == null || members.contains(i)) ?list.members[i].node,
+        ],
+      SubscriptionServers() => const <NodeSpec>[],
+    };
+    if (nodes.isEmpty) return const [];
+    final tags = serverTargetTags(
       _lists(),
       groups: await SettingsStorage.getLinkGroups(),
       directions: await SettingsStorage.getDirections(),
     );
     return [
-      for (final n in list.nodes) ?tags[n],
+      for (final n in nodes) ?tags[n],
     ];
+  }
+
+  /// Цель замены [to] проверяется до любой записи: вне
+  /// [deleteReplacementTags] — [ArgumentError].
+  @override
+  Future<void> _checkReplacement(List<String> targets, String to) async {
+    if (targets.isEmpty) return;
+    final dirs = await SettingsStorage.getDirections();
+    if (!deleteReplacementTags(dirs, '').contains(to)) {
+      throw ArgumentError.value(to, 'to', 'not a replacement target');
+    }
+  }
+
+  /// Правила, `route_final` и DNS-серверы на удалённых серверах [targets] —
+  /// на цель замены [to].
+  @override
+  Future<void> _retargetDeleted(List<String> targets, String to) async {
+    if (targets.isEmpty) return;
+    await SettingsStorage.retargetOutboundRefs({for (final t in targets) t: to});
+    configDirty = true;
   }
 
   /// Удалить источник [index]. Задача 790 — правила, `route_final` и
@@ -1856,21 +1887,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<void> removeAt(int index, {String to = 'vpn-1'}) async {
     if (index < 0 || index >= _entries.length) return;
     final targets = await serverTargetTagsAt(index);
-    if (targets.isNotEmpty) {
-      final dirs = await SettingsStorage.getDirections();
-      if (!deleteReplacementTags(dirs, '').contains(to)) {
-        throw ArgumentError.value(to, 'to', 'not a replacement target');
-      }
-    }
+    await _checkReplacement(targets, to);
     final before = _lists();
     final gone = _entries.removeAt(index);
     final list = gone.list;
     // Статистика использования — вид ответа удалённой подписки забывается.
     if (list is SubscriptionServers) forgetSubscriptionFormat(list.id);
-    if (targets.isNotEmpty) {
-      await SettingsStorage.retargetOutboundRefs({for (final t in targets) t: to});
-      configDirty = true;
-    }
+    await _retargetDeleted(targets, to);
     // §439 (D-114) — ссылки на узлы удалённого источника гаснут: detour
     // снимается, позиция уходит из цепочки (цепочка остаётся, §393 D2).
     await _relink(
@@ -3395,14 +3418,20 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// §439 (D-113) — префикс одиночного сервера — часть его корневого адреса
   /// (`{tag: префикс + тег}`): смена [oldPrefix] на текущий переписывает
   /// ссылки на его узлы. У папки и подписки префикс адрес не меняет
-  /// (NODE_LINK §6 п. 2) — no-op.
+  /// (NODE_LINK §6 п. 2), но входит в финальный тег сервера папки: за ним идут
+  /// правила и DNS (задача 790). У подписки — no-op.
   Future<void> relinkServerTagPrefix(
       SubscriptionEntry entry, String oldPrefix) async {
     final list = entry.list;
-    if (list is! UserServer || list.tagPrefix == oldPrefix) return;
+    if (list.tagPrefix == oldPrefix) return;
     final index = _entries.indexOf(entry);
     if (index < 0) return;
     final before = _lists();
+    if (list is FolderServers) {
+      before[index] = list.copyWith(tagPrefix: oldPrefix);
+      return _retargetServerTargets(before, _lists(), const {});
+    }
+    if (list is! UserServer) return;
     before[index] = list.copyWith(tagPrefix: oldPrefix);
     if (await _relink(before) == null) return;
     await _persist();

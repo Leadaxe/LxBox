@@ -31,6 +31,7 @@ import 'core_chain_capability.dart';
 import 'if_engine.dart';
 import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
+import '../rule_target_servers.dart' show folderTargetTags;
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
@@ -1255,12 +1256,17 @@ Future<BuildResult?> _buildConfig({
     }
     // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки:
     // правило снимается, DNS-сервер выпадает (узлы подписок под запретом).
+    final folderTargets =
+        folderTargetTags(lists, (n) => ctx.emittedTagByNode[n]);
     capturedTargets.addAll(findCapturedTargets(
       config,
       nodeSourceByTag: {
         for (final list in lists)
           if (list is! UserServer)
-            for (final n in list.nodes) ?ctx.emittedTagByNode[n]: list.name,
+            for (final n in list.nodes)
+              if (ctx.emittedTagByNode[n] case final tag?
+                  when !folderTargets.contains(tag))
+                tag: list.name,
       },
       storedRuleTargetById: {
         for (final cr in customRules)

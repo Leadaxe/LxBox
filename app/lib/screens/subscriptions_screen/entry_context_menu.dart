@@ -218,8 +218,15 @@ void _showFolderContextMenu(
                 await confirmAndClearFolder(context, subController, index);
                 return;
               }
-              await subController.deleteFolderAt(index,
-                  keepServers: choice == 'keep');
+              if (!context.mounted) return;
+              final target = choice == 'keep'
+                  ? 'vpn-1'
+                  : await confirmFolderTargets(context, subController, entry);
+              if (target == null) return;
+              final at = subController.entries.indexOf(entry);
+              if (at < 0) return;
+              await subController.deleteFolderAt(at,
+                  keepServers: choice == 'keep', to: target);
             },
           ),
         ],

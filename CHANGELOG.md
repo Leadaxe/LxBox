@@ -47,6 +47,19 @@
   типа (VLESS → Trojan) → 409, пока в запросе нет `"force": true`; несколько
   узлов на место одного в папке → 400. `raw` узлу автовыбора в папке → 409, раньше группа
   заменялась сервером.)
+- **A rule and a DNS server can go to a server in a folder
+  ([task 790](docs/spec/tasks/790-rule-target-servers.md#update-2026-12-19-folder-servers-as-targets)).**
+  The target list gets a collapsed branch per folder that is on, after Servers,
+  as in the Detour server list. The rule follows the server when it is renamed
+  or moved and when the folder prefix changes; deleting the server or the
+  folder asks for another target. A standalone server renamed while it is off
+  no longer loses its rules. Subscription servers are still not offered. (RU:
+  Правило и DNS-сервер можно направить на сервер папки: в списке цели у каждой
+  включённой папки своя свёрнутая ветка, как в выборе Detour server. Правило
+  идёт за сервером при переименовании, переносе и смене префикса папки;
+  удаление сервера или папки спрашивает другую цель. Одиночный сервер,
+  переименованный выключенным, больше не теряет свои правила. Серверов подписок
+  в списке по-прежнему нет.)
 - **FakeIP hands out IPv6 addresses from `2001:2::/48`
   ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default
   IPv6 pool was `fc00::/18`. Chrome and Edge treat `fc00::` addresses as a
