@@ -56,7 +56,9 @@ profiler recording; core events.
   screens — only if a consumer is still open.
 - Connections arrive as deltas. The accumulator applies each one, even without
   a subscriber, and gives a new subscriber the full snapshot at once. The
-  "screens" and "profiler" channels have separate accumulators.
+  "screens" and "profiler" channels have separate accumulators. The interface
+  gets snapshots from one of them at a time: from "profiler" while it delivers,
+  otherwise from "screens".
 - The core returns both live and closed (up to 5 min) connections; each
   consumer decides what to show.
 - Each channel gives subscribers the last snapshot immediately on subscription;

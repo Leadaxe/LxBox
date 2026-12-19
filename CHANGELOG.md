@@ -341,6 +341,14 @@
   включённом VPN запись выглядела включённой, но новых событий не получала, пока
   её не выключить и не включить. Теперь она идёт дальше сама, записанные события
   остаются. Тот же обрыв был у списка соединений в Statistics.)
+- **Profiler no longer records one connection twice
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  While recording, a connection could get a second open and close, so its
+  traffic was counted twice in the domain and IP lists, and Statistics could
+  show a live connection as closed. (RU: Profiler больше не записывает одно
+  соединение дважды. Во время записи у соединения могли появиться повторные
+  открытие и закрытие: его трафик в списках доменов и IP считался дважды, а
+  Statistics могла показать живое соединение закрытым.)
 - **Path MTU and the MTU it recommends are no longer too high
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
   packets were 8 bytes smaller than the size shown next to them, for IPv4 and
