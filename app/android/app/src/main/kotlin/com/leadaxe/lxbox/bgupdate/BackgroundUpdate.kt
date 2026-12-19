@@ -33,7 +33,7 @@ import java.util.Properties
  * одно число от Dart ([scheduleUsage]); если отправке нужен туннель, будильник
  * сначала смотрит журнал туннеля и процесс сервиса и при опущенном туннеле
  * движок не поднимает. К сроку в будущем ставится разовое задание
- * ([USAGE_JOB_ID], ревизия «задержка переживает отключение»): часовое задание
+ * ([DUE_JOB_ID], ревизия «задержка переживает отключение»): часовое задание
  * в спящем телефоне срок пропускало. Сервис VPN (`:bg`) при подъёме туннеля
  * просит разовый запуск ([kickUsage]).
  * Захват отправки ([claimUsage]) — один на окно и проход без окна: два
@@ -52,7 +52,7 @@ object BackgroundUpdate {
     const val KICK_JOB_ID = 7802
 
     /** Разовый запуск ради статистики к её сроку ([ensureUsageJob]). */
-    const val USAGE_JOB_ID = 7803
+    const val DUE_JOB_ID = 7803
 
     private const val STORE_FILE = "bg_update.properties"
     private const val KEY_NEXT_DUE = "next_due_at_ms"
@@ -62,7 +62,7 @@ object BackgroundUpdate {
     private const val KEY_USAGE_DUE = "usage_due_at_ms"
     private const val KEY_USAGE_TUNNEL = "usage_needs_tunnel"
 
-    /** Срок, на который поставлено разовое задание [USAGE_JOB_ID]. */
+    /** Срок, на который поставлено разовое задание [DUE_JOB_ID]. */
     private const val KEY_USAGE_JOB_DUE = "usage_job_due_at_ms"
 
     /** Срок не позже этого — «никогда» (Dart шлёт `1 << 62`). */
@@ -230,27 +230,27 @@ object BackgroundUpdate {
      */
     fun ensureUsageJob(ctx: Context) {
         runCatching {
-            if (passRunning && passJobId == USAGE_JOB_ID) return
+            if (passRunning && passJobId == DUE_JOB_ID) return
             val js = ctx.getSystemService(JobScheduler::class.java) ?: return
             val p = load(ctx)
             val due = p.long(KEY_USAGE_DUE, Long.MAX_VALUE)
             val now = System.currentTimeMillis()
-            val pending = js.getPendingJob(USAGE_JOB_ID) != null
+            val pending = js.getPendingJob(DUE_JOB_ID) != null
             if (due >= NEVER_MS || due <= now) {
                 if (pending) {
-                    js.cancel(USAGE_JOB_ID)
+                    js.cancel(DUE_JOB_ID)
                     Log.i(TAG, "usage job cancelled — no due time ahead")
                 }
                 if (p.getProperty(KEY_USAGE_JOB_DUE) != null) edit(ctx) { it.remove(KEY_USAGE_JOB_DUE) }
                 return
             }
             if (pending && p.getProperty(KEY_USAGE_JOB_DUE) == due.toString()) return
-            val latency = due - now + USAGE_JOB_LAG_MS
+            val latency = due - now + DUE_JOB_LAG_MS
             val info = JobInfo.Builder(
-                USAGE_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
+                DUE_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
             )
                 .setMinimumLatency(latency)
-                .setOverrideDeadline(latency + USAGE_JOB_SLACK_MS)
+                .setOverrideDeadline(latency + DUE_JOB_SLACK_MS)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPersisted(true)
                 .build()
@@ -263,10 +263,10 @@ object BackgroundUpdate {
     }
 
     /** Задание к сроку — чуть позже срока: «пора» считается по часам. */
-    private const val USAGE_JOB_LAG_MS = 2_000L
+    private const val DUE_JOB_LAG_MS = 2_000L
 
     /** Крайний срок задания к сроку статистики: не дольше этого после него. */
-    private const val USAGE_JOB_SLACK_MS = 15 * 60 * 1000L
+    private const val DUE_JOB_SLACK_MS = 15 * 60 * 1000L
 
     /** Туннелю — время устояться (статус, локальный прокси). */
     private const val KICK_DELAY_MS = 10_000L
