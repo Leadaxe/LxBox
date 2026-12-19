@@ -18,6 +18,7 @@ import 'package:lxbox/services/server_names.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
+import '../services/folder_rule_helper.dart';
 
 /// NODE_LINK §3 (контракт 1.1.234) — финальное имя своего сервера одно на всех:
 /// занятое при сохранении не пишется, добавленный сразу получает свободное.
@@ -229,12 +230,12 @@ void main() {
         server('s1', 'NL'),
       ]);
       await SettingsStorage.saveCustomRules([
-        CustomRuleInline(name: 'r', domains: const ['x.example'], outbound: 'W NL'),
+        CustomRuleTree.flat(name: 'r', domains: const ['x.example'], outbound: 'W NL'),
       ]);
       await c.ungroupMemberAt(0, 0);
       expect(names(c), ['NL-2', 'NL']);
       final rule = (await SettingsStorage.getCustomRules()).single;
-      expect((rule as CustomRuleInline).outbound, 'NL-2');
+      expect(rule.outbound, 'NL-2');
     });
 
     test('сервер в папку и роспуск папки', () async {
@@ -253,18 +254,12 @@ void main() {
       final c = await boot([
         folder('f1', 'Work', [member('a-NL'), member('b-NL')]),
       ]);
-      final plan = await c.applyFolderEdit(0, [
-        ImportRule(
-          id: 'r1',
-          field: 'tag',
-          op: ImportRuleOp.match,
-          pattern: r'^[ab]-',
-          action: ImportRuleAction.replace,
-          targetPath: 'tag',
-          replaceMode: ImportRuleReplaceMode.substitute,
-          value: '',
-        ),
-      ]);
+      final plan = await c.applyFolderEdit(
+          0,
+          oneRule(
+              action: ImportRuleAction.replace,
+              targetField: 'tag',
+              find: r'^[ab]-'));
       expect(plan!.changes, 2);
       expect(names(c), ['NL', 'NL-2']);
     });
