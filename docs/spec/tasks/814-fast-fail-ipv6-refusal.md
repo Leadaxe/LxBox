@@ -91,6 +91,15 @@ moving this rule" (`move_enabled`, off).
   2026-12-19): the shipped template has no such rule, it appears only when the
   user picks this IP version.
 
+### The line under a preset in the Routing list
+
+It names the changed settings with the titles of the rule window, not with
+variable names: "Allow moving this rule: on". A list option shows its title, an
+outbound the label of the Direction; a setting without a title keeps its
+variable name. Which settings are listed is as before: the ones that differ
+from the default, two at most. Fast fail is not listed while its switch is
+hidden.
+
 ## Verification
 
 - `app/test/builder/fast_fail_test.dart`: the shape of both keys; no keys below

@@ -6108,6 +6108,12 @@
   "last seen %s ago": {
     "value": "%s前在线"
   },
+  "%s: off": {
+    "value": "%s：关"
+  },
+  "%s: on": {
+    "value": "%s：开"
+  },
   "%ss": {
     "value": "%s 秒"
   },
