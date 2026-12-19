@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/custom_rule.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -302,6 +304,70 @@ void main() {
       expect(raw['node_sort_mode'], 'nameAsc');
       expect((raw['vpn_mode'] as Map)['mode'], 'vpn_proxy');
     });
+
+    Map<String, dynamic> nulls() => {
+          'storage_version': 1,
+          'vars': {
+            'tun_stack': null,
+            'log_level': null,
+            'urltest_interval': null,
+          },
+          'rules': [
+            {
+              'kind': 'preset',
+              'id': 'p9',
+              'ref': 'ru-direct',
+              'enabled': true,
+              'vars': {'dns_ip': null, 'dns_dot_ip': ''},
+            },
+          ],
+          'dns': {
+            'servers': [
+              {
+                'kind': 'template',
+                'tag': 'google_udp',
+                'enabled': true,
+                'vars': {'dns_ip': null},
+              },
+            ],
+          },
+          'node_sort_mode': null,
+          'vpn_mode': {'mode': null, 'proxy_port': 3456},
+        };
+
+    for (final own in [false, true]) {
+      test('null вместо значения — как чужое (своё ${own ? 'есть' : 'нет'})',
+          () async {
+        if (own) await import(mine());
+        expect(dropped(await import(nulls())),
+            unorderedEquals([
+              'vars.tun_stack',
+              'vars.log_level',
+              'vars.urltest_interval',
+              'node_sort_mode',
+              'vpn_mode.mode',
+            ]));
+        final raw = await SettingsStorage.exportRaw();
+        expect(raw['vars'],
+            own ? {'tun_stack': 'system', 'log_level': 'info'} : isEmpty);
+        // В записях `null` — «не задано»: действует умолчание шаблона.
+        expect(
+            (await SettingsStorage.getCustomRules())
+                .whereType<CustomRulePreset>()
+                .single
+                .varsValues,
+            isEmpty);
+        expect(
+            (await SettingsStorage.getDnsServers())
+                .whereType<DnsServerTemplate>()
+                .firstWhere((s) => s.tag == 'google_udp')
+                .varValues,
+            isEmpty);
+        expect(raw['node_sort_mode'], own ? 'nameAsc' : null);
+        final vpn = await SettingsStorage.getVpnMode();
+        expect((vpn.mode, vpn.proxyPort), (own ? 'vpn_proxy' : 'vpn', 3456));
+      });
+    }
 
     test('gvisor и mixed читаются как go и отброшенными не считаются',
         () async {

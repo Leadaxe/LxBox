@@ -67,20 +67,23 @@ List<String> refuseForeignValues(
 ) {
   final refused = <String>[];
 
+  // `null` у переменной шаблона — не значение: сохранённый, он дошёл бы до
+  // конфига строкой "null".
   _refuseIn(doc['vars'], current['vars'], (k, v) {
     final decl = template.globalVar(k);
-    return decl == null || decl.acceptsValue(v);
+    return decl == null || (v != null && decl.acceptsValue(v));
   }, (k) => refused.add('vars.$k'));
 
   for (final r in _records(doc[kRulesKey], 'preset')) {
     final ref = r['ref'];
     if (ref is! String) continue;
+    _dropUnset(r['vars']);
     _refuseIn(
       r['vars'],
       _records(current[kRulesKey], 'preset')
           .where((c) => c['ref'] == ref)
           .firstOrNull?['vars'],
-      (k, v) => recordValueFits(presetVarDecl(template, ref, k), v),
+      (k, v) => recordValueFits(presetVarDecl(template, ref, k), v ?? ''),
       (k) => refused.add('rules.$ref.vars.$k'),
     );
   }
@@ -93,18 +96,20 @@ List<String> refuseForeignValues(
   for (final s in _records(servers(doc), 'template')) {
     final tag = s['tag'];
     if (tag is! String) continue;
+    _dropUnset(s['vars']);
     _refuseIn(
       s['vars'],
       _records(servers(current), 'template')
           .where((c) => c['tag'] == tag)
           .firstOrNull?['vars'],
-      (k, v) => recordValueFits(dnsServerVarDecl(template, tag, k), v),
+      (k, v) => recordValueFits(dnsServerVarDecl(template, tag, k), v ?? ''),
       (k) => refused.add('dns.servers.$tag.vars.$k'),
     );
   }
 
   final sort = doc['node_sort_mode'];
-  if (sort != null && !(sort is String && isNodeSortMode(sort))) {
+  if (doc.containsKey('node_sort_mode') &&
+      !(sort is String && isNodeSortMode(sort))) {
     refused.add('node_sort_mode');
     final have = current['node_sort_mode'];
     have == null ? doc.remove('node_sort_mode') : doc['node_sort_mode'] = have;
@@ -113,7 +118,7 @@ List<String> refuseForeignValues(
   // Без годного `mode` чтение берёт умолчания всего блока, поэтому режим
   // ставится явно, а остальные поля остаются из файла.
   final vpn = doc['vpn_mode'];
-  if (vpn is Map && vpn['mode'] != null) {
+  if (vpn is Map && vpn.containsKey('mode')) {
     bool fits(Object? m) => m is String && VpnModeConfig.isValidMode(m);
     if (!fits(vpn['mode'])) {
       refused.add('vpn_mode.mode');
@@ -129,16 +134,23 @@ Iterable<Map> _records(Object? list, String kind) => list is List
     ? list.whereType<Map>().where((r) => r['kind'] == kind)
     : const [];
 
+/// Н3 — `null` и пустое в записи значат «ключа нет»: иначе сборка прочла бы
+/// пустое у пресета как «ничего», а не как умолчание.
+void _dropUnset(Object? vars) {
+  if (vars is! Map) return;
+  vars.removeWhere((_, v) => v == null || v.toString().trim().isEmpty);
+}
+
 void _refuseIn(
   Object? vars,
   Object? current,
-  bool Function(String key, String value) fits,
+  bool Function(String key, String? value) fits,
   void Function(String key) onRefused,
 ) {
   if (vars is! Map) return;
   for (final k in vars.keys.toList()) {
     final value = vars[k];
-    if (value == null || fits(k.toString(), value.toString())) continue;
+    if (fits(k.toString(), value?.toString())) continue;
     onRefused(k.toString());
     if (current is Map && current[k] != null) {
       vars[k] = current[k];

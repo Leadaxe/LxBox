@@ -73,7 +73,9 @@ the home screen — "… · fetching subscriptions…".
   is not applied: the current value stays, or the default if there is none, and
   the setting is counted with the dropped keys. It covers template variables,
   variables of preset rules and of template DNS servers, the node sort mode and
-  the VPN mode. The stack names `gvisor` and `mixed` are read as `go`.
+  the VPN mode. `null` instead of a value is treated the same way; in a rule or
+  a DNS server record it means "not set". The stack names `gvisor` and `mixed`
+  are read as `go`.
 - After writing — Directions seeding: an archive without them gets the
   template ones and `vpn-1`; running it again changes nothing.
 - VPN toggles are applied one by one; a broken key is an error in the
