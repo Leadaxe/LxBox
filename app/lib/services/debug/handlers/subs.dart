@@ -9,8 +9,6 @@ import '../../../models/ui_msg.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_entry.dart';
-import '../../../screens/node_settings/node_document.dart' show checkPayloadFor;
-import '../../../vpn/box_vpn_client.dart';
 import '../../node_link_address.dart';
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
@@ -444,16 +442,7 @@ Future<SourceItem> _checkRaw(SubscriptionEntry entry, String raw) async {
         ]);
   }
   final item = c.items.first;
-  if (item.dialect.isJson) {
-    // Ворота ядра — как у Save экрана: JSON-узел уходит в конфиг дословно.
-    // `null` — ответа ядра нет, сохранение не блокируется.
-    final payload = checkPayloadFor(item.text, item.dialect);
-    final check =
-        payload == null ? null : await BoxVpnClient.I.checkConfig(payload);
-    if (check != null && !check.ok) {
-      throw BadRequest('raw rejected by the core: ${check.error}');
-    }
-  }
+  await requireCoreAccepts(item.text, item.dialect);
   return item;
 }
 

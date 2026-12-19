@@ -76,6 +76,15 @@ Xray (outbound, endpoint или документ с `outbounds`/`endpoints`).
 
 Проверка — `app/test/services/debug/subs_raw_handler_test.dart`.
 
+### Узел в папке — `PATCH /folders/{id}/members/{idx}`
+
+Раньше `raw` и `enabled` записывались до проверки detour: при отказе (сам на
+себя, петля в папке, главное Направление без серверов) ответ был 400 или 409, а
+текст узла уже сменился. Теперь весь запрос проверяется до первой записи, detour
+— по папке, какой она станет после правки текста и `enabled`. JSON-узел до
+записи проверяет ядро, как на экране. Папка изменилась, пока шли проверки, — 409,
+ничего не записано.
+
 ## Зачем consolidate
 
 §031 (Debug API) + §038 (crash diagnostics) + §043 (AppLog per-source quotas + core logs forwarding) реализационно завязаны друг на друга:

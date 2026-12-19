@@ -16,12 +16,16 @@
   on the Source tab: id, position, on/off, detour, TLS and links to the node
   stay. Empty or unparsable text, several nodes or a refusal by the core → 400,
   the old node stays. A bad field in this request no longer leaves the other
-  fields applied. (RU: Debug API: тело одиночного сервера можно править.
+  fields applied, and the same goes for a node in a folder
+  (`PATCH /folders/{id}/members/{idx}`): a refused detour no longer leaves the
+  new text saved, and the core checks a JSON node there too. (RU: Debug API: тело одиночного сервера можно править.
   `PATCH /subs/{id}` принимает `raw` — текст самого узла, запись как на вкладке
   Source: id, место, вкл/выкл, detour, TLS и ссылки на узел остаются. Пустой
   или неразобранный текст, несколько узлов, отказ ядра → 400, прежний узел цел.
   Негодное поле в этом запросе больше не оставляет остальные поля
-  применёнными.)
+  применёнными. То же у узла в папке (`PATCH /folders/{id}/members/{idx}`):
+  отказ по detour больше не оставляет новый текст записанным, а JSON-узел там
+  тоже проверяет ядро.)
 - **FakeIP hands out IPv6 addresses from `2001:2::/48`
   ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default
   IPv6 pool was `fc00::/18`. Chrome and Edge treat `fc00::` addresses as a
