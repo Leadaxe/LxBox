@@ -46,7 +46,7 @@ class BackgroundUpdateJobService : JobService() {
             params.isOverrideDeadlineExpired &&
             getSystemService(ConnectivityManager::class.java)?.activeNetwork == null
         ) {
-            Log.i(TAG, "usage kick at its deadline with no network — left to the hourly job")
+            Log.i(TAG, "one-off usage run at its deadline with no network — left to the hourly job")
             MainActivity.exitIfWindowless()
             return false
         }
