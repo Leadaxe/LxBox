@@ -1126,6 +1126,7 @@ vpn/DefaultNetworkMonitor.kt # §087: detect genuine iface switch (prev!=new), d
 vpn/DefaultNetworkListener.kt# a ConnectivityManager.NetworkCallback inside a coroutine actor (ported from SagerNet)
 vpn/LocalResolver.kt         # LocalDNSTransport — DNS queries bound to the underlying network (not the tun)
 vpn/PathMtuProbe.kt          # §725 channel path_mtu (:ui) → the probe in :bg: one ICMP echo with DF on the physical network (bindSocket + protect), past the tun and the core
+vpn/PathMtuPacket.kt         # §725 the size and bytes of that echo, pure: the probed size is the whole IP packet, the kernel adds only the IP header
 vpn/ConfigManager.kt         # :bg: the cached config text (invalidated by configSaved) + the notification labels
 vpn/ServiceNotification.kt   # the foreground-service notification (typed SPECIAL_USE on API 34+); the §182 action buttons
 vpn/VpnStatus.kt             # the Stopped/Starting/Started/Stopping enum (the native side of the status)

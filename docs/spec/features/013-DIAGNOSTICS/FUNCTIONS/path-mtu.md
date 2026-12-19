@@ -94,3 +94,4 @@ Debug API: `POST /action/pathmtu[?target=]` — the same search, JSON answer
 |---|----------|--------|---------|
 | 1 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Path MTU island on the direct node, Debug API `/action/pathmtu` |
 | 2 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Path MTU tab in the Diagnostics section; own search limit (gear, Upper limit, up to 9000); a note that the limit is the interface MTU and the network sets it |
+| 3 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Probes are sent at exactly the size shown; before, they were 8 bytes smaller and the result was 8 bytes too high |

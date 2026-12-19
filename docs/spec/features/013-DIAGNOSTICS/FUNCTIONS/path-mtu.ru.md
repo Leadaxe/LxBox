@@ -92,3 +92,4 @@ Debug API: `POST /action/pathmtu[?target=]` — тот же поиск, отве
 |---|---------|--------|------|
 | 1 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Остров Path MTU у узла direct, Debug API `/action/pathmtu` |
 | 2 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Вкладка Path MTU в разделе Diagnostics; свой предел поиска (шестерёнка, Upper limit, до 9000); пояснение, что предел — MTU интерфейса и задаёт его сеть |
+| 3 | [725](../../../tasks/725-path-mtu-direct-diagnostics.md) | In progress | Пробы уходят ровно показанного размера; раньше были на 8 байт меньше, и итог был завышен на 8 байт |
