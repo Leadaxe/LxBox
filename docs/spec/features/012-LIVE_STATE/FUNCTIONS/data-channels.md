@@ -32,13 +32,14 @@ No user settings. Fixed modes:
 **Inputs:** the app lifecycle; opening/closing consumer screens; START/STOP of
 profiler recording; core events.
 
-**Outputs:** four independent channels.
+**Outputs:** five independent channels.
 
 | Channel | Core subscriptions | Lives | Sleeps in the background |
 |---------|--------------------|-------|--------------------------|
 | status | `CommandStatus` with an interval | while the tunnel is up | yes |
 | screens | `CommandOutbounds`, `CommandGroup`, `CommandConnections` | while at least one consumer is open (home, Statistics) | yes, the consumer counter is kept |
 | profiler | `CommandConnections`, `CommandDNS` | while recording | no |
+| Conns tab DNS | `CommandDNS` | while the DNS chip is on and the tab is on the screen; silent while the profiler channel is up | yes |
 | one-off calls | `GetGroups`, `GetOutbounds`, `GetRunningConfig`, `closeConnection`, node selection etc. | on demand | no |
 
 ## Rules and invariants
@@ -55,7 +56,7 @@ profiler recording; core events.
   "screens" and "profiler" channels have separate accumulators.
 - The core returns both live and closed (up to 5 min) connections; each
   consumer decides what to show.
-- Each channel gives subscribers the last snapshot immediately on subscription;
+- Each channel except DNS gives subscribers the last snapshot immediately on subscription;
   on tunnel stop the snapshots are reset.
 - Status, groups and connections collapse to the last snapshot; DNS events do
   not collapse (each is a separate fact), on queue overflow (4096) the new ones
@@ -92,3 +93,4 @@ profiler recording; core events.
 | 9 | [209](../../../tasks/209-unary-cc-via-pingclient.md) | Implemented | One-off calls through the non-sleeping channel |
 | 10 | [261](../../../tasks/261-dns-stream-to-command-multiplex.md) | Open (in the header) | The DNS stream — a command in the profiler channel |
 | 11 | [605](../../../tasks/605-service-live-automation-workspaces-bugs.md) | Implemented | The profiler channel is brought up again on each tunnel start |
+| 12 | [816](../../../tasks/816-conns-rejected-and-dns.md) | In progress | A DNS channel for the Conns tab |

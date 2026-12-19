@@ -421,11 +421,13 @@ class TrafficProfiler extends ChangeNotifier {
     if (!_globalRecordingActive) return;
     final now = DateTime.now();
     for (final q in queries) {
-      _ingestDnsQuery(q, now);
+      _routeEvent(dnsEvent(q, now));
     }
   }
 
-  void _ingestDnsQuery(CcDnsQuery q, DateTime ts) {
+  /// DNS-запрос ядра → событие ленты. Общий для профайлера и вкладки Conns
+  /// (§816: карточка запроса та же).
+  static TrafficEvent dnsEvent(CcDnsQuery q, DateTime ts) {
     // Атрибуция из ядра: packageName непуст → verified. (Раньше — meta по connId.)
     final attributed = q.packageName.isNotEmpty;
     final process = attributed ? q.packageName : null;
@@ -434,9 +436,7 @@ class TrafficProfiler extends ChangeNotifier {
     // Q2 (SPEC 018): провал → dnsFail с issue. `error` — структурная причина
     // (было: reason из regex). rcode==-1 (Q1) = нет ответа (timeout).
     if (q.failed) {
-      final reason = q.error.isNotEmpty
-          ? q.error
-          : (q.noAnswer ? 'no response' : 'rcode ${q.rcode}');
+      final reason = q.failReason;
       // rc.10 — dnsServer заполнен и на провалах (какой сервер не ответил).
       final failExtra = <String, Object?>{};
       if (q.dnsServer.isNotEmpty) failExtra['dns_server'] = q.dnsServer;
@@ -447,7 +447,7 @@ class TrafficProfiler extends ChangeNotifier {
       // §315 — трасса группы: на провале она важнее всего (видно, кто из
       // членов сбоил и добил ли веер).
       _addDnsGroupTrace(failExtra, q);
-      _routeEvent(TrafficEvent(
+      return TrafficEvent(
         ts: ts,
         kind: TrafficEventKind.dnsFail,
         domain: q.domain.isNotEmpty ? q.domain : null,
@@ -465,8 +465,7 @@ class TrafficProfiler extends ChangeNotifier {
               ConnectionIssueKind.dnsTimeout, 'DNS exchange failed: $reason'),
         ],
         extra: failExtra.isEmpty ? null : failExtra,
-      ));
-      return;
+      );
     }
 
     // Q3 (SPEC 018): cnameChain = CNAME-hops из answers; ip = первый A/AAAA.
@@ -503,7 +502,7 @@ class TrafficProfiler extends ChangeNotifier {
     }
     _addDnsGroupTrace(extra, q); // §315
 
-    _routeEvent(TrafficEvent(
+    return TrafficEvent(
       ts: ts,
       kind: TrafficEventKind.dnsResolve,
       domain: q.domain,
@@ -516,7 +515,7 @@ class TrafficProfiler extends ChangeNotifier {
           attributed ? ConfidenceLevel.verified : ConfidenceLevel.unattributed,
       matchedVia: attributed ? 'dns_stream' : null,
       extra: extra.isEmpty ? null : extra,
-    ));
+    );
   }
 
   /// §315 (kernel SPEC 035) — трасса DNS-группы в `extra` события.
@@ -600,7 +599,7 @@ class TrafficProfiler extends ChangeNotifier {
           AppLog.I.warning('TrafficProfiler: cc connections stream error: $e'),
     );
     // §180 — DNS-журнал из ядра (SPEC 018) на том же profilerClient. Батч
-    // CcDnsQuery; _ingestDnsQuery эмитит dnsResolve/dnsFail с атрибуцией ИЗ ЯДРА.
+    // CcDnsQuery; dnsEvent даёт dnsResolve/dnsFail с атрибуцией ИЗ ЯДРА.
     _ccDnsSub = _cc.dnsQueries.listen(
       _ingestDnsQueries,
       onError: (Object e, StackTrace _) =>
@@ -842,7 +841,7 @@ class TrafficProfiler extends ChangeNotifier {
   //
   //   - dnsTimeout: структурный DNS-fail из ядра (SPEC 018, `q.failed`),
   //     не heuristic, а реальный engine-уровневый сигнал. Эмитится в
-  //     [_ingestDnsQuery] (§180 — заменил текстовый _handleDnsFailLine).
+  //     [dnsEvent] (§180 — заменил текстовый _handleDnsFailLine).
   //   - tcpReset: heuristic «conn закрылся <1с с 0 bytes» — высокая
   //     вероятность RST/firewall-blocking, но возможны false positives
   //     (быстрая отмена со стороны app, health-check probe).

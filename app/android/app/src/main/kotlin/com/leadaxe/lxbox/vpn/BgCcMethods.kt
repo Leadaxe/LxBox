@@ -122,6 +122,9 @@ internal object BgCcMethods {
         "ccDisconnectScreen" -> { current()?.disconnectScreen(); true }
         "ccConnectProfiler" -> { ensure()?.connectProfiler(); true }
         "ccDisconnectProfiler" -> { current()?.disconnectProfiler(); true }
+        // §816 — DNS для вкладки Conns.
+        "ccConnectScreenDns" -> { ensure()?.connectScreenDns(); true }
+        "ccDisconnectScreenDns" -> { current()?.disconnectScreenDns(); true }
         // §579 — подписка SubscribeTailscaleStatus: ответ сразу, данные потоком.
         "ccStartTailscaleStatus" -> {
             val cc = ensure()

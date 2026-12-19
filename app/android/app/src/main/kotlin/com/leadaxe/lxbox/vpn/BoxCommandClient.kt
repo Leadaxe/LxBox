@@ -60,6 +60,8 @@ import java.util.concurrent.atomic.AtomicReference
 ///  - `profilerClient` — `CommandConnections` + `CommandDNS` (§261, SPEC 018 v2:
 ///    DNS-стрим в мультиплексе). connect/disconnect по recording (§048). Живёт в
 ///    фоне ПОКА идёт запись; DNS авто-реконнектится с клиентом. См. feature 123.
+///  - `screenDnsClient` — только `CommandDNS` (§816), пока на вкладке Conns
+///    включён DNS. Спит в фоне вместе с screenClient.
 ///  - `pingClient`     — голый `CcPingHandler`, БЕЗ подписок (§175). §209: носитель
 ///    ВСЕХ unary RPC роли UI (urlTestOutbound + getPool/getGroups/getRules +
 ///    select/close*). lifecycle-НЕзависим — pause не трогает → unary работают в
@@ -113,6 +115,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     private val statusClient = AtomicReference<CommandClient?>(null)
     private val screenClient = AtomicReference<CommandClient?>(null)
     private val profilerClient = AtomicReference<CommandClient?>(null)
+    // §816 — DNS для вкладки Conns: без CommandConnections, чтобы не поднимать
+    // второй поток соединений ради DNS.
+    private val screenDnsClient = AtomicReference<CommandClient?>(null)
     // §175 — ОТДЕЛЬНЫЙ клиент под масс-пинг: свой ctx/conn, чтобы его
     // disconnect() (отмена) рвал per-call ctx тестов (ядро SPEC 015 §3.6,
     // rc.5: disconnect отменяет уже-ушедшие в dial тесты), НЕ задевая
@@ -134,6 +139,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     private val statusGen = AtomicInteger(0)
     private val screenGen = AtomicInteger(0)
     private val profilerGen = AtomicInteger(0)
+    private val screenDnsGen = AtomicInteger(0)
 
     /// Туннель считается живым — гейтит реконнект statusClient (не дёргать после stop).
     @Volatile
@@ -219,6 +225,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         if (!screenPaused) {
             screenPaused = true
             disconnectClient(screenClient, "pauseScreen")
+            disconnectClient(screenDnsClient, "pauseScreen") // §816
         }
     }
 
@@ -229,6 +236,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         if (screenPaused) {
             screenPaused = false
             if (tunnelAlive && screenRefs.get() > 0) connectScreenClient()
+            if (screenDnsWanted) connectScreenDnsClient() // §816
         }
     }
 
@@ -270,6 +278,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         screenRefs.set(0)
         screenPaused = false
         disconnectClient(screenClient, "resyncForReopen")
+        // §816 — экран прошлого движка мёртв, его DNS-подписка тоже.
+        screenDnsWanted = false
+        disconnectClient(screenDnsClient, "resyncForReopen")
         // pingClient — мог остаться живым с прошлой сессии (масс-пинг шёл в момент
         // swipe, cancelPing не вызвался). Не подписочный (unary, без sink) — UI не
         // ломает, но висящий gRPC-клиент держит ресурс ядра зря. Чистим.
@@ -293,7 +304,26 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     fun connectProfiler() = lane.post("connectProfiler") { connectProfilerClient() }
     fun disconnectProfiler() = lane.post("disconnectProfiler") {
         // §261 — DNS в мультиплексе, гаснет с клиентом. Отдельной подписки нет.
+        profilerDnsActive = false
         disconnectClient(profilerClient, "disconnectProfiler")
+    }
+
+    /// §816 — вкладка Conns с включённым DNS на экране.
+    @Volatile private var screenDnsWanted = false
+
+    /// §816 — DNS уже несёт profilerClient. Приёмник у обоих клиентов один
+    /// (`ccDnsQueriesSink`), поэтому события экранного клиента в это время
+    /// отбрасываются: иначе профайлер записал бы каждый запрос дважды.
+    @Volatile private var profilerDnsActive = false
+
+    fun connectScreenDns() = lane.post("connectScreenDns") {
+        screenDnsWanted = true
+        if (!screenPaused) connectScreenDnsClient()
+    }
+
+    fun disconnectScreenDns() = lane.post("disconnectScreenDns") {
+        screenDnsWanted = false
+        disconnectClient(screenDnsClient, "disconnectScreenDns")
     }
 
     /// Полный teardown — из `BoxService.doStop`/`closeCommandServerAtomic`.
@@ -309,6 +339,10 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         disconnectClient(statusClient, "shutdownAll")
         disconnectClient(screenClient, "shutdownAll")
         disconnectClient(profilerClient, "shutdownAll")
+        // §816 — после нового старта подписку вернёт Dart (restartScreenDns).
+        screenDnsWanted = false
+        profilerDnsActive = false
+        disconnectClient(screenDnsClient, "shutdownAll")
         disconnectClient(pingClient, "shutdownAll") // §175
         disconnectClient(testClient, "shutdownAll") // §786
         stopTailscaleStatus() // §579
@@ -376,6 +410,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         if (!tunnelAlive) return // §732
         val gen = profilerGen.incrementAndGet()
         ensureAccumulator(profilerAccumulator)
+        profilerDnsActive = true // §816
         runCatching {
             // §261 — DNS теперь ЧЛЕН мультиплекса (SPEC 018 v2), рядом с
             // CommandConnections: живёт на общем c.ctx, поднимается/умирает с
@@ -391,10 +426,32 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             client.connect()
             if (!tunnelAlive) { // §732
                 client.runCatching { disconnect() }
+                profilerDnsActive = false
                 return
             }
             profilerClient.getAndSet(client)?.runCatching { disconnect() }
-        }.onFailure { Log.w(TAG, "connectProfiler failed (gen=$gen): ${it.message}") }
+        }.onFailure {
+            profilerDnsActive = false
+            Log.w(TAG, "connectProfiler failed (gen=$gen): ${it.message}")
+        }
+    }
+
+    private fun connectScreenDnsClient() {
+        if (!tunnelAlive) return // §732
+        val gen = screenDnsGen.incrementAndGet()
+        runCatching {
+            val options = CommandClientOptions().apply {
+                addCommand(Libbox.CommandDNS)
+                setDNSIncludeAnswers(true)
+            }
+            val client = CommandClient(ScreenDnsHandler(gen), options)
+            client.connect()
+            if (!tunnelAlive) { // §732
+                client.runCatching { disconnect() }
+                return
+            }
+            screenDnsClient.getAndSet(client)?.runCatching { disconnect() }
+        }.onFailure { Log.w(TAG, "connectScreenDns failed (gen=$gen): ${it.message}") }
     }
 
     private fun scheduleReconnect(delayMs: Long, action: () -> Unit) {
@@ -1452,112 +1509,123 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             applyConnectionEvents(message, profilerGen, gen, profilerAccumulator)
         }
 
+        override fun writeDNSQuery(query: DnsQuery?) = emitDnsQuery(query)
+    }
+
+    /// §816 — DNS для вкладки Conns.
+    private inner class ScreenDnsHandler(gen: Int) : CcBaseHandler(gen) {
         override fun writeDNSQuery(query: DnsQuery?) {
-            runCatching {
-                val q = query ?: return
-                if (StreamSinks.ccDnsQueriesSink == null) return
-                // §180 — processInfo: атрибуция к приложению ИЗ ЯДРА (не connId-сшивка).
-                var pkg = ""
-                var processPath = ""
-                runCatching {
-                    val pi = q.getProcessInfo()
-                    if (pi != null) {
-                        processPath = pi.getProcessPath() ?: ""
-                        val pkgIt = pi.packageNames()
-                        if (pkgIt != null && pkgIt.hasNext()) pkg = pkgIt.next() ?: ""
-                    }
-                }
-                // §180 — answers[] (Q3): ВЕСЬ response.Answer (CNAME-hops + A/AAAA),
-                // включён через setDNSIncludeAnswers(true). Итератор как chain().
-                val answers = ArrayList<Map<String, Any>>()
-                runCatching {
-                    val it = q.answers()
-                    while (it != null && it.hasNext()) {
-                        val a = it.next() ?: continue
-                        answers.add(mapOf(
-                            "name" to a.getName(),
-                            "type" to a.getType(),
-                            "rdata" to a.getRData(),
-                            "ttl" to a.getTTL(),
-                        ))
-                    }
-                }
-                // rc.10 — DNS-сервер + тип (какой сервер резолвил, на всех путях
-                // вкл. провалы). Имена с DNS заглавными (gomobile-нейминг).
-                var dnsServer = ""
-                var dnsServerType = ""
-                runCatching {
-                    dnsServer = q.getDNSServer() ?: ""
-                    dnsServerType = q.getDNSServerType() ?: ""
-                }
-                // rc.10 — outbound() = StringIterator (как chain()/detour()):
-                // канал DNS-сервера, селектор развёрнут в активный узел. Пусто на
-                // cached. Шлём списком (Dart соберёт outboundChain).
-                val outbound = ArrayList<String>()
-                runCatching {
-                    val it = q.outbound()
-                    while (it != null && it.hasNext()) {
-                        val s = it.next() ?: continue
-                        if (s.isNotEmpty()) outbound.add(s)
-                    }
-                }
-                // §315 (kernel SPEC 035) — трасса DNS-группы: через какую группу
-                // шёл запрос, хронология проб (кто опрошен, исход, RTT), был ли
-                // веер и режим выживания. Каждый блок в своём runCatching: старое
-                // ядро без этих полей не должно ронять весь эмит события.
-                val groupPath = ArrayList<String>()
-                runCatching {
-                    val it = q.groupPath()
-                    while (it != null && it.hasNext()) {
-                        val s = it.next() ?: continue
-                        if (s.isNotEmpty()) groupPath.add(s)
-                    }
-                }
-                val attempts = ArrayList<Map<String, Any>>()
-                runCatching {
-                    val it = q.attempts()
-                    while (it != null && it.hasNext()) {
-                        val a = it.next() ?: continue
-                        attempts.add(mapOf(
-                            "server" to a.server,
-                            "serverType" to a.serverType,
-                            "outcome" to a.outcome,
-                            // gomobile: RTT капитализирован (getRTTMs)
-                            "rttMs" to a.rttMs,
-                        ))
-                    }
-                }
-                var fanned = false
-                var survival = false
-                runCatching {
-                    fanned = q.fanned
-                    survival = q.survival
-                }
-                // §180 — rcode КАК ЕСТЬ (Q1): getRcode() signed int. -1 = «нет
-                // ответа» (timeout), физически ≠ 65535. НЕ конвертим — Dart мапит
-                // rcode==-1 ДО toUInt.
-                dnsQueriesEmitter.offer(mapOf(
-                    "domain" to q.getDomain(),
-                    "queryType" to q.getQueryType(),
-                    "rcode" to q.getRcode(),
-                    "ttl" to q.getTTL(),
-                    "source" to q.getSource(),
-                    "failed" to q.getFailed(),
-                    "error" to q.getError(),
-                    "packageName" to pkg,
-                    "processPath" to processPath,
-                    "dnsServer" to dnsServer,
-                    "dnsServerType" to dnsServerType,
-                    "outbound" to outbound,
-                    "answers" to answers,
-                    // §315 — трасса группы (пусто/false на не-групповых путях)
-                    "groupPath" to groupPath,
-                    "attempts" to attempts,
-                    "fanned" to fanned,
-                    "survival" to survival,
-                ))
-            }.onFailure { Log.w(TAG, "writeDNSQuery failed: ${it.message}") }
+            if (gen != screenDnsGen.get() || profilerDnsActive) return
+            emitDnsQuery(query)
         }
+    }
+
+    /// DNS-событие ядра → Dart. Не бросает (JNI-no-throw).
+    private fun emitDnsQuery(query: DnsQuery?) {
+        runCatching {
+            val q = query ?: return
+            if (StreamSinks.ccDnsQueriesSink == null) return
+            // §180 — processInfo: атрибуция к приложению ИЗ ЯДРА (не connId-сшивка).
+            var pkg = ""
+            var processPath = ""
+            runCatching {
+                val pi = q.getProcessInfo()
+                if (pi != null) {
+                    processPath = pi.getProcessPath() ?: ""
+                    val pkgIt = pi.packageNames()
+                    if (pkgIt != null && pkgIt.hasNext()) pkg = pkgIt.next() ?: ""
+                }
+            }
+            // §180 — answers[] (Q3): ВЕСЬ response.Answer (CNAME-hops + A/AAAA),
+            // включён через setDNSIncludeAnswers(true). Итератор как chain().
+            val answers = ArrayList<Map<String, Any>>()
+            runCatching {
+                val it = q.answers()
+                while (it != null && it.hasNext()) {
+                    val a = it.next() ?: continue
+                    answers.add(mapOf(
+                        "name" to a.getName(),
+                        "type" to a.getType(),
+                        "rdata" to a.getRData(),
+                        "ttl" to a.getTTL(),
+                    ))
+                }
+            }
+            // rc.10 — DNS-сервер + тип (какой сервер резолвил, на всех путях
+            // вкл. провалы). Имена с DNS заглавными (gomobile-нейминг).
+            var dnsServer = ""
+            var dnsServerType = ""
+            runCatching {
+                dnsServer = q.getDNSServer() ?: ""
+                dnsServerType = q.getDNSServerType() ?: ""
+            }
+            // rc.10 — outbound() = StringIterator (как chain()/detour()):
+            // канал DNS-сервера, селектор развёрнут в активный узел. Пусто на
+            // cached. Шлём списком (Dart соберёт outboundChain).
+            val outbound = ArrayList<String>()
+            runCatching {
+                val it = q.outbound()
+                while (it != null && it.hasNext()) {
+                    val s = it.next() ?: continue
+                    if (s.isNotEmpty()) outbound.add(s)
+                }
+            }
+            // §315 (kernel SPEC 035) — трасса DNS-группы: через какую группу
+            // шёл запрос, хронология проб (кто опрошен, исход, RTT), был ли
+            // веер и режим выживания. Каждый блок в своём runCatching: старое
+            // ядро без этих полей не должно ронять весь эмит события.
+            val groupPath = ArrayList<String>()
+            runCatching {
+                val it = q.groupPath()
+                while (it != null && it.hasNext()) {
+                    val s = it.next() ?: continue
+                    if (s.isNotEmpty()) groupPath.add(s)
+                }
+            }
+            val attempts = ArrayList<Map<String, Any>>()
+            runCatching {
+                val it = q.attempts()
+                while (it != null && it.hasNext()) {
+                    val a = it.next() ?: continue
+                    attempts.add(mapOf(
+                        "server" to a.server,
+                        "serverType" to a.serverType,
+                        "outcome" to a.outcome,
+                        // gomobile: RTT капитализирован (getRTTMs)
+                        "rttMs" to a.rttMs,
+                    ))
+                }
+            }
+            var fanned = false
+            var survival = false
+            runCatching {
+                fanned = q.fanned
+                survival = q.survival
+            }
+            // §180 — rcode КАК ЕСТЬ (Q1): getRcode() signed int. -1 = «нет
+            // ответа» (timeout), физически ≠ 65535. НЕ конвертим — Dart мапит
+            // rcode==-1 ДО toUInt.
+            dnsQueriesEmitter.offer(mapOf(
+                "domain" to q.getDomain(),
+                "queryType" to q.getQueryType(),
+                "rcode" to q.getRcode(),
+                "ttl" to q.getTTL(),
+                "source" to q.getSource(),
+                "failed" to q.getFailed(),
+                "error" to q.getError(),
+                "packageName" to pkg,
+                "processPath" to processPath,
+                "dnsServer" to dnsServer,
+                "dnsServerType" to dnsServerType,
+                "outbound" to outbound,
+                "answers" to answers,
+                // §315 — трасса группы (пусто/false на не-групповых путях)
+                "groupPath" to groupPath,
+                "attempts" to attempts,
+                "fanned" to fanned,
+                "survival" to survival,
+            ))
+        }.onFailure { Log.w(TAG, "writeDNSQuery failed: ${it.message}") }
     }
 
     /// §3.2 — применить дельты к аккумулятору, эмитить снапшот. getReset()=replace.

@@ -1641,6 +1641,7 @@ class HomeController extends ChangeNotifier
     // §605 — profilerClient (запись Live, dns-детектор) пережил остановку
     // туннеля только в Dart-счётчике: native его порвал. Переподнимаем.
     unawaited(_cc.restartProfiler());
+    unawaited(_cc.restartScreenDns()); // §816 — то же для DNS на Conns
     // §122/SPEC015 — детерминированный pull стартового снапшота групп. Раньше
     // тут был watchdog, пересоздававший весь screenClient (`refreshScreen`) —
     // он НЕ заставлял ядро переслать снапшот (device-факт: 2 ретрая впустую).

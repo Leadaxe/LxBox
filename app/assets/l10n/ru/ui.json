@@ -8491,5 +8491,17 @@
   },
   "No full day counted yet": {
     "value": "Ещё нет ни одного полного дня счёта"
+  },
+  "all": {
+    "value": "все"
+  },
+  "30s": {
+    "value": "30 с"
+  },
+  "No recent DNS queries": {
+    "value": "Свежих DNS-запросов нет"
+  },
+  "failed: %s": {
+    "value": "сбой: %s"
   }
 }

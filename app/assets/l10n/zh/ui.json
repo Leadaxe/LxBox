@@ -8146,5 +8146,17 @@
   },
   "No full day counted yet": {
     "value": "尚无完整一天的计数"
+  },
+  "all": {
+    "value": "全部"
+  },
+  "30s": {
+    "value": "30 秒"
+  },
+  "No recent DNS queries": {
+    "value": "近期没有 DNS 查询"
+  },
+  "failed: %s": {
+    "value": "失败：%s"
   }
 }

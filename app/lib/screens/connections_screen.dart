@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services/app_info_cache.dart';
+import '../services/dns_feed.dart';
 import '../services/format_utils.dart';
 import '../services/rule_name_resolver.dart';
+import '../services/traffic_profiler.dart';
+import '../services/wg_peer_status.dart' show wgAgeLabel;
 import '../vpn/cc_channel.dart';
 import 'connection_detail/detail_sheet.dart';
 import '../services/l10n/locale_controller.dart';
@@ -76,6 +79,59 @@ class _ConnectionsViewState extends State<ConnectionsView> {
   /// иначе при закрытии всё мгновенно исчезает и «ничего не ясно»). В режиме
   /// accumulate — без срока (до ручной очистки toggle'ом).
   static const _closedWindow = Duration(seconds: 30);
+
+  /// §816 — что показывать в общей ленте. Не запоминается: вкладка открывается
+  /// с соединениями и без DNS.
+  bool _showConns = true;
+  bool _showDns = false;
+
+  /// DNS-запросы; подписка живёт, только пока [_showDns].
+  final _dns = DnsFeed();
+  StreamSubscription<List<CcDnsQuery>>? _dnsSub;
+
+  /// Перерисовка ленты с DNS раз в секунду: запросов бывает много, а строки
+  /// должны стареть и без новых событий.
+  Timer? _dnsTick;
+
+  void _setShowDns(bool on) {
+    if (on == _showDns) return;
+    setState(() => _showDns = on);
+    if (on) {
+      // Сначала приёмник, потом клиент ядра (как у connectScreen).
+      _dnsSub = _cc.dnsQueries.listen((q) => _dns.add(q, DateTime.now()));
+      unawaited(_cc.acquireScreenDns());
+      _startDnsTick();
+      // В фоне ядро DNS не шлёт (пауза клиента) — и таймер не тикает.
+      _dnsLifecycle = AppLifecycleListener(
+        onHide: () => _dnsTick?.cancel(),
+        onShow: _startDnsTick,
+      );
+    } else {
+      _stopDns();
+    }
+  }
+
+  AppLifecycleListener? _dnsLifecycle;
+
+  void _startDnsTick() {
+    _dnsTick?.cancel();
+    _dnsTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_accumulate) _dns.prune(DateTime.now(), _closedWindow);
+      setState(() {});
+    });
+  }
+
+  void _stopDns() {
+    if (_dnsSub == null) return;
+    _dnsLifecycle?.dispose();
+    _dnsLifecycle = null;
+    _dnsTick?.cancel();
+    _dnsTick = null;
+    _dnsSub?.cancel();
+    _dnsSub = null;
+    _dns.clear();
+    unawaited(_cc.releaseScreenDns());
+  }
 
   @override
   void initState() {
@@ -152,6 +208,7 @@ class _ConnectionsViewState extends State<ConnectionsView> {
 
   @override
   void dispose() {
+    _stopDns();
     _sub?.cancel();
     super.dispose();
   }
@@ -202,8 +259,10 @@ class _ConnectionsViewState extends State<ConnectionsView> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final list = _sorted;
+    final feed = _feed(list);
     return Column(
       children: [
+        _filterChips(),
         Container(
           decoration: BoxDecoration(
             color: cs.surfaceContainerLow,
@@ -228,9 +287,14 @@ class _ConnectionsViewState extends State<ConnectionsView> {
                       _byId.removeWhere((id, _) => _closedIds.contains(id));
                       _closedIds.clear();
                       _closedAt.clear();
+                      _dns.prune(DateTime.now(), _closedWindow);
                     }
                   });
                 },
+              ),
+              Text(
+                _accumulate ? getLocalText.s("all") : getLocalText.s("30s"),
+                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
               ),
               const Spacer(),
               // §194 — «N активных / M всего»: активные = живые (closedAt==0, не
@@ -253,17 +317,156 @@ class _ConnectionsViewState extends State<ConnectionsView> {
           ),
         ),
         Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : list.isEmpty
-                  ? Center(child: Text(getLocalText.s("No active connections")))
-                  : ListView.separated(
-                      itemCount: list.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, i) => _buildTile(list[i]),
-                    ),
+          child: feed.isNotEmpty
+              ? ListView.separated(
+                  itemCount: feed.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, i) => switch (feed[i]) {
+                    final DnsFeedRow row => _buildDnsTile(row),
+                    final CcConnection conn => _buildTile(conn),
+                    _ => const SizedBox.shrink(),
+                  },
+                )
+              : _loading && _showConns
+                  ? const Center(child: CircularProgressIndicator())
+                  : Center(child: Text(_emptyText)),
         ),
       ],
+    );
+  }
+
+  /// Лента: включённые виды строк вперемешку, новые сверху.
+  List<Object> _feed(List<CcConnection> conns) {
+    if (!_showDns) return _showConns ? conns : const [];
+    final rows = <(int, Object)>[
+      if (_showConns)
+        for (final c in conns) (c.createdAt, c),
+      for (final r in _dns.rows) (r.lastAt.millisecondsSinceEpoch, r),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    return [for (final r in rows) r.$2];
+  }
+
+  String get _emptyText => _showConns
+      ? getLocalText.s("No active connections")
+      : _showDns
+          ? getLocalText.s("No recent DNS queries")
+          : getLocalText.s("Nothing to show");
+
+  /// §816 — каждый чип включает свой вид строк независимо от остальных.
+  Widget _filterChips() => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              FilterChip(
+                key: const ValueKey('conns-filter-connections'),
+                label: Text(getLocalText.s("Connections")),
+                selected: _showConns,
+                visualDensity: VisualDensity.compact,
+                onSelected: (v) => setState(() => _showConns = v),
+              ),
+              FilterChip(
+                key: const ValueKey('conns-filter-dns'),
+                label: Text(getLocalText.s("DNS")),
+                selected: _showDns,
+                visualDensity: VisualDensity.compact,
+                onSelected: _setShowDns,
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// §816 — строка DNS-запроса: имя и тип, ответ (или причина сбоя), сервер,
+  /// сколько раз и когда последний. Карточка — та же, что в профайлере.
+  Widget _buildDnsTile(DnsFeedRow row) {
+    final cs = Theme.of(context).colorScheme;
+    final q = row.query;
+    final event = TrafficProfiler.dnsEvent(q, row.lastAt);
+    final small = TextStyle(fontSize: 10, color: cs.onSurfaceVariant);
+    final cached = q.source == 'cached' || q.source == 'optimistic';
+    final answer = event.ip ?? event.extra?['answer']?.toString() ?? '';
+    final info = [
+      if (!q.failed && answer.isNotEmpty) answer,
+      if (cached) getLocalText.s("cached") else if (q.dnsServer.isNotEmpty) q.dnsServer,
+    ].join(' · ');
+    return InkWell(
+      onTap: () => unawaited(showTrafficEventDetailSheet(context, event,
+          directionLabels: widget.directionLabels)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _appIcon(q.packageName, network: 'udp', closed: false),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          q.domain,
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w500),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: Text(event.dnsRecordType ?? '', style: small),
+                      ),
+                    ],
+                  ),
+                ),
+                if (row.count > 1) ...[
+                  const SizedBox(width: 6),
+                  Text('×${row.count}',
+                      style:
+                          TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                ],
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 22, top: 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        if (q.failed)
+                          TextSpan(
+                            text: getLocalText.s("failed: %s", q.failReason),
+                            style: TextStyle(color: cs.error),
+                          ),
+                        if (q.failed && info.isNotEmpty)
+                          const TextSpan(text: ' · '),
+                        TextSpan(text: info),
+                      ]),
+                      style: TextStyle(fontSize: 11, color: cs.primary),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                      wgAgeLabel(
+                          DateTime.now().difference(row.lastAt).inSeconds),
+                      style: small),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

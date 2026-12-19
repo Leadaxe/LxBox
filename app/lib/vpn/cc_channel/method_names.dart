@@ -15,8 +15,10 @@ class _CcMethods {
   static const ccCloseConnections = 'ccCloseConnections';
   static const ccConnectProfiler = 'ccConnectProfiler';
   static const ccConnectScreen = 'ccConnectScreen';
+  static const ccConnectScreenDns = 'ccConnectScreenDns';
   static const ccDisconnectProfiler = 'ccDisconnectProfiler';
   static const ccDisconnectScreen = 'ccDisconnectScreen';
+  static const ccDisconnectScreenDns = 'ccDisconnectScreenDns';
   static const ccGetDnsGroups = 'ccGetDnsGroups';
   static const ccGetGroups = 'ccGetGroups';
   static const ccGetGroup = 'ccGetGroup';

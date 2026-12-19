@@ -77,6 +77,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccConnectScreen", "ccDisconnectScreen", "ccConnectProfiler",
             "ccDisconnectProfiler", "ccPauseClients", "ccResumeClients",
             "ccResyncForReopen", "ccSetStatusFast",
+            "ccConnectScreenDns", "ccDisconnectScreenDns",
         )
 
         /// §747 — Binder-метка живого процесса окна: `:bg` вешает на неё
@@ -503,6 +504,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "setTaildropTags", "deleteLegacyPrefs", "ccGetOpenConnectStatus",
             "ccStopOpenConnectCallback", "setAppLanguage", "ccCancelPing", "ccConnectProfiler",
             "ccConnectScreen", "ccDisconnectProfiler", "ccDisconnectScreen", "ccPauseClients",
+            "ccConnectScreenDns", "ccDisconnectScreenDns",
             "ccResumeClients", "ccResyncForReopen", "ccSetStatusFast", "ccStartConnectionTest",
             "ccStartTaildropInbox", "ccStartTailscalePing", "ccStartTailscaleStatus",
             "ccStopConnectionTest", "ccStopNetworkQualityTest", "ccStopStunTest", "ccStopTaildropInbox", "ccStopTailscalePing",

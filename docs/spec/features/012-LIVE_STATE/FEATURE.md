@@ -147,6 +147,7 @@ The feature protects four principles:
 | Setting | Values | Default | Where |
 |---------|--------|---------|-------|
 | Showing closed connections | 30 s / all until turned off | 30 s | a toggle in the Conns tab; only while the screen is open |
+| Rows on Conns | Connections, DNS — each on / off | connections only | chips in the Conns tab; only while the screen is open |
 
 Fixed values (not configurable): status tick 0.5 s / 0.1 s / 0 in the
 background; home-screen counters redrawn at most once per 1 s; statistics
@@ -187,6 +188,7 @@ core ──CommandStatus──► status (0.5 / 0.1 / 0 s) ──► traffic bar
           ├─► Conns: live + closed (30 s / all)
           └─► profiler channel (when recording) ──► 028-TRAFFIC_PROFILER
      ──CommandDNS──► profiler channel ────────────────► 028-TRAFFIC_PROFILER
+          └─► Conns: DNS queries (while the chip is on)
      ──GetRunningConfig──► session snapshot ──► node model; comparison with
                               the canonical saved one (FormatConfig) → verdict
 tunnel service ──status──► Connected/Disconnected (independent of the channels)

@@ -406,6 +406,11 @@ class CcDnsQuery {
   /// Q1-helper: ответа от сервера не было (timeout).
   bool get noAnswer => rcode == -1;
 
+  /// Причина провала словами ядра; без них — «нет ответа» или код ответа.
+  String get failReason => error.isNotEmpty
+      ? error
+      : (noAnswer ? 'no response' : 'rcode $rcode');
+
   /// §315 — запрос шёл через DNS-группу.
   bool get viaGroup => groupPath.isNotEmpty;
 

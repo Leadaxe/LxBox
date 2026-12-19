@@ -53,7 +53,7 @@ Future<void> showConnectionDetailSheet(
 Future<void> showTrafficEventDetailSheet(
   BuildContext context,
   TrafficEvent event, {
-  required void Function(String key) onSearchKey,
+  void Function(String key)? onSearchKey,
   Map<String, String> directionLabels = const {},
 }) {
   return showAppBottomSheet<void>(
