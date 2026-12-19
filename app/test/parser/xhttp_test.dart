@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_spec.dart';
@@ -1256,6 +1257,32 @@ void main() {
       final ws = parseUri('vless://11111111-2222-3333-4444-555555555555'
           '@a.example:443?type=ws&path=%2Fp&host=cdn.example#n')!;
       expect(ws.toUri(), isNot(contains('extra=')));
+    });
+
+    // Форма vmess — контейнер, и лаунчер собирает его по своему перечню
+    // ключей: ссылка одного приложения обязана читаться другим целиком.
+    test('vmess: все настройки едут ключами корня, ссылка лаунчера читается',
+        () {
+      final launcher = File('contract/corpus/uri/vmess/'
+              'xhttp_settings_root_keys.uri')
+          .readAsLinesSync()
+          .firstWhere((l) => l.startsWith('vmess://'));
+      Map<String, dynamic> container(String uri) =>
+          jsonDecode(utf8.decode(base64.decode(
+              base64.normalize(uri.substring('vmess://'.length)))))
+              as Map<String, dynamic>;
+
+      final node = parseUri(launcher)!;
+      expect(node.warnings, isEmpty);
+      final t = transportOf(node);
+      expect(t['x_padding_bytes'], '100-500');
+      expect(t['headers'], {'X-Edge-Key': 'k1'});
+      expect((t['xmux'] as Map)['h_keep_alive_period'], 30);
+
+      final own = node.toUri();
+      expect(transportOf(parseUri(own)!), t);
+      // Порт лаунчер пишет числом, мы строкой — оба вида давние.
+      expect(container(own), {...container(launcher), 'port': '443'});
     });
   });
 }
