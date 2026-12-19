@@ -437,6 +437,7 @@ final class MapperParam {
     this.flatten = const [],
     this.lift,
     this.sortKeys = false,
+    this.omitKeys = const [],
     this.empty = 'absent',
     this.format,
     this.onInvalid = const {},
@@ -512,6 +513,7 @@ final class MapperParam {
       flatten: ((j['flatten'] as List?) ?? const []).cast<String>(),
       lift: j['lift'] as String?,
       sortKeys: j['sort_keys'] as bool? ?? false,
+      omitKeys: ((j['omit_keys'] as List?) ?? const []).cast<String>(),
       empty: j['empty'] as String? ?? 'absent',
       format: j['format'] as String?,
       onInvalid:
@@ -576,6 +578,21 @@ final class MapperParam {
   final List<String> flatten;
   final String? lift;
   final bool sortKeys;
+
+  /// Ключи карты источника (`type: object`), которые в тело не едут; регистр
+  /// не значим. Действует и на обратном ходе (контракт 1.1.228).
+  final List<String> omitKeys;
+
+  /// Копия [map] без ключей [omitKeys].
+  Map<String, dynamic> withoutOmittedKeys(Map<String, dynamic> map) {
+    if (omitKeys.isEmpty) return map;
+    final omit = {for (final k in omitKeys) k.toLowerCase()};
+    return {
+      for (final e in map.entries)
+        if (!omit.contains(e.key.toLowerCase())) e.key: e.value,
+    };
+  }
+
   final String empty;
 
   /// Формат значения поля; из `base64*` выводится `decode_extra.plus_literal`

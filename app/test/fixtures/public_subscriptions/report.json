@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.1.227",
+  "contract_version": "1.1.228",
   "subscriptions": [
     {
       "id": "01-github-vless-universal",
@@ -22,7 +22,7 @@
         "vless|xhttp|reality": 13,
         "vless|xhttp|tls": 15
       },
-      "parse_ms": 408
+      "parse_ms": 593
     },
     {
       "id": "02-github-vless-lite",
@@ -47,7 +47,7 @@
         "vless|xhttp|reality": 13,
         "vless|xhttp|tls": 15
       },
-      "parse_ms": 159
+      "parse_ms": 216
     },
     {
       "id": "03-github-vless",
@@ -61,7 +61,7 @@
       },
       "warnings": {},
       "coverage": {},
-      "parse_ms": 9,
+      "parse_ms": 11,
       "sample_drop_lines": [
         "vless://***@***:1?type=tcp&security=reality&pbk=***&fp=chrome&sni=***&sid=***&spx=%2F&flow=xtls-rprx-visio…",
         "vless://***@***:1?type=tcp&security=reality&pbk=***&fp=chrome&sni=***&sid=***&spx=%2F&flow=xtls-rprx-visio…",
@@ -91,7 +91,7 @@
         "vless|ws|tls": 5,
         "vless|xhttp|reality": 8
       },
-      "parse_ms": 49
+      "parse_ms": 62
     },
     {
       "id": "05-github-white-cidr-ru-checked",
@@ -107,7 +107,7 @@
       "coverage": {
         "vless|ws|tls": 5
       },
-      "parse_ms": 2
+      "parse_ms": 5
     },
     {
       "id": "06-github-black-vless-rus-mobile",
@@ -141,7 +141,7 @@
         "vless|ws|tls": 15,
         "vmess|ws|tls": 7
       },
-      "parse_ms": 80
+      "parse_ms": 112
     },
     {
       "id": "07-github-byewhitelists2",
@@ -166,7 +166,7 @@
         "vless|ws|tls": 2,
         "vless|xhttp|reality": 22
       },
-      "parse_ms": 312
+      "parse_ms": 434
     },
     {
       "id": "08-github-whitelist",
@@ -191,7 +191,7 @@
         "vless|xhttp|none": 1,
         "vless|xhttp|reality": 1
       },
-      "parse_ms": 10
+      "parse_ms": 15
     },
     {
       "id": "09-github-26",
@@ -241,7 +241,7 @@
         "vless|xhttp|tls": 13,
         "vmess|none|none": 1
       },
-      "parse_ms": 837
+      "parse_ms": 1181
     },
     {
       "id": "10-github-whitelist",
@@ -268,7 +268,7 @@
         "vless|xhttp|reality": 3,
         "vless|xhttp|tls": 4
       },
-      "parse_ms": 21
+      "parse_ms": 25
     },
     {
       "id": "11-github-blacklist",
@@ -308,7 +308,7 @@
         "vmess|ws|none": 2,
         "vmess|ws|tls": 1
       },
-      "parse_ms": 427
+      "parse_ms": 589
     },
     {
       "id": "12-github-kizyakbeta7",
@@ -337,7 +337,7 @@
         "vless|ws|tls": 9,
         "vless|xhttp|reality": 17
       },
-      "parse_ms": 18
+      "parse_ms": 27
     },
     {
       "id": "13-github-kizyakbeta6",
@@ -361,7 +361,7 @@
         "vless|grpc|reality": 15,
         "vless|xhttp|reality": 9
       },
-      "parse_ms": 6
+      "parse_ms": 8
     },
     {
       "id": "14-github-kizyakbeta6bl",
@@ -386,7 +386,7 @@
         "trojan|none|tls": 10,
         "vmess|ws|tls": 7
       },
-      "parse_ms": 4
+      "parse_ms": 5
     },
     {
       "id": "15-github-rkn-white-list",
@@ -410,7 +410,7 @@
         "vless|xhttp|reality": 13,
         "vless|xhttp|tls": 15
       },
-      "parse_ms": 16
+      "parse_ms": 25
     },
     {
       "id": "16-github-aetrisvpn",
@@ -439,7 +439,7 @@
         "vless|xhttp|tls": 7,
         "vmess|none|none": 4
       },
-      "parse_ms": 13
+      "parse_ms": 20
     },
     {
       "id": "17-github-configs",
@@ -476,7 +476,7 @@
         "vmess|ws|none": 2,
         "vmess|ws|tls": 3
       },
-      "parse_ms": 27
+      "parse_ms": 39
     },
     {
       "id": "18-github-whitelist-all",
@@ -501,7 +501,7 @@
         "vless|grpc|reality": 5,
         "vless|none|reality": 183
       },
-      "parse_ms": 44
+      "parse_ms": 60
     },
     {
       "id": "19-github-bypass-all",
@@ -538,7 +538,7 @@
         "vmess|ws|none": 3,
         "vmess|ws|tls": 5
       },
-      "parse_ms": 96
+      "parse_ms": 132
     },
     {
       "id": "20-github-bypass-1",
@@ -571,7 +571,7 @@
         "vmess|none|none": 1,
         "vmess|ws|tls": 3
       },
-      "parse_ms": 33
+      "parse_ms": 49
     },
     {
       "id": "21-github-bypass-2",
@@ -607,7 +607,7 @@
         "vmess|ws|none": 3,
         "vmess|ws|tls": 2
       },
-      "parse_ms": 33
+      "parse_ms": 48
     },
     {
       "id": "22-github-bypass-3",
@@ -641,7 +641,7 @@
         "vmess|ws|none": 2,
         "vmess|ws|tls": 1
       },
-      "parse_ms": 35
+      "parse_ms": 48
     },
     {
       "id": "23-github-bypass-4",
@@ -675,7 +675,7 @@
         "vmess|none|none": 1,
         "vmess|ws|tls": 2
       },
-      "parse_ms": 33
+      "parse_ms": 46
     },
     {
       "id": "24-github-bypass-5",
@@ -700,7 +700,7 @@
         "vless|ws|reality": 1,
         "vless|ws|tls": 3
       },
-      "parse_ms": 33
+      "parse_ms": 111
     },
     {
       "id": "25-github-bypass-6",
@@ -737,7 +737,7 @@
         "vmess|ws|none": 3,
         "vmess|ws|tls": 4
       },
-      "parse_ms": 30
+      "parse_ms": 66
     },
     {
       "id": "26-github-russia-whitelist",
@@ -785,7 +785,7 @@
         "vless|xhttp|reality": 36,
         "vless|xhttp|tls": 51
       },
-      "parse_ms": 305
+      "parse_ms": 341
     },
     {
       "id": "27-github-ru-white-all-white",
@@ -843,7 +843,7 @@
         "vless|ws|tls": 156,
         "vless|xhttp|tls": 1
       },
-      "parse_ms": 634
+      "parse_ms": 961
     },
     {
       "id": "28-github-whitelist",
@@ -870,7 +870,7 @@
         "vless|xhttp|reality": 3,
         "vmess|none|none": 1
       },
-      "parse_ms": 42
+      "parse_ms": 65
     },
     {
       "id": "29-github-blacklist",
@@ -890,7 +890,7 @@
         "vless|none|reality": 82,
         "vless|xhttp|reality": 3
       },
-      "parse_ms": 11
+      "parse_ms": 16
     },
     {
       "id": "30-github-non-ru",
@@ -910,7 +910,7 @@
         "vless|none|tls": 1,
         "vless|xhttp|reality": 4
       },
-      "parse_ms": 5
+      "parse_ms": 7
     },
     {
       "id": "31-github-ping-tested",
@@ -933,7 +933,7 @@
         "vless|xhttp|reality": 5,
         "vless|xhttp|tls": 3
       },
-      "parse_ms": 12
+      "parse_ms": 17
     },
     {
       "id": "32-github-top-600",
@@ -953,7 +953,7 @@
         "vless|none|tls": 1,
         "vless|xhttp|reality": 5
       },
-      "parse_ms": 5
+      "parse_ms": 8
     },
     {
       "id": "33-github-229",
@@ -983,21 +983,21 @@
         "vless|xhttp|tls": 15,
         "vmess|none|none": 4
       },
-      "parse_ms": 39
+      "parse_ms": 63
     },
     {
       "id": "34-github-antinet",
       "url": "https://raw.githubusercontent.com/ANT1VEN0M/PODVAL-KOTA-VPN-/refs/heads/main/antinet_%D0%A7%D0%B5%D1%80%D0%BD%D1%8B%D0%B5_%D1%81%D0%BF%D0%B8%D1%81%D0%BA%D0%B8.txt",
       "source": "github",
       "decoded_kind": "uri_lines",
-      "nodes_total": 644,
+      "nodes_total": 645,
       "by_type": {
         "anytls": 2,
         "hysteria2": 28,
         "shadowsocks": 26,
         "socks": 1,
         "trojan": 157,
-        "vless": 379,
+        "vless": 380,
         "vmess": 50,
         "wireguard": 1
       },
@@ -1007,7 +1007,7 @@
       },
       "warnings": {
         "awg_mtu_high": 1,
-        "duplicates_collapsed": 225,
+        "duplicates_collapsed": 226,
         "field_requires": 9,
         "reality_fp_not_chrome": 38,
         "reality_fp_random_pinned": 9,
@@ -1030,13 +1030,13 @@
         "vless|ws|none": 3,
         "vless|ws|tls": 57,
         "vless|xhttp|reality": 59,
-        "vless|xhttp|tls": 58,
+        "vless|xhttp|tls": 59,
         "vmess|none|none": 4,
         "vmess|ws|none": 2,
         "vmess|ws|tls": 44,
         "wireguard|none|none": 1
       },
-      "parse_ms": 286
+      "parse_ms": 301
     },
     {
       "id": "35-github-premium",
@@ -1071,7 +1071,7 @@
         "vless|xhttp|reality": 1,
         "vless|xhttp|tls": 1
       },
-      "parse_ms": 27
+      "parse_ms": 34
     },
     {
       "id": "36-github-alive-full",
@@ -1105,7 +1105,7 @@
         "vless|none|tls": 26,
         "vmess|none|none": 13
       },
-      "parse_ms": 127
+      "parse_ms": 181
     },
     {
       "id": "37-github-sub",
@@ -1159,7 +1159,7 @@
         "vmess|ws|tls": 41,
         "vmess|xhttp|tls": 1
       },
-      "parse_ms": 422
+      "parse_ms": 544
     },
     {
       "id": "38-codeberg-vless-universal",
@@ -1182,7 +1182,7 @@
         "vless|xhttp|reality": 13,
         "vless|xhttp|tls": 15
       },
-      "parse_ms": 19
+      "parse_ms": 24
     },
     {
       "id": "39-moshub-list-universal",
@@ -1205,7 +1205,7 @@
         "vless|xhttp|reality": 13,
         "vless|xhttp|tls": 15
       },
-      "parse_ms": 17
+      "parse_ms": 23
     },
     {
       "id": "40-gitverse-list-universal",
@@ -1228,7 +1228,7 @@
         "vless|xhttp|reality": 13,
         "vless|xhttp|tls": 15
       },
-      "parse_ms": 16
+      "parse_ms": 21
     },
     {
       "id": "41-gitlab-vless-reality-white-lists-rus-mobile",
@@ -1253,7 +1253,7 @@
         "vless|ws|tls": 5,
         "vless|xhttp|reality": 8
       },
-      "parse_ms": 5
+      "parse_ms": 6
     },
     {
       "id": "42-bitbucket-vless-reality-white-lists-rus-mobile",
@@ -1278,7 +1278,7 @@
         "vless|ws|tls": 5,
         "vless|xhttp|reality": 8
       },
-      "parse_ms": 4
+      "parse_ms": 5
     },
     {
       "id": "47-domain-whitelist",
@@ -1308,7 +1308,7 @@
         "vless|none|reality": 73,
         "vless|ws|tls": 8
       },
-      "parse_ms": 18
+      "parse_ms": 21
     },
     {
       "id": "48-domain-1",
@@ -1359,7 +1359,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1191
       },
-      "parse_ms": 577
+      "parse_ms": 752
     },
     {
       "id": "49-domain-2",
@@ -1410,7 +1410,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1191
       },
-      "parse_ms": 458
+      "parse_ms": 601
     },
     {
       "id": "50-domain-whitelist",
@@ -1440,7 +1440,7 @@
         "vless|none|reality": 73,
         "vless|ws|tls": 8
       },
-      "parse_ms": 17
+      "parse_ms": 26
     },
     {
       "id": "51-domain-other",
@@ -1491,7 +1491,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1183
       },
-      "parse_ms": 485
+      "parse_ms": 650
     },
     {
       "id": "52-domain-1",
@@ -1542,7 +1542,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1191
       },
-      "parse_ms": 428
+      "parse_ms": 587
     },
     {
       "id": "53-domain-2",
@@ -1593,7 +1593,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1191
       },
-      "parse_ms": 490
+      "parse_ms": 677
     },
     {
       "id": "54-gitverse-whitelist",
@@ -1618,7 +1618,7 @@
         "vless|grpc|reality": 3,
         "vless|none|reality": 109
       },
-      "parse_ms": 29
+      "parse_ms": 43
     },
     {
       "id": "55-gitverse-other",
@@ -1643,7 +1643,7 @@
         "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 44
+        "uri_param_unknown": 42
       },
       "coverage": {
         "shadowsocks|none|none": 347,
@@ -1656,7 +1656,7 @@
         "vless|none|tls": 32,
         "vless|xhttp|tls": 2
       },
-      "parse_ms": 181
+      "parse_ms": 253
     },
     {
       "id": "56-gitverse-1",
@@ -1681,7 +1681,7 @@
         "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 45
+        "uri_param_unknown": 43
       },
       "coverage": {
         "shadowsocks|none|none": 347,
@@ -1694,7 +1694,7 @@
         "vless|none|tls": 32,
         "vless|xhttp|tls": 2
       },
-      "parse_ms": 194
+      "parse_ms": 274
     },
     {
       "id": "57-gitverse-2",
@@ -1719,7 +1719,7 @@
         "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 45
+        "uri_param_unknown": 43
       },
       "coverage": {
         "shadowsocks|none|none": 347,
@@ -1732,7 +1732,7 @@
         "vless|none|tls": 32,
         "vless|xhttp|tls": 2
       },
-      "parse_ms": 198
+      "parse_ms": 275
     },
     {
       "id": "58-domain-whitelist",
@@ -1762,7 +1762,7 @@
         "vless|none|reality": 73,
         "vless|ws|tls": 8
       },
-      "parse_ms": 56
+      "parse_ms": 19
     },
     {
       "id": "59-domain-other",
@@ -1813,7 +1813,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1183
       },
-      "parse_ms": 428
+      "parse_ms": 680
     },
     {
       "id": "60-domain-1",
@@ -1864,7 +1864,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1191
       },
-      "parse_ms": 485
+      "parse_ms": 573
     },
     {
       "id": "61-domain-2",
@@ -1915,7 +1915,7 @@
         "vless|ws|none": 477,
         "vless|ws|tls": 1191
       },
-      "parse_ms": 425
+      "parse_ms": 813
     },
     {
       "id": "62-domain-whitelist-etoneya-baby",
@@ -1945,7 +1945,7 @@
         "vless|none|reality": 73,
         "vless|ws|tls": 8
       },
-      "parse_ms": 14
+      "parse_ms": 23
     },
     {
       "id": "63-domain-whitelist",
@@ -1975,7 +1975,7 @@
         "vless|none|reality": 73,
         "vless|ws|tls": 8
       },
-      "parse_ms": 13
+      "parse_ms": 21
     },
     {
       "id": "64-domain-gen",
@@ -2008,7 +2008,7 @@
         "vless|xhttp|reality": 6,
         "vless|xhttp|tls": 3
       },
-      "parse_ms": 48
+      "parse_ms": 70
     },
     {
       "id": "65-codeberg-sub",
@@ -2032,7 +2032,7 @@
         "vless|xhttp|reality": 19,
         "vless|xhttp|tls": 5
       },
-      "parse_ms": 8
+      "parse_ms": 11
     },
     {
       "id": "66-gitverse-wl",
@@ -2077,7 +2077,7 @@
         "vless|xhttp|tls": 14,
         "vmess|none|none": 1
       },
-      "parse_ms": 201
+      "parse_ms": 271
     },
     {
       "id": "67-domain-working-configs",
@@ -2112,7 +2112,7 @@
         "vless|xhttp|tls": 21,
         "vmess|ws|tls": 6
       },
-      "parse_ms": 19
+      "parse_ms": 30
     },
     {
       "id": "68-gitverse-outlinevpn-outlinevpn",
@@ -2144,7 +2144,7 @@
         "vless|ws|tls": 29,
         "vless|xhttp|reality": 5
       },
-      "parse_ms": 28
+      "parse_ms": 40
     },
     {
       "id": "69-domain-api-php",
@@ -2197,7 +2197,7 @@
         "vless|xhttp|reality": 87,
         "vless|xhttp|tls": 24
       },
-      "parse_ms": 217
+      "parse_ms": 213
     },
     {
       "id": "71-domain-bypass-all",
@@ -2235,7 +2235,7 @@
         "vless|xhttp|reality": 87,
         "vless|xhttp|tls": 24
       },
-      "parse_ms": 152
+      "parse_ms": 197
     },
     {
       "id": "72-gitverse-alive-full",
@@ -2269,7 +2269,7 @@
         "vless|none|tls": 26,
         "vmess|none|none": 13
       },
-      "parse_ms": 120
+      "parse_ms": 163
     },
     {
       "id": "73-github-full",
@@ -2301,7 +2301,7 @@
         "vless|xhttp|tls": 19,
         "vmess|none|none": 2
       },
-      "parse_ms": 34
+      "parse_ms": 51
     },
     {
       "id": "74-github-sub-html",
@@ -2345,12 +2345,12 @@
         "vmess|ws|none": 1,
         "vmess|ws|tls": 1
       },
-      "parse_ms": 34
+      "parse_ms": 123
     }
   ],
   "summary": {
     "subscriptions": 70,
-    "nodes_total": 60931,
+    "nodes_total": 60932,
     "zero_node_subscriptions": [
       {
         "id": "03-github-vless",
@@ -2387,8 +2387,8 @@
       "service_record_ignored": 2
     },
     "warning_codes": {
-      "duplicates_collapsed": 8732,
-      "uri_param_unknown": 4843,
+      "duplicates_collapsed": 8733,
+      "uri_param_unknown": 4837,
       "reality_fp_not_chrome": 2933,
       "reality_fp_random_pinned": 2519,
       "tls_insecure": 1361,
@@ -2409,7 +2409,7 @@
       "xhttp_param_reset": 1
     },
     "node_types": {
-      "vless": 51102,
+      "vless": 51103,
       "shadowsocks": 4888,
       "trojan": 2681,
       "hysteria2": 1862,
@@ -2431,7 +2431,7 @@
       "vless|xhttp|reality": 881,
       "vless|grpc|tls": 583,
       "trojan|none|tls": 500,
-      "vless|xhttp|tls": 397,
+      "vless|xhttp|tls": 398,
       "vless|none|none": 328,
       "vless|http|tls": 264,
       "vmess|none|none": 148,
