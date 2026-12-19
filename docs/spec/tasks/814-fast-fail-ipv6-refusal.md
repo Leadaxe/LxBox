@@ -97,6 +97,8 @@ moving this rule" (`move_enabled`, off).
   from the shipped template for the pinned core; the switch off; a moved preset.
 - `app/test/services/builder/rule_order_test.dart`: the rule moves only with the
   setting on, keeps its place, returns to the top when it is turned off.
+- `app/test/services/lx_backup_import_test.dart`: a backup brings the moved rule
+  in at its place only with the setting on (contract 1.1.235).
 - Not checked on Android: whether the refusal reaches the app, and whether the
   system names the app that owns a connection on its first packet (the Unknown
   traffic preset depends on it). Needs an emulator run with a core that has the

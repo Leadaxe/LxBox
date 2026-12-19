@@ -11,6 +11,7 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
+import 'package:lxbox/services/record_vars.dart';
 import 'package:lxbox/services/node_link_address.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
@@ -397,6 +398,37 @@ void main() {
       );
       expect(templateNum('traffic-processing'), isNot(1000));
     });
+
+    // Контракт 1.1.235 — «Allow moving this rule» держит номер файла.
+    for (final (move, names) in [
+      ('true', ['user=0', 'traffic-processing=1']),
+      ('false', ['traffic-processing=0', 'user=1']),
+    ]) {
+      test('move_enabled=$move: ${names.join(', ')}', () {
+        final raw = jsonEncode({
+          'lx_backup': 2,
+          'exported_by': {'app': 'launcher', 'version': '2.4.12'},
+          'exported_at': '2026-12-19T00:00:00Z',
+          'rules': [
+            _rule('user', kDirectOutboundTag, 0),
+            {'kind': 'preset', 'ref': 'traffic-processing', 'enabled': true,
+              'num': 1, 'vars': {'move_enabled': move}},
+          ],
+        });
+        final plan = planLxBackupImport(
+          raw,
+          LxImportReceiver(
+            systemTags: templateSystemTags(template),
+            selectableRules: template.selectableRules,
+            recordVars: RecordVarDecls.fromTemplate(template),
+          ),
+        );
+        expect([for (final r in plan.rules) '${r.name}=${r.orderNum}'], names);
+        final head = plan.rules.firstWhere(
+            (r) => r.presetId == 'traffic-processing');
+        expect(head.varsValues['move_enabled'], move == 'true' ? 'true' : null);
+      });
+    }
 
     test('без шаблона у приёмника номер головы из файла не трогается', () {
       final raw = jsonEncode({
