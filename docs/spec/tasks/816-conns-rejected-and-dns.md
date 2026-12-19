@@ -24,7 +24,7 @@ on 2026-12-19 from a drawing.
 |---|---|---|
 | Connections | yes | as before |
 | Rejected | yes | app, address, rule, how many times, when last |
-| DNS | no | app, name, record type, answer or the reason it failed, server, how many times, when last |
+| DNS | no | app, name, record type, answer (for a negative one, its code: NXDOMAIN, SERVFAIL…) or the reason it failed, server, how many times, when last |
 
 - The choice is not remembered.
 - Newest first: a connection by its start, a refusal and a query by the last

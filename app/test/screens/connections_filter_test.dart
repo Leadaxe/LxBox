@@ -134,6 +134,17 @@ void main() {
       expect(find.textContaining('failed: timeout', findRichText: true),
           findsOneWidget);
       expect(find.text('site.com:443'), findsOneWidget);
+
+      // Отрицательный ответ сервера — код вместо адреса, отдельной строкой.
+      send(PlatformChannels.ccDns, [
+        for (final rcode in [0, 3])
+          {...dnsMap('none.com'), 'rcode': rcode, 'failed': false, 'error': ''},
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text('none.com'), findsNWidgets(2));
+      expect(find.textContaining('NXDOMAIN · google_udp', findRichText: true),
+          findsOneWidget);
       // Счётчик считает только соединения.
       expect(find.text('1 active / 1 total'), findsOneWidget);
 

@@ -403,6 +403,18 @@ class CcDnsQuery {
   /// попыткой к наименее грязному. Красный флаг здоровья группы.
   final bool survival;
 
+  /// §816 — код отрицательного ответа сервера (имени нет, ошибка сервера…);
+  /// пусто, если ответ успешный или его не было.
+  String get rcodeName => switch (rcode) {
+        <= 0 => '',
+        1 => 'FORMERR',
+        2 => 'SERVFAIL',
+        3 => 'NXDOMAIN',
+        4 => 'NOTIMP',
+        5 => 'REFUSED',
+        _ => 'RCODE$rcode',
+      };
+
   /// Q1-helper: ответа от сервера не было (timeout).
   bool get noAnswer => rcode == -1;
 

@@ -401,7 +401,9 @@ class _ConnectionsViewState extends State<ConnectionsView> {
     final event = TrafficProfiler.dnsEvent(q, row.lastAt);
     final small = TextStyle(fontSize: 10, color: cs.onSurfaceVariant);
     final cached = q.source == 'cached' || q.source == 'optimistic';
-    final answer = event.ip ?? event.extra?['answer']?.toString() ?? '';
+    final answer = q.rcodeName.isNotEmpty
+        ? q.rcodeName
+        : event.ip ?? event.extra?['answer']?.toString() ?? '';
     final info = [
       if (!q.failed && answer.isNotEmpty) answer,
       if (cached) getLocalText.s("cached") else if (q.dnsServer.isNotEmpty) q.dnsServer,

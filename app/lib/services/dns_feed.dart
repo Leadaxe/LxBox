@@ -1,19 +1,19 @@
 import '../vpn/cc_channel.dart';
 
 /// §816 — DNS-запросы вкладки Conns. Одинаковые запросы (приложение, имя,
-/// тип, удался или нет) — одна строка со счётчиком и последним ответом.
+/// тип, исход) — одна строка со счётчиком и последним ответом.
 class DnsFeed {
   /// Больше строк не держим: вытесняется та, что молчит дольше всех.
   static const maxRows = 500;
 
-  final Map<(String, String, int, bool), DnsFeedRow> _rows = {};
+  final Map<(String, String, int, bool, int), DnsFeedRow> _rows = {};
 
   Iterable<DnsFeedRow> get rows => _rows.values;
 
   void add(List<CcDnsQuery> queries, DateTime now) {
     for (final q in queries) {
       final app = q.packageName.isNotEmpty ? q.packageName : q.processPath;
-      final key = (app, q.domain, q.queryType, q.failed);
+      final key = (app, q.domain, q.queryType, q.failed, q.rcode);
       // Повтор переезжает в конец: порядок ключей = давность.
       final count = (_rows.remove(key)?.count ?? 0) + 1;
       _rows[key] = DnsFeedRow(query: q, count: count, lastAt: now);
