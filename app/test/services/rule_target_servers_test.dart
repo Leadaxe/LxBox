@@ -10,7 +10,7 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/services/contract/group_genus.dart';
 import 'package:lxbox/services/lx_backup.dart'
-    show lxImportKnownTargets, lxIsKnownImportTarget;
+    show lxImportKnownTargets, lxImportRuleTargets, lxIsKnownImportTarget;
 import 'package:lxbox/services/parser/uri_parsers.dart';
 import 'package:lxbox/services/rule_target_servers.dart';
 
@@ -342,11 +342,11 @@ void main() {
     final targets = collectRuleTargetServers(
         lists: lists, chains: chains, groups: groups, directions: dirs);
     expect(targets, hasLength(4));
-    final known = lxImportKnownTargets(
+    final known = lxImportRuleTargets(lxImportKnownTargets(
       directions: dirs,
       chainTags: {for (final c in chains) c.tag, for (final g in groups) g.tag},
       lists: lists,
-    )!;
+    ), lists)!;
     for (final t in targets) {
       expect(lxIsKnownImportTarget(t.tag, known), isTrue, reason: t.tag);
     }

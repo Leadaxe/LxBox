@@ -217,6 +217,10 @@ typedef BackupServerMerge = ({
   /// среди узлов приёмника). [legacy] — файл 0.x: тег сверяется и с сырым
   /// тегом члена. Позиции цепочек переводит [resolveBackupChainHops].
   BackupLinkMapper linkOf,
+
+  /// Задача 790 — цель файла на сервер папки файла → его финальный тег здесь
+  /// (BACKUP.md §3); только сменившиеся.
+  Map<String, String> targetRenames,
 });
 
 /// §439 — перевод ссылки файла в адрес здесь ([BackupServerMerge.linkOf]).
@@ -592,6 +596,15 @@ BackupServerMerge mergeBackupServers(
     landings: landings,
     rootNames: rootNames,
   );
+  final targetRenames = _folderTargetRenames(
+    merged: merged,
+    incoming: incoming,
+    folders: folders,
+    folderAtKey: folderAtKey,
+    folderByName: folderByName,
+    landings: landings,
+    rootNames: rootNames,
+  );
   for (final p in pendingLinks) {
     final l = merged[p.at];
     final link = p.link == null ? NodeLink.none : linkOf(p.link!, at: p.at);
@@ -641,7 +654,47 @@ BackupServerMerge mergeBackupServers(
     touched: touched,
     linkOf: (NodeLink link, {bool legacy = false}) =>
         linkOf(link, legacy: legacy),
+    targetRenames: targetRenames,
   );
+}
+
+/// Финальный тег сервера папки в файле → его финальный тег здесь. Сервер мог
+/// получить суффикс при слиянии или узнаться по телу под другим тегом, а
+/// экспортёр — склеить префикс по-своему. Корневое имя сильнее; тег, под
+/// который подходят несколько серверов файла, не переводится. Группы папок —
+/// не цели.
+Map<String, String> _folderTargetRenames({
+  required List<ServerList> merged,
+  required List<LxServer> incoming,
+  required List<LxFolder> folders,
+  required Map<String, int> folderAtKey,
+  required Map<String, int> folderByName,
+  required Map<(int, String), String> landings,
+  required Set<String> rootNames,
+}) {
+  final folderByKey = {for (final f in folders) f.key: f};
+  final rootTaken = {...rootNames, ...lxImportRootNodeTags(merged)};
+  final byForm = <String, Set<(int, String)>>{};
+  for (final srv in incoming) {
+    if (srv.autoGroup != null || srv.name.isEmpty) continue;
+    final f = folderByKey[srv.folderRef];
+    final at = srv.folderRef.isNotEmpty
+        ? folderAtKey[srv.folderRef]
+        : folderByName[srv.folder];
+    if (at == null || at < 0 || at >= merged.length) continue;
+    for (final form in _fileFinalForms(f?.tagPrefix ?? '', srv.name)) {
+      (byForm['$form${f?.tagPostfix ?? ''}'] ??= {}).add((at, srv.name));
+    }
+  }
+  final out = <String, String>{};
+  byForm.forEach((form, servers) {
+    if (servers.length != 1 || rootTaken.contains(form)) return;
+    final (at, name) = servers.single;
+    final here =
+        containerFinalForm(merged[at], landings[(at, name)] ?? name);
+    if (here != form) out[form] = here;
+  });
+  return out;
 }
 
 /// §439 — перевод ссылок файла в адреса здесь (NODE_LINK §7.2, §7.3), общий

@@ -904,15 +904,7 @@ Set<String>? lxImportKnownTargets({
   Set<String> systemTags = const {},
   Set<String> receiverTargets = const {},
 }) {
-  final rootNodes = {
-    ...lxImportRootNodeTags(lists),
-    // Задача 790 — сервер папки тоже цель: префикс папки + тег.
-    for (final l in lists)
-      if (l is FolderServers)
-        for (final m in l.members)
-          if (m.node case final n? when !n.isGroup && n.tag.isNotEmpty)
-            containerFinalForm(l, n.tag),
-  };
+  final rootNodes = lxImportRootNodeTags(lists);
   final replaceTags = sourceReplaceNames(lists);
   final receiver = {
     for (final t in receiverTargets)
@@ -939,6 +931,48 @@ Set<String>? lxImportKnownTargets({
   };
 }
 
+/// Известные цели правил и DNS-серверов: [known] и серверы папок [lists],
+/// выключенные тоже (контракт 1.1.230, BACKUP.md §3). `route.final` и подъём
+/// ссылок серверов папок не видят. `null` — проверять нечем.
+Set<String>? lxImportRuleTargets(Set<String>? known, List<ServerList> lists) {
+  final folderServers = {
+    for (final l in lists)
+      if (l is FolderServers)
+        for (final m in l.members)
+          if (m.node case final n? when !n.isGroup && n.tag.isNotEmpty)
+            containerFinalForm(l, n.tag),
+  };
+  if (folderServers.isEmpty) return known;
+  return {..._reservedOutbounds, ...?known, ...folderServers};
+}
+
+/// Цели правил и DNS-серверов файла по карте [renames] слияния
+/// ([BackupServerMerge.targetRenames]): сервер папки файла здесь может
+/// называться иначе.
+LxBackupFile retargetLxBackupFile(
+  LxBackupFile file,
+  Map<String, String> renames,
+  RecordVarDecls decls,
+) {
+  if (renames.isEmpty) return file;
+  final dns = file.dns;
+  return file.copyWith(
+    rules: [
+      for (final r in file.rules)
+        r is CustomRulePreset
+            ? retargetPresetOutboundVars(r, decls, renames)
+            : switch (renames[r.outbound]) {
+                final to? => r.withOutbound(to),
+                null => r,
+              },
+    ],
+    dns: dns?.withServers([
+      for (final s in dns.servers)
+        retargetDnsServerDirectionRefs(s, decls, renames),
+    ]),
+  );
+}
+
 /// Цель правила так, как её называет файл: `outbound` правила inline/srs
 /// (`reject` у отказа), `outbound` тела правила вида json, `vars.outbound`
 /// правила из частей с `@outbound`. У пресета цели
@@ -955,7 +989,8 @@ String _ruleTarget(CustomRule r) => switch (r) {
     };
 
 /// D-117 — цели правил и `route.final` файла против списка известных целей
-/// [known] ([lxImportKnownTargets]). Один проход на оба формата файла.
+/// [known] ([lxImportKnownTargets]); правилам годятся и [ruleTargets]
+/// ([lxImportRuleTargets]). Один проход на оба формата файла.
 ///
 /// Правило с целью, которой нет, приезжает ВЫКЛЮЧЕННЫМ с
 /// [kWarnUnknownOutbound], а не теряется: включённое правило с несуществующей
@@ -965,13 +1000,15 @@ String _ruleTarget(CustomRule r) => switch (r) {
 ///
 /// Возвращает новый [LxBackupFile]: правила в том же порядке, предупреждения
 /// дописаны в конец отчёта в порядке правил.
-LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known) {
-  if (known == null) return file;
+LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known,
+    {Set<String>? ruleTargets}) {
+  final targets = ruleTargets ?? known;
+  if (targets == null) return file;
   final warnings = [...file.warnings];
   final rules = <CustomRule>[];
   for (final r in file.rules) {
     final target = _ruleTarget(r);
-    if (target.isEmpty || _isKnownOutbound(target, known)) {
+    if (target.isEmpty || _isKnownOutbound(target, targets)) {
       rules.add(r);
       continue;
     }
@@ -980,7 +1017,8 @@ LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known) {
     rules.add(r.withEnabled(false));
   }
   var routeFinal = file.routeFinal;
-  if (routeFinal != null &&
+  if (known != null &&
+      routeFinal != null &&
       routeFinal.isNotEmpty &&
       !_isKnownOutbound(routeFinal, known)) {
     warnings.add(LxBackupWarning(kWarnFinalDropped, routeFinal));

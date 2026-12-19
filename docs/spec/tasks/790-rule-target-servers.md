@@ -279,10 +279,9 @@ while the real request went by the rule. The same for any domain rule.
 
 Owner, 19.12.2026: rules should offer folder servers the same way the detour
 picker does, in both apps. The look below: «да, согласен, делаем в таком
-виде». **Status:** implemented in L×Box on a branch; not merged and not
-released until the contract allows folder nodes as targets (NODE_LINK.md §9.2
-and BACKUP.md §3 still forbid them; changed from the launcher repo). Not
-checked on the emulator.
+виде». **Status:** implemented in L×Box on a branch, contract 1.1.230 (launcher
+branch `claude/folder-rule-targets`, not merged there yet). Not checked on the
+emulator.
 
 **Before → after, the target picker** (rule Action, DNS server detour, the
 outbound variable of a preset rule and of a template DNS server):
@@ -340,6 +339,13 @@ when a rule or a DNS server holds a tag that changed); the picker —
 `app/lib/widgets/outbound_picker_servers.dart`; deletion —
 `confirmTargetDelete`, `confirmFolderTargets`; Debug API — `?target=` of
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}`.
+
+**Import** (contract 1.1.230, BACKUP.md §3). A target that matches the final tag
+of exactly one folder server of the file becomes the final tag of that server
+here: the launcher glues the prefix without a space (`WorkDE`, here `Work DE`)
+and has a postfix, and the merge can recognise the server under another name. A
+root name is stronger. Rules, the outbound variables of presets and DNS servers
+accept folder servers; `route.final` does not.
 
 **Deletion through the Debug API** (owner, 19.12.2026). `DELETE /subs/{id}`,
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}` no longer move

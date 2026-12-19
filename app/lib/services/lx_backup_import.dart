@@ -352,7 +352,13 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     systemTags: receiver.systemTags,
     receiverTargets: receiver.receiverTargets,
   );
-  var file = gateLxBackupTargets(decoded, known);
+  // Задача 790 — сервер папки: сперва цель файла на его имя здесь, потом гейт.
+  final ruleTargets = lxImportRuleTargets(known, srvMerge.lists);
+  var file = gateLxBackupTargets(
+    retargetLxBackupFile(decoded, srvMerge.targetRenames, receiver.recordVars),
+    known,
+    ruleTargets: ruleTargets,
+  );
 
   final incomingChains = resolveBackupChainHops(
     file,
@@ -451,7 +457,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
           strategy: file.vars['dns_strategy'] ?? receiver.dns.strategy,
           defaultDomainResolver: receiver.dns.defaultDomainResolver,
           recordVars: receiver.recordVars,
-          knownTargets: known,
+          knownTargets: ruleTargets,
           warnings: extraWarnings,
           exportedByApp: file.exportedByApp,
           scene: DnsImportScene(
