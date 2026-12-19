@@ -22,6 +22,8 @@ import '../json_clone.dart';
 import '../node_hash.dart';
 import '../safe_regex.dart';
 import '../rule_set_downloader.dart';
+import '../storage_migration/ip_version_not_forced.dart'
+    show kTrafficProcessingPresetId;
 import '../storage_migration/rule_set_cache_ids.dart';
 import '../tailscale_state/state_keys.dart';
 import '../settings_storage.dart';
@@ -33,6 +35,7 @@ import 'fast_fail.dart';
 import 'if_engine.dart';
 import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
+import '../rule_target_servers.dart' show folderTargetTags;
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
@@ -963,7 +966,21 @@ Future<BuildResult?> _buildConfig({
   applySniffGuardGate(config, coreVersion: settings.coreVersion);
   if (config['lx'] is Map && (config['lx'] as Map).isEmpty) config.remove('lx');
   // 814 — быстрый отказ туннеля: пара ключей, только ядру, которое их знает.
-  applyFastFail(config, coreVersion: settings.coreVersion);
+  // Выключатель — переменная пресета Traffic Processing.
+  final trafficPreset = template.selectableRules
+      .where((sr) => sr.presetId == kTrafficProcessingPresetId)
+      .firstOrNull;
+  final trafficRule = customRules
+      .where((cr) => cr.presetId == kTrafficProcessingPresetId)
+      .firstOrNull;
+  applyFastFail(
+    config,
+    coreVersion: settings.coreVersion,
+    sniffOwner: trafficRule?.id,
+    enabled: trafficPreset == null ||
+        trafficRule == null ||
+        presetBoolVar(trafficRule, trafficPreset, kFastFailVar) != false,
+  );
 
   // §125 — деградация dangling route_final → vpn-1. Ссылка на удалённое Направление
   // или legacy ✨auto (которого больше нет, Решение 2/3) схлопывается в vpn-1
@@ -1268,12 +1285,17 @@ Future<BuildResult?> _buildConfig({
     }
     // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки:
     // правило снимается, DNS-сервер выпадает (узлы подписок под запретом).
+    final folderTargets =
+        folderTargetTags(lists, (n) => ctx.emittedTagByNode[n]);
     capturedTargets.addAll(findCapturedTargets(
       config,
       nodeSourceByTag: {
         for (final list in lists)
           if (list is! UserServer)
-            for (final n in list.nodes) ?ctx.emittedTagByNode[n]: list.name,
+            for (final n in list.nodes)
+              if (ctx.emittedTagByNode[n] case final tag?
+                  when !folderTargets.contains(tag))
+                tag: list.name,
       },
       storedRuleTargetById: {
         for (final cr in customRules)

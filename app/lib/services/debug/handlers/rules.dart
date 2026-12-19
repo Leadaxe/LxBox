@@ -8,6 +8,7 @@ import '../../../models/parser_config.dart'
     show SelectableRule, kUserRuleNumStart;
 import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
 import '../../builder/rule_order.dart';
+import '../../listed_values.dart';
 import '../../rule_set_files.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
@@ -16,6 +17,7 @@ import '../contract/errors.dart';
 import '../serializers/rules.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §256 — тест-хук для чистого парсера тела правила (без storage/rebuild),
@@ -113,6 +115,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     throw Conflict('preset "${rule.presetId}" is already in the rules: '
         'one rule per preset; PATCH the existing one');
   }
+  await _checkPresetVars(rule);
   // §370 — тот же путь, что UI (`_addCustomRule`): пресет садится на свой
   // шаблонный `num`, пользовательское правило — в конец занятой части зоны.
   rule.orderNum ??= rule.kind == CustomRuleKind.preset
@@ -147,11 +150,35 @@ Future<DebugResponse> _update(
     throw BadRequest(problem);
   }
   _checkKindFollows(updated, _fieldKind(body, 'kind'));
+  await _checkPresetVars(updated, was: current);
   rules[idx] = updated;
-  await SettingsStorage.saveCustomRules(rules);
+  // 814 — снятая «Allow moving this rule» возвращает правило наверх сразу, как
+  // на экране.
+  final repinned = updated.kind == CustomRuleKind.preset &&
+      pinRequiredRuleNums(
+          rules, (await TemplateLoader.load()).selectableRules);
+  await SettingsStorage.saveCustomRules(
+      repinned ? sortRulesByNum(rules) : rules);
   final extras = await maybeRebuild(req, ctx);
   final serialized = await serializeCustomRule(updated);
   return JsonResponse({...serialized, ...extras});
+}
+
+/// Переменные пресета с закрытым списком: чужое значение — 400 с перечнем.
+/// Значение, которое у правила [was] уже стоит, не сверяется: ответ `GET` можно
+/// отправить обратно, а правило — переименовать и выключить.
+Future<void> _checkPresetVars(CustomRule rule, {CustomRule? was}) async {
+  if (rule is! CustomRulePreset) return;
+  final template = await TemplateLoader.load();
+  final had = was is CustomRulePreset && was.presetId == rule.presetId
+      ? was.varsValues
+      : const <String, String>{};
+  for (final MapEntry(:key, :value) in rule.varsValues.entries) {
+    final decl = presetVarDecl(template, rule.presetId, key);
+    if (recordValueFits(decl, value) || had[key] == value) continue;
+    throw BadRequest('vars_values.$key must be one of: '
+        '${listedValuesText(decl!.optionValues)}');
+  }
 }
 
 /// Патч правила телом `PATCH /rules/{id}` (snake_case, как у POST).
@@ -531,7 +558,7 @@ Future<DebugResponse> _delete(
 }
 
 Future<DebugResponse> _reorder(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldStringList(body, 'order');
   if (order == null) {
     throw const BadRequest('body must contain "order": [id, ...]');
@@ -588,7 +615,7 @@ Future<DebugResponse> _reorder(DebugRequest req) async {
 /// только тапами по экрану, а `/rules/reorder` задаёт список целиком и не
 /// проверяет ленивый сдвиг (сохранение зазоров и шаблонных якорей).
 Future<DebugResponse> _move(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'id', 'after'});
   final id = fieldString(body, 'id');
   if (id == null || id.isEmpty) {
     throw const BadRequest('body must contain "id": "<rule uuid>"');
@@ -616,7 +643,8 @@ Future<DebugResponse> _move(DebugRequest req) async {
 
   final sortable = await _sortablePredicate();
   if (!sortable(moved)) {
-    throw const BadRequest('rule is not sortable (isSortable:false)');
+    throw const BadRequest('rule is not sortable (isSortable:false); set '
+        'vars_values.$kMoveEnabledVar to "true" if its preset has that setting');
   }
 
   // Разметка на случай storage до §370 — иначе `num` null и сдвиг некорректен.
@@ -644,10 +672,7 @@ Future<DebugResponse> _move(DebugRequest req) async {
 Future<bool Function(CustomRule)> _sortablePredicate() async {
   final template = await TemplateLoader.load();
   final byId = {for (final sr in template.selectableRules) sr.presetId: sr};
-  return (CustomRule r) {
-    if (r.kind != CustomRuleKind.preset) return true;
-    return byId[r.presetId]?.isSortable ?? true;
-  };
+  return (CustomRule r) => isRuleSortable(r, byId[r.presetId]);
 }
 
 /// §370 — шаблонный `num` пресета (null, если пресета в шаблоне нет).
@@ -777,16 +802,6 @@ void _checkJsonText(String text) {
   }
 }
 
-/// Опечатка внутри `dns` / `resolve` не теряется молча, как и на верхнем
-/// уровне.
-void _checkOptionFields(Map<dynamic, dynamic> v, String key, Set<String> known) {
-  final unknown = v.keys.where((k) => !known.contains(k)).toList();
-  if (unknown.isNotEmpty) {
-    throw BadRequest('$key: unknown field(s) ${unknown.join(', ')}; '
-        'allowed: ${known.join(', ')}');
-  }
-}
-
 /// §117 задача 3 / §256 — DNS-опция правила. Wire shape (snake_case как у
 /// остальных полей API): `{"enabled": bool, "server_tag": dns-server-tag,
 /// "force_ipv4": bool, "block_https": bool, "fixed_ips": [ip]}`. Отсутствие
@@ -802,13 +817,13 @@ RuleDns? _fieldRuleDns(Map<String, dynamic> m, String key) {
   if (!m.containsKey(key)) return null;
   final v = m[key];
   if (v is! Map) throw BadRequest('field "$key" must be object');
-  _checkOptionFields(v, key, const {
+  checkFields(v, const {
     'enabled',
     'server_tag',
     'force_ipv4',
     'block_https',
     'fixed_ips',
-  });
+  }, at: key);
   final enabledRaw = v['enabled'];
   if (enabledRaw != null && enabledRaw is! bool) {
     throw BadRequest('field "$key.enabled" must be bool');
@@ -863,7 +878,7 @@ RuleResolve? _fieldRuleResolve(Map<String, dynamic> m, String key) {
   if (!m.containsKey(key)) return null;
   final v = m[key];
   if (v is! Map) throw BadRequest('field "$key" must be object');
-  _checkOptionFields(v, key, const {
+  checkFields(v, const {
     'only',
     'strategy',
     'server_tag',
@@ -872,7 +887,7 @@ RuleResolve? _fieldRuleResolve(Map<String, dynamic> m, String key) {
     'rewrite_ttl',
     'timeout',
     'client_subnet',
-  });
+  }, at: key);
   const strategies = {'prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 'ipv6_only'};
   final strategy = v['strategy']?.toString() ?? '';
   if (strategy.isNotEmpty && !strategies.contains(strategy)) {

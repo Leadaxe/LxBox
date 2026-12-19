@@ -932,6 +932,128 @@ Set<String>? lxImportKnownTargets({
   };
 }
 
+/// Известные цели правил и DNS-серверов: [known] и серверы папок [lists],
+/// выключенные тоже (контракт 1.1.230, BACKUP.md §3), кроме имён, которые дало
+/// само слияние: серверов папок [except] и корневых [exceptRoots]. `route.final` и подъём ссылок серверов папок не
+/// видят. `null` — проверять нечем.
+Set<String>? lxImportRuleTargets(Set<String>? known, List<ServerList> lists,
+    {Set<NodeLink> except = const {}, Set<String> exceptRoots = const {}}) {
+  final folderServers = {
+    for (final l in lists)
+      if (l is FolderServers)
+        for (final m in l.members)
+          if (m.node case final n?
+              when !n.isGroup &&
+                  n.tag.isNotEmpty &&
+                  !except.contains(NodeLink(folderId: l.id, tag: n.tag)))
+            containerFinalForm(l, n.tag),
+  };
+  if (folderServers.isEmpty && known == null) return null;
+  return {
+    ..._reservedOutbounds,
+    ...?known?.difference(exceptRoots),
+    ...folderServers,
+  };
+}
+
+/// Поиск цели файла (BACKUP.md §3): корневые имена файла, серверы его папок,
+/// последними — имена приёмника, иначе правило молча ушло бы на здешний
+/// сервер, случайно названный так же. Найденный сервер файла называется
+/// здешним тегом.
+class LxFileTargets {
+  LxFileTargets({
+    required this.known,
+    Map<String, String?> folder = const {},
+    Map<String, String> rootServers = const {},
+    Set<String> fileRoot = const {},
+  }) : _servers = {
+          // Имя Направления, свёртки, цепочки или группы файла сильнее узла.
+          for (final e in {...folder, ...rootServers}.entries)
+            if (!_isKnownOutbound(e.key, fileRoot)) e.key.trim(): e.value,
+        };
+
+  /// Имена приёмника ([lxImportRuleTargets]); `null` — проверять нечем.
+  final Set<String>? known;
+
+  /// Имя сервера файла → тег здесь; `null` — неясно, какой сервер папки.
+  final Map<String, String?> _servers;
+
+  bool isUnclear(String tag) =>
+      _servers.containsKey(tag.trim()) && _servers[tag.trim()] == null;
+
+  bool isFound(String tag) {
+    final t = tag.trim();
+    if (_servers.containsKey(t)) return _servers[t] != null;
+    return known == null || _isKnownOutbound(t, known!);
+  }
+
+  /// Причина [kWarnUnknownOutbound] у ненайденной цели [tag].
+  String reasonOf(String tag) =>
+      isUnclear(tag) ? kTargetReasonAmbiguous : kTargetReasonNotFound;
+
+  /// Имена файла, которые здесь пишутся иначе.
+  late final Map<String, String> renames = {
+    for (final e in _servers.entries)
+      if (e.value case final to? when to != e.key) e.key: to,
+  };
+
+  /// [known] и здешние теги найденных серверов файла.
+  Set<String>? get landed =>
+      known == null ? null : {...known!, ..._servers.values.nonNulls};
+}
+
+/// Правило файла с целями этой машины: `outbound`, переменные пресета и каждая
+/// часть json-правила.
+CustomRule _retargetFileRule(
+    CustomRule r, Map<String, String> renames, RecordVarDecls decls) {
+  if (renames.isEmpty) return r;
+  if (r is CustomRulePreset) return retargetPresetOutboundVars(r, decls, renames);
+  if (r is CustomRuleJson) {
+    final body = _tryDecodeJson(r.json);
+    var changed = false;
+    for (final p in _jsonRuleObjects(body)) {
+      final o = p['outbound'];
+      final to = o is String ? renames[o.trim()] : null;
+      if (to == null) continue;
+      p['outbound'] = to;
+      changed = true;
+    }
+    final out = renames[r.out.trim()];
+    return changed || out != null
+        ? r.copyWith(json: changed ? jsonEncode(body) : null, out: out)
+        : r;
+  }
+  final to = renames[r.outbound.trim()];
+  return to == null ? r : r.withOutbound(to);
+}
+
+Object? _tryDecodeJson(String text) {
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+}
+
+List<Map<String, dynamic>> _jsonRuleObjects(Object? body) => [
+      for (final p in body is List ? body : [body])
+        if (p is Map<String, dynamic>) p,
+    ];
+
+/// Цели, у которых проверяется только неясность: переменные пресета и части
+/// json-правила. Неизвестную цель там разбирает сборка.
+List<String> _ruleSideTargets(CustomRule r, RecordVarDecls decls) => switch (r) {
+      CustomRulePreset(:final presetId, :final varsValues) => [
+          for (final name in presetOutboundVarNames(presetId, decls))
+            ?varsValues[name],
+        ],
+      CustomRuleJson(:final json) => [
+          for (final p in _jsonRuleObjects(_tryDecodeJson(json)))
+            if (p['outbound'] case final String o) o,
+        ],
+      _ => const [],
+    };
+
 /// Цель правила так, как её называет файл: `outbound` правила inline/srs
 /// (`reject` у отказа), `outbound` тела правила вида json, `vars.outbound`
 /// правила из частей с `@outbound`. У пресета цели
@@ -948,7 +1070,9 @@ String _ruleTarget(CustomRule r) => switch (r) {
     };
 
 /// D-117 — цели правил и `route.final` файла против списка известных целей
-/// [known] ([lxImportKnownTargets]). Один проход на оба формата файла.
+/// [known] ([lxImportKnownTargets]); цели правил ищет [targets], и найденный
+/// сервер папки файла ставится под здешним тегом. Один проход на оба формата
+/// файла.
 ///
 /// Правило с целью, которой нет, приезжает ВЫКЛЮЧЕННЫМ с
 /// [kWarnUnknownOutbound], а не теряется: включённое правило с несуществующей
@@ -958,22 +1082,30 @@ String _ruleTarget(CustomRule r) => switch (r) {
 ///
 /// Возвращает новый [LxBackupFile]: правила в том же порядке, предупреждения
 /// дописаны в конец отчёта в порядке правил.
-LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known) {
-  if (known == null) return file;
+LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known,
+    {LxFileTargets? targets, RecordVarDecls decls = RecordVarDecls.none}) {
+  if (known == null && targets == null) return file;
+  final find = targets ?? LxFileTargets(known: known);
   final warnings = [...file.warnings];
   final rules = <CustomRule>[];
   for (final r in file.rules) {
     final target = _ruleTarget(r);
-    if (target.isEmpty || _isKnownOutbound(target, known)) {
-      rules.add(r);
+    final bad = target.isNotEmpty && !find.isFound(target)
+        ? target
+        : _ruleSideTargets(r, decls).where(find.isUnclear).firstOrNull;
+    final here = _retargetFileRule(r, find.renames, decls);
+    if (bad == null) {
+      rules.add(here);
       continue;
     }
     warnings.add(LxBackupWarning(kWarnUnknownOutbound,
-        '${r.name.isEmpty ? r.kind.name : r.name} → $target'));
-    rules.add(r.withEnabled(false));
+        '${r.name.isEmpty ? r.kind.name : r.name} → $bad',
+        reason: find.reasonOf(bad)));
+    rules.add(here.withEnabled(false));
   }
   var routeFinal = file.routeFinal;
-  if (routeFinal != null &&
+  if (known != null &&
+      routeFinal != null &&
       routeFinal.isNotEmpty &&
       !_isKnownOutbound(routeFinal, known)) {
     warnings.add(LxBackupWarning(kWarnFinalDropped, routeFinal));

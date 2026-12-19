@@ -466,6 +466,10 @@ LxFolder _folder10(Map<String, dynamic> j, int position) {
     name: folder.name,
     enabled: folder.enabled,
     tagPrefix: folder.tagPrefix,
+    tagPostfix: switch (j['tag_policy']) {
+      {'postfix': final String p} => p,
+      _ => '',
+    },
     detour: _link10(j['detour']),
     detourPolicy: carries('detour_policy') ? _flagsOf(folder.detourPolicy) : null,
     pingUrl: carries('ping_url') ? folder.pingUrl : null,

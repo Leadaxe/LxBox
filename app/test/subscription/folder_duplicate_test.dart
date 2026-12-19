@@ -17,7 +17,8 @@ import 'package:lxbox/services/settings_storage.dart';
 import '../parser/engine_test_setup.dart';
 
 /// Задача 806 — копия папки с серверами: сразу под оригиналом, выключена,
-/// ссылки внутри папки ведут в копию, внешние — как были; свёртка и
+/// ссылки внутри папки ведут в копию, внешние — как были; у серверов копии
+/// свои имена (NODE_LINK §3); свёртка и
 /// `state_dir_id` не копируются; оригинал не меняется.
 void main() {
   setUpAll(loadEngineSections);
@@ -120,19 +121,19 @@ void main() {
     expect(copy.pingUrl, 'http://1.1.1.1');
     expect(copy.replace, isNull);
     expect(copy.detourPolicy.overrideDetour,
-        NodeLink(folderId: copy.id, tag: 'de'));
+        NodeLink(folderId: copy.id, tag: 'de-2'));
 
     final m = copy.members;
     expect(m.length, 4);
-    expect([for (final x in m.take(3)) x.node!.tag], ['de', 'nl', 'fr']);
+    expect([for (final x in m.take(3)) x.node!.tag], ['de-2', 'nl-2', 'fr-2']);
     expect([for (final x in m) x.enabled], [true, false, true, true]);
     expect(m[0].stateDirId, '');
-    expect(m[1].detour, NodeLink(folderId: copy.id, tag: 'de'));
+    expect(m[1].detour, NodeLink(folderId: copy.id, tag: 'de-2'));
     expect(m[2].detour, const NodeLink(folderId: 'f9', tag: 'x'));
     final g = m[3].node as AutoSelectSpec;
     expect((g.membership as ExplicitMembers).members, [
-      NodeLink(folderId: copy.id, tag: 'de'),
-      NodeLink(folderId: copy.id, tag: 'fr'),
+      NodeLink(folderId: copy.id, tag: 'de-2'),
+      NodeLink(folderId: copy.id, tag: 'fr-2'),
     ]);
 
     // На диске копия тоже сразу за оригиналом: новая запись иначе уходит в
@@ -163,7 +164,7 @@ void main() {
     expect(copy.name, 'Mobile');
     expect(copy.enabled, isFalse);
     expect(copy.members.length, 4);
-    expect(copy.members[1].detour, NodeLink(folderId: copyId, tag: 'de'));
+    expect(copy.members[1].detour, NodeLink(folderId: copyId, tag: 'de-2'));
   });
 
   // Тот же сдвиг был у вынесенных из папки серверов: на экране рядом с

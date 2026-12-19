@@ -61,7 +61,7 @@ entry); **the input is default-deny**; **a failure does not wipe settings**
   unit tests "not JSON — rejected", "no app/kind markers — rejected", "old
   format without storage — rejected". **Mutation:** partial parsing.
 - **P5. The input is default-deny.** Unknown top-level keys and vars are
-  dropped in both modes and counted ("N unknown keys skipped"). The
+  dropped in both modes and counted ("N settings not applied"). The
   "already asked" flags of startup prompts (`wizard_*`,
   `notif_perm_prompted_v1`) are known-ignored: they travel in the export,
   import does not apply them and does not count them as unknown (§600).

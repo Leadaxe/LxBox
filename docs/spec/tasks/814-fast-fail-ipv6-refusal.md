@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: the keys are written behind a core version check, the threshold is empty until the core with `lx.fast_fail` is pinned; the "IPv6 only" case waits for the owner |
+| Status | In progress: the keys are written behind a core version check, the threshold is empty until the core with `lx.fast_fail` is pinned; emulator checks are with the emulator session |
 | Start date | 2026-12-19 |
 | End date | — |
 | Related specs | core: SPEC 187 FAST_FAIL, `docs-lx/lx-connection-path.md`; the launcher makes the same change with the same keys |
@@ -31,9 +31,12 @@ Two keys in the generated config, written together:
   address of that IP version, or the address is outside `allowed_ips`). The app
   gets a refusal and goes to IPv4.
 - Only IPv6 goes past `sniff` without a name. IPv4 waits for the name as before.
-- On for everyone, no switch (owner's decision 2026-12-19: "the recommended
-  form for our clients is `lx.fast_fail=true`").
-- `tcp_lookahead` goes only on the `sniff` line of Traffic Processing. `sniff`
+- On by default, with a switch in Traffic Processing under Sniff timeout:
+  "Fast fail for unsupported traffic" (`fast_fail_enabled`; owner's decision
+  2026-12-19). Off — neither key is written. While the threshold below is empty
+  the switch is not shown: it would change nothing.
+- `tcp_lookahead` goes only on the `sniff` line of Traffic Processing, wherever
+  the rule stands; the line is found by its owner, not by position. `sniff`
   lines in the user's own rules are left alone. With Packet sniffing off only
   `lx.fast_fail` is written.
 
@@ -53,6 +56,17 @@ the VPN would not start.
 The code writes the keys, not the template: nothing has to be removed for an
 older core, so no build path can leak them.
 
+### Moving Traffic Processing
+
+Owner's decision 2026-12-19, for advanced users: a setting in the preset, "Allow
+moving this rule" (`move_enabled`, off).
+
+- Off: as before, the rule is first and cannot be dragged.
+- On: it is dragged like any other rule, and a rule dropped at the very top goes
+  above it. It keeps its place across restarts, builds and backup import.
+- Turned off again: it returns to the top at once, the rules that stood there
+  move below it.
+
 ## What does not change
 
 - Reject rules keep their order. The template has no reject for apps that could
@@ -71,17 +85,24 @@ older core, so no build path can leak them.
 - BitTorrent peers with IPv6 addresses are refused over TCP; before, the preset
   sent them directly. UDP does not change.
 
-## Open
-
 - A rule by name with "IPv6 only" answers IPv4 queries with nothing, so after a
-  refusal the site does not open at all. Proposal to the owner: do not write
-  `tcp_lookahead` while such a rule is on.
+  refusal the site does not open at all. No exception for it (owner's decision
+  2026-12-19): the shipped template has no such rule, it appears only when the
+  user picks this IP version.
 
 ## Verification
 
 - `app/test/builder/fast_fail_test.dart`: the shape of both keys; no keys below
   the threshold, for an unknown version and with an empty threshold; a build
-  from the shipped template for the pinned core.
+  from the shipped template for the pinned core; the switch off; a moved preset.
+- `app/test/services/builder/rule_order_test.dart`: the rule moves only with the
+  setting on, keeps its place, returns to the top when it is turned off.
+- `app/test/services/lx_backup_import_test.dart`: a backup brings the moved rule
+  in at its place only with the setting on (contract 1.1.235).
+- Emulator, 2026-12-19, build `8c3951edf`: moving the rule passed — update over
+  an older build, drag, restart, return to the top, backup and restore, the
+  Russian and Chinese texts, the Debug API. Found there and fixed: after a PATCH
+  that turned the setting off, `GET /rules` kept the old place.
 - Not checked on Android: whether the refusal reaches the app, and whether the
   system names the app that owns a connection on its first packet (the Unknown
   traffic preset depends on it). Needs an emulator run with a core that has the

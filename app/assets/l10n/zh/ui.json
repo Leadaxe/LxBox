@@ -303,9 +303,9 @@
       "other": "已删除 %d 个服务器"
     }
   },
-  "%d unknown keys skipped": {
+  "%d settings not applied": {
     "value": {
-      "other": "已跳过 %d 个未知键"
+      "other": "未应用 %d 项设置"
     }
   },
   "%d VPN settings": {
@@ -326,6 +326,12 @@
   },
   "%s · (optional)": {
     "value": "%s · （可选）"
+  },
+  "%s — it is unclear which of the servers with this name is meant, the DNS server is imported turned off": {
+    "value": "%s — 无法确定指的是哪个同名服务器，DNS 服务器已导入但处于关闭状态"
+  },
+  "%s — it is unclear which of the servers with this name is meant, the rule is imported turned off": {
+    "value": "%s — 无法确定指的是哪个同名服务器，规则已导入但处于关闭状态"
   },
   "%s: %d ms": {
     "value": "%s：%d 毫秒"
@@ -381,8 +387,8 @@
   "1 error": {
     "value": "1 个错误"
   },
-  "1 unknown key skipped": {
-    "value": "已跳过 1 个未知键"
+  "1 setting not applied": {
+    "value": "未应用 1 项设置"
   },
   "1 node": {
     "value": "1 个节点"
@@ -1399,8 +1405,11 @@
   "Not available: the node sets I2 explicitly.": {
     "value": "不可用：节点显式设置了 I2。"
   },
-  "Nothing to import: the file has no rules, directions or settings.": {
-    "value": "无可导入内容：文件中没有规则、方向或设置。"
+  "Nothing to import: the file is empty.": {
+    "value": "无可导入内容：文件为空。"
+  },
+  "Import finished: nothing has changed.": {
+    "value": "导入完成：没有任何变化。"
   },
   "On": {
     "value": "开启"
@@ -1495,8 +1504,11 @@
   "host:port or full URL; port 443 if omitted": {
     "value": "host:port 或完整 URL；省略端口时为 443"
   },
-  "replaced %d rule(s)": {
-    "value": "已替换 %d 条规则"
+  "Rules replaced: %d": {
+    "value": "已替换规则：%d"
+  },
+  "Not applied: %d": {
+    "value": "未应用：%d"
   },
   "Source has unsaved changes.": {
     "value": "来源有未保存的修改。"
@@ -2977,20 +2989,11 @@
   "Imported %1$d rules and %2$d DNS entries": {
     "value": "已导入 %1$d 条规则和 %2$d 条 DNS 记录"
   },
-  "Imported %1$d rules and %2$d directions": {
-    "value": "已导入 %1$d 条规则和 %2$d 个方向"
-  },
-  "Imported %1$d rules and %2$d settings": {
-    "value": "已导入 %1$d 条规则和 %2$d 项设置"
-  },
-  "Imported %1$d rules, %2$d directions and %3$d settings": {
-    "value": "已导入 %1$d 条规则、%2$d 个方向和 %3$d 项设置"
+  "Imported": {
+    "value": "已导入"
   },
   "Imported %d DNS entries": {
     "value": "已导入 %d 条 DNS 记录"
-  },
-  "Imported %d rule(s), %d items not applied": {
-    "value": "已导入 %d 条规则，%d 项未应用"
   },
   "Imported %d rules": {
     "value": {
@@ -5637,6 +5640,24 @@
   "chain": {
     "value": "链路"
   },
+  "rules: %d": {
+    "value": "规则：%d"
+  },
+  "directions: %d": {
+    "value": "方向：%d"
+  },
+  "subscriptions: %d": {
+    "value": "订阅：%d"
+  },
+  "servers: %d": {
+    "value": "服务器：%d"
+  },
+  "folders: %d": {
+    "value": "文件夹：%d"
+  },
+  "settings: %d": {
+    "value": "设置：%d"
+  },
   "chains: %d": {
     "value": "链路：%d"
   },
@@ -8158,5 +8179,23 @@
   },
   "failed: %s": {
     "value": "失败：%s"
+  },
+  "“%s” is already in the folder “%s”.": {
+    "value": "“%s”已在文件夹“%s”中。"
+  },
+  "“%s” is already the name of a server outside folders.": {
+    "value": "“%s”已是文件夹外某个服务器的名称。"
+  },
+  "“%s” is already the name of a Direction, chain or group.": {
+    "value": "“%s”已是某个方向、链或组的名称。"
+  },
+  "Every server needs its own name.": {
+    "value": "每个服务器都需要自己的名称。"
+  },
+  "New name:": {
+    "value": "新名称："
+  },
+  "Name already taken": {
+    "value": "名称已被占用"
   }
 }

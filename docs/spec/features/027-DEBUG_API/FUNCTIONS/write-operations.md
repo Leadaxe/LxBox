@@ -63,9 +63,15 @@ top-level `dropped[]` with the parse reasons.
 - **Validation before the write; a rejection changes nothing.** The same gate
   as the form: a chain with one position, a self-reference or a forward
   reference is 400 and the list is unchanged; a DNS record in the old form is
-  400 and storage is untouched; a custom rule with an unknown field, a field of
-  another rule kind or no conditions is 400 and is not created; a folder member whose new `raw` does not parse
-  keeps the old one.
+  400 and storage is untouched; a custom rule without conditions is 400 and is
+  not created; a folder member whose new `raw` does not parse keeps the old one;
+  a `raw` of another node type is 409 without `force`.
+- **A field that would not be applied is 400 and is named.** An unknown field
+  (inside a nested object too), a field of another record kind or not of this
+  request. A record that was read is accepted back: computed fields are not
+  applied, an unchanged read-only field is allowed. Exceptions: keys inside
+  `storage` and `vpn_settings` of a backup import are listed in the answer, the
+  body of `/impair/{tag}/set` is checked by the core.
 - **A chain rename rewrites references.** PATCH `/chains/{tag}` with `tag`
   keeps the chain's place in the source list and moves references to the old
   tag (other chains' positions, rules, `route_final`, detours, DNS) to the new
@@ -76,6 +82,14 @@ top-level `dropped[]` with the parse reasons.
   references), `app_language` through the locale owner. A generic
   `/settings/vars/{key}` write is a plain variable write, except the
   protected `debug_*` keys (409).
+- **A closed list takes only its own values.** A template variable, a variable
+  of a preset rule or of a template DNS server, the `node_sort` mode and the
+  `vpn_mode` mode: anything else is 400 that lists the allowed values, and
+  nothing is written. A value already stored there is accepted back, so a GET
+  answer can be sent as is. The former stack names `gvisor` and `mixed` are
+  accepted for `tun_stack` and saved as `go`. A backup import is not refused:
+  such a setting keeps the current value or the default and is listed in
+  `dropped_keys`.
 - **Config-significant writes mark the config stale.** Writing a template
   variable, `vpn_mode`, `tun_apps`, `dns_options`, rules or sources without
   `?rebuild=true` raises the same "config changed" banner on the home screen
@@ -130,3 +144,4 @@ top-level `dropped[]` with the parse reasons.
 | 8 | [577](../../../tasks/577-authored-json-registry-reports-only.md) | Done | `warnings[].applied` — the registry reports, it does not rewrite |
 | 9 | [031F](../../../tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid) | Implemented | `raw` in `PATCH /subs/{id}`: the body of a standalone server; the request body is validated before the first write |
 | 10 | [031F](../../../tasks/031F-debug-api/spec.md#правила-маршрутизации--лишнее-поле-в-post-rules-и-patch-rulesid) | Implemented | `/rules`: a field that would not be applied is 400 instead of being lost |
+| 11 | [031F](../../../tasks/031F-debug-api/spec.md#лишнее-поле-тела--все-маршруты) | Implemented | Every route with a body: a field that would not be applied is 400 |

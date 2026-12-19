@@ -4,6 +4,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// Request limit of `POST /warp/quick` (two registrations plus up to 10 test
@@ -38,7 +39,7 @@ Future<DebugResponse> warpQuickHandler(
   if (req.method != 'POST') {
     throw BadRequest('method ${req.method} not allowed on /warp/quick (use POST)');
   }
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'timeout_ms', 'url', 'retry'});
   final sub = ctx.requireSub();
   final timeoutMs = fieldInt(body, 'timeout_ms') ?? kQuickProbeTimeoutMs;
   if (timeoutMs <= 0) throw const BadRequest('field "timeout_ms" must be > 0');

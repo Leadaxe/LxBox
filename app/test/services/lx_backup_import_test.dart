@@ -4,10 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/config/consts.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/parser_config.dart';
+import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
+import 'package:lxbox/services/record_vars.dart';
+import 'package:lxbox/services/node_link_address.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 
@@ -394,6 +399,37 @@ void main() {
       expect(templateNum('traffic-processing'), isNot(1000));
     });
 
+    // Контракт 1.1.235 — «Allow moving this rule» держит номер файла.
+    for (final (move, names) in [
+      ('true', ['user=0', 'traffic-processing=1']),
+      ('false', ['traffic-processing=0', 'user=1']),
+    ]) {
+      test('move_enabled=$move: ${names.join(', ')}', () {
+        final raw = jsonEncode({
+          'lx_backup': 2,
+          'exported_by': {'app': 'launcher', 'version': '2.4.12'},
+          'exported_at': '2026-12-19T00:00:00Z',
+          'rules': [
+            _rule('user', kDirectOutboundTag, 0),
+            {'kind': 'preset', 'ref': 'traffic-processing', 'enabled': true,
+              'num': 1, 'vars': {'move_enabled': move}},
+          ],
+        });
+        final plan = planLxBackupImport(
+          raw,
+          LxImportReceiver(
+            systemTags: templateSystemTags(template),
+            selectableRules: template.selectableRules,
+            recordVars: RecordVarDecls.fromTemplate(template),
+          ),
+        );
+        expect([for (final r in plan.rules) '${r.name}=${r.orderNum}'], names);
+        final head = plan.rules.firstWhere(
+            (r) => r.presetId == 'traffic-processing');
+        expect(head.varsValues['move_enabled'], move == 'true' ? 'true' : null);
+      });
+    }
+
     test('без шаблона у приёмника номер головы из файла не трогается', () {
       final raw = jsonEncode({
         'lx_backup': 2,
@@ -406,6 +442,245 @@ void main() {
       });
       final plan = planLxBackupImport(raw, const LxImportReceiver());
       expect(plan.rules.single.orderNum, 1000);
+    });
+  });
+
+  group('цель файла — сервер папки (контракт 1.1.230)', () {
+    Map<String, dynamic> folder(String id, String prefix, String password,
+            {String postfix = ''}) =>
+        {
+          'kind': 'folder',
+          'id': id,
+          'name': 'Folder $id',
+          'enabled': true,
+          'tag_policy': {'prefix': prefix, 'postfix': postfix},
+          'nodes': [
+            {
+              'kind': 'server',
+              'tag': 'DE',
+              'enabled': true,
+              'body': {
+                'type': 'trojan',
+                'server': 'example-6.com',
+                'server_port': 443,
+                'password': password,
+              },
+            },
+          ],
+        };
+    String file(List<Map<String, dynamic>> folders, String target,
+            {String? routeFinal}) =>
+        jsonEncode({
+          'lx_backup': 2,
+          'exported_by': {'app': 'launcher', 'version': '1.6.0'},
+          'exported_at': '2026-12-19T00:00:00Z',
+          'sources': folders,
+          'rules': [
+            {
+              'kind': 'inline',
+              'name': 'r',
+              'enabled': true,
+              'num': 1000,
+              'body': {
+                'domain_suffix': ['.example-1.com'],
+                'outbound': target,
+              },
+            },
+          ],
+          'dns': {
+            'servers': [
+              {
+                'kind': 'user',
+                'tag': 'd',
+                'enabled': true,
+                'body': {'type': 'udp', 'server': '192.0.2.1', 'detour': target},
+              },
+            ],
+          },
+          'route': {'final': ?routeFinal},
+        });
+    void expectTarget(LxImportPlan plan, String target) {
+      expect(plan.rules.single.outbound, target);
+      expect(plan.rules.single.enabled, isTrue);
+      final dns = plan.dns!.servers.single;
+      expect((dns as DnsServerInline).body['detour'], target);
+      expect(dns.enabled, isTrue);
+    }
+
+    test('префикс без пробела и постфикс лаунчера → тег, как он зовётся здесь',
+        () {
+      expectTarget(
+          planLxBackupImport(
+              file([folder('F1', 'Work', 'p1')], 'WorkDE'),
+              const LxImportReceiver()),
+          'Work DE');
+      expectTarget(
+          planLxBackupImport(
+              file([folder('F1', 'Work', 'p1', postfix: '!')], 'WorkDE!'),
+              const LxImportReceiver()),
+          'Work DE');
+    });
+
+    test('сервер узнан по телу под другим именем — цель идёт за ним', () {
+      final mine = folder('F1', 'W', 'p1');
+      ((mine['nodes'] as List).single as Map)['tag'] = 'NL';
+      final here =
+          planLxBackupImport(file([mine], 'W NL'), const LxImportReceiver());
+      final plan = planLxBackupImport(file([folder('F1', 'W', 'p1')], 'W DE'),
+          LxImportReceiver(lists: here.lists));
+      expectTarget(plan, 'W NL');
+    });
+
+    test('имя приёмника — последнее, корневое имя файла — первое', () {
+      expectTarget(
+          planLxBackupImport(
+              file([folder('F1', 'Work', 'p1')], 'WorkDE'),
+              const LxImportReceiver(
+                  directions: [Direction(tag: 'WorkDE', label: 'x')])),
+          'Work DE');
+      final root = {
+        ...(folder('x', '', 'p9')['nodes'] as List).single as Map<String, dynamic>,
+        'tag': 'WorkDE',
+      };
+      expectTarget(
+          planLxBackupImport(file([root, folder('F1', 'Work', 'p1')], 'WorkDE'),
+              const LxImportReceiver()),
+          'WorkDE');
+    });
+
+    test('корневой сервер файла: цель и detour узла идут за его именем здесь',
+        () {
+      Map<String, dynamic> root(String tag, String password,
+              [Map<String, dynamic>? detour]) =>
+          {
+            ...(folder('x', '', password)['nodes'] as List).single
+                as Map<String, dynamic>,
+            'tag': tag,
+            'detour': ?detour,
+          };
+      LxImportPlan onto(String here, String password, List<Map<String, dynamic>> f) =>
+          planLxBackupImport(
+              file(f, 'DE'),
+              LxImportReceiver(
+                  lists: planLxBackupImport(file([root(here, password)], here),
+                          const LxImportReceiver())
+                      .lists));
+      UserServer last(LxImportPlan p) => p.lists.last as UserServer;
+
+      // Имя занято здесь: файл лёг как DE-2.
+      final taken = onto('DE', 'other', [
+        root('DE', 'p1'),
+        root('NL', 'p2', {'tag': 'DE'}),
+      ]);
+      expectTarget(taken, 'DE-2');
+      expect(last(taken).detourPolicy.overrideDetour,
+          const NodeLink(tag: 'DE-2'));
+      // Узнан по телу под другим именем.
+      expectTarget(onto('Home', 'p1', [root('DE', 'p1')]), 'Home');
+      // Два под одним тегом — первый.
+      expectTarget(
+          onto('US', 'other', [root('DE', 'p1'), root('DE', 'p2')]), 'DE');
+    });
+
+    test('добавленный сервер не берёт имя ни одного узла здесь', () {
+      List<String> names(LxImportPlan p) => [
+            for (final l in p.lists)
+              for (final n in containerNodes(l)) containerFinalForm(l, n.tag),
+          ];
+      final here = planLxBackupImport(
+              file([folder('F1', '', 'other')], 'DE'), const LxImportReceiver())
+          .lists;
+      final root = {
+        ...(folder('x', '', 'p1')['nodes'] as List).single
+            as Map<String, dynamic>,
+      };
+      // Корневой сервер файла против сервера здешней папки.
+      final plan = planLxBackupImport(
+          file([root], 'DE'), LxImportReceiver(lists: here));
+      expect(names(plan), ['DE', 'DE-2']);
+      expectTarget(plan, 'DE-2');
+
+      // Узел подписки: имена приходят отдельно, в хранении узлов нет.
+      final sub = SubscriptionServers(
+        id: 's',
+        name: 's',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example-1.com/sub',
+      );
+      expectTarget(
+          planLxBackupImport(
+              file([folder('F2', '', 'p1')], 'DE'),
+              LxImportReceiver(lists: [sub], subscriptionTags: const {
+                'https://example-1.com/sub': {'DE', 'DE-2'},
+              })),
+          'DE-3');
+
+      // Между собой: корневой, включённый в папке, выключенный.
+      final off = folder('F3', '', 'p3');
+      ((off['nodes'] as List).single as Map)['enabled'] = false;
+      final all = planLxBackupImport(
+          file([off, folder('F4', '', 'p4'), root], 'DE'),
+          const LxImportReceiver());
+      expect(names(all), unorderedEquals(['DE', 'DE-2', 'DE-3']));
+      expect((all.lists.last as UserServer).name, 'DE');
+      expect(
+          all.lists
+              .whereType<FolderServers>()
+              .singleWhere((f) => f.name == 'Folder F3')
+              .members
+              .single
+              .node!
+              .tag,
+          'DE-3');
+    });
+
+    test('части json-правила: имя переводится, неясное выключает', () {
+      LxImportPlan plan(List<Map<String, dynamic>> folders) {
+        final f = jsonDecode(file(folders, 'WorkDE')) as Map<String, dynamic>;
+        ((f['rules'] as List).single as Map)['body'] = [
+          {'domain': ['a.example'], 'action': 'resolve'},
+          {'domain': ['a.example'], 'outbound': 'WorkDE'},
+        ];
+        return planLxBackupImport(jsonEncode(f), const LxImportReceiver());
+      }
+
+      final ok = plan([folder('F1', 'Work', 'p1')]).rules.single;
+      expect(ok.enabled, isTrue);
+      expect((jsonDecode((ok as CustomRuleJson).json) as List).last['outbound'],
+          'Work DE');
+      expect(
+          plan([folder('F1', 'Work', 'p1'), folder('F2', 'Work', 'p2')])
+              .rules
+              .single
+              .enabled,
+          isFalse);
+    });
+
+    test('занятое в папке имя — суффикс, цель идёт за сервером файла', () {
+      final here = planLxBackupImport(
+          file([folder('F1', 'W', 'other')], 'W DE'), const LxImportReceiver());
+      final plan = planLxBackupImport(file([folder('F1', 'W', 'p1')], 'W DE'),
+          LxImportReceiver(lists: here.lists));
+      expectTarget(plan, 'W DE-2');
+    });
+
+    test('подходят два сервера файла — строка остаётся', () {
+      final plan = planLxBackupImport(
+          file([folder('F1', 'Work', 'p1'), folder('F2', 'Work', 'p2')],
+              'WorkDE'),
+          const LxImportReceiver());
+      expect(plan.rules.single.outbound, 'WorkDE');
+      expect(plan.rules.single.enabled, isFalse);
+    });
+
+    test('route.final на сервер папки не применяется', () {
+      final plan = planLxBackupImport(
+          file([folder('F1', 'W', 'p1')], 'W DE', routeFinal: 'W DE'),
+          const LxImportReceiver(systemTags: {'direct-out'}));
+      expectTarget(plan, 'W DE');
+      expect(plan.file.routeFinal, isNull);
     });
   });
 }

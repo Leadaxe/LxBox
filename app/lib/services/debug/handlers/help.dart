@@ -53,6 +53,18 @@ Access from host: `adb forward tcp:9269 tcp:9269`, then curl 127.0.0.1:9269.
 
 Spec: docs/spec/tasks/031F-debug-api/spec.md
 
+=== Request body ===
+
+A body field the route would not apply → 400 that names it, nothing is written:
+an unknown field (the answer lists the allowed ones), also inside nested
+objects, a field that does not apply to this record or this request. A GET
+answer can be sent back to the PATCH/PUT of the same record: computed fields
+(counters, states, timestamps) are ignored, an unchanged read-only field is
+accepted, a changed one → 400. Not covered: /backup/import drops unknown keys
+inside storage / vpn_settings and lists them in "dropped_keys" /
+"vpn_settings_dropped"; a setting whose value is outside its closed list keeps
+the current value (or the default) and is listed in "dropped_keys" too; /impair/{tag}/set goes to the core as is.
+
 === Health ===
 
 GET /ping                           Health-check. No auth. → {"pong":true,"server":"lxbox-debug","uptime_seconds":N}
@@ -198,6 +210,7 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                    "endpoint":"IP:port",     // default engage.cloudflareclient.com:2408
                                                    "obfuscate":true,         // QUIC masquerade
                                                    "forceNew":false,         // ignore cache, re-register
+                                                   // quicParams only with "obfuscate":true, else 400
                                                    "quicParams":{"sni":"www.google.com","ip":"quic",
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
@@ -226,7 +239,8 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  — not inside "body" (that is the storage form of /state/storage).
                                                  An unknown field, a field of another kind or a rule without
                                                  conditions → 400, nothing is written. The exit of a preset is
-                                                 "vars_values": {"outbound": "vpn-1"}.
+                                                 "vars_values": {"outbound": "vpn-1"}; a var with a closed
+                                                 list takes only its values, else 400 that lists them.
                                                  (409 for a preset already in the rules: one rule per preset).
                                                  kind=json: "json" is the rule text — an object, or an array of
                                                  objects = ONE rule of several parts (they go to route.rules in a
@@ -286,12 +300,18 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  back on (an explicit enabled in the same body wins). Read it
                                                  with GET /subs/{id}?reveal=true, edit, send back. Empty,
                                                  unparsable, several nodes, or refused by the core → 400, the
-                                                 old node stays. A folder → 409 (use PATCH
+                                                 old node stays. Another node type (vless → trojan) → 409
+                                                 unless "force": true is in the body. A name another own
+                                                 server, direction, chain or group has → 409 with a free
+                                                 one in "suggested". A folder → 409 (use PATCH
                                                  /folders/{id}/members/{idx}), a subscription → 409. Parts
                                                  of a document other than outbounds/endpoints are not kept:
                                                  the response says "raw_extras_dropped": true.
                                                  raw is in the response only with reveal=true.
-                                                 url applies to SubscriptionServers only (no-op for UserServer).
+                                                 url, update_interval_hours, on_update_action,
+                                                 import_rules_enabled, identity apply to a subscription
+                                                 only; for a server or a folder → 400. url equal to the
+                                                 masked one of an answer keeps the stored address.
                                                  override_detour = node link {"folder_id"?:"...","tag":"..."}
                                                  (null clears): a folder member or subscription node is
                                                  {folder_id, raw tag}, a standalone server or direction is
@@ -314,8 +334,9 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  fallback_delay must be a core duration (500ms, 1s) → else 400.
                                                  Responses carry "tls": all four keys, or {} when nothing is set.
 DELETE /subs/{id}[?target=T&rebuild=true]      Remove. Rules, route_final and DNS servers on a single server's
-                                                 nodes move to target T (default vpn-1; direct-out, enabled
-                                                 Directions, vpn-1; other → 400), see "healed"
+                                                 nodes move to target T (direct-out, enabled Directions,
+                                                 vpn-1; other → 400), see "healed". In use and no target →
+                                                 409 with the references in "conflicts", nothing deleted
 POST   /subs/{id}/refresh                      Force HTTP re-fetch (SubscriptionServers only). Fire-and-forget.
 POST   /subs/reorder                           Body {"order":[id1,id2,...]} — exactly the current ids
 
@@ -563,10 +584,12 @@ follow-up calls. Member raw carries credentials → hidden unless ?reveal=true.
 GET    /folders[?reveal=true]                  List folder entries + members
 POST   /folders[?rebuild=true]                 Create empty folder. Body {"name":"..."} → 201
 GET    /folders/{id}[?reveal=true]             Single folder + members
-DELETE /folders/{id}[?keep_servers=true][?rebuild=true]
+DELETE /folders/{id}[?keep_servers=true&target=T&rebuild=true]
                                                Delete. keep_servers=true → members become standalone
                                                  single servers in place of the folder (default false);
-                                                 auto nodes are deleted either way
+                                                 auto nodes are deleted either way. Rules, route_final and
+                                                 DNS servers on deleted servers move to target T, as in
+                                                 DELETE /subs/{id}, see "healed"
 POST   /folders/{id}/members[?rebuild=true]    Add members. Body: exactly one of
                                                  {"input":"<uri|WG-ini|JSON>", "name_fallback"?:"..."} (paste)
                                                  or {"url":"..."} (one-shot snapshot: fetch → static members,
@@ -574,8 +597,12 @@ POST   /folders/{id}/members[?rebuild=true]    Add members. Body: exactly one of
 PATCH  /folders/{id}/members/{idx}[?rebuild=true]
                                                Subset {raw,enabled,detour,tls}. The whole body is checked
                                                  first: any refusal → nothing is changed.
-                                                 raw must parse, JSON must be accepted by the core (400
-                                                 keeps old);
+                                                 raw = one node, checked as in PATCH /subs/{id}: empty,
+                                                 unparsable, several nodes or refused by the core → 400;
+                                                 another node type → 409 unless "force": true is in the
+                                                 body; a taken name → 409 with "suggested";
+                                                 "raw_extras_dropped" the same. raw for an auto node
+                                                 → 409 always: DELETE it and POST the server;
                                                  tls = node-level TLS overrides of the member, same shape and
                                                  rules as PATCH /subs/{id} tls;
                                                  detour = personal member detour as a node link
@@ -584,7 +611,8 @@ PATCH  /folders/{id}/members/{idx}[?rebuild=true]
                                                  a root {tag}. A detour whose target is unavailable at build
                                                  is removed: the node stays and goes direct, marked
                                                  with the detour_unavailable warning.
-DELETE /folders/{id}/members/{idx}[?rebuild=true]  Remove member
+DELETE /folders/{id}/members/{idx}[?target=T&rebuild=true]
+                                               Remove member; target and "healed" as in DELETE /folders/{id}
 POST   /folders/{id}/members/reorder[?rebuild=true]
                                                Body {"order":[old indexes in new order]} — full permutation
 POST   /folders/{id}/members/{idx}/ungroup[?rebuild=true]
@@ -744,16 +772,25 @@ GET /diag/pprof?profile=P&query=Q            pprof snapshot via libbox PProfServ
 === Settings (scoped writes) ===
 
 PUT    /settings/route_final                   body {"outbound":"..."}
-GET|PUT /settings/node_sort                    body {"mode":"latency|manual|", "order"?:["tag",...]}
+GET|PUT /settings/node_sort                    body {"mode":"defaultOrder|latencyAsc|nameAsc|manual|", "order"?:["tag",...]};
+                                                 another mode → 400
 GET|PUT /settings/enabled_groups               body {"groups":["tag",...]} (config-significant, ?rebuild)
-GET|PUT /settings/vpn_mode                     body partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass} (?rebuild)
-GET|PUT /settings/ping_options                 URLTest defaults. body partial {url?,timeout_ms?,groups?} (groups = per-group overrides map)
+GET|PUT /settings/vpn_mode                     body partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,
+                                                 system_proxy_enabled} (?rebuild); the names of the answer (proxy_auth_enabled,
+                                                 proxy_username, proxy_password) are accepted too;
+                                                 mode: vpn|proxy|vpn_proxy, else 400
+GET|PUT /settings/ping_options                 URLTest defaults. PUT replaces the whole object: {url?,timeout_ms?,concurrency?,presets?,groups?}
+                                                 (groups = per-group overrides map)
 GET|PUT|DELETE /settings/ping_options/groups/{tag}  Per-group URLTest override. PUT body {url?,timeout_ms?} (≥1 required); DELETE clears
 GET|PUT /settings/tun_apps                     Per-app tunnel list. body {"mode":"off|allow|deny","packages":["pkg",...]} (config-significant, ?rebuild)
 PUT    /settings/vars/{key}                    body {"value":"..."}; blocklist: debug_token/debug_enabled/debug_port
+                                                 A template var with a closed list takes only its values, else 400
+                                                 that lists them (tun_stack: go|system; gvisor and mixed are saved as go)
 DELETE /settings/vars/{key}                    Delete var
 PUT    /settings/dns_options/servers           body {"servers":[{"kind":"user|preset|template","tag"?:"...","ref"?:"<preset_id>:<tag>","enabled":bool,"body"?:{...}}]}
-                                                 storage records only; kind "inline" or no "kind" → 400
+                                                 storage records only; kind "inline" or no "kind" → 400;
+                                                 kind=template: "vars" with a closed list take only its
+                                                 values, else 400 that lists them
 PUT    /settings/dns_options/rules             body {"rules":[{"kind":"user|preset|srs|template","name"?,"ref"?,"enabled","body"?}]}
                                                  storage records only; kind "inline", "presetId" or a JSON string → 400
 PUT    /settings/config_locked                 toggle auto-rebuild lock. body {"locked":true|false}.
@@ -930,8 +967,8 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/subs', 'params': {'reveal': 'true|false (default false → URLs masked)'}, 'description': 'Alias /state/subs'},
     {'method': 'GET', 'path': '/subs/{id}', 'params': {'reveal': 'true|false', 'warnings': 'true|false (default false)'}, 'description': 'Single entry. warnings=true (feature 478): adds origin_kind, source_kind and per-node PARSE warnings under `warnings` — {tag: [{code, severity, path, value, params, title_en, text_en}]}, pinned English; every node present, empty list when none. code/path/value/title_en are null for app-local warnings; text_en is always there. Off by default — on 500 nodes it is dead weight.'},
     {'method': 'POST', 'path': '/subs', 'params': {'rebuild': 'true|false'}, 'body': '{"input":"<url|URI|WG-conf|JSON-outbounds>"}', 'description': 'Create via parser pipeline (JSON may create several entries) → 201 {id, kind, tags} or {ids, count, tags}; tags = final config tags. Rejected input → 400 with top-level dropped[] (parse reasons), nothing created'},
-    {'method': 'PATCH', 'path': '/subs/{id}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,name,url,tag_prefix,update_interval_hours,override_detour,register_detour_servers,register_detour_in_auto,use_detour_servers,replace_detour_chain,on_update_action,import_rules_enabled,identity,tls}', 'description': 'Update an entry. The whole body is checked first: a bad field → 400, nothing changed. raw (UserServer only) = the node\'s own text as a string: link, WireGuard .conf, sing-box/Xray JSON; saved the same way as the Source tab of the node: id, position, enabled, override_detour, tls stay, a new tag renames the node and links to it follow; a changed body lifts a core_reject verdict and turns the node back on unless enabled is sent too. Read it with GET /subs/{id}?reveal=true, edit, send back. Empty, unparsable, several nodes or refused by the core → 400, the old node stays; folder (use PATCH /folders/{id}/members/{idx}) or subscription → 409. Document parts other than outbounds/endpoints are not kept → "raw_extras_dropped": true. raw is returned only with reveal=true. tls (§636) = {fragment,record_fragment,fallback_delay,mixed_case_sni}: missing key keeps the field, null resets it to inherit (node → source → global); a bad fallback_delay → 400. Source level for a subscription/folder, node level for a standalone server. url is SubscriptionServers-only (no-op for UserServer). override_detour = node link {folder_id?, tag} (null clears; a string is read as {tag}). on_update_action: rebuild|reload|none. identity is a tristate: omit = keep, null = Default (global identity), object = Custom. The object patches the snapshot (initialised from globals on switch to Custom): {user_agent,send_hwid,hwid,device_os,ver_os,device_model} — so {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables HWID for this subscription only, leaving globals untouched.'},
-    {'method': 'DELETE', 'path': '/subs/{id}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove entry'},
+    {'method': 'PATCH', 'path': '/subs/{id}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,name,url,tag_prefix,update_interval_hours,override_detour,register_detour_servers,register_detour_in_auto,use_detour_servers,replace_detour_chain,on_update_action,import_rules_enabled,identity,tls}; force:true lets raw change the node type', 'description': 'Update an entry. The whole body is checked first: a bad field → 400, nothing changed. raw (UserServer only) = the node\'s own text as a string: link, WireGuard .conf, sing-box/Xray JSON; saved the same way as the Source tab of the node: id, position, enabled, override_detour, tls stay, a new tag renames the node and links to it follow; a changed body lifts a core_reject verdict and turns the node back on unless enabled is sent too. Read it with GET /subs/{id}?reveal=true, edit, send back. Empty, unparsable, several nodes or refused by the core → 400, the old node stays; another node type (vless → trojan) → 409 unless "force": true is in the body; a name another own server, direction, chain or group has → 409 with a free one in "suggested"; folder (use PATCH /folders/{id}/members/{idx}) or subscription → 409. Document parts other than outbounds/endpoints are not kept → "raw_extras_dropped": true. raw is returned only with reveal=true. tls (§636) = {fragment,record_fragment,fallback_delay,mixed_case_sni}: missing key keeps the field, null resets it to inherit (node → source → global); a bad fallback_delay → 400. Source level for a subscription/folder, node level for a standalone server. url is SubscriptionServers-only (no-op for UserServer). override_detour = node link {folder_id?, tag} (null clears; a string is read as {tag}). on_update_action: rebuild|reload|none. identity is a tristate: omit = keep, null = Default (global identity), object = Custom. The object patches the snapshot (initialised from globals on switch to Custom): {user_agent,send_hwid,hwid,device_os,ver_os,device_model} — so {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables HWID for this subscription only, leaving globals untouched.'},
+    {'method': 'DELETE', 'path': '/subs/{id}', 'params': {'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Remove entry. A server used by rules, route_final or DNS servers needs target (direct-out, enabled Directions, vpn-1; other → 400); without it → 409 with the references in "conflicts", nothing deleted.'},
     {'method': 'POST', 'path': '/subs/{id}/refresh', 'description': 'Force HTTP re-fetch (SubscriptionServers only). Fire-and-forget.'},
     {'method': 'POST', 'path': '/subs/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids)'},
     // Import rules CRUD (per subscription)
@@ -972,17 +1009,17 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/chains', 'description': 'List hop chains in storage order: tag, enabled + source_chain.schema.json canon. The list order is normative: a chain may reference only chains declared above it.'},
     {'method': 'GET', 'path': '/chains/{tag}', 'description': 'Single chain (404 if unknown)'},
     {'method': 'POST', 'path': '/chains', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"tag":"..."} + any PATCH field', 'description': 'Create chain → 201. No tag → first free chain-N. Tag is checked against BOTH chains and directions; rejected → 409 with the machine reason: empty|reserved|duplicate|auto_twin. A body without hops creates an empty chain (same as the UI).'},
-    {'method': 'PATCH', 'path': '/chains/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {tag,enabled,hops,idle_timeout,strip_evasion,strip,rewrite}', 'description': 'Partial update. tag renames the chain in place and rewrites references to the old tag (chain positions, rules, route_final, detours, DNS); the response carries the new tag. hops = positions in PACKET order ([0] = first hop from the client), each a node link {folder_id?, tag} (a string is read as {tag}). strip_evasion is a tristate: omit = keep, null = core default, bool = explicit. strip replaces the map, keys only from the contract strip catalogue (tls.fragment|multiplex.padding|xhttp.padding|tls.utls at contract 1.1.70). rewrite = RFC 7396 merge-patch per outbound type, kept verbatim. Writes pass the same gate as the edit form; a blocking finding → 400 with its code: tooFewHops|emptyHop|duplicateHop|selfReference|nestedNotFirst|forwardChainReference|tagEmpty|tagTaken.'},
+    {'method': 'PATCH', 'path': '/chains/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {tag,enabled,hops,rewrite}', 'description': 'Partial update. tag renames the chain in place and rewrites references to the old tag (chain positions, rules, route_final, detours, DNS); the response carries the new tag. hops = positions in PACKET order ([0] = first hop from the client), each a node link {folder_id?, tag} (a string is read as {tag}). label, idle_timeout, strip_evasion and strip were removed → 400. rewrite = RFC 7396 merge-patch per outbound type, kept verbatim. Writes pass the same gate as the edit form; a blocking finding → 400 with its code: tooFewHops|emptyHop|duplicateHop|selfReference|nestedNotFirst|forwardChainReference|tagEmpty|tagTaken.'},
     {'method': 'DELETE', 'path': '/chains/{tag}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove chain. Positions of other chains pointing at it are NOT cleaned (the build degrades such a chain as a whole, "chain_hop_missing"); the response lists them in "dangling_refs".'},
     {'method': 'GET', 'path': '/chains/{tag}/probe', 'params': {'url': 'probe URL (default: global ping_options)', 'timeout_ms': 'per-layer budget (default: global ping_options)'}, 'description': 'Layer-by-layer probe: measures PREFIXES of the route (layer k = path from the client through position k) via the tag the core registers for it, "<chain>#<k>" — the same scheme as the launcher (config.ChainLayerTag). A hop price is the difference of neighbouring layers, never a measurement of its own. Needs a running VPN (409 otherwise): those tags exist only in the running core. Positions come from the BUILT config; 409 if the chain is not in it (disabled, degraded, never built). Sequential — worst case positions × timeout_ms. Response: layers[{pos, tag, probe_tag, cumulative_ms?, delta_ms?, error?, not_reached?}]; the first failing layer carries the core text and everything behind it is not_reached.'},
     // Folders CRUD (server folders)
     {'method': 'GET', 'path': '/folders', 'params': {'reveal': 'true|false (raw carries credentials, hidden by default)'}, 'description': 'List folder entries + members (members addressed by positional index)'},
     {'method': 'POST', 'path': '/folders', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"..."}', 'description': 'Create empty folder → 201. Folder meta is edited via PATCH /subs/{id}.'},
     {'method': 'GET', 'path': '/folders/{id}', 'params': {'reveal': 'true|false'}, 'description': 'Single folder + members'},
-    {'method': 'DELETE', 'path': '/folders/{id}', 'params': {'keep_servers': 'true|false (default false)', 'rebuild': 'true|false'}, 'description': 'Delete folder. keep_servers=true → members become standalone single servers in place; auto nodes are deleted either way.'},
+    {'method': 'DELETE', 'path': '/folders/{id}', 'params': {'keep_servers': 'true|false (default false)', 'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Delete folder. keep_servers=true → members become standalone single servers in place; auto nodes are deleted either way. Rules, route_final and DNS servers on deleted servers move to target (direct-out, enabled Directions, vpn-1; other → 400), see "healed"; in use and no target → 409, as in DELETE /subs/{id}.'},
     {'method': 'POST', 'path': '/folders/{id}/members', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'exactly one of {"input":"<uri|WG-ini|JSON>","name_fallback"?} (paste) or {"url":"..."} (one-shot snapshot)', 'description': 'Add members. Snapshot: fetch → static members, URL not stored.'},
-    {'method': 'PATCH', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,detour,tls}', 'description': 'Edit member. tls = node-level TLS overrides (same rules as PATCH /subs/{id}). The whole body is checked first: any refusal → nothing is changed. raw must parse and JSON must be accepted by the core (400 keeps old); detour = personal member detour, node link {folder_id?, tag} (null clears; a string is read as a sibling raw tag or a root {tag}).'},
-    {'method': 'DELETE', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove member (indexes shift — use the returned folder snapshot)'},
+    {'method': 'PATCH', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,detour,tls}; force:true lets raw change the node type', 'description': 'Edit member. tls = node-level TLS overrides (same rules as PATCH /subs/{id}). The whole body is checked first: any refusal → nothing is changed. raw = one node, checked as in PATCH /subs/{id}: empty, unparsable, several nodes or refused by the core → 400; another node type → 409 unless "force": true is in the body; a taken name → 409 with "suggested"; "raw_extras_dropped" the same; raw for an auto node → 409 always (DELETE it and POST the server); detour = personal member detour, node link {folder_id?, tag} (null clears; a string is read as a sibling raw tag or a root {tag}).'},
+    {'method': 'DELETE', 'path': '/folders/{id}/members/{idx}', 'params': {'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Remove member; rules, route_final and DNS servers on it move to target, see "healed"; in use and no target → 409 (indexes shift — use the returned folder snapshot)'},
     {'method': 'POST', 'path': '/folders/{id}/members/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[old indexes in new order]}', 'description': 'Reorder members (full permutation required)'},
     {'method': 'POST', 'path': '/folders/{id}/members/{idx}/ungroup', 'params': {'rebuild': 'true|false'}, 'description': 'Member → standalone single server after the folder (personal detour → override_detour); 409 for an auto node'},
     {'method': 'POST', 'path': '/folders/{id}/members/{idx}/move', 'params': {'rebuild': 'true|false'}, 'body': '{"to":"<folder id>"}', 'description': 'Move member to another folder'},
@@ -1045,13 +1082,13 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/diag/pprof', 'params': {'profile': 'goroutine|profile|heap|allocs|block|mutex|threadcreate', 'query': 'raw pprof query w/o ? (gc=1, debug=1, seconds=20); default per profile'}, 'description': 'pprof snapshot via libbox PProfServer (tunnel must be up)'},
     // Settings (scoped writes)
     {'method': 'PUT', 'path': '/settings/route_final', 'body': '{"outbound":"..."}', 'description': 'Set route.final outbound'},
-    {'method': 'GET|PUT', 'path': '/settings/node_sort', 'body': '{"mode":"latency|manual|","order"?:[...]}', 'description': 'Node-list sort mode + manual order'},
+    {'method': 'GET|PUT', 'path': '/settings/node_sort', 'body': '{"mode":"defaultOrder|latencyAsc|nameAsc|manual|","order"?:[...]}', 'description': 'Node-list sort mode + manual order; another mode → 400'},
     {'method': 'GET|PUT', 'path': '/settings/enabled_groups', 'body': '{"groups":[...]}', 'description': 'Preset selector membership (config-significant, ?rebuild)'},
-    {'method': 'GET|PUT', 'path': '/settings/vpn_mode', 'body': 'partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass}', 'description': 'VPN/proxy mode (config-significant, ?rebuild)'},
-    {'method': 'GET|PUT', 'path': '/settings/ping_options', 'body': 'partial {url?,timeout_ms?,groups?}', 'description': 'URLTest defaults (groups = per-group overrides map)'},
+    {'method': 'GET|PUT', 'path': '/settings/vpn_mode', 'body': 'partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,system_proxy_enabled}', 'description': 'VPN/proxy mode vpn|proxy|vpn_proxy, else 400 (config-significant, ?rebuild)'},
+    {'method': 'GET|PUT', 'path': '/settings/ping_options', 'body': '{url?,timeout_ms?,concurrency?,presets?,groups?}', 'description': 'URLTest defaults; PUT replaces the whole object (groups = per-group overrides map)'},
     {'method': 'GET|PUT|DELETE', 'path': '/settings/ping_options/groups/{tag}', 'body': '{url?,timeout_ms?} (PUT, ≥1 required)', 'description': 'Per-group URLTest override; DELETE clears it'},
     {'method': 'GET|PUT', 'path': '/settings/tun_apps', 'body': '{"mode":"off|allow|deny","packages":["pkg",...]}', 'description': 'Per-app tunnel list (config-significant, ?rebuild)'},
-    {'method': 'PUT', 'path': '/settings/vars/{key}', 'body': '{"value":"..."}', 'description': 'Set var (blocklist: debug_token/debug_enabled/debug_port)'},
+    {'method': 'PUT', 'path': '/settings/vars/{key}', 'body': '{"value":"..."}', 'description': 'Set var (blocklist: debug_token/debug_enabled/debug_port). A value outside the closed list of a template var → 400 that lists the allowed ones'},
     {'method': 'DELETE', 'path': '/settings/vars/{key}', 'description': 'Delete var'},
     {'method': 'PUT', 'path': '/settings/dns_options/servers', 'body': '{"servers":[{kind,tag?,ref?,enabled,body?}]}', 'description': 'Set DNS servers list (storage records; kind user|preset|template, other forms → 400)'},
     {'method': 'PUT', 'path': '/settings/dns_options/rules', 'body': '{"rules":[{kind,name?,ref?,enabled,body?}]}', 'description': 'Set DNS rules (storage records; kind user|preset|srs|template, other forms → 400)'},
@@ -1068,7 +1105,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/background_mode', 'body': '{"mode":"never|lazy|always"}', 'description': 'Set tunnel sleep mode — apply on next VPN connect'},
     // Backup
     {'method': 'GET', 'path': '/backup/export', 'params': {'include': 'storage,vpn_settings (default both)', 'from': 'v0_bak (storage from lxbox_settings.json.v0.bak, 404 without a copy)'}, 'description': 'Pure-data snapshot (no diag noise)'},
-    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from export; a storage block without storage_version is migrated (applied.migrated, applied.migration)'},
+    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from export; a storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
     // Action additions
     {'method': 'POST', 'path': '/action/preview-empty-state', 'params': {'on': 'true|false'}, 'description': 'Toggle empty-state preview in HomeScreen UI without losing data'},
   ],
@@ -1087,6 +1124,7 @@ const Map<String, dynamic> _capabilityJson = {
     },
   },
   'notes': [
+    'A body field the route would not apply → 400 that names it, nothing is written. A GET answer can be sent back to PATCH/PUT of the same record. Not covered: keys inside storage / vpn_settings of /backup/import (listed in the answer) and /impair/{tag}/set',
     'Emoji in URL path (✨auto etc.) — must be URL-encoded',
     'Subscription URLs masked default; ?reveal=true for full URL',
     '/rules CRUD: snake_case both ways (domain_suffixes, preset_id, vars_values, dns.server_tag)',

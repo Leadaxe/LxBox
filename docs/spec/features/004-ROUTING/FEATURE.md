@@ -44,8 +44,10 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   can yield several rules in a row. **Witness:** unit tests "storage [preset,
   inline, preset] → config rules in the same order", "storage [preset, srs,
   preset] → srs middle". **Mutation:** building grouped by kind.
-- **P2. Traffic Processing is always first and cannot be removed:** it is seeded
-  if lost; it cannot be moved, disabled or deleted. **Witness:**
+- **P2. Traffic Processing is first by default and cannot be removed:** it is seeded
+  if lost; it cannot be disabled or deleted, and cannot be moved unless the user
+  turns on "Allow moving this rule" in it; turning that off returns it to the top.
+  **Witness:**
   unit tests "the head cannot be dragged down by any drag", "the head is seeded
   even if storage lost it", "a rule dropped at the very beginning lands
   BELOW the head". **Mutation:** dragging the head — `sniff` is not first.
@@ -141,12 +143,15 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   `direct`, Directions, `block` and Reject, the target picker offers, in a
   collapsed "Servers" group (after the fixed System and Directions groups), an
   enabled single root server without a record tag prefix, a root Tailscale
-  node, a root hop chain and an auto group. A subscription or folder node, and
-  a server whose tag got a collision suffix, are not offered: their tags change
-  without the user. The rule holds the final tag. If a subscription or folder
-  node later takes that tag, the build leaves the rule out and names it on
+  node, a root hop chain and an auto group; below it, one collapsed branch per
+  enabled folder with its enabled servers (790). A subscription node, and a
+  server whose tag got a collision suffix, are not offered: their tags change
+  without the user; nor is a folder server whose name another own server has.
+  The rule holds the final tag. If a subscription node later takes that tag, or
+  a folder server does while another own server has the same name, the build leaves the rule out and names it on
   Home (`rule_target_not_root`); storage is untouched. Renaming the server, chain or
-  group moves the rule with it; deleting one asks for a replacement target
+  group, changing the folder prefix and moving the server between folders move
+  the rule with it; deleting one asks for a replacement target
   (`vpn-1` by default), like deleting a Direction. Default traffic still
   offers only `direct`, Directions and `block`. **Witness:** unit tests
   "a suffixed tag is not offered", "rename — map old → new tag; a prefix takes
@@ -170,7 +175,7 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
 |---|---|---|---|
 | Rule list: on/off, order, deletion | — | seeded presets | `route.rules[]`, `route.rule_set[]` |
 | Own rule kind | Inline · Remote (.srs) · Raw JSON | Inline | inline/local rule_set or the body as is |
-| Rule target | `direct` · Direction · `block` · Reject · server, Tailscale node, hop chain, auto group (P21) | `direct` | `outbound` / `action: reject` |
+| Rule target | `direct` · Direction · `block` · Reject · server (standalone or in a folder), Tailscale node, hop chain, auto group (P21) | `direct` | `outbound` / `action: reject` |
 | Action & Resolve | Route · Resolve first · Resolve only + options | Route | `action: resolve`, `strategy`, `server`, … |
 | `.srs` TTL | Never · day · week · 2 weeks · month · 6 months · year | week | — (local) |
 | Preset variables | per the template declaration | `default_value` | substituted into bodies |
@@ -181,7 +186,9 @@ The Traffic Processing preset (head of the list): Packet sniffing (on) and Sniff
 timeout (`100ms`…`3s`, `300ms`) → `action: sniff` on `tun-in`/`mixed-in` by
 mode; Hijack DNS (on) → `{protocol: dns, action: hijack-dns}`; Resolve
 destination IP (on, a global variable) and Resolve strategy (`ipv4_only`)
-→ `action: resolve`.
+→ `action: resolve`; Fast fail for unsupported traffic (on, shown once the core
+supports it) → `lx.fast_fail` and `tcp_lookahead`; Allow moving this rule (off) —
+only the place in the list.
 
 A rule's DNS option ("Send DNS to dedicated server", "Force IPv4 (drop
 AAAA)") and the DNS parts of presets — only a trace in `dns.rules`/`dns.servers`,
@@ -303,7 +310,8 @@ Directions moved to [026-DIRECTIONS](../026-DIRECTIONS/FEATURE.md) (as "Directio
 
 - `sniff` must be the first rule: any rule above Traffic Processing
   matches without a domain. That is why the head is the only unsortable preset, and
-  its number is healed at load, build and import.
+  its number is healed at load, build and import, unless "Allow moving this rule"
+  is on.
 - `ip_is_private`, `protocol`, `network`, `inbound` live at the route
   rule level, while domains are in a headless rule_set: by the core's formula, address
   conditions are combined by OR. A "domain + Private IP" rule matches both

@@ -429,10 +429,16 @@ it member) separately and can give it its own detour (detour section). A
 subscription does not go into a folder: folders hold only servers added by
 hand.
 
+Every server has its own name, in all folders and outside them, even when it
+is off. If you save a server under a taken name, a window shows who has it and
+offers a free one, such as `NL-2`. A server you add or move gets a free name
+by itself, and the rules that use it follow.
+
 To make a second folder like the first one (for example one for Wi-Fi and
 one for mobile data), long-press the folder on the Servers screen and choose
 **Duplicate…**. The copy appears right below, turned off, with the same
-servers, auto nodes and settings; turn it on when it is ready. A detour or
+servers, auto nodes and settings; the servers get their own names (`NL-2`).
+Turn the copy on when it is ready. A detour or
 auto node that points at a server of the folder points at the same server of
 the copy. Replace with a group and hop chains are not copied, and a Tailscale
 server of the copy signs in as a new machine.
@@ -953,7 +959,11 @@ The Action list can also send traffic to one server. It has three groups:
 System (direct, Reject, Resolve only), Directions and Servers. Servers stays
 collapsed until tapped and offers standalone servers, Tailscale nodes, auto
 groups and hop chains, with the protocol or kind on the right of each row.
-Servers of subscriptions and folders are not offered: their tags change on
+Below Servers each folder that is on has its own collapsed branch with its
+servers. A rule follows its server when you rename it, change the folder's
+prefix or move the server to another folder; deleting it asks where the rule
+should go. A folder server is not offered when another server of yours has the
+same name. Subscription servers are not offered: their tags change on
 refresh. The exit of a preset rule offers the same groups.
 
 The **Conditions / Raw JSON** switch picks how the rule is set: with form
@@ -1206,7 +1216,7 @@ over UDP, DoT and DoH. Each server has an IP or profile and a direction it
 travels through — the **Outbound (detour)** field. To send DNS queries through
 the tunnel so the resolver sees the server's IP rather than your ISP's,
 set the server's Outbound to your VPN direction. The Outbound field has the
-same System, Directions and Servers groups as a rule's Action, so a DNS
+same System, Directions, Servers and folder groups as a rule's Action, so a DNS
 server can also travel through one server. By default the catalog's plain
 UDP servers go through `vpn-1`, and its DoT and DoH servers go direct.
 
@@ -3607,8 +3617,9 @@ The mode sits below the list:
 
 After import the app shows the summary: `Imported: 2 server lists,
 routing (18 rules), 40 app settings`; after Merge — `Merged: 5 added,
-40 already here`. The app skips keys this version does
-not know and counts them in the same summary: `3 unknown keys skipped`.
+40 already here`. The app skips settings this version does
+not know or whose value it does not know, and counts them in the same summary:
+`3 settings not applied`. Such a setting keeps your current value.
 Language and automation apply at once. Since 2.26.0 the app rereads its
 state right after the import and returns to the home screen: everything
 imported is visible at once, and later changes keep it. The **Restart now**

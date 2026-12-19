@@ -421,6 +421,33 @@ void main() {
     expect(e.message, contains('bad mtu'));
   });
 
+  test('другой тип протокола → 409, с force узел заменён', () async {
+    final id = await create(_uriA);
+    final raw = jsonEncode(_wg());
+    final e = await refused<Conflict>(id, {'raw': raw, 'enabled': false});
+    expect(e.message, allOf(contains('vless'), contains('force')));
+    await refused<Conflict>(id, {'raw': raw, 'force': false});
+    // force не снимает остальные отказы.
+    await refused<BadRequest>(id, {'raw': 'garbage', 'force': true});
+    await patch(id, {'raw': raw, 'force': true});
+    expect((await stored()).single.nodes.single.protocol, 'wireguard');
+  });
+
+  test('имя занято другим сервером → 409 со свободным именем', () async {
+    await create('vless://u1@h1.example:443?type=ws&security=tls#Busy');
+    const raw = 'vless://u2@h2.example:443?type=ws&security=tls';
+    final id = await create('$raw#Own');
+    final busy = (await stored()).first.nodes.single.tag;
+    final named = '$raw#${Uri.encodeComponent(busy)}';
+    for (final force in [false, true]) {
+      final e = await refused<Conflict>(
+          id, {'raw': named, 'enabled': false, 'force': force});
+      expect(e.toJson()['suggested'], '$busy-2');
+    }
+    await patch(id, {'raw': '$raw#${Uri.encodeComponent('$busy-2')}'});
+    expect((await stored()).last.nodes.single.tag, '$busy-2');
+  });
+
   test('ядро не ответило → узел сохраняется', () async {
     final id = await create(jsonEncode(_wg()));
     messenger.setMockMethodCallHandler(methods, null);
@@ -461,7 +488,7 @@ void main() {
     final conf = '[Interface]\nPrivateKey = $_priv\nAddress = 10.7.0.2/32\n\n'
         '[Peer]\nPublicKey = $_pub\nAllowedIPs = 0.0.0.0/0\n'
         'Endpoint = 192.0.2.10:51820\n';
-    await patch(id, {'raw': conf});
+    await patch(id, {'raw': conf, 'force': true});
     expect((await stored()).single.nodes.single.protocol, 'wireguard');
 
     final hop = jsonEncode({
@@ -481,7 +508,7 @@ void main() {
         },
       ],
     });
-    await patch(id, {'raw': hop});
+    await patch(id, {'raw': hop, 'force': true});
     final got = await call('GET', '/subs/$id', query: {'reveal': 'true'});
     expect(got['raw'], hop);
     await patch(id, {'raw': got['raw']});

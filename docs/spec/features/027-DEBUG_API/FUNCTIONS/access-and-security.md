@@ -58,10 +58,12 @@ paths without a token — `/ping`, `/help`.
   somehow runs with one, every protected route is 401. Enabling without a
   token creates one; Regenerate makes old commands get 401 at once.
 - **Restart on every change.** Changing the toggle, the port or the token stops
-  the old listener (open connections are cut) and binds again; a busy port is
+  the old listener at once, lets the requests already being handled finish (up
+  to 30 s), cuts what is left (event streams) and binds again; a busy port is
   an error in the app log, the app itself keeps working. The server also comes
   up when the home screen opens, so a script that starts the app can wait on
-  `/ping`.
+  `/ping`. When the home screen is rebuilt (`POST /backup/import` does that)
+  and the port and token are the same, the server is not touched.
 - **The API cannot lock itself out.** `debug_enabled`, `debug_port` and
   `debug_token` are refused through `PUT`/`DELETE /settings/vars/{key}` (409
   "managed via App Settings UI only"); a backup export leaves them out unless

@@ -6,9 +6,13 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/auto_select.dart';
+import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/services/contract/group_genus.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -374,6 +378,25 @@ void main() {
       expect((r['member'] as Map)['detour'], {'tag': 'vpn-1'});
     });
 
+    test('raw узлу автовыбора → 409, группа цела', () async {
+      await controller.addAutoMemberToFolder(
+        0,
+        AutoSelectSpec(
+          id: 'g',
+          tag: 'Grp',
+          label: 'Grp',
+          genus: GroupGenus.manual,
+          membership: const ExplicitMembers([]),
+        ),
+      );
+      await refused<Conflict>(2, {'raw': uriC, 'enabled': false});
+      expect((await stored())[2].node!.isGroup, isTrue);
+      await refused<Conflict>(2, {'raw': uriC, 'force': true});
+      // Остальные поля группы правятся как прежде.
+      await patch(2, {'enabled': false});
+      expect((await stored())[2].enabled, isFalse);
+    });
+
     test('годный запрос применяется целиком, ссылка соседа идёт за узлом',
         () async {
       await patch(1, {'detour': 'Alpha'});
@@ -389,6 +412,19 @@ void main() {
       expect(m[0].detour, const NodeLink(tag: 'vpn-2'));
       expect(m[0].tls.fragment, isTrue);
       expect(m[1].detour, NodeLink(folderId: id, tag: 'Gamma'));
+    });
+
+    test('raw проверяется как у одиночного сервера', () async {
+      // Имя соседа по папке занято.
+      await refused<Conflict>(
+          0, {'raw': uriC.replaceFirst('#Gamma', '#Beta'), 'enabled': false});
+      for (final raw in ['', 'garbage', '$uriC\n$uriB', '$uriC\ngarbage']) {
+        await refused<BadRequest>(0, {'raw': raw, 'force': true});
+      }
+      const trojan = 'trojan://p@h9.example:443?security=tls#Tr';
+      await refused<Conflict>(0, {'raw': trojan, 'enabled': false});
+      await patch(0, {'raw': trojan, 'force': true});
+      expect((await stored())[0].node!.protocol, 'trojan');
     });
 
     test('ядро: отказ → 400; папка изменилась за время проверки → 409',
@@ -410,15 +446,17 @@ void main() {
         await meanwhile?.call();
         return {'ok': ok, 'error': ok ? '' : 'bad port'};
       });
-      await refused<BadRequest>(0, {'raw': raw, 'enabled': false});
+      await refused<BadRequest>(
+          0, {'raw': raw, 'enabled': false, 'force': true});
 
       ok = true;
       meanwhile = () => controller.removeMemberAt(0, 0);
-      await expectLater(patch(0, {'raw': raw}), throwsA(isA<Conflict>()));
+      await expectLater(
+          patch(0, {'raw': raw, 'force': true}), throwsA(isA<Conflict>()));
       expect([for (final m in await stored()) m.raw], [uriB]);
 
       meanwhile = null;
-      await patch(0, {'raw': raw});
+      await patch(0, {'raw': raw, 'force': true});
       expect((await stored()).single.raw, raw);
     });
   });
@@ -521,6 +559,61 @@ void main() {
     final left = ((asMap(r2)['folder'] as Map)['members'] as List);
     expect(left, hasLength(1));
     expect((left.single as Map)['tag'], 'Alpha');
+  });
+
+  test('DELETE member и папки: правило на сервере уходит на ?target=',
+      () async {
+    final id = await createFolder('F');
+    await foldersHandler(
+      req('POST', '/folders/$id/members', body: {'input': '$uriA\n$uriB'}),
+      ctx(),
+    );
+    await SettingsStorage.setDirections(const [
+      Direction(tag: 'vpn-1', label: 'Main'),
+      Direction(tag: 'vpn-2', label: 'Aux'),
+    ]);
+    await SettingsStorage.saveCustomRules([
+      for (final t in ['Alpha', 'Beta'])
+        CustomRuleTree.flat(name: t, domains: const ['a.example'], outbound: t),
+    ]);
+    Future<List<String>> targets() async => [
+          for (final r in await SettingsStorage.getCustomRules()) r.outbound,
+        ];
+    await expectLater(
+      foldersHandler(
+          req('DELETE', '/folders/$id/members/0', query: {'target': 'nope'}),
+          ctx()),
+      throwsA(isA<BadRequest>()),
+    );
+    expect(await targets(), ['Alpha', 'Beta']);
+    final r = asMap(await foldersHandler(
+        req('DELETE', '/folders/$id/members/0', query: {'target': 'vpn-2'}),
+        ctx()));
+    expect(r['healed'], {
+      'target': 'vpn-2',
+      'tags': ['Alpha'],
+    });
+    expect(await targets(), ['vpn-2', 'Beta']);
+    // Замена не названа — отказ с тем, кто ссылается; папка цела.
+    await expectLater(
+      foldersHandler(req('DELETE', '/folders/$id'), ctx()),
+      throwsA(isA<Conflict>()
+          .having((e) => e.message, 'message', contains('rules "Beta"'))
+          .having((e) => e.conflicts, 'conflicts', [
+        {'kind': 'rule', 'name': 'Beta'},
+      ])),
+    );
+    expect(await targets(), ['vpn-2', 'Beta']);
+    expect((await getFolder(id))['members'], hasLength(1));
+    // Выключенный сервер тоже держит правило.
+    await foldersHandler(
+        req('PATCH', '/folders/$id/members/0', body: {'enabled': false}),
+        ctx());
+    await expectLater(foldersHandler(req('DELETE', '/folders/$id/members/0'), ctx()),
+        throwsA(isA<Conflict>()));
+    await foldersHandler(
+        req('DELETE', '/folders/$id', query: {'target': 'vpn-1'}), ctx());
+    expect(await targets(), ['vpn-2', 'vpn-1']);
   });
 
   test('ungroup — член становится одиночным сервером после папки', () async {

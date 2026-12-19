@@ -14,6 +14,7 @@
 import 'node_warning.dart';
 import 'stop_reason.dart';
 import 'validation.dart';
+import '../services/server_names.dart';
 import '../services/l10n/count_label.dart';
 import '../services/l10n/get_local_text.dart';
 import '../services/l10n/locale_controller.dart';
@@ -303,6 +304,31 @@ final class MainDirectionWithoutServers extends UiMsg {
       "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.",
       direction,
       direction);
+}
+
+/// Отказ сохранить сервер: его имя уже носит [holder] (NODE_LINK §3).
+/// [suggested] — готовое свободное имя, [holderOf] сверяет любое другое.
+final class ServerNameTaken extends UiMsg {
+  final ServerNameHolder holder;
+  final String suggested;
+  final ServerNameHolder? Function(String raw) holderOf;
+  const ServerNameTaken(this.holder,
+      {required this.suggested, required this.holderOf});
+
+  @override
+  List<Object?> get props => [holder, suggested];
+
+  @override
+  String renderWith(GetLocalText t) => switch (holder.kind) {
+        ServerNameHolderKind.folder => t.s(
+            "“%s” is already in the folder “%s”.", holder.name, holder.folder),
+        ServerNameHolderKind.server => t.s(
+            "“%s” is already the name of a server outside folders.",
+            holder.name),
+        ServerNameHolderKind.root => t.s(
+            "“%s” is already the name of a Direction, chain or group.",
+            holder.name),
+      };
 }
 
 /// `humanizeError(SocketException)` с извлечённым хостом.

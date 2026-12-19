@@ -116,7 +116,8 @@ const String _kSearchTargets = '\u0000search';
 /// block, Reject, Resolve only — что есть у поля) и **Directions** раскрыты
 /// всегда и не сворачиваются; **Servers (N)** свёрнута, пока текущая цель не
 /// в ней, и раскрывается на месте (стандартный `DropdownButton` так не
-/// умеет). Без серверов группы Servers нет.
+/// умеет). Без серверов группы Servers нет. За ней — такая же свёрнутая ветка
+/// на каждую папку, как в выборе detour (владелец, 19.12.2026).
 ///
 /// [system] — служебные цели в порядке показа, [directions] — Направления и
 /// показ неизвестной текущей цели.
@@ -148,6 +149,20 @@ class ServerAwareTargetField extends StatelessWidget {
   /// Цель вне пунктов — пустое поле вместо первого пункта
   /// ([OutboundPicker.blankWhenUnset]).
   final bool blankWhenUnset;
+
+  /// Разделы серверов: Servers (имя null), затем папки в порядке источников.
+  List<({String? folder, List<RuleTargetServer> servers})> get _branches {
+    final byFolder = <String, List<RuleTargetServer>>{};
+    for (final s in servers) {
+      (byFolder[s.folderId] ??= []).add(s);
+    }
+    final root = byFolder.remove('');
+    return [
+      if (root != null) (folder: null, servers: root),
+      for (final list in byFolder.values)
+        (folder: list.first.folderName, servers: list),
+    ];
+  }
 
   RuleTargetServer? get _server {
     for (final s in servers) {
@@ -188,6 +203,7 @@ class ServerAwareTargetField extends StatelessWidget {
     final overlay =
         Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
     if (box == null || overlay == null) return;
+    final branches = _branches;
     final rect = Rect.fromPoints(
       box.localToGlobal(Offset.zero, ancestor: overlay),
       box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
@@ -209,11 +225,15 @@ class ServerAwareTargetField extends StatelessWidget {
         ],
         if (servers.isNotEmpty) ...[
           const PopupMenuDivider(),
-          ServersMenuSection(
-            servers: servers,
-            selected: value,
-            fontSize: fontSize,
-          ),
+          for (final (i, b) in branches.indexed)
+            ServersMenuSection(
+              servers: b.servers,
+              folder: b.folder,
+              // Поиск общий на все цели — в первой строке раздела.
+              search: i == 0,
+              selected: value,
+              fontSize: fontSize,
+            ),
         ],
       ],
     );
@@ -270,9 +290,10 @@ class ServerAwareTargetField extends StatelessWidget {
           PickerSection(
               title: getLocalText.s("Directions"),
               items: [for (final e in directions) entryItem(e)]),
-          PickerSection(
-              title: getLocalText.s("Servers"),
-              items: [for (final s in servers) serverItem(s)]),
+          for (final b in _branches)
+            PickerSection(
+                title: b.folder ?? getLocalText.s("Servers"),
+                items: [for (final s in b.servers) serverItem(s)]),
         ],
       ),
     );
@@ -351,7 +372,7 @@ class ServerAwareTargetField extends StatelessWidget {
   }
 }
 
-/// Раздел «Servers (N)» меню: свёрнут, пока текущая цель не в нём; тап по
+/// Раздел «Servers (N)» меню или ветка папки «📁 имя (N)»: свёрнут, пока текущая цель не в нём; тап по
 /// заголовку раскрывает список на месте, меню не закрывается.
 class ServersMenuSection extends PopupMenuEntry<String> {
   const ServersMenuSection({
@@ -359,9 +380,17 @@ class ServersMenuSection extends PopupMenuEntry<String> {
     required this.servers,
     required this.selected,
     required this.fontSize,
+    this.folder,
+    this.search = true,
   });
 
   final List<RuleTargetServer> servers;
+
+  /// Имя папки; null — раздел Servers.
+  final String? folder;
+
+  /// Кнопка поиска по всем целям в строке заголовка.
+  final bool search;
   final String selected;
   final double fontSize;
 
@@ -396,9 +425,20 @@ class _ServersMenuSectionState extends State<ServersMenuSection> {
                 color: cs.onSurfaceVariant,
               ),
               const SizedBox(width: 4),
+              if (widget.folder != null) ...[
+                Icon(Icons.folder_outlined,
+                    size: 18, color: cs.onSurfaceVariant),
+                const SizedBox(width: 6),
+              ],
               Expanded(
                 child: Text(
-                  getLocalText.s("Servers (%s)", '${widget.servers.length}'),
+                  switch (widget.folder) {
+                    null => getLocalText.s(
+                        "Servers (%s)", '${widget.servers.length}'),
+                    final name => '$name (${widget.servers.length})',
+                  },
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: widget.fontSize,
                     color: cs.onSurfaceVariant,
@@ -407,13 +447,15 @@ class _ServersMenuSectionState extends State<ServersMenuSection> {
               ),
               // Поиск по всем целям: меню закрывается, открывается лист
               // выбора с полем поиска (общий для окон выбора узла).
-              IconButton(
-                key: const ValueKey('target-servers-search'),
-                tooltip: getLocalText.s("Search"),
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.search, size: 20, color: cs.onSurfaceVariant),
-                onPressed: () => Navigator.of(context).pop(_kSearchTargets),
-              ),
+              if (widget.search)
+                IconButton(
+                  key: const ValueKey('target-servers-search'),
+                  tooltip: getLocalText.s("Search"),
+                  visualDensity: VisualDensity.compact,
+                  icon:
+                      Icon(Icons.search, size: 20, color: cs.onSurfaceVariant),
+                  onPressed: () => Navigator.of(context).pop(_kSearchTargets),
+                ),
             ],
           ),
         ),

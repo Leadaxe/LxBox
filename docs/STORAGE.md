@@ -1117,7 +1117,8 @@ the config.
 All kinds carry it. The layout: `0` is the head (`traffic-processing`), `950..990` are
 the specific presets, `1000..1100` is the user-rule zone, and `1110..1150` are the broad
 catch-alls; the step of 10 between template rules leaves room for future insertions (see
-`ui.num` in TEMPLATE.md).
+`ui.num` in TEMPLATE.md). The head is put back on `0` at every load, build and import,
+unless its record has `vars.move_enabled: "true"`.
 
 When the key is **absent**, the rule has not been numbered yet. Numbering happens on the
 first load of the Routing screen (`markRuleOrder`): a preset takes its `num` from the
@@ -1910,7 +1911,7 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 | `presets_migrated` | `bool` | §159 — the “default presets have been seeded” guard (the fresh-install seed). The key's name is historical (it used to drive a legacy migration) and was reused so that users who had already migrated would not be seeded twice. `SettingsStorage.seedDefaultPresets` sets it to true (§644): the seed runs at app start, before every config build and on the Routing screen, so a Connect before the first Routing visit already gets the `default: true` presets; a preset already in `rules` is not duplicated. |
 | `late_presets_seeded` | `List<String>` | §578 — the ids from `kLateDefaultPresetIds` (today `tailscale`) for which the one-time step `SettingsStorage.seedLateDefaultPresets` has run. The step adds a preset the template declares `default: true` to an install that already had its defaults seeded (`presets_migrated`), enabled and with the template's `num`, then records the id here: a preset the user deleted does not come back. A fresh install marks every late id as done in its first seed. The step runs before the build reads the rules and on the Routing screen. |
 | `interrupt_connections_on_switch` | `bool` | **LEGACY** (§143 §9) — the removed VPN Settings → System toggle “Interrupt connections on switch”. The core drops a direction's connections on a switch by the direction's own `interrupt_exist_connections`. The one-time step `SettingsStorage.migrateInterruptOnSwitchIfNeeded` (in `main()` after the directions seed and in `BackupService.applyImport` after a restore) turns `interrupt_exist_connections` on in every direction where it is `false` when the key is `true`, then deletes the key whatever its value. The key stays in the import allowlist so that an old backup carrying it is accepted without an “unknown keys” warning. |
-| `node_sort_mode` | `String` | §100 — the chosen node sort mode. `''` means the template default. CRUD: `getNodeSort` / `setNodeSort` (written as a pair with `node_manual_order`). |
+| `node_sort_mode` | `String` | §100 — the chosen node sort mode: `defaultOrder`, `latencyAsc`, `nameAsc` or `manual`. `''` means the template default. CRUD: `getNodeSort` / `setNodeSort` (written as a pair with `node_manual_order`). |
 | `node_manual_order` | `List<String>` | §100 — the manual order of node tags (relevant in manual mode). Written together with `node_sort_mode`. |
 | `profiler_retention_sec` | `int` | §044 — the retention window of the profiler's live journal (the rolling buffer), in seconds. Default `600` (10 minutes), the UI offers 60/600/3600, and valid values are `> 0`. **NOT** config-significant. CRUD: `getProfilerRetentionSec` / `setProfilerRetentionSec`. |
 | `editor_magnifier` | `bool` | §660 — the selection magnifier of the code editor (sora), one setting for the whole app; the ⋮ menu of any editor toggles it. Default `true` (a missing key reads as `true`). **NOT** config-significant. Travels in the backup with the app settings. CRUD: `getEditorMagnifier` / `setEditorMagnifier`. |
@@ -1960,6 +1961,10 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 | `node_overrides` | removed | — |
 | `show_detour_servers` | removed | — |
 | `vars.auto_rebuild` | up to §107 | — (a rebuild is always automatic) |
+
+Keys of `vars` the app retired without losing a user's choice are listed in
+`SettingsStorage.retiredVarKeys`. On a backup import they are dropped and named in
+`dropped_keys`, but the restore summary does not count them.
 
 ---
 

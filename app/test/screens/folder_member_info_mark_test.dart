@@ -101,7 +101,9 @@ void main() {
         else
           SubscriptionEntry(
             list: f.copyWith(members: [
-              ...f.members,
+              // Тёзка корневого: такие имена остаются от прежних версий.
+              f.members.first.copyWith(nameHint: 'warp'),
+              ...f.members.skip(1),
               f.members.first.copyWith(
                 nameHint: 'Rejected',
                 warnings: [StoredWarning.coreRejected('boom')],

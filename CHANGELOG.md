@@ -8,8 +8,31 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Traffic Processing can be moved
+  ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)).** A new setting
+  in the rule, "Allow moving this rule", off by default, for advanced users.
+  Rules placed above it run before sniffing and DNS hijacking. Turned off again,
+  the rule returns to the top. (RU: Правило Traffic Processing можно двигать:
+  в нём появилась настройка «Разрешить перемещение правила», по умолчанию
+  выключена, для опытных пользователей. Правила выше него выполняются до анализа
+  трафика и перехвата DNS. Если настройку выключить, правило возвращается
+  наверх.)
+
 ### Changed
 
+- **Every server has its own name
+  ([task 790](docs/spec/tasks/790-rule-target-servers.md)).** Saving a server
+  under a name that another of your servers already has, in any folder and even
+  if it is off, opens a window with a free name. A server you add, move or copy
+  with its folder gets a free name at once, and the rules that use it follow.
+  Before, the second one got a number only in the config. (RU: у каждого сервера
+  своё имя. Если сохранить сервер под именем, которое уже носит другой ваш
+  сервер, в любой папке и даже выключенный, откроется окно со свободным именем.
+  Добавленный, перенесённый или скопированный с папкой сервер сразу получает
+  свободное имя, и правила на него идут за ним. Раньше номер второму серверу
+  давала только сборка конфига.)
 - **TUN `Stack`: `go` instead of `gvisor` and `mixed`, and it is the default
   ([task 815](docs/spec/tasks/815-tun-stack-go.md)).** On core 1.15 both old
   names already ran the core's own stack, and its name is `go`. The list is now
@@ -50,6 +73,54 @@
   неизвестное поле, поле другого вида или правило без условий → 400 с названием
   поля, ничего не записано; `PATCH /rules/{id}` проверяет так же и применяет
   `json`. Набор правил и домены в одном `POST` сохраняются оба.)
+- **Debug API: a body field that would not be applied is refused
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#лишнее-поле-тела--все-маршруты)).**
+  A typo used to be lost under a success answer, and `PUT /settings/ping_options`
+  or `/settings/node_sort` with one erased the stored groups or order. Now an
+  unknown field, a field of another record kind (`url` of a server) or of another
+  request → 400 that names the field, and nothing is written, on every route
+  that reads a body. A `GET` answer can
+  be sent back; the masked `url` of a subscription no longer replaces the real
+  one. `label`, `idle_timeout`, `strip_evasion` and `strip` of a chain → 400.
+  (RU: Debug API: поле тела, которое не будет применено, отклоняется на всех
+  маршрутах, которые читают тело. Раньше опечатка терялась при ответе об успехе, а в
+  `PUT /settings/ping_options` и `/settings/node_sort` стирала сохранённые группы
+  или порядок. Теперь неизвестное поле, поле другого вида записи (`url` у
+  сервера) или другого запроса → 400 с названием поля, ничего не записано. Ответ
+  `GET` можно отправить обратно; замаскированный `url` подписки больше не
+  заменяет настоящий. `label`, `idle_timeout`, `strip_evasion` и `strip` у
+  цепочки → 400.)
+- **Debug API: a setting with a fixed list of values refuses any other
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  `PUT /settings/vars/tun_stack` with `lwip` was saved and went into the core
+  config. Now a value outside the list → 400 with the allowed values, and nothing
+  is written; the same goes for every setting whose list is closed, for the
+  variables of preset rules and template DNS servers, and for the modes of
+  `node_sort` and `vpn_mode`. `gvisor` and `mixed` are still accepted and saved
+  as `go`. (RU: Debug API: настройка с
+  фиксированным списком значений не принимает чужое. `PUT
+  /settings/vars/tun_stack` с `lwip` сохранялось и уходило в конфиг ядра. Теперь
+  значение не из списка → 400 с перечнем допустимых, ничего не записано; так у
+  каждой настройки с закрытым списком, у переменных пресет-правил и DNS-серверов
+  шаблона, у режимов `node_sort` и `vpn_mode`. `gvisor` и `mixed` по-прежнему
+  принимаются и сохраняются как `go`.)
+- **A backup with a value this version does not know is restored without it
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  Such a value went into the settings and then into the core config. Now the
+  current value stays, or the default if there is none, and the rest of the
+  backup is applied. The same goes for a desktop transfer file. The restore
+  summary now says "3 settings not applied" instead of "3 unknown keys skipped";
+  `POST /backup/import` names the settings in `dropped_keys`. An empty (`null`)
+  value no longer keeps the VPN from starting. Settings the app itself removed
+  long ago are not counted as lost. (RU: Бэкап со значением, которого
+  эта версия не знает, восстанавливается без него. Раньше такое значение попадало
+  в настройки, а оттуда в конфиг ядра. Теперь остаётся действующее значение, а
+  если его нет — умолчание, остальное из бэкапа применяется. Так же читается файл
+  переноса с компьютера. Итог восстановления пишет «Не применено настроек: 3»
+  вместо «3 неизвестных ключа пропущено», `POST /backup/import` называет
+  настройки в `dropped_keys`. Пустое значение (`null`) больше не мешает VPN
+  запуститься. Настройки, которые приложение само давно убрало, потерянными не
+  считаются.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as
@@ -58,14 +129,53 @@
   the old node stays. A bad field in this request no longer leaves the other
   fields applied, and the same goes for a node in a folder
   (`PATCH /folders/{id}/members/{idx}`): a refused detour no longer leaves the
-  new text saved, and the core checks a JSON node there too. (RU: Debug API: тело одиночного сервера можно править.
+  new text saved, and the core checks a JSON node there too. Text of another node type
+  (VLESS → Trojan) → 409 unless the request has `"force": true`; several nodes
+  sent to one folder node → 400. `raw` sent to an auto node in a folder
+  → 409 instead of replacing the group with a server. (RU: Debug API: тело одиночного сервера можно править.
   `PATCH /subs/{id}` принимает `raw` — текст самого узла, запись как на вкладке
   Source: id, место, вкл/выкл, detour, TLS и ссылки на узел остаются. Пустой
   или неразобранный текст, несколько узлов, отказ ядра → 400, прежний узел цел.
   Негодное поле в этом запросе больше не оставляет остальные поля
   применёнными. То же у узла в папке (`PATCH /folders/{id}/members/{idx}`):
   отказ по detour больше не оставляет новый текст записанным, а JSON-узел там
-  тоже проверяет ядро.)
+  тоже проверяет ядро. Текст узла другого
+  типа (VLESS → Trojan) → 409, пока в запросе нет `"force": true`; несколько
+  узлов на место одного в папке → 400. `raw` узлу автовыбора в папке → 409, раньше группа
+  заменялась сервером.)
+- **A rule and a DNS server can go to a server in a folder
+  ([task 790](docs/spec/tasks/790-rule-target-servers.md#update-2026-12-19-folder-servers-as-targets)).**
+  The target list gets a collapsed branch per folder that is on, after Servers,
+  as in the Detour server list. The rule follows the server when it is renamed
+  or moved and when the folder prefix changes; deleting the server or the
+  folder asks for another target. A standalone server renamed while it is off
+  no longer loses its rules. Subscription servers are still not offered. (RU:
+  Правило и DNS-сервер можно направить на сервер папки: в списке цели у каждой
+  включённой папки своя свёрнутая ветка, как в выборе Detour server. Правило
+  идёт за сервером при переименовании, переносе и смене префикса папки;
+  удаление сервера или папки спрашивает другую цель. Одиночный сервер,
+  переименованный выключенным, больше не теряет свои правила. Серверов подписок
+  в списке по-прежнему нет.)
+- **Backup import finds the server a rule or a DNS server points to**, also
+  when it has another name here or the launcher wrote the name of a folder
+  server without a space after the folder prefix. Before, the rule could go to
+  a local server with the same name. If it is unclear which server is meant,
+  the rule arrives turned off, and the import preview says why. A server added
+  under the name of any server or node already here gets `-2`. (RU: Импорт бэкапа находит сервер, на который
+  ведёт правило или DNS-сервер, и когда здесь он назван иначе, и когда лаунчер
+  записал имя сервера папки без пробела после префикса. Раньше правило могло
+  уйти на здешний сервер с тем же именем. Если неясно, какой сервер
+  имелся в виду, правило приезжает выключенным, и превью импорта называет
+  причину. Добавленный сервер, чьё имя уже носит любой
+  здешний сервер или узел, получает `-2`.)
+- **Debug API: a server in use is not deleted without a replacement.** When a
+  rule, the default route or a DNS server uses the server, `DELETE /subs/{id}`,
+  `/folders/{id}` and `/folders/{id}/members/{idx}` answer 409 with the list of
+  references; repeat with `?target=`. Before, the references moved to `vpn-1`
+  silently. (RU: Debug API: сервер, на который ссылаются, без замены не
+  удаляется. Если его использует правило, маршрут по умолчанию или DNS-сервер,
+  ответ 409 со списком ссылок; повторите с `?target=`. Раньше ссылки молча
+  уходили на `vpn-1`.)
 - **FakeIP hands out IPv6 addresses from `2001:2::/48`
   ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default
   IPv6 pool was `fc00::/18`. Chrome and Edge treat `fc00::` addresses as a
@@ -264,6 +374,45 @@
 
 ### Fixed
 
+- **Debug API: `POST /backup/import` answers again
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#ответ-на-запрос-который-перезапускает-сервер)).**
+  A full replace of `storage` was saved, but the connection was cut before the
+  answer. Now the answer arrives; if the port or the token has changed, or the
+  API is turned off, requests in progress are finished first. (RU: Debug API:
+  `POST /backup/import` снова отвечает. Полная замена `storage` сохранялась, но
+  соединение рвалось до ответа. Теперь ответ приходит; если сменились порт или
+  токен либо API выключили, начатые запросы сначала завершаются.)
+- **The summary after importing a desktop transfer file names what was imported
+  ([task 641](docs/spec/tasks/641-backup-import-ui-rules-replaced.md)).** A file
+  with three servers and no rules showed "Imported 0 rules and 4 settings". Now
+  it is "Imported. Servers: 3, folders: 1"; importing the same file again says
+  that nothing has changed. (RU: Итог импорта файла с компьютера называет, что
+  импортировано. После файла с тремя серверами без правил было «Импортировано
+  правил: 0, настроек: 4». Теперь «Импортировано. Серверов: 3, папок: 1», а
+  повторный импорт того же файла говорит, что ничего не изменилось.)
+- **Closed connections leave the Conns list after 30 seconds
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  Without new traffic they used to stay for minutes, and could come back after
+  being removed. (RU: Закрытые соединения уходят из списка Conns через 30
+  секунд. Раньше без нового трафика они висели минутами и могли вернуться после
+  удаления.)
+- **Profiler keeps recording after Reload
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  After Reload with the VPN on, the recording looked active but got no new
+  events until it was switched off and on. Now it goes on by itself, and the
+  events already recorded stay. The connection list in Statistics had the same
+  break. (RU: Запись в Profiler продолжается после Reload. После Reload при
+  включённом VPN запись выглядела включённой, но новых событий не получала, пока
+  её не выключить и не включить. Теперь она идёт дальше сама, записанные события
+  остаются. Тот же обрыв был у списка соединений в Statistics.)
+- **Profiler no longer records one connection twice
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  While recording, a connection could get a second open and close, so its
+  traffic was counted twice in the domain and IP lists, and Statistics could
+  show a live connection as closed. (RU: Profiler больше не записывает одно
+  соединение дважды. Во время записи у соединения могли появиться повторные
+  открытие и закрытие: его трафик в списках доменов и IP считался дважды, а
+  Statistics могла показать живое соединение закрытым.)
 - **Path MTU and the MTU it recommends are no longer too high
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
   packets were 8 bytes smaller than the size shown next to them, for IPv4 and

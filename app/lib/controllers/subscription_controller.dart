@@ -10,6 +10,7 @@ import '../models/core_reject_verdict.dart';
 import '../models/import_rule.dart';
 import '../models/node_link.dart';
 import '../models/direction.dart' show deleteReplacementTags;
+import '../models/link_group.dart';
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../models/server_list.dart';
@@ -65,6 +66,7 @@ import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_target_servers.dart';
+import '../services/server_names.dart';
 import '../services/settings_storage.dart';
 import '../services/main_direction_guard.dart';
 import '../services/startup_timing.dart';
@@ -732,8 +734,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     try {
       // Имя узла — ровно то, что в поле формы: значок по умолчанию форма
       // ставит в само поле, человек видит его и может стереть.
+      final before = _lists();
       _entries.add(SubscriptionEntry(list: us, nodeCount: us.nodes.length));
-      await _persist();
+      await _persistAdded(before);
       AppLog.I.info(
           'addUserServer: ${us.id} ${us.name} (${us.nodes.length} node)');
     } catch (e) {
@@ -834,7 +837,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // §137 — НЕ удаляем прежние WARP-узлы: каждый Get WARP добавляет новый,
       // юзер сам решает нужны ли дубли (разные endpoint/SNI/обфускация). Тег с
       // коллизия-суффиксом (` 2`/` 3`), эмодзи внутри тега (☁️ plain / ⛈️ AWG).
-      final tag = _uniqueWarpTag(
+      final tag = await _uniqueWarpTag(
           WarpAccount.nodeTag(warpPlus: account.warpPlus, hasAwg: account.awg != null));
 
       // §142 — reserved (client_id) в узел не пишется никогда (ни plain, ни
@@ -932,7 +935,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         );
       }
 
-      final tag = _uniqueWarpTag(MasqueAccount.nodeTag());
+      final tag = await _uniqueWarpTag(MasqueAccount.nodeTag());
       await _addMasqueNode(account, tag, vhttp: vhttp);
       if (_lastError != null) return null;
       return account;
@@ -1008,14 +1011,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return account.copyWith(awg: WarpClient.buildAmneziaAwg(quicParams));
   }
 
-  /// §137 — базовый [base]-тег + суффикс ` 2`/` 3`/… если уже занят среди
-  /// активных узлов. Эмодзи уже в [base] (☁️/⛈️).
-  String _uniqueWarpTag(String base) {
-    final existing = <String>{
-      for (final e in _entries)
-        if (e.list is UserServer)
-          for (final n in (e.list as UserServer).nodes) n.tag,
-    };
+  /// §137 — базовый [base]-тег + суффикс ` 2`/` 3`/… если уже занят любым
+  /// своим сервером или корневым именем. Эмодзи уже в [base] (☁️/⛈️).
+  Future<String> _uniqueWarpTag(String base) async {
+    final existing = (await _serverNames()).all;
     if (!existing.contains(base)) return base;
     for (var i = 2;; i++) {
       final candidate = '$base $i';
@@ -1276,6 +1275,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // этому адресу вместо отказа.
     final trimmed = subscriptionUrlOfLink(pasted) ?? pasted;
 
+    final before = _lists();
     _busy = true;
     _lastError = null;
     _lastExtrasDropped = false;
@@ -1351,7 +1351,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         );
         _entries.add(SubscriptionEntry(
             list: wgServer, nodeCount: wgServer.nodes.length));
-        await _persist();
+        await _persistAdded(before);
       } else if (isAmneziaVpnLink(trimmed)) {
         // §110 — Amnezia vpn://: один UserServer на ссылку, нод может быть
         // несколько (по WG/AWG контейнеру). rawBody = оригинальная ссылка,
@@ -1382,7 +1382,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         final vpnServer = named ? added : _autoEmoji(added);
         _entries.add(SubscriptionEntry(
             list: vpnServer, nodeCount: vpnServer.nodes.length));
-        await _persist();
+        await _persistAdded(before);
       } else if (isDirectLink(trimmed) &&
           _isLinkList(trimmed) &&
           decode(trimmed) is UriLines) {
@@ -1392,7 +1392,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         if (await _addUriLines(decode(trimmed) as UriLines, trimmed,
                 origin: origin) ==
             _JsonAdd.added) {
-          await _persist();
+          await _persistAdded(before);
         }
       } else if (isDirectLink(trimmed)) {
         final verdict = XrayDropVerdict();
@@ -1414,13 +1414,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         ));
         _entries.add(SubscriptionEntry(
             list: dlServer, nodeCount: dlServer.nodes.length));
-        await _persist();
+        await _persistAdded(before);
       } else {
         // §741 — комментарии `//`, `/* */`, `#` остаются в источнике записи
         // как набраны; разбор снимает их сам (`decode` → `jsonSourceText`).
         switch (await _addJsonNodes(trimmed, origin: origin)) {
           case _JsonAdd.added:
-            await _persist();
+            await _persistAdded(before);
           case _JsonAdd.empty:
             // Форму опознали, узлов не собралось — ошибку уже выставил
             // `_addJsonNodes`, и она точнее, чем «не распознано».
@@ -1801,24 +1801,27 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return cleared;
   }
 
-  /// Задача 790 — одиночные серверы не трогали — пул не считаем: он идёт
-  /// по всем источникам.
+  /// Задача 790 — правила и DNS идут за своим сервером (одиночным и из
+  /// папки). Пул источников считается, только когда на ушедший тег есть
+  /// ссылка: он идёт по всем узлам.
   Future<void> _retargetServerTargets(List<ServerList> before,
       List<ServerList> after, Map<NodeSpec, NodeSpec> renamed) async {
-    final ub = before.whereType<UserServer>().toList();
-    final ua = after.whereType<UserServer>().toList();
-    if (renamed.isEmpty &&
-        ub.length == ua.length &&
-        [for (var i = 0; i < ub.length; i++) identical(ub[i], ua[i])]
-            .every((x) => x)) {
+    final tags = renamedServerTags(before, after, renamed: renamed);
+    if (tags.isEmpty) return;
+    final impact = await SettingsStorage.outboundRefImpact(tags);
+    if (impact.rules.isEmpty &&
+        !impact.routeFinal &&
+        impact.dnsServers.isEmpty) {
       return;
     }
-    final moves = rootServerTargetMoves(
+    final groups = await SettingsStorage.getLinkGroups();
+    final moves = serverTargetMoves(
       before,
       after,
       renamed: renamed,
-      groups: await SettingsStorage.getLinkGroups(),
+      groups: groups,
       directions: await SettingsStorage.getDirections(),
+      rootTags: await _groupAndChainTags(groups),
     );
     if (moves.isEmpty) return;
     final r = await SettingsStorage.retargetOutboundRefs(moves);
@@ -1827,21 +1830,57 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         '${r.rules} rule(s), ${r.dnsServers} DNS server(s)');
   }
 
-  /// Задача 790 — финальные теги целей Servers одиночного сервера [index]
-  /// (на них могут ссылаться правила и DNS). Пусто — не одиночный сервер
-  /// или ни один узел не цель.
-  Future<List<String>> serverTargetTagsAt(int index) async {
+  Future<Set<String>> _groupAndChainTags(List<LinkGroup> groups) async => {
+        for (final g in groups) g.tag,
+        for (final c in await SettingsStorage.getChains()) c.tag,
+      };
+
+  /// Задача 790 — финальные теги целей источника [index] (на них могут
+  /// ссылаться правила и DNS): одиночный сервер или папка, у папки — только
+  /// члены [members], если заданы; выключенные тоже. Пусто — ни один узел не
+  /// цель.
+  @override
+  Future<List<String>> serverTargetTagsAt(int index,
+      {Set<int>? members}) async {
     if (index < 0 || index >= _entries.length) return const [];
     final list = _entries[index].list;
-    if (list is! UserServer) return const [];
-    final tags = rootServerTargetTags(
+    final nodes = switch (list) {
+      UserServer() => list.nodes,
+      FolderServers() => [
+          for (var i = 0; i < list.members.length; i++)
+            if (members == null || members.contains(i)) ?list.members[i].node,
+        ],
+      SubscriptionServers() => const <NodeSpec>[],
+    };
+    if (nodes.isEmpty) return const [];
+    final groups = await SettingsStorage.getLinkGroups();
+    return deletedServerTags(
       _lists(),
-      groups: await SettingsStorage.getLinkGroups(),
+      nodes,
+      groups: groups,
       directions: await SettingsStorage.getDirections(),
+      rootTags: await _groupAndChainTags(groups),
     );
-    return [
-      for (final n in list.nodes) ?tags[n],
-    ];
+  }
+
+  /// Цель замены [to] проверяется до любой записи: вне
+  /// [deleteReplacementTags] — [ArgumentError].
+  @override
+  Future<void> _checkReplacement(List<String> targets, String to) async {
+    if (targets.isEmpty) return;
+    final dirs = await SettingsStorage.getDirections();
+    if (!deleteReplacementTags(dirs, '').contains(to)) {
+      throw ArgumentError.value(to, 'to', 'not a replacement target');
+    }
+  }
+
+  /// Правила, `route_final` и DNS-серверы на удалённых серверах [targets] —
+  /// на цель замены [to].
+  @override
+  Future<void> _retargetDeleted(List<String> targets, String to) async {
+    if (targets.isEmpty) return;
+    await SettingsStorage.retargetOutboundRefs({for (final t in targets) t: to});
+    configDirty = true;
   }
 
   /// Удалить источник [index]. Задача 790 — правила, `route_final` и
@@ -1851,21 +1890,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<void> removeAt(int index, {String to = 'vpn-1'}) async {
     if (index < 0 || index >= _entries.length) return;
     final targets = await serverTargetTagsAt(index);
-    if (targets.isNotEmpty) {
-      final dirs = await SettingsStorage.getDirections();
-      if (!deleteReplacementTags(dirs, '').contains(to)) {
-        throw ArgumentError.value(to, 'to', 'not a replacement target');
-      }
-    }
+    await _checkReplacement(targets, to);
     final before = _lists();
     final gone = _entries.removeAt(index);
     final list = gone.list;
     // Статистика использования — вид ответа удалённой подписки забывается.
     if (list is SubscriptionServers) forgetSubscriptionFormat(list.id);
-    if (targets.isNotEmpty) {
-      await SettingsStorage.retargetOutboundRefs({for (final t in targets) t: to});
-      configDirty = true;
-    }
+    await _retargetDeleted(targets, to);
     // §439 (D-114) — ссылки на узлы удалённого источника гаснут: detour
     // снимается, позиция уходит из цепочки (цепочка остаётся, §393 D2).
     await _relink(
@@ -3390,14 +3421,20 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// §439 (D-113) — префикс одиночного сервера — часть его корневого адреса
   /// (`{tag: префикс + тег}`): смена [oldPrefix] на текущий переписывает
   /// ссылки на его узлы. У папки и подписки префикс адрес не меняет
-  /// (NODE_LINK §6 п. 2) — no-op.
+  /// (NODE_LINK §6 п. 2), но входит в финальный тег сервера папки: за ним идут
+  /// правила и DNS (задача 790). У подписки — no-op.
   Future<void> relinkServerTagPrefix(
       SubscriptionEntry entry, String oldPrefix) async {
     final list = entry.list;
-    if (list is! UserServer || list.tagPrefix == oldPrefix) return;
+    if (list.tagPrefix == oldPrefix) return;
     final index = _entries.indexOf(entry);
     if (index < 0) return;
     final before = _lists();
+    if (list is FolderServers) {
+      before[index] = list.copyWith(tagPrefix: oldPrefix);
+      return _retargetServerTargets(before, _lists(), const {});
+    }
+    if (list is! UserServer) return;
     before[index] = list.copyWith(tagPrefix: oldPrefix);
     if (await _relink(before) == null) return;
     await _persist();
@@ -3414,6 +3451,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   ///
   /// §722 — [dialect]: вид нового текста из классификации входа; не задан —
   /// вход, вид определяет движок.
+  ///
+  /// Имя занято другим своим сервером, папкой или корнем — запись не
+  /// пишется, возвращается [ServerNameTaken] (NODE_LINK §3).
   Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
       {String? nameHint, SourceDialect? dialect}) async {
     if (index < 0 || index >= _entries.length) {
@@ -3437,6 +3477,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         nameWrittenByEdit(list.rawBody, sources.join('\n')) ??
         (list.nodes.isEmpty ? '' : list.nodes.first.tag);
     nodes.first.applyRecordName(name);
+    final refused = await _nameTaken(list, nodes.first,
+        except: (l, _) => l.id == list.id);
+    if (refused != null) return refused;
+    // Пока читались занятые имена, запись могла сдвинуться или смениться.
+    index = _entries.indexWhere((e) => identical(e.list, list));
+    if (index < 0) return const ErrMsg(ErrKey.serverNotFound);
     final before = _lists();
     // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело ручного сервера:
     // вердикт ядра привязан к ТЕЛУ и на изменённом теле недействителен.

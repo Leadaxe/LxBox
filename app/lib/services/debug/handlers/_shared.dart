@@ -1,12 +1,22 @@
+import 'dart:math' show max;
+
 import '../../../models/codec/node_link_record.dart';
+import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/node_link.dart';
+import '../../../models/node_spec.dart' show NodeSpec;
+import '../../../models/node_warning.dart';
 import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
 import '../../../vpn/box_vpn_client.dart';
 import '../../builder/check_payload.dart' show checkPayloadFor;
 import '../../core_duration.dart';
+import '../../parser/body_decoder.dart';
+import '../../parser/parse_all.dart';
+import '../../parser/source_classify.dart';
+import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
+import '../serializers/subs.dart' show serializeParseDrop;
 import '../transport/request.dart';
 
 /// `?rebuild=true` на любом CRUD-хендлере: после успешного write'а
@@ -167,10 +177,108 @@ TlsPolicy? fieldTlsPatch(Map<String, dynamic> m, TlsPolicy current) {
   return next;
 }
 
+/// Задача 790 — `?target=`: куда уходят правила, `route_final` и DNS-серверы
+/// удаляемых серверов [tags]. На серверы ссылаются, а замены нет — 409 со
+/// списком ссылок: молча трафик не переводим (владелец, 19.12.2026).
+Future<String> deleteTarget(DebugRequest req, List<String> tags) async {
+  final target = req.q('target');
+  final allowed =
+      deleteReplacementTags(await SettingsStorage.getDirections(), '');
+  if (target != null) {
+    if (allowed.contains(target)) return target;
+    throw BadRequest('target "$target" is not a replacement target; '
+        'allowed: ${allowed.join(', ')}');
+  }
+  if (tags.isEmpty) return 'vpn-1';
+  final refs = await SettingsStorage.outboundRefImpact(tags);
+  final conflicts = <Map<String, Object?>>[
+    for (final name in refs.rules) {'kind': 'rule', 'name': name},
+    if (refs.routeFinal) {'kind': 'route_final'},
+    for (final tag in refs.dnsServers) {'kind': 'dns_server', 'name': tag},
+  ];
+  if (conflicts.isEmpty) return 'vpn-1';
+  final who = [
+    if (refs.rules.isNotEmpty)
+      'rules ${refs.rules.map((n) => '"$n"').join(', ')}',
+    if (refs.routeFinal) 'route_final',
+    if (refs.dnsServers.isNotEmpty)
+      'DNS servers ${refs.dnsServers.map((n) => '"$n"').join(', ')}',
+  ].join('; ');
+  throw Conflict(
+      'in use by $who; nothing deleted. Repeat with ?target=<replacement>: '
+      '${allowed.join(', ')}',
+      conflicts: conflicts);
+}
+
+/// 031F — проверка поля `raw` до записи, одна для одиночного сервера
+/// (`PATCH /subs/{id}`) и члена папки (`PATCH /folders/{id}/members/{idx}`).
+/// Текст — новый вход, как на Save вкладки Source (§722): вид определяет
+/// движок, документ обрезается до узловых массивов. [currentRaw] и [current] —
+/// текст и узел записи сейчас. Отказ — 400; другой тип протокола без [force] —
+/// 409: чаще всего это ошибка в адресе узла.
+Future<SourceItem> checkNodeRaw(
+  String raw, {
+  required String currentRaw,
+  required NodeSpec? current,
+  required bool force,
+}) async {
+  if (raw.trim().isEmpty) throw const BadRequest('field "raw" is empty');
+  final c = classifySource(raw);
+  if (c.jsonError != null) {
+    throw BadRequest('raw rejected: invalid JSON: ${c.jsonError}');
+  }
+  if (c.items.isEmpty) {
+    throw const BadRequest('raw rejected: not a node (link, WireGuard .conf, '
+        'sing-box or Xray outbound, or a document with outbounds/endpoints)');
+  }
+  final dropped = <NodeWarning>[];
+  final (:nodes, :written) = _nodesOf(raw, dropped);
+  // Запись с несколькими узлами (документ с двумя корнями) остаётся
+  // правимой: прочитанный `raw` принимается обратно.
+  final limit = max(1, _nodesOf(currentRaw).written);
+  // Массив — форма ввода, а не хранения: из него записался бы один элемент.
+  if (c.items.length > 1 || written > limit) {
+    throw BadRequest('raw rejected: ${max(c.items.length, written)} nodes, '
+        'expected $limit; add other nodes with a separate POST');
+  }
+  if (nodes.isEmpty) {
+    throw BadRequest('raw rejected: no node could be parsed, '
+        'the current one is kept',
+        dropped: [
+          for (final w in dropped)
+            if (w is RegistryWarning) serializeParseDrop(w),
+        ]);
+  }
+  final was = current?.protocol;
+  final now = nodes.first.protocol;
+  if (!force && was != null && was != now) {
+    throw Conflict('raw changes the node type from $was to $now, the current '
+        'node is kept; send "force": true to replace it');
+  }
+  final item = c.items.first;
+  await _requireCoreAccepts(item.text, item.dialect);
+  return item;
+}
+
+/// Узлы текста [raw] и число написанных — вместе с отвергнутыми записями и
+/// неразобранными строками: иначе из двух узлов негодный пропал бы молча.
+/// Повторы одного сервера в документе разбор схлопывает в один узел. Звено
+/// цепочки (`detour`) — часть своего узла.
+({List<NodeSpec> nodes, int written}) _nodesOf(String raw,
+    [List<NodeWarning>? dropped]) {
+  final decoded = decode(raw);
+  final out = dropped ?? <NodeWarning>[];
+  final nodes = parseAll(decoded, own: true, dropped: out);
+  final lines = decoded is UriLines && decoded.records == null
+      ? decoded.lines.length
+      : 0;
+  return (nodes: nodes, written: max(nodes.length + out.length, lines));
+}
+
 /// 031F — ворота ядра перед записью текста узла, как у Save экрана: JSON-узел
 /// уходит в конфиг дословно. Отказ ядра — 400; ядро не ответило — сохранение
 /// не блокируется.
-Future<void> requireCoreAccepts(String raw, SourceDialect dialect) async {
+Future<void> _requireCoreAccepts(String raw, SourceDialect dialect) async {
   if (!dialect.isJson) return;
   final payload = checkPayloadFor(raw, dialect);
   if (payload == null) return;

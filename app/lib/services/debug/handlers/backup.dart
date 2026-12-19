@@ -13,6 +13,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 
 /// `/backup/*` — экспорт/импорт пользовательских данных. Wire-format
 /// симметричен `BackupService` (см. `lib/services/backup_service.dart`):
@@ -96,7 +97,12 @@ Future<DebugResponse> _export(DebugRequest req) async {
 /// - `rebuild=true` — после restore зовёт `SubscriptionController.generateConfig`
 ///   и сохраняет в HomeState (то же что `POST /action/rebuild-config`).
 Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(
+    req,
+    _allParts,
+    // Конверт `GET /backup/export`.
+    ignored: const {'app', 'kind', 'created_at', 'source_app_version'},
+  );
   final merge = req.qBool('merge');
   final rebuild = req.qBool('rebuild');
   final applied = <String, dynamic>{};
@@ -176,6 +182,11 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
         onKept: (_) => vpnKept++,
       );
       if (merge) applied['vpn_settings_kept'] = vpnKept;
+      // Как `dropped_keys` у storage: чужая версия приносит чужие ключи, они
+      // не применяются и перечисляются в ответе.
+      final dropped =
+          vpn.keys.where((k) => !NativePrefsKeys.all.contains(k)).toList();
+      if (dropped.isNotEmpty) applied['vpn_settings_dropped'] = dropped;
     }
   }
 

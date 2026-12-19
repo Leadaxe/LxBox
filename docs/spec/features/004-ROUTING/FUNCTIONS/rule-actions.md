@@ -24,7 +24,7 @@ or in the editor, the mode — in the **Action & Resolve** sheet.
 |---|---|
 | `direct` | `outbound: direct-out` |
 | Direction (`vpn-1`, …) | `outbound: <tag>` |
-| Server, Tailscale node, hop chain, auto group (collapsed "Servers" section, [P21](../FEATURE.md#promises)) | `outbound: <final tag>` |
+| Server, Tailscale node, hop chain, auto group (collapsed "Servers" section, [P21](../FEATURE.md#promises)), server of a folder (a collapsed branch per folder) | `outbound: <final tag>` |
 | `block` | `outbound: block` (the service block outbound) |
 | Reject | `action: reject` |
 | Route to outbound | only the route rule (default) |

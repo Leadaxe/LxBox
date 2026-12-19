@@ -116,6 +116,33 @@ void main() {
     expect(rules.where((x) => x['outbound'] == 'NL'), isNotEmpty);
   });
 
+  test('цель — сервер папки: правило и DNS-сервер в конфиге', () async {
+    final r = await build([folder()]);
+    expect(r.capturedTargets, isEmpty);
+    final rules = ((r.config['route'] as Map)['rules'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(rules.where((x) => x['outbound'] == 'NL'), isNotEmpty);
+    final servers = ((r.config['dns'] as Map)['servers'] as List)
+        .cast<Map<String, dynamic>>();
+    expect(servers.singleWhere((x) => x['tag'] == 'doh')['detour'], 'NL');
+  });
+
+  test('цель — узел подписки: правило снято', () async {
+    final r = await build([
+      SubscriptionServers(
+        id: 's',
+        name: 'Sub',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://provider.example/s',
+        nodes: [parseUri(uriNL)!],
+      ),
+    ]);
+    expect(r.capturedTargets, contains(
+        const CapturedTarget(owner: 'To NL', target: 'NL', source: 'Sub')));
+  });
+
   test('папка выше сервера забрала тег — правило и DNS-сервер сняты, '
       'код rule_target_not_root', () async {
     final r = await build([folder(), server()]);

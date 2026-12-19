@@ -1,9 +1,8 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
-import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
+import '../../../models/ui_msg.dart' show MainDirectionWithoutServers, ServerNameTaken;
 import '../../../models/server_list.dart';
 import '../../node_link_address.dart';
-import '../../parser/source_classify.dart' show sourceDialectOf;
 import '../../probe/probe_controller.dart' show ProbeController;
 import '../../probe/probe_detour.dart';
 import '../../probe/probe_runner.dart';
@@ -13,6 +12,7 @@ import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §238 — `/folders/*` — CRUD папок серверов (§234) + headless probe (§236).
@@ -157,7 +157,7 @@ Future<DebugResponse> _single(String id, DebugRequest req, DebugContext ctx) asy
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'name'});
   final name = fieldString(body, 'name') ?? '';
   if (name.trim().isEmpty) {
     throw const BadRequest('field "name" required');
@@ -178,7 +178,10 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
   final sub = ctx.requireSub();
   final (idx, _, folder) = _requireFolder(sub, id);
   final keepServers = req.qBool('keep_servers');
-  await sub.deleteFolderAt(idx, keepServers: keepServers);
+  final retargeted =
+      keepServers ? const <String>[] : await sub.serverTargetTagsAt(idx);
+  final target = await deleteTarget(req, retargeted);
+  await sub.deleteFolderAt(idx, keepServers: keepServers, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
@@ -186,17 +189,22 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
     'id': id,
     'keep_servers': keepServers,
     'members_count': folder.members.length,
+    if (retargeted.isNotEmpty)
+      'healed': {'target': target, 'tags': retargeted},
     ...extras,
   });
 }
 
 Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'input', 'url', 'name_fallback'});
   final input = fieldString(body, 'input');
   final url = fieldString(body, 'url');
   if ((input == null) == (url == null)) {
     throw const BadRequest(
         'body must contain exactly one of "input" (paste) or "url" (one-shot snapshot)');
+  }
+  if (url != null && body.containsKey('name_fallback')) {
+    throw const BadRequest('field "name_fallback" applies only with "input"');
   }
   final sub = ctx.requireSub();
   final (idx, entry, folder) = _requireFolder(sub, id);
@@ -228,25 +236,33 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
   }, status: 201);
 }
 
+const _memberFields = {'raw', 'force', 'enabled', 'detour', 'tls'};
+
 Future<DebugResponse> _updateMember(
   String id,
   String idxSeg,
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
   final sub = ctx.requireSub();
   final (_, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
+  final shown = [
+    for (final reveal in const [false, true])
+      serializeFolderMember(folder.members[i], i, reveal: reveal),
+  ];
+  final body = strictBody(req, _memberFields, shown: shown);
+  dropShownRaw(body, shown);
 
-  final raw = fieldString(body, 'raw');
+  final rawField = fieldString(body, 'raw');
+  final force = fieldBool(body, 'force') ?? false;
   final enabled = fieldBool(body, 'enabled');
   // §439 (D-112) — ссылка `{folder_id?, tag}`; строка читается терпимо:
   // сырой тег соседа по папке — парой (S1), иначе корневой ссылкой.
   final detourField = fieldNodeLink(body, 'detour');
   // §636 — узловая TLS-политика члена; проверка до любых записей.
   final tlsField = fieldTlsPatch(body, folder.members[i].tls);
-  if (raw == null &&
+  if (rawField == null &&
       enabled == null &&
       detourField == null &&
       tlsField == null) {
@@ -254,10 +270,30 @@ Future<DebugResponse> _updateMember(
         '"enabled", "detour", "tls"');
   }
 
+  // Узел автовыбора — группа со своим составом: текст сервера её бы стёр.
+  final member = folder.members[i];
+  if (rawField != null && member.node?.isGroup == true) {
+    throw Conflict('member $i is an auto node: "raw" would replace the group '
+        'with a server; to do that, DELETE the member and POST the server to '
+        '/folders/{id}/members');
+  }
+
   // 031F — всё проверяется до первой записи: отказ не оставляет применённой
   // половину запроса. Detour — по папке, какой она станет после правки текста.
-  final edited =
-      sub.folderWithMemberEdit(folder, i, raw: raw, enabled: enabled);
+  final raw = rawField == null
+      ? null
+      : await checkNodeRaw(
+          rawField,
+          currentRaw: member.raw,
+          current: member.node,
+          force: force,
+        );
+  final edited = sub.folderWithMemberEdit(
+    folder,
+    i,
+    raw: raw?.text,
+    enabled: enabled,
+  );
   if (edited == null) {
     throw const BadRequest('raw rejected: no node could be parsed, '
         'the current one is kept');
@@ -272,7 +308,6 @@ Future<DebugResponse> _updateMember(
     if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
     if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
   }
-  if (raw != null) await requireCoreAccepts(raw, sourceDialectOf(raw));
   // Члены адресуются местом: папку изменили за время проверок — не писать.
   final idx = sub.entries.indexOf(entry);
   if (idx < 0 || !identical(entry.list, folder)) {
@@ -281,7 +316,12 @@ Future<DebugResponse> _updateMember(
   }
 
   if (raw != null) {
-    final err = await sub.updateMemberAt(idx, i, raw);
+    final err = await sub.updateMemberAt(idx, i, raw.text,
+        dialect: raw.dialect);
+    if (err is ServerNameTaken) {
+      throw Conflict('raw rejected: ${err.renderEn()} Free name: '
+          '"${err.suggested}"', suggested: err.suggested);
+    }
     if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
   }
   if (enabled != null) {
@@ -304,6 +344,7 @@ Future<DebugResponse> _updateMember(
     'action': 'folder-member-update',
     'member': serializeFolderMember(current, i, reveal: reveal),
     'folder': serializeFolderEntry(entry, reveal: reveal),
+    if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
     ...extras,
   });
 }
@@ -317,19 +358,23 @@ Future<DebugResponse> _removeMember(
   final sub = ctx.requireSub();
   final (idx, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
-  await sub.removeMemberAt(idx, i);
+  final retargeted = await sub.serverTargetTagsAt(idx, members: {i});
+  final target = await deleteTarget(req, retargeted);
+  await sub.removeMemberAt(idx, i, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
     'action': 'folder-member-delete',
     'index': i,
+    if (retargeted.isNotEmpty)
+      'healed': {'target': target, 'tags': retargeted},
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
     ...extras,
   });
 }
 
 Future<DebugResponse> _reorderMembers(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldIntList(body, 'order');
   if (order == null) {
     throw const BadRequest(
@@ -388,7 +433,7 @@ Future<DebugResponse> _moveMember(
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'to'});
   final to = fieldString(body, 'to') ?? '';
   if (to.isEmpty) {
     throw const BadRequest('field "to" required (target folder id)');
@@ -411,7 +456,7 @@ Future<DebugResponse> _moveMember(
 }
 
 Future<DebugResponse> _moveServerIn(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'server_id'});
   final serverId = fieldString(body, 'server_id') ?? '';
   if (serverId.isEmpty) {
     throw const BadRequest('field "server_id" required (single-server subs entry id)');
@@ -440,7 +485,7 @@ Future<DebugResponse> _moveServerIn(String id, DebugRequest req, DebugContext ct
 /// worst-case ~members/6 × timeout_ms; при больших папках снижать
 /// timeout_ms, чтобы уложиться в request-timeout сервера (30с).
 Future<DebugResponse> _probe(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'url', 'timeout_ms'});
   final sub = ctx.requireSub();
   final (_, _, folder) = _requireFolder(sub, id);
 

@@ -226,7 +226,7 @@ template (servers, presets)   user records   routing rules
   preset server tags live in the preset's namespace (`ru-direct:dns_ru`).
 - `detour` — `direct`, an active Direction, or a target from the "Servers"
   section: an enabled single root server, a root Tailscale node, a root hop
-  chain, an auto group (004 · P21), for an own server and for the outbound
+  chain, an auto group, or an enabled server of a folder (004 · P21), for an own server and for the outbound
   variable of a template server. A vanished channel stays in storage (the
   channel comes back — the server comes back); renaming the target moves the
   detour with it, deleting it asks for a replacement target.

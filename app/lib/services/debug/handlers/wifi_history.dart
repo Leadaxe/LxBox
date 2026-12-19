@@ -3,6 +3,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// `/wifi_history/*` — CRUD для §051 Phase 3 wifi history list.
@@ -50,7 +51,11 @@ Future<DebugResponse> _list() async {
 }
 
 Future<DebugResponse> _add(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(
+    req,
+    const {'ssid', 'bssid'},
+    ignored: const {'last_seen'},
+  );
   final ssid = fieldString(body, 'ssid') ?? '';
   if (ssid.trim().isEmpty) {
     throw const BadRequest('field "ssid" required');
@@ -66,7 +71,11 @@ Future<DebugResponse> _add(DebugRequest req) async {
 }
 
 Future<DebugResponse> _remove(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(
+    req,
+    const {'ssid', 'bssid'},
+    ignored: const {'last_seen'},
+  );
   final ssid = fieldString(body, 'ssid') ?? '';
   if (ssid.trim().isEmpty) {
     throw const BadRequest(
