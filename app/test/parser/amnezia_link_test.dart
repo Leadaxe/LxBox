@@ -114,7 +114,7 @@ void main() {
       expect(spec.awg!.fields['jc'], 4);
       expect(spec.awg!.fields['jmax'], 70);
       expect(spec.awg!.fields['h1'], 1239197098);
-      expect(spec.mtu, 1280); // §097 AWG-кламп при отсутствии явного MTU
+      expect(spec.mtu, 1280); // из last_config.mtu
       expect(spec.peers.single.endpointHost, '203.0.113.10');
     });
 
@@ -281,7 +281,7 @@ PersistentKeepalive = 25-35
           'hostName': '203.0.113.9',
         };
 
-    test('end-to-end: mtu 1376 из last_config клампится до 1280, keepalive '
+    test('end-to-end: mtu 1376 из last_config сохраняется, keepalive '
         '"25-35", тайминги, булевы, DNS без плейсхолдеров', () {
       final link = makeLink(export3(awg3Container()));
       final spec = parseAll(decode(link)).single as WireguardSpec;
@@ -292,13 +292,13 @@ PersistentKeepalive = 25-35
       expect(f['random_trailers'], true);
       expect(f['disable_cookies'], true);
       expect(f['h1'], 1);
-      expect(spec.mtu, 1280);
+      expect(spec.mtu, 1376);
       expect(spec.peers.single.persistentKeepalive, '25-35');
       expect(spec.rawSource, contains('MTU = 1376')); // fidelity исходника
       expect(spec.rawSource, contains('172.29.172.254'));
       expect(spec.rawSource, isNot(contains(r'$PRIMARY_DNS')));
       final map = spec.emit(TemplateVars.empty).map;
-      expect(map['mtu'], 1280);
+      expect(map['mtu'], 1376);
       expect(map['reject_after_time'], '150-180');
     });
 
@@ -309,14 +309,14 @@ PersistentKeepalive = 25-35
           .replaceFirst('[Interface]\n', '[Interface]\nMTU = 1200\n');
       c['awg']['last_config'] = jsonEncode(lc);
       final spec = parseAll(decode(makeLink(export3(c)))).single as WireguardSpec;
-      expect(spec.mtu, 1200); // ниже 1280 — уважаем, last_config.mtu не трогает
+      expect(spec.mtu, 1200); // last_config.mtu не трогает
       expect(spec.rawSource, isNot(contains('MTU = 1376')));
     });
 
-    test('без last_config.mtu и без MTU — дефолт AmneziaWG 1280', () {
+    test('без last_config.mtu и без MTU — дефолт AmneziaWG 1360', () {
       final spec = parseAll(decode(makeLink(export3(awg3Container(mtu: null)))))
           .single as WireguardSpec;
-      expect(spec.mtu, 1280);
+      expect(spec.mtu, 1360);
     });
   });
 

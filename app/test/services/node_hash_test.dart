@@ -5,6 +5,7 @@ import 'package:lxbox/models/auto_select.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/services/node_hash.dart';
 import 'package:lxbox/services/parser/json_parsers.dart';
+import 'package:lxbox/services/parser/uri_parsers.dart';
 
 import '../parser/engine_test_setup.dart';
 import '../parser/parse_link_as.dart';
@@ -432,6 +433,30 @@ void main() {
       final current = {'DE-1': seen};
       final out = migrateLegacyDisabledKeys(current, [_node('DE-1')]);
       expect(identical(out, current), isTrue);
+    });
+
+    test('§473 — AmneziaWG: ключ, записанный при прежнем mtu 1280, опознан', () {
+      // Прежние версии писали 1280 вместо большого и вместо отсутствующего.
+      const base =
+          'wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h.example:51820'
+          '?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA%3D'
+          '&address=10.0.0.2/32';
+      for (final kind in const ['&jc=4', '&keepalive=25-35']) {
+        final old =
+            legacyNodeIdentityHash(parseUri('$base$kind&mtu=1280#AWG')!);
+        for (final mtu in const ['', '&mtu=1320', '&mtu=1420']) {
+          final node = parseUri('$base$kind$mtu#AWG')!;
+          expect(migrateLegacyDisabledKeys({old: seen}, [node]), {'AWG': seen},
+              reason: '$kind$mtu');
+        }
+      }
+      // Обычному WireGuard mtu не менялся — чужой ключ он не принимает.
+      final plainOld =
+          legacyNodeIdentityHash(parseUri('$base&mtu=1280#WG')!);
+      expect(
+          migrateLegacyDisabledKeys(
+              {plainOld: seen}, [parseUri('$base&mtu=1420#WG')!]),
+          isEmpty);
     });
 
     test('второй заход после миграции ничего не меняет', () {

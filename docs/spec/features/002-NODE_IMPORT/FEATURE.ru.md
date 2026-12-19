@@ -95,10 +95,11 @@ Hysteria2, TUIC, AnyTLS, SOCKS, HTTP, SSH, NaiveProxy, WireGuard и MASQUE. Ка
   Свидетель: виджет-тест «роль private_key» и группа `copyNodeUri` (диалог
   «Link contains a private key», отмена не трогает буфер). Мутация: признак
   приватного ключа по классу узла, а не по роли поля в реестре.
-- **P14. AmneziaWG получает потолок MTU 1280.** Ссылка/INI без MTU → 1280, выше
-  → 1280 с кодом `awg_mtu_clamped`; обычный WireGuard не трогается; авторское
-  тело sing-box сохраняет значение с info-кодом. Свидетель: юнит «тело sing-box с mtu=1420:
-  значение цело, код info». Мутация: кламп по протоколу `wireguard` без
+- **P14. MTU узла AmneziaWG не меняется.** Написанное значение уходит в конфиг
+  как есть на любом входе; выше 1360 узел получает предупреждение `awg_mtu_high`;
+  без MTU → 1360 без кода; обычный WireGuard не трогается. Свидетель: кейсы
+  корпуса `awg_mtu_1360_kept`, `awg_mtu_1361_warned`, `awg_mtu_1420_clamped`.
+  Мутация: замена значения либо предупреждение по протоколу `wireguard` без
   признака AWG.
 - **P15. Баннер провайдера узлом не становится.** Ссылка на `0.0.0.0`,
   loopback или `localhost` отбрасывается кодом `provider_banner_link`, ремарка
@@ -123,7 +124,7 @@ Hysteria2, TUIC, AnyTLS, SOCKS, HTTP, SSH, NaiveProxy, WireGuard и MASQUE. Ка
 | Распаковка профиля Amnezia | ≤ 4 МиБ (анти-бомба) | лимит реестра |
 | Глубина снятия base64-обёрток | 2 | `max_unwrap_depth` видов источника |
 | Длина цепочки `detour` при импорте | ≤ 8 звеньев, дальше обрезается с кодом | лимит реестра |
-| Потолок MTU AmneziaWG | 1280 | правило реестра `wireguard.mtu` |
+| MTU AmneziaWG: дефолт и порог предупреждения | 1360 | правило реестра `wireguard.mtu` |
 | Комментарии в списке ссылок | строки с `#`, `//`, `;` | `line_comment_prefixes` |
 | Цели-баннеры | `0.0.0.0`, `127.0.0.1`, `::`, `::1`, `localhost` | `banner_targets` |
 | Служебные схемы | `incy`, `happ` с путём `routing/…` → info-код | `service_schemes` |

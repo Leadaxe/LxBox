@@ -1,14 +1,14 @@
 {
-  "note": "§472 шаг 7 — снимок identity wireguard/AWG (ссылка, INI, фабрики WARP), снятый СТАРЫМ путём ДО переезда (18.09.2026) || §480 «до переезда» (19.09.2026): кейсы с префиксом `b480:` дописаны тем же способом — прогоном текущего кода. dropped=true — узел сегодня отбраковывается; заведомо неверные тела фиксируются как есть. INI-кейсы `b480ini:` сняты с nameHint='file-hint'.",
+  "note": "§472 шаг 7 — снимок identity wireguard/AWG (ссылка, INI, фабрики WARP), снятый СТАРЫМ путём ДО переезда (18.09.2026) || §480 «до переезда» (19.09.2026): кейсы с префиксом `b480:` дописаны тем же способом — прогоном текущего кода. dropped=true — узел сегодня отбраковывается; заведомо неверные тела фиксируются как есть. INI-кейсы `b480ini:` сняты с nameHint='file-hint'. || §473 (19.12.2026): у AmneziaWG-кейсов заменён только mtu (1280 → написанный либо 1360) и пересчитана identity.",
   "cases": {
     "corpus:amnezia_vpn_awg": {
       "uri": "vpn://AAACwHicfVJtb9owEP4rkT-zYDuB4KhUQqNpoSPKgARNpJrcxAyrIUGJW7oi_vvuXE2bJnVxbD333Jvu5UyKpjZS16rtSLg9_xFJSOShVm9afpKnH6RH8A3PpJKd-Q5WOw0iOefkHeckdHKyndVGtTtZqIc8rydl2aquc8YOo-7IZS7vexz4abxCzrWnB4DCYaBIWv0ijbpXP0GfRvN59hSly9REm_XktJh-eMfgu1inGNTnFIR5AdhHcNA1Qkse5CvgAPGKoTEbIuQAh5j-zpLcE0wEVIyQQR0TXOBng9x5NosQQzoIuPXygRGCB3TIRwEQMwxz9ejQV0opg0s5Y1z6Pr--aiH-NdjAv02UarFNyfNjpYv3or-m8-nyJrtd0v189WSgqEGSRtEqZcssq8pvm6w5Ldazt3iajm3DVLeXrSp_tyz-8p82_duySVU1J1XOEhwRtVOgfdpzwrCPpd7U5bHRtQElpx6OiHluEHojLuywYGV0Z1Rt7pU6ykq_KLQcYHXkAgtzbFoDK2LtyeXy0COl2snnynz-cMf2TWdieVCg-CslQc-uaPXR6KYG3WRz68RNqcjlFxDH0w4",
-      "identity": "3ae375f68897c0ea3e579b8078cb85cbd22868091a8cd750efbfe35138138467",
+      "identity": "48d73b4fefb9723ec56b7b8f9b014fec40b7dbfc6abc0daf8b40c715c99aa954",
       "tag": "AWG Node",
       "body": {
         "type": "wireguard",
         "tag": "AWG Node",
-        "mtu": 1280,
+        "mtu": 1420,
         "address": [
           "10.8.1.2/32"
         ],
@@ -40,12 +40,12 @@
     },
     "corpus:amnezia_vpn_awg3": {
       "uri": "vpn://AAAEanjafVNtb9pADP4rKOq3QSAJKS1SPzAoBdqwLCGgqlTomjPlRnKXJgf0Rfz32aG026ROCJ39PD77iX1-M2IlNRMS8sJo3719ukbbYKmEV8FqbPdoG1UDD6P9ZmQq10g6DffURTTLlVaxShZbTCGUJMq0kNA5kwUFL8oQxDc8QzxhhV5gmaUo0x0t424oNeRLFsP9XHY4z6EoKhcVq2GemZbZqjv2XPbGIUInfjD0OsHtAt1q5SS87P4Y9979ufRzsWUaruEFQ6P-aDRd96Mg0v3ZpLPzel_-L-ZyFOOVJp6pkGVpMtkzmi6aoUWGi4ZNYSgndMggqknhiAwoxsKTQsinCAfP5iHzABiH3MeGQKyxWweV33fN6aDrPXmTx3qwtqKZPcriAf-2un2ZpE9XKm-x82dvG9pAKrs4IpDaZ5wL-YidEpSp1FuzGqgmgDW8dJbYzYlIoSSQsY8MgWqjSVitRdgv1PJXuIvhZxh-DZCxRGzh84pbs7ADHnseMMmLFVtDR2tIM13Oyq2VVZBS6SRnIsE3gbiSODpRsIcEukqtBRzBubzzAXIcuL95SER8aMfPaNQLLqdXQWM1Ctfam0SuH_X7YWQF02nCb2dTtfMmw9dxL7qgeQPqyIEfJz6--c-U_5l4J0nUDvjQJ0UNs_zVG9VKu13HD7mUPFNC0nfbDQc5y3LM83b59LEwPfiCRvHRJwp0aw6S-NBTvcFnbTmtU3RWqtBjlgIif6Si_SnXqUyJzkfKxRpzLsqkdIWS0goe5C5ERttqfAhGihQb91UjTgRdFxnVft8dY7_fI8VhyTaJ7n694l-q5FDEucj0YcE7syunMlYciJGFRaVatmmfm-XhNg-4TXgp0TL2vwEy414z",
-      "identity": "cef22c0d9efdcf29cb131c293f68c9c4ddbc69cc9c543a51a6d47516de19982f",
+      "identity": "bb16ac71b2f6243a998a643c017c1541adc42f1fd16a79c7d9f007d2f03bfe14",
       "tag": "AWG3 Node",
       "body": {
         "type": "wireguard",
         "tag": "AWG3 Node",
-        "mtu": 1280,
+        "mtu": 1376,
         "address": [
           "10.8.1.7/32"
         ],
@@ -129,12 +129,12 @@
     },
     "corpus:awg3_full_params": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@host.example.com:30565?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.8.1.7/32&allowedips=0.0.0.0/0,::/0&mtu=1376&keepalive=25-35&jc=4&jmin=10&jmax=50&s1=55&s2=42&s3=40&s4=12&h1=1&h2=2&h3=3&h4=4&headerprotectionkey=Bw4VHCMqMTg%2FRk1UW2JpcHd%2BhYyTmqGor7a9xMvS2eA%3D&contentpaddingaddition=10-100&rekeyaftertime=100-120&rekeytimeout=3-7&rejectaftertime=150-180&keepalivetimeout=5-15&maxhandshakeattempts=15-20&randomtrailers=on&disablecookies=on#awg3-server",
-      "identity": "934791bd04e27a5a5f6c623d2e7ff3067fb0b521995fafdb18d3e1942789f5cd",
+      "identity": "b7d871eac6da37c5c5319af9059b4dd35ee019ea92dfee8614d135e87b9e1193",
       "tag": "awg3-server",
       "body": {
         "type": "wireguard",
         "tag": "awg3-server",
-        "mtu": 1280,
+        "mtu": 1376,
         "address": [
           "10.8.1.7/32"
         ],
@@ -181,12 +181,12 @@
     },
     "corpus:awg_bad_numeric_skipped": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.10.10.2%2F32&allowedips=0.0.0.0%2F0%2C%3A%3A%2F0&jc=not-a-number&jmin=50#awg-server",
-      "identity": "7d576b1a0f25d309f8e21585d9836fde993320ce8ddd8cd96eef9fedf0d03a8b",
+      "identity": "bb8d90ce48595d083ea87e4a98f580d900d3dca89d74ad3e45a3b8617784ce4d",
       "tag": "awg-server",
       "body": {
         "type": "wireguard",
         "tag": "awg-server",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.10.10.2/32"
         ],
@@ -206,12 +206,12 @@
     },
     "corpus:awg_conf_base64": {
       "uri": "awg://W0ludGVyZmFjZV0KUHJpdmF0ZUtleSA9IEFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE9CkFkZHJlc3MgPSAxMC4xMDEuMC4yLzMyCkROUyA9IDEuMS4xLjEKCkpjID0gMTIwCkptaW4gPSAyMwpKbWF4ID0gOTExCgpTMSA9IDU2ClMyID0gNDgKUzMgPSAzMgpTNCA9IDE2CgpIMSA9IDEKSDIgPSAyCkgzID0gMwpINCA9IDQKCkhlYWRlclByb3RlY3Rpb25LZXkgPSBBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJPQpDb250ZW50UGFkZGluZ0FkZGl0aW9uID0gMTYtNjQKUmVrZXlBZnRlclRpbWUgPSAzMDAwLTQwMDAKUmVrZXlUaW1lb3V0ID0gNS0xMApSZWplY3RBZnRlclRpbWUgPSAxODAtMTkwCktlZXBhbGl2ZVRpbWVvdXQgPSA4LTE1Ck1heEhhbmRzaGFrZUF0dGVtcHRzID0gMTUtMjEKClJhbmRvbVRyYWlsZXJzID0gb24KRGlzYWJsZUNvb2tpZXMgPSBvZmYKCltQZWVyXQpQdWJsaWNLZXkgPSBBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFPQpQcmVzaGFyZWRLZXkgPSBBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNPQpBbGxvd2VkSVBzID0gMC4wLjAuMC8wCkVuZHBvaW50ID0gOTEuMjQ3LjIzNS45NDo1MTgyMQpQZXJzaXN0ZW50S2VlcGFsaXZlID0gMjUK#AmneziaWG-3.1",
-      "identity": "581440a26ae0db9dbd14bd64c1134cab8f63e1072e63d9ca86b00cffc8155db9",
+      "identity": "1f7a7eb50d4b2ea99698749665ee5c3b55f5e86675f2ee89a907a4b2a6b69df5",
       "tag": "AmneziaWG-3.1",
       "body": {
         "type": "wireguard",
         "tag": "AmneziaWG-3.1",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.101.0.2/32"
         ],
@@ -251,12 +251,12 @@
     },
     "corpus:awg_conf_base64_no_label": {
       "uri": "awg://W0ludGVyZmFjZV0KUHJpdmF0ZUtleSA9IEFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE9CkFkZHJlc3MgPSAxMC4xMDEuMC4yLzMyCkROUyA9IDEuMS4xLjEKCkpjID0gMTIwCkptaW4gPSAyMwpKbWF4ID0gOTExCgpTMSA9IDU2ClMyID0gNDgKUzMgPSAzMgpTNCA9IDE2CgpIMSA9IDEKSDIgPSAyCkgzID0gMwpINCA9IDQKCkhlYWRlclByb3RlY3Rpb25LZXkgPSBBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJPQpDb250ZW50UGFkZGluZ0FkZGl0aW9uID0gMTYtNjQKUmVrZXlBZnRlclRpbWUgPSAzMDAwLTQwMDAKUmVrZXlUaW1lb3V0ID0gNS0xMApSZWplY3RBZnRlclRpbWUgPSAxODAtMTkwCktlZXBhbGl2ZVRpbWVvdXQgPSA4LTE1Ck1heEhhbmRzaGFrZUF0dGVtcHRzID0gMTUtMjEKClJhbmRvbVRyYWlsZXJzID0gb24KRGlzYWJsZUNvb2tpZXMgPSBvZmYKCltQZWVyXQpQdWJsaWNLZXkgPSBBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFPQpQcmVzaGFyZWRLZXkgPSBBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNPQpBbGxvd2VkSVBzID0gMC4wLjAuMC8wCkVuZHBvaW50ID0gOTEuMjQ3LjIzNS45NDo1MTgyMQpQZXJzaXN0ZW50S2VlcGFsaXZlID0gMjUK",
-      "identity": "581440a26ae0db9dbd14bd64c1134cab8f63e1072e63d9ca86b00cffc8155db9",
+      "identity": "1f7a7eb50d4b2ea99698749665ee5c3b55f5e86675f2ee89a907a4b2a6b69df5",
       "tag": "91.247.235.94",
       "body": {
         "type": "wireguard",
         "tag": "91.247.235.94",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.101.0.2/32"
         ],
@@ -302,12 +302,12 @@
     },
     "corpus:awg_default_mtu_low": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.0.0.2/32&allowedips=0.0.0.0/0&jc=10#n",
-      "identity": "c5c89f3aab643b43959e60727a635c3f94ccaff346349ff87fabedf64cff2c6c",
+      "identity": "7d37201642497b1f81153e44b3cd76cacc6990da273f27508b801c75ccdcc11a",
       "tag": "n",
       "body": {
         "type": "wireguard",
         "tag": "n",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -327,12 +327,12 @@
     },
     "corpus:awg_full_fields": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.10.10.2%2F32&allowedips=0.0.0.0%2F0%2C%3A%3A%2F0&mtu=1408&keepalive=25&jc=10&jmin=50&jmax=100&s1=20&s2=20&s3=60&s4=60&h1=1234567890&h2=1234567891&h3=1234567892&h4=1234567893&i1=%3Cb%200x000100002112a442%3E%3Cr%2012%3E&i2=%3Cb%200x010100002112a442%3E%3Cr%2012%3E&i3=%3Cr%2024%3E#awg-server",
-      "identity": "be5a4b9aff3b2a5c23ae41fd8871e895a01db8b53446ea81a7a8043382fc1d9b",
+      "identity": "22bb5a167a24c97c82f878e541fd6232519c080009947024a0ba6248212caa72",
       "tag": "awg-server",
       "body": {
         "type": "wireguard",
         "tag": "awg-server",
-        "mtu": 1280,
+        "mtu": 1408,
         "address": [
           "10.10.10.2/32"
         ],
@@ -367,12 +367,12 @@
     },
     "corpus:awg_full_params": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@host.example.com:51821?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&allowedips=0.0.0.0/0,::/0&mtu=1408&keepalive=25&jc=10&jmin=50&jmax=100&s1=20&s2=20&s3=60&s4=60&h1=1234567890&h2=1234567891&h3=1234567892&h4=1234567893&i1=%3Cb%200x000100002112a442%3E%3Cr%2012%3E&i3=%3Cr%2024%3E#awg-server",
-      "identity": "0f4e7cfc1578a13d48b714fc78618691e7b569f95a7cbf3fc5bfc5e6ea2d207e",
+      "identity": "408cac23b4c220b9dc3356cb7ac30014691245b99090b79774f1a235faf6db26",
       "tag": "awg-server",
       "body": {
         "type": "wireguard",
         "tag": "awg-server",
-        "mtu": 1280,
+        "mtu": 1408,
         "address": [
           "10.0.0.2/32"
         ],
@@ -406,12 +406,12 @@
     },
     "corpus:awg_h1_above_int32": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.10.10.2%2F32&allowedips=0.0.0.0%2F0%2C%3A%3A%2F0&jc=10&h1=4000000000&i1=%3Cr%2024%3E#awg-server",
-      "identity": "a22c76dd5ad8c8baee126508fd907d18c8e13b3824f8492cabec59643fb278aa",
+      "identity": "2da6ef3924bd38664e29f4697f2ae3a696ceb587794979071cefc1c11cac4143",
       "tag": "awg-server",
       "body": {
         "type": "wireguard",
         "tag": "awg-server",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.10.10.2/32"
         ],
@@ -434,12 +434,12 @@
     },
     "corpus:awg_header_ranges": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.10.10.2%2F32&allowedips=0.0.0.0%2F0%2C%3A%3A%2F0&h1=43613244-384550127&h2=300-200&h3=10-x&h4=992706287&jc=10-20#awg-server",
-      "identity": "94c094803ffdcdf38455db8bd623a02d0d50a1f0d496b2c2760e5f7c40f1e535",
+      "identity": "86cc6bdd3cb7cae20755fb8ecffaf9aaa681b05c5b28fff8110b56ea5b2fc9a6",
       "tag": "awg-server",
       "body": {
         "type": "wireguard",
         "tag": "awg-server",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.10.10.2/32"
         ],
@@ -462,12 +462,12 @@
     },
     "corpus:awg_i1_only_marks_awg": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.0.0.2/32&allowedips=0.0.0.0/0&i1=%3Cr+24%3E&mtu=1500#n",
-      "identity": "28c9981f79d6c53cd4078ffd0a8c45d339c6a9f07851db3be635d36e79a82aa1",
+      "identity": "82ed00bece5b1d7258b2d69ecd66a846350e378064cf1964c4a4d3b59fe434dd",
       "tag": "n",
       "body": {
         "type": "wireguard",
         "tag": "n",
-        "mtu": 1280,
+        "mtu": 1500,
         "address": [
           "10.0.0.2/32"
         ],
@@ -487,12 +487,12 @@
     },
     "corpus:awg_jc_invalid_dropped": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@example-1.com:51820?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&jc=abc&jmin=50#awg-badjc",
-      "identity": "b72bac98c8bf44008fad2352a8ec3058fb6dec35bcab26baf3d5b78077ce84b0",
+      "identity": "63b13cb3ec081f2dc2155aa7d62af67e83559caef997509c25e43ebb2648ad24",
       "tag": "awg-badjc",
       "body": {
         "type": "wireguard",
         "tag": "awg-badjc",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -512,12 +512,12 @@
     },
     "corpus:awg_jc_zero_explicit": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@example-1.com:51820?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&jc=0#awg-jc0",
-      "identity": "5765bac70c5264f6c3b3d2180aacb439dbeb36a388a4a4e506d5c53a0eee1a8a",
+      "identity": "7220f6424c899a506813dd6a3828b0739f02f5fa5d82cd41db86c77b0abb9a56",
       "tag": "awg-jc0",
       "body": {
         "type": "wireguard",
         "tag": "awg-jc0",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -538,12 +538,12 @@
     },
     "corpus:awg_jc_zero_preserved": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.10.10.2%2F32&allowedips=0.0.0.0%2F0%2C%3A%3A%2F0&jc=0#awg-server",
-      "identity": "801a773a21681b9388732b4e001c566fcdfabab6a68b06c7fc68e90044dfa27e",
+      "identity": "b2dcd78b8c5173213864e1438b65006cd27a5401350d6a81b0ca7bffc2ee4043",
       "tag": "awg-server",
       "body": {
         "type": "wireguard",
         "tag": "awg-server",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.10.10.2/32"
         ],
@@ -590,12 +590,12 @@
     },
     "corpus:awg_mtu_1420_clamped": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@example-1.com:51820?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&jc=10&mtu=1420#awg-clamp",
-      "identity": "5ca4527b58b8b3fc9da89a2a4a1968452994f8643f8a2d94783657e90355dbc2",
+      "identity": "99e6f876be79de56e5a7899e594027e7a0bf89d2c9708eaf6db0bdd59b1cb7ec",
       "tag": "awg-clamp",
       "body": {
         "type": "wireguard",
         "tag": "awg-clamp",
-        "mtu": 1280,
+        "mtu": 1420,
         "address": [
           "10.0.0.2/32"
         ],
@@ -616,12 +616,12 @@
     },
     "corpus:awg_mtu_clamped_1280": {
       "uri": "wireguard://UFJJVkFURUtFWTAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=@wg.example-1.com:51821?publickey=QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVowMTIzNDU%3D&address=10.0.0.2/32&allowedips=0.0.0.0/0&jc=10&mtu=1420#n",
-      "identity": "c5c89f3aab643b43959e60727a635c3f94ccaff346349ff87fabedf64cff2c6c",
+      "identity": "364318095a26ded3268e84f916250c745a50e52e595ea65ec70e1dff17386e6f",
       "tag": "n",
       "body": {
         "type": "wireguard",
         "tag": "n",
-        "mtu": 1280,
+        "mtu": 1420,
         "address": [
           "10.0.0.2/32"
         ],
@@ -666,12 +666,12 @@
     },
     "corpus:awg_no_mtu_default_1280": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@example-1.com:51820?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&jc=10#awg-nomtu",
-      "identity": "5ca4527b58b8b3fc9da89a2a4a1968452994f8643f8a2d94783657e90355dbc2",
+      "identity": "15cca3711c46c4e27464ec39e735ca20c680fb712b0c15559a367b078d545ef8",
       "tag": "awg-nomtu",
       "body": {
         "type": "wireguard",
         "tag": "awg-nomtu",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -692,12 +692,12 @@
     },
     "corpus:awg_ranged_h1_mixed": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@example-1.com:51820?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&h1=43613244-384550127&h2=826869626#awg-ranged",
-      "identity": "4a50ff5e1abf81dad6e848ac042fcbdbbfc6d3927f565410acdd75ee52524fef",
+      "identity": "94e49ff8c3a4ae2360d799d87478ea6956e9a33aafabb4a7ea3d8e075578832b",
       "tag": "awg-ranged",
       "body": {
         "type": "wireguard",
         "tag": "awg-ranged",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -719,12 +719,12 @@
     },
     "corpus:awg_ranged_h_broken_dropped": {
       "uri": "wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@example-1.com:51820?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&h1=10-&h2=a-b&h3=-5&h4=1-2-3&jc=4#awg-badh",
-      "identity": "ee6c02c25c51190635eaf37c2a203785dfb37f4af931e8719e427ae9b1304ba5",
+      "identity": "fa1e4261713bdce66d1e389bdefd5e74ca70fc8642094cd3f92cc7ce15eb764c",
       "tag": "awg-badh",
       "body": {
         "type": "wireguard",
         "tag": "awg-badh",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -745,12 +745,12 @@
     },
     "corpus:awg_scheme_alias": {
       "uri": "awg://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=@host.example.com:51821?publickey=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=&address=10.0.0.2/32&jc=10&jmin=50&jmax=100&h1=1234567890#awg-alias",
-      "identity": "bb08262a470ef281dd2ae5795775808fba26414ff040afcc7e4e09680416c791",
+      "identity": "7311590a9f8549b7f56891d39a15ebd9658399d0e3a097b238b78ce16fb6e535",
       "tag": "awg-alias",
       "body": {
         "type": "wireguard",
         "tag": "awg-alias",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -933,12 +933,12 @@
     },
     "corpus:masquerade_suppressed_by_i1": {
       "uri": "wireguard://JSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4=@192.0.2.73:955?publickey=ZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5%2FPj4%2Bq80%3D&address=172.16.0.2%2F32&allowedips=0.0.0.0%2F0&i1=%3Cb%200x11%3E&ip=quic&id=example-1.com#WARP",
-      "identity": "6fa828fe354dba0a5a5ac0420cd8aea34f01a3ca5bd7df4833496a95000e1741",
+      "identity": "16a95d4153da82851e9ff09c1d1ab0bb60508e86d24ca248cc8ed2c3938ce3ca",
       "tag": "WARP",
       "body": {
         "type": "wireguard",
         "tag": "WARP",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "172.16.0.2/32"
         ],
@@ -1252,12 +1252,12 @@
     },
     "corpus:warp_masquerade_ip_id_ib": {
       "uri": "wireguard://JSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4=@192.0.2.73:955?publickey=ZWZnaGlqa2xtbm9wcXJzdHV2d3h5ent8fX5%2FPj4%2Bq80%3D&address=172.16.0.2%2F32&allowedips=0.0.0.0%2F0&jc=4&jmin=40&jmax=70&s1=0&s2=0&h1=1&h2=2&h3=3&h4=4&ip=quic&id=www.example-1.com&ib=chrome#WARP",
-      "identity": "e563e20d50ddbce2b730cbe265f3d9f2be43fdab891b73e7390f95c80a4de134",
+      "identity": "0867d1f0772f85fe14208fa51d04b40708d984fc87347ac51707a2bb503b010f",
       "tag": "WARP",
       "body": {
         "type": "wireguard",
         "tag": "WARP",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "172.16.0.2/32"
         ],
@@ -1371,12 +1371,12 @@
     },
     "test:wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h:51820?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=&address=10.0.0.2/32&jc=0": {
       "uri": "wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h:51820?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=&address=10.0.0.2/32&jc=0",
-      "identity": "3fb1aab32d18f71cdec8c35f8296cde92236e1ebd2fbca0aeaf6d3fee6ad9270",
+      "identity": "98e7c3b2179d332f6d47b94bf32695617f25715fd4919d0c2cdf93efb3b804c9",
       "tag": "wireguard-h-51820",
       "body": {
         "type": "wireguard",
         "tag": "wireguard-h-51820",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -1397,12 +1397,12 @@
     },
     "test:wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h:51820?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=&address=10.0.0.2/32&jc=abc&jmin=50": {
       "uri": "wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h:51820?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=&address=10.0.0.2/32&jc=abc&jmin=50",
-      "identity": "ac4f4177f5a81d09c433e5b1e007cd4a13d41a51c597854bf01b607394398626",
+      "identity": "d141c606d792b5e74148431a4a835da3805c60cc449ee76dff2e9679bf199153",
       "tag": "wireguard-h-51820",
       "body": {
         "type": "wireguard",
         "tag": "wireguard-h-51820",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -1422,12 +1422,12 @@
     },
     "test:wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h:51820?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=&address=10.0.0.2/32&jmin=50&jmax=100": {
       "uri": "wireguard://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=@h:51820?publickey=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=&address=10.0.0.2/32&jmin=50&jmax=100",
-      "identity": "0c83fa177b6077e526a8ba7e513076eae3ca7ac54ebb297ca713cb8503a88a38",
+      "identity": "82615a324a9e7b965a34b3647e4d32618b4ff0e837d5b4692ca263b77919b660",
       "tag": "wireguard-h-51820",
       "body": {
         "type": "wireguard",
         "tag": "wireguard-h-51820",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],
@@ -1768,12 +1768,12 @@
     },
     "ini:awg2/nohint": {
       "ini": "[Interface]\nPrivateKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\nAddress = 10.2.0.2/32\nMTU = 1420\nJc = 4\nJmin = 40\nJmax = 70\nS1 = 50\nS2 = 100\nH1 = 1234567\nH2 = 2345678\nH3 = 3456789\nH4 = 4567890\n\n[Peer]\nPublicKey = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = 1.2.3.4:51820\nPersistentKeepalive = 25\n",
-      "identity": "1b0540f2540ec62d57e220ce6d5a148cfe5c0d35247c201a843e284fbf662d47",
+      "identity": "e3e5dc98a8deb54aa1ee67b43fe4d93eca53562d3447dd84c973d2f28ba81c15",
       "tag": "WireGuard",
       "body": {
         "type": "wireguard",
         "tag": "WireGuard",
-        "mtu": 1280,
+        "mtu": 1420,
         "address": [
           "10.2.0.2/32"
         ],
@@ -1803,12 +1803,12 @@
     },
     "ini:awg2/file-hint": {
       "ini": "[Interface]\nPrivateKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\nAddress = 10.2.0.2/32\nMTU = 1420\nJc = 4\nJmin = 40\nJmax = 70\nS1 = 50\nS2 = 100\nH1 = 1234567\nH2 = 2345678\nH3 = 3456789\nH4 = 4567890\n\n[Peer]\nPublicKey = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = 1.2.3.4:51820\nPersistentKeepalive = 25\n",
-      "identity": "1b0540f2540ec62d57e220ce6d5a148cfe5c0d35247c201a843e284fbf662d47",
+      "identity": "e3e5dc98a8deb54aa1ee67b43fe4d93eca53562d3447dd84c973d2f28ba81c15",
       "tag": "file-hint",
       "body": {
         "type": "wireguard",
         "tag": "file-hint",
-        "mtu": 1280,
+        "mtu": 1420,
         "address": [
           "10.2.0.2/32"
         ],
@@ -1838,12 +1838,12 @@
     },
     "ini:awg3/nohint": {
       "ini": "[Interface]\nPrivateKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\nAddress = 10.2.0.2/32\nJc = 4\nS1 = 50\nS2 = 100\nS3 = 20\nS4 = 20\nHeaderProtectionKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\nRandomTrailers = on\nRekeyAfterTime = 100-200\n\n[Peer]\nPublicKey = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 1.2.3.4:51820\n",
-      "identity": "0f7685a21ad74d3867a3ab6dcb2d2494a9af93060d8be794e99e1d6d2d2c59d6",
+      "identity": "1318bbabb4b3df81455040d51b42d00a8f9b3af7c0e048bb0d21fa1a8d8b8b18",
       "tag": "WireGuard",
       "body": {
         "type": "wireguard",
         "tag": "WireGuard",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.2.0.2/32"
         ],
@@ -1870,12 +1870,12 @@
     },
     "ini:awg3/file-hint": {
       "ini": "[Interface]\nPrivateKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\nAddress = 10.2.0.2/32\nJc = 4\nS1 = 50\nS2 = 100\nS3 = 20\nS4 = 20\nHeaderProtectionKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\nRandomTrailers = on\nRekeyAfterTime = 100-200\n\n[Peer]\nPublicKey = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=\nAllowedIPs = 0.0.0.0/0\nEndpoint = 1.2.3.4:51820\n",
-      "identity": "0f7685a21ad74d3867a3ab6dcb2d2494a9af93060d8be794e99e1d6d2d2c59d6",
+      "identity": "1318bbabb4b3df81455040d51b42d00a8f9b3af7c0e048bb0d21fa1a8d8b8b18",
       "tag": "file-hint",
       "body": {
         "type": "wireguard",
         "tag": "file-hint",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.2.0.2/32"
         ],
@@ -2742,12 +2742,12 @@
     },
     "b480:awg_no_fragment": {
       "uri": "awg://AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE%3D@example-1.com:51820?publickey=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI%3D&address=10.0.0.2%2F32&allowedips=0.0.0.0%2F0&jc=4&jmin=40&jmax=70",
-      "identity": "9032457053222a66dda2cbc6a8de6978b7dd028ae18eb1d9e4344294d48d6502",
+      "identity": "09211cef94ac0c5a60f344e9f3eb5727872e379ea1e907bb5e6758db2c51d110",
       "tag": "wireguard-example-1.com-51820",
       "body": {
         "type": "wireguard",
         "tag": "wireguard-example-1.com-51820",
-        "mtu": 1280,
+        "mtu": 1360,
         "address": [
           "10.0.0.2/32"
         ],

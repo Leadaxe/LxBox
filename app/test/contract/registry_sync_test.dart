@@ -58,6 +58,9 @@ const _launcherOnlyBackupCodes = <String>{
   // include LxBox хранит и на импорте молчит, предупреждает сборка (кейс
   // v10_direction_include.expected.lxbox.json).
   'backup_direction_include_dropped',
+  // Контракт 1.1.226 — правило импорта с регуляркой вне RE2: у лаунчера
+  // движок RE2, у LxBox такие образцы работают.
+  'backup_import_rule_invalid',
 };
 
 Map<String, dynamic> _loadBackupWarnings() {

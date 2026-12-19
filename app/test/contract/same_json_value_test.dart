@@ -1,7 +1,8 @@
 // §616 (контракт 1.1.114, PARSING_PRINCIPLES §6.3) — сравнение «до/после» у
 // авторского тела: числа по величине при любом типе, объекты и массивы
 // вглубь, строка и число — разные. Info-код без изменения значения по пути
-// идёт без `applied: false`, особых кодов (прежде `awg_mtu_high`) нет.
+// идёт без `applied: false`, то же у правила
+// `max_when` с `keep` (`awg_mtu_high`) при любом уровне кода.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/services/contract/body_edit.dart';
@@ -39,7 +40,7 @@ void main() {
     });
   });
 
-  group('applyRegistryEdits: info-код авторского тела', () {
+  group('applyRegistryEdits: код авторского тела, который значение не меняет', () {
     setUpAll(loadEngineSections);
     tearDownAll(unloadEngineSections);
 

@@ -125,7 +125,7 @@ void main() {
             expect(legacyNodeIdentityHash(byConf), wantConf['identity'],
                 reason: 'identity WARP-.conf plus=$plus res=$res ka=$ka');
             expect(byConf.tag, wantConf['tag']);
-            // Обфусцированный WARP это AmneziaWG: потолок MTU обязан стоять.
+            // WARP пишет свой 1280 явно.
             expect(byConf.mtu, 1280);
             checked += 2;
           }
@@ -175,23 +175,23 @@ void main() {
     });
   });
 
-  group('§473 — потолок и дефолт MTU исполняет РЕЕСТР', () {
+  group('§473 — дефолт и предупреждение MTU исполняет РЕЕСТР', () {
     String wg(String extra) => 'wireguard://$_priv@h.example:51820'
         '?publickey=$_pub&address=10.0.0.2/32$extra#n';
 
-    test('AWG с mtu=1420 → тело 1280, код awg_mtu_clamped со значением 1420',
+    test('AWG с mtu=1420 → тело 1420, код awg_mtu_high',
         () {
       final spec = parseUri(wg('&jc=4&mtu=1420'))!;
-      expect(spec.emit(TemplateVars.empty).map['mtu'], 1280);
-      final w = _registry(spec).firstWhere((w) => w.code == 'awg_mtu_clamped',
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1420);
+      final w = _registry(spec).firstWhere((w) => w.code == 'awg_mtu_high',
           orElse: () => fail('нет кода: ${spec.warnings}'));
       expect(w.path, 'mtu');
       expect(w.value, '1420', reason: 'значение — то, что написал автор');
     });
 
-    test('AWG без mtu → тело 1280, кодов нет (подстановка — не замена)', () {
+    test('AWG без mtu → тело 1360, кодов нет (подстановка — не замена)', () {
       final spec = parseUri(wg('&jc=4'))!;
-      expect(spec.emit(TemplateVars.empty).map['mtu'], 1280);
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1360);
       expect(_registry(spec), isEmpty);
     });
 
@@ -202,7 +202,7 @@ void main() {
     });
 
     test('обычный WG с mtu=1420 — без замены и без кодов', () {
-      // Условие `when.any_set` не выполнено: потолок диктует РОД узла.
+      // Условие `when.any_set` не выполнено: порог диктует РОД узла.
       final spec = parseUri(wg('&mtu=1420'))!;
       expect(spec.emit(TemplateVars.empty).map['mtu'], 1420);
       expect(_registry(spec), isEmpty);
@@ -215,23 +215,23 @@ void main() {
       expect(spec.emit(TemplateVars.empty).map.containsKey('mtu'), isFalse);
     });
 
-    test('jc=0 — законный AWG: потолок действует (предикат `any_set`)', () {
+    test('jc=0 — законный AWG: предупреждение есть (предикат `any_set`)', () {
       // §473 — `any_set` судит НАЛИЧИЕ КЛЮЧА, а не заданность значения:
       // `jc: 0` это «мусорные пакеты выключены» у настоящего AWG-узла.
       final spec = parseUri(wg('&jc=0&mtu=1420'))!;
-      expect(spec.emit(TemplateVars.empty).map['mtu'], 1280);
-      expect(_registry(spec).map((w) => w.code), contains('awg_mtu_clamped'));
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1420);
+      expect(_registry(spec).map((w) => w.code), contains('awg_mtu_high'));
     });
 
     test('§463 — узел, у которого AWG-поля сняты ВСЕ, остаётся AmneziaWG', () {
       // `jc=abc` снимается молча (эталон Go), одинокий `jmin` — правилом
       // `requires`. В теле AWG-ключей не остаётся, и условие `any_set`
       // реестра по телу не выполнилось бы — а ссылка ПРОСИЛА AmneziaWG, и
-      // потолок это свойство запрошенного протокола. Кейсы корпуса
+      // дефолт MTU — свойство запрошенного протокола. Кейсы корпуса
       // `awg_bad_numeric_skipped`, `awg_jc_invalid_dropped`.
       final spec = parseUri(wg('&jc=abc&jmin=50'))!;
       final body = spec.emit(TemplateVars.empty).map;
-      expect(body['mtu'], 1280);
+      expect(body['mtu'], 1360);
       expect(body.keys.where((k) => k.startsWith('j')), isEmpty,
           reason: 'ни одного AWG-поля в теле не осталось');
       // Контракт 1.1.23+ — кодов ДВА, по одному на каждое снятое поле.
@@ -348,7 +348,7 @@ void main() {
       expect(spec.tag, 'AmneziaWG');
       // §454 — источник узла это ССЫЛКА, а не INI из неё: узел пришёл ссылкой.
       expect(spec.rawSource, 'awg://$payload#AmneziaWG');
-      expect(spec.emit(TemplateVars.empty).map['mtu'], 1280);
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1360);
     });
   });
 
@@ -379,12 +379,11 @@ void main() {
     });
 
     test('узел INI разобран КОНВЕЙЕРОМ: коды реестра на нём уже стоят', () {
-      // AWG-INI с завышенным MTU: потолок исполняет санитайзер, код приходит
-      // из реестра — ровно как у ссылки.
+      // AWG-INI с большим MTU: код приходит из реестра — ровно как у ссылки.
       final ini = proton.replaceAll('MTU = 1420', 'MTU = 1420\nJc = 4');
       final spec = parseWireguardIni(ini)!;
-      expect(spec.emit(TemplateVars.empty).map['mtu'], 1280);
-      final w = _registry(spec).firstWhere((w) => w.code == 'awg_mtu_clamped',
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1420);
+      final w = _registry(spec).firstWhere((w) => w.code == 'awg_mtu_high',
           orElse: () => fail('нет кода: ${spec.warnings}'));
       expect(w.path, 'mtu');
       expect(w.value, '1420');
@@ -482,8 +481,9 @@ void main() {
           'vpn://${base64Url.encode(utf8.encode(profile)).replaceAll('=', '')}')!;
       expect(spec.tag, 'Профиль');
       expect(spec.rawSource, ini, reason: '§456 — источник узла это его INI');
-      expect(spec.emit(TemplateVars.empty).map['mtu'], 1280,
-          reason: 'потолок AWG исполнил санитайзер — узел на конвейере');
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1420);
+      expect(_registry(spec).map((w) => w.code), contains('awg_mtu_high'),
+          reason: 'код поставил санитайзер — узел на конвейере');
     });
   });
 

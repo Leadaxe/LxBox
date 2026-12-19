@@ -854,7 +854,7 @@ parser/                      # Parser v2 (text → NodeSpec)
                              #   and the handwritten transportToQuery is gone
   uri_utils.dart             #   shared: base64-safe decode, newUuidV4, tagFromLabel, packet-encoding
                              #   an allow-list, normalizeWGKey (32-byte base64 canon, D-030)
-                             #   (§473/§472 step 7: the AWG MTU clamp moved to the registry — awgClampMtu is gone)
+                             #   (§473/§472 step 7: the AWG MTU default and warning live in the registry)
 contract/                    # §460 the contract registry inside the app (contract 1.1.0, TASKS_LXBOX §24)
   registry.dart              #   ContractRegistry.I — loads assets/contract/ (rootBundle behind an AssetLoader,
                              #   loadFromDirectory in tests); BodySchema by singbox_type with the refs expanded

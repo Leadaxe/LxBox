@@ -241,6 +241,8 @@ core-swap; «спит» на стоковом ядре, активна на lx).
 
 ### 7c.1 MTU-policy для AWG (добавлено 2026-06-10)
 
+> Отменено 19.12.2026: MTU не урезается, дефолт 1360 — [задача 473](../473-contract-115-awg-mtu-by-registry.md).
+
 Только при наличии AWG-полей: `mtu = min(mtu_из_источника_или_1280, 1280)`
 (parse-time во всех трёх входах: URI/awg:// и INI через `parseWireguardUri`,
 JSON через `parseSingboxEntry`; helper `awgClampMtu` в `uri_utils.dart`):

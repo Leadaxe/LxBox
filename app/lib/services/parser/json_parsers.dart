@@ -8,7 +8,7 @@ import '../../models/tls_spec.dart';
 import '../../models/template_vars.dart';
 import '../../models/transport_spec.dart';
 import '../contract/group_genus.dart';
-import '../contract/registry.dart' show awgMtuCeilingByRegistry;
+import '../contract/registry.dart' show awgMtuDefaultByRegistry;
 import '../node_hash.dart';
 import '../safe_regex.dart';
 import 'engine/engine_mapper.dart' show mapJsonViaEngine;
@@ -1301,7 +1301,7 @@ NodeSpec? _parseSingboxEntryTyped(
       // `protocol_unsupported`.
       final awg = Awg.fromJson(entry); // §097 — AmneziaWG2 obfuscation params
       final wgTag = tag.isEmpty ? 'wg-$peerServer-$peerPort' : tag;
-      // §097/SPEC 103 D-026 — AWG: клампим MTU до 1280. Plain WG без mtu в
+      // §097/SPEC 103 D-026 — AWG без mtu получает дефолт. Plain WG без mtu в
       // источнике поле не эмитит вовсе (ядро само ставит 1408) — зеркалим
       // разбор ссылки движком, чтобы модель не зависела от источника
       // парсинга: JSON vs URI.
@@ -1360,20 +1360,13 @@ NodeSpec? _parseSingboxEntryTyped(
         privateKey: wgPriv,
         localAddresses: addr,
         peers: [for (final p in peers) peerOf(p)],
-        // §473 (контракт 1.1.5) — на входе `singbox` завышенный MTU НЕ
-        // заменяется: тело в собственной форме ядра написали человек или
-        // подписка, и молча переписывать его нельзя (`except_sources`,
-        // решение владельца 18.09.2026). Узел получает info-код
-        // `awg_mtu_high` — его ставит санитайзер по дословной карте
-        // (`annotateFromRawBody`), и второй копии правила здесь не нужно.
-        //
-        // Дефолт 1280 при ОТСУТСТВИИ `mtu` действует и тут: исключение про
-        // ЗАМЕНУ написанного, а не про подстановку недостающего (кейс корпуса
-        // `body/singbox/endpoints_awg_mtu_default`). §421 — AWG3-маркер
-        // (ключ корня или диапазонный keepalive) делает узел AmneziaWG
-        // наравне с AWG2-полями.
+        // §473 — написанный MTU не меняется; предупреждение о большом ставит
+        // санитайзер по дословной карте (`annotateFromRawBody`). Без `mtu`
+        // AmneziaWG-узел получает дефолт реестра. §421 — AWG3-маркер (ключ
+        // корня или диапазонный keepalive) делает узел AmneziaWG наравне с
+        // AWG2-полями.
         mtu: awg != null || Awg.hasAwg3Json(entry)
-            ? (rawMtu ?? awgMtuCeilingByRegistry(type))
+            ? (rawMtu ?? awgMtuDefaultByRegistry(type))
             : rawMtu,
         awg: awg,
       );

@@ -161,10 +161,10 @@ the folder's own servers, so a WireGuard server shows `peers.0.address`, not
 
 ### Findings
 
-- AmneziaWG MTU from a link or `.conf` is already capped at 1280 on reading
-  (registry rule, `awg_mtu_clamped`), so `mtu = 1400` on such a server stays
-  as is with "its link/.conf can't keep this change". A plain WireGuard
-  server takes it.
+- AmneziaWG MTU from a link or `.conf` was capped at 1280 on reading, so
+  `mtu = 1400` on such a server stayed as is. Since 19.12.2026 the MTU is kept
+  as written ([task 473](473-contract-115-awg-mtu-by-registry.md)), and the
+  change is saved.
 
 ## Implementation
 
