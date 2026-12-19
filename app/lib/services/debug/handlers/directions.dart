@@ -6,6 +6,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §238 — `/directions/*` — CRUD Направлений роутинга (§125).
@@ -83,7 +84,7 @@ Future<DebugResponse> _single(String tag) async {
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, _directionFields);
   final label = fieldString(body, 'label');
   // §393 A3 — опциональный пользовательский тег; отсутствует → первый
   // свободный `vpn-N`. Валидацию (пустой/служебный/дубль/тёзка `<tag>-auto`)
@@ -96,6 +97,9 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     _requireIncludeAbove(await SettingsStorage.getDirections(),
         tag ?? '(new)', include, ctx);
   }
+  // 031F — всё тело проверяется до создания: отказ не оставляет Направления.
+  _applyPatch(Direction(tag: tag ?? '', label: label ?? ''), body,
+      tagConsumed: true);
   final Direction created;
   try {
     created = await DirectionMutations.add(label: label, tag: tag);
@@ -144,10 +148,16 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
 }
 
 Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
   final directions = await SettingsStorage.getDirections();
   final ch = directions.where((c) => c.tag == tag).firstOrNull;
   if (ch == null) throw NotFound('direction: $tag');
+  final shown = [ch.toJson()];
+  final body = strictBody(
+    req,
+    _directionFields,
+    ignored: const {'healed', ...kRebuildReplyFields},
+  );
+  if (isShown(shown, 'tag', body['tag'])) body.remove('tag');
 
   final next = _applyPatch(ch, body) ?? ch;
   // §673 — правка include, нарушающая правило «только выше», отвергается,
@@ -225,7 +235,7 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
 }
 
 Future<DebugResponse> _reorder(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldStringList(body, 'order');
   if (order == null) {
     throw const BadRequest('body must contain "order": [tag, ...]');
@@ -268,6 +278,31 @@ Future<DebugResponse> _reorder(DebugRequest req, DebugContext ctx) async {
   });
 }
 
+const _directionFields = {
+  'tag',
+  'label',
+  'enabled',
+  'include_direct',
+  'include_block',
+  'include',
+  'node_filter',
+  'node_filter_invert',
+  'default_filter',
+  'interrupt_exist_connections',
+  'auto',
+  'detour',
+};
+const _autoFields = {
+  'url',
+  'interval',
+  'tolerance',
+  'idle_timeout',
+  'interrupt_exist_connections',
+  'mode',
+  'balancer',
+};
+const _balancerFields = {'pool', 'pool_tolerance', 'sticky_hash'};
+
 /// Применяет PATCH-поля body к [ch]. Возвращает новый Direction или null,
 /// если ни одно изменяемое поле не передано. Бросает [BadRequest] /
 /// [Conflict] на невалидные значения и нарушение инвариантов.
@@ -303,12 +338,16 @@ Direction? _applyPatch(Direction ch, Map<String, dynamic> body,
     if (rawAuto == null) {
       clearAuto = true;
     } else if (rawAuto is Map<String, dynamic>) {
+      checkFields(rawAuto, _autoFields, at: 'auto');
       final base =
           (ch.auto ?? const DirectionAuto(mode: kNewAutoMode)).toJson();
       final baseBal = base['balancer'] as Map<String, dynamic>;
       final patchBal = rawAuto['balancer'];
       if (patchBal != null && patchBal is! Map<String, dynamic>) {
         throw BadRequest('field "auto.balancer" must be object, got ${patchBal.runtimeType}');
+      }
+      if (patchBal is Map<String, dynamic>) {
+        checkFields(patchBal, _balancerFields, at: 'auto.balancer');
       }
       auto = DirectionAuto.fromJson({
         ...base,

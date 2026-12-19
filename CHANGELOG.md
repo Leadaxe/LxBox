@@ -50,6 +50,23 @@
   неизвестное поле, поле другого вида или правило без условий → 400 с названием
   поля, ничего не записано; `PATCH /rules/{id}` проверяет так же и применяет
   `json`. Набор правил и домены в одном `POST` сохраняются оба.)
+- **Debug API: a body field that would not be applied is refused
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#лишнее-поле-тела--все-маршруты)).**
+  A typo used to be lost under a success answer, and `PUT /settings/ping_options`
+  or `/settings/node_sort` with one erased the stored groups or order. Now an
+  unknown field, a field of another record kind (`url` of a server) or of another
+  request → 400 that names the field, and nothing is written, on every route
+  that reads a body. A `GET` answer can
+  be sent back; the masked `url` of a subscription no longer replaces the real
+  one. `label`, `idle_timeout`, `strip_evasion` and `strip` of a chain → 400.
+  (RU: Debug API: поле тела, которое не будет применено, отклоняется на всех
+  маршрутах, которые читают тело. Раньше опечатка терялась при ответе об успехе, а в
+  `PUT /settings/ping_options` и `/settings/node_sort` стирала сохранённые группы
+  или порядок. Теперь неизвестное поле, поле другого вида записи (`url` у
+  сервера) или другого запроса → 400 с названием поля, ничего не записано. Ответ
+  `GET` можно отправить обратно; замаскированный `url` подписки больше не
+  заменяет настоящий. `label`, `idle_timeout`, `strip_evasion` и `strip` у
+  цепочки → 400.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as

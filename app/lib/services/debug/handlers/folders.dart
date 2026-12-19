@@ -12,6 +12,7 @@ import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §238 — `/folders/*` — CRUD папок серверов (§234) + headless probe (§236).
@@ -156,7 +157,7 @@ Future<DebugResponse> _single(String id, DebugRequest req, DebugContext ctx) asy
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'name'});
   final name = fieldString(body, 'name') ?? '';
   if (name.trim().isEmpty) {
     throw const BadRequest('field "name" required');
@@ -195,12 +196,15 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
 }
 
 Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'input', 'url', 'name_fallback'});
   final input = fieldString(body, 'input');
   final url = fieldString(body, 'url');
   if ((input == null) == (url == null)) {
     throw const BadRequest(
         'body must contain exactly one of "input" (paste) or "url" (one-shot snapshot)');
+  }
+  if (url != null && body.containsKey('name_fallback')) {
+    throw const BadRequest('field "name_fallback" applies only with "input"');
   }
   final sub = ctx.requireSub();
   final (idx, entry, folder) = _requireFolder(sub, id);
@@ -232,16 +236,23 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
   }, status: 201);
 }
 
+const _memberFields = {'raw', 'force', 'enabled', 'detour', 'tls'};
+
 Future<DebugResponse> _updateMember(
   String id,
   String idxSeg,
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
   final sub = ctx.requireSub();
   final (_, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
+  final shown = [
+    for (final reveal in const [false, true])
+      serializeFolderMember(folder.members[i], i, reveal: reveal),
+  ];
+  final body = strictBody(req, _memberFields, shown: shown);
+  dropShownRaw(body, shown);
 
   final rawField = fieldString(body, 'raw');
   final force = fieldBool(body, 'force') ?? false;
@@ -359,7 +370,7 @@ Future<DebugResponse> _removeMember(
 }
 
 Future<DebugResponse> _reorderMembers(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldIntList(body, 'order');
   if (order == null) {
     throw const BadRequest(
@@ -418,7 +429,7 @@ Future<DebugResponse> _moveMember(
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'to'});
   final to = fieldString(body, 'to') ?? '';
   if (to.isEmpty) {
     throw const BadRequest('field "to" required (target folder id)');
@@ -441,7 +452,7 @@ Future<DebugResponse> _moveMember(
 }
 
 Future<DebugResponse> _moveServerIn(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'server_id'});
   final serverId = fieldString(body, 'server_id') ?? '';
   if (serverId.isEmpty) {
     throw const BadRequest('field "server_id" required (single-server subs entry id)');
@@ -470,7 +481,7 @@ Future<DebugResponse> _moveServerIn(String id, DebugRequest req, DebugContext ct
 /// worst-case ~members/6 × timeout_ms; при больших папках снижать
 /// timeout_ms, чтобы уложиться в request-timeout сервера (30с).
 Future<DebugResponse> _probe(String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'url', 'timeout_ms'});
   final sub = ctx.requireSub();
   final (_, _, folder) = _requireFolder(sub, id);
 
