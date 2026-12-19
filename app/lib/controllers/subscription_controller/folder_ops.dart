@@ -817,48 +817,14 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (memberIndex < 0 || memberIndex >= folder.members.length) {
       return const ErrMsg(ErrKey.serverNotFound);
     }
-    // §722 — источник члена в своём диалекте; Save другим диалектом меняет
-    // вид записи.
-    final trimmed = storedSourceOf(newRaw.trim());
-    final kind = dialect ?? sourceDialectOf(trimmed);
-    final previousMember = folder.members[memberIndex];
-    // §456 — имя записи: явное переименование, иначе новое имя из текста,
-    // иначе прежнее.
-    final hint = nameHint ??
-        nameWrittenByEdit(previousMember.raw, trimmed) ??
-        previousMember.node?.tag ??
-        previousMember.nameHint;
-    final probe = FolderMember(raw: trimmed, nameHint: hint, dialect: kind);
-    if (probe.node == null) {
-      return const ErrMsg(ErrKey.memberParseKeepCurrent);
-    }
+    final edited = _editedMember(folder.members[memberIndex], newRaw,
+        nameHint: nameHint, dialect: dialect);
+    if (edited == null) return const ErrMsg(ErrKey.memberParseKeepCurrent);
     final before = _lists();
     final members = [...folder.members];
-    // §575 — секции из документа в запись не пишутся; прежние секции
-    // записи остаются как были.
     final previous = members[memberIndex].node;
-    members[memberIndex] = members[memberIndex].copyWith(
-      raw: trimmed,
-      dialect: kind,
-      nameHint: hint,
-    );
-    var current = members[memberIndex].node;
-    // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело в редакторе: вердикт
-    // ядра привязан к ТЕЛУ, и на изменённом теле он недействителен. Запись
-    // стирается И узел включается обратно — тем же составом полей, что у
-    // ручного включения (`toggleMemberAt`). Тело то же (правка имени, пробелы)
-    // → вердикт держится.
-    if (verdictDroppedByEdit(
-      warnings: members[memberIndex].warnings,
-      before: previous,
-      after: current,
-    )) {
-      members[memberIndex] = members[memberIndex].copyWith(
-        enabled: true,
-        warnings: dropVerdict(members[memberIndex].warnings),
-      );
-      current = members[memberIndex].node;
-    }
+    members[memberIndex] = edited;
+    final current = edited.node;
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
     // §439 (D-113) — правка тела могла сменить тег: ссылки идут за узлом.
@@ -868,6 +834,60 @@ mixin _FolderOpsMixin on ChangeNotifier {
     await _persist();
     notifyListeners();
     return null;
+  }
+
+  /// Член [previous] с новым текстом [newRaw], без записи; `null` — текст не
+  /// дал узла. §575 — секции из документа в запись не пишутся; прежние секции
+  /// записи остаются как были.
+  FolderMember? _editedMember(FolderMember previous, String newRaw,
+      {String? nameHint, SourceDialect? dialect}) {
+    // §722 — источник члена в своём диалекте; Save другим диалектом меняет
+    // вид записи.
+    final trimmed = storedSourceOf(newRaw.trim());
+    // §456 — имя записи: явное переименование, иначе новое имя из текста,
+    // иначе прежнее.
+    final hint = nameHint ??
+        nameWrittenByEdit(previous.raw, trimmed) ??
+        previous.node?.tag ??
+        previous.nameHint;
+    final next = previous.copyWith(
+      raw: trimmed,
+      dialect: dialect ?? sourceDialectOf(trimmed),
+      nameHint: hint,
+    );
+    if (next.node == null) return null;
+    // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело в редакторе: вердикт
+    // ядра привязан к ТЕЛУ, и на изменённом теле он недействителен. Запись
+    // стирается И узел включается обратно — тем же составом полей, что у
+    // ручного включения (`toggleMemberAt`). Тело то же (правка имени, пробелы)
+    // → вердикт держится.
+    if (verdictDroppedByEdit(
+        warnings: next.warnings, before: previous.node, after: next.node)) {
+      return next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
+    }
+    return next;
+  }
+
+  /// 031F — папка [folder] после правки текста и `enabled` члена
+  /// [memberIndex], без записи: по ней проверяется detour того же запроса
+  /// ([memberDetourRefusal]). Личные detour соседей на переименованный член
+  /// идут за ним, как при записи. `null` — текст не дал узла.
+  FolderServers? folderWithMemberEdit(FolderServers folder, int memberIndex,
+      {String? raw, bool? enabled}) {
+    final previous = folder.members[memberIndex];
+    var next = raw == null ? previous : _editedMember(previous, raw);
+    if (next == null) return null;
+    if (enabled != null) next = next.copyWith(enabled: enabled);
+    final was = folderMemberAddress(folder, memberIndex);
+    final members = [...folder.members]..[memberIndex] = next;
+    final edited = folder.copyWith(members: members);
+    final now = folderMemberAddress(edited, memberIndex);
+    if (was == null || now == null || was == now) return edited;
+    // Прежний тег носит ещё и тёзка — ссылки остаются за ним.
+    if (containerRawTagSet(edited).contains(was.tag)) return edited;
+    return edited.copyWith(members: [
+      for (final m in members) m.detour == was ? m.copyWith(detour: now) : m,
+    ]);
   }
 
   /// Задача 804 — Find & replace папки: план [query] считается заново по
@@ -1076,6 +1096,21 @@ mixin _FolderOpsMixin on ChangeNotifier {
       return const ErrMsg(ErrKey.serverNotFound);
     }
 
+    final refusal = await memberDetourRefusal(folder, memberIndex, detour);
+    if (refusal != null) return refusal;
+    final members = [...folder.members];
+    members[memberIndex] = members[memberIndex].copyWith(detour: detour);
+    entry._replaceList(folder.copyWith(members: members));
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
+  /// Отказ личного detour [detour] члена [memberIndex] папки [folder] (как она
+  /// есть или после правки — [folderWithMemberEdit]): сам на себя, петля внутри
+  /// папки, главное Направление без серверов. `null` — сохранять можно.
+  Future<UiMsg?> memberDetourRefusal(
+      FolderServers folder, int memberIndex, NodeLink detour) async {
     if (detour.isNotEmpty) {
       // Интра-цикл: ребро member→target замыкает петлю, если из target по
       // существующим интра-рёбрам достижим сам member.
@@ -1109,13 +1144,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
     final members = [...folder.members];
     members[memberIndex] = members[memberIndex].copyWith(detour: detour);
-    final next = folder.copyWith(members: members);
-    final refusal = await mainDirectionDetourCheck(next, [detour]);
-    if (refusal != null) return refusal;
-    entry._replaceList(next);
-    await _persist();
-    notifyListeners();
-    return null;
+    return mainDirectionDetourCheck(
+        folder.copyWith(members: members), [detour]);
   }
 
   /// Отказ сохранения detour'а на главное Направление: источник с id

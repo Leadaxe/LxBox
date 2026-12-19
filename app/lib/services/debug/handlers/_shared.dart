@@ -1,6 +1,9 @@
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/node_link.dart';
+import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
+import '../../../vpn/box_vpn_client.dart';
+import '../../builder/check_payload.dart' show checkPayloadFor;
 import '../../core_duration.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -162,4 +165,17 @@ TlsPolicy? fieldTlsPatch(Map<String, dynamic> m, TlsPolicy current) {
         'like 500ms or 1s');
   }
   return next;
+}
+
+/// 031F — ворота ядра перед записью текста узла, как у Save экрана: JSON-узел
+/// уходит в конфиг дословно. Отказ ядра — 400; ядро не ответило — сохранение
+/// не блокируется.
+Future<void> requireCoreAccepts(String raw, SourceDialect dialect) async {
+  if (!dialect.isJson) return;
+  final payload = checkPayloadFor(raw, dialect);
+  if (payload == null) return;
+  final check = await BoxVpnClient.I.checkConfig(payload);
+  if (check != null && !check.ok) {
+    throw BadRequest('raw rejected by the core: ${check.error}');
+  }
 }

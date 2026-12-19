@@ -109,8 +109,9 @@ top-level `dropped[]` with the parse reasons.
 - No optimistic locking or versioning: the last write wins, including against
   a concurrent UI edit.
 - Node bodies of subscriptions are not editable through the API (they come
-  from the fetch); a standalone server's body is edited through
-  `PATCH /folders/{id}/members/{idx}` or by replacing the source.
+  from the fetch). A standalone server's body is edited through `raw` in
+  `PATCH /subs/{id}`, a folder member's through `raw` in
+  `PATCH /folders/{id}/members/{idx}`.
 - What a specific field means is the owning feature's contract
   ([route-map.md](route-map.md)).
 
@@ -126,3 +127,4 @@ top-level `dropped[]` with the parse reasons.
 | 6 | [500](../../../tasks/500-direct-link-reject-reason.md) | Released v2.25.0 | `dropped[]` with parse reasons on a rejected `POST /subs` |
 | 7 | [520](../../../tasks/520-debug-api-warnings-keyed-by-unique-tag.md) | Released v2.25.3 | Warnings of same-named nodes are not lost |
 | 8 | [577](../../../tasks/577-authored-json-registry-reports-only.md) | Done | `warnings[].applied` — the registry reports, it does not rewrite |
+| 9 | [031F](../../../tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid) | Implemented | `raw` in `PATCH /subs/{id}`: the body of a standalone server; the request body is validated before the first write |

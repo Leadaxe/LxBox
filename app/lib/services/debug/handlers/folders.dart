@@ -3,6 +3,7 @@ import '../../../models/codec/node_link_record.dart';
 import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
 import '../../../models/server_list.dart';
 import '../../node_link_address.dart';
+import '../../parser/source_classify.dart' show sourceDialectOf;
 import '../../probe/probe_controller.dart' show ProbeController;
 import '../../probe/probe_detour.dart';
 import '../../probe/probe_runner.dart';
@@ -235,7 +236,7 @@ Future<DebugResponse> _updateMember(
 ) async {
   final body = req.jsonBodyAsMap();
   final sub = ctx.requireSub();
-  final (idx, entry, folder) = _requireFolder(sub, id);
+  final (_, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
 
   final raw = fieldString(body, 'raw');
@@ -253,6 +254,32 @@ Future<DebugResponse> _updateMember(
         '"enabled", "detour", "tls"');
   }
 
+  // 031F — всё проверяется до первой записи: отказ не оставляет применённой
+  // половину запроса. Detour — по папке, какой она станет после правки текста.
+  final edited =
+      sub.folderWithMemberEdit(folder, i, raw: raw, enabled: enabled);
+  if (edited == null) {
+    throw const BadRequest('raw rejected: no node could be parsed, '
+        'the current one is kept');
+  }
+  final detour = detourField == null
+      ? null
+      : liftSiblingLink(detourField, folder.id, containerRawTagSet(edited));
+  if (detour != null) {
+    // §239 — self и петля внутри папки — 400.
+    final err = await sub.memberDetourRefusal(edited, i, detour);
+    // Главное Направление осталось бы без серверов — 409, как в UI отказ.
+    if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
+    if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
+  }
+  if (raw != null) await requireCoreAccepts(raw, sourceDialectOf(raw));
+  // Члены адресуются местом: папку изменили за время проверок — не писать.
+  final idx = sub.entries.indexOf(entry);
+  if (idx < 0 || !identical(entry.list, folder)) {
+    throw const Conflict('the folder changed during the request; '
+        'read it again and retry');
+  }
+
   if (raw != null) {
     final err = await sub.updateMemberAt(idx, i, raw);
     if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
@@ -260,14 +287,8 @@ Future<DebugResponse> _updateMember(
   if (enabled != null) {
     await sub.setMembersEnabled(idx, {i}, enabled);
   }
-  if (detourField != null) {
-    final current = entry.list as FolderServers;
-    final detour = liftSiblingLink(
-        detourField, current.id, containerRawTagSet(current));
-    // §239 — контроллер отклоняет self/цикл интра-рёбер; пробрасываем отказ.
+  if (detour != null) {
     final err = await sub.setMemberDetour(idx, i, detour);
-    // Главное Направление осталось бы без серверов — 409, как в UI отказ.
-    if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
     if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
   }
   if (tlsField != null) {

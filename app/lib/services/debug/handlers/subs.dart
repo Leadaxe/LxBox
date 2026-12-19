@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
@@ -9,6 +10,9 @@ import '../../../models/codec/node_link_record.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_entry.dart';
 import '../../node_link_address.dart';
+import '../../parser/body_decoder.dart';
+import '../../parser/parse_all.dart';
+import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
 import '../../tag_resolver.dart';
@@ -32,7 +36,8 @@ import '_shared.dart';
 /// - `POST   /subs/reorder`       → reorder (body: `{"order":[source_key,...]}`,
 ///   §524 — ключи любого рода: `id:<uuid>` / `chain:<tag>`; голый uuid тоже)
 /// - `GET    /subs/{id}`          → single
-/// - `PATCH  /subs/{id}`          → update meta (enabled/name/url/identity/...)
+/// - `PATCH  /subs/{id}`          → update meta (enabled/name/url/identity/...);
+///   у одиночного сервера ещё `raw` — текст самого узла (031F)
 /// - `DELETE /subs/{id}`          → remove
 /// - `POST   /subs/{id}/refresh`  → force refresh (HTTP fetch)
 ///
@@ -277,7 +282,22 @@ Future<DebugResponse> _update(
   final idx = sub.entries.indexWhere((e) => e.id == id);
   if (idx < 0) throw NotFound('sub: $id');
   final entry = sub.entries[idx];
+  // 031F — всё тело запроса проверяется до первой записи: негодное поле — 400,
+  // и ни одно другое поле не применено.
+  final rawField = fieldString(body, 'raw');
+  final name = fieldString(body, 'name');
+  final enabled = fieldBool(body, 'enabled');
+  final tagPrefix = fieldString(body, 'tag_prefix');
+  final interval = fieldInt(body, 'update_interval_hours');
+  final regDetourServers = fieldBool(body, 'register_detour_servers');
+  final regDetourInAuto = fieldBool(body, 'register_detour_in_auto');
+  final rulesEnabled = fieldBool(body, 'import_rules_enabled');
+  final newUrl = fieldString(body, 'url');
+  final onUpdate = _onUpdateField(body);
+  final hasIdentity = body.containsKey('identity');
+  final identity = hasIdentity ? _identityField(body['identity']) : null;
   final tls = fieldTlsPatch(body, entry.tls); // §636
+  final raw = rawField == null ? null : await _checkRaw(entry, rawField);
   // Главное Направление не должно остаться без серверов: detour-поля тела,
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
@@ -305,35 +325,38 @@ Future<DebugResponse> _update(
     }
   }
 
+  // 031F — тело узла пишется первым, тем же методом, что Save вкладки Source
+  // экрана узла: имя, вердикт ядра и ссылки на узел решает контроллер. Явный
+  // `enabled` того же запроса применяется после и сильнее.
+  if (raw != null) {
+    // Индекс мог съехать за время проверок выше.
+    final at = sub.entries.indexOf(entry);
+    if (at < 0) throw NotFound('sub: $id');
+    final err =
+        await sub.updateConnectionAt(at, [raw.text], dialect: raw.dialect);
+    if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
+  }
+
   // Простые setter'ы через SubscriptionEntry — они мутируют wrapped list
   // через copyWith, после всех изменений дёргаем persistSources().
-  final name = fieldString(body, 'name');
   if (name != null) entry.name = name;
-  final enabled = fieldBool(body, 'enabled');
   if (enabled != null) entry.enabled = enabled;
-  final tagPrefix = fieldString(body, 'tag_prefix');
   final prefixBefore = entry.tagPrefix;
   if (tagPrefix != null) entry.tagPrefix = tagPrefix;
-  final interval = fieldInt(body, 'update_interval_hours');
   if (interval != null) entry.updateIntervalHours = interval;
   // §439 (D-112) — ссылка `{folder_id?, tag}`; строка читается терпимо:
   // корневой ссылкой, а у папки — парой, если это сырой тег её члена (S1).
-  final overrideDetour = fieldNodeLink(body, 'override_detour');
-  if (overrideDetour != null) {
+  if (patchedOverride != null) {
     final list = entry.list;
     entry.overrideDetour = list is FolderServers
-        ? liftSiblingLink(overrideDetour, list.id, containerRawTagSet(list))
-        : overrideDetour;
+        ? liftSiblingLink(patchedOverride, list.id, containerRawTagSet(list))
+        : patchedOverride;
   }
-  final regDetourServers = fieldBool(body, 'register_detour_servers');
   if (regDetourServers != null) entry.registerDetourServers = regDetourServers;
-  final regDetourInAuto = fieldBool(body, 'register_detour_in_auto');
   if (regDetourInAuto != null) entry.registerDetourInAuto = regDetourInAuto;
-  final useDetour = fieldBool(body, 'use_detour_servers');
-  if (useDetour != null) entry.useDetourServers = useDetour;
+  if (patchedUse != null) entry.useDetourServers = patchedUse;
   // §073 — был пропущен (асимметрия: соседние detour-поля маппились, это нет).
-  final replaceDetour = fieldBool(body, 'replace_detour_chain');
-  if (replaceDetour != null) entry.replaceDetourChain = replaceDetour;
+  if (patchedReplace != null) entry.replaceDetourChain = patchedReplace;
   // §636 — TLS-политика: частичная правка, `null` поля — «наследовать».
   // Разобрана до первых записей (негодное тело — 400 без побочных правок).
   if (tls != null) entry.tls = tls;
@@ -342,35 +365,17 @@ Future<DebugResponse> _update(
   // класс дефекта, что §073 выше). Setter'ы — no-op для не-подписок.
 
   // §323 — реакция на успешное авто-обновление.
-  final onUpdate = fieldString(body, 'on_update_action');
-  if (onUpdate != null) {
-    // Строго, в отличие от толерантного fromJson: там мусор → дефолт (защита
-    // загрузки storage), здесь это превратило бы опечатку в тихо другое
-    // поведение.
-    final parsed = SubscriptionOnUpdateAction.values
-        .where((a) => a.name == onUpdate)
-        .firstOrNull;
-    if (parsed == null) {
-      throw BadRequest('on_update_action must be one of '
-          '${SubscriptionOnUpdateAction.values.map((a) => a.name).join('|')}, '
-          'got "$onUpdate"');
-    }
-    entry.onUpdateAction = parsed;
-  }
+  if (onUpdate != null) entry.onUpdateAction = onUpdate;
 
   // §302 — общий тумблер набора import-правил (сами правила — /subs/{id}/rules).
-  final rulesEnabled = fieldBool(body, 'import_rules_enabled');
   if (rulesEnabled != null) entry.importRulesEnabled = rulesEnabled;
 
   // §289 — identity: тристейт, поэтому не через field*-хелперы (они не
   // отличают «ключ отсутствует» от «ключ = null»).
-  if (body.containsKey('identity')) {
-    _applyIdentity(entry, body['identity']);
-  }
+  if (hasIdentity) _applyIdentity(entry, identity);
 
   // URL — только для SubscriptionServers. Для UserServer молча игнорируем
   // (как и в UI: URL у inline-сервера просто нет).
-  final newUrl = fieldString(body, 'url');
   if (newUrl != null) {
     final list = entry.list;
     if (list is SubscriptionServers) {
@@ -390,8 +395,84 @@ Future<DebugResponse> _update(
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     ...serializeSubEntry(entry, reveal: reveal),
+    if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
     ...extras,
   });
+}
+
+/// 031F — проверка поля `raw` до записи. Текст — новый вход, как на Save
+/// вкладки Source (§722): вид определяет движок, документ обрезается до
+/// узловых массивов. Отказы — 400, запись не тронута; не одиночный сервер —
+/// 409.
+Future<SourceItem> _checkRaw(SubscriptionEntry entry, String raw) async {
+  final list = entry.list;
+  if (list is FolderServers) {
+    throw Conflict('raw: entry ${entry.id} is a folder; edit its member with '
+        'PATCH /folders/${entry.id}/members/{idx} {"raw": ...}');
+  }
+  if (list is! UserServer) {
+    throw Conflict('raw: entry ${entry.id} is a subscription; its nodes come '
+        'from the fetched body and cannot be edited');
+  }
+  if (raw.trim().isEmpty) throw const BadRequest('field "raw" is empty');
+  final c = classifySource(raw);
+  if (c.jsonError != null) {
+    throw BadRequest('raw rejected: invalid JSON: ${c.jsonError}');
+  }
+  if (c.items.isEmpty) {
+    throw const BadRequest('raw rejected: not a node (link, WireGuard .conf, '
+        'sing-box or Xray outbound, or a document with outbounds/endpoints)');
+  }
+  final dropped = <NodeWarning>[];
+  final (:parsed, :written) = _countNodes(raw, dropped);
+  // Запись с несколькими узлами (документ с двумя корнями) остаётся
+  // правимой: прочитанный `raw` принимается обратно.
+  final limit = max(1, _countNodes(list.rawBody).written);
+  // Массив — форма ввода, а не хранения: из него записался бы один элемент.
+  if (c.items.length > 1 || written > limit) {
+    throw BadRequest('raw rejected: ${max(c.items.length, written)} nodes, '
+        'expected $limit; add other nodes with POST /subs');
+  }
+  if (parsed == 0) {
+    throw BadRequest('raw rejected: no node could be parsed, '
+        'the current one is kept',
+        dropped: [
+          for (final w in dropped)
+            if (w is RegistryWarning) serializeParseDrop(w),
+        ]);
+  }
+  final item = c.items.first;
+  await requireCoreAccepts(item.text, item.dialect);
+  return item;
+}
+
+/// Узлы текста [raw]: [parsed] — разобранные, [written] — написанные, вместе с
+/// отвергнутыми записями и неразобранными строками: иначе из двух узлов
+/// негодный пропал бы молча. Повторы одного сервера в документе разбор
+/// схлопывает в один узел. Звено цепочки (`detour`) — часть своего узла.
+({int parsed, int written}) _countNodes(String raw,
+    [List<NodeWarning>? dropped]) {
+  final decoded = decode(raw);
+  final out = dropped ?? <NodeWarning>[];
+  final parsed = parseAll(decoded, own: true, dropped: out).length;
+  final lines = decoded is UriLines && decoded.records == null
+      ? decoded.lines.length
+      : 0;
+  return (parsed: parsed, written: max(parsed + out.length, lines));
+}
+
+/// §323 — `on_update_action`. Строго, в отличие от толерантного fromJson: там
+/// мусор → дефолт (защита загрузки storage), здесь это превратило бы опечатку
+/// в тихо другое поведение.
+SubscriptionOnUpdateAction? _onUpdateField(Map<String, dynamic> body) {
+  final raw = fieldString(body, 'on_update_action');
+  if (raw == null) return null;
+  return SubscriptionOnUpdateAction.values
+          .where((a) => a.name == raw)
+          .firstOrNull ??
+      (throw BadRequest('on_update_action must be one of '
+          '${SubscriptionOnUpdateAction.values.map((a) => a.name).join('|')}, '
+          'got "$raw"'));
 }
 
 /// §346/§289 — применяет `identity` из PATCH-body. Тристейт:
@@ -406,11 +487,37 @@ Future<DebugResponse> _update(
 ///
 /// No-op для не-подписок (у UserServer/FolderServers идентичности фетча нет —
 /// их никто не фетчит).
-void _applyIdentity(SubscriptionEntry entry, Object? raw) {
-  if (raw == null) {
+void _applyIdentity(SubscriptionEntry entry, _IdentityPatch? patch) {
+  if (patch == null) {
     entry.disableCustomIdentity();
     return;
   }
+  entry.enableCustomIdentity(); // no-op если Custom уже активен
+  final current = entry.identity;
+  if (current == null) return; // не-подписка: enable был no-op
+
+  entry.updateIdentity(current.copyWith(
+    userAgent: patch.userAgent,
+    sendHwid: patch.sendHwid,
+    hwid: patch.hwid,
+    deviceOs: patch.deviceOs,
+    verOs: patch.verOs,
+    deviceModel: patch.deviceModel,
+  ));
+}
+
+typedef _IdentityPatch = ({
+  String? userAgent,
+  bool? sendHwid,
+  String? hwid,
+  String? deviceOs,
+  String? verOs,
+  String? deviceModel,
+});
+
+/// Разбор `identity` без записи: негодный ключ или тип → 400.
+_IdentityPatch? _identityField(Object? raw) {
+  if (raw == null) return null;
   if (raw is! Map) {
     throw BadRequest('field "identity" must be object or null, '
         'got ${raw.runtimeType}');
@@ -432,18 +539,14 @@ void _applyIdentity(SubscriptionEntry entry, Object? raw) {
         'allowed: ${known.join(', ')}');
   }
 
-  entry.enableCustomIdentity(); // no-op если Custom уже активен
-  final current = entry.identity;
-  if (current == null) return; // не-подписка: enable был no-op
-
-  entry.updateIdentity(current.copyWith(
+  return (
     userAgent: fieldString(body, 'user_agent'),
     sendHwid: fieldBool(body, 'send_hwid'),
     hwid: fieldString(body, 'hwid'),
     deviceOs: fieldString(body, 'device_os'),
     verOs: fieldString(body, 'ver_os'),
     deviceModel: fieldString(body, 'device_model'),
-  ));
+  );
 }
 
 Future<DebugResponse> _delete(

@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/direction.dart';
@@ -16,6 +17,7 @@ import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/platform_channels.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -306,6 +308,119 @@ void main() {
       ),
       throwsA(isA<NotFound>()),
     );
+  });
+
+  group('031F PATCH member: отказ ничего не меняет', () {
+    late String id;
+    const uriC = 'vless://u9@h9.example:443?type=ws&security=tls#Gamma';
+
+    setUp(() async {
+      id = await createFolder('F');
+      await foldersHandler(
+        req('POST', '/folders/$id/members', body: {'input': '$uriA\n$uriB'}),
+        ctx(),
+      );
+    });
+
+    /// Состояние с диска, не из памяти контроллера.
+    Future<List<FolderMember>> stored() async {
+      SettingsStorage.resetCacheForTesting();
+      final c = SubscriptionController();
+      await c.init();
+      return (c.entries.single.list as FolderServers).members;
+    }
+
+    Future<Map<String, dynamic>> patch(int i, Map<String, dynamic> body) async =>
+        asMap(await foldersHandler(
+            req('PATCH', '/folders/$id/members/$i', body: body), ctx()));
+
+    Future<void> refused<T extends DebugError>(
+        int i, Map<String, dynamic> body) async {
+      final before = await stored();
+      await expectLater(patch(i, body), throwsA(isA<T>()));
+      expect(await stored(), before);
+    }
+
+    test('detour на себя, в том числе под новым тегом из raw → 400', () async {
+      await refused<BadRequest>(0, {
+        'enabled': false,
+        'detour': {'folder_id': id, 'tag': 'Alpha'},
+      });
+      await refused<BadRequest>(0, {
+        'raw': uriC,
+        'enabled': false,
+        'detour': {'folder_id': id, 'tag': 'Gamma'},
+      });
+    });
+
+    test('петля через соседа, ведущего на переименованный узел → 400',
+        () async {
+      await patch(1, {'detour': 'Alpha'});
+      await refused<BadRequest>(0, {
+        'raw': uriC,
+        'tls': {'fragment': true},
+        'detour': 'Beta',
+      });
+    });
+
+    test('главное Направление без серверов → 409', () async {
+      await SettingsStorage.setDirections(const [
+        Direction(
+            tag: 'vpn-1', label: 'VPN ①', nodeFilter: 'Beta', isDetour: true),
+      ]);
+      await refused<Conflict>(1, {'enabled': true, 'detour': 'vpn-1', 'raw': uriB});
+      // Выключенный узел серверов не убавляет, новый тег фильтр не берёт.
+      final r = await patch(1, {'raw': uriC, 'detour': 'vpn-1'});
+      expect((r['member'] as Map)['detour'], {'tag': 'vpn-1'});
+    });
+
+    test('годный запрос применяется целиком, ссылка соседа идёт за узлом',
+        () async {
+      await patch(1, {'detour': 'Alpha'});
+      await patch(0, {
+        'raw': uriC,
+        'enabled': false,
+        'detour': {'tag': 'vpn-2'},
+        'tls': {'fragment': true},
+      });
+      final m = await stored();
+      expect(m[0].raw, uriC);
+      expect(m[0].enabled, isFalse);
+      expect(m[0].detour, const NodeLink(tag: 'vpn-2'));
+      expect(m[0].tls.fragment, isTrue);
+      expect(m[1].detour, NodeLink(folderId: id, tag: 'Gamma'));
+    });
+
+    test('ядро: отказ → 400; папка изменилась за время проверки → 409',
+        () async {
+      const methods = MethodChannel(PlatformChannels.methods);
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      addTearDown(() => messenger.setMockMethodCallHandler(methods, null));
+      final raw = jsonEncode({
+        'type': 'socks',
+        'tag': 'S',
+        'server': '192.0.2.1',
+        'server_port': 1080,
+      });
+      var ok = false;
+      Future<void> Function()? meanwhile;
+      messenger.setMockMethodCallHandler(methods, (call) async {
+        if (call.method != 'checkConfig') return null;
+        await meanwhile?.call();
+        return {'ok': ok, 'error': ok ? '' : 'bad port'};
+      });
+      await refused<BadRequest>(0, {'raw': raw, 'enabled': false});
+
+      ok = true;
+      meanwhile = () => controller.removeMemberAt(0, 0);
+      await expectLater(patch(0, {'raw': raw}), throwsA(isA<Conflict>()));
+      expect([for (final m in await stored()) m.raw], [uriB]);
+
+      meanwhile = null;
+      await patch(0, {'raw': raw});
+      expect((await stored()).single.raw, raw);
+    });
   });
 
   test('§636 PATCH tls: частичная правка, null — наследовать, негодная пауза '
