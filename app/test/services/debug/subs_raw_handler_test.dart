@@ -433,6 +433,21 @@ void main() {
     expect((await stored()).single.nodes.single.protocol, 'wireguard');
   });
 
+  test('имя занято другим сервером → 409 со свободным именем', () async {
+    await create('vless://u1@h1.example:443?type=ws&security=tls#Busy');
+    const raw = 'vless://u2@h2.example:443?type=ws&security=tls';
+    final id = await create('$raw#Own');
+    final busy = (await stored()).first.nodes.single.tag;
+    final named = '$raw#${Uri.encodeComponent(busy)}';
+    for (final force in [false, true]) {
+      final e = await refused<Conflict>(
+          id, {'raw': named, 'enabled': false, 'force': force});
+      expect(e.toJson()['suggested'], '$busy-2');
+    }
+    await patch(id, {'raw': '$raw#${Uri.encodeComponent('$busy-2')}'});
+    expect((await stored()).last.nodes.single.tag, '$busy-2');
+  });
+
   test('ядро не ответило → узел сохраняется', () async {
     final id = await create(jsonEncode(_wg()));
     messenger.setMockMethodCallHandler(methods, null);

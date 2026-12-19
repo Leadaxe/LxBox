@@ -181,11 +181,11 @@ void main() {
       ].join('\n'));
       await c.addFromInput(jsonEncode({
         'outbounds': [
-          for (final t in ['🇫🇷 FR', '🇩🇪 DE'])
+          for (final (i, t) in ['🇫🇷 FR', '🇩🇪 DE'].indexed)
             {
               'type': 'trojan',
               'tag': t,
-              'server': 'c.example',
+              'server': 'c$i.example',
               'server_port': 443,
               'password': 'demo',
             },
@@ -252,15 +252,19 @@ void main() {
 
     test('Find & replace даёт свободные имена без окна', () async {
       final c = await boot([
-        folder('f1', 'Work', [member('a-NL'), member('b-NL')]),
+        folder('f1', 'Work', [
+          for (final n in ['old-NL', 'NLold-'])
+            FolderMember(raw: 'vless://11111111-2222-3333-4444-555555555555@n.example:443?security=tls&sni=n.example#$n', nameHint: n),
+        ]),
       ]);
       final plan = await c.applyFolderEdit(
           0,
           oneRule(
               action: ImportRuleAction.replace,
               targetField: 'tag',
-              find: r'^[ab]-'));
-      expect(plan!.changes, 2);
+              find: 'old-'));
+      expect(plan!.changes, 2,
+          reason: [for (final i in plan.items) '${i.status} ${i.reason}'].join('\n'));
       expect(names(c), ['NL', 'NL-2']);
     });
   });
