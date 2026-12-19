@@ -591,7 +591,25 @@ void main() {
       'tags': ['Alpha'],
     });
     expect(await targets(), ['vpn-2', 'Beta']);
-    await foldersHandler(req('DELETE', '/folders/$id'), ctx());
+    // Замена не названа — отказ с тем, кто ссылается; папка цела.
+    await expectLater(
+      foldersHandler(req('DELETE', '/folders/$id'), ctx()),
+      throwsA(isA<Conflict>()
+          .having((e) => e.message, 'message', contains('rules "Beta"'))
+          .having((e) => e.conflicts, 'conflicts', [
+        {'kind': 'rule', 'name': 'Beta'},
+      ])),
+    );
+    expect(await targets(), ['vpn-2', 'Beta']);
+    expect((await getFolder(id))['members'], hasLength(1));
+    // Выключенный сервер тоже держит правило.
+    await foldersHandler(
+        req('PATCH', '/folders/$id/members/0', body: {'enabled': false}),
+        ctx());
+    await expectLater(foldersHandler(req('DELETE', '/folders/$id/members/0'), ctx()),
+        throwsA(isA<Conflict>()));
+    await foldersHandler(
+        req('DELETE', '/folders/$id', query: {'target': 'vpn-1'}), ctx());
     expect(await targets(), ['vpn-2', 'vpn-1']);
   });
 

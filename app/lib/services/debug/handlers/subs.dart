@@ -515,8 +515,8 @@ Future<DebugResponse> _delete(
   final sub = ctx.requireSub();
   final idx = sub.entries.indexWhere((e) => e.id == id);
   if (idx < 0) throw NotFound('sub: $id');
-  final target = await deleteTarget(req);
   final retargeted = await sub.serverTargetTagsAt(idx);
+  final target = await deleteTarget(req, retargeted);
   await sub.removeAt(idx, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({

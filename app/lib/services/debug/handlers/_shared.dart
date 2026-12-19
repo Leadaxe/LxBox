@@ -178,16 +178,36 @@ TlsPolicy? fieldTlsPatch(Map<String, dynamic> m, TlsPolicy current) {
 }
 
 /// Задача 790 — `?target=`: куда уходят правила, `route_final` и DNS-серверы
-/// удаляемого сервера (как `DELETE /directions`); без параметра — vpn-1.
-Future<String> deleteTarget(DebugRequest req) async {
-  final target = req.q('target') ?? 'vpn-1';
+/// удаляемых серверов [tags]. На серверы ссылаются, а замены нет — 409 со
+/// списком ссылок: молча трафик не переводим (владелец, 19.12.2026).
+Future<String> deleteTarget(DebugRequest req, List<String> tags) async {
+  final target = req.q('target');
   final allowed =
       deleteReplacementTags(await SettingsStorage.getDirections(), '');
-  if (!allowed.contains(target)) {
+  if (target != null) {
+    if (allowed.contains(target)) return target;
     throw BadRequest('target "$target" is not a replacement target; '
         'allowed: ${allowed.join(', ')}');
   }
-  return target;
+  if (tags.isEmpty) return 'vpn-1';
+  final refs = await SettingsStorage.outboundRefImpact(tags);
+  final conflicts = <Map<String, Object?>>[
+    for (final name in refs.rules) {'kind': 'rule', 'name': name},
+    if (refs.routeFinal) {'kind': 'route_final'},
+    for (final tag in refs.dnsServers) {'kind': 'dns_server', 'name': tag},
+  ];
+  if (conflicts.isEmpty) return 'vpn-1';
+  final who = [
+    if (refs.rules.isNotEmpty)
+      'rules ${refs.rules.map((n) => '"$n"').join(', ')}',
+    if (refs.routeFinal) 'route_final',
+    if (refs.dnsServers.isNotEmpty)
+      'DNS servers ${refs.dnsServers.map((n) => '"$n"').join(', ')}',
+  ].join('; ');
+  throw Conflict(
+      'in use by $who; nothing deleted. Repeat with ?target=<replacement>: '
+      '${allowed.join(', ')}',
+      conflicts: conflicts);
 }
 
 /// 031F — проверка поля `raw` до записи, одна для одиночного сервера

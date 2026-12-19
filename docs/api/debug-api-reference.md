@@ -448,7 +448,7 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs` | POST | `{"input":"<url\|URI\|WG-ini\|JSON-outbound>"}` → 201 `{id, kind, tags}` (одна запись) или `{ids, count, tags}`; `tags` — итоговые теги узлов в конфиге (с эмодзи и префиксом); `impair` сохраняет тег как передан |
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже |
 | `/subs/{id}` | PATCH | subset: `raw` (только одиночный сервер, см. [ниже](#тело-одиночного-сервера--raw))/name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
-| `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed {target, tags}` в ответе |
+| `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (иное — 400); `healed {target, tags}` в ответе. На сервер ссылаются, а `target` нет — 409, ничего не удалено; ссылки — в `conflicts` (`{kind: rule \| route_final \| dns_server, name}`) |
 | `/subs/{id}/refresh` | POST | trigger fetch. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
 
@@ -1139,7 +1139,7 @@ credentials (URI/ключи) → по умолчанию скрыт, `?reveal=tr
 | `/folders` | GET | `?reveal=true` — с raw членов |
 | `/folders` | POST | `{"name":"..."}` → 201 |
 | `/folders/{id}` | GET | — |
-| `/folders/{id}` | DELETE | `?keep_servers=true` — вынести членов одиночными серверами (default false — удалить совсем); `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на удалённых серверах, как у `DELETE /subs/{id}`; `healed {target, tags}` в ответе |
+| `/folders/{id}` | DELETE | `?keep_servers=true` — вынести членов одиночными серверами (default false — удалить совсем); `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на удалённых серверах, как у `DELETE /subs/{id}` (ссылаются, а `target` нет — 409); `healed {target, tags}` в ответе |
 | `/folders/{id}/members` | POST | ровно одно из: `{"input":"<uri\|WG-ini\|JSON>","name_fallback"?}` (paste) или `{"url":"..."}` (одноразовый снапшот: URL не хранится, авто-обновления нет) |
 | `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`). Запрос проверяется целиком до первой правки: любой отказ — ничего не изменено. `raw` проверяется как [у одиночного сервера](#тело-одиночного-сервера--raw): пустой или неразобранный текст, несколько узлов, отказ ядра → 400; другой тип протокола → 409, пока в теле нет `"force": true`. `raw` узлу автовыбора → 409 всегда: удалите его и добавьте сервер. `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
 | `/folders/{id}/members/{idx}` | DELETE | `?target=T` — как у `DELETE /folders/{id}`; `healed {target, tags}` в ответе |

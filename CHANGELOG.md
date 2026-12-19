@@ -60,6 +60,14 @@
   удаление сервера или папки спрашивает другую цель. Одиночный сервер,
   переименованный выключенным, больше не теряет свои правила. Серверов подписок
   в списке по-прежнему нет.)
+- **Debug API: a server in use is not deleted without a replacement.** When a
+  rule, the default route or a DNS server uses the server, `DELETE /subs/{id}`,
+  `/folders/{id}` and `/folders/{id}/members/{idx}` answer 409 with the list of
+  references; repeat with `?target=`. Before, the references moved to `vpn-1`
+  silently. (RU: Debug API: сервер, на который ссылаются, без замены не
+  удаляется. Если его использует правило, маршрут по умолчанию или DNS-сервер,
+  ответ 409 со списком ссылок; повторите с `?target=`. Раньше ссылки молча
+  уходили на `vpn-1`.)
 - **FakeIP hands out IPv6 addresses from `2001:2::/48`
   ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default
   IPv6 pool was `fc00::/18`. Chrome and Edge treat `fc00::` addresses as a

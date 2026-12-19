@@ -177,9 +177,9 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
   final sub = ctx.requireSub();
   final (idx, _, folder) = _requireFolder(sub, id);
   final keepServers = req.qBool('keep_servers');
-  final target = await deleteTarget(req);
   final retargeted =
       keepServers ? const <String>[] : await sub.serverTargetTagsAt(idx);
+  final target = await deleteTarget(req, retargeted);
   await sub.deleteFolderAt(idx, keepServers: keepServers, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
@@ -343,8 +343,8 @@ Future<DebugResponse> _removeMember(
   final sub = ctx.requireSub();
   final (idx, entry, folder) = _requireFolder(sub, id);
   final i = _memberIndex(idxSeg, folder);
-  final target = await deleteTarget(req);
   final retargeted = await sub.serverTargetTagsAt(idx, members: {i});
+  final target = await deleteTarget(req, retargeted);
   await sub.removeMemberAt(idx, i, to: target);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({

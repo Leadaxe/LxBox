@@ -183,6 +183,19 @@ void main() {
     expect(tags([folder, _folder('F2', [_member(_node('NL'))])]), isEmpty);
   });
 
+  test('удаление выключенного: его тег, если имя не носит другой', () {
+    final gone = _node('NL');
+    final off = _folder('F', [_member(gone, enabled: false)]);
+    expect(deletedServerTags([off], [gone], directions: dirs), ['NL']);
+    expect(
+        deletedServerTags([off, _server('s', _node('NL'))], [gone],
+            directions: dirs),
+        isEmpty);
+    expect(
+        deletedServerTags([off], [gone], directions: dirs, rootTags: {'NL'}),
+        isEmpty);
+  });
+
   group('сервер папки — ссылки идут за ним', () {
     late final node = _node('NL');
     late final next = _node('DE');

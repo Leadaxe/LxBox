@@ -341,6 +341,15 @@ when a rule or a DNS server holds a tag that changed); the picker —
 `confirmTargetDelete`, `confirmFolderTargets`; Debug API — `?target=` of
 `DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}`.
 
+**Deletion through the Debug API** (owner, 19.12.2026). `DELETE /subs/{id}`,
+`DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}` no longer move
+the references to `vpn-1` silently: when a rule, `route_final` or a DNS server
+uses a deleted server and `?target=` is absent, the answer is 409, `error` and
+`conflicts` name the references, nothing is deleted. A server that is off
+counts too, in the app as well: its rules are asked about. `keep_servers=true`
+needs no target. Deleting a direction, a chain or a group keeps the `vpn-1`
+default.
+
 **Verification.** `rule_target_servers_test.dart`,
 `captured_rule_targets_test.dart`, `server_target_retarget_test.dart`,
 `outbound_picker_servers_test.dart`, `folders_handler_test.dart`.
@@ -349,6 +358,54 @@ when a rule or a DNS server holds a tag that changed); the picker —
 codes (they call the target "a subscription node"), a corpus case; 2) the
 launcher and L×Box; 3) both apps released close to each other: an app without
 this change leaves a rule on a folder server out of the config.
+
+## Update 2026-12-19: unique names on save (Planned)
+
+Owner, 19.12.2026: «не давать сохранить узел с уже существующим названием и
+добавлять префикс через окно подтверждения», «лучше имена собирать сразу
+уникальными — в обоих проектах». Not implemented; the dialog below waits for
+the owner.
+
+**Now.** L×Box saves two own servers under one name; the build gives the second
+one `-1`, `-2` in the order of the sources. The contract already asks for more
+(NODE_LINK.md §3): the raw tag is unique inside a container and an edit that
+makes a duplicate is rejected; the tag of a root node is unique in the root
+space. The launcher rejects such an edit; L×Box does not. Neither app compares
+a root server with the servers of folders.
+
+**Rule.** The final name (folder prefix + tag) of an own server is unique among
+own servers (standalone and in folders, the ones that are off too), hop chains,
+auto groups, directions and their `-auto`. Nodes of subscriptions do not take
+names from own servers.
+
+| Action | When the name is taken |
+|---|---|
+| rename or edit of one server, adding one server, moving it, ungroup | the dialog below; Cancel leaves everything as it was |
+| adding a list or a file, Find & replace, folder prefix, dissolving a folder, backup import | the first free `-2`, `-3` without a dialog, the result message says how many were renamed |
+| Duplicate folder | the copy gets its own folder prefix, so its servers differ |
+| Debug API | 409 with the free name in `suggested`, nothing is saved |
+| names that are already duplicated in storage | stay until the server is edited; the build works as today |
+
+```
+Name already in use
+"NL" is already used by another server in "Work".
+Save as "NL-2"?
+                              Cancel   Save
+```
+
+**Subscriptions.** Inside one subscription names are already unique at load
+(`X`, `X-2`, IDENTITY.md §1). Between sources they cannot be written into the
+node: the name from the provider is its identity, and references and switch-off
+marks hold on to it. The build suffix therefore stays for a subscription node
+that meets a taken name, and own servers take names first, so the suffix never
+lands on an own server.
+
+**With this in place** the case "two own servers with one name" of the section
+above is left only for old data.
+
+**Order of work.** The contract (NODE_LINK.md §3: root space includes the final
+names of folder servers; own servers take names first in `uniq`), then both
+apps.
 
 ## Docs to update
 

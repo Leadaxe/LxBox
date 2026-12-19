@@ -10,6 +10,7 @@ import '../models/core_reject_verdict.dart';
 import '../models/import_rule.dart';
 import '../models/node_link.dart';
 import '../models/direction.dart' show deleteReplacementTags;
+import '../models/link_group.dart';
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
 import '../models/server_list.dart';
@@ -1821,10 +1822,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       renamed: renamed,
       groups: groups,
       directions: await SettingsStorage.getDirections(),
-      rootTags: {
-        for (final g in groups) g.tag,
-        for (final c in await SettingsStorage.getChains()) c.tag,
-      },
+      rootTags: await _groupAndChainTags(groups),
     );
     if (moves.isEmpty) return;
     final r = await SettingsStorage.retargetOutboundRefs(moves);
@@ -1833,9 +1831,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         '${r.rules} rule(s), ${r.dnsServers} DNS server(s)');
   }
 
+  Future<Set<String>> _groupAndChainTags(List<LinkGroup> groups) async => {
+        for (final g in groups) g.tag,
+        for (final c in await SettingsStorage.getChains()) c.tag,
+      };
+
   /// Задача 790 — финальные теги целей источника [index] (на них могут
   /// ссылаться правила и DNS): одиночный сервер или папка, у папки — только
-  /// члены [members], если заданы. Пусто — ни один узел не цель.
+  /// члены [members], если заданы; выключенные тоже. Пусто — ни один узел не
+  /// цель.
   @override
   Future<List<String>> serverTargetTagsAt(int index,
       {Set<int>? members}) async {
@@ -1850,14 +1854,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       SubscriptionServers() => const <NodeSpec>[],
     };
     if (nodes.isEmpty) return const [];
-    final tags = serverTargetTags(
+    final groups = await SettingsStorage.getLinkGroups();
+    return deletedServerTags(
       _lists(),
-      groups: await SettingsStorage.getLinkGroups(),
+      nodes,
+      groups: groups,
       directions: await SettingsStorage.getDirections(),
+      rootTags: await _groupAndChainTags(groups),
     );
-    return [
-      for (final n in nodes) ?tags[n],
-    ];
   }
 
   /// Цель замены [to] проверяется до любой записи: вне

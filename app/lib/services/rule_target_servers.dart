@@ -162,6 +162,40 @@ Map<NodeSpec, String> serverTargetTags(
   return out;
 }
 
+/// Финальные теги удаляемых серверов [nodes], на которые могут вести правила
+/// и DNS. Выключенный сервер — под тегом, какой был бы при включении, если
+/// это имя не носит другая цель ([rootTags] — теги групп и цепочек) или
+/// другой свой сервер.
+List<String> deletedServerTags(
+  List<ServerList> lists,
+  List<NodeSpec> nodes, {
+  List<LinkGroup> groups = const [],
+  List<Direction> directions = const [],
+  Set<String> rootTags = const {},
+}) {
+  Map<NodeSpec, String> tagsOf(List<ServerList> l) =>
+      serverTargetTags(l, groups: groups, directions: directions);
+  final gone = Set<NodeSpec>.identity()..addAll(nodes);
+  final own = _ownServers(lists).toList();
+  final off = [
+    for (final s in own)
+      if (!s.on && gone.contains(s.node)) s.node,
+  ];
+  final tags = Map<NodeSpec, String>.identity()..addAll(tagsOf(lists));
+  if (off.isNotEmpty) {
+    final others = {
+      ...rootTags,
+      for (final s in own)
+        if (!gone.contains(s.node)) s.tag,
+    };
+    final whenOn = tagsOf(_withTurnedOn(lists, off));
+    for (final n in off) {
+      if (whenOn[n] case final t? when !others.contains(t)) tags[n] = t;
+    }
+  }
+  return {for (final n in nodes) ?tags[n]}.toList();
+}
+
 /// Теги [before], которые правка источников могла увести: свой сервер под
 /// этим тегом теперь зовётся иначе. Без пула — дешёвый отсев перед
 /// [serverTargetMoves].

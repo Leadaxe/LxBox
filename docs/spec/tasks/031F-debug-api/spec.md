@@ -95,6 +95,10 @@ Xray (outbound, endpoint или документ с `outbounds`/`endpoints`).
 `raw` узлу автовыбора — 409 и с `force`: замена — удалить его и добавить сервер. Раньше ответ был 200, а группа со своим составом
 заменялась обычным сервером.
 
+**Удаление сервера, на который ссылаются (19.12.2026).** Без `?target=` — 409:
+`conflicts` называет правила, `route_final` и DNS-серверы, ничего не удалено
+(задача [790](../790-rule-target-servers.md)).
+
 ## Зачем consolidate
 
 §031 (Debug API) + §038 (crash diagnostics) + §043 (AppLog per-source quotas + core logs forwarding) реализационно завязаны друг на друга:
