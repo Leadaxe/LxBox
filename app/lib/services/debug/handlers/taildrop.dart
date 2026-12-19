@@ -16,6 +16,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §707 итер. 5 — `/taildrop/*`: Taildrop узлов Tailscale без тапов по
@@ -426,7 +427,10 @@ Future<DebugResponse> _inbox(
 /// Файл входящих по `index` (или `name`) тела.
 Future<(String, CcTaildropFile)> _pickFile(
     DebugRequest req, DebugContext ctx, TaildropDebugActions a) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'tag', 'name', 'index'});
+  if (body.containsKey('name') && body.containsKey('index')) {
+    throw const BadRequest('exactly one of "name", "index" required');
+  }
   final tag = _requireNode(ctx, a, fieldString(body, 'tag'));
   final inbox = await _requireInbox(ctx, a, tag);
   final files = _sortedFiles(inbox);
@@ -469,7 +473,7 @@ Future<DebugResponse> _inboxDelete(
 
 Future<DebugResponse> _inboxCancel(
     DebugRequest req, DebugContext ctx, TaildropDebugActions a) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'tag', 'index'});
   final tag = _requireNode(ctx, a, fieldString(body, 'tag'));
   final inbox = await _requireInbox(ctx, a, tag);
   final index = fieldInt(body, 'index');
@@ -488,7 +492,14 @@ Future<DebugResponse> _inboxCancel(
 
 Future<DebugResponse> _send(
     DebugRequest req, DebugContext ctx, TaildropDebugActions a) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(
+    req,
+    const {'tag', 'peer', 'name', 'content_base64', 'text', 'commands'},
+  );
+  if (body.containsKey('name') && !body.containsKey('content_base64')) {
+    throw const BadRequest('field "name" applies only with "content_base64"; '
+        'a note and a service file are named by the app');
+  }
   final tag = _requireNode(ctx, a, fieldString(body, 'tag'));
   final content = fieldString(body, 'content_base64');
   final text = fieldString(body, 'text');
@@ -567,7 +578,7 @@ Future<DebugResponse> _send(
 
 Future<DebugResponse> _settings(
     DebugRequest req, DebugContext ctx, TaildropDebugActions a) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'tag', 'autosave', 'commands', 'allow'});
   final tag = _requireNode(ctx, a, fieldString(body, 'tag'));
   final autosave = fieldBool(body, 'autosave');
   final commands = fieldBool(body, 'commands');

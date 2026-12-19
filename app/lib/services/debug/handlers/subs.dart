@@ -17,6 +17,7 @@ import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// `/subs/*` — CRUD для subscriptions / user servers.
@@ -167,7 +168,11 @@ Future<DebugResponse> _single(String id, DebugContext ctx, DebugRequest req) asy
 const _kCreateReplyMargin = Duration(seconds: 5);
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'input'}, notes: const {
+    'url': 'field "url" is not read here; use "input"',
+    'raw': 'field "raw" is not read here; use "input"',
+    'name': 'field "name" is not read here; rename with PATCH /subs/{id}',
+  });
   final input = fieldString(body, 'input') ?? '';
   if (input.trim().isEmpty) {
     throw const BadRequest('field "input" required (url|URI|WG|JSON)');
@@ -267,16 +272,92 @@ List<String> _finalTags(SubscriptionEntry e, SubscriptionController sub) {
   ];
 }
 
+/// Поля `PATCH /subs/{id}` любой записи; `raw` у папки и подписки — 409.
+const _entryFields = {
+  'raw',
+  'force',
+  'name',
+  'enabled',
+  'tag_prefix',
+  'register_detour_servers',
+  'register_detour_in_auto',
+  'use_detour_servers',
+  'replace_detour_chain',
+  'override_detour',
+  'tls',
+};
+
+/// Есть только у подписки: у сервера и папки сеттер их молча пропускает.
+const _subscriptionFields = {
+  'url',
+  'update_interval_hours',
+  'on_update_action',
+  'import_rules_enabled',
+  'identity',
+};
+
+/// Вычисляемые поля ответа: после чтения могли измениться.
+const _entryComputed = {
+  'source_key',
+  'nodes_count',
+  'last_update_at',
+  'last_update_status',
+  'consecutive_fails',
+  'announce',
+  'import_rules_count',
+  'members_count',
+  'disabled_count',
+  'origin_kind',
+  'source_kind',
+  'warnings',
+  'raw_extras_dropped',
+  ...kRebuildReplyFields,
+};
+
+/// Тело `PATCH /subs/{id}` записи [entry]. Ответ `GET /subs/{id}` и
+/// `GET /folders/{id}` принимается обратно, с `reveal` и без.
+Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
+  final list = entry.list;
+  final shown = [
+    for (final reveal in const [false, true])
+      list is FolderServers
+          ? serializeFolderEntry(entry, reveal: reveal)
+          : serializeSubEntry(entry, reveal: reveal),
+  ];
+  final isSubscription = list is SubscriptionServers;
+  final body = strictBody(
+    req,
+    isSubscription ? {..._entryFields, ..._subscriptionFields} : _entryFields,
+    ignored: _entryComputed,
+    shown: shown,
+    notes: {
+      if (!isSubscription)
+        for (final k in _subscriptionFields)
+          k: 'field "$k" applies only to a subscription; '
+              '${entry.id} is a ${list is FolderServers ? 'folder' : 'server'}',
+      'title': 'field "title" is read-only; use "name"',
+      'detour_policy': 'field "detour_policy" is read-only; send its fields '
+          'at the top level, e.g. "use_detour_servers": true',
+      'members': 'field "members" is read-only; use '
+          'PATCH /folders/{id}/members/{idx}',
+    },
+  );
+  // Без `reveal` ответ несёт маску адреса: записанная, она стёрла бы его.
+  if (isShown(shown, 'url', body['url'])) body.remove('url');
+  dropShownRaw(body, shown);
+  return body;
+}
+
 Future<DebugResponse> _update(
   String id,
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
   final sub = ctx.requireSub();
   final idx = sub.entries.indexWhere((e) => e.id == id);
   if (idx < 0) throw NotFound('sub: $id');
   final entry = sub.entries[idx];
+  final body = _entryBody(req, entry);
   // 031F — всё тело запроса проверяется до первой записи: негодное поле — 400,
   // и ни одно другое поле не применено.
   final rawField = fieldString(body, 'raw');
@@ -362,7 +443,8 @@ Future<DebugResponse> _update(
   if (tls != null) entry.tls = tls;
 
   // §346 — поля SubscriptionServers, ранее недоступные headless-пути (тот же
-  // класс дефекта, что §073 выше). Setter'ы — no-op для не-подписок.
+  // класс дефекта, что §073 выше). У записи другого
+  // вида поле отклонено в [_entryBody].
 
   // §323 — реакция на успешное авто-обновление.
   if (onUpdate != null) entry.onUpdateAction = onUpdate;
@@ -374,14 +456,12 @@ Future<DebugResponse> _update(
   // отличают «ключ отсутствует» от «ключ = null»).
   if (hasIdentity) _applyIdentity(entry, identity);
 
-  // URL — только для SubscriptionServers. Для UserServer молча игнорируем
-  // (как и в UI: URL у inline-сервера просто нет).
+  // URL — только у SubscriptionServers ([_entryBody]).
   if (newUrl != null) {
     final list = entry.list;
     if (list is SubscriptionServers) {
       await sub.replaceList(idx, list.copyWith(url: newUrl));
     }
-    // UserServer — no-op.
   }
 
   // persist изменения setter'ов (replaceList уже persist'ит своё).
@@ -493,13 +573,7 @@ _IdentityPatch? _identityField(Object? raw) {
     'ver_os',
     'device_model',
   };
-  // Опечатка в ключе иначе молча не сработала бы: слепок остался бы прежним,
-  // а ответ 200 выглядел бы как успех.
-  final unknown = body.keys.where((k) => !known.contains(k)).toList();
-  if (unknown.isNotEmpty) {
-    throw BadRequest('identity: unknown field(s) ${unknown.join(', ')}; '
-        'allowed: ${known.join(', ')}');
-  }
+  checkFields(body, known, at: 'identity');
 
   return (
     userAgent: fieldString(body, 'user_agent'),
@@ -555,7 +629,7 @@ Future<DebugResponse> _refresh(
 }
 
 Future<DebugResponse> _reorder(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldStringList(body, 'order');
   if (order == null) {
     throw const BadRequest('body must contain "order": [id, ...]');
@@ -656,6 +730,17 @@ Future<DebugResponse> _rulesWriteResponse(
   }, status: status);
 }
 
+const _importRuleFields = {
+  'conditions',
+  'match',
+  'action',
+  'target_path',
+  'replacement',
+  'replace_mode',
+  'substitute',
+  'enabled',
+};
+
 /// Строгий парс правила из body. В отличие от толерантного [ImportRule.fromJson]
 /// (мусор в storage не должен ронять загрузку) здесь enum'ы проверяются по
 /// закрытым спискам: иначе `{"action":"replase"}` молча стало бы `replace`.
@@ -663,22 +748,6 @@ Future<DebugResponse> _rulesWriteResponse(
 /// [base] — правило, поверх которого накладываются переданные поля (PATCH);
 /// `null` — создание с нуля (POST), пропущенные поля берут дефолты модели.
 ImportRule _parseRule(Map<String, dynamic> body, {ImportRule? base}) {
-  const known = {
-    'conditions',
-    'match',
-    'action',
-    'target_path',
-    'replacement',
-    'replace_mode',
-    'substitute',
-    'enabled',
-  };
-  final unknown = body.keys.where((k) => !known.contains(k)).toList();
-  if (unknown.isNotEmpty) {
-    throw BadRequest('rule: unknown field(s) ${unknown.join(', ')}; '
-        'allowed: ${known.join(', ')}');
-  }
-
   T enumField<T extends Enum>(String key, List<T> values) {
     final raw = fieldString(body, key);
     if (raw == null) throw StateError('unreachable'); // caller проверил ключ
@@ -728,11 +797,7 @@ ImportRuleCondition _parseCondition(Object? raw, int i) {
   }
   final c = raw.cast<String, dynamic>();
   const known = {'path', 'op', 'pattern', 'negate', 'case_sensitive'};
-  final unknown = c.keys.where((k) => !known.contains(k)).toList();
-  if (unknown.isNotEmpty) {
-    throw BadRequest('conditions[$i]: unknown field(s) ${unknown.join(', ')}; '
-        'allowed: ${known.join(', ')}');
-  }
+  checkFields(c, known, at: 'conditions[$i]');
   final opRaw = fieldString(c, 'op');
   final op = opRaw == null
       ? ImportRuleOperator.contains
@@ -781,7 +846,7 @@ Future<DebugResponse> _rulesCreate(
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, _importRuleFields);
   final sub = ctx.requireSub();
   final (_, entry, list) = _requireSubscription(sub, id);
   final rule = _parseRule(body);
@@ -807,10 +872,15 @@ Future<DebugResponse> _rulesUpdate(
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
   final sub = ctx.requireSub();
   final (_, entry, list) = _requireSubscription(sub, id);
   final i = _ruleIndex(ruleIdx, list);
+  final body = strictBody(
+    req,
+    _importRuleFields,
+    ignored: const {'usable'},
+    shown: [serializeImportRule(list.importRules[i], i)],
+  );
 
   final next = _parseRule(body, base: list.importRules[i]);
   final rules = [...list.importRules]..[i] = next;
@@ -846,7 +916,7 @@ Future<DebugResponse> _rulesReorder(
   DebugRequest req,
   DebugContext ctx,
 ) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldIntList(body, 'order');
   if (order == null) {
     throw const BadRequest(

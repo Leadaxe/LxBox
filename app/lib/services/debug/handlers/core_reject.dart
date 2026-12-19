@@ -10,6 +10,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 
 /// Фича 478 — `/core_reject/*`: страховка «узел, который не приняло ядро,
 /// выключается сам» целиком наблюдаема и управляема снаружи.
@@ -149,7 +150,7 @@ Future<DebugResponse> _promptState(DebugRequest req, DebugContext ctx) async {
 Future<DebugResponse> _answerPrompt(DebugRequest req, DebugContext ctx) async {
   final s = CoreRejectState.I;
   // Ответ принимается и запросом, и телом — curl'ом удобнее query.
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'answer'});
   final raw = (req.q('answer') ?? body['answer']?.toString() ?? '').trim();
   final answer = switch (raw.toLowerCase()) {
     'stop' => CoreRejectPrompt.stop,
@@ -212,7 +213,7 @@ Future<DebugResponse> _cancel(DebugRequest req, DebugContext ctx) async {
 /// какой отказ вернул контроллер.
 Future<DebugResponse> _enable(DebugRequest req, DebugContext ctx) async {
   _requirePost(req);
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'tag'});
   final tag = (req.q('tag') ?? body['tag']?.toString() ?? '').trim();
   if (tag.isEmpty) {
     throw const BadRequest('param "tag" required');
