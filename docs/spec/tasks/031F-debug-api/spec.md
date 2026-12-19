@@ -177,7 +177,30 @@ API. Сервер при этом перезапускался безуслов�
 хранилище не меняется. Список тот же, что на экране настроек. Прежние имена
 стека `gvisor` и `mixed` принимаются и записываются как `go`.
 
-Проверка — `app/test/services/debug/vars_listed_values_test.dart`.
+Так же отвечают:
+
+- `POST /rules` и `PATCH /rules/{id}` — `vars_values` пресета;
+- `PUT /settings/dns_options/servers` — `vars` записи `kind: template`;
+- `PUT /settings/node_sort` — `mode`: `""`, `defaultOrder`, `latencyAsc`,
+  `nameAsc`, `manual`. Справка называла режим `latency`, которого приложение не
+  знает: запись проходила, порядок не менялся;
+- `PUT /settings/vpn_mode` — `mode`: `vpn`, `proxy`, `vpn_proxy`. Раньше чужой
+  режим отвечал 500.
+
+Значение, которое уже сохранено у этой записи, не сверяется (`PUT
+/settings/vars/{key}` — сверяется всегда): ответ `GET` можно отправить обратно, а
+правило с прежним значением — переименовать и выключить.
+
+**Импорт бэкапа не отклоняется** — файл мог прийти от другой версии. Чужое
+значение не применяется: остаётся действующее, а если его нет — умолчание.
+Настройка перечислена в `applied.dropped_keys` вместе с незнакомыми ключами:
+`vars.tun_stack`, `rules.ru-direct.vars.dns_ip`,
+`dns.servers.google_udp.vars.dns_ip`, `node_sort_mode`, `vpn_mode.mode`. При
+`merge=true` значение получателя не меняется. Восстановление из бэкапа на экране
+идёт тем же путём.
+
+Проверка — `app/test/services/debug/vars_listed_values_test.dart` и
+`listed_values_everywhere_test.dart`.
 
 ## Зачем consolidate
 

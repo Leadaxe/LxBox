@@ -166,6 +166,13 @@ void main() {
       expect(lxImportSnackDuration('x' * 61), const Duration(seconds: 10));
     });
 
+    test('по-китайски порог 30 знаков', () async {
+      await LocaleController.I.bootstrap('zh');
+      addTearDown(LocaleController.I.resetForTesting);
+      expect(lxImportSnackDuration('字' * 30), const Duration(seconds: 4));
+      expect(lxImportSnackDuration('字' * 31), const Duration(seconds: 10));
+    });
+
     // Узкий экран 320, крупный шрифт: строка переносится и не обрезается.
     for (final tag in ['en', 'ru', 'zh']) {
       testWidgets('самая длинная строка помещается — $tag', (tester) async {

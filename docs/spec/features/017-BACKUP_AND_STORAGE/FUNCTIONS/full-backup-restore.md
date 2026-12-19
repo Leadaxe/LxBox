@@ -69,6 +69,11 @@ the home screen — "… · fetching subscriptions…".
 - **Default-deny allowlist** in both modes: top level — a closed list of
   keys, vars — app flags ∪ template vars of this build. Dropped items go to
   the log and the counter.
+- A value outside the closed list of its setting (a backup of another version)
+  is not applied: the current value stays, or the default if there is none, and
+  the setting is counted with the dropped keys. It covers template variables,
+  variables of preset rules and of template DNS servers, the node sort mode and
+  the VPN mode. The stack names `gvisor` and `mixed` are read as `go`.
 - After writing — Directions seeding: an archive without them gets the
   template ones and `vpn-1`; running it again changes nothing.
 - VPN toggles are applied one by one; a broken key is an error in the

@@ -62,7 +62,8 @@ answer can be sent back to the PATCH/PUT of the same record: computed fields
 (counters, states, timestamps) are ignored, an unchanged read-only field is
 accepted, a changed one → 400. Not covered: /backup/import drops unknown keys
 inside storage / vpn_settings and lists them in "dropped_keys" /
-"vpn_settings_dropped"; /impair/{tag}/set goes to the core as is.
+"vpn_settings_dropped"; a setting whose value is outside its closed list keeps
+the current value (or the default) and is listed in "dropped_keys" too; /impair/{tag}/set goes to the core as is.
 
 === Health ===
 
@@ -238,7 +239,8 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  — not inside "body" (that is the storage form of /state/storage).
                                                  An unknown field, a field of another kind or a rule without
                                                  conditions → 400, nothing is written. The exit of a preset is
-                                                 "vars_values": {"outbound": "vpn-1"}.
+                                                 "vars_values": {"outbound": "vpn-1"}; a var with a closed
+                                                 list takes only its values, else 400 that lists them.
                                                  (409 for a preset already in the rules: one rule per preset).
                                                  kind=json: "json" is the rule text — an object, or an array of
                                                  objects = ONE rule of several parts (they go to route.rules in a
@@ -767,11 +769,13 @@ GET /diag/pprof?profile=P&query=Q            pprof snapshot via libbox PProfServ
 === Settings (scoped writes) ===
 
 PUT    /settings/route_final                   body {"outbound":"..."}
-GET|PUT /settings/node_sort                    body {"mode":"latency|manual|", "order"?:["tag",...]}
+GET|PUT /settings/node_sort                    body {"mode":"defaultOrder|latencyAsc|nameAsc|manual|", "order"?:["tag",...]};
+                                                 another mode → 400
 GET|PUT /settings/enabled_groups               body {"groups":["tag",...]} (config-significant, ?rebuild)
 GET|PUT /settings/vpn_mode                     body partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,
                                                  system_proxy_enabled} (?rebuild); the names of the answer (proxy_auth_enabled,
-                                                 proxy_username, proxy_password) are accepted too
+                                                 proxy_username, proxy_password) are accepted too;
+                                                 mode: vpn|proxy|vpn_proxy, else 400
 GET|PUT /settings/ping_options                 URLTest defaults. PUT replaces the whole object: {url?,timeout_ms?,concurrency?,presets?,groups?}
                                                  (groups = per-group overrides map)
 GET|PUT|DELETE /settings/ping_options/groups/{tag}  Per-group URLTest override. PUT body {url?,timeout_ms?} (≥1 required); DELETE clears
@@ -781,7 +785,9 @@ PUT    /settings/vars/{key}                    body {"value":"..."}; blocklist: 
                                                  that lists them (tun_stack: go|system; gvisor and mixed are saved as go)
 DELETE /settings/vars/{key}                    Delete var
 PUT    /settings/dns_options/servers           body {"servers":[{"kind":"user|preset|template","tag"?:"...","ref"?:"<preset_id>:<tag>","enabled":bool,"body"?:{...}}]}
-                                                 storage records only; kind "inline" or no "kind" → 400
+                                                 storage records only; kind "inline" or no "kind" → 400;
+                                                 kind=template: "vars" with a closed list take only its
+                                                 values, else 400 that lists them
 PUT    /settings/dns_options/rules             body {"rules":[{"kind":"user|preset|srs|template","name"?,"ref"?,"enabled","body"?}]}
                                                  storage records only; kind "inline", "presetId" or a JSON string → 400
 PUT    /settings/config_locked                 toggle auto-rebuild lock. body {"locked":true|false}.
@@ -1073,9 +1079,9 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/diag/pprof', 'params': {'profile': 'goroutine|profile|heap|allocs|block|mutex|threadcreate', 'query': 'raw pprof query w/o ? (gc=1, debug=1, seconds=20); default per profile'}, 'description': 'pprof snapshot via libbox PProfServer (tunnel must be up)'},
     // Settings (scoped writes)
     {'method': 'PUT', 'path': '/settings/route_final', 'body': '{"outbound":"..."}', 'description': 'Set route.final outbound'},
-    {'method': 'GET|PUT', 'path': '/settings/node_sort', 'body': '{"mode":"latency|manual|","order"?:[...]}', 'description': 'Node-list sort mode + manual order'},
+    {'method': 'GET|PUT', 'path': '/settings/node_sort', 'body': '{"mode":"defaultOrder|latencyAsc|nameAsc|manual|","order"?:[...]}', 'description': 'Node-list sort mode + manual order; another mode → 400'},
     {'method': 'GET|PUT', 'path': '/settings/enabled_groups', 'body': '{"groups":[...]}', 'description': 'Preset selector membership (config-significant, ?rebuild)'},
-    {'method': 'GET|PUT', 'path': '/settings/vpn_mode', 'body': 'partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,system_proxy_enabled}', 'description': 'VPN/proxy mode (config-significant, ?rebuild)'},
+    {'method': 'GET|PUT', 'path': '/settings/vpn_mode', 'body': 'partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,system_proxy_enabled}', 'description': 'VPN/proxy mode vpn|proxy|vpn_proxy, else 400 (config-significant, ?rebuild)'},
     {'method': 'GET|PUT', 'path': '/settings/ping_options', 'body': '{url?,timeout_ms?,concurrency?,presets?,groups?}', 'description': 'URLTest defaults; PUT replaces the whole object (groups = per-group overrides map)'},
     {'method': 'GET|PUT|DELETE', 'path': '/settings/ping_options/groups/{tag}', 'body': '{url?,timeout_ms?} (PUT, ≥1 required)', 'description': 'Per-group URLTest override; DELETE clears it'},
     {'method': 'GET|PUT', 'path': '/settings/tun_apps', 'body': '{"mode":"off|allow|deny","packages":["pkg",...]}', 'description': 'Per-app tunnel list (config-significant, ?rebuild)'},
@@ -1096,7 +1102,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/background_mode', 'body': '{"mode":"never|lazy|always"}', 'description': 'Set tunnel sleep mode — apply on next VPN connect'},
     // Backup
     {'method': 'GET', 'path': '/backup/export', 'params': {'include': 'storage,vpn_settings (default both)', 'from': 'v0_bak (storage from lxbox_settings.json.v0.bak, 404 without a copy)'}, 'description': 'Pure-data snapshot (no diag noise)'},
-    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from export; a storage block without storage_version is migrated (applied.migrated, applied.migration)'},
+    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from export; a storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
     // Action additions
     {'method': 'POST', 'path': '/action/preview-empty-state', 'params': {'on': 'true|false'}, 'description': 'Toggle empty-state preview in HomeScreen UI without losing data'},
   ],

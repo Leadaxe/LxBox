@@ -83,13 +83,27 @@
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
   `PUT /settings/vars/tun_stack` with `lwip` was saved and went into the core
   config. Now a value outside the list → 400 with the allowed values, and nothing
-  is written; the same goes for every setting whose list is closed. `gvisor` and
-  `mixed` are still accepted and saved as `go`. (RU: Debug API: настройка с
+  is written; the same goes for every setting whose list is closed, for the
+  variables of preset rules and template DNS servers, and for the modes of
+  `node_sort` and `vpn_mode`. `gvisor` and `mixed` are still accepted and saved
+  as `go`. (RU: Debug API: настройка с
   фиксированным списком значений не принимает чужое. `PUT
   /settings/vars/tun_stack` с `lwip` сохранялось и уходило в конфиг ядра. Теперь
   значение не из списка → 400 с перечнем допустимых, ничего не записано; так у
-  каждой настройки с закрытым списком. `gvisor` и `mixed` по-прежнему
+  каждой настройки с закрытым списком, у переменных пресет-правил и DNS-серверов
+  шаблона, у режимов `node_sort` и `vpn_mode`. `gvisor` и `mixed` по-прежнему
   принимаются и сохраняются как `go`.)
+- **A backup with a value this version does not know is restored without it
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  Such a value went into the settings and then into the core config. Now the
+  current value stays, or the default if there is none, and the rest of the
+  backup is applied. The setting is counted among the skipped keys; `POST
+  /backup/import` names it in `dropped_keys`. (RU: Бэкап со значением, которого
+  эта версия не знает, восстанавливается без него. Раньше такое значение попадало
+  в настройки, а оттуда в конфиг ядра. Теперь остаётся действующее значение, а
+  если его нет — умолчание, остальное из бэкапа применяется. Настройка входит в
+  счётчик пропущенных ключей, `POST /backup/import` называет её в
+  `dropped_keys`.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as

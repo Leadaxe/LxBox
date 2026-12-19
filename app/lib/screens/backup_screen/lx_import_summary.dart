@@ -130,10 +130,12 @@ String lxImportSnackText(LxImportResult r) {
   ].join('. ');
 }
 
-/// Сколько показывать [text]: строку длиннее 60 знаков за 4 секунды не
-/// прочесть.
-Duration lxImportSnackDuration(String text) =>
-    Duration(seconds: text.length > 60 ? 10 : 4);
+/// Сколько показывать [text]: строку длиннее 60 знаков (по-китайски — 30: один
+/// знак там несёт больше) за 4 секунды не прочесть.
+Duration lxImportSnackDuration(String text) {
+  final limit = LocaleController.I.effectiveTag.startsWith('zh') ? 30 : 60;
+  return Duration(seconds: text.length > limit ? 10 : 4);
+}
 
 bool _isEmptyFile(LxBackupFile f) =>
     f.rules.isEmpty &&

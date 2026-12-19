@@ -52,7 +52,7 @@ stay.» (ключа `rules` нет), «Importing adds the file's rules.» (кл�
 «. Not applied: N». Не применилось ничего — «Nothing imported. Not applied: N»;
 ни добавленного, ни неприменённого — «Import finished: nothing has changed.»;
 пустой файл — «Nothing to import: the file is empty.». Строка
-длиннее 60 знаков видна 10 с, короче — 4 с.
+длиннее 60 знаков (по-китайски — 30) видна 10 с, короче — 4 с.
 
 ## Правила и инварианты
 

@@ -439,7 +439,9 @@ void main() {
           'directions_migrated' || 'presets_migrated' ||
           'interrupt_connections_on_switch' =>
             true,
-          _ => '_probe', // строковые: route_final, node_sort_mode, ...
+          // 031F — режим не из списка импорт не применяет.
+          'node_sort_mode' => 'manual',
+          _ => '_probe', // строковые: route_final, ...
         };
       }
       await seedStorage(snap);

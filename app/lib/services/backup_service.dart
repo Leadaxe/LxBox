@@ -528,7 +528,8 @@ class BackupService {
         droppedKeys.addAll(dropped);
         if (dropped.isNotEmpty) {
           AppLog.I.warning(
-              'Backup import dropped ${dropped.length} unknown key(s): '
+              'Backup import dropped ${dropped.length} key(s), unknown or '
+              'with a value outside the list: '
               '${dropped.join(', ')}');
         }
       } catch (e) {
