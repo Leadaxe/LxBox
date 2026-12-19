@@ -2377,6 +2377,8 @@ Five independent `CommandClient`s decouple the update rates and the lifecycles.
 | `pingClient` | A bare `PingHandler` with no subscriptions — unary RPC only | §175/§209 — lifecycle-independent |
 | `tailscaleClient` | A bare client plus `subscribeTailscaleStatus` (task 579) | Raised by `ccStartTailscaleStatus` while the VPN is on and the config has a NETWORKS node; closed by `ccStopTailscaleStatus` and `shutdownAll` |
 
+A reload replaces the core instance without a status change, and the connection and DNS streams end with the old instance. `BoxService.serviceReload` then calls `BoxCommandClient.resubscribeAfterReload()`, which reconnects `screenClient` and `profilerClient` if they are up.
+
 A subscription in the gomobile facade is `CommandClientOptions.addCommand(int)` plus the `CommandClientHandler` callbacks.
 
 ### The Dart layer (`CcChannel`)
