@@ -70,6 +70,7 @@ auth), а не факт, что за границей всё открыто.
 
 ## Index
 
+- [Поля тела запроса](#поля-тела-запроса)
 - [State & introspection](#state--introspection)
 - [Config](#config)
 - [Logs](#logs)
@@ -99,6 +100,28 @@ auth), а не факт, что за границей всё открыто.
 - [Assistant — `/assistant/*`](#assistant--assistant)
 - [Common errors](#common-errors)
 - [Синхронизация с `/help`](#синхронизация-с-help)
+
+---
+
+## Поля тела запроса
+
+Поле тела, которое маршрут не применит, → 400 с его именем, ничего не записано:
+
+- **неизвестное поле**, в том числе внутри вложенного объекта: ответ перечисляет
+  допустимые (`warp` с `licenceKey` → `unknown field(s) licenceKey; allowed:
+  licenseKey, obfuscate, …`);
+- **поле не этой записи:** `url` у одиночного сервера или папки;
+- **поле не этого запроса:** `quicParams` без `"obfuscate": true`,
+  `name_fallback` вместе с `url`, `name` у текста Taildrop.
+
+Ответ `GET` можно отправить обратно в `PATCH`/`PUT` той же записи. Счётчики,
+состояния и время не сравниваются и не применяются. Прочее поле только для
+чтения (`title`, `kind`, `allow_lan`…) принимается без изменений, изменённое →
+400.
+
+Исключения: внутри `storage` и `vpn_settings` у `/backup/import` неизвестные
+ключи не применяются и перечисляются в ответе (бэкап мог сделать другой выпуск);
+тело `/impair/{tag}/set` целиком уходит в ядро.
 
 ---
 
@@ -786,7 +809,8 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 `POST /action/rebuild-config`.
 
 **Quirks:**
-- `PATCH /subs/{id}` с `url` на UserServer молча игнорируется (у inline-серверов нет URL).
+- `url`, `update_interval_hours`, `on_update_action`, `import_rules_enabled`, `identity` есть только у подписки: для сервера и папки → 400.
+- Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет.
 - `replace_detour_chain` — bool detour-флаг, ранее пропущенный в PATCH-маппинге (асимметрия с соседними `register_detour_*`); теперь маппится. Config-significant → `?rebuild=true` чтобы применить.
 - `POST /subs/{id}/refresh` на UserServer → 409 `conflict` (нечего фетчить).
 - `POST /subs` с `?rebuild=true` **не ждёт fetch'а** — fetch асинхронный, rebuild'ит с текущими nodes (которых ещё нет → config без этих outbound'ов). Делай последовательно: `POST /subs` → `POST /subs/{id}/refresh` → wait → `POST /action/rebuild-config`.
@@ -958,10 +982,8 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   **необратимо** — повторное включение старую ссылку не воскрешает.
 - `node_filter`/`default_filter` валидируются как regex → битый паттерн 400
   (иначе уронил бы сборку конфига).
-- POST с PATCH-полями применяет их **после** создания: конфликтный body
-  (например невалидный regex в `node_filter`) вернёт ошибку, но Направление
-  уже создано — с `label` из body (если был) и дефолтами остальных полей;
-  прочие PATCH-поля body не применены.
+- POST проверяет тело целиком до создания: негодное поле (например невалидный
+  regex в `node_filter`) → 400, Направление не создано.
 
 ---
 
@@ -1045,9 +1067,9 @@ tag: <сырой тег, до префикса>}`; одиночный серве
 
 Ответ `GET /chains`, `GET /chains/{tag}` и мутаций: `tag`, `enabled` +
 канон `source_chain.schema.json` (`rewrite`, `hops` ссылками). Поля `idle_timeout`,
-`strip_evasion`, `strip` сняты с 2.26.0: в теле не читаются, в ответе их нет. Поля `order` нет: место цепочки — её индекс в
+`strip_evasion`, `strip` сняты с 2.26.0: в ответе их нет, в теле — 400. Поля `order` нет: место цепочки — её индекс в
 списке. Поля `label` нет: имя цепочки — её тег; `label` в теле
-POST/PATCH не читается, как любое неизвестное поле.
+POST/PATCH — 400.
 
 | Endpoint | Метод | Body |
 |---|---|---|
@@ -1092,7 +1114,7 @@ curl -s -H "$HDR" "$BASE/chains" | jq 'map({tag,enabled,hops})'
 # Создать цепочку из двух хопов (порядок = порядок пакета):
 # одиночный сервер de-frankfurt-01 и узел подписки nl-ams-02 (сырой тег)
 curl -X POST -H "$HDR" -H "Content-Type: application/json" \
-  -d '{"label":"DE → NL","hops":[{"tag":"de-frankfurt-01"},{"folder_id":"<subscription id>","tag":"nl-ams-02"}]}' \
+  -d '{"hops":[{"tag":"de-frankfurt-01"},{"folder_id":"<subscription id>","tag":"nl-ams-02"}]}' \
   "$BASE/chains?rebuild=true"
 # → 201 {"tag":"chain-1",...,"hops":[{"tag":"de-frankfurt-01"},{"folder_id":"<subscription id>","tag":"nl-ams-02"}]}
 
@@ -1363,7 +1385,7 @@ Body (все поля опциональны):
   "endpoint": "IP:port",      // default engage.cloudflareclient.com:2408
   "obfuscate": false,         // QUIC masquerade (AmneziaWG-обфускация)
   "forceNew": false,          // игнор кэша, повторная регистрация
-  "quicParams": {             // только при obfuscate
+  "quicParams": {             // только при obfuscate: true, иначе 400
     "sni": "www.google.com",
     "ip": "quic",             // quic|...
     "ib": "chrome",           // chrome|firefox|curl
@@ -1545,7 +1567,7 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/enabled_groups` | GET | →`{"ok":true,"groups":["tag",...]}` — членство preset-групп в selector'е. **Legacy** — см. PUT-примечание. |
 | `/settings/enabled_groups` | PUT | `{"groups": ["tag",...]}`. **Legacy: фактически no-op** — после миграции на `directions[]` (ключ storage переименован из `channels`) билдер читает `enabledGroups` только когда `directions` пуст, иначе `directions[]` перекрывает эту запись. Для управления Направлениями используйте UI (App Settings → Directions) / backup. `?rebuild=true` пересоберёт конфиг, но результат не изменится. → `{ok, action:"settings-enabled-groups", count, ...rebuild-extras}`. |
 | `/settings/vpn_mode` | GET | →`{"ok":true,"vpn_mode":{...}}` — текущий `VpnModeConfig`. |
-| `/settings/vpn_mode` | PUT | частичное обновление (copyWith поверх текущего): `mode`/`proxy_protocol`/`proxy_port`/`proxy_listen`/`proxy_auth`/`proxy_user`/`proxy_pass`. **Валидация:** `proxy_listen` — IPv4, `proxy_port` — 1024..65535, `proxy_protocol` — `mixed`\|`http`\|`socks`; невалидное → 400. запись идёт через `VpnSettingsFacade` (единый путь с UI) — на смену режима зеркалит native `has_tun` (гейтит `VpnService.prepare`), при auth+пустом пароле генерит его. **Config-significant** (меняет inbounds) → `?rebuild=true`. → `{ok, action:"settings-vpn-mode", vpn_mode, ...rebuild-extras}`. |
+| `/settings/vpn_mode` | PUT | частичное обновление (copyWith поверх текущего): `mode`/`proxy_protocol`/`proxy_port`/`proxy_listen`/`proxy_auth`/`proxy_user`/`proxy_pass`/`system_proxy_enabled`; имена из ответа (`proxy_auth_enabled`, `proxy_username`, `proxy_password`) тоже принимаются. **Валидация:** `proxy_listen` — IPv4, `proxy_port` — 1024..65535, `proxy_protocol` — `mixed`\|`http`\|`socks`; невалидное → 400. запись идёт через `VpnSettingsFacade` (единый путь с UI) — на смену режима зеркалит native `has_tun` (гейтит `VpnService.prepare`), при auth+пустом пароле генерит его. **Config-significant** (меняет inbounds) → `?rebuild=true`. → `{ok, action:"settings-vpn-mode", vpn_mode, ...rebuild-extras}`. |
 | `/settings/vars/{key}` | PUT | `{"value":"<str>"}`. Для ключей с side-effect-hook (`app_language`) запись идёт через владеющий сервис, не через голый `setVar` — см. «Side-effect vars» ниже. |
 | `/settings/vars/{key}` | DELETE | — (удаляет ключ; не пишет пустую строку). Для hook-ключей = сброс к дефолту через тот же сервис. |
 | `/settings/dns_options/servers` | PUT | `{"servers":[<запись dns.servers[]>]}` — только записи формы 1.0, как их отдаёт `GET /state/storage` → `dns.servers`: `{kind:"user", tag, enabled, body, description?}` (`body` — partial sing-box без `tag`), `{kind:"preset", ref:"<preset_id>:<tag>", enabled}` (`<tag>` — тег внутри пресета; вся строка — тег сервера в конфиге, например `ru-direct:dns_ru`; повтор пространства `ru-direct:ru-direct:…` ранних сборок 2.23.3 читается как одно), `{kind:"template", tag, enabled, vars?}`. Список заменяется целиком. Форма 2.23.2 (`kind: inline`, `varValues`, снимок без `kind`) → 400 с образцом записи, хранение не трогается. → `{ok, action:"settings-dns-servers", count}`. Путь URL прежний: это адрес API, не ключ файла. |
@@ -1556,7 +1578,7 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/core_logs_verbose` | GET | →`{"enabled": bool}` — состояние live-снятия TRACE/DEBUG-фильтра ядра. |
 | `/settings/core_logs_verbose` | PUT | `{"enabled": true\|false}` — пропускать TRACE/DEBUG-строки ядра в `/logs/core`. В отличие от `core_logs_enabled` **применяется мгновенно** (volatile в BoxService, без рестарта); бессилен при выключенном `core_logs_enabled` (ядро не форвардит вообще). Буфер core (500 строк) на живом трафике в verbose живёт секунды — включать точечно, снимать лог сразу. Default false. Storage в SharedPreferences (`boxvpn_boot.core_logs_verbose`). |
 | `/settings/ping_options` | GET | →URLTest defaults `{url?, timeout_ms?, concurrency?, groups?}` (пустой map если не set'нуто — caller fall-through на template default). |
-| `/settings/ping_options` | PUT | body `{url?, timeout_ms?, concurrency?, groups?}` — **overwrite целиком** (не merge). Unknown-подключи strip'аются (allowlist `url/timeout_ms/presets/groups/concurrency`). `concurrency` — number, читатель приводит к 1..100. `url` — string, `timeout_ms` — number, `groups` — object (иначе 400). → `{ok, action:"settings-ping-options", url, timeout_ms, groups_count}`. |
+| `/settings/ping_options` | PUT | body `{url?, timeout_ms?, concurrency?, groups?}` — **overwrite целиком** (не merge). Неизвестное поле, в том числе внутри `groups.<tag>` и `presets[i]`, → 400: замена целиком стёрла бы прежнее значение. `concurrency` — number, читатель приводит к 1..100. `url` — string, `timeout_ms` — number, `groups` — object (иначе 400). → `{ok, action:"settings-ping-options", url, timeout_ms, groups_count}`. |
 | `/settings/node_budget` | GET | →`{ok, value, default, min}` — бюджет узлов приложения: `value` — действующее значение (нет ключа = `default` 1000), `min` = 1, верхнего потолка нет. |
 | `/settings/node_budget` | PUT | body `{"value": <number>\|null}` — `null` снимает ключ (= 1000), число меньше 1 → 1, не число → 400. Контроллер подписок пересчитывает доли и перерезает подписки из кэша тела (без сети). → `{ok, action:"settings-node-budget", value}`. |
 | `/settings/ping_options/groups/{tag}` | GET | override этой группы или **404** если override нет. |
@@ -1788,7 +1810,7 @@ Symmetric с UI `BackupScreen` (см. [спеку бэкапа](../spec/tasks/04
 | Endpoint | Что отдаёт / принимает |
 |---|---|
 | `GET /backup/export?include=storage,vpn_settings[&from=v0_bak]` | Snapshot. `include` опц., default — обе части. `from=v0_bak` — блок `storage` из `lxbox_settings.json.v0.bak` (форма 2.23.2 на момент миграции) вместо живого хранения; копии нет → 404; другое значение `from` → 400 |
-| `POST /backup/import?merge=&rebuild=` | Восстановление. Body `{storage?, vpn_settings?}`. блок `storage` без `storage_version` (форма 2.23.2) сначала мигрирует; ссылки на узлы — тем же словарём, что при старте (тела подписок из `sub_cache`); ответ `applied.migrated` + `applied.migration` |
+| `POST /backup/import?merge=&rebuild=` | Восстановление. Body `{storage?, vpn_settings?}`. блок `storage` без `storage_version` (форма 2.23.2) сначала мигрирует; ссылки на узлы — тем же словарём, что при старте (тела подписок из `sub_cache`); ответ `applied.migrated` + `applied.migration`. Ключи, которых приложение не знает, не применяются и перечислены в `applied.dropped_keys` и `applied.vpn_settings_dropped`; неизвестное поле рядом со `storage` → 400 |
 
 **Format**:
 ```json
@@ -1913,7 +1935,7 @@ curl -s -H "$HDR" "$BASE/nudges/state" | jq
 
 # Показать сообщение на экране, ничего не записывая в состояние
 curl -X POST -H "$HDR" -H "Content-Type: application/json" \
-  -d '{"id":"test-1","title":"Hi","message":"Preview"}' \
+  -d '{"id":"test-1","i18n":{"en":{"title":"Hi","message":"Preview"}}}' \
   "$BASE/nudges/preview"
 
 # Прогнать ленту с нуля
@@ -2159,7 +2181,7 @@ curl -s -X POST -H "$HDR" -H "Content-Type: application/json" \
 
 | Status | Code | Когда |
 |---|---|---|
-| 400 | `bad_request` | missing/wrong query, malformed JSON, wrong field type, unsupported method |
+| 400 | `bad_request` | missing/wrong query, malformed JSON, wrong field type, [поле, которое не будет применено](#поля-тела-запроса), unsupported method |
 | 401 | `unauthorized` | нет/неверный Bearer token |
 | 403 | `invalid_host` | Host header не `127.0.0.1`/`localhost` (rebind guard) |
 | 404 | `not_found` | unknown endpoint, id не существует |

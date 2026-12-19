@@ -12,6 +12,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// `/nodes/*` — Фича 478. Узел глазами ЭМИТТЕРА, а не хранения.
@@ -118,7 +119,7 @@ NodeSpec? _findByTag(String tag, SubscriptionController sub) {
 /// голый, URL-encoded.
 Future<DebugResponse> _setDetour(
     String tag, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'detour'});
   if (!body.containsKey('detour')) {
     throw const BadRequest('field "detour" required (tag, {folder_id?, tag} '
         'or null)');

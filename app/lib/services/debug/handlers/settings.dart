@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import '../../../models/background_mode.dart';
 import '../../../models/dns_ref.dart';
 import '../../../models/record_codec.dart';
@@ -8,6 +10,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// `/settings/*` — scoped writes на `SettingsStorage`. Не generic
@@ -150,7 +153,7 @@ BadRequest _methodNotAllowed(String method, String path) =>
 // ---------------------------------------------------------------------------
 
 Future<DebugResponse> _putRouteFinal(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'outbound'});
   final outbound = fieldString(body, 'outbound');
   if (outbound == null) {
     throw const BadRequest('field "outbound" required (empty string allowed)');
@@ -179,7 +182,7 @@ Future<DebugResponse> _getNodeSort() async {
 /// сортировки нод (`""`/`latency`/`manual`) + ручной порядок (для manual).
 /// UI-only (не config-significant).
 Future<DebugResponse> _putNodeSort(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'mode', 'order'}, ignored: const {'ok'});
   final mode = fieldString(body, 'mode');
   if (mode == null) throw const BadRequest('field "mode" (string) required');
   final order = fieldStringList(body, 'order') ?? const <String>[];
@@ -196,7 +199,7 @@ Future<DebugResponse> _getEnabledGroups() async {
 /// `PUT /settings/enabled_groups` body `{"groups": [str]}`. Членство preset-групп
 /// в selector'е. Config-significant → `?rebuild=true` пересобирает конфиг.
 Future<DebugResponse> _putEnabledGroups(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'groups'}, ignored: const {'ok'});
   final groups = fieldStringList(body, 'groups');
   if (groups == null) throw const BadRequest('field "groups" (string array) required');
   await SettingsStorage.saveEnabledGroups(groups.toSet());
@@ -210,11 +213,48 @@ Future<DebugResponse> _getVpnMode() async {
   return JsonResponse({'ok': true, 'vpn_mode': m.toJson()});
 }
 
+/// Имена полей `vpn_mode` в ответе → имена в `PUT`: принимаются оба.
+const _vpnModeAliases = {
+  'proxy_auth_enabled': 'proxy_auth',
+  'proxy_username': 'proxy_user',
+  'proxy_password': 'proxy_pass',
+};
+
+Map<String, dynamic> _vpnModeBody(DebugRequest req) {
+  final body = strictBody(
+    req,
+    const {
+      'mode',
+      'proxy_protocol',
+      'proxy_port',
+      'proxy_listen',
+      'proxy_auth',
+      'proxy_user',
+      'proxy_pass',
+      'system_proxy_enabled',
+      'proxy_auth_enabled',
+      'proxy_username',
+      'proxy_password',
+    },
+    notes: const {
+      'vpn_mode': 'send the fields of "vpn_mode" at the top level',
+    },
+  );
+  for (final MapEntry(key: shown, value: name) in _vpnModeAliases.entries) {
+    if (!body.containsKey(shown)) continue;
+    if (body.containsKey(name)) {
+      throw BadRequest('"$name" and "$shown" are the same field, send one');
+    }
+    body[name] = body.remove(shown);
+  }
+  return body;
+}
+
 /// `PUT /settings/vpn_mode` body — частичное обновление (copyWith поверх
 /// текущего): `mode`/`proxy_protocol`/`proxy_port`/`proxy_listen`/`proxy_auth`/
 /// `proxy_user`/`proxy_pass`/`system_proxy_enabled` (§629). Config-significant (меняет inbounds) → `?rebuild=true`.
 Future<DebugResponse> _putVpnMode(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = _vpnModeBody(req);
   final cur = await SettingsStorage.getVpnMode();
   final listen = fieldString(body, 'proxy_listen');
   if (listen != null && !VpnModeConfig.isValidListenAddr(listen)) {
@@ -286,7 +326,7 @@ Future<DebugResponse> _putVar(String key, DebugRequest req, DebugContext ctx) as
   if (_varBlocklist.contains(key)) {
     throw Conflict('var "$key" is managed via App Settings UI only');
   }
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'value'});
   final value = fieldString(body, 'value');
   if (value == null) {
     throw const BadRequest('field "value" required (string)');
@@ -338,6 +378,32 @@ const String _dnsServerRecordSample =
 const String _dnsRuleRecordSample =
     '{"kind":"user","name":"corp","enabled":true,"body":{"domain_suffix":[".corp"],"server":"my-dns"}}';
 
+/// Поля записей DNS по виду. Кодек читает хранение терпимо и незнакомый ключ
+/// пропускает, поэтому вход API сверяется здесь.
+const _dnsServerFields = {
+  'user': {'kind', 'tag', 'enabled', 'body', 'description'},
+  'preset': {'kind', 'ref', 'tag', 'enabled', 'description'},
+  'template': {'kind', 'tag', 'enabled', 'vars', 'description'},
+};
+const _dnsRuleFields = {
+  'user': {'kind', 'name', 'enabled', 'body'},
+  'srs': {'kind', 'name', 'id', 'srsUrl', 'server', 'rule', 'body', 'enabled'},
+  'preset': {'kind', 'ref', 'enabled'},
+  'template': {'kind', 'name', 'enabled'},
+};
+
+/// Записи `dns.<key>[]` хранения: их берут из `/state/storage` и отправляют
+/// обратно, поэтому такая запись не сверяется — в ней мог остаться ключ прежней
+/// версии.
+Future<List<Object?>> _storedDns(String key) async {
+  final dns = (await SettingsStorage.exportRaw())['dns'];
+  final list = dns is Map ? dns[key] : null;
+  return list is List ? list : const [];
+}
+
+bool _isStored(List<Object?> stored, Object? record) =>
+    stored.any((s) => const DeepCollectionEquality().equals(s, record));
+
 /// §439 §3.4 — ключ формы 2.23.2 в записи 1.0 → 400. Кодек записей незнакомые
 /// ключи пропускает, и template-сервер с `varValues` лёг бы без значений
 /// переменных при ответе 200, а preset-правило с `presetId` получило бы 400 без
@@ -362,7 +428,7 @@ void _rejectLegacyDnsKeys(
 /// нечитаемая (в том числе форма 2.23.2 `kind: inline` и снимок без `kind`) —
 /// 400 с образцом формы записи.
 Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'servers'});
   if (!body.containsKey('servers')) {
     throw const BadRequest('field "servers" required (list of dns-server objects)');
   }
@@ -370,8 +436,9 @@ Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
   if (raw is! List) {
     throw const BadRequest('field "servers" must be array');
   }
+  final stored = await _storedDns('servers');
   final servers = <DnsServerRef>[];
-  for (final s in raw) {
+  for (final (i, s) in raw.indexed) {
     if (s is! Map) {
       throw const BadRequest('each servers[i] must be an object');
     }
@@ -383,6 +450,14 @@ Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
     if (server == null) {
       throw BadRequest('${read.dropped}; expected a record like '
           '$_dnsServerRecordSample (kind user|preset|template)');
+    }
+    if (!_isStored(stored, s)) {
+      checkFields(s, _dnsServerFields[s['kind']]!, at: 'servers[$i]');
+      final b = s['body'];
+      if (b is Map && b.containsKey('tag') && b['tag'] != s['tag']) {
+        throw BadRequest('field "servers[$i].body.tag" is not read; '
+            'the server tag is "servers[$i].tag"');
+      }
     }
     servers.add(server);
   }
@@ -397,7 +472,7 @@ Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
 }
 
 Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'rules'});
   // §439 §3.4 — `{"rules": [<запись dns.rules[] 1.0>, …]}`: `kind`
   // `user|preset|srs|template`, читает кодек записей хранения. Форма 2.23.2
   // (`kind: inline`, `presetId`) и строка `rules_json` — 400.
@@ -405,8 +480,9 @@ Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {
   if (arr is! List) {
     throw const BadRequest('field "rules" required (array of dns rule records)');
   }
+  final stored = await _storedDns('rules');
   final rules = <DnsRuleRef>[];
-  for (final r in arr) {
+  for (final (i, r) in arr.indexed) {
     if (r is! Map) {
       throw const BadRequest('each rules[i] must be an object');
     }
@@ -418,6 +494,14 @@ Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {
     if (rule == null) {
       throw BadRequest('${read.dropped}; expected a record like '
           '$_dnsRuleRecordSample (kind user|preset|srs|template)');
+    }
+    if (!_isStored(stored, r)) {
+      checkFields(r, _dnsRuleFields[r['kind']]!, at: 'rules[$i]');
+      // §593 — `enabled` записи пресета не читается.
+      if (r['kind'] == 'preset' && r['enabled'] == false) {
+        throw BadRequest('field "rules[$i].enabled" is not read for a preset '
+            'record: its DNS is turned off by the preset variable "dns_enable"');
+      }
     }
     rules.add(rule);
   }
@@ -440,7 +524,7 @@ Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {
 /// silently → UI-driven rebuild'ы не перетирают config записанный через
 /// `PUT /config`. Default — `false` (обычный flow).
 Future<DebugResponse> _putConfigLocked(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'locked'});
   final value = body['locked'];
   if (value is! bool) {
     throw const BadRequest('body must be {"locked": true|false}');
@@ -475,7 +559,7 @@ Future<DebugResponse> _getCoreLogsEnabled() async {
 }
 
 Future<DebugResponse> _putCoreLogsEnabled(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'enabled'});
   final value = body['enabled'];
   if (value is! bool) {
     throw const BadRequest('body must be {"enabled": true|false}');
@@ -505,7 +589,7 @@ Future<DebugResponse> _getCoreLogsVerbose() async {
 }
 
 Future<DebugResponse> _putCoreLogsVerbose(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'enabled'});
   final value = body['enabled'];
   if (value is! bool) {
     throw const BadRequest('body must be {"enabled": true|false}');
@@ -539,7 +623,7 @@ Future<DebugResponse> _getNodeBudget() async {
 /// ключ (= дефолт), ниже минимума → минимум. Подписки перерезаются из кэша
 /// тела контроллером подписок (слушает значение бюджета).
 Future<DebugResponse> _putNodeBudget(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'value'}, ignored: const {'ok', 'default', 'min'});
   if (!body.containsKey('value')) {
     throw const BadRequest('field "value" (number or null) required');
   }
@@ -564,11 +648,18 @@ Future<DebugResponse> _getPingOptions() async {
   return JsonResponse(opts);
 }
 
+const _pingFields = {'url', 'timeout_ms', 'presets', 'groups', 'concurrency'};
+
+void _checkPingItem(Object? v, Set<String> known, String at) {
+  if (v is! Map) throw BadRequest('field "$at" must be object');
+  checkFields(v, known, at: at);
+}
+
 /// `PUT /settings/ping_options` — overwrite целиком. Body: `{url?, timeout_ms?,
 /// groups?}`. Caller передаёт final shape; ничего не мержится.
 Future<DebugResponse> _putPingOptions(
     DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, _pingFields);
   // Минимальная валидация — структуры, не URL'ов (sing-box сам не валидирует
   // а delay-call'ом упадёт если URL невалиден).
   if (body.containsKey('url') && body['url'] is! String) {
@@ -584,15 +675,24 @@ Future<DebugResponse> _putPingOptions(
   if (body.containsKey('concurrency') && body['concurrency'] is! num) {
     throw const BadRequest('field "concurrency" must be number if present');
   }
-  // §159 — strip unknown subkeys: пишем только известные поля ping_options
-  // (url/timeout_ms/presets/groups), чтобы произвольный ключ тела не замусоривал
-  // storage. Это вход данных → default-deny, как в backup-import allowlist.
-  const allowedPingKeys = {'url', 'timeout_ms', 'presets', 'groups', 'concurrency'};
-  final clean = <String, dynamic>{
-    for (final e in body.entries)
-      if (allowedPingKeys.contains(e.key)) e.key: e.value,
-  };
-  await SettingsStorage.savePingOptions(clean);
+  // Запись заменяет настройки целиком: ключ, которого никто не читает, стёр бы
+  // прежнее значение.
+  final stored = await SettingsStorage.getPingOptions();
+  if (!isShown([stored], 'groups', body['groups'])) {
+    for (final e in (body['groups'] as Map? ?? const {}).entries) {
+      _checkPingItem(e.value, const {'url', 'timeout_ms'}, 'groups.${e.key}');
+    }
+  }
+  final presets = body['presets'];
+  if (presets != null && !isShown([stored], 'presets', presets)) {
+    if (presets is! List) {
+      throw const BadRequest('field "presets" must be array if present');
+    }
+    for (final (i, p) in presets.indexed) {
+      _checkPingItem(p, const {'id', 'name', 'url'}, 'presets[$i]');
+    }
+  }
+  await SettingsStorage.savePingOptions(body);
   await _reloadHomePingOptions(ctx);
   return JsonResponse({
     'ok': true,
@@ -617,7 +717,7 @@ Future<DebugResponse> _getGroupPing(String tag) async {
 /// Минимум одно поле должно быть. Read-modify-write через `setGroupPing`.
 Future<DebugResponse> _putGroupPing(
     String tag, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'url', 'timeout_ms'});
   String? url;
   int? timeoutMs;
   if (body.containsKey('url')) {
@@ -712,7 +812,7 @@ Future<DebugResponse> _getTunApps() async {
 /// при `establish()`). Response включает `rebuild_needed: true` как hint клиенту
 /// что нужно вызвать `POST /action/rebuild-config` + restart VPN.
 Future<DebugResponse> _putTunApps(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'mode', 'packages'});
 
   final mode = body['mode'];
   // §293 — валидатор на модели (единый источник с storage-сеттером).
@@ -768,7 +868,7 @@ Future<DebugResponse> _getAllowBypass() async {
 }
 
 Future<DebugResponse> _putAllowBypass(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'enabled'});
   final value = body['enabled'];
   if (value is! bool) {
     throw const BadRequest('body must be {"enabled": true|false}');
@@ -788,7 +888,7 @@ Future<DebugResponse> _getKeepOnExit() async {
 }
 
 Future<DebugResponse> _putKeepOnExit(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'enabled'});
   final value = body['enabled'];
   if (value is! bool) {
     throw const BadRequest('body must be {"enabled": true|false}');
@@ -807,7 +907,7 @@ Future<DebugResponse> _getBackgroundMode() async {
 }
 
 Future<DebugResponse> _putBackgroundMode(DebugRequest req) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'mode'});
   final raw = body['mode'];
   if (raw is! String) {
     throw const BadRequest('body must be {"mode": "never"|"lazy"|"always"}');

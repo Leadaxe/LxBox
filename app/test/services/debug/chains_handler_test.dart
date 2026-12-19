@@ -170,12 +170,12 @@ void main() {
 
   test('POST /chains с кастомным тегом', () async {
     final r = await chainsHandler(
-      req('POST', '/chains', body: {'tag': 'home-exit', 'label': 'Home'}),
+      req('POST', '/chains', body: {'tag': 'home-exit'}),
       ctx(),
     );
     expect(asMap(r)['tag'], 'home-exit');
-    // §594 — `label` у цепочки упразднён: ключ тела не читается, как любое
-    // неизвестное поле, и в ответ не попадает.
+    // §594 — `label` у цепочки упразднён: в ответе его нет, в теле — 400
+    // (`strict_body_fields_test.dart`).
     expect(asMap(r).containsKey('label'), isFalse);
   });
 
@@ -251,22 +251,25 @@ void main() {
       );
     });
 
-    test('§761: idle_timeout / strip_evasion / strip не читаются и не хранятся',
-        () async {
-      final r = await chainsHandler(
-        req('PATCH', '/chains/chain-1', body: {
-          'enabled': false,
-          'idle_timeout': '1m',
-          'strip_evasion': false,
+    test('§761: idle_timeout / strip_evasion / strip сняты → 400', () async {
+      for (final removed in <Map<String, dynamic>>[
+        {'idle_timeout': '1m'},
+        {'strip_evasion': false},
+        {
           'strip': {'tls.utls': false},
-        }),
-        ctx(),
-      );
-      final m = asMap(r);
-      expect(m['enabled'], isFalse);
-      expect(m.containsKey('idle_timeout'), isFalse);
-      expect(m.containsKey('strip_evasion'), isFalse);
-      expect(m.containsKey('strip'), isFalse);
+        },
+      ]) {
+        await expectLater(
+          chainsHandler(
+            req('PATCH', '/chains/chain-1', body: {'enabled': false, ...removed}),
+            ctx(),
+          ),
+          throwsA(isA<BadRequest>()),
+          reason: '$removed',
+        );
+      }
+      final m = asMap(await chainsHandler(req('GET', '/chains/chain-1'), ctx()));
+      expect(m['enabled'], isTrue);
     });
 
     test('rewrite переживает round-trip дословно (null внутри — значимый)',

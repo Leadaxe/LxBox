@@ -7,6 +7,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 
 /// `/impair` — §762 (ядро SPEC 164): управление тестовым outbound `impair`
 /// работающего ядра без перезапуска. В интерфейсе `impair` нет (решение
@@ -48,7 +49,7 @@ Future<DebugResponse> impairHandler(DebugRequest req, DebugContext ctx) async {
       return _call(() => cc.setImpair(tag, entry));
     case 'schedule':
       _requireMethod(req, 'POST', '/impair/{tag}/schedule');
-      final body = req.jsonBodyAsMap();
+      final body = strictBody(req, const {'entries', 'start', 'repeat'});
       final entries = body['entries'];
       if (entries is! List) {
         throw const BadRequest('"entries" must be a JSON array ([] resets)');
