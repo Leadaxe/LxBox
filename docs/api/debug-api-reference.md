@@ -447,7 +447,7 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs` | GET | `?reveal=true` — clear URLs |
 | `/subs` | POST | `{"input":"<url\|URI\|WG-ini\|JSON-outbound>"}` → 201 `{id, kind, tags}` (одна запись) или `{ids, count, tags}`; `tags` — итоговые теги узлов в конфиге (с эмодзи и префиксом); `impair` сохраняет тег как передан |
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже |
-| `/subs/{id}` | PATCH | subset: name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
+| `/subs/{id}` | PATCH | subset: `raw` (только одиночный сервер, см. [ниже](#тело-одиночного-сервера--raw))/name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
 | `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed {target, tags}` в ответе |
 | `/subs/{id}/refresh` | POST | trigger fetch. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
@@ -631,6 +631,36 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
 curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   -d '{"override_detour":null}' "$BASE/subs/<id>"
 ```
+
+### Тело одиночного сервера — `raw`
+
+`PATCH /subs/{id}` с `raw` меняет сам узел, если запись — одиночный сервер
+(`UserServer`). `raw` — **строка**: ссылка, WireGuard `.conf`, JSON sing-box или
+Xray. Сохраняется так же, как на вкладке Source экрана узла.
+
+```bash
+# Прочитать узел, поправить address, mtu и allowed_ips, отправить обратно
+curl -s -H "$HDR" "$BASE/subs/<id>?reveal=true" | jq '{raw: (.raw | fromjson
+    | .address = ["10.7.0.9/32"]
+    | .mtu = 1280
+    | .peers[0].allowed_ips = ["10.7.0.0/24"]
+    | tojson)}' \
+  | curl -s -X PATCH -H "$HDR" -H "Content-Type: application/json" \
+      -d @- "$BASE/subs/<id>?rebuild=true" | jq '{id, rebuilt}'
+```
+
+- id, место в списке, `enabled`, `override_detour`, `tls` и ссылки на узел
+  остаются. Новый тег в `raw` переименовывает узел, ссылки идут за ним.
+- Изменённое тело снимает вердикт `core_reject` и включает узел обратно; явный
+  `enabled` в том же запросе сильнее.
+- Пустой или неразобранный текст, несколько узлов, отказ ядра → 400, прежний
+  узел цел. Папка или подписка → 409; член папки правится через
+  `PATCH /folders/{id}/members/{idx}`.
+- Части документа вне `outbounds`/`endpoints` не хранятся — в ответе
+  `"raw_extras_dropped": true`.
+- Тело запроса проверяется целиком до первой правки: негодное поле → 400, и
+  остальные поля не применены.
+- `raw` есть в ответе только с `?reveal=true`: он несёт ключи.
 
 ### Identity подписки
 

@@ -649,6 +649,8 @@ Update meta. Body — subset следующих полей:
 }
 ```
 
+- `raw` — текст самого узла, только одиночный сервер: см.
+  [031F](../031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid).
 - `url` переписывается **только для SubscriptionServers**; для UserServer `url` игнорируется.
 - Остальные поля — через `SubscriptionEntry` setters + `controller.persistSources()`.
 - После PATCH **fetch не триггерится** автоматически — это manual action. Если нужно — `POST /subs/{id}/refresh`.

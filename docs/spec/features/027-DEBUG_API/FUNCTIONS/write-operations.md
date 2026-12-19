@@ -109,8 +109,9 @@ top-level `dropped[]` with the parse reasons.
 - No optimistic locking or versioning: the last write wins, including against
   a concurrent UI edit.
 - Node bodies of subscriptions are not editable through the API (they come
-  from the fetch); a standalone server's body is edited through
-  `PATCH /folders/{id}/members/{idx}` or by replacing the source.
+  from the fetch). A standalone server's body is edited through `raw` in
+  `PATCH /subs/{id}`, a folder member's through `raw` in
+  `PATCH /folders/{id}/members/{idx}`.
 - What a specific field means is the owning feature's contract
   ([route-map.md](route-map.md)).
 
