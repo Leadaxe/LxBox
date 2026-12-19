@@ -1,0 +1,88 @@
+# 814 — A tunnel without IPv6 refuses at once, and the app goes to IPv4
+
+| Field | Value |
+|-------|-------|
+| Status | In progress: the keys are written behind a core version check, the threshold is empty until the core with `lx.fast_fail` is pinned; the "IPv6 only" case waits for the owner |
+| Start date | 2026-12-19 |
+| End date | — |
+| Related specs | core: SPEC 187 FAST_FAIL, `docs-lx/lx-connection-path.md`; the launcher makes the same change with the same keys |
+
+## Problem
+
+The selected node is a WireGuard or AmneziaWG server without an IPv6 address,
+the app connects to a site's IPv6 address. The `sniff` line is the first rule,
+so the core accepts every TCP connection before it picks an outbound, and then
+drops it. For the app the connection took place: it does not try the site's
+IPv4 address, and the site does not open.
+
+## Solution
+
+Two keys in the generated config, written together:
+
+```jsonc
+"lx": { "fast_fail": true },
+"route": { "rules": [
+  { "action": "sniff", "inbound": ["tun-in"], "timeout": "300ms",
+    "tcp_lookahead": { "ip_version": [6] } }
+] }
+```
+
+- The tunnel refuses a connection it cannot carry by its own settings (no
+  address of that IP version, or the address is outside `allowed_ips`). The app
+  gets a refusal and goes to IPv4.
+- Only IPv6 goes past `sniff` without a name. IPv4 waits for the name as before.
+- On for everyone, no switch (owner's decision 2026-12-19: "the recommended
+  form for our clients is `lx.fast_fail=true`").
+- `tcp_lookahead` goes only on the `sniff` line of Traffic Processing. `sniff`
+  lines in the user's own rules are left alone. With Packet sniffing off only
+  `lx.fast_fail` is written.
+
+### Core version check
+
+One check (owner's decision 2026-12-19): the core is not older than the
+threshold, `kFastFailMinCore` in `app/lib/services/builder/fast_fail.dart`. An
+older core does not load a config with these keys, so an unknown core version
+gets no keys either.
+
+The threshold is empty now: no released core has the keys. **Fill it when
+pinning the first core that has them, with the version of that very core.** A
+threshold from the 1.14 line must not be used while a 1.15 core is pinned:
+`1.15.0-lx.1-rc.5` is newer than any `1.14.x-lx.N` by number and has no keys,
+the VPN would not start.
+
+The code writes the keys, not the template: nothing has to be removed for an
+older core, so no build path can leak them.
+
+## What does not change
+
+- Reject rules keep their order. The template has no reject for apps that could
+  work without a name: Block Ads goes by domain, the reject of Tunnel ingress
+  goes by the tunnel's inbound, which the `sniff` line does not cover.
+- No second `sniff` line. A user's "allow these sites, reject the rest" refuses
+  an allowed site over IPv6, and the app opens it over IPv4 (owner's decision:
+  a reject that matched without a name is a real refusal).
+- Proxy nodes and nodes with IPv6 (WARP) behave as before. An auto group
+  refuses only if every node in it would.
+
+## Side effects when the route's last outbound is a tunnel without IPv6
+
+- A site that a rule by name sends elsewhere is refused over IPv6 and opens
+  over IPv4.
+- BitTorrent peers with IPv6 addresses are refused over TCP; before, the preset
+  sent them directly. UDP does not change.
+
+## Open
+
+- A rule by name with "IPv6 only" answers IPv4 queries with nothing, so after a
+  refusal the site does not open at all. Proposal to the owner: do not write
+  `tcp_lookahead` while such a rule is on.
+
+## Verification
+
+- `app/test/builder/fast_fail_test.dart`: the shape of both keys; no keys below
+  the threshold, for an unknown version and with an empty threshold; a build
+  from the shipped template for the pinned core.
+- Not checked on Android: whether the refusal reaches the app, and whether the
+  system names the app that owns a connection on its first packet (the Unknown
+  traffic preset depends on it). Needs an emulator run with a core that has the
+  keys.

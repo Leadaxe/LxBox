@@ -28,6 +28,7 @@ import '../settings_storage.dart';
 import '../template_loader.dart';
 import 'chain_nodes.dart';
 import 'core_chain_capability.dart';
+import 'fast_fail.dart';
 import 'if_engine.dart';
 import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
@@ -951,6 +952,8 @@ Future<BuildResult?> _buildConfig({
   // §729 — `lx.sniff_guard` ядро знает с lx.34; ниже блок снимается.
   applySniffGuardGate(config, coreVersion: settings.coreVersion);
   if (config['lx'] is Map && (config['lx'] as Map).isEmpty) config.remove('lx');
+  // 814 — быстрый отказ туннеля: пара ключей, только ядру, которое их знает.
+  applyFastFail(config, coreVersion: settings.coreVersion);
 
   // §125 — деградация dangling route_final → vpn-1. Ссылка на удалённое Направление
   // или legacy ✨auto (которого больше нет, Решение 2/3) схлопывается в vpn-1
