@@ -126,3 +126,4 @@
 | 6 | [500](../../../tasks/500-direct-link-reject-reason.md) | Released v2.25.0 | `dropped[]` с причинами отбраковки у отвергнутого `POST /subs` |
 | 7 | [520](../../../tasks/520-debug-api-warnings-keyed-by-unique-tag.md) | Released v2.25.3 | Предупреждения узлов-тёзок не теряются |
 | 8 | [577](../../../tasks/577-authored-json-registry-reports-only.md) | Done | `warnings[].applied` — реестр сообщает, не правит |
+| 9 | [031F](../../../tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid) | Реализовано | `raw` в `PATCH /subs/{id}`: тело одиночного сервера; тело запроса проверяется до первой записи |

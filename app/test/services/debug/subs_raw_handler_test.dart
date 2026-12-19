@@ -495,6 +495,11 @@ void main() {
     final got = await call('GET', '/subs/$id', query: {'reveal': 'true'});
     await patch(id, {'raw': got['raw']});
     expect((await stored()).single.nodes, hasLength(2));
+    // Массив из двух тел записался бы одним узлом.
+    await refused<BadRequest>(id, {
+      'raw': '[${jsonEncode(_wg())},'
+          '${jsonEncode(_wg(tag: 'b', peer: '192.0.2.11'))}]'
+    });
     await refused<BadRequest>(id, {
       'raw': '$_uriA\n$_uriB\n'
           'vless://u3@h3.example:443?type=ws&security=tls#Gamma'

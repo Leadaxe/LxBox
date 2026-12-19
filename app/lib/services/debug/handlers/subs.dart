@@ -430,7 +430,8 @@ Future<SourceItem> _checkRaw(SubscriptionEntry entry, String raw) async {
   // Запись с несколькими узлами (документ с двумя корнями) остаётся
   // правимой: прочитанный `raw` принимается обратно.
   final limit = max(1, _countNodes(list.rawBody).written);
-  if (c.items.length > limit || written > limit) {
+  // Массив — форма ввода, а не хранения: из него записался бы один элемент.
+  if (c.items.length > 1 || written > limit) {
     throw BadRequest('raw rejected: ${max(c.items.length, written)} nodes, '
         'expected $limit; add other nodes with POST /subs');
   }
