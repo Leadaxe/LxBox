@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: code and tests are done; not checked on a device |
+| Status | In progress: code, tests and the VPN on the emulator are done; the exchange file is not checked in the launcher and in L×Box 2.26 |
 | Start date | 2026-12-19 |
 | End date | — |
 | Related specs | features 003 (config build), 017 (backup), 024 (template) |
@@ -57,8 +57,8 @@ file into the config without a check, and released versions cannot be fixed.
 `gvisor` is accepted by both lines of the core, and this build reads it back as
 `go`, so nothing is lost between two new L×Box. The contract is not changed.
 
-When the launcher moves to the core 1.15, it can make the same change on its
-side; until then it keeps `system` / `gvisor` / `mixed`. The note of `tun_stack`
+The launcher has the same change for a target with the core 1.15 or newer; with
+a 1.14 core it keeps `system` / `gvisor` / `mixed`. The note of `tun_stack`
 in `registry/vars.json` ("options are identical") is then to be reworded there.
 
 ## Risks and edge cases
@@ -78,5 +78,9 @@ in `registry/vars.json` ("options are identical") is then to be reworded there.
   in, both files, the core versions.
 - Goldens of the storage fixture with `mixed`: the config of a 1.14 core gets
   `gvisor`.
-- Not checked: the VPN on a device with `go` as the default; import of a new
-  file into the launcher and into L×Box 2.26.
+- Emulator, Android 16, build `e01ce44f2`, core 1.15.0-lx.1-rc.5, 2026-12-19:
+  with no saved `tun_stack` the running config has `"stack": "go"` and the
+  Stack row shows `go`; TCP, QUIC, UDP with a reply and DNS pass; three
+  restarts and `go` → `system` → `go` with the VPN on come up each time, with
+  no panic in the core log.
+- Not checked: import of a new file into the launcher and into L×Box 2.26.
