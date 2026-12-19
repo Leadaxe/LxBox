@@ -32,7 +32,7 @@ backup") — the same in one step, without a preview.
 
 **Outputs:** applied settings; the line "Imported: N server lists, routing
 (N rules), N app settings, debug config, N VPN settings", with the suffixes
-"(N errors)" and "· N unknown keys skipped"; the "Restart now" button. From
+"(N errors)" and "· N settings not applied"; the "Restart now" button. From
 the home screen — "… · fetching subscriptions…".
 
 ## Rules and invariants

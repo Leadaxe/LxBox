@@ -137,6 +137,11 @@
 Строка длиннее 60 знаков (по-китайски — 30) видна 10 секунд, остальные — 4, как
 раньше.
 
+Значение не из списка настройки (`tun_stack` = `lwip`) раньше записывалось и
+считалось применённым. Теперь остаётся действующее или умолчание, а настройка
+входит в «Not applied: N». Проверка —
+`app/test/services/lx_backup_import_listed_values_test.dart`.
+
 Проверка — `app/test/services/lx_backup_import_counts_test.dart` (счётчики),
 `app/test/screens/lx_import_summary_test.dart` (строки; самая длинная на экране
 320 с крупным шрифтом, en/ru/zh).

@@ -7,6 +7,8 @@ import 'package:lxbox/services/l10n/locale_controller.dart';
 /// §607 — итог восстановления бэкапа, общий для экрана Backup и главного
 /// экрана. Раньше путь с главного экрана не сообщал о числе ошибок.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('ошибки восстановления попадают в итог с их числом', () {
     final text = restoreSummaryText(
       const BackupApplyResult(
@@ -26,7 +28,7 @@ void main() {
   });
 
   // При одной штуке английский итог — в единственном числе, а не
-  // «1 unknown keys skipped».
+  // «1 settings not applied».
   test('единица — единственное число в английском итоге', () {
     LocaleController.I.setting = 'en';
     addTearDown(() => LocaleController.I.setting = 'system');
@@ -44,7 +46,27 @@ void main() {
     expect(text, contains('1 VPN setting'));
     expect(text, isNot(contains('1 VPN settings')));
     expect(text, contains('1 error '));
-    expect(text, contains('1 unknown key skipped'));
+    expect(text, contains('1 setting not applied'));
+  });
+
+  test('неприменённые настройки — на трёх языках', () async {
+    addTearDown(LocaleController.I.resetForTesting);
+    for (final (tag, n, want) in [
+      ('en', 1, '1 setting not applied'),
+      ('en', 3, '3 settings not applied'),
+      ('ru', 1, 'Не применено настроек: 1'),
+      ('ru', 3, 'Не применено настроек: 3'),
+      ('ru', 5, 'Не применено настроек: 5'),
+      ('zh', 1, '未应用 1 项设置'),
+      ('zh', 3, '未应用 3 项设置'),
+    ]) {
+      await LocaleController.I.bootstrap(tag);
+      expect(
+        restoreSummaryText(BackupApplyResult(
+            appSettingsApplied: 1, droppedKeys: List.filled(n, 'vars.x'))),
+        endsWith(' · $want'),
+      );
+    }
   });
 
   test('подписка с одним узлом — «1 node», не «1 nodes»', () {

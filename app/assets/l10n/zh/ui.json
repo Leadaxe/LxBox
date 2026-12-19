@@ -303,9 +303,9 @@
       "other": "已删除 %d 个服务器"
     }
   },
-  "%d unknown keys skipped": {
+  "%d settings not applied": {
     "value": {
-      "other": "已跳过 %d 个未知键"
+      "other": "未应用 %d 项设置"
     }
   },
   "%d VPN settings": {
@@ -387,8 +387,8 @@
   "1 error": {
     "value": "1 个错误"
   },
-  "1 unknown key skipped": {
-    "value": "已跳过 1 个未知键"
+  "1 setting not applied": {
+    "value": "未应用 1 项设置"
   },
   "1 node": {
     "value": "1 个节点"

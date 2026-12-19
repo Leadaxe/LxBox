@@ -31,7 +31,7 @@ LxBox восстанавливает настройки из файла полн
 
 **Выходы:** применённые настройки; строка «Imported: N server lists, routing
 (N rules), N app settings, debug config, N VPN settings», с добавками «(N
-errors)» и «· N unknown keys skipped»; кнопка «Restart now». С главного
+errors)» и «· N settings not applied»; кнопка «Restart now». С главного
 экрана — «… · fetching subscriptions…».
 
 ## Правила и инварианты

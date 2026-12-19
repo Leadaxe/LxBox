@@ -584,6 +584,7 @@ class LxBackupFile {
   LxBackupFile copyWith({
     List<CustomRule>? rules,
     LxDns? dns,
+    Map<String, String>? vars,
     List<LxBackupWarning>? warnings,
   }) =>
       LxBackupFile(
@@ -607,7 +608,7 @@ class LxBackupFile {
         warp: warp,
         mixins: mixins,
         nativePrefs: nativePrefs,
-        vars: vars,
+        vars: vars ?? this.vars,
         routeFinal: routeFinal,
         warnings: warnings ?? this.warnings,
       );

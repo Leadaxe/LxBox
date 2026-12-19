@@ -85,6 +85,12 @@ for 4 s.
 - **DNS** — by merge; a record with no place — `backup_dns_entry_skipped`.
 - **Vars:** only portable ones; others — `backup_var_skipped` with a reason
   (`not_portable`, `undeclared`, `superseded`, `no_record`) (P15).
+- **A value outside the closed list of its setting** is not applied: the
+  receiver's value stays, or the default if there is none. It covers portable
+  vars, `dns.strategy`, variables of preset rules and of template DNS servers.
+  The setting is named by `backup_var_skipped` without a reason (the contract
+  has no reason for this case) and is counted in "Not applied: N". The stack
+  names `gvisor` and `mixed` are read as `go`.
 - **WARP:** a registration is applied only if there is none of your own; an
   unparsed one — `backup_warp_skipped`.
 - **The unfamiliar is named:** a record field — `backup_unknown_field`, a

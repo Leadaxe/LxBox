@@ -97,13 +97,15 @@
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
   Such a value went into the settings and then into the core config. Now the
   current value stays, or the default if there is none, and the rest of the
-  backup is applied. The setting is counted among the skipped keys; `POST
-  /backup/import` names it in `dropped_keys`. (RU: Бэкап со значением, которого
+  backup is applied. The same goes for a desktop transfer file. The restore
+  summary now says "3 settings not applied" instead of "3 unknown keys skipped";
+  `POST /backup/import` names the settings in `dropped_keys`. (RU: Бэкап со значением, которого
   эта версия не знает, восстанавливается без него. Раньше такое значение попадало
   в настройки, а оттуда в конфиг ядра. Теперь остаётся действующее значение, а
-  если его нет — умолчание, остальное из бэкапа применяется. Настройка входит в
-  счётчик пропущенных ключей, `POST /backup/import` называет её в
-  `dropped_keys`.)
+  если его нет — умолчание, остальное из бэкапа применяется. Так же читается файл
+  переноса с компьютера. Итог восстановления пишет «Не применено настроек: 3»
+  вместо «3 неизвестных ключа пропущено», `POST /backup/import` называет
+  настройки в `dropped_keys`.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as
