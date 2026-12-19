@@ -60,6 +60,13 @@ events, and an old query would look like a fresh one.
 The core format (branch, not released): the refusals come in the connections
 stream, only to a client that asks for them, at most 1000 records.
 
+- Reported by the core session on 2026-12-19, not checked against a built AAR:
+  `CommandClientOptions.IncludeRefused` turns them on,
+  `ConnectionEvents.RefusedIncluded()` says whether the core can report them,
+  `Connection.hasRefused` marks one, `Connection.refused` holds `ruleIndex`,
+  `method`, `count`, `firstAt`, `lastAt`, `queryType`. The 1.15 libbox has no
+  iterators: the list comes from `Connections.Query(state, order, search,
+  limit)`, and state 100 gives refusals only.
 - Only the screen's client asks. This alone does not keep refusals away from the
   others: the screen's and the profiler's clients feed one receiver in the app.
 - So refusals must be taken out before the connection list is handed out, into a
