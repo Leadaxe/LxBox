@@ -139,6 +139,9 @@ abstract final class EmitNames {
   /// Значение [emitAs]: как есть, строкой.
   static const emitAsRaw = 'raw';
 
+  /// Значение [emitAs]: членом наложенного слоя (`extra={"headers":{…}}`).
+  static const emitAsOverlay = 'overlay';
+
   /// Написание имени параметра НА ВЫХОДЕ, объявленное СХЕМОЙ:
   /// `"names": {"<имя записи>": "<написание в ссылке>"}` внутри `emit`.
   ///
@@ -314,6 +317,10 @@ final class _Emit {
 
   /// Пары query в порядке объявления; кодирование — на сериализации.
   final List<(MapperParam p, String name, String value)> _query = [];
+
+  /// Члены наложенных слоёв (`emit_as: overlay`): имя слоя → записи с их
+  /// значениями.
+  final Map<String, Map<String, dynamic>> _layers = {};
 
   /// Пути тела, уже уехавшие в ссылку: по ним считается потеря на круге.
   final Set<String> _consumed = {};
@@ -717,6 +724,10 @@ final class _Emit {
     // нельзя: получилась бы ссылка вида `?server=…&server_port=…` рядом с тем
     // же адресом в authority. Путь при этом СЧИТАЕТСЯ УЕХАВШИМ: он в ссылке
     // есть, просто не в query.
+    if (_paramEmitAttr(p, EmitNames.emitAs) == EmitNames.emitAsOverlay) {
+      _addToLayer(p);
+      return;
+    }
     if (!_readsQuery(p)) {
       final path = p.mapsTo;
       if (path != null && _read(path) != null) _consumed.add(path);
@@ -1396,6 +1407,43 @@ final class _Emit {
     return null;
   }
 
+  /// Положить значение тела членом слоя. Имя слоя и члена даёт первый
+  /// источник записи. `when` судится по телу: путь `transport.headers` общий
+  /// с соседними транспортами, а слой принадлежит одному.
+  void _addToLayer(MapperParam p) {
+    final path = p.mapsTo;
+    final src = p.source.isEmpty ? '' : p.source.first;
+    final dot = src.indexOf('.');
+    if (path == null || dot <= 0 || !_whenAgreesWithBody(p.when)) return;
+    var value = _read(path);
+    if (value is Map) {
+      final m = p.withoutOmittedKeys(value.cast<String, dynamic>());
+      _consumed.add(path);
+      if (m.isEmpty) return;
+      value = _sorted(m);
+    }
+    if (value == null || value == '') return;
+    (_layers[src.substring(0, dot)] ??= {})[src.substring(dot + 1)] = value;
+    _consumed.add(path);
+  }
+
+  /// Собранные слои параметрами «имя → JSON». Имя — источник слоя у секции;
+  /// слой, которого секция не объявила, не пишется: прочесть его она не
+  /// сможет.
+  Iterable<(String, String)> _layerParams() sync* {
+    for (final o in section.overlays) {
+      final layer = _layers[o.name];
+      if (layer == null) continue;
+      for (final src in o.source) {
+        final dot = src.indexOf('.');
+        final prefix = dot < 0 ? '' : src.substring(0, dot);
+        if (prefix != 'query' && prefix != 'json') continue;
+        yield (src.substring(dot + 1), jsonEncode(_sorted(layer)));
+        break;
+      }
+    }
+  }
+
   void _add(MapperParam p, String value) {
     final name = _nameOf(p);
     if (_omitted(p, name, value)) return;
@@ -1549,20 +1597,20 @@ final class _Emit {
   /// литеральный `+` в base64-ключе иначе вернулся бы пробелом — тот самый
   /// класс дефектов, который волна W4 чинила на входе (D133-7).
   String _serializeQuery() {
-    if (_query.isEmpty) return '';
+    final pairs = [
+      for (final e in _query) (e.$2, _encodeQueryValue(e.$1, e.$3)),
+      for (final l in _layerParams()) (l.$1, _encodeParam(l.$2)),
+    ];
+    if (pairs.isEmpty) return '';
     final order = emit[EmitNames.paramOrder];
-    final pairs = [..._query];
     if (order == null || order == EmitNames.paramOrderAlphabetical) {
-      pairs.sort((a, b) => a.$2.compareTo(b.$2));
+      pairs.sort((a, b) => a.$1.compareTo(b.$1));
     } else if (order is List) {
       final idx = {for (var i = 0; i < order.length; i++) '${order[i]}': i};
       pairs.sort((a, b) =>
-          (idx[a.$2] ?? 1 << 20).compareTo(idx[b.$2] ?? 1 << 20));
+          (idx[a.$1] ?? 1 << 20).compareTo(idx[b.$1] ?? 1 << 20));
     }
-    return pairs
-        .map((e) =>
-            '${_encodeParam(e.$2)}=${_encodeQueryValue(e.$1, e.$3)}')
-        .join('&');
+    return pairs.map((e) => '${_encodeParam(e.$1)}=${e.$2}').join('&');
   }
 
   /// Форма-КОНТЕЙНЕР: base64(JSON) вместо query-ссылки.
@@ -1640,6 +1688,9 @@ final class _Emit {
       if (key == null || map.containsKey(key)) continue;
       final back = _valueFromSets(p);
       if (back != null && !_omitted(p, key, back)) map[key] = back;
+    }
+    for (final l in _layerParams()) {
+      map.putIfAbsent(l.$1, () => l.$2);
     }
     // **МЕТКА** у формы-контейнера живёт не во фрагменте, а СВОИМ КЛЮЧОМ:
     // куда именно, объявляет `label.source` той же формы (`json.ps`).

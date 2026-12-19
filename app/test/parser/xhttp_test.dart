@@ -1177,4 +1177,85 @@ void main() {
       expect(a.$2, b.$2);
     });
   });
+
+  // Контракт 1.1.228 (#251): заголовки Xray JSON и ссылки доезжают и
+  // переживают «поделиться ссылкой».
+  group('заголовки XHTTP на круге', () {
+    const headers = {
+      'Accept-Language': 'en-US,en;q=0.9',
+      'X-Edge-Key': r'a+b %20 "<&>" #',
+    };
+    Map<String, dynamic> transportOf(NodeSpec n) =>
+        n.emit(TemplateVars.empty).map['transport'] as Map<String, dynamic>;
+
+    NodeSpec fromXray(Map<String, dynamic> xhttp, {bool trojan = false}) =>
+        parseXrayOutbound({
+          'outbounds': [{
+          'tag': 'proxy',
+          'protocol': trojan ? 'trojan' : 'vless',
+          'settings': trojan
+              ? {
+                  'servers': [
+                    {'address': 'a.example', 'port': 443, 'password': 'pw'}
+                  ]
+                }
+              : {
+                  'vnext': [
+                    {
+                      'address': 'a.example',
+                      'port': 443,
+                      'users': [
+                        {
+                          'id': '11111111-2222-3333-4444-555555555555',
+                          'encryption': 'none'
+                        }
+                      ]
+                    }
+                  ]
+                },
+          'streamSettings': {
+            'network': 'xhttp',
+            'security': 'tls',
+            'tlsSettings': {'serverName': 'a.example'},
+            'xhttpSettings': {'path': '/p', 'mode': 'packet-up', ...xhttp},
+          },
+          }],
+        })!;
+
+    for (final trojan in const [false, true]) {
+      test('Xray JSON → ссылка → узел, ${trojan ? 'trojan' : 'vless'}', () {
+        final node = fromXray({
+          'host': 'cdn.example',
+          'extra': {'headers': headers},
+        }, trojan: trojan);
+        expect(transportOf(node)['headers'], headers);
+
+        final uri = node.toUri();
+        expect(jsonDecode(Uri.parse(uri).queryParameters['extra']!),
+            {'headers': headers});
+        expect(transportOf(parseUri(uri)!), transportOf(node));
+      });
+    }
+
+    test('vmess: заголовки едут ключом extra контейнера', () {
+      final payload = base64.encode(utf8.encode(jsonEncode({
+        'v': '2', 'ps': 'n', 'add': 'a.example', 'port': '443',
+        'id': '11111111-2222-3333-4444-555555555555', 'aid': '0',
+        'scy': 'auto', 'net': 'xhttp', 'type': 'none', 'host': 'cdn.example',
+        'path': '/p', 'tls': 'tls', 'sni': 'a.example',
+        'extra': {'headers': headers},
+      })));
+      final node = parseUri('vmess://$payload')!;
+      expect(transportOf(node)['headers'], headers);
+      expect(transportOf(parseUri(node.toUri())!), transportOf(node));
+    });
+
+    test('без заголовков extra в ссылке нет; карта ws туда не попадает', () {
+      expect(fromXray({'host': 'cdn.example'}).toUri(),
+          isNot(contains('extra=')));
+      final ws = parseUri('vless://11111111-2222-3333-4444-555555555555'
+          '@a.example:443?type=ws&path=%2Fp&host=cdn.example#n')!;
+      expect(ws.toUri(), isNot(contains('extra=')));
+    });
+  });
 }

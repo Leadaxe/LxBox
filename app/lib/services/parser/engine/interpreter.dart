@@ -2094,6 +2094,11 @@ final class _Run {
   /// Наложенные слои по имени: `extra` → плоская карта ключей слоя.
   final Map<String, QueryPairs> _overlays = {};
 
+  /// Слои секции (`overlays[]`) неразложенными: плоский слой вложенных
+  /// объектов не держит, а запись `type: object` читает карту целиком
+  /// (`extra.headers`), и её член адресуется путём (`extra.headers.Host`).
+  final Map<String, Map<String, dynamic>> _overlayObjects = {};
+
   /// `flatten` (FROZEN, P15): вложенный объект, поднятый в СВОЙ слой.
   ///
   /// Слой кладётся в [_overlays] под именем, которое `flatten` и назвал
@@ -2373,6 +2378,7 @@ final class _Run {
         }
       }
       if (direct != null) {
+        _overlayObjects[o.name] = direct;
         _overlays[o.name] = QueryPairs(_overlayPairs(direct, o.flatten));
         continue;
       }
@@ -2380,7 +2386,12 @@ final class _Run {
       for (final step in o.decode) {
         switch (step) {
           case 'percent':
-            text = percentDecodeOnce(text!, mode: DecodeMode.query);
+            // Второй проход нужен панелям, кодирующим слой дважды. Готовый
+            // JSON он портил бы: `+` и `%20` внутри значений — их часть
+            // (эталон Go: linkmap/parse.go buildOverlays).
+            if (!text!.trimLeft().startsWith('{')) {
+              text = percentDecodeOnce(text, mode: DecodeMode.query);
+            }
           case 'base64':
           case 'base64?':
             final decoded = _tryBase64(text!);
@@ -2400,8 +2411,9 @@ final class _Run {
         continue;
       }
       if (parsed is! Map) continue;
-      _overlays[o.name] =
-          QueryPairs(_overlayPairs(parsed.cast<String, dynamic>(), o.flatten));
+      final object = parsed.cast<String, dynamic>();
+      _overlayObjects[o.name] = object;
+      _overlays[o.name] = QueryPairs(_overlayPairs(object, o.flatten));
     }
   }
 
@@ -3530,6 +3542,8 @@ final class _Run {
       final v = _readSrc(src, p);
       if (v == null) continue;
       if (v is String && v.isEmpty && !p.emptySignificant) continue;
+      // Пустая карта — отсутствие значения, отвечает следующий источник.
+      if (v is Map && v.isEmpty && p.type == 'object') continue;
       return v;
     }
     return null;
@@ -3621,9 +3635,24 @@ final class _Run {
     final layerName = s.layer;
     if (layerName != null) {
       final layer = _overlays[layerName];
-      if (layer != null) return layer.get(s.layerKey!);
+      if (layer != null) return _readLayer(layer, s, asObject: p.type == 'object');
     }
     return null;
+  }
+
+  /// Ключ слоя: плоское значение, иначе член исходного объекта. Карту
+  /// получает только запись `type: object` ([asObject]), скаляр по пути —
+  /// любая.
+  Object? _readLayer(QueryPairs layer, _Src s, {bool asObject = false}) {
+    final key = s.layerKey!;
+    final flat = layer.get(key);
+    if (flat != null) return flat;
+    final object = _overlayObjects[s.layer];
+    if (object == null || !(asObject || key.contains('.'))) return null;
+    final v = jsonPathValue(object, key);
+    if (v is Map) return asObject ? v : null;
+    if (v == null || v is List || !key.contains('.')) return null;
+    return _scalar(v);
   }
 
   /// Подставить якорь формы: `$base.address` → `settings.vnext.0.address`.
@@ -3911,7 +3940,7 @@ final class _Run {
     final layerName = s.layer;
     if (layerName != null) {
       final layer = _overlays[layerName];
-      if (layer != null) return layer.get(s.layerKey!);
+      if (layer != null) return _readLayer(layer, s);
     }
     return null;
   }
@@ -4339,7 +4368,8 @@ final class _Run {
         return '$value'.trim();
       case 'object':
         if (value is Map) {
-          final m = value.cast<String, dynamic>();
+          final m = p.withoutOmittedKeys(value.cast<String, dynamic>());
+          if (m.isEmpty && p.omitKeys.isNotEmpty) return null;
           if (!p.sortKeys) return m;
           // **G4 (FROZEN `sort_keys`)** — порядок ключей объекта входит в
           // тело, и оставлять его свойством реализации нельзя.

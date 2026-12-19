@@ -239,6 +239,21 @@
 
 ### Fixed
 
+- **XHTTP headers are no longer lost on import
+  ([#251](https://github.com/Leadaxe/LxBox/issues/251),
+  [task 399](docs/spec/tasks/399-xhttp-fields-lost-in-json-branches.md)).** The
+  `headers` block of an XHTTP server from Xray JSON (`xhttpSettings.headers` or
+  `extra.headers`) or from a link was dropped, and a server or CDN that expects
+  its own header did not answer. Now the headers reach the core and stay in the
+  link when you share the server. A Trojan link now reads all XHTTP settings
+  from `extra`, as VLESS and VMess links do. Values in `extra` with `+` or `%`
+  are no longer changed. (RU: Заголовки XHTTP больше не теряются при импорте.
+  Блок `headers` у сервера XHTTP из Xray JSON (`xhttpSettings.headers` или
+  `extra.headers`) и из ссылки отбрасывался, и сервер или CDN, который ждёт
+  свой заголовок, не отвечал. Теперь заголовки доходят до ядра и остаются в
+  ссылке, когда вы делитесь сервером. Ссылка Trojan теперь читает все настройки
+  XHTTP из `extra`, как ссылки VLESS и VMess. Значения в `extra` со знаками `+`
+  и `%` больше не меняются.)
 - **A server picked in a group while the VPN is off is used when the VPN
   starts.** In a group with manual choice the core itself remembers the last
   server. A pick made with the VPN off (on the group screen, in the group
