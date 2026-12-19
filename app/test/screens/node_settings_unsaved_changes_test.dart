@@ -3,11 +3,15 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/platform_channels.dart';
 import 'package:lxbox/widgets/lx_code_editor.dart';
+import 'package:lxbox/widgets/tailscale_network_tab.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -165,6 +169,58 @@ void main() {
     await settle(tester, () => host.closed);
     expect(host.closed, isTrue);
     expect(c.entries.single.list.nodes.single.tag, 'Beta');
+  });
+
+  testWidgets('переключатель Network отменён в окне имени — правки нет',
+      (tester) async {
+    for (final name in [
+      PlatformChannels.methods,
+      PlatformChannels.statusEvents,
+      PlatformChannels.ccTailscale,
+      PlatformChannels.ccTaildropInbox,
+    ]) {
+      final channel = MethodChannel(name);
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+    final (c, host) = await open(tester,
+        input: '{"type":"tailscale","tag":"ts","auth_key":"demo"}');
+    final tag = c.entries.single.list.nodes.single.tag;
+    final raw = (c.entries.single.list as UserServer).rawBody;
+    // Тёзка из прежних версий: новая сборка такого не заводит.
+    c.debugSetEntries([
+      ...c.entries,
+      SubscriptionEntry(
+        list: FolderServers(
+          id: 'f1',
+          name: 'Work',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          members: [FolderMember(raw: link, nameHint: tag)],
+        ),
+      ),
+    ]);
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    // Сам переключатель виден только у узла в работающем ядре — зовём его
+    // запись напрямую.
+    final tab = find.byType(TailscaleNetworkTab);
+    final saved = tester
+        .widget<TailscaleNetworkTab>(tab)
+        .onSaveFields!({'accept_routes': true});
+    await settle(tester, () => dialog().evaluate().isNotEmpty);
+    expect(find.text('Name already taken'), findsOneWidget);
+    await choose(tester, 'Cancel');
+    await tester.pumpAndSettle();
+    expect(await saved, isFalse);
+    expect(tester.widget<TailscaleNetworkTab>(tab).body,
+        isNot(contains('accept_routes')));
+    expect((c.entries.first.list as UserServer).rawBody, raw);
+    await back(tester);
+    expect(dialog(), findsNothing);
+    expect(host.closed, isTrue);
   });
 
   testWidgets('правка Source → Back → диалог; пустой Source при Save — экран '

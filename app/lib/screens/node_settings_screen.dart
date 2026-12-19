@@ -739,8 +739,14 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       _snack(getLocalText.s("Invalid JSON: %s", e.message));
       return false;
     }
+    // Не записано (отмена окна имени, отказ ядра) — Source возвращается к
+    // прежнему тексту: иначе правка осталась бы несохранённой, хотя
+    // переключатель уже вернулся.
+    final before = _sourceCtrl.text;
     _sourceCtrl.text = text;
-    return _saveSource();
+    final saved = await _saveSource();
+    if (!saved && mounted) _sourceCtrl.text = before;
+    return saved;
   }
 
   /// §623 — выбор в секции Masquerade пишется сразу (как detour): ключи
