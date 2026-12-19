@@ -215,6 +215,33 @@ void main() {
     await expectLater(patch(42), throwsA(isA<BadRequest>()));
   });
 
+  // NODE_LINK §3 (контракт 1.1.236) — окна у API нет: имя сразу свободное.
+  test('PATCH tag_prefix: занятое вне папки имя сменяется свободным', () async {
+    final a = await createFolder('A');
+    final b = await createFolder('B');
+    for (final (id, input) in [(a, uriA), (b, '$uriA\n$uriB')]) {
+      await foldersHandler(
+          req('POST', '/folders/$id/members', body: {'input': input}), ctx());
+      if (id == a) {
+        await subsHandler(
+            req('PATCH', '/subs/$a', body: {'tag_prefix': 'F'}), ctx());
+      }
+    }
+    List<String> tags(String id) => [
+          for (final m in (controller.entries
+                  .firstWhere((e) => e.list.id == id)
+                  .list as FolderServers)
+              .members)
+            m.node!.tag,
+        ];
+    final was = tags(b);
+    expect(was.first, tags(a).single);
+    await subsHandler(
+        req('PATCH', '/subs/$b', body: {'tag_prefix': 'F'}), ctx());
+    expect(tags(b), ['${was.first}-2', was.last]);
+    expect(tags(a), [was.first]);
+  });
+
   // Главное Направление как цель detour: член папки и политика папки,
   // оставляющие vpn-1 без серверов, — 409, прежнее значение остаётся.
   // Префикс папки и фильтр vpn-1 по финальному тегу — как у сборки.

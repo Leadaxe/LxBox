@@ -159,6 +159,34 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return renamed;
   }
 
+  /// Папка [entry] после смены префикса (NODE_LINK §3, контракт 1.1.236):
+  /// сервер, чьё финальное имя занято вне её ([names]), получает свободное,
+  /// остальные своих имён не меняют. Ссылки переводит `_relink` по
+  /// возвращённой карте «узел → переименованный».
+  Map<NodeSpec, NodeSpec> _freePrefixedNames(
+      SubscriptionEntry entry, FolderServers folder, ServerNames names) {
+    final renamed = Map<NodeSpec, NodeSpec>.identity();
+    // Имена самой папки: суффикс не должен попасть в соседа.
+    final own = {
+      for (final n in containerNodes(folder)) containerFinalForm(folder, n.tag),
+    };
+    final members = [...folder.members];
+    for (final (i, m) in folder.members.indexed) {
+      final n = m.node;
+      if (n == null || n.isGroup || n.tag.isEmpty) continue;
+      if (names.holder(folder, n.tag) == null) continue;
+      final next =
+          m.copyWith(nameHint: names.claim(folder, n.tag, avoid: own));
+      if (next.node == null) continue;
+      members[i] = next;
+      renamed[n] = next.node!;
+    }
+    if (renamed.isNotEmpty) {
+      entry._replaceList(folder.copyWith(members: members));
+    }
+    return renamed;
+  }
+
   /// Карта [renamed] «прежний узел → новый», продолженная до узлов, которым
   /// [_freeNewNames] дал имя.
   static Map<NodeSpec, NodeSpec> _throughFreed(

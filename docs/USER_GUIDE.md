@@ -432,7 +432,8 @@ hand.
 Every server has its own name, in all folders and outside them, even when it
 is off. If you save a server under a taken name, a window shows who has it and
 offers a free one, such as `NL-2`. A server you add or move gets a free name
-by itself, and the rules that use it follow.
+by itself, and the rules that use it follow. The same happens when a new
+folder prefix gives a server a name that is already taken.
 
 To make a second folder like the first one (for example one for Wi-Fi and
 one for mobile data), long-press the folder on the Servers screen and choose

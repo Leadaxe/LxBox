@@ -437,11 +437,22 @@ text. On Save only the name of the record, that is of its first node, is
 checked. A `vpn://` key with several servers keeps the names of all but the
 first: they are inside the key.
 
-**Not covered.** Changing the prefix of a folder does not check names. Names
-duplicated in storage stay until the server is saved; until then the build
-gives the suffix, as before.
+**Change of the folder prefix** (contract 1.1.236, launcher `52aac21c`). No
+window: a server of the folder, off too, whose new final name is taken outside
+the folder gets a free raw tag (`DE` → `DE-2`) at once; links, rules and DNS
+servers follow it. The other servers of the folder keep their names, two
+namesakes inside it as well. Both ways of writing the prefix, the folder screen
+(when the field loses focus) and `PATCH /subs/{id}` of the Debug API, go
+through `relinkServerTagPrefix`, which calls `_freePrefixedNames`. The norm also
+unlinks a copy of a subscription node on rename; L×Box does not store that link
+(`origin.sub_url`), so there is nothing to unlink.
+
+**Not covered.** Names duplicated in storage stay until the server is saved or
+the prefix of its folder changes; until then the build gives the suffix, as
+before. Changing the tag prefix of a standalone server does not check names.
 
 Tests: `app/test/subscription/unique_server_names_test.dart`,
+`app/test/services/debug/folders_handler_test.dart`,
 `app/test/widgets/name_taken_dialog_test.dart`.
 
 ## Docs to update
