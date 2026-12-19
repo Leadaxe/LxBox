@@ -25,7 +25,10 @@
 import 'dart:io';
 
 /// Файлы, которые в сборку не входят: путь от app/ → причина.
-const kExcluded = <String, String>{};
+const kExcluded = <String, String>{
+  'test/screens/connections_closed_expiry_test.dart':
+      'события CcChannel доходят только в зону теста, первым поднявшего его потоки',
+};
 
 const _outDir = 'test_bundle';
 

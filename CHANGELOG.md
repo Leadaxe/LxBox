@@ -375,6 +375,12 @@
   импортировано. После файла с тремя серверами без правил было «Импортировано
   правил: 0, настроек: 4». Теперь «Импортировано. Серверов: 3, папок: 1», а
   повторный импорт того же файла говорит, что ничего не изменилось.)
+- **Closed connections leave the Conns list after 30 seconds
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  Without new traffic they used to stay for minutes, and could come back after
+  being removed. (RU: Закрытые соединения уходят из списка Conns через 30
+  секунд. Раньше без нового трафика они висели минутами и могли вернуться после
+  удаления.)
 - **Profiler keeps recording after Reload
   ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
   After Reload with the VPN on, the recording looked active but got no new

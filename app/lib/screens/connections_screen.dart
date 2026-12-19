@@ -63,6 +63,7 @@ class ConnectionsView extends StatefulWidget {
 class _ConnectionsViewState extends State<ConnectionsView> {
   final _cc = CcChannel.instance;
   StreamSubscription<List<CcConnection>>? _sub;
+  Timer? _expiryTimer;
 
   /// Последний снапшот живых соединений (id → conn), плюс — в режиме accumulate
   /// — недавно закрытые (помечены через [_closedIds]).
@@ -81,6 +82,10 @@ class _ConnectionsViewState extends State<ConnectionsView> {
   void initState() {
     super.initState();
     _sub = _cc.connections.listen(_onConnections);
+    // 605 — без трафика снапшотов нет, а срок закрытых всё равно истекает.
+    _expiryTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _expireClosed(DateTime.now())) setState(() {});
+    });
   }
 
   void _onConnections(List<CcConnection> conns) {
@@ -99,7 +104,9 @@ class _ConnectionsViewState extends State<ConnectionsView> {
     // §176 — явная closed-дельта от ядра: closedAt>0 → метим closed сразу.
     for (final c in conns) {
       if (c.closedAt > 0 && c.id.isNotEmpty && _closedIds.add(c.id)) {
-        _closedAt[c.id] = now;
+        // 605 — срок считаем от закрытия в ядре: оно отдаёт закрытое ещё 5 мин,
+        // и отсчёт от `now` возвращал бы убранную строку на новые 30 с.
+        _closedAt[c.id] = DateTime.fromMillisecondsSinceEpoch(c.closedAt);
       }
     }
     // Соединения, пропавшие из снапшота вообще (без closed-дельты) → тоже
@@ -114,18 +121,7 @@ class _ConnectionsViewState extends State<ConnectionsView> {
     for (final c in conns) {
       if (c.id.isNotEmpty) _byId[c.id] = c;
     }
-    // Истечение закрытых: в обычном режиме — старше окна; в accumulate — никогда.
-    if (!_accumulate) {
-      _closedIds.removeWhere((id) {
-        final at = _closedAt[id];
-        final expired = at == null || now.difference(at) > _closedWindow;
-        if (expired) {
-          _byId.remove(id);
-          _closedAt.remove(id);
-        }
-        return expired;
-      });
-    }
+    _expireClosed(now);
 
     // §166 — аккумуляция (closed-tracking выше) идёт КАЖДЫЙ тик (иначе пропустим
     // закрытие), но ребилд (setState + ruleName/_appIcon по всему списку) —
@@ -137,6 +133,23 @@ class _ConnectionsViewState extends State<ConnectionsView> {
     }
     _rebuildAt = now;
     setState(() => _loading = false);
+  }
+
+  /// Истечение закрытых: в обычном режиме — старше окна; в accumulate — никогда.
+  /// `true` — что-то убрано.
+  bool _expireClosed(DateTime now) {
+    if (_accumulate) return false;
+    final before = _closedIds.length;
+    _closedIds.removeWhere((id) {
+      final at = _closedAt[id];
+      final expired = at == null || now.difference(at) > _closedWindow;
+      if (expired) {
+        _byId.remove(id);
+        _closedAt.remove(id);
+      }
+      return expired;
+    });
+    return _closedIds.length != before;
   }
 
   // §166 — троттл ребилда (см. _onConnections).
@@ -152,6 +165,7 @@ class _ConnectionsViewState extends State<ConnectionsView> {
 
   @override
   void dispose() {
+    _expiryTimer?.cancel();
     _sub?.cancel();
     super.dispose();
   }
