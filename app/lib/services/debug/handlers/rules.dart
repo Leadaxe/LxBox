@@ -149,7 +149,13 @@ Future<DebugResponse> _update(
   }
   _checkKindFollows(updated, _fieldKind(body, 'kind'));
   rules[idx] = updated;
-  await SettingsStorage.saveCustomRules(rules);
+  // 814 — снятая «Allow moving this rule» возвращает правило наверх сразу, как
+  // на экране.
+  final repinned = updated.kind == CustomRuleKind.preset &&
+      pinRequiredRuleNums(
+          rules, (await TemplateLoader.load()).selectableRules);
+  await SettingsStorage.saveCustomRules(
+      repinned ? sortRulesByNum(rules) : rules);
   final extras = await maybeRebuild(req, ctx);
   final serialized = await serializeCustomRule(updated);
   return JsonResponse({...serialized, ...extras});

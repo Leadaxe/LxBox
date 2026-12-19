@@ -79,6 +79,33 @@ void main() {
   Future<void> seed(List<CustomRule> rules) =>
       SettingsStorage.saveCustomRules(rules);
 
+  test('PATCH снял «Allow moving this rule» — правило сразу первое', () async {
+    final top = CustomRuleTree.flat(name: 'top', domains: ['example.com'])
+      ..orderNum = 0;
+    final tp = CustomRulePreset(
+      name: 'tp',
+      presetId: 'traffic-processing',
+      orderNum: 1,
+      varsValues: {'move_enabled': 'true'},
+    );
+    await seed([top, tp]);
+
+    await rulesHandler(
+      DebugRequest.forTest(
+        method: 'PATCH',
+        path: '/rules/${tp.id}',
+        query: const {},
+        body: utf8.encode(jsonEncode({
+          'vars_values': {'move_enabled': 'false'},
+        })),
+      ),
+      ctx,
+    );
+
+    expect([for (final r in await axis()) '${r['name']}=${r['num']}'],
+        ['tp=0', 'top=1']);
+  });
+
   test('move за целевым: свободный номер — соседи не двигаются', () async {
     final a = CustomRuleTree.flat(name: 'a')..orderNum = 1000;
     final b = CustomRuleTree.flat(name: 'b')..orderNum = 1010;
