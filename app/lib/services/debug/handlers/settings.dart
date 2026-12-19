@@ -4,8 +4,11 @@ import '../../../models/background_mode.dart';
 import '../../../models/dns_ref.dart';
 import '../../../models/record_codec.dart';
 import '../../l10n/locale_controller.dart';
+import '../../listed_values.dart';
 import '../../vpn_settings/vpn_settings_facade.dart';
 import '../../settings_storage.dart';
+import '../../template_loader.dart';
+import '../../tun_stack.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
@@ -179,12 +182,17 @@ Future<DebugResponse> _getNodeSort() async {
 }
 
 /// `PUT /settings/node_sort` body `{"mode": str, "order"?: [str]}`. Режим
-/// сортировки нод (`""`/`latency`/`manual`) + ручной порядок (для manual).
+/// сортировки нод ([nodeSortModes]) + ручной порядок (для manual). Чужой режим
+/// — 400; уже сохранённый принимается: ответ `GET` можно отправить обратно.
 /// UI-only (не config-significant).
 Future<DebugResponse> _putNodeSort(DebugRequest req) async {
   final body = strictBody(req, const {'mode', 'order'}, ignored: const {'ok'});
   final mode = fieldString(body, 'mode');
   if (mode == null) throw const BadRequest('field "mode" (string) required');
+  if (!isNodeSortMode(mode) &&
+      mode != (await SettingsStorage.getNodeSort()).mode) {
+    throw BadRequest('mode must be one of: ${listedValuesText(nodeSortModes)}');
+  }
   final order = fieldStringList(body, 'order') ?? const <String>[];
   await SettingsStorage.setNodeSort(mode, order);
   return JsonResponse({'ok': true, 'action': 'settings-node-sort', 'mode': mode, 'order_count': order.length});
@@ -256,6 +264,11 @@ Map<String, dynamic> _vpnModeBody(DebugRequest req) {
 Future<DebugResponse> _putVpnMode(DebugRequest req, DebugContext ctx) async {
   final body = _vpnModeBody(req);
   final cur = await SettingsStorage.getVpnMode();
+  final mode = fieldString(body, 'mode');
+  if (mode != null && !VpnModeConfig.isValidMode(mode)) {
+    throw BadRequest(
+        'mode must be one of: ${listedValuesText(VpnModeConfig.modes)}');
+  }
   final listen = fieldString(body, 'proxy_listen');
   if (listen != null && !VpnModeConfig.isValidListenAddr(listen)) {
     throw BadRequest('invalid "proxy_listen" (IPv4 required): $listen');
@@ -272,7 +285,7 @@ Future<DebugResponse> _putVpnMode(DebugRequest req, DebugContext ctx) async {
         'invalid "proxy_protocol" (mixed|http|socks required): $protocol');
   }
   final requested = cur.copyWith(
-    mode: fieldString(body, 'mode'),
+    mode: mode,
     proxyProtocol: protocol,
     proxyPort: port,
     proxyListen: listen,
@@ -322,15 +335,27 @@ final _varDeleteHooks = <String, Future<void> Function()>{
   'app_language': () => LocaleController.I.set('system'),
 };
 
+/// У переменной шаблона с закрытым списком годны только его значения: чужое
+/// сборка отдаёт ядру как есть. Список тот же, что на экране настроек.
+Future<void> _checkListedValue(String key, String value) async {
+  final decl = (await TemplateLoader.load()).globalVar(key);
+  if (decl == null || decl.acceptsValue(value)) return;
+  throw BadRequest(
+      '$key must be one of: ${listedValuesText(decl.optionValues)}');
+}
+
 Future<DebugResponse> _putVar(String key, DebugRequest req, DebugContext ctx) async {
   if (_varBlocklist.contains(key)) {
     throw Conflict('var "$key" is managed via App Settings UI only');
   }
   final body = strictBody(req, const {'value'});
-  final value = fieldString(body, 'value');
-  if (value == null) {
+  final sent = fieldString(body, 'value');
+  if (sent == null) {
     throw const BadRequest('field "value" required (string)');
   }
+  // 815 — прежние имена стека принимаются, в ответе — то, что записано.
+  final value = key == kTunStackVar ? canonicalTunStack(sent) : sent;
+  await _checkListedValue(key, value);
   final hook = _varPutHooks[key];
   if (hook != null) {
     await hook(value);
@@ -458,6 +483,9 @@ Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
         throw BadRequest('field "servers[$i].body.tag" is not read; '
             'the server tag is "servers[$i].tag"');
       }
+      if (server is DnsServerTemplate) {
+        await _checkDnsServerVars(server, stored, at: 'servers[$i]');
+      }
     }
     servers.add(server);
   }
@@ -469,6 +497,27 @@ Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
     'count': servers.length,
     ...extras,
   });
+}
+
+/// Переменные template-сервера с закрытым списком: чужое значение — 400. Уже
+/// сохранённое у сервера с этим тегом не сверяется.
+Future<void> _checkDnsServerVars(
+  DnsServerTemplate server,
+  List<Object?> stored, {
+  required String at,
+}) async {
+  final template = await TemplateLoader.load();
+  final had = stored
+      .whereType<Map>()
+      .where((s) => s['kind'] == 'template' && s['tag'] == server.tag)
+      .firstOrNull?['vars'];
+  for (final MapEntry(:key, :value) in server.varValues.entries) {
+    final decl = dnsServerVarDecl(template, server.tag, key);
+    if (recordValueFits(decl, value)) continue;
+    if (had is Map && had[key] == value) continue;
+    throw BadRequest('$at.vars.$key must be one of: '
+        '${listedValuesText(decl!.optionValues)}');
+  }
 }
 
 Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {

@@ -90,6 +90,37 @@
   `GET` можно отправить обратно; замаскированный `url` подписки больше не
   заменяет настоящий. `label`, `idle_timeout`, `strip_evasion` и `strip` у
   цепочки → 400.)
+- **Debug API: a setting with a fixed list of values refuses any other
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  `PUT /settings/vars/tun_stack` with `lwip` was saved and went into the core
+  config. Now a value outside the list → 400 with the allowed values, and nothing
+  is written; the same goes for every setting whose list is closed, for the
+  variables of preset rules and template DNS servers, and for the modes of
+  `node_sort` and `vpn_mode`. `gvisor` and `mixed` are still accepted and saved
+  as `go`. (RU: Debug API: настройка с
+  фиксированным списком значений не принимает чужое. `PUT
+  /settings/vars/tun_stack` с `lwip` сохранялось и уходило в конфиг ядра. Теперь
+  значение не из списка → 400 с перечнем допустимых, ничего не записано; так у
+  каждой настройки с закрытым списком, у переменных пресет-правил и DNS-серверов
+  шаблона, у режимов `node_sort` и `vpn_mode`. `gvisor` и `mixed` по-прежнему
+  принимаются и сохраняются как `go`.)
+- **A backup with a value this version does not know is restored without it
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  Such a value went into the settings and then into the core config. Now the
+  current value stays, or the default if there is none, and the rest of the
+  backup is applied. The same goes for a desktop transfer file. The restore
+  summary now says "3 settings not applied" instead of "3 unknown keys skipped";
+  `POST /backup/import` names the settings in `dropped_keys`. An empty (`null`)
+  value no longer keeps the VPN from starting. Settings the app itself removed
+  long ago are not counted as lost. (RU: Бэкап со значением, которого
+  эта версия не знает, восстанавливается без него. Раньше такое значение попадало
+  в настройки, а оттуда в конфиг ядра. Теперь остаётся действующее значение, а
+  если его нет — умолчание, остальное из бэкапа применяется. Так же читается файл
+  переноса с компьютера. Итог восстановления пишет «Не применено настроек: 3»
+  вместо «3 неизвестных ключа пропущено», `POST /backup/import` называет
+  настройки в `dropped_keys`. Пустое значение (`null`) больше не мешает VPN
+  запуститься. Настройки, которые приложение само давно убрало, потерянными не
+  считаются.)
 - **Debug API: the body of a standalone server can be edited
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
   `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as
@@ -343,6 +374,22 @@
 
 ### Fixed
 
+- **Debug API: `POST /backup/import` answers again
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#ответ-на-запрос-который-перезапускает-сервер)).**
+  A full replace of `storage` was saved, but the connection was cut before the
+  answer. Now the answer arrives; if the port or the token has changed, or the
+  API is turned off, requests in progress are finished first. (RU: Debug API:
+  `POST /backup/import` снова отвечает. Полная замена `storage` сохранялась, но
+  соединение рвалось до ответа. Теперь ответ приходит; если сменились порт или
+  токен либо API выключили, начатые запросы сначала завершаются.)
+- **The summary after importing a desktop transfer file names what was imported
+  ([task 641](docs/spec/tasks/641-backup-import-ui-rules-replaced.md)).** A file
+  with three servers and no rules showed "Imported 0 rules and 4 settings". Now
+  it is "Imported. Servers: 3, folders: 1"; importing the same file again says
+  that nothing has changed. (RU: Итог импорта файла с компьютера называет, что
+  импортировано. После файла с тремя серверами без правил было «Импортировано
+  правил: 0, настроек: 4». Теперь «Импортировано. Серверов: 3, папок: 1», а
+  повторный импорт того же файла говорит, что ничего не изменилось.)
 - **Closed connections leave the Conns list after 30 seconds
   ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
   Without new traffic they used to stay for minutes, and could come back after

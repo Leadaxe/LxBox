@@ -52,10 +52,12 @@ String restoreSummaryText(
     final n = apply.errors.length;
     out.write(' · ${countLabel(n, getLocalText.plural("%d errors", n), getLocalText.s("1 error"))}');
   }
-  // §159 — allowlist отбросил неизвестные/чужеродные ключи.
-  if (apply.droppedKeys.isNotEmpty) {
+  // §159 — allowlist отбросил неизвестные/чужеродные ключи; 031F — сюда же
+  // настройки, чьё значение не из списка.
+  final notApplied = apply.settingsNotApplied;
+  if (notApplied > 0) {
     out.write(
-      ' · ${countLabel(apply.droppedKeys.length, getLocalText.plural("%d unknown keys skipped", apply.droppedKeys.length), getLocalText.s("1 unknown key skipped"))}',
+      ' · ${countLabel(notApplied, getLocalText.plural("%d settings not applied", notApplied), getLocalText.s("1 setting not applied"))}',
     );
   }
   return out.toString();

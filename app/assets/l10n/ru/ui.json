@@ -453,12 +453,12 @@
       "other": "Удалено %d сервера"
     }
   },
-  "%d unknown keys skipped": {
+  "%d settings not applied": {
     "value": {
-      "one": "%d неизвестный ключ пропущен",
-      "few": "%d неизвестных ключа пропущено",
-      "many": "%d неизвестных ключей пропущено",
-      "other": "%d неизвестного ключа пропущено"
+      "one": "Не применено настроек: %d",
+      "few": "Не применено настроек: %d",
+      "many": "Не применено настроек: %d",
+      "other": "Не применено настроек: %d"
     }
   },
   "%d VPN settings": {
@@ -546,8 +546,8 @@
   "1 error": {
     "value": "1 ошибка"
   },
-  "1 unknown key skipped": {
-    "value": "1 неизвестный ключ пропущен"
+  "1 setting not applied": {
+    "value": "Не применено настроек: 1"
   },
   "1 node": {
     "value": "1 узел"
@@ -1612,8 +1612,11 @@
   "Not available: the node sets I2 explicitly.": {
     "value": "Недоступно: узел задаёт I2 явно."
   },
-  "Nothing to import: the file has no rules, directions or settings.": {
-    "value": "Импортировать нечего: в файле нет правил, Направлений и настроек."
+  "Nothing to import: the file is empty.": {
+    "value": "Импортировать нечего: файл пуст."
+  },
+  "Import finished: nothing has changed.": {
+    "value": "Импорт завершён: ничего не изменилось."
   },
   "On": {
     "value": "Включено"
@@ -1708,8 +1711,11 @@
   "host:port or full URL; port 443 if omitted": {
     "value": "host:port или полный URL; без порта — 443"
   },
-  "replaced %d rule(s)": {
-    "value": "заменено правил: %d"
+  "Rules replaced: %d": {
+    "value": "Заменено правил: %d"
+  },
+  "Not applied: %d": {
+    "value": "Не применено: %d"
   },
   "Source has unsaved changes.": {
     "value": "В источнике есть несохранённая правка."
@@ -3238,20 +3244,11 @@
   "Imported %1$d rules and %2$d DNS entries": {
     "value": "Импортировано правил: %1$d, DNS-записей: %2$d"
   },
-  "Imported %1$d rules and %2$d directions": {
-    "value": "Импортировано правил: %1$d, Направлений: %2$d"
-  },
-  "Imported %1$d rules and %2$d settings": {
-    "value": "Импортировано правил: %1$d, настроек: %2$d"
-  },
-  "Imported %1$d rules, %2$d directions and %3$d settings": {
-    "value": "Импортировано правил: %1$d, Направлений: %2$d, настроек: %3$d"
+  "Imported": {
+    "value": "Импортировано"
   },
   "Imported %d DNS entries": {
     "value": "Импортировано DNS-записей: %d"
-  },
-  "Imported %d rule(s), %d items not applied": {
-    "value": "Импортировано правил: %d; не применено: %d"
   },
   "Imported %d rules": {
     "value": {
@@ -5931,6 +5928,24 @@
   "chain": {
     "value": "цепочка"
   },
+  "rules: %d": {
+    "value": "правил: %d"
+  },
+  "directions: %d": {
+    "value": "Направлений: %d"
+  },
+  "subscriptions: %d": {
+    "value": "подписок: %d"
+  },
+  "servers: %d": {
+    "value": "серверов: %d"
+  },
+  "folders: %d": {
+    "value": "папок: %d"
+  },
+  "settings: %d": {
+    "value": "настроек: %d"
+  },
   "chains: %d": {
     "value": "цепочек: %d"
   },
@@ -7957,7 +7972,7 @@
     "value": "Авто-группы: %d"
   },
   "auto groups: %d": {
-    "value": "авто-группы: %d"
+    "value": "авто-групп: %d"
   },
   "Removed from 1 auto group": {
     "value": "Снят из 1 авто-группы"

@@ -32,7 +32,7 @@ backup") — the same in one step, without a preview.
 
 **Outputs:** applied settings; the line "Imported: N server lists, routing
 (N rules), N app settings, debug config, N VPN settings", with the suffixes
-"(N errors)" and "· N unknown keys skipped"; the "Restart now" button. From
+"(N errors)" and "· N settings not applied"; the "Restart now" button. From
 the home screen — "… · fetching subscriptions…".
 
 ## Rules and invariants
@@ -68,7 +68,17 @@ the home screen — "… · fetching subscriptions…".
   category; the summary — "Merged: N added, M already here".
 - **Default-deny allowlist** in both modes: top level — a closed list of
   keys, vars — app flags ∪ template vars of this build. Dropped items go to
-  the log and the counter.
+  the log and the counter. Keys the app itself retired and that change nothing
+  (a closed list, `retiredVarKeys`) stay in `dropped_keys` but are not counted
+  in the summary: nothing was lost with them.
+- A value outside the closed list of its setting (a backup of another version)
+  is not applied: the current value stays, or the default if there is none, and
+  the setting is counted with the dropped keys. It covers template variables,
+  variables of preset rules and of template DNS servers, the node sort mode and
+  the VPN mode. `null`, an object or a list instead of a value is treated the
+  same way, also in settings without a list; an empty string in a rule or a DNS
+  server record means "not set". The stack names `gvisor` and `mixed`
+  are read as `go`.
 - After writing — Directions seeding: an archive without them gets the
   template ones and `vpn-1`; running it again changes nothing.
 - VPN toggles are applied one by one; a broken key is an error in the

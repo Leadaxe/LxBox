@@ -90,9 +90,12 @@ The feature protects three principles:
   **Mutation:** a storage snapshot without the scrubber.
 - **P8. Stopping the server closes the port.** After stop (toggle off, port or
   token change) a new connection is refused; the server comes back on the new
-  values. **Witness:** unit "stop() interrupts listen — connect refused
-  afterwards"; restart on a changed port — manual check. **Mutation:** the
-  old listener kept alive after a port change.
+  values. A request already being handled still gets its answer. With the same
+  port and token nothing is restarted. **Witness:** unit "stop() interrupts
+  listen — connect refused afterwards"; units of
+  `test/services/debug/server_restart_in_flight_test.dart` (port, token, off,
+  no change). **Mutation:** the old listener kept alive after a port change;
+  connections cut before the answer is written.
 - **P9. Routing is by longest prefix, never by substring.** `/subs/{id}/rules`
   reaches the subscription handler, `/statex` does not reach `/state`; an
   unmounted prefix is 404 `not_found`. **Witness:** units "longest-prefix

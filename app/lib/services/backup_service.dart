@@ -297,6 +297,13 @@ class BackupApplyResult {
   /// чужеродного/устаревшего файла. UI показывает count исчезающим снэкбаром.
   final List<String> droppedKeys;
 
+  /// 031F — сколько настроек не применено: [droppedKeys] без снятых ключей
+  /// ([SettingsStorage.retiredVarKeys]), с которыми ничего не потеряно.
+  int get settingsNotApplied => droppedKeys
+      .where((k) => !(k.startsWith('vars.') &&
+          SettingsStorage.retiredVarKeys.contains(k.substring(5))))
+      .length;
+
   final List<String> errors;
 
   bool get hasErrors => errors.isNotEmpty;
@@ -528,7 +535,8 @@ class BackupService {
         droppedKeys.addAll(dropped);
         if (dropped.isNotEmpty) {
           AppLog.I.warning(
-              'Backup import dropped ${dropped.length} unknown key(s): '
+              'Backup import dropped ${dropped.length} key(s), unknown or '
+              'with a value outside the list: '
               '${dropped.join(', ')}');
         }
       } catch (e) {

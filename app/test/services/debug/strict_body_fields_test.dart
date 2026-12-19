@@ -209,7 +209,7 @@ void main() {
       'groups': ['vpn-1']
     }),
     (settingsHandler, 'PUT', '/settings/vpn_mode', {'proxy_port': 2080}),
-    (settingsHandler, 'PUT', '/settings/vars/dns_strategy', {'value': 'x'}),
+    (settingsHandler, 'PUT', '/settings/vars/dns_strategy', {'value': 'ipv4_only'}),
     (settingsHandler, 'PUT', '/settings/dns_options/servers', {'servers': <Object>[]}),
     (settingsHandler, 'PUT', '/settings/dns_options/rules', {'rules': <Object>[]}),
     (settingsHandler, 'PUT', '/settings/config_locked', {'locked': true}),

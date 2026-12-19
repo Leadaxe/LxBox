@@ -8,6 +8,7 @@ import '../../../models/parser_config.dart'
     show SelectableRule, kUserRuleNumStart;
 import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
 import '../../builder/rule_order.dart';
+import '../../listed_values.dart';
 import '../../rule_set_files.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
@@ -114,6 +115,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     throw Conflict('preset "${rule.presetId}" is already in the rules: '
         'one rule per preset; PATCH the existing one');
   }
+  await _checkPresetVars(rule);
   // §370 — тот же путь, что UI (`_addCustomRule`): пресет садится на свой
   // шаблонный `num`, пользовательское правило — в конец занятой части зоны.
   rule.orderNum ??= rule.kind == CustomRuleKind.preset
@@ -148,6 +150,7 @@ Future<DebugResponse> _update(
     throw BadRequest(problem);
   }
   _checkKindFollows(updated, _fieldKind(body, 'kind'));
+  await _checkPresetVars(updated, was: current);
   rules[idx] = updated;
   // 814 — снятая «Allow moving this rule» возвращает правило наверх сразу, как
   // на экране.
@@ -159,6 +162,23 @@ Future<DebugResponse> _update(
   final extras = await maybeRebuild(req, ctx);
   final serialized = await serializeCustomRule(updated);
   return JsonResponse({...serialized, ...extras});
+}
+
+/// Переменные пресета с закрытым списком: чужое значение — 400 с перечнем.
+/// Значение, которое у правила [was] уже стоит, не сверяется: ответ `GET` можно
+/// отправить обратно, а правило — переименовать и выключить.
+Future<void> _checkPresetVars(CustomRule rule, {CustomRule? was}) async {
+  if (rule is! CustomRulePreset) return;
+  final template = await TemplateLoader.load();
+  final had = was is CustomRulePreset && was.presetId == rule.presetId
+      ? was.varsValues
+      : const <String, String>{};
+  for (final MapEntry(:key, :value) in rule.varsValues.entries) {
+    final decl = presetVarDecl(template, rule.presetId, key);
+    if (recordValueFits(decl, value) || had[key] == value) continue;
+    throw BadRequest('vars_values.$key must be one of: '
+        '${listedValuesText(decl!.optionValues)}');
+  }
 }
 
 /// Патч правила телом `PATCH /rules/{id}` (snake_case, как у POST).

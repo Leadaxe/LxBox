@@ -17,14 +17,12 @@ Future<VpnModeConfig> _getVpnMode() async {
   final raw = data['vpn_mode'];
   if (raw is Map<String, dynamic>) {
     final mode = raw['mode'];
-    if (mode == SettingsStorage._vpnModeVpn ||
-        mode == SettingsStorage._vpnModeProxy ||
-        mode == SettingsStorage._vpnModeVpnProxy) {
+    if (mode is String && VpnModeConfig.isValidMode(mode)) {
       final port = raw['proxy_port'];
       final listen = raw['proxy_listen'];
       final proto = raw['proxy_protocol'];
       return VpnModeConfig(
-        mode: mode as String,
+        mode: mode,
         proxyProtocol: const {
           VpnModeConfig.protoMixed,
           VpnModeConfig.protoHttp,
@@ -55,11 +53,7 @@ Future<VpnModeConfig> _getVpnMode() async {
 }
 
 Future<void> _setVpnMode(VpnModeConfig cfg, {bool flush = true}) async {
-  if (![
-    SettingsStorage._vpnModeVpn,
-    SettingsStorage._vpnModeProxy,
-    SettingsStorage._vpnModeVpnProxy,
-  ].contains(cfg.mode)) {
+  if (!VpnModeConfig.isValidMode(cfg.mode)) {
     throw ArgumentError('vpn_mode.mode must be vpn|proxy|vpn_proxy: ${cfg.mode}');
   }
   if (!VpnModeConfig.isValidPort(cfg.proxyPort)) {
@@ -127,6 +121,14 @@ class VpnModeConfig {
   /// reload. Граница совпадает с UI (`vpn_mode_tab._applyPort`) — инвариант
   /// живёт здесь, оба входа (UI + Debug API) его переиспользуют, не дублируют.
   static bool isValidPort(int port) => port >= 1024 && port <= 65535;
+
+  /// Режимы [mode] — один список для хранилища, Debug API и импорта.
+  static const List<String> modes = [
+    SettingsStorage._vpnModeVpn,
+    SettingsStorage._vpnModeProxy,
+    SettingsStorage._vpnModeVpnProxy,
+  ];
+  static bool isValidMode(String mode) => modes.contains(mode);
 
   /// §292 — валиден ли inbound-protocol (= sing-box inbound `type`).
   static bool isValidProtocol(String proto) =>

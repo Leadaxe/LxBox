@@ -3617,8 +3617,9 @@ The mode sits below the list:
 
 After import the app shows the summary: `Imported: 2 server lists,
 routing (18 rules), 40 app settings`; after Merge — `Merged: 5 added,
-40 already here`. The app skips keys this version does
-not know and counts them in the same summary: `3 unknown keys skipped`.
+40 already here`. The app skips settings this version does
+not know or whose value it does not know, and counts them in the same summary:
+`3 settings not applied`. Such a setting keeps your current value.
 Language and automation apply at once. Since 2.26.0 the app rereads its
 state right after the import and returns to the home screen: everything
 imported is visible at once, and later changes keep it. The **Restart now**

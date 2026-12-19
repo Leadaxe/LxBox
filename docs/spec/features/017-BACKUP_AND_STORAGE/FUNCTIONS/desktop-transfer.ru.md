@@ -46,11 +46,13 @@ as-is:» (без `backup_rules_replaced`; пустой список — без �
 итоговая строка о правилах: «This file has no rules. The current rules
 stay.» (ключа `rules` нет), «Importing adds the file's rules.» (ключ есть,
 своих правил нет) или «Importing replaces the current N rule(s).». Итог —
-«Imported N rules, M directions and K settings» (варианты) или «Imported
-N rule(s), M items not applied» (замена правил в «не применено» не
-считается), затем «, replaced N rule(s)», если правила заменены, и
-«; chains: N»; все счётчики нулевые — «Nothing to import: the file has no
-rules, directions or settings.».
+одна строка: что применилось, по видам, только больше нуля: «Imported. Servers:
+3, folders: 1» (правила, Направления, подписки, серверы, папки, цепочки,
+авто-группы, настройки), затем «. Rules replaced: N», если правила заменены, и
+«. Not applied: N». Не применилось ничего — «Nothing imported. Not applied: N»;
+ни добавленного, ни неприменённого — «Import finished: nothing has changed.»;
+пустой файл — «Nothing to import: the file is empty.». Строка
+длиннее 60 знаков (по-китайски — 30) видна 10 с, короче — 4 с.
 
 ## Правила и инварианты
 
@@ -79,6 +81,12 @@ rules, directions or settings.».
 - **DNS** — слиянием; запись без места — `backup_dns_entry_skipped`.
 - **Переменные:** только переносимые; прочие — `backup_var_skipped` с
   причиной (`not_portable`, `undeclared`, `superseded`, `no_record`) (P15).
+- **Значение не из закрытого списка своей настройки** не применяется: остаётся
+  значение приёмника, а если его нет — умолчание. Так у переносимых переменных,
+  `dns.strategy`, переменных пресет-правил и DNS-серверов шаблона. Настройку
+  называет `backup_var_skipped` без причины (в контракте причины на этот случай
+  нет), она считается в «Not applied: N». Имена стека `gvisor` и `mixed`
+  читаются как `go`.
 - **WARP:** регистрация применяется, только если своей нет; неразобранная —
   `backup_warp_skipped`.
 - **Незнакомое названо:** поле записи — `backup_unknown_field`, поле чужого

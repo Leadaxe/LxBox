@@ -77,7 +77,8 @@ Future<StorageMergeStats> _previewMergeRaw(
 }
 
 /// Вход снимка: миграция формы 2.23.2 и allowlist (default-deny). Возвращает
-/// допущенный документ и отброшенные ключи.
+/// допущенный документ и отброшенные ключи — неизвестные и те, чьё значение не
+/// из списка (031F).
 Future<({Map<String, dynamic> filtered, List<String> dropped})>
     _filterSnapshot(Map<String, dynamic> snapshot) async {
   // Allowlist для vars: кодовые флаги ∪ имена vars из локального template
@@ -106,11 +107,14 @@ Future<({Map<String, dynamic> filtered, List<String> dropped})>
   }
   final clean = migration.doc;
   canonicalizeTunStackIn(clean); // 815 — прежние имена стека из файла
+  // 031F — чужое значение из файла не применяется: остаётся действующее или
+  // умолчание, настройка уходит в список отброшенных.
+  final refused = refuseForeignValues(clean, await _load(), template);
 
   final allowedVars =
       SettingsStorage.allowedVarKeys(template.vars.map((v) => v.name));
 
-  final dropped = <String>[];
+  final dropped = <String>[...refused];
   final filtered = <String, dynamic>{};
   for (final entry in clean.entries) {
     final key = entry.key;

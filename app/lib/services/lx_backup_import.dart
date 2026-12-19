@@ -22,6 +22,7 @@ library;
 
 import '../models/custom_rule.dart';
 import '../models/direction.dart';
+import '../models/dns_ref.dart';
 import '../models/link_group.dart';
 import '../models/mixin.dart';
 import '../models/parser_config.dart';
@@ -30,11 +31,13 @@ import '../models/source_chain.dart';
 import 'builder/rule_order.dart' show pinRequiredRuleNums;
 import 'direction_mutations.dart';
 import 'dns/dns_backup.dart';
+import 'listed_values.dart';
 import 'lx_backup.dart';
 import 'record_vars.dart';
 import 'settings_storage.dart';
 import 'subscription/cached_node_tags.dart';
 import 'template_loader.dart';
+import 'tun_stack.dart';
 import 'warp/warp_backup.dart';
 
 /// Снимок приёмника, который читает слияние.
@@ -47,6 +50,7 @@ class LxImportReceiver {
     this.rules = const [],
     this.systemTags = const {},
     this.selectableRules = const [],
+    this.template,
     this.receiverTargets = const {},
     this.dns = const LxDns(),
     this.recordVars = RecordVarDecls.none,
@@ -88,6 +92,10 @@ class LxImportReceiver {
   /// шаблона нет, пресеты не проверяются.
   final List<SelectableRule> selectableRules;
 
+  /// 641 — шаблон приёмника: закрытые списки значений настроек. `null` —
+  /// шаблона нет, значения не проверяются (раннер корпуса).
+  final WizardTemplate? template;
+
   /// Прочие имена, которые приёмник знает сам: известные цели и занятые теги
   /// Направлений. У приложения пусто — всё названо полями выше; раннер
   /// корпуса передаёт сюда цели своей сцены.
@@ -127,12 +135,15 @@ class LxImportPlan {
     required this.directionPing,
     required this.listsBefore,
     required this.lists,
-    required this.appliedSources,
+    required this.appliedSubscriptions,
+    required this.appliedServers,
+    required this.appliedFolders,
     required this.touched,
     required this.chains,
     required this.appliedChains,
     this.groups = const [],
     this.appliedGroups = 0,
+    this.appliedFolderGroups = 0,
     required this.rules,
     this.dns,
     this.sourceOrder = const [],
@@ -165,8 +176,11 @@ class LxImportPlan {
   /// Источники после слияния.
   final List<ServerList> lists;
 
-  /// Сколько источников и узлов применено слиянием.
-  final int appliedSources;
+  /// Сколько подписок, серверов (корневых и в папках) и папок применено
+  /// слиянием.
+  final int appliedSubscriptions;
+  final int appliedServers;
+  final int appliedFolders;
 
   /// Узлы, пришедшие или узнанные этим импортом (ось правил узлов).
   final List<BackupNodeRef> touched;
@@ -183,6 +197,9 @@ class LxImportPlan {
 
   /// Сколько групп файла создано.
   final int appliedGroups;
+
+  /// Сколько групп автовыбора применено в папках.
+  final int appliedFolderGroups;
 
   /// Корневые правила на оси порядка (полная замена, BACKUP.md §9 п. 7).
   /// §640 — файл без ключа `rules`: правила приёмника как есть, без записи.
@@ -213,6 +230,9 @@ typedef LxImportResult = ({
   int appliedChains,
   int appliedSettings,
   int appliedGroups,
+  int appliedSubscriptions,
+  int appliedServers,
+  int appliedFolders,
 });
 
 /// Служебные теги шаблона (BACKUP.md §3): outbound'ы и endpoint'ы `config`
@@ -252,7 +272,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     // цепочки: тег, занятый любой из них, даёт `backup_chain_exists`.
     ...receiverGroupTags,
   };
-  final decoded = decodeLxBackup(
+  final decoded = _refuseForeignFileValues(decodeLxBackup(
     raw,
     takenTags: {
       ...receiver.receiverTargets,
@@ -265,7 +285,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     // отвечает на вопрос «своя цепочка под этим тегом уже есть», а не «тег
     // вообще занят» (тёзку-Направление отсеет гейт ниже).
     knownChains: chainTagsBefore,
-  );
+  ), receiver);
 
   // §393 B5 — Направления ПЕРВЫМИ, до правил: приехавшее правило метит в
   // цель, которой на этой стороне ещё нет. Список не перезаписывается, а
@@ -507,7 +527,9 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     directionPing: directionPing,
     listsBefore: receiver.lists,
     lists: srvMerge.lists,
-    appliedSources: subMerge.applied + srvMerge.applied,
+    appliedSubscriptions: subMerge.applied,
+    appliedServers: srvMerge.appliedServers,
+    appliedFolders: srvMerge.appliedFolders,
     touched: srvMerge.touched,
     chains: chains,
     appliedChains: incomingChains
@@ -517,6 +539,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     appliedGroups: incomingGroups
         .where((g) => acceptedGroupTags.contains(g.tag))
         .length,
+    appliedFolderGroups: srvMerge.appliedAutoGroups,
     rules: rules,
     dns: dns,
     sourceOrder: _importedSourceOrder(
@@ -529,6 +552,108 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     mixins: mixins.merged,
     appliedMixins: mixins.added,
   );
+}
+
+/// 641 — значения файла не из закрытого списка своей настройки не применяются:
+/// остаётся действующее у приёмника, а если его нет — умолчание. Каждая такая
+/// настройка — предупреждение, в итоге она считается в «Not applied». Правило
+/// то же, что у полного бэкапа ([refuseForeignValues]).
+///
+/// Код — [kWarnVarSkipped] без причины: в реестре контракта причины «значение
+/// не из списка» нет.
+LxBackupFile _refuseForeignFileValues(
+    LxBackupFile file, LxImportReceiver receiver) {
+  final template = receiver.template;
+  if (template == null) return file;
+  final refused = <String>{};
+
+  final vars = Map<String, String>.of(file.vars);
+  for (final MapEntry(:key, :value) in file.vars.entries) {
+    final v = key == kTunStackVar ? canonicalTunStack(value) : value;
+    if (template.globalVar(key)?.acceptsValue(v) ?? true) continue;
+    vars.remove(key);
+    refused.add(key);
+  }
+
+  // Правила замещаются целиком, поэтому действующее значение ставится в
+  // приехавшую запись.
+  final rules = [
+    for (final r in file.rules)
+      if (r is CustomRulePreset)
+        r.copyWith(
+          varsValues: _ownValues(
+            r.varsValues,
+            (name) => presetVarDecl(template, r.presetId, name),
+            own: receiver.rules
+                .whereType<CustomRulePreset>()
+                .where((o) => o.presetId == r.presetId)
+                .firstOrNull
+                ?.varsValues,
+            onRefused: (name) =>
+                refused.add('preset:${r.presetId}.vars.$name'),
+          ),
+        )
+      else
+        r,
+  ];
+
+  // Значения серверов накладываются по именам: снятое имя приёмника не меняет.
+  var dns = file.dns;
+  if (dns != null) {
+    final strategyFits =
+        template.globalVar('dns_strategy')?.acceptsValue(dns.strategy) ?? true;
+    if (dns.strategy.isNotEmpty && !strategyFits) refused.add('dns_strategy');
+    dns = LxDns(
+      servers: [
+        for (final s in dns.servers)
+          if (s is DnsServerTemplate)
+            s.copyWith(
+              varValues: _ownValues(
+                s.varValues,
+                (name) => dnsServerVarDecl(template, s.tag, name),
+                onRefused: (name) => refused.add('dns:${s.tag}.vars.$name'),
+              ),
+            )
+          else
+            s,
+      ],
+      rules: dns.rules,
+      finalServer: dns.finalServer,
+      strategy: strategyFits ? dns.strategy : '',
+      defaultDomainResolver: dns.defaultDomainResolver,
+      templateCatalog: dns.templateCatalog,
+    );
+  }
+  if (refused.isEmpty) return file;
+  return file.copyWith(
+    vars: vars,
+    rules: rules,
+    dns: dns,
+    warnings: [
+      ...file.warnings,
+      for (final name in refused) LxBackupWarning(kWarnVarSkipped, name),
+    ],
+  );
+}
+
+/// [values] без чужих: вместо чужого — значение [own], нет его — имя снято.
+Map<String, String> _ownValues(
+  Map<String, String> values,
+  WizardVar? Function(String name) declOf, {
+  Map<String, String>? own,
+  required void Function(String name) onRefused,
+}) {
+  final out = <String, String>{};
+  for (final MapEntry(:key, :value) in values.entries) {
+    if (recordValueFits(declOf(key), value)) {
+      out[key] = value;
+      continue;
+    }
+    onRefused(key);
+    final mine = own?[key];
+    if (mine != null) out[key] = mine;
+  }
+  return out;
 }
 
 /// §704 — миксины файла в конец списка приёмника; совпадение по телу —
@@ -601,6 +726,7 @@ class LxBackupImportService {
       rules: await SettingsStorage.getCustomRules(),
       systemTags: templateSystemTags(template),
       selectableRules: template.selectableRules,
+      template: template,
       dns: LxDns(
         servers: await SettingsStorage.getDnsServers(),
         rules: await SettingsStorage.getDnsRulesList(),
@@ -660,7 +786,10 @@ class LxBackupImportService {
       appliedDirections: plan.appliedDirections,
       appliedChains: plan.appliedChains,
       appliedSettings: settings,
-      appliedGroups: plan.appliedGroups,
+      appliedGroups: plan.appliedGroups + plan.appliedFolderGroups,
+      appliedSubscriptions: plan.appliedSubscriptions,
+      appliedServers: plan.appliedServers,
+      appliedFolders: plan.appliedFolders,
     );
   }
 
@@ -679,7 +808,8 @@ class LxBackupImportService {
     await SettingsStorage.reorderSources(keys);
   }
 
-  /// §393 B6-B9 — остальные секции. Возвращает число применённых сущностей.
+  /// §393 B6-B9 — остальные секции. Возвращает число применённых
+  /// настроек; источники считает план.
   ///
   /// Всё идёт через штатные сейверы [SettingsStorage] с `flush: false` и одним
   /// flush в конце: прерывание в середине не оставит половину настроек.
@@ -705,7 +835,6 @@ class LxBackupImportService {
     // не меняется.
     final before = plan.listsBefore;
     final merged = plan.lists;
-    applied += plan.appliedSources;
     final listsChanged = merged.length != before.length ||
         plan.touched.isNotEmpty ||
         [

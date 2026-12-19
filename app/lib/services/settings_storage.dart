@@ -27,6 +27,7 @@ import 'app_log.dart';
 import 'backup_merge.dart';
 import 'config_dirty_check.dart';
 import 'l10n/app_language_reconcile.dart';
+import 'listed_values.dart' show refuseForeignValues;
 import 'node_link_address.dart' show containerFinalForm;
 import 'pending_group_picks.dart' show PendingGroupPicks;
 import 'record_vars.dart';
@@ -407,10 +408,29 @@ class SettingsStorage {
     'app_language', // §279 — язык приложения (system|en|ru); НЕ config-var
     'region', // §425 — регион использования (auto|none|<cc>); НЕ config-var
     // Ключи, которые приложение пишет само: без них импорт своего же бэкапа
-    // называл их «unknown keys skipped», а скрытое предупреждение о цепочке
+    // считал их неприменёнными, а скрытое предупреждение о цепочке
     // после восстановления возвращалось.
     'dismissed_chain_trouble_stamp', // скрытая плашка «цепочка не собралась»
     'donate_cache_json', // кэш списка способов поддержки проекта
+  };
+
+  /// 031F — подключи `vars`, с которыми ничего не теряется: функции больше нет
+  /// либо ключ в корне никогда не действовал. При импорте не применяются и
+  /// остаются в списке отброшенных (его отдаёт Debug API), но итог
+  /// восстановления их неприменёнными настройками не считает.
+  ///
+  /// Сюда НЕ входит ключ, за которым стоял выбор человека, даже если настройка
+  /// переехала или сменила имя (`sniff_enabled`, `quic_sniff_decoy`): о такой
+  /// потере итог обязан сказать.
+  static const retiredVarKeys = <String>{
+    'auto_proxy_tag', // §267 — внутренний тег, на экране не показывался
+    'auto_rebuild', // §107 — пересборка всегда автоматическая
+    'automation_require_permission', // §157 — галка не работала
+    'awg_masquerade', // 720 — ключ удалён из ядра
+    'clash_api', // §122 — Clash API снят, значение писала сборка
+    'clash_secret', // §122
+    'dns_independent_cache', // v1.6 — настройка удалена, на экране только чтение
+    'hijack_dns_enabled', // §264 — живёт в правиле, в корне не действовал
   };
 
   /// Полный allowlist для подключей `vars` при импорте: кодовые флаги ∪ все
