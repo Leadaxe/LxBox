@@ -204,10 +204,9 @@ STOP ──► unsubscribe; the log is frozen until the next START
 ## Boundaries
 
 - Data channels, their energy model and reconnection — 012-LIVE_STATE. The
-  profiler channel does not reconnect by itself: a recording started with the
-  tunnel down or one that survived its restart receives no events, although
-  the `Live` chip is lit (task candidate,
-  [591](../../tasks/591-spec-kit-revision-audit.md)).
+  recording goes on after a VPN restart and after a reload, and the events
+  already recorded stay
+  ([605](../../tasks/605-service-live-automation-workspaces-bugs.md)).
 - Live connections, statistics, status — 012-LIVE_STATE. The rule in the log
   is the core's string, not a name from the 004-ROUTING catalog; empty —
   `final`.

@@ -48,6 +48,10 @@ profiler recording; core events.
 - The status channel reconnects by itself after a break (0.5 → 8 s) while the
   tunnel is alive and the app is not in the background; the others are brought
   up explicitly.
+- A reload in place (the tunnel stays connected) ends the connection and DNS
+  subscriptions together with the old core instance. After a successful reload
+  the "screens" and "profiler" channels that are up subscribe again; those that
+  are down stay down. Status, groups and nodes continue on their own.
 - Return from the background: status comes up at the current frequency;
   screens — only if a consumer is still open.
 - Connections arrive as deltas. The accumulator applies each one, even without

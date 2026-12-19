@@ -1511,6 +1511,10 @@ class BoxService(
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }
+                    // 605 — потоки соединений и DNS закончились вместе с
+                    // прежним экземпляром ядра: запись Profiler и Statistics.
+                    runCatching { ScreenCoreSession.client?.resubscribeAfterReload() }
+                        .onFailure { Log.w(TAG, "resubscribe after reload failed: ${it.message}") }
                     // Состав автогрупп Направлений мог смениться (AutoSwitch).
                     runCatching {
                         CoreSession.client?.syncAutoSwitchWatch(config, BootReceiver.directionAutoTags(service), coreRestarted = true)

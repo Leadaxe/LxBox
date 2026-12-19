@@ -343,6 +343,15 @@
 
 ### Fixed
 
+- **Profiler keeps recording after Reload
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  After Reload with the VPN on, the recording looked active but got no new
+  events until it was switched off and on. Now it goes on by itself, and the
+  events already recorded stay. The connection list in Statistics had the same
+  break. (RU: Запись в Profiler продолжается после Reload. После Reload при
+  включённом VPN запись выглядела включённой, но новых событий не получала, пока
+  её не выключить и не включить. Теперь она идёт дальше сама, записанные события
+  остаются. Тот же обрыв был у списка соединений в Statistics.)
 - **Path MTU and the MTU it recommends are no longer too high
   ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
   packets were 8 bytes smaller than the size shown next to them, for IPv4 and

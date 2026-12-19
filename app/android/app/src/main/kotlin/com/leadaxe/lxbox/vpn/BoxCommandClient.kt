@@ -59,7 +59,8 @@ import java.util.concurrent.atomic.AtomicReference
 ///    refcount по открытию экрана узлов/stats/conn; §164 спит в фоне (pauseScreen).
 ///  - `profilerClient` — `CommandConnections` + `CommandDNS` (§261, SPEC 018 v2:
 ///    DNS-стрим в мультиплексе). connect/disconnect по recording (§048). Живёт в
-///    фоне ПОКА идёт запись; DNS авто-реконнектится с клиентом. См. feature 123.
+///    фоне ПОКА идёт запись; после reload ядра — [resubscribeAfterReload].
+///    См. feature 123.
 ///  - `pingClient`     — голый `CcPingHandler`, БЕЗ подписок (§175). §209: носитель
 ///    ВСЕХ unary RPC роли UI (urlTestOutbound + getPool/getGroups/getRules +
 ///    select/close*). lifecycle-НЕзависим — pause не трогает → unary работают в
@@ -296,6 +297,21 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         disconnectClient(profilerClient, "disconnectProfiler")
     }
 
+    /// 605 — ядро перезапущено на месте (reload): статус туннеля не менялся,
+    /// командный сервер тот же, но потоки соединений и DNS ядро держит на
+    /// прежнем экземпляре и закончило вместе с ним, а libbox сам не
+    /// переподписывается. Поднятые экранный и профайлерный клиенты подключаются
+    /// заново; опущенные (запись выключена, окно в фоне) остаются опущенными.
+    /// Условие — на полосе: до задачи запись могли выключить. Статус, группы и
+    /// узлы ядро отдаёт с нового экземпляра само.
+    fun resubscribeAfterReload() = lane.post("resubscribeAfterReload") {
+        val screen = screenClient.get() != null
+        val profiler = profilerClient.get() != null
+        if (screen) connectScreenClient()
+        if (profiler) connectProfilerClient()
+        Log.i(TAG, "resubscribed after core reload (screen=$screen, profiler=$profiler)")
+    }
+
     /// Полный teardown — из `BoxService.doStop`/`closeCommandServerAtomic`.
     /// §732 — синхронно, в потоке вызывающего (шаг остановки, не главный
     /// поток): сервер закрывается сразу следом, ждать полосу нельзя. Задача
@@ -379,8 +395,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         runCatching {
             // §261 — DNS теперь ЧЛЕН мультиплекса (SPEC 018 v2), рядом с
             // CommandConnections: живёт на общем c.ctx, поднимается/умирает с
-            // profilerClient, авто-восстанавливается через Connect() при обрыве
-            // (фон/Doze). Отдельной подписки/reconnect-хука больше нет.
+            // profilerClient. Сам libbox не переподключается: после reload ядра
+            // клиента поднимает заново resubscribeAfterReload.
             // setDNSIncludeAnswers(true) — CNAME-цепочка (Q3, как includeAnswers).
             val options = CommandClientOptions().apply {
                 addCommand(Libbox.CommandConnections)
