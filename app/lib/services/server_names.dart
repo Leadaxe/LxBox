@@ -28,6 +28,9 @@ final class ServerNameHolder {
   int get hashCode => Object.hash(name, kind, folder);
 }
 
+/// Занятые имена без узлов [edited]: их имена ещё решаются.
+typedef ServerNamesWithout = ServerNames Function(Set<NodeSpec> edited);
+
 /// Занятые финальные имена (NODE_LINK §3, контракт 1.1.234): имя своего
 /// сервера — корневого или в папке, выключенного тоже — одно на всех.
 /// Сверяется тег с префиксом контейнера, без суффикса сборки. Узлы подписок не

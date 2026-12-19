@@ -873,10 +873,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       ),
     );
     if (ok != true || !mounted) return;
-    await _store(_jsonCtrl.text,
+    final stored = await _store(_jsonCtrl.text,
         dialect: SourceDialect.singbox, // §722 — тело модели = sing-box
         savedMessage: () => getLocalText.s("Source replaced with JSON"));
-    if (!mounted) return;
+    if (!stored || !mounted) return;
     _tabs.animateTo(_kSourceTab);
   }
 

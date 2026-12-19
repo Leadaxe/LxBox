@@ -13,6 +13,7 @@ import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/ui_msg.dart';
+import 'package:lxbox/services/folder_find_replace.dart';
 import 'package:lxbox/services/node_link_address.dart';
 import 'package:lxbox/services/server_names.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -266,6 +267,70 @@ void main() {
       expect(plan!.changes, 2,
           reason: [for (final i in plan.items) '${i.status} ${i.reason}'].join('\n'));
       expect(names(c), ['NL', 'NL-2']);
+    });
+
+    // Ссылка, которую замена умеет переписать.
+    String plain(String n) =>
+        'vless://11111111-2222-3333-4444-555555555555@n.example:443?security=tls&sni=n.example#$n';
+
+    test('Find & replace: план называет итоговые имена, записаны они же',
+        () async {
+      FolderMember m(String n) =>
+          FolderMember(raw: plain(n), nameHint: n);
+      final c = await boot([
+        server('s1', 'ROOT2'),
+        folder('f1', 'Work', [
+          m('N3'),
+          m('N4'),
+          // Прежний ROOT2-2 не правится и держит своё имя и свои ссылки.
+          m('ROOT2-2'),
+          m('Entry')
+              .copyWith(detour: const NodeLink(folderId: 'f1', tag: 'ROOT2-2')),
+          m('N5').copyWith(detour: const NodeLink(folderId: 'f1', tag: 'N4')),
+        ]),
+      ]);
+      final at = c.entries.indexWhere((e) => e.list is FolderServers);
+      final rules = oneRule(
+          field: 'tag',
+          op: ImportRuleOperator.matches,
+          value: r'^N\d$',
+          action: ImportRuleAction.replace,
+          targetField: 'tag',
+          replaceWith: 'ROOT2');
+      final shown = planFolderEdit(
+          c.entries[at].list as FolderServers, rules,
+          names: await c.folderEditNames());
+      expect([for (final i in shown.items) i.lines.single], [
+        'tag: N3 → ROOT2-3',
+        'tag: N4 → ROOT2-4',
+        'tag: N5 → ROOT2-5',
+      ]);
+      await c.applyFolderEdit(at, rules);
+      final f = c.entries[at].list as FolderServers;
+      expect([for (final m in f.members) m.node!.tag],
+          ['ROOT2-3', 'ROOT2-4', 'ROOT2-2', 'Entry', 'ROOT2-5']);
+      expect(f.members[3].detour, const NodeLink(folderId: 'f1', tag: 'ROOT2-2'));
+      expect(f.members[4].detour, const NodeLink(folderId: 'f1', tag: 'ROOT2-4'));
+    });
+
+    test('Find & replace: старый тёзка при правке порта — имя видно в плане',
+        () async {
+      final c = await boot([
+        server('s1', 'NL'),
+        folder('f1', 'Work', [FolderMember(raw: plain('NL'), nameHint: 'NL')]),
+      ]);
+      final at = c.entries.indexWhere((e) => e.list is FolderServers);
+      final rules = oneRule(
+          action: ImportRuleAction.replace,
+          targetField: 'server_port',
+          replaceWith: '8443');
+      final plan = planFolderEdit(c.entries[at].list as FolderServers, rules,
+          names: await c.folderEditNames());
+      expect(plan.items.single.lines,
+          ['server_port: 443 → 8443', 'tag: NL → NL-2']);
+      await c.applyFolderEdit(at, rules);
+      expect((c.entries[at].list as FolderServers).members.single.node!.tag,
+          'NL-2');
     });
   });
 }

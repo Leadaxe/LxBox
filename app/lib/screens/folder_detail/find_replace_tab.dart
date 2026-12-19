@@ -13,6 +13,7 @@ import '../../models/import_rule.dart';
 import '../../models/server_list.dart';
 import '../../services/folder_find_replace.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/server_names.dart';
 import '../../widgets/import_rule_editor.dart';
 
 class FolderFindReplaceTab extends StatefulWidget {
@@ -41,6 +42,9 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
 
   FolderEditPlan _plan = const FolderEditPlan();
 
+  /// Занятые имена: предпросмотр показывает имя, с которым сервер запишется.
+  ServerNamesWithout? _names;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -55,6 +59,14 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
     widget.entry.addListener(_recompute);
     final f = _folder;
     if (f != null) _plan = planFolderEdit(f, _rules);
+    unawaited(_loadNames());
+  }
+
+  Future<void> _loadNames() async {
+    final names = await widget.controller.folderEditNames();
+    if (!mounted) return;
+    _names = names;
+    _recompute();
   }
 
   @override
@@ -66,7 +78,7 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
   void _recompute() {
     final f = _folder;
     if (f == null || !mounted) return;
-    setState(() => _plan = planFolderEdit(f, _rules));
+    setState(() => _plan = planFolderEdit(f, _rules, names: _names));
   }
 
   void _setRules(List<ImportRule> next) {
@@ -80,7 +92,7 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
   ImportRulePreview _previewRule(ImportRule rule) {
     final f = _folder;
     if (f == null) return (total: 0, hits: const []);
-    final plan = planFolderEdit(f, [rule]);
+    final plan = planFolderEdit(f, [rule], names: _names);
     return (
       total: plan.total,
       hits: [

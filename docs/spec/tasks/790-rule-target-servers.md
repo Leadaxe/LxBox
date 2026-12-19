@@ -406,7 +406,7 @@ of subscriptions do not count: their set changes by itself.
 |---|---|
 | Save of one server: the node screen, the editor in a folder, the Network tab | the window below; nothing is saved until the name is free. A name that was a duplicate before the edit is checked the same way |
 | adding: paste, file, link, form, WARP, snapshot of a subscription, Debug API | a free name at once, no window |
-| move into a folder, out of it or between folders, dissolving a folder, Duplicate folder, Find & replace | a free name at once, no window; rules, DNS servers and links follow the server |
+| move into a folder, out of it or between folders, dissolving a folder, Duplicate folder, Find & replace | a free name at once, no window; rules, DNS servers and links follow the server. The preview of Find & replace shows the final name, also when one rule gives several servers the same name |
 | `raw` in the Debug API | 409 with the free name in `suggested`, nothing is saved |
 
 ```
@@ -422,7 +422,9 @@ The first line for the other owners of the name: `“%s” is already the name o
 server outside folders.`, `“%s” is already the name of a Direction, chain or
 group.` The field is filled with the first free `X-2`, `X-3`. Save is off while
 the name in the field is taken or empty. Cancel returns to the edit, the text
-stays.
+stays. Where a switch or a choice is written at once (the Network tab,
+Masquerade, Edit JSON, Edit INI), Cancel leaves the node as it is stored: no
+unsaved edit, the same tab.
 
 **Where.** `services/server_names.dart` (`ServerNames`: taken names, holder,
 free name), `_nameTaken` and `_freeNewNames` in

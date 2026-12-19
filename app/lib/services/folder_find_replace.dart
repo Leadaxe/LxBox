@@ -28,9 +28,11 @@ import '../models/server_list.dart';
 import '../models/source_dialect.dart';
 import '../models/template_vars.dart';
 import 'l10n/locale_controller.dart';
+import 'node_link_address.dart';
 import 'parser/body_decoder.dart';
 import 'parser/json_comments.dart';
 import 'parser/parse_all.dart';
+import 'server_names.dart';
 import 'subscription/import_rules.dart';
 import 'wireguard/wg_ini_export.dart';
 
@@ -99,6 +101,29 @@ final class FolderEditItem {
 
   /// Replace: имя члена после правки (поле записи `tag`).
   final String? newName;
+
+  /// С итоговым именем [name]; строка `tag: … → …` показывает его же.
+  FolderEditItem _named(String name) {
+    final was = newName!;
+    if (name == was) return this;
+    final shown = [...lines];
+    final at = shown.lastIndexWhere((l) => l.startsWith('tag: '));
+    final line = at < 0 ? '' : shown[at].trimRight();
+    if (line.endsWith(' → $was')) {
+      shown[at] = '${line.substring(0, line.length - was.length)}$name';
+    } else {
+      shown.add('tag: $was → $name');
+    }
+    return FolderEditItem(
+        memberIndex: memberIndex,
+        tag: tag,
+        status: status,
+        lines: shown,
+        reason: reason,
+        enabledAfter: enabledAfter,
+        newRaw: newRaw,
+        newName: name);
+  }
 }
 
 final class FolderEditPlan {
@@ -222,7 +247,12 @@ Map<String, dynamic> _withoutTag(Map<String, dynamic> m) =>
 /// Enable / Disable решает переключатель. Запись в вид источника, обратное
 /// чтение и проверки адреса и порта — один раз, по итогу всех правил:
 /// сервер меняется целиком или остаётся как был.
-FolderEditPlan planFolderEdit(FolderServers folder, List<ImportRule> rules) {
+///
+/// [names] — занятые имена без правленых узлов: каждый правленый получает
+/// свободное имя (NODE_LINK §3), и план показывает именно его. Предпросмотр и
+/// запись считают имена здесь, одним кодом.
+FolderEditPlan planFolderEdit(FolderServers folder, List<ImportRule> rules,
+    {ServerNamesWithout? names}) {
   var total = 0;
   for (final m in folder.members) {
     if (_isServer(m)) total++;
@@ -281,7 +311,29 @@ FolderEditPlan planFolderEdit(FolderServers folder, List<ImportRule> rules) {
             newName: item.newName)
         : item);
   }
-  return FolderEditPlan(items: items, total: total);
+  return FolderEditPlan(
+      items: names == null ? items : _withFreeNames(folder, items, names),
+      total: total);
+}
+
+/// Правленые по порядку папки занимают имена; не правленые держат своё.
+List<FolderEditItem> _withFreeNames(FolderServers folder,
+    List<FolderEditItem> items, ServerNamesWithout names) {
+  final edited = Set<NodeSpec>.identity();
+  final wanted = <String>{};
+  for (final i in items) {
+    if (i.newRaw == null) continue;
+    edited.add(folder.members[i.memberIndex].node!);
+    wanted.add(containerFinalForm(folder, i.newName!));
+  }
+  if (edited.isEmpty) return items;
+  final taken = names(edited);
+  return [
+    for (final i in items)
+      i.newRaw == null
+          ? i
+          : i._named(taken.claim(folder, i.newName!, avoid: wanted)),
+  ];
 }
 
 /// Новое поле: тип по прежнему значению взять неоткуда, а строка `"1400"`

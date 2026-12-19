@@ -34,17 +34,30 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
   /// Занятые имена. [except] — узлы, которые имени не занимают.
   Future<ServerNames> _serverNames(
-          {bool Function(ServerList list, NodeSpec node)? except}) async {
+          {bool Function(ServerList list, NodeSpec node)? except}) async =>
+      (await _serverNamesNow())(except);
+
+  /// Занятые имена для Find & replace папки: предпросмотр пересчитывается на
+  /// каждую правку правила, корневые имена читаются один раз.
+  Future<ServerNamesWithout> folderEditNames() async {
+    final names = await _serverNamesNow();
+    return (edited) => names((_, n) => edited.contains(n));
+  }
+
+  Future<ServerNames Function(bool Function(ServerList, NodeSpec)? except)>
+      _serverNamesNow() async {
     final directions = await SettingsStorage.getDirections();
     final tags = [
       for (final c in await SettingsStorage.getChains()) c.tag,
       for (final g in await SettingsStorage.getLinkGroups()) g.tag,
     ];
-    final lists = _lists();
-    return ServerNames.of(lists,
-        rootNames: ServerNames.rootNamesOf(
-            directions: directions, tags: tags, lists: lists),
-        except: except);
+    return (except) {
+      final lists = _lists();
+      return ServerNames.of(lists,
+          rootNames: ServerNames.rootNamesOf(
+              directions: directions, tags: tags, lists: lists),
+          except: except);
+    };
   }
 
   /// Отказ сохранить узел [node] в контейнере [at]: его имя уже носит другой.
@@ -1133,9 +1146,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
       int index, List<ImportRule> rules) async {
     if (index < 0 || index >= _entries.length) return null;
     final entry = _entries[index];
-    final folder = entry.list;
-    if (folder is! FolderServers) return null;
-    final plan = planFolderEdit(folder, rules);
+    if (entry.list is! FolderServers) return null;
+    final names = await folderEditNames();
+    // Папка — на момент записи, не до чтения имён.
+    final folder = entry.list as FolderServers;
+    final plan = planFolderEdit(folder, rules, names: names);
     if (plan.changes == 0) return plan;
     final before = _lists();
     final members = [...folder.members];
@@ -1172,10 +1187,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
-    if (renamed.isNotEmpty) {
-      await _relink(before,
-          renamed: _throughFreed(renamed, await _freeNewNames(before)));
-    }
+    if (renamed.isNotEmpty) await _relink(before, renamed: renamed);
     await _persist();
     notifyListeners();
     AppLog.I.info('Folder "${folder.name}": find & replace, '

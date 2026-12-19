@@ -9,8 +9,10 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/wireguard/masquerade_source.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 import 'package:lxbox/widgets/lx_code_editor.dart';
+import 'package:lxbox/widgets/masquerade_fields.dart';
 import 'package:lxbox/widgets/tailscale_network_tab.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -171,56 +173,134 @@ void main() {
     expect(c.entries.single.list.nodes.single.tag, 'Beta');
   });
 
-  testWidgets('переключатель Network отменён в окне имени — правки нет',
-      (tester) async {
-    for (final name in [
-      PlatformChannels.methods,
-      PlatformChannels.statusEvents,
-      PlatformChannels.ccTailscale,
-      PlatformChannels.ccTaildropInbox,
-    ]) {
-      final channel = MethodChannel(name);
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(channel, (_) async => null);
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    }
-    final (c, host) = await open(tester,
-        input: '{"type":"tailscale","tag":"ts","auth_key":"demo"}');
-    final tag = c.entries.single.list.nodes.single.tag;
-    final raw = (c.entries.single.list as UserServer).rawBody;
-    // Тёзка из прежних версий: новая сборка такого не заводит.
-    c.debugSetEntries([
-      ...c.entries,
-      SubscriptionEntry(
-        list: FolderServers(
-          id: 'f1',
-          name: 'Work',
-          enabled: true,
-          tagPrefix: '',
-          detourPolicy: DetourPolicy.defaults,
-          members: [FolderMember(raw: link, nameHint: tag)],
+  /// Тёзка узла в другой папке, из прежних версий: новая сборка такого не
+  /// заводит. Любая запись узла теперь открывает окно имени.
+  void addNamesake(SubscriptionController c) => c.debugSetEntries([
+        ...c.entries,
+        SubscriptionEntry(
+          list: FolderServers(
+            id: 'f1',
+            name: 'Work',
+            enabled: true,
+            tagPrefix: '',
+            detourPolicy: DetourPolicy.defaults,
+            members: [
+              FolderMember(
+                  raw: link, nameHint: c.entries.single.list.nodes.single.tag),
+            ],
+          ),
         ),
-      ),
-    ]);
-    await tester.tap(find.text('Network'));
-    await tester.pumpAndSettle();
-    // Сам переключатель виден только у узла в работающем ядре — зовём его
-    // запись напрямую.
-    final tab = find.byType(TailscaleNetworkTab);
-    final saved = tester
-        .widget<TailscaleNetworkTab>(tab)
-        .onSaveFields!({'accept_routes': true});
+      ]);
+
+  Future<void> cancelName(WidgetTester tester) async {
     await settle(tester, () => dialog().evaluate().isNotEmpty);
     expect(find.text('Name already taken'), findsOneWidget);
     await choose(tester, 'Cancel');
     await tester.pumpAndSettle();
-    expect(await saved, isFalse);
-    expect(tester.widget<TailscaleNetworkTab>(tab).body,
-        isNot(contains('accept_routes')));
+  }
+
+  Future<void> expectUntouched(WidgetTester tester, SubscriptionController c,
+      _Host host, String raw) async {
     expect((c.entries.first.list as UserServer).rawBody, raw);
     await back(tester);
     expect(dialog(), findsNothing);
     expect(host.closed, isTrue);
+  }
+
+  // Вкладка Network: сами переключатели видны только у узла в работающем ядре —
+  // зовём их запись напрямую.
+  for (final (name, save, field)
+      in <(String, Future<Object?> Function(TailscaleNetworkTab), String)>[
+    (
+      'Accept routes',
+      (t) => t.onSaveFields!({'accept_routes': true}),
+      'accept_routes'
+    ),
+    (
+      'Advertise exit node',
+      (t) => t.onSaveFields!({'advertise_exit_node': true}),
+      'advertise_exit_node'
+    ),
+    (
+      'Allow Taildrop',
+      (t) => t.onSaveFields!({'disable_taildrop': false}),
+      'disable_taildrop'
+    ),
+    (
+      'Save choice',
+      (t) async {
+        await t.onSaveExitNode!('exit.example');
+        return false;
+      },
+      'exit_node'
+    ),
+  ]) {
+    testWidgets('Network, $name: отмена в окне имени — правки нет',
+        (tester) async {
+      for (final name in [
+        PlatformChannels.methods,
+        PlatformChannels.statusEvents,
+        PlatformChannels.ccTailscale,
+        PlatformChannels.ccTaildropInbox,
+      ]) {
+        final channel = MethodChannel(name);
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (_) async => null);
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      }
+      final (c, host) = await open(tester,
+          input: '{"type":"tailscale","tag":"ts","auth_key":"demo"}');
+      final raw = (c.entries.single.list as UserServer).rawBody;
+      addNamesake(c);
+      await tester.tap(find.text('Network'));
+      await tester.pumpAndSettle();
+      final tab = find.byType(TailscaleNetworkTab);
+      final saved = save(tester.widget<TailscaleNetworkTab>(tab));
+      await cancelName(tester);
+      expect(await saved, isFalse);
+      expect(tester.widget<TailscaleNetworkTab>(tab).body,
+          isNot(contains(field)));
+      await expectUntouched(tester, c, host, raw);
+    });
+  }
+
+  const wg = '[Interface]\n'
+      'PrivateKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=\n'
+      'Address = 10.0.0.2/32\n'
+      '[Peer]\n'
+      'PublicKey = bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=\n'
+      'Endpoint = h9.example:51820\n'
+      'AllowedIPs = 0.0.0.0/0\n';
+
+  testWidgets('Masquerade: отмена в окне имени — правки нет', (tester) async {
+    final (c, host) = await open(tester, input: wg);
+    final raw = (c.entries.single.list as UserServer).rawBody;
+    addNamesake(c);
+    final section = find.byType(MasqueradeSection, skipOffstage: false);
+    tester
+        .widget<MasqueradeSection>(section)
+        .onChanged(const Masquerade(ip: 'dns'));
+    await cancelName(tester);
+    expect(tester.widget<MasqueradeSection>(section).value.ip, isNull);
+    await expectUntouched(tester, c, host, raw);
+  });
+
+  testWidgets('Edit JSON: отмена в окне имени — остаёмся на JSON, правки нет',
+      (tester) async {
+    final (c, host) = await open(tester);
+    final raw = (c.entries.single.list as UserServer).rawBody;
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    addNamesake(c);
+    await tester.tap(find.text('JSON'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit JSON'));
+    await tester.pumpAndSettle();
+    await choose(tester, 'Continue');
+    await tester.pumpAndSettle();
+    await cancelName(tester);
+    expect(find.text('Edit JSON'), findsOneWidget);
+    await expectUntouched(tester, c, host, raw);
   });
 
   testWidgets('правка Source → Back → диалог; пустой Source при Save — экран '
