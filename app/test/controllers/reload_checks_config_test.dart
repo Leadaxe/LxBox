@@ -38,6 +38,7 @@ void main() {
   late HomeController controller;
   late List<String> checked;
   late int reloads;
+  late int stops;
   late FutureOr<Object?> Function(String config) answer;
 
   setUp(() async {
@@ -48,6 +49,7 @@ void main() {
     HapticService.I.enabled = false;
     checked = [];
     reloads = 0;
+    stops = 0;
     answer = (_) => {'ok': true};
     messenger.setMockMethodCallHandler(methods, (call) async {
       if (call.method == 'checkConfig') {
@@ -58,6 +60,10 @@ void main() {
       if (call.method == 'reloadVPN') {
         reloads++;
         return true;
+      }
+      if (call.method == 'stopVPN') {
+        stops++;
+        return false;
       }
       return null;
     });
@@ -160,6 +166,26 @@ void main() {
     expect(await first, isTrue);
     expect(checked, hasLength(1));
     expect(reloads, 1);
+  });
+
+  // Короткое нажатие кнопки при изменённом конфиге идёт через reconnect.
+  test('reconnect: отказ ядра не останавливает VPN, причина видна', () async {
+    answer = (_) => {'ok': false, 'error': 'bad key length'};
+
+    await controller.reconnect();
+
+    expect(stops, 0);
+    expect(controller.state.tunnel, TunnelStatus.connected);
+    expect(controller.state.configChangedNeedRestart, isTrue);
+    expect(controller.state.busy, isFalse);
+    expect(controller.state.lastError?.renderEn(),
+        'Reload failed: bad key length');
+  });
+
+  test('reconnect: принятый конфиг — обычные остановка и старт', () async {
+    await controller.reconnect();
+    expect(checked, ['{"new":1}']);
+    expect(stops, 1);
   });
 
   test('работающий конфиг ядру не показывают', () async {

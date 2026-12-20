@@ -1360,11 +1360,12 @@ class HomeController extends ChangeNotifier
       (_lastReloadTap == null ||
           DateTime.now().difference(_lastReloadTap!) > _recoveryCooldown);
 
-  /// Задача 818 — идёт проверка конфига ядром перед reload'ом: на большом
-  /// конфиге она дольше cooldown'а, второй reload за это время не нужен.
+  /// Задача 818 — идёт проверка конфига ядром перед перезапуском: на большом
+  /// конфиге она дольше cooldown'а, второй перезапуск за это время не нужен.
   bool _checkingBeforeReload = false;
 
-  /// Задача 818 — за что ядро не приняло конфиг при последнем [reloadVpn];
+  /// Задача 818 — за что ядро не приняло конфиг при последнем [reloadVpn]
+  /// или [reconnect];
   /// `null` — отказа не было. Для ответов вне экрана: `lastError` экран гасит,
   /// как только показал.
   String? get reloadRefusal => _reloadRefusal;
@@ -1382,7 +1383,6 @@ class HomeController extends ChangeNotifier
   /// приняло сохранённый конфиг (818; VPN остаётся на прежнем).
   Future<bool> reloadVpn() async {
     if (!canReload) return false;
-    _reloadRefusal = null;
     final prevReloadTap = _lastReloadTap;
     _lastReloadTap = DateTime.now();
     notifyListeners();
@@ -1481,6 +1481,7 @@ class HomeController extends ChangeNotifier
   /// Конфиг, на котором ядро уже работает, не проверяется. Нет ответа (старый
   /// native, таймаут) — reload идёт как прежде.
   Future<bool> _savedConfigAccepted() async {
+    _reloadRefusal = null;
     if (!_state.configChangedNeedRestart) return true;
     _checkingBeforeReload = true;
     try {
@@ -1492,7 +1493,7 @@ class HomeController extends ChangeNotifier
         if (_state.configRaw != config) continue;
         if (check == null || check.ok) return true;
         _addDebug(DebugSource.app,
-            '[vpn] reload skipped, the core refused the config: ${check.error}');
+            '[vpn] restart skipped, the core refused the config: ${check.error}');
         _reloadRefusal = check.error;
         _emit(_state.copyWith(
             lastError:
@@ -1602,6 +1603,8 @@ class HomeController extends ChangeNotifier
   ///
   /// Если туннель уже down — просто делегируем в `start()`.
   Future<void> reconnect() async {
+    if (_checkingBeforeReload) return; // 818 — перезапуск уже идёт
+    _reloadRefusal = null;
     final wasUp = _state.tunnel == TunnelStatus.connected ||
         _state.tunnel == TunnelStatus.connecting;
     if (!wasUp) {
@@ -1610,6 +1613,11 @@ class HomeController extends ChangeNotifier
     }
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
+      // 818 — как в [reloadVpn]: отвергнутый конфиг не выключает VPN.
+      if (_state.tunnel == TunnelStatus.connected &&
+          !await _savedConfigAccepted()) {
+        return;
+      }
       final stopped = await _stopInternal();
       if (!stopped) {
         _emit(_state.copyWith(

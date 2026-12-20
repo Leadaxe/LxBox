@@ -428,7 +428,7 @@ Future<DebugResponse> _forceStopVpn(DebugContext ctx) async {
 Future<DebugResponse> _reconnect(DebugContext ctx) async {
   final home = ctx.requireHome();
   await home.reconnect();
-  return _ok('reconnect');
+  return _ok('reconnect', {'error': ?home.reloadRefusal});
 }
 
 /// `POST /action/reload-vpn` — in-place reload sing-box runtime БЕЗ убийства

@@ -21,8 +21,11 @@ Approved by the owner on 2026-12-20: ask the core before the reload.
 - A changed config goes through `checkConfig` first. Refused: the reload does
   not happen, the VPN stays on the config it runs, the reason is shown as
   "Reload failed: …", the "restart VPN" banner stays.
-- One place, `HomeController.reloadVpn`, so it covers the button, "Auto-restart
-  VPN on settings change", the assistant and the Debug API.
+- `HomeController.reloadVpn`: Reload in the button's menu, "Auto-restart VPN on
+  settings change", a subscription set to reload after its update, the
+  assistant, the Debug API.
+- `HomeController.reconnect`, before the stop: a tap on the button after a
+  change ("Rebuild config + reconnect") and Reconnect in its menu.
 - The config the core already runs is not checked: a reload to recover the
   connection takes as long as before.
 - No answer from the core (the 10 s limit): the reload goes on as before.
