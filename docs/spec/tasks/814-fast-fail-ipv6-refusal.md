@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: the keys are written behind a core version check, the threshold is empty until the core with `lx.fast_fail` is pinned; emulator checks are with the emulator session |
+| Status | In progress: the keys are written from the pin `v1.15.0-lx.1-rc.6` on; the refusal itself is being checked on the emulator |
 | Start date | 2026-12-19 |
 | End date | — |
 | Related specs | core: SPEC 187 FAST_FAIL, `docs-lx/lx-connection-path.md`; the launcher makes the same change with the same keys |
@@ -33,8 +33,7 @@ Two keys in the generated config, written together:
 - Only IPv6 goes past `sniff` without a name. IPv4 waits for the name as before.
 - On by default, with a switch in Traffic Processing under Sniff timeout:
   "Fast fail for unsupported traffic" (`fast_fail_enabled`; owner's decision
-  2026-12-19). Off — neither key is written. While the threshold below is empty
-  the switch is not shown: it would change nothing.
+  2026-12-19). Off — neither key is written.
 - `tcp_lookahead` goes only on the `sniff` line of Traffic Processing, wherever
   the rule stands; the line is found by its owner, not by position. `sniff`
   lines in the user's own rules are left alone. With Packet sniffing off only
@@ -42,17 +41,15 @@ Two keys in the generated config, written together:
 
 ### Core version check
 
-One check (owner's decision 2026-12-19): the core is not older than the
-threshold, `kFastFailMinCore` in `app/lib/services/builder/fast_fail.dart`. An
-older core does not load a config with these keys, so an unknown core version
+One check (owner's decision 2026-12-19): the core is not older than the first
+one with these keys in its own line, `1.14.10-lx.57` or `1.15.0-lx.1-rc.6`
+(`coreKnowsFastFail` in `app/lib/services/builder/fast_fail.dart`). An older
+core does not load a config with these keys, so an unknown core version
 gets no keys either: an empty string, `unknown` (what a core built without a
 version reports) or any other text that is not a version.
 
-The threshold is empty now: no released core has the keys. **Fill it when
-pinning the first core that has them, with the version of that very core.** A
-threshold from the 1.14 line must not be used while a 1.15 core is pinned:
-`1.15.0-lx.1-rc.5` is newer than any `1.14.x-lx.N` by number and has no keys,
-the VPN would not start.
+One threshold for both lines would not do: `1.15.0-lx.1-rc.5` is newer than any
+`1.14.x-lx.N` by number and has no keys, the VPN would not start.
 
 The code writes the keys, not the template: nothing has to be removed for an
 older core, so no build path can leak them.
@@ -97,14 +94,12 @@ It names the changed settings with the titles of the rule window, not with
 variable names: "Allow moving this rule: on". A list option shows its title, an
 outbound the label of the Direction; a setting without a title keeps its
 variable name. Which settings are listed is as before: the ones that differ
-from the default, two at most. Fast fail is not listed while its switch is
-hidden.
+from the default, two at most.
 
 ## Verification
 
 - `app/test/builder/fast_fail_test.dart`: the shape of both keys; no keys below
-  the threshold, for an unknown or unreadable version and with an empty
-  threshold; a full build with the threshold set; a build
+  the threshold of each line and for an unknown or unreadable version; a build
   from the shipped template for the pinned core; the switch off; a moved preset.
 - `app/test/services/builder/rule_order_test.dart`: the rule moves only with the
   setting on, keeps its place, returns to the top when it is turned off.

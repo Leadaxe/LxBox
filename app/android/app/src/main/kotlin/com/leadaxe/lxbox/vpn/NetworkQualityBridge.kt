@@ -67,7 +67,7 @@ internal object NetworkQualityBridge {
             }
             return run.result.get() ?: mapOf("error" to "cancelled")
         } finally {
-            run.session.getAndSet(null)?.runCatching { close() }
+            run.session.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
             current.compareAndSet(run, null)
         }
     }
@@ -76,55 +76,51 @@ internal object NetworkQualityBridge {
     fun stop() {
         val run = current.getAndSet(null) ?: return
         run.finish(mapOf("error" to "cancelled", "cancelled" to true))
-        run.session.getAndSet(null)?.runCatching { close() }
+        run.session.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
     }
 
     /// Колбэки из Go-потока: исключения наружу не выходят (JNI abort).
     private class Callback(private val run: Run) : NetworkQualityTestHandler {
-        override fun onProgress(p: NetworkQualityProgress?) {
+        override fun onProgress(p: NetworkQualityProgress) {
             runCatching {
-                if (p == null || current.get() !== run) return@runCatching
+                if (current.get() !== run) return@runCatching
                 emitter.offer(mapOf(
                     "gen" to run.gen,
-                    "phase" to p.getPhase(),
-                    "download_bps" to p.getDownloadCapacity(),
-                    "upload_bps" to p.getUploadCapacity(),
-                    "download_rpm" to p.getDownloadRPM(),
-                    "upload_rpm" to p.getUploadRPM(),
-                    "idle_latency_ms" to p.getIdleLatencyMs(),
-                    "elapsed_ms" to p.getElapsedMs(),
-                    "download_bps_accuracy" to p.getDownloadCapacityAccuracy(),
-                    "upload_bps_accuracy" to p.getUploadCapacityAccuracy(),
-                    "download_rpm_accuracy" to p.getDownloadRPMAccuracy(),
-                    "upload_rpm_accuracy" to p.getUploadRPMAccuracy(),
+                    "phase" to p.phase,
+                    "download_bps" to p.downloadCapacity,
+                    "upload_bps" to p.uploadCapacity,
+                    "download_rpm" to p.downloadRPM,
+                    "upload_rpm" to p.uploadRPM,
+                    "idle_latency_ms" to p.idleLatencyMs,
+                    "elapsed_ms" to p.elapsedMs,
+                    "download_bps_accuracy" to p.downloadCapacityAccuracy,
+                    "upload_bps_accuracy" to p.uploadCapacityAccuracy,
+                    "download_rpm_accuracy" to p.downloadRPMAccuracy,
+                    "upload_rpm_accuracy" to p.uploadRPMAccuracy,
                 ))
             }
         }
 
-        override fun onResult(r: NetworkQualityResult?) {
+        override fun onResult(r: NetworkQualityResult) {
             runCatching {
-                if (r == null) {
-                    run.finish(mapOf("error" to "empty result"))
-                    return@runCatching
-                }
                 run.finish(mapOf(
-                    "download_bps" to r.getDownloadCapacity(),
-                    "upload_bps" to r.getUploadCapacity(),
-                    "download_rpm" to r.getDownloadRPM(),
-                    "upload_rpm" to r.getUploadRPM(),
-                    "idle_latency_ms" to r.getIdleLatencyMs(),
-                    "download_bps_accuracy" to r.getDownloadCapacityAccuracy(),
-                    "upload_bps_accuracy" to r.getUploadCapacityAccuracy(),
-                    "download_rpm_accuracy" to r.getDownloadRPMAccuracy(),
-                    "upload_rpm_accuracy" to r.getUploadRPMAccuracy(),
+                    "download_bps" to r.downloadCapacity,
+                    "upload_bps" to r.uploadCapacity,
+                    "download_rpm" to r.downloadRPM,
+                    "upload_rpm" to r.uploadRPM,
+                    "idle_latency_ms" to r.idleLatencyMs,
+                    "download_bps_accuracy" to r.downloadCapacityAccuracy,
+                    "upload_bps_accuracy" to r.uploadCapacityAccuracy,
+                    "download_rpm_accuracy" to r.downloadRPMAccuracy,
+                    "upload_rpm_accuracy" to r.uploadRPMAccuracy,
                 ))
             }
         }
 
-        override fun onError(message: String?) {
+        override fun onError(message: String) {
             runCatching {
                 Log.d(TAG, "network quality test error: $message")
-                run.finish(mapOf("error" to (message ?: "network quality test failed")))
+                run.finish(mapOf("error" to (message)))
             }
         }
     }

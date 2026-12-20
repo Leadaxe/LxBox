@@ -1,8 +1,8 @@
 package com.leadaxe.lxbox.vpn
 
 import android.util.Log
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.PProfServer
+import io.nekohasekai.libbox.newPProfServer
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -67,7 +67,7 @@ object PProfClient {
         var lastErr: Throwable? = null
         for (port in PORT_CANDIDATES) {
             try {
-                val s = Libbox.newPProfServer(port.toLong())
+                val s = newPProfServer(port.toLong()) ?: error("core returned no pprof server")
                 s.start()
                 server = s
                 boundPort = port
@@ -87,7 +87,7 @@ object PProfClient {
             return block(boundPort)
         } finally {
             try {
-                server.close()
+                server.stopAndClose { goClose() }
             } catch (t: Throwable) {
                 Log.w(TAG, "pprof close failed", t)
             }

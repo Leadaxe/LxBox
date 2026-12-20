@@ -9,13 +9,13 @@ import com.leadaxe.lxbox.vpn.PendingGroupPicks
 import com.leadaxe.lxbox.vpn.ServiceCommandClient
 import com.leadaxe.lxbox.vpn.TunnelState
 import com.leadaxe.lxbox.vpn.VpnStatus
+import com.leadaxe.lxbox.vpn.connectionTestRequest
+import com.leadaxe.lxbox.vpn.stopAndClose
 import io.nekohasekai.libbox.CommandClient
-import io.nekohasekai.libbox.ConnectionTestAttrIterator
 import io.nekohasekai.libbox.ConnectionTestHandler
 import io.nekohasekai.libbox.ConnectionTestResult
 import io.nekohasekai.libbox.ConnectionTestSession
 import io.nekohasekai.libbox.ConnectionTestStage
-import io.nekohasekai.libbox.Libbox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -370,7 +370,7 @@ object AssistantCore {
         val collector = UrlCheckCollector()
         var session: ConnectionTestSession? = null
         try {
-            val request = Libbox.newConnectionTestRequest().apply {
+            val request = connectionTestRequest().apply {
                 setLink(link)
                 setPackageName(ConnTestInbound.packageFor(pkg))
                 // Вход как у настоящего трафика (sniff шаблона — по inbound).
@@ -394,7 +394,7 @@ object AssistantCore {
             }
             throw AssistantError(AssistantError.CORE_ERROR, AssistantLogic.cleanError(t.message ?: "Connection test failed."))
         } finally {
-            session?.runCatching { cancel() }
+            session?.runCatching { stopAndClose { cancel() } }
             client.runCatching { disconnect() }
         }
     }
@@ -443,54 +443,42 @@ object AssistantCore {
         private val outcome = AtomicReference<Outcome?>(null)
         private val streamError = AtomicReference<String?>(null)
 
-        override fun onStage(stage: ConnectionTestStage?) {
+        override fun onStage(stage: ConnectionTestStage) {
             runCatching {
-                if (stage == null) return@runCatching
                 val s = TraceStage(
-                    id = stage.id(),
-                    parent = stage.parent(),
-                    kind = stage.kind() ?: "",
-                    subject = stage.subject() ?: "",
-                    result = stage.result(),
-                    error = stage.errorMessage() ?: "",
-                    attrs = attrs(stage.attrs()),
+                    id = stage.id,
+                    parent = stage.parent,
+                    kind = stage.kind,
+                    subject = stage.subject,
+                    result = stage.result,
+                    error = stage.errorMessage,
+                    attrs = stage.attrs.map { it.key to it.value },
                 )
                 if (stages.put(s.id, s) == null) order.add(s.id)
             }
         }
 
-        override fun onResult(result: ConnectionTestResult?) {
+        override fun onResult(result: ConnectionTestResult) {
             runCatching {
-                if (result == null) return@runCatching
                 val codes = ArrayList<String>()
-                val it = result.findings()
-                while (it != null && it.hasNext()) {
-                    val code = it.next()?.code() ?: continue
+                for (finding in result.findings) {
+                    val code = finding.code
                     if (code.isNotEmpty() && code !in codes) codes.add(AssistantLogic.clean(code))
                 }
                 outcome.compareAndSet(null, Outcome(
-                    error = result.errorMessage() ?: "",
-                    rootCause = result.rootCause(),
-                    httpStatus = result.httpStatus(),
-                    elapsedMs = result.elapsedMs(),
+                    error = result.errorMessage,
+                    rootCause = result.rootCause,
+                    httpStatus = result.httpStatus,
+                    elapsedMs = result.elapsedMs,
                     findings = codes,
                 ))
             }
             done.countDown()
         }
 
-        override fun onError(message: String?) {
-            runCatching { streamError.compareAndSet(null, message ?: "failed") }
+        override fun onError(message: String) {
+            runCatching { streamError.compareAndSet(null, message) }
             done.countDown()
-        }
-
-        private fun attrs(iter: ConnectionTestAttrIterator?): List<Pair<String, String>> {
-            val out = ArrayList<Pair<String, String>>()
-            while (iter != null && iter.hasNext()) {
-                val a = iter.next() ?: continue
-                out.add((a.key() ?: "") to (a.value() ?: ""))
-            }
-            return out
         }
 
         fun report(finished: Boolean): Map<String, Any?> {

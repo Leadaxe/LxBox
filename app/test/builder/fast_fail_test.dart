@@ -38,8 +38,7 @@ void main() {
     } catch (_) {}
   });
 
-  // Порог в тестах вымышленный: настоящий появится с выпуском ядра.
-  const minCore = '1.15.0-lx.900';
+  const minCore = kFastFailMinCore115;
 
   // Владелец строки sniff — правило Traffic Processing.
   const owner = 'tp';
@@ -63,9 +62,8 @@ void main() {
       };
 
   void apply(Map<String, dynamic> c, String core,
-          {String? min = minCore, String? by = owner, bool enabled = true}) =>
-      applyFastFail(c,
-          coreVersion: core, sniffOwner: by, enabled: enabled, minCore: min);
+          {String? by = owner, bool enabled = true}) =>
+      applyFastFail(c, coreVersion: core, sniffOwner: by, enabled: enabled);
 
   String shape(Object? v) => jsonEncode(v);
 
@@ -99,27 +97,33 @@ void main() {
         reason: 'метка владельца правила висит на объекте записи');
   });
 
-  test('блока lx нет — заводится с одним ключом', () {
-    final c = config([sniff()]);
-    apply(c, '1.15.0-lx.901');
-    expect(c['lx'], {'fast_fail': true});
-  });
+  for (final core in [
+    kFastFailMinCore114,
+    '1.14.11-lx.58',
+    kFastFailMinCore115,
+    '1.15.0-lx.1',
+    '1.16.0-lx.1',
+  ]) {
+    test('блока lx нет, ядро $core — заводится с одним ключом', () {
+      final c = config([sniff()]);
+      apply(c, core);
+      expect(c['lx'], {'fast_fail': true});
+    });
+  }
 
-  for (final (name, core, min) in [
-    ('ядро ниже порога', '1.15.0-lx.899', minCore),
-    ('пререлиз порога', '1.15.0-lx.900-rc.1', minCore),
-    ('линия 1.14 при пороге 1.15', '1.14.9-lx.999', minCore),
-    ('версия ядра неизвестна', '', minCore),
-    ('ядро собрано без версии', 'unknown', minCore),
-    ('версию не разобрать', 'dev', minCore),
-    ('порог не задан', '9.9.9-lx.999', null),
+  for (final (name, core) in [
+    ('линия 1.14 ниже своего порога', '1.14.9-lx.56'),
+    ('линия 1.15 ниже своего порога', '1.15.0-lx.1-rc.5'),
+    ('версия ядра неизвестна', ''),
+    ('ядро собрано без версии', 'unknown'),
+    ('версию не разобрать', 'dev'),
   ]) {
     test('$name — конфиг не меняется', () {
       final c = config([sniff()], lx: {
         'detour': {'mtu_align': 'off'},
       });
       final before = shape(c);
-      apply(c, core, min: min);
+      apply(c, core);
       expect(shape(c), before);
     });
   }
@@ -159,8 +163,7 @@ void main() {
   });
 
   Future<Map<String, dynamic>> build(String core,
-      {List<CustomRule> rules = const [],
-      String? min = kFastFailMinCore}) async {
+      {List<CustomRule> rules = const []}) async {
     final template = WizardTemplate.fromJson(
         jsonDecode(File('assets/wizard_template.json').readAsStringSync())
             as Map<String, dynamic>);
@@ -179,7 +182,6 @@ void main() {
         ),
       ],
       template: template,
-      fastFailMinCore: min,
       settings: BuildSettings(
         directions: const [Direction(tag: 'vpn-1', label: 'VPN ①')],
         coreVersion: core,
@@ -189,21 +191,12 @@ void main() {
     return r.config;
   }
 
-  // Красный при бампе ядра без заполненного порога не будет — и не должен:
-  // тест держит обратное, выдачу ключей ядру, которое их не знает.
-  test('закреплённое ядро: сборка даёт ключи, только если порог их разрешает',
-      () async {
+  test('закреплённое ядро: сборка даёт оба ключа', () async {
     final pin =
         File('android/libbox.version').readAsStringSync().trim().substring(1);
     final c = await build(pin);
-    final text = shape(c);
-    if (kFastFailMinCore == null) {
-      expect(text.contains('fast_fail'), isFalse);
-      expect(text.contains('tcp_lookahead'), isFalse);
-    } else {
-      expect((c['lx'] as Map)['fast_fail'], isTrue);
-      expect(text.contains('tcp_lookahead'), isTrue);
-    }
+    expect((c['lx'] as Map)['fast_fail'], isTrue);
+    expect(shape(c).contains('tcp_lookahead'), isTrue);
   });
 
   test('боевой шаблон: первая строка правил — sniff с tun-in, ключ ложится',
@@ -219,7 +212,7 @@ void main() {
     expect((c['lx'] as Map)['fast_fail'], isTrue);
   });
 
-  group('полная сборка с заданным порогом', () {
+  group('полная сборка', () {
     CustomRulePreset traffic(Map<String, String> vars, {int num = 0}) =>
         CustomRulePreset(
           name: 'Traffic Processing',
@@ -241,7 +234,7 @@ void main() {
         const <CustomRule>[],
         [traffic(const {})],
       ]) {
-        final c = await build(minCore, min: minCore, rules: rules);
+        final c = await build(minCore, rules: rules);
         expect((c['lx'] as Map)['fast_fail'], isTrue);
         expect(sniffs(c).single['tcp_lookahead'], lookahead);
       }
@@ -249,7 +242,7 @@ void main() {
 
     test('сдвинутый пресет: ключ на его строке, sniff пользователя цел',
         () async {
-      final c = await build(minCore, min: minCore, rules: [
+      final c = await build(minCore, rules: [
         CustomRuleJson(
             name: 'top',
             orderNum: 0,
@@ -265,13 +258,13 @@ void main() {
     test('ключей нет: ниже порога, версию не разобрать, выключатель снят',
         () async {
       for (final (core, vars) in [
-        ('1.15.0-lx.899', const <String, String>{}),
+        ('1.15.0-lx.1-rc.5', const <String, String>{}),
         ('', const <String, String>{}),
         ('unknown', const <String, String>{}),
         (minCore, const {kFastFailVar: 'false'}),
       ]) {
         final text =
-            shape(await build(core, min: minCore, rules: [traffic(vars)]));
+            shape(await build(core, rules: [traffic(vars)]));
         expect(text.contains('fast_fail'), isFalse, reason: core);
         expect(text.contains('tcp_lookahead'), isFalse, reason: core);
       }

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/screens/routing_screen/routing_screen_helpers.dart';
-import 'package:lxbox/services/builder/fast_fail.dart' show kFastFailMinCore;
 
 /// §447 — outbound-пикер в тайле правила. У json-правила действие внутри тела
 /// и `withOutbound` — no-op: пикер показывал первую опцию («direct») и ничего
@@ -123,9 +122,8 @@ void main() {
       test('$vars', () => expect(subtitle(vars), want));
     }
 
-    test('быстрый отказ без порога ядра не показывается, как и в форме', () {
-      expect(subtitle({'fast_fail_enabled': 'false'}),
-          kFastFailMinCore == null ? 'Tap to edit' : contains('Fast fail: off'));
+    test('выключенный быстрый отказ виден', () {
+      expect(subtitle({'fast_fail_enabled': 'false'}), contains('Fast fail: off'));
     });
   });
 

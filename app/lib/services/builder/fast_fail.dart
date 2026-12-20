@@ -1,17 +1,21 @@
-import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
+import '../contract/body_sanitizer.dart' show coreAtLeast, coreKnownAtLeast;
 import 'rule_origins.dart' show ruleOwner;
 
-/// 814 — первая версия ядра с ключами `lx.fast_fail` и `tcp_lookahead`.
-/// `null` — в закреплённом ядре их нет, ключи не пишутся.
-///
-/// Заполняется при бампе `app/android/libbox.version` на первое ядро с этими
-/// ключами — версией ЭТОГО ядра, из его линии: `1.15.0-lx.1-rc.5` по сравнению
-/// новее любой `1.14.x-lx.N`, а ключей не знает, и порог из линии 1.14 уронил
-/// бы на нём загрузку конфига.
-const String? kFastFailMinCore = null;
+/// 814 — первое ядро с ключами `lx.fast_fail` и `tcp_lookahead` в линии 1.14.
+const String kFastFailMinCore114 = '1.14.10-lx.57';
+
+/// То же в линии 1.15. Порог свой: `1.15.0-lx.1-rc.5` новее любой
+/// `1.14.x-lx.N`, а ключей не знает и конфиг с ними не загрузит.
+const String kFastFailMinCore115 = '1.15.0-lx.1-rc.6';
+
+/// 814 — знает ли ядро ключи быстрого отказа. Неразобранная версия — нет:
+/// неизвестный ключ валит загрузку конфига.
+bool coreKnowsFastFail(String coreVersion) =>
+    coreKnownAtLeast(coreVersion, kFastFailMinCore115) ||
+    (coreKnownAtLeast(coreVersion, kFastFailMinCore114) &&
+        !coreAtLeast(coreVersion, '1.15.0-lx.0'));
 
 /// Выключатель «Fast fail for unsupported traffic» пресета Traffic Processing.
-/// Пока порог пуст, в окне правила его нет: он ничего бы не менял.
 const String kFastFailVar = 'fast_fail_enabled';
 
 /// 814 — быстрый отказ: туннель, который по своим настройкам не может
@@ -24,17 +28,14 @@ const String kFastFailVar = 'fast_fail_enabled';
 /// идёт только IPv6: IPv4 ждёт имени, как раньше. Строки `sniff` из правил
 /// пользователя не трогаются.
 ///
-/// Ядро ниже [minCore] и ядро, версию которого не удалось разобрать, ключей не
-/// получают: неизвестный ключ валит загрузку конфига.
+/// Ядро без этих ключей ([coreKnowsFastFail]) их не получает.
 void applyFastFail(
   Map<String, dynamic> config, {
   required String coreVersion,
   required String? sniffOwner,
   bool enabled = true,
-  String? minCore = kFastFailMinCore,
 }) {
-  if (!enabled) return;
-  if (minCore == null || !coreKnownAtLeast(coreVersion, minCore)) return;
+  if (!enabled || !coreKnowsFastFail(coreVersion)) return;
 
   final lx = config['lx'];
   config['lx'] = <String, dynamic>{

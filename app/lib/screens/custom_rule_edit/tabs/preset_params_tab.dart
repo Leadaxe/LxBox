@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/parser_config.dart' show WizardVar;
-import '../../../services/builder/fast_fail.dart'
-    show kFastFailMinCore, kFastFailVar;
 import '../../../services/builder/if_engine.dart' show evalCond, makeResolver;
 import '../../../widgets/outbound_picker.dart';
 import '../../../widgets/template_var_list.dart'
@@ -92,8 +90,6 @@ class PresetParamsTab extends StatelessWidget {
       // §643 — `internal` (только для сборки) в форме не показывается, как
       // и `hidden`.
       if (v.isFormHidden) continue;
-      // 814 — закреплённое ядро быстрого отказа не умеет: выключателя нет.
-      if (v.name == kFastFailVar && kFastFailMinCore == null) continue;
       if (v.isRef) {
         final g = c.refVarDefs[v.ref];
         if (g == null || g.isInternal) continue;

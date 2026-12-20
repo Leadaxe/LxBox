@@ -7,18 +7,20 @@ import io.nekohasekai.libbox.CommandClient
 import io.nekohasekai.libbox.CommandClientHandler
 import io.nekohasekai.libbox.CommandClientOptions
 import io.nekohasekai.libbox.ConnectionEvents
+import io.nekohasekai.libbox.ConnectionTestRequest
 import io.nekohasekai.libbox.DnsQuery
-import io.nekohasekai.libbox.LogIterator
+import io.nekohasekai.libbox.LogEntry
 import io.nekohasekai.libbox.OutboundGroup
-import io.nekohasekai.libbox.OutboundGroupItemIterator
-import io.nekohasekai.libbox.OutboundGroupIterator
+import io.nekohasekai.libbox.OutboundGroupItem
+import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.StatusMessage
-import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TaildropInbox
 import io.nekohasekai.libbox.TaildropInboxHandler
 import io.nekohasekai.libbox.TaildropInboxSubscription
 import io.nekohasekai.libbox.TailscaleEndpointStatus
 import io.nekohasekai.libbox.TailscalePeer
+import io.nekohasekai.libbox.newCommandClient
+import io.nekohasekai.libbox.newConnectionTestRequest
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -67,6 +69,35 @@ internal object CommandLane {
     var warningSink: ((String) -> Unit)? = null
 }
 
+/// Опции клиента ядра: у типа нет значений по умолчанию. Отказы правил
+/// (`includeRefused`, ядро 1.15) приложение не показывает — поток их не несёт.
+internal fun clientOptions(
+    vararg commands: Int,
+    statusInterval: Long = 0L,
+    dnsIncludeAnswers: Boolean = false,
+) = CommandClientOptions(
+    commands = commands.toList(),
+    statusInterval = statusInterval,
+    dnsIncludeAnswers = dnsIncludeAnswers,
+    includeRefused = false,
+)
+
+/// Клиент ядра (ещё не подключённый). Биндинг объявляет результат nullable,
+/// хотя ядро всегда отдаёт объект.
+internal fun coreClient(
+    handler: CommandClientHandler,
+    options: CommandClientOptions = clientOptions(),
+): CommandClient =
+    newCommandClient(handler, options) ?: error("core returned no command client")
+
+/// Запрос теста соединения; nullable — как у [coreClient], только по объявлению.
+internal fun connectionTestRequest(): ConnectionTestRequest =
+    newConnectionTestRequest() ?: error("core returned no connection test request")
+
+/// Старт конфига без подмен: значение по умолчанию прежнего биндинга.
+internal val NO_OVERRIDES: OverrideOptions
+    get() = OverrideOptions(autoRedirect = false, includePackage = emptyList(), excludePackage = emptyList())
+
 /// Закрыть клиента в [ref] (атомарно снять и разорвать). Идемпотентно.
 internal fun disconnectClient(ref: AtomicReference<CommandClient?>, reason: String) {
     ref.getAndSet(null)?.runCatching { disconnect() }
@@ -79,8 +110,7 @@ internal fun disconnectClient(ref: AtomicReference<CommandClient?>, reason: Stri
 internal fun ensureUnaryClient(ref: AtomicReference<CommandClient?>): CommandClient? {
     ref.get()?.let { return it }
     return runCatching {
-        val options = CommandClientOptions() // подписок нет — unary RPC
-        val client = CommandClient(CcPingHandler(), options)
+        val client = coreClient(CcPingHandler()) // подписок нет — unary RPC
         client.connect()
         if (ref.compareAndSet(null, client)) client
         else { client.runCatching { disconnect() }; ref.get() }
@@ -91,7 +121,7 @@ internal fun ensureUnaryClient(ref: AtomicReference<CommandClient?>): CommandCli
 /// (отправка, выгрузка файла, разовый снимок), чтобы его закрытие не задевало
 /// другие. Блокирующий connect — звать не с main.
 internal fun newCommandCallClient(): CommandClient? = runCatching {
-    CommandClient(CcPingHandler(), CommandClientOptions()).also { it.connect() }
+    coreClient(CcPingHandler()).also { it.connect() }
 }.getOrElse { Log.w(TAG, "newCallClient failed: ${it.message}"); null }
 
 // ═══════════════════════ Handlers ═══════════════════════
@@ -105,16 +135,16 @@ internal abstract class CcBaseHandler(protected val gen: Int) : CommandClientHan
     }
     override fun clearLogs() { runCatching { } }
     override fun setDefaultLogLevel(level: Int) { runCatching { } }
-    override fun initializeClashMode(modeList: StringIterator?, currentMode: String?) { runCatching { } }
-    override fun updateClashMode(newMode: String?) { runCatching { } }
-    override fun writeLogs(messageList: LogIterator?) { runCatching { } }
-    override fun writeStatus(message: StatusMessage?) { runCatching { } }
-    override fun writeGroups(groups: OutboundGroupIterator?) { runCatching { } }
-    override fun writeOutbounds(outbounds: OutboundGroupItemIterator?) { runCatching { } }
-    override fun writeConnectionEvents(message: ConnectionEvents?) { runCatching { } }
+    override fun initializeClashMode(modes: List<String>, currentMode: String) { runCatching { } }
+    override fun updateClashMode(newMode: String) { runCatching { } }
+    override fun writeLogs(messages: List<LogEntry>) { runCatching { } }
+    override fun writeStatus(message: StatusMessage) { runCatching { } }
+    override fun writeGroups(groups: List<OutboundGroup>) { runCatching { } }
+    override fun writeOutbounds(outbounds: List<OutboundGroupItem>) { runCatching { } }
+    override fun writeConnectionEvents(events: ConnectionEvents?) { runCatching { } }
     // §261 — CommandClientHandler расширен writeDNSQuery. Только ProfilerHandler
     // слушает DNS реально; остальные (status/screen/ping) — no-op.
-    override fun writeDNSQuery(query: DnsQuery?) { runCatching { } }
+    override fun writeDNSQuery(query: DnsQuery) { runCatching { } }
 }
 /// §175 — клиент без подписок (unary RPC, носитель отдельной подписки). Все
 /// колбэки — no-op из [CcBaseHandler] (fail-safe try/catch).
@@ -126,39 +156,28 @@ internal class CcPingHandler : CcBaseHandler(0)
 /// для вкладки Network. Имена, адреса и ссылка входа в лог не пишутся
 /// (раздел 9). §645 — тот же разбор у потока и у `getTailscaleStatus`.
 internal fun tailscaleEndpointMap(e: TailscaleEndpointStatus): HashMap<String, Any> {
-    val groups = ArrayList<Map<String, Any>>()
-    val gi = e.userGroups()
-    while (gi != null && gi.hasNext()) {
-        val g = gi.next() ?: continue
-        val peers = ArrayList<Map<String, Any>>()
-        val pi = g.peers()
-        while (pi != null && pi.hasNext()) {
-            val p = pi.next() ?: continue
-            peers.add(tailscalePeerMap(p))
-        }
-        groups.add(mapOf(
+    val groups = e.userGroups.map { g ->
+        mapOf(
             "user_id" to g.userID,
-            "login_name" to (g.loginName ?: ""),
-            "display_name" to (g.displayName ?: ""),
-            "peers" to peers,
-        ))
+            "login_name" to g.loginName,
+            "display_name" to g.displayName,
+            "peers" to g.peers.map(::tailscalePeerMap),
+        )
     }
     val m = HashMap<String, Any>()
-    m["tag"] = e.endpointTag ?: ""
-    m["backend_state"] = e.backendState ?: ""
-    m["state_text"] = e.stateText ?: ""
-    m["auth_url"] = e.authURL ?: ""
-    m["network_name"] = e.networkName ?: ""
-    m["magic_dns_suffix"] = e.magicDNSSuffix ?: ""
+    m["tag"] = e.endpointTag
+    m["backend_state"] = e.backendState
+    m["state_text"] = e.stateText
+    m["auth_url"] = e.authURL
+    m["network_name"] = e.networkName
+    m["magic_dns_suffix"] = e.magicDNSSuffix
     m["key_auth"] = e.keyAuth
-    e.self?.let { m["self"] = tailscalePeerMap(it) }
-    e.exitNode?.let { m["exit_node"] = tailscalePeerMap(it) }
+    // Пустой узел биндинг отдаёт объектом, а не null — смотреть признак `has…`.
+    if (e.hasLocalPeer) m["self"] = tailscalePeerMap(e.localPeer)
+    if (e.hasExitNode) m["exit_node"] = tailscalePeerMap(e.exitNode)
     m["user_groups"] = groups
     // §613 (ядро SPEC 115, lx.12) — предупреждения бэкенда.
-    val health = ArrayList<String>()
-    val hi = e.health()
-    while (hi != null && hi.hasNext()) hi.next()?.let { health.add(it) }
-    m["health"] = health
+    m["health"] = e.health
     // §707 — Taildrop: право узла на обмен файлами и счётчики входящих.
     m["can_share_files"] = e.canShareFiles
     m["waiting_file_count"] = e.waitingFileCount
@@ -170,14 +189,11 @@ internal fun tailscaleEndpointMap(e: TailscaleEndpointStatus): HashMap<String, A
 /// §581 — `TailscalePeer` в map канала. `key_expiry`/`last_seen` — Unix-секунды
 /// ядра (`Time.Unix()`), 0 = нет значения.
 internal fun tailscalePeerMap(p: TailscalePeer): Map<String, Any> {
-    val ips = ArrayList<String>()
-    val iter = p.tailscaleIPs()
-    while (iter != null && iter.hasNext()) iter.next()?.let { ips.add(it) }
     return mapOf(
-        "stable_id" to (p.stableID ?: ""),
-        "host_name" to (p.hostName ?: ""),
-        "dns_name" to (p.dnsName ?: ""),
-        "os" to (p.os ?: ""),
+        "stable_id" to p.stableID,
+        "host_name" to p.hostName,
+        "dns_name" to p.dnsName,
+        "os" to p.os,
         "online" to p.online,
         "exit_node" to p.exitNode,
         "exit_node_option" to p.exitNodeOption,
@@ -185,13 +201,13 @@ internal fun tailscalePeerMap(p: TailscalePeer): Map<String, Any> {
         "expired" to p.expired,
         "key_expiry" to p.keyExpiry,
         "last_seen" to p.lastSeen,
-        "ips" to ips,
+        "ips" to p.tailscaleIPs,
         // §613 (ядро SPEC 115, lx.12) — путь до пира: DIRECT / PEER_RELAY /
         // DERP / NONE; `last_handshake` — Unix-секунды, 0 = не было.
-        "path" to (p.path ?: ""),
-        "endpoint" to (p.endpoint ?: ""),
-        "peer_relay" to (p.peerRelay ?: ""),
-        "derp_region_code" to (p.derpRegionCode ?: ""),
+        "path" to p.path,
+        "endpoint" to p.endpoint,
+        "peer_relay" to p.peerRelay,
+        "derp_region_code" to p.derpRegionCode,
         "last_handshake" to p.lastHandshake,
         // §707 — пир принимает файлы Taildrop (своё устройство, право есть).
         "can_receive_files" to p.canReceiveFiles,
@@ -199,59 +215,48 @@ internal fun tailscalePeerMap(p: TailscalePeer): Map<String, Any> {
 }
 
 internal fun taildropInboxMap(inbox: TaildropInbox, tag: String): Map<String, Any> {
-    val files = ArrayList<Map<String, Any>>()
-    val fi = inbox.files()
-    while (fi != null && fi.hasNext()) {
-        val f = fi.next() ?: continue
-        files.add(mapOf(
-            "name" to (f.name ?: ""),
-            "size" to f.size,
-            "sender_id" to (f.senderID ?: ""),
-            "sender_name" to (f.senderName ?: ""),
-            "modified_at" to f.modifiedAt,
-        ))
-    }
-    val receiving = ArrayList<Map<String, Any>>()
-    val ri = inbox.receiving()
-    while (ri != null && ri.hasNext()) {
-        val f = ri.next() ?: continue
-        receiving.add(mapOf(
-            "name" to (f.name ?: ""),
-            "size" to f.size,
-            "received_bytes" to f.receivedBytes,
-            "sender_id" to (f.senderID ?: ""),
-            "sender_name" to (f.senderName ?: ""),
-        ))
-    }
     return mapOf(
-        "tag" to (inbox.endpointTag?.takeIf { it.isNotEmpty() } ?: tag),
-        "files" to files,
-        "receiving" to receiving,
+        "tag" to inbox.endpointTag.ifEmpty { tag },
+        "files" to inbox.files.map { f ->
+            mapOf(
+                "name" to f.name,
+                "size" to f.size,
+                "sender_id" to f.senderID,
+                "sender_name" to f.senderName,
+                "modified_at" to f.modifiedAt,
+            )
+        },
+        "receiving" to inbox.receiving.map { f ->
+            mapOf(
+                "name" to f.name,
+                "size" to f.size,
+                "received_bytes" to f.receivedBytes,
+                "sender_id" to f.senderID,
+                "sender_name" to f.senderName,
+            )
+        },
     )
 }
 
 /// Сериализация одной группы в Map — единый формат для push (writeGroups) и
 /// pull (getGroups). Менять формат — только здесь.
 internal fun serializeGroup(g: OutboundGroup): Map<String, Any> {
-    val items = ArrayList<Map<String, Any>>()
-    val gi = g.getItems()
-    while (gi.hasNext()) {
-        val item = gi.next()
-        items.add(mapOf(
+    val items = g.items.map { item ->
+        mapOf(
             "tag" to item.tag,
             "type" to item.type,
             "urlTestDelay" to item.urlTestDelay,
             "urlTestTime" to item.urlTestTime,
             // §795 (ядро SPEC 168 §6.1) — штрафы узла: только в ответе getGroup.
             "penalties" to item.penalties,
-        ))
+        )
     }
     return mapOf(
-        "tag" to g.getTag(),
-        "type" to g.getType(),
-        "selectable" to g.getSelectable(),
-        "selected" to g.getSelected(),
-        "isExpand" to g.getIsExpand(),
+        "tag" to g.tag,
+        "type" to g.type,
+        "selectable" to g.selectable,
+        "selected" to g.selected,
+        "isExpand" to g.isExpand,
         "items" to items,
         // §795 (ядро lx.51, SPEC 168 §6.1) — список групп и кадры подписки
         // несут не больше 10 узлов; сколько их всего — itemsTotal. Настройки,
@@ -284,10 +289,7 @@ internal fun getGroupsVia(client: CommandClient?): List<Map<String, Any>>? {
         return null
     }
     return runCatching {
-        val out = ArrayList<Map<String, Any>>()
-        val it: OutboundGroupIterator = client.getGroups()
-        while (it.hasNext()) out.add(serializeGroup(it.next()))
-        out
+        client.getGroups().map(::serializeGroup)
     }.getOrElse {
         // не-STARTED / транспорт — НЕ ошибка приложения, просто пока нет данных.
         Log.d(TAG, "getGroups unavailable: ${it.message}")
@@ -339,15 +341,15 @@ internal fun taildropInboxOnceCall(tag: String, timeoutMs: Long): Map<String, An
     var sub: TaildropInboxSubscription? = null
     try {
         sub = client.subscribeTaildropInbox(tag, object : TaildropInboxHandler {
-            override fun onInboxUpdate(inbox: TaildropInbox?) {
+            override fun onInboxUpdate(inbox: TaildropInbox) {
                 runCatching {
-                    if (inbox == null || latch.count == 0L) return@runCatching
+                    if (latch.count == 0L) return@runCatching
                     out.set(taildropInboxMap(inbox, tag))
                     latch.countDown()
                 }
             }
 
-            override fun onError(message: String?) {
+            override fun onError(message: String) {
                 runCatching { latch.countDown() }
             }
         })
@@ -355,7 +357,7 @@ internal fun taildropInboxOnceCall(tag: String, timeoutMs: Long): Map<String, An
     } catch (t: Exception) {
         Log.w(TAG, "taildropInboxOnce failed: ${t.javaClass.simpleName}")
     } finally {
-        sub?.runCatching { close() }
+        sub?.runCatching { stopAndClose { goClose() } }
         client.runCatching { disconnect() }
     }
     return out.get()

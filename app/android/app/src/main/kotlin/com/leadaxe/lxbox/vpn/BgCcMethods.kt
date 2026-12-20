@@ -2,7 +2,10 @@ package com.leadaxe.lxbox.vpn
 
 import android.content.Context
 import android.util.Log
-import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.checkConfig
+import io.nekohasekai.libbox.formatConfig
+import io.nekohasekai.libbox.inspectRuleSet
+import io.nekohasekai.libbox.version
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -65,7 +68,7 @@ internal object BgCcMethods {
         // ответ `null`, клиент закрывается (это же прерывает вызов).
         val client = newCommandCallClient() ?: return null
         val task = onceCalls.submit<String?> {
-            client.getRunningConfig().content().takeIf { it.isNotEmpty() }
+            client.getRunningConfig()?.content()?.takeIf { it.isNotEmpty() }
         }
         return try {
             task.get(ONCE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -352,7 +355,7 @@ internal object BgCcMethods {
             } else {
                 try {
                     BoxApplication.ensureLibbox()
-                    Libbox.formatConfig(text)?.value
+                    formatConfig(text)
                 } catch (t: Throwable) {
                     Log.d(TAG, "formatConfig failed: ${t.message}")
                     null
@@ -362,7 +365,7 @@ internal object BgCcMethods {
         // §455 — проверка тела узла ядром: `Libbox.checkConfig()` = parse + create.
         "checkConfig" -> try {
             BoxApplication.ensureLibbox()
-            Libbox.checkConfig(a.str("config"))
+            checkConfig(a.str("config"))
             mapOf("ok" to true)
         } catch (t: Throwable) {
             Log.d(TAG, "checkConfig rejected: ${t.message}")
@@ -375,12 +378,7 @@ internal object BgCcMethods {
         "inspectRuleSet" -> synchronized(inspectLock) {
             try {
                 BoxApplication.ensureLibbox()
-                val json = Libbox.inspectRuleSet(a.str("path"), a.int("limit", 100))?.value
-                if (json == null) {
-                    mapOf("ok" to false, "error" to "empty answer")
-                } else {
-                    mapOf("ok" to true, "json" to json)
-                }
+                mapOf("ok" to true, "json" to inspectRuleSet(a.str("path"), a.int("limit", 100)))
             } catch (t: Throwable) {
                 Log.d(TAG, "inspectRuleSet failed: ${t.message}")
                 mapOf("ok" to false, "error" to (t.message ?: t.toString()))
@@ -403,7 +401,7 @@ internal object BgCcMethods {
         }
         return try {
             BoxApplication.ensureLibbox()
-            Libbox.version().also { NativeCache.setCoreVersion(ctx, stamp, it) }
+            version().also { NativeCache.setCoreVersion(ctx, stamp, it) }
         } catch (t: Throwable) {
             Log.e(TAG, "getCoreVersion failed", t)
             ""

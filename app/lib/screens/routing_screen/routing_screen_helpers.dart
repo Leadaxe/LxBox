@@ -3,8 +3,6 @@ import '../../models/direction.dart';
 import '../../models/custom_rule.dart';
 import '../../models/parser_config.dart';
 import '../../models/preset_rule_set.dart';
-import '../../services/builder/fast_fail.dart'
-    show kFastFailMinCore, kFastFailVar;
 import '../../services/rule_display_names.dart';
 import '../../services/rule_set_downloader.dart' show RuleSetDownloader;
 import '../../services/l10n/locale_controller.dart';
@@ -297,8 +295,6 @@ class RoutingHelpers {
         // §266 — hidden-var (rule_enable и т.п.) служебная, не для показа;
         // §643 — internal (только для сборки) тоже.
         if (v.isFormHidden) continue;
-        // 814 — выключателя в форме нет, пока ядро быстрого отказа не умеет.
-        if (v.name == kFastFailVar && kFastFailMinCore == null) continue;
         final value = rule.varsValues[v.name] ?? v.defaultValue;
         if (value.isEmpty || value == v.defaultValue) continue;
         extras.add(_presetVarSummary(v, value, preset, targetLabel));

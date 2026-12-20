@@ -132,7 +132,8 @@ void main() {
       );
       final outs = result.config['outbounds'] as List;
       final a = outs.firstWhere((o) => (o as Map)['tag'] == 'A') as Map;
-      expect((a['tls'] as Map)['fragment'], true);
+      // 817 — оба метода сразу ядро 1.15 не берёт, остаётся record.
+      expect((a['tls'] as Map).containsKey('fragment'), isFalse);
       expect((a['tls'] as Map)['record_fragment'], true);
     });
 
@@ -160,8 +161,8 @@ void main() {
       final outs = result.config['outbounds'] as List;
       final v = outs.firstWhere((o) => (o as Map)['tag'] == 'V') as Map;
       final n = outs.firstWhere((o) => (o as Map)['tag'] == 'N') as Map;
-      // vless получает fragment, naive — нет (иначе ядро: fatal).
-      expect((v['tls'] as Map)['fragment'], true);
+      // vless получает фрагментацию, naive — нет (иначе ядро: fatal).
+      expect((v['tls'] as Map)['record_fragment'], true);
       expect((n['tls'] as Map).containsKey('fragment'), isFalse);
       expect((n['tls'] as Map).containsKey('record_fragment'), isFalse);
     });

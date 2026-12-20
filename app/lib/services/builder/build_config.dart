@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../models/direction.dart';
 import '../../models/mixin.dart';
@@ -262,7 +261,6 @@ Future<BuildResult> buildConfig({
   required List<ServerList> lists,
   BuildSettings settings = const BuildSettings(),
   WizardTemplate? template,
-  @visibleForTesting String? fastFailMinCore = kFastFailMinCore,
 }) {
   final templateWarnings = TemplateWarnings();
   return collectTemplateWarnings(
@@ -272,7 +270,6 @@ Future<BuildResult> buildConfig({
       settings: settings,
       template: template,
       templateWarnings: templateWarnings,
-      fastFailMinCore: fastFailMinCore,
     ),
   ).then((r) => r!);
 }
@@ -333,7 +330,6 @@ Future<BuildResult?> _buildConfig({
   required WizardTemplate? template,
   required TemplateWarnings templateWarnings,
   List<String>? poolSink,
-  String? fastFailMinCore = kFastFailMinCore,
 }) async {
   template ??= await TemplateLoader.load();
 
@@ -985,7 +981,6 @@ Future<BuildResult?> _buildConfig({
     enabled: trafficPreset == null ||
         trafficRule == null ||
         presetBoolVar(trafficRule, trafficPreset, kFastFailVar) != false,
-    minCore: fastFailMinCore,
   );
 
   // §125 — деградация dangling route_final → vpn-1. Ссылка на удалённое Направление
@@ -1176,6 +1171,17 @@ Future<BuildResult?> _buildConfig({
         'incompatible with query_type/ip_version DNS rules (e.g. FakeIP or '
         'Force IPv4) — kernel would reject the config. Resolution falls back '
         'to the global DNS strategy.');
+  }
+
+  // 817 — строгий разбор правил ядром и один метод фрагментации.
+  emitWarnings
+      .addAll(healCoreStrictRules(config, coreVersion: settings.coreVersion));
+  final pairHealed =
+      healTlsFragmentPair(config, coreVersion: settings.coreVersion);
+  if (pairHealed.isNotEmpty) {
+    emitWarnings.add('TLS Fragment and TLS Record Fragment are both on for '
+        '${pairHealed.length} server(s): the core takes one method, '
+        'TLS Record Fragment stays.');
   }
 
   // §281 — неизвестный uTLS fingerprint = fatal у ядра при создании outbound

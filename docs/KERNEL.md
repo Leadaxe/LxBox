@@ -34,10 +34,10 @@ milliseconds. `startTailscaleSSHSession` is not used.
 | Called from | `scripts/build-local-apk.sh` and CI (`ci.yml` → the android job → “Fetch sing-box-lx core”) |
 | The AAR in git | NO (~110 MB as of lx.25; `app/android/app/libs/` is in `.gitignore`); `build.gradle.kts` → `implementation(files("libs/libbox.aar"))` |
 
-**The pin on `develop` (the betas `v2.27.0-rc.N`): `v1.15.0-lx.1-rc.5`** (see
+**The pin on `develop` (the betas `v2.27.0-rc.N`): `v1.15.0-lx.1-rc.6`** (see
 `app/android/libbox.version`) — the 1.15 line of the fork, branch `lx-1.15`,
-base upstream sing-box `v1.15.0-beta.1`; it carries every core change of the
-stable line up to `v1.14.9-lx.54`. Its rows are at the top of “Version
+base upstream sing-box `v1.15.0-beta.4`; it carries every core change of the
+stable line up to `v1.14.10-lx.57`. Its rows are at the top of “Version
 history” below.
 
 **TUN stack on the 1.15 line.** The core is built without gVisor: `gvisor` and
@@ -1396,14 +1396,15 @@ the `type` string of a hop), the version history row below.
 
 ## AAR build tags
 
-They are baked in `cmd/internal/build_libbox/main.go` (`sharedTags`), NOT in the
-client:
+They are baked in the core (on the 1.15 line in `ffi.json`, on the 1.14 line in
+`cmd/internal/build_libbox/main.go`, `sharedTags`), NOT in the client:
 
 ```
 with_quic, with_wireguard, with_utls, with_naive_outbound,
 badlinkname, tfogo_checklinkname0,
 with_xhttp, with_awg, with_lx_command, with_lx_idle_suspend, with_lx_chain,
-with_openvpn, with_openconnect, with_ikev2, with_trusttunnel, with_lx_impair,
+with_openvpn, with_openconnect, with_ikev2, with_sstp, with_trusttunnel,
+with_lx_impair,
 with_tailscale, ts_omit_logtail, ts_omit_ssh, ts_omit_drive, ts_omit_taildrop,
 ts_omit_webclient, ts_omit_doctor, ts_omit_capture, ts_omit_kube, ts_omit_aws,
 ts_omit_synology, ts_omit_bird
@@ -1422,10 +1423,30 @@ gate (`build_tag` + `on_core_unsupported`, contract 1.1.60). A core bump must
 re-check the list and move `kCoreBuildTagsPin`; `node_core_gate_test` fails
 until the pin matches `app/android/libbox.version`.
 
-The first pin whose core has `lx.fast_fail` also fills `kFastFailMinCore`
-(`app/lib/services/builder/fast_fail.dart`) with the version of that pin, from
-its own line; until then LxBox does not write the keys and does not show the switch
-([a tunnel without IPv6 refuses at once](spec/tasks/814-fast-fail-ipv6-refusal.md)).
+A core bump also re-checks the list of rule conditions in
+`app/lib/services/builder/post_steps/heal_core_strict_options.dart`: in a
+`reject` or `route-options` rule a key missing from that list is removed, so a
+new condition of the core has to be added there.
+
+### The Kotlin binding of the 1.15 line (sing-ffi, since rc.6)
+
+Since `v1.15.0-lx.1-rc.6` the AAR is built by sing-ffi, not gomobile. The 1.14
+line still uses gomobile, so the two lines need different Kotlin code.
+
+- There is no `Libbox` class: its functions and constants are top-level in
+  `io.nekohasekai.libbox` and are imported by name.
+- Iterators are gone: lists are `List`, structures are data classes without
+  default values.
+- **`close()` only drops the reference to the Go object. What stops a
+  subscription, a client or a server is `goClose()`**; call it first
+  (`stopAndClose { goClose() }` in `Extensions.kt`).
+- Factories and returned objects are declared nullable.
+- An optional nested object comes with a `has…` flag; without the flag its
+  fields are empty, not absent.
+- **`Connections` has no lock of its own any more:** `applyEvents` and `query`
+  come from different threads and go under one `synchronized`
+  (`BoxCommandClient.kt`). Without it the core panics on a concurrent map access.
+- `LocalDNSTransport` is made of `suspend` functions.
 
 `with_ikev2` is **in** since `v1.15.0-lx.1-rc.4` (the upstream `ikev2-client` /
 `ikev2-server` endpoint of 1.15); the 1.14 line does not have it. LxBox has no
@@ -1546,7 +1567,8 @@ subscription), the core provides insurance in case the client misses something.
 
 | rc | What was added |
 |---|---|
-| **v1.15.0-lx.1-rc.5** (pin on `develop`, betas v2.27.0-rc.4+) | The 1.15 line, base upstream sing-box `v1.15.0-beta.1`. LxBox moves from rc.3 straight to rc.5 and so takes rc.4 too. **rc.4** — the sync with upstream `v1.15.0-beta.1`: HTTP/2 of clients and servers on `net/http` (HTTP proxy, MASQUE, v2ray HTTP, gRPC lite), HTTP/3 falls back to HTTP/2 on a QUIC handshake timeout, Tailscale 1.106.3, OpenVPN and OpenConnect on reworked sessions, the new IKEv2 endpoint behind `with_ikev2` (now in the AAR), the `tun` key `file_descriptor` removed (LxBox never wrote it). **rc.5** — Tailscale between two nodes on core 1.15, and with the official client 1.106+, brings the tunnel up again (the hybrid WireGuard handshake was dropped as an unknown type; `wireguard-go` `cadd7a2`); a half-closed TCP connection is closed after 2 minutes with no bytes either way instead of living until the core stops (core SPEC 186); inline OpenVPN certificates with CRLF no longer fail the start (core SPEC 185); the upstream `masque-client` endpoint lost the keys `profile`, `private_key`, `public_key` — LxBox writes the `masque` outbound (`node_spec_emit.dart`), whose options did not change, and has no `masque-client` anywhere. Known behaviour, kept by the owner's decision of 2026-12-14: a receiver behind `tun` that does not acknowledge data for about 77 s loses part of its TCP connections (the retry limit of the upstream stack, present in rc.4 too). Java surface rc.3 → rc.5 (`javap -p` over the full `classes.jar` of both AARs): additive only, 281 → 289 classes, 4074 → 4178 lines, no line removed — `IKEv2EndpointStatus`, `IKEv2EndpointStatusIterator`, `IKEv2StatusHandler`, `IKEv2StatusSubscription`, `IKEv2StatusUpdate`, `IKEv2TunnelInfo`, their two proxies and `CommandClient.subscribeIKEv2Status(IKEv2StatusHandler)`; LxBox binds none of them. `option/` rc.3 → rc.5: `ikev2.go` added, `masque.go` (the `masque-client` keys above), `tun.go` (`file_descriptor`), a comment in `lx.go`; nothing LxBox emits was removed or renamed. Build tags: `with_ikev2` added (the `-tags=` line of `libbox.so`), `kCoreBuildTags` and `kCoreBuildTagsPin` moved with the pin; `strings -a` of `libbox.so` reports `1.15.0-lx.1-rc.5`. AAR sha256 `d28b4d1bb5f0f73a95df6192a441ac178a84494aa0bb8169fa80e6e218c6e566` (checked against the release `SHA256SUMS`). Not run on a device or emulator before the beta (owner's decision 2026-12-14); Tailscale on devices is left to the beta testers. |
+| **v1.15.0-lx.1-rc.6** (pin on `develop`) | Base upstream sing-box `v1.15.0-beta.4`, plus everything the 1.14 line got up to `v1.14.10-lx.57`. **The binding is new** (see “The Kotlin binding of the 1.15 line” above); the whole Kotlin layer was moved to it. **Config changes that stop the start, each handled by the build** ([task 817](spec/tasks/817-strict-core-options.md)): an unknown key in the `reject` and `route-options` actions (in rc.5 and lx.57 too); `fragment` and `record_fragment` together, in a node and in a rule; the sniffer name `tailscale`, now `tailscale-disco`. `fragment: true` alone still works with a deprecation line in the log. **`lx.fast_fail` and `tcp_lookahead`** are written from this pin on ([task 814](spec/tasks/814-fast-fail-ipv6-refusal.md)). A QUIC connection refused by a `reject` rule on a domain stays refused on the browser's repeats. The core can report refused connections (`includeRefused`); LxBox does not ask for them yet. OpenConnect statuses moved to the shared `VPN*` types. Build tags: `with_sstp` added. AAR sha256 `0a13af9a75eac6d38cccef54e7f61522488ff3fbd3a48beaf79fe7d11c23a132` (checked against the release `SHA256SUMS`). |
+| **v1.15.0-lx.1-rc.5** (betas v2.27.0-rc.4+) | The 1.15 line, base upstream sing-box `v1.15.0-beta.1`. LxBox moves from rc.3 straight to rc.5 and so takes rc.4 too. **rc.4** — the sync with upstream `v1.15.0-beta.1`: HTTP/2 of clients and servers on `net/http` (HTTP proxy, MASQUE, v2ray HTTP, gRPC lite), HTTP/3 falls back to HTTP/2 on a QUIC handshake timeout, Tailscale 1.106.3, OpenVPN and OpenConnect on reworked sessions, the new IKEv2 endpoint behind `with_ikev2` (now in the AAR), the `tun` key `file_descriptor` removed (LxBox never wrote it). **rc.5** — Tailscale between two nodes on core 1.15, and with the official client 1.106+, brings the tunnel up again (the hybrid WireGuard handshake was dropped as an unknown type; `wireguard-go` `cadd7a2`); a half-closed TCP connection is closed after 2 minutes with no bytes either way instead of living until the core stops (core SPEC 186); inline OpenVPN certificates with CRLF no longer fail the start (core SPEC 185); the upstream `masque-client` endpoint lost the keys `profile`, `private_key`, `public_key` — LxBox writes the `masque` outbound (`node_spec_emit.dart`), whose options did not change, and has no `masque-client` anywhere. Known behaviour, kept by the owner's decision of 2026-12-14: a receiver behind `tun` that does not acknowledge data for about 77 s loses part of its TCP connections (the retry limit of the upstream stack, present in rc.4 too). Java surface rc.3 → rc.5 (`javap -p` over the full `classes.jar` of both AARs): additive only, 281 → 289 classes, 4074 → 4178 lines, no line removed — `IKEv2EndpointStatus`, `IKEv2EndpointStatusIterator`, `IKEv2StatusHandler`, `IKEv2StatusSubscription`, `IKEv2StatusUpdate`, `IKEv2TunnelInfo`, their two proxies and `CommandClient.subscribeIKEv2Status(IKEv2StatusHandler)`; LxBox binds none of them. `option/` rc.3 → rc.5: `ikev2.go` added, `masque.go` (the `masque-client` keys above), `tun.go` (`file_descriptor`), a comment in `lx.go`; nothing LxBox emits was removed or renamed. Build tags: `with_ikev2` added (the `-tags=` line of `libbox.so`), `kCoreBuildTags` and `kCoreBuildTagsPin` moved with the pin; `strings -a` of `libbox.so` reports `1.15.0-lx.1-rc.5`. AAR sha256 `d28b4d1bb5f0f73a95df6192a441ac178a84494aa0bb8169fa80e6e218c6e566` (checked against the release `SHA256SUMS`). Not run on a device or emulator before the beta (owner's decision 2026-12-14); Tailscale on devices is left to the beta testers. |
 | **v1.14.9-lx.54** (pin of the stable line) | Base moves to upstream sing-box 1.14.9 (v2ray HTTP/2 and gRPC lite transports no longer leak a goroutine on a failed dial; the macOS route fix and the App Store `tun.loopback_address` check do not touch Android). Java surface: the same 277 classes; `javap` over all of them differs from lx.53 by two lines only — `PlatformInterface.underAppStore()` and the static `Libbox.underAppStore()`. LxBox implements `underAppStore()` in `PlatformInterfaceWrapper` as `false` (an iOS/tvOS App Store notion). `cmd/internal/build_libbox` has no diff, build tags unchanged; `option/` adds only `tls.reality.client_version`. What reaches Android: REALITY `client_version` (core SPEC 053; the contract gate `min_core 1.14.9-lx.54` lets the field into the config from this pin); a MASQUE dial that gets no answer to CONNECT-IP fails after 15 s instead of hanging (core SPEC 108); a DNS query over UDP is sent again (up to 3 times) when the shared connection is reset under it, instead of failing with `use of closed network connection` (core SPEC 177). The lxd items (Taildrop `path_problems`, the OpenWrt installer) do not reach the mobile build. AAR sha256 `64858f517100a1a74686e46a3da367f8cda34f89299bf7e7e4254d95e17cc642` (checked against the release `SHA256SUMS`). |
 | **v1.14.8-lx.53** | Base upstream sing-box 1.14.8, same as lx.52. gRPC API and libbox binding unchanged: `classes.jar` of the two AARs is byte-identical (277 classes, `javap` over all of them gives the same 3269 lines); `cmd/internal/build_libbox`, `experimental/libbox`, `option/` and `go.mod` have no diff, build tags unchanged; two submodules moved: `wireguard-go` (the rebind fix below) and `sing-tun` (only a log of `rp_filter` changes of `auto_redirect`, which LxBox does not use). The new `Box.Close` observer and the close-watchdog bookkeeping are no-ops unless `lxd` installs an observer. Most of the release is the `lxd` router daemon (working folder, `daemon.json` sections, Taildrop file owner, foreign-folder checks) and does not reach the mobile build: on Android the core keeps `basePath`/`workingPath` from `SetupOptions`, and the Taildrop file-owner hook is set only by `lxd`. What does reach Android: a `tailscale` endpoint closes its netstack queue before the tsnet server, so a stop or reload no longer hangs on the close (core SPEC 178); UDP sessions from the tailnet close after `udp_timeout` of silence both ways (default 5 min; core SPEC 179); WireGuard/AWG recreate the socket at about the 15th second of a dead path under constant traffic (core SPEC 041, in the `wireguard-go` submodule; enabled for every WG/AWG endpoint, with a fresh port unless `listen_port` is set); a network wake during the close no longer brings a WireGuard device back up (core SPEC 030); with `disable_taildrop: true` (the LxBox default) the core no longer creates, walks or reads the node's Taildrop folder, and inbox calls on such a node return `Taildrop is disabled on this node`; nothing changes in the app, which already shows `Taildrop is off for this node.` instead of the inbox of such a node. No config keys added. AAR sha256 `63be39aec765da827ded97fdb8cb44b56e42a67e2c585509593064a57dcc38eb` (checked against the release `SHA256SUMS`). |
 | **v1.14.8-lx.52** | Base upstream sing-box 1.14.8. gRPC API and libbox binding unchanged (Java surface identical to lx.51: `getGroup`, `getItemsTotal`, `getPoolSize` present; `cmd/internal/build_libbox` has no diff, build tags unchanged). For clients: `last_check_time` of a `fastest` group that holds its node moves on every scheduled check of the held node (SPEC 019), so the Last check row of a hold group no longer depends on the client fallback (the fallback stays and is a no-op); a tick skipped as too soon still does not count. A balancer keeps the pool slot of a node that answered in the batch in flight instead of losing it for up to a whole check (SPEC 019). `sing-box lxd update` on macOS (SPEC 129) does not touch the mobile build. No config keys added. AAR sha256 `a0a8fb74c688cfa34629ae90a3f261d933cef47b9709c549bb69afaccaf2a6f4` (checked against the release `SHA256SUMS`). |
