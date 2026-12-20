@@ -338,6 +338,7 @@ class _OpenConnectChallengeDialogState
     String title,
   ) {
     final fields = c.form ?? const <CcOpenConnectField>[];
+    final lastInput = fields.where((f) => f.key.isNotEmpty).lastOrNull;
     return AlertDialog(
       title: Text(title),
       content: SingleChildScrollView(
@@ -353,7 +354,10 @@ class _OpenConnectChallengeDialogState
                   "Each wrong code triggers a new sign-in on the gateway",
                 ),
               ),
-            if (openConnectFormAsksPassword(c))
+            if (openConnectSavedPasswordRejected(
+              c,
+              widget.controller.state.activeModel[widget.tag]?.raw,
+            ))
               _note(
                 context,
                 getLocalText.s(
@@ -361,7 +365,7 @@ class _OpenConnectChallengeDialogState
                 ),
               ),
             for (final f in fields)
-              if (f.key.isNotEmpty) _field(f),
+              if (f.key.isNotEmpty) _field(f, last: identical(f, lastInput)),
             if (_error.isNotEmpty) _note(context, _error, error: true),
           ],
         ),
@@ -383,7 +387,7 @@ class _OpenConnectChallengeDialogState
     );
   }
 
-  Widget _field(CcOpenConnectField f) {
+  Widget _field(CcOpenConnectField f, {required bool last}) {
     final label = f.label.isNotEmpty ? f.label : f.name;
     final kind = f.kind.toLowerCase();
     if (kind == 'select') {
@@ -416,6 +420,8 @@ class _OpenConnectChallengeDialogState
         controller: _text[f.key],
         enabled: !_busy,
         obscureText: password && !shown,
+        // Enter ведёт к следующему полю, а не к кнопке отправки.
+        textInputAction: last ? TextInputAction.done : TextInputAction.next,
         autocorrect: false,
         enableSuggestions: !password,
         decoration: InputDecoration(
