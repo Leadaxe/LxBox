@@ -93,7 +93,7 @@ void main() {
             'domain': <String>[],
             'action': 'reject',
           },
-          {'note': 1, 'action': 'reject'},
+          {'note': 1, 'outbound': 'd', 'action': 'reject'},
           {'port': 53, 'action': 'sniff'},
         ],
       },
