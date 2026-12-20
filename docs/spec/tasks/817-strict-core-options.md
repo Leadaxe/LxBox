@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: written, tested, checked on the emulator; keeping TLS Record Fragment waits for the owner's word, this branch is not merged before it |
+| Status | Done: written, tested, checked on the emulator |
 | Start date | 2026-12-20 |
-| End date | — |
+| End date | 2026-12-20 |
 | Related specs | [814](814-fast-fail-ipv6-refusal.md) came with the same core; core: `v1.14.10-lx.57`, `v1.15.0-lx.1-rc.6` |
 
 ## Problem
@@ -27,7 +27,8 @@ The build repairs the config it generates; what the user wrote is not changed.
   older core ignored it, so the rule does the same as before. Rules with other
   actions are left alone: they were strict already.
 - **Both fragmentation methods:** from `1.15.0-lx.1-rc.6` on
-  `record_fragment` stays, with a warning: the screen advises starting with it.
+  `record_fragment` stays, with a warning: the screen advises starting with it
+  (the owner's decision, 2026-12-20).
   This does change behaviour, one method works instead of two. On the 1.14 line
   both stay, except in a `route-options` rule. The node test gets the same.
 - **Last condition removed:** the rule is left out of the config, with a
