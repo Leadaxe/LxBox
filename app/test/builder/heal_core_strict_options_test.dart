@@ -37,6 +37,25 @@ void main() {
     });
   }
 
+  test('логическое правило: условие рядом с rules снято, вложенные целы', () {
+    final r = <String, dynamic>{
+      'type': 'logical',
+      'mode': 'or',
+      'rules': <Map<String, dynamic>>[
+        {
+          'domain': ['a.test'],
+        },
+      ],
+      'domain': ['b.test'],
+      'action': 'reject',
+    };
+    expect(heal(r), hasLength(1));
+    expect(r.keys, ['type', 'mode', 'rules', 'action']);
+    expect((r['rules'] as List).single, {
+      'domain': ['a.test'],
+    });
+  });
+
   test('route-options и DNS: лишнее снято по своей таблице', () {
     final route = <String, dynamic>{
       'ip_version': 6,

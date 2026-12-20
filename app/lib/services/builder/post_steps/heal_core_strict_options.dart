@@ -31,13 +31,13 @@ const _kDnsRouteOptionsKeys = {
   'remove_client_subnet',
 };
 
-/// Ключи условий простого и логического правила в ядре
-/// (`option/rule.go`, `option/rule_dns.go`, обе линии). Условие, появившееся
+/// Ключи условий правила в ядре (`option/rule.go`, `option/rule_dns.go`). Условие, появившееся
 /// в новом ядре, дописывается сюда при бампе: иначе в правиле с `reject` оно
 /// будет снято, и правило станет шире.
-const _kRuleMatchKeys = {
-  'type', 'mode', 'rules', 'invert', 'action', //
-  'auth_user', 'clash_mode', 'client', 'default_interface_address',
+const _kLogicalRuleKeys = {'type', 'mode', 'rules', 'invert', 'action'};
+const _kCommonMatchKeys = {
+  'type', 'invert', 'action', //
+  'auth_user', 'clash_mode', 'default_interface_address',
   'dns_search_domain', 'dns_server_address', 'domain', 'domain_keyword',
   'domain_regex', 'domain_suffix', 'gateway_mac_address', 'geoip', 'geosite',
   'inbound', 'interface_address', 'ip_cidr', 'ip_is_private', 'ip_version',
@@ -50,8 +50,9 @@ const _kRuleMatchKeys = {
   'source_ip_is_private', 'source_mac_address', 'source_port',
   'source_port_range', 'user', 'user_id', 'wifi_bssid', 'wifi_ssid',
 };
+const _kRouteRuleMatchKeys = {..._kCommonMatchKeys, 'client'};
 const _kDnsRuleMatchKeys = {
-  ..._kRuleMatchKeys,
+  ..._kCommonMatchKeys,
   'ip_accept_any', 'match_response', 'outbound', 'query_client_subnet', //
   'query_dnssec', 'query_type', 'response_answer', 'response_extra',
   'response_ns', 'response_rcode', 'rule_set_ip_cidr_accept_empty',
@@ -75,7 +76,7 @@ List<String> healCoreStrictRules(
           ? null
           : false;
   for (final (section, optionKeys, matchKeys) in [
-    ('route', _kRouteOptionsKeys, _kRuleMatchKeys),
+    ('route', _kRouteOptionsKeys, _kRouteRuleMatchKeys),
     ('dns', _kDnsRouteOptionsKeys, _kDnsRuleMatchKeys),
   ]) {
     final block = config[section];
@@ -90,9 +91,11 @@ List<String> healCoreStrictRules(
         _ => null,
       };
       if (own != null) {
+        final match =
+            rule['type'] == 'logical' ? _kLogicalRuleKeys : matchKeys;
         final extra = [
           for (final k in rule.keys)
-            if (!own.contains(k) && !matchKeys.contains(k)) k,
+            if (!own.contains(k) && !match.contains(k)) k,
         ];
         if (extra.isNotEmpty) {
           extra.forEach(rule.remove);
