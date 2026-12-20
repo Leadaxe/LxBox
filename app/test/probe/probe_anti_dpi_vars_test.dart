@@ -52,7 +52,6 @@ void main() {
       'outbounds': [ob],
     };
     applyTlsFragment(config, vars);
-    healTlsFragmentPair(config, coreVersion: '');
     applyMixedCaseSni(config, vars);
     return ob['tls'] as Map<String, dynamic>;
   }
@@ -64,8 +63,7 @@ void main() {
         outboundOf(cfg, cfg.tagByIndex[0]!)['tls'] as Map<String, dynamic>);
     final tunnel = Map<String, dynamic>.of(tunnelTls(node));
 
-    // 817 — оба метода сразу ядро 1.15 не берёт, остаётся record.
-    expect(probeTls.containsKey('fragment'), isFalse);
+    expect(probeTls['fragment'], true);
     expect(probeTls['record_fragment'], true);
     expect(probeTls['fragment_fallback_delay'], '700ms');
     // Регистр SNI случаен у каждой сборки — сравниваем без регистра.
@@ -100,7 +98,7 @@ void main() {
     expect(main['detour'], isNotNull);
     expect((main['tls'] as Map).containsKey('fragment'), isFalse);
     final hop = outboundOf(cfg, main['detour'] as String);
-    expect((hop['tls'] as Map)['record_fragment'], true);
+    expect((hop['tls'] as Map)['fragment'], true);
   });
 
   // §636 — уровни TLS узла и источника доходят до пробы той же картой, что

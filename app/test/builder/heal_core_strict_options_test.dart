@@ -1,10 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/builder/post_steps.dart';
+import 'package:lxbox/services/builder/rule_origins.dart' show ruleOwner;
 
 /// 817 — правила и узлы, которые ядро со строгим разбором не загрузило бы.
 void main() {
   const c114 = '1.14.10-lx.57';
-  const c115 = kSingleFragmentMinCore;
+  const c115 = kTailscaleDiscoMinCore;
 
   List<String> heal(Map<String, dynamic> rule,
           {String core = c115, String section = 'route'}) =>
@@ -64,26 +65,27 @@ void main() {
     expect(dnsOptions.keys, ['action', 'rewrite_ttl']);
   });
 
+  test('предупреждение называет правило по имени', () {
+    final r = <String, dynamic>{'action': 'reject', 'note': 1};
+    ruleOwner[r] = 'id1';
+    final w = healCoreStrictRules({
+      'route': {
+        'rules': [r],
+      },
+    }, coreVersion: c114, ruleNames: {'id1': 'My block'});
+    expect(
+        w.single,
+        'Rule "My block" (route, reject): note removed — the core does not '
+        'accept it with this action.');
+  });
+
   test('прочие действия не трогаются: ошибка ядра видна как раньше', () {
     final r = <String, dynamic>{'outbound': 'x', 'my_note': 1};
     expect(heal(r), isEmpty);
     expect(r, {'outbound': 'x', 'my_note': 1});
   });
 
-  test('оба fragment в правиле: на 1.15 остаётся record, на 1.14 — оба', () {
-    Map<String, dynamic> rule() => {
-          'action': 'route-options',
-          'tls_fragment': true,
-          'tls_record_fragment': true,
-        };
-    final r115 = rule(), r114 = rule();
-    expect(heal(r115), hasLength(1));
-    expect(r115, {'action': 'route-options', 'tls_record_fragment': true});
-    expect(heal(r114, core: c114), isEmpty);
-    expect(r114, rule());
-  });
-
-  test('tailscale → tailscale-disco только на 1.15, и внутри логического', () {
+  test('имя протокола Tailscale — по линии ядра, и внутри логического', () {
     Map<String, dynamic> rule() => {
           'type': 'logical',
           'mode': 'or',
@@ -107,37 +109,10 @@ void main() {
     ]);
     heal(r114, core: c114);
     expect(r114, rule());
-  });
-
-  test('узлы и DNS-серверы: пара методов — один record, одиночный цел', () {
-    Map<String, dynamic> config() => {
-          'outbounds': [
-            {
-              'tag': 'both',
-              'tls': {'fragment': true, 'record_fragment': true},
-            },
-            {
-              'tag': 'one',
-              'tls': {'fragment': true, 'record_fragment': false},
-            },
-          ],
-          'dns': {
-            'servers': [
-              {
-                'tag': 'doh',
-                'tls': {'fragment': true, 'record_fragment': true},
-              },
-            ],
-          },
-        };
-    final a = config(), b = config();
-    expect(healTlsFragmentPair(a, coreVersion: c115), ['both', 'doh']);
-    expect((a['outbounds'] as List).first, {
-      'tag': 'both',
-      'tls': {'record_fragment': true},
-    });
-    expect((a['outbounds'] as List).last, (b['outbounds'] as List).last);
-    expect(healTlsFragmentPair(b, coreVersion: c114), isEmpty);
-    expect(b, config());
+    heal(r115, core: '');
+    expect(r115['sniffer'], ['tailscale-disco', 'tls'],
+        reason: 'версия неизвестна — без правок');
+    heal(r115, core: c114);
+    expect(r115, rule());
   });
 }

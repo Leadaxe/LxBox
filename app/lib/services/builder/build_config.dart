@@ -1173,16 +1173,12 @@ Future<BuildResult?> _buildConfig({
         'to the global DNS strategy.');
   }
 
-  // 817 — строгий разбор правил ядром и один метод фрагментации.
-  emitWarnings
-      .addAll(healCoreStrictRules(config, coreVersion: settings.coreVersion));
-  final pairHealed =
-      healTlsFragmentPair(config, coreVersion: settings.coreVersion);
-  if (pairHealed.isNotEmpty) {
-    emitWarnings.add('TLS Fragment and TLS Record Fragment are both on for '
-        '${pairHealed.length} server(s): the core takes one method, '
-        'TLS Record Fragment stays.');
-  }
+  // 817 — строгий разбор правил ядром.
+  emitWarnings.addAll(healCoreStrictRules(
+    config,
+    coreVersion: settings.coreVersion,
+    ruleNames: {for (final r in customRules) r.id: r.name},
+  ));
 
   // §281 — неизвестный uTLS fingerprint = fatal у ядра при создании outbound
   // («unknown uTLS fingerprint») — конфиг не встаёт целиком. Парсер уже

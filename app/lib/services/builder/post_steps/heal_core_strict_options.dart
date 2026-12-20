@@ -1,8 +1,7 @@
 part of '../post_steps.dart';
 
-/// 817 — первое ядро, где `fragment` и `record_fragment` — один метод (оба
-/// сразу валят загрузку), а сниффер `tailscale` зовётся `tailscale-disco`.
-const String kSingleFragmentMinCore = '1.15.0-lx.1-rc.6';
+/// 817 — первое ядро, где протокол `tailscale` зовётся `tailscale-disco`.
+const String kTailscaleDiscoMinCore = '1.15.0-lx.1-rc.6';
 
 /// 817 — ключи действий, которые ядро (с `1.14.10-lx.57` и `1.15.0-lx.1-rc.5`)
 /// разбирает строго: лишний ключ в правиле с таким действием валит загрузку.
@@ -60,13 +59,21 @@ const _kDnsRuleMatchKeys = {
 
 /// 817 — последний проход по правилам маршрута и DNS: то, на чём строгий
 /// разбор ядра уронил бы конфиг целиком. Правка на месте (метка владельца
-/// висит на объекте правила), на каждую — строка предупреждения.
+/// висит на объекте правила), на каждую — строка предупреждения. Версия ядра
+/// неизвестна — правок, зависящих от неё, нет (контракт 1.1.237).
+/// [ruleNames] — имя правила пользователя по id владельца ([ruleOwner]).
 List<String> healCoreStrictRules(
   Map<String, dynamic> config, {
   required String coreVersion,
+  Map<String, String> ruleNames = const {},
 }) {
   final out = <String>[];
-  final core115 = coreAtLeast(coreVersion, kSingleFragmentMinCore);
+  // Версию не разобрать — имя протокола остаётся как записано.
+  final disco = coreKnownAtLeast(coreVersion, kTailscaleDiscoMinCore)
+      ? true
+      : coreAtLeast(coreVersion, kTailscaleDiscoMinCore)
+          ? null
+          : false;
   for (final (section, optionKeys, matchKeys) in [
     ('route', _kRouteOptionsKeys, _kRuleMatchKeys),
     ('dns', _kDnsRouteOptionsKeys, _kDnsRuleMatchKeys),
@@ -89,66 +96,35 @@ List<String> healCoreStrictRules(
         ];
         if (extra.isNotEmpty) {
           extra.forEach(rule.remove);
-          out.add('$section rule #$i ("$action"): ${extra.join(', ')} '
-              'removed — the core does not accept it with this action.');
+          final name = ruleNames[ruleOwner[rule]] ?? '';
+          out.add('Rule ${name.isEmpty ? '#$i' : '"$name"'} ($section, '
+              '$action): ${extra.join(', ')} removed — the core does not '
+              'accept it with this action.');
         }
       }
-      if (section != 'route' || !core115) continue;
-      if (rule['tls_fragment'] == true && rule['tls_record_fragment'] == true) {
-        rule.remove('tls_fragment');
-        out.add('route rule #$i: tls_fragment removed — the core takes one '
-            'fragmentation method, tls_record_fragment stays.');
-      }
-      _renameTailscaleProtocol(rule);
+      if (disco != null) _renameTailscaleProtocol(rule, disco: disco);
     }
   }
   return out;
 }
 
-/// Ядро 1.15 переименовало протокол `tailscale` в `tailscale-disco`: старое имя
-/// в `sniffer` валит загрузку, в `protocol` — молча не совпадает.
-void _renameTailscaleProtocol(Map<String, dynamic> rule) {
+/// Ядро 1.15 переименовало протокол `tailscale` в `tailscale-disco`: чужое имя
+/// в `sniffer` валит загрузку, в `protocol` — молча не совпадает. [disco] —
+/// ядро знает новое имя.
+void _renameTailscaleProtocol(Map<String, dynamic> rule, {required bool disco}) {
+  final (from, to) =
+      disco ? ('tailscale', 'tailscale-disco') : ('tailscale-disco', 'tailscale');
   for (final key in const ['sniffer', 'protocol']) {
     final v = rule[key];
-    if (v == 'tailscale') {
-      rule[key] = 'tailscale-disco';
-    } else if (v is List && v.contains('tailscale')) {
-      rule[key] = <Object?>{
-        for (final e in v) e == 'tailscale' ? 'tailscale-disco' : e,
-      }.toList();
+    if (v == from) {
+      rule[key] = to;
+    } else if (v is List && v.contains(from)) {
+      rule[key] = <Object?>{for (final e in v) e == from ? to : e}.toList();
     }
   }
   final nested = rule['rules'];
   if (nested is! List) return;
   for (final r in nested) {
-    if (r is Map<String, dynamic>) _renameTailscaleProtocol(r);
+    if (r is Map<String, dynamic>) _renameTailscaleProtocol(r, disco: disco);
   }
-}
-
-/// 817 — узлы, у которых включены оба метода фрагментации: ядру с
-/// [kSingleFragmentMinCore] остаётся `record_fragment`. Теги таких узлов —
-/// в ответе. Авторское тело правится тоже: ядро его не загрузит.
-List<String> healTlsFragmentPair(
-  Map<String, dynamic> config, {
-  required String coreVersion,
-}) {
-  final out = <String>[];
-  if (!coreAtLeast(coreVersion, kSingleFragmentMinCore)) return out;
-  final dns = config['dns'];
-  for (final list in [
-    config['outbounds'],
-    config['endpoints'],
-    if (dns is Map) dns['servers'],
-  ]) {
-    if (list is! List) continue;
-    for (final e in list) {
-      if (e is! Map) continue;
-      final tls = e['tls'];
-      if (tls is! Map) continue;
-      if (tls['fragment'] != true || tls['record_fragment'] != true) continue;
-      tls.remove('fragment');
-      out.add(e['tag']?.toString() ?? '');
-    }
-  }
-  return out;
 }

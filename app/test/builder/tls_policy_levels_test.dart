@@ -229,8 +229,7 @@ void main() {
             tls: const TlsPolicy(fragment: true)),
       ]);
       final rs = _tls(obs, 'RS');
-      // 817 — оба метода сразу ядро 1.15 не берёт, остаётся record.
-      expect(rs.containsKey('fragment'), isFalse);
+      expect(rs['fragment'], isTrue);
       expect(rs['record_fragment'], isTrue);
       expect(rs['fragment_fallback_delay'], isNotNull);
       final rf = _tls(obs, 'RF');
@@ -238,13 +237,13 @@ void main() {
       expect(rf.containsKey('record_fragment'), isFalse);
     });
 
-    test('узловой On одного поля и глобальный On другого — остаётся record',
+    test('узловой On одного поля и глобальный On другого — пишутся оба',
         () async {
       final obs = await _build([
         _server('s1', _realityUri('R'),
             tls: const TlsPolicy(fragment: true)),
       ], vars: {'tls_record_fragment': 'true'});
-      expect(_tls(obs, 'R').containsKey('fragment'), isFalse);
+      expect(_tls(obs, 'R')['fragment'], isTrue);
       expect(_tls(obs, 'R')['record_fragment'], isTrue);
     });
 
