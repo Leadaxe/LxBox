@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: written and tested; not checked on a device |
+| Status | In progress: written, tested, checked on the emulator; keeping TLS Record Fragment waits for the owner's word, this branch is not merged before it |
 | Start date | 2026-12-20 |
 | End date | — |
 | Related specs | [814](814-fast-fail-ipv6-refusal.md) came with the same core; core: `v1.14.10-lx.57`, `v1.15.0-lx.1-rc.6` |
@@ -46,4 +46,8 @@ Code: `app/lib/services/builder/post_steps/heal_core_strict_options.dart`.
   template: every preset on, the target left as is, `vpn-1`, `direct-out`,
   `reject`, `drop`, with each fragmentation
   switch, and raw JSON rules with extra keys and the old Tailscale name.
-- Not checked: the presets whose rule sets have to be downloaded first.
+- Emulator, 2026-12-20, `v1.14.10-lx.57` and `v1.15.0-lx.1-rc.6`: a `reject` rule
+  with an extra key works and the key is named in the warning; a `reject` rule
+  whose only condition is `query_type` is left out, the VPN starts and the sites
+  open; the rule text in the editor does not change.
+- Not checked: a phone; the presets whose rule sets have to be downloaded first.

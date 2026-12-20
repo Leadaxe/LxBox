@@ -402,6 +402,13 @@
 
 ### Fixed
 
+- **OpenConnect sign-in form: no false note about a saved password
+  ([task 654](docs/spec/tasks/654-openconnect-fortinet-support.md)).** The form
+  said the password saved in the server settings was probably wrong even when no
+  password was saved. Enter in Username now goes to Password; before, it only hid
+  the keyboard. (RU: Форма входа OpenConnect больше не пишет, что сохранённый в
+  настройках сервера пароль, вероятно, неверен, если пароль не сохраняли. Enter
+  в поле Username переводит к паролю, раньше он только прятал клавиатуру.)
 - **Debug API: `POST /backup/import` answers again
   ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#ответ-на-запрос-который-перезапускает-сервер)).**
   A full replace of `storage` was saved, but the connection was cut before the

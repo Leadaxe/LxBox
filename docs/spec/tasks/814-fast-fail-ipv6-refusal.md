@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: the keys are written from the pin `v1.15.0-lx.1-rc.6` on; the refusal itself is being checked on the emulator |
+| Status | Done: the keys are written from the pin `v1.15.0-lx.1-rc.6` on; the refusal is checked on the emulator, not on a phone |
 | Start date | 2026-12-19 |
-| End date | — |
+| End date | 2026-12-20 |
 | Related specs | core: SPEC 187 FAST_FAIL, `docs-lx/lx-connection-path.md`; the launcher makes the same change with the same keys |
 
 ## Problem
@@ -109,7 +109,9 @@ from the default, two at most.
   an older build, drag, restart, return to the top, backup and restore, the
   Russian and Chinese texts, the Debug API. Found there and fixed: after a PATCH
   that turned the setting off, `GET /rules` kept the old place.
-- Not checked on Android: whether the refusal reaches the app, and whether the
-  system names the app that owns a connection on its first packet (the Unknown
-  traffic preset depends on it). Needs an emulator run with a core that has the
-  keys.
+- Emulator, 2026-12-20, core `v1.15.0-lx.1-rc.6`, a WireGuard node with an IPv4
+  address only. Switch on: a TCP connection to an IPv6 address is refused within
+  0–4 ms. Switch off: it is accepted and reset 2–4 ms later. IPv4 works both
+  ways, IPv6 through WARP works with the switch on.
+- Not checked: a phone, and whether the system names the app that owns a
+  connection on its first packet (the Unknown traffic preset depends on it).
