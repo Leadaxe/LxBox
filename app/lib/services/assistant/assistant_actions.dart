@@ -180,6 +180,11 @@ Future<Map<String, Object?>> applyAssistantConfig({
     }
     if (!home.canReload) return {'reload_pending': true};
     await home.reloadVpn();
+    final refusal = home.reloadRefusal;
+    if (refusal != null) {
+      throw AssistantError('core_error',
+          'The core refused the config, the VPN was not reloaded: $refusal');
+    }
     return const {};
   }
   if (startIfStopped) {

@@ -402,6 +402,15 @@
 
 ### Fixed
 
+- **A config the core refuses no longer turns the VPN off on reload
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)).** The core
+  checks changed settings before the VPN restarts. If it refuses them, the VPN
+  keeps working on the previous ones and the app shows the reason. An automatic
+  update with the app closed is not covered. (RU: Настройки, которые ядро не
+  принимает, больше не выключают VPN при перезапуске. Ядро проверяет изменённые
+  настройки заранее: если не примет, VPN продолжает работать на прежних, а
+  приложение показывает причину. Автоматическое обновление при закрытом
+  приложении так не защищено.)
 - **OpenConnect sign-in form: no false note about a saved password
   ([task 654](docs/spec/tasks/654-openconnect-fortinet-support.md)).** The form
   said the password saved in the server settings was probably wrong even when no

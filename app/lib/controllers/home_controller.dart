@@ -1356,8 +1356,19 @@ class HomeController extends ChangeNotifier
   /// и недоступна когда туннель не up.
   bool get canReload =>
       _state.tunnel == TunnelStatus.connected &&
+      !_checkingBeforeReload &&
       (_lastReloadTap == null ||
           DateTime.now().difference(_lastReloadTap!) > _recoveryCooldown);
+
+  /// Задача 818 — идёт проверка конфига ядром перед reload'ом: на большом
+  /// конфиге она дольше cooldown'а, второй reload за это время не нужен.
+  bool _checkingBeforeReload = false;
+
+  /// Задача 818 — за что ядро не приняло конфиг при последнем [reloadVpn];
+  /// `null` — отказа не было. Для ответов вне экрана: `lastError` экран гасит,
+  /// как только показал.
+  String? get reloadRefusal => _reloadRefusal;
+  String? _reloadRefusal;
 
   /// 801 — число успешных reload'ов: по разнице до и после реакции на
   /// автообновление экран решает, перезапускался ли туннель.
@@ -1366,11 +1377,20 @@ class HomeController extends ChangeNotifier
 
   /// In-place reload sing-box runtime через `commandServer.startOrReloadService`.
   /// Tunnel дропается на ~3s, Android Service не убивается. См. spec 030.
-  Future<void> reloadVpn() async {
-    if (!canReload) return;
+  ///
+  /// `false` — reload не ушёл: недоступен, native ответил ошибкой или ядро не
+  /// приняло сохранённый конфиг (818; VPN остаётся на прежнем).
+  Future<bool> reloadVpn() async {
+    if (!canReload) return false;
+    _reloadRefusal = null;
     final prevReloadTap = _lastReloadTap;
     _lastReloadTap = DateTime.now();
     notifyListeners();
+    if (!await _savedConfigAccepted()) {
+      _lastReloadTap = prevReloadTap;
+      if (!_disposed) notifyListeners();
+      return false;
+    }
     // §141 P1.9b — раньше исключение из reloadVPN проглатывалось (uncaught
     // async) → cooldown оставался занятым, юзер не видел ошибки. Теперь
     // surface'им через _emit(lastError) и откатываем cooldown, чтобы повтор
@@ -1381,8 +1401,9 @@ class HomeController extends ChangeNotifier
     // обесценивает ответ in-flight запроса от старого box'а.
     final staleSnapshot = _state.runningConfigRaw;
     _emit(_state.copyWith(runningConfigRaw: _invalidateRunningConfig()));
+    final bool ok;
     try {
-      final ok = await _vpn.reloadVPN();
+      ok = await _vpn.reloadVPN();
       _addDebug(DebugSource.app, '[vpn] reload → ok=$ok');
       // §323 — intent-based reset, как в `_startInternal()`: ядро перечитало
       // конфиг с диска (`ConfigManager.load()` → `startOrReloadService`), значит
@@ -1403,7 +1424,7 @@ class HomeController extends ChangeNotifier
         _emit(_state.copyWith(
             lastError: PrefixedMsg(ErrPrefix.reloadFailed, formatUserError(e))));
       }
-      return;
+      return false;
     }
     // §311 — ПЕРЕзахват снапшота после reload'а. Прямой триггер обязателен:
     // groups-push при in-place reload может не прийти вовсе (CommandClient
@@ -1449,6 +1470,38 @@ class HomeController extends ChangeNotifier
     Future.delayed(_recoveryCooldown, () {
       if (!_disposed && _lastReloadTap != null) notifyListeners();
     });
+    return ok;
+  }
+
+  /// Задача 818 — примет ли ядро сохранённый конфиг. При reload ядро сначала
+  /// закрывает работающий экземпляр, и отказ нового конфига оставлял человека
+  /// без VPN. `false` — причина отказа уже в `lastError`, либо за время
+  /// проверки VPN выключился.
+  ///
+  /// Конфиг, на котором ядро уже работает, не проверяется. Нет ответа (старый
+  /// native, таймаут) — reload идёт как прежде.
+  Future<bool> _savedConfigAccepted() async {
+    if (!_state.configChangedNeedRestart) return true;
+    _checkingBeforeReload = true;
+    try {
+      while (true) {
+        final config = _state.configRaw;
+        final check = await _vpn.checkConfig(config);
+        if (_disposed || _state.tunnel != TunnelStatus.connected) return false;
+        // Конфиг успели пересобрать: ядро прочтёт новый, проверять его.
+        if (_state.configRaw != config) continue;
+        if (check == null || check.ok) return true;
+        _addDebug(DebugSource.app,
+            '[vpn] reload skipped, the core refused the config: ${check.error}');
+        _reloadRefusal = check.error;
+        _emit(_state.copyWith(
+            lastError:
+                PrefixedMsg(ErrPrefix.reloadFailed, RawMsg(check.error))));
+        return false;
+      }
+    } finally {
+      _checkingBeforeReload = false;
+    }
   }
 
   /// §667 — единственный гейт «применять ли сохранённый конфиг к живому
@@ -1500,11 +1553,10 @@ class HomeController extends ChangeNotifier
     AppLog.I.info('§338: auto-reload on settings change');
     _emit(_state.copyWith(autoApplying: true));
     try {
-      await reloadVpn();
+      return await reloadVpn();
     } finally {
       if (!_disposed) _emit(_state.copyWith(autoApplying: false));
     }
-    return true;
   }
 
   /// §667 — отложенный повтор [applyIfAutoReload] после cooldown. Один на

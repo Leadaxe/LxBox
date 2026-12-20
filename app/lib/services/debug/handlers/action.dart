@@ -439,7 +439,12 @@ Future<DebugResponse> _reloadVpn(DebugContext ctx) async {
   final home = ctx.requireHome();
   final canReload = home.canReload;
   if (canReload) await home.reloadVpn();
-  return _ok('reload-vpn', {'applied': canReload});
+  // Задача 818 — ядро не приняло конфиг: reload не выполнен, VPN на прежнем.
+  final refusal = canReload ? home.reloadRefusal : null;
+  return _ok('reload-vpn', {
+    'applied': canReload && refusal == null,
+    'error': ?refusal,
+  });
 }
 
 /// `POST /action/clear-error` — сбросить lastError-баннер программно (после того
