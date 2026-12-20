@@ -54,7 +54,7 @@ const _kRouteRuleMatchKeys = {..._kCommonMatchKeys, 'client'};
 const _kDnsRuleMatchKeys = {
   ..._kCommonMatchKeys,
   'ip_accept_any', 'match_response', 'outbound', 'query_client_subnet', //
-  'query_dnssec', 'query_type', 'response_answer', 'response_extra',
+  'query_dnssec', 'query_type', 'race', 'response_answer', 'response_extra',
   'response_ns', 'response_rcode', 'rule_set_ip_cidr_accept_empty',
 };
 
@@ -75,9 +75,12 @@ List<String> healCoreStrictRules(
       : coreAtLeast(coreVersion, kTailscaleDiscoMinCore)
           ? null
           : false;
-  for (final (section, optionKeys, matchKeys) in [
-    ('route', _kRouteOptionsKeys, _kRouteRuleMatchKeys),
-    ('dns', _kDnsRouteOptionsKeys, _kDnsRuleMatchKeys),
+  for (final (section, optionKeys, matchKeys, logicalKeys) in [
+    ('route', _kRouteOptionsKeys, _kRouteRuleMatchKeys, _kLogicalRuleKeys),
+    ('dns', _kDnsRouteOptionsKeys, _kDnsRuleMatchKeys, {
+      ..._kLogicalRuleKeys,
+      'race',
+    }),
   ]) {
     final block = config[section];
     final rules = block is Map ? block['rules'] : null;
@@ -92,7 +95,7 @@ List<String> healCoreStrictRules(
       };
       if (own != null) {
         final match =
-            rule['type'] == 'logical' ? _kLogicalRuleKeys : matchKeys;
+            rule['type'] == 'logical' ? logicalKeys : matchKeys;
         final extra = [
           for (final k in rule.keys)
             if (!own.contains(k) && !match.contains(k)) k,

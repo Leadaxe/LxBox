@@ -56,6 +56,29 @@ void main() {
     });
   });
 
+  test('race — ключ DNS-правил, простых и логических; в маршруте лишний', () {
+    Map<String, dynamic> simple() => {
+          'match_response': 'a',
+          'race': true,
+          'action': 'reject',
+        };
+    Map<String, dynamic> logical() => {
+          'type': 'logical',
+          'mode': 'or',
+          'rules': <Map<String, dynamic>>[
+            {'match_response': 'a'},
+          ],
+          'race': true,
+          'action': 'reject',
+        };
+    for (final make in [simple, logical]) {
+      final r = make();
+      expect(heal(r, section: 'dns'), isEmpty);
+      expect(r, make());
+      expect(heal(make()), hasLength(1));
+    }
+  });
+
   test('route-options и DNS: лишнее снято по своей таблице', () {
     final route = <String, dynamic>{
       'ip_version': 6,
