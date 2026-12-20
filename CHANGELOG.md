@@ -10,13 +10,13 @@
 
 ### Changed
 
-- **Core sing-box-lx `v1.15.0-lx.1-rc.6`
+- **Core sing-box-lx `v1.15.0-lx.1-rc.7`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that
   uses IPv6 through a server without IPv6 gets a refusal at once and goes to
   IPv4 ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)); the switch
   is in Traffic Processing. (RU: Ядро
-  sing-box-lx `v1.15.0-lx.1-rc.6`. Сайт, запрещённый по домену, больше не
+  sing-box-lx `v1.15.0-lx.1-rc.7`. Сайт, запрещённый по домену, больше не
   открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
   IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
   выключатель — в правиле Traffic Processing.)
