@@ -334,20 +334,29 @@ void main() {
         }
       });
       expect(a.stickyHash, [StickyHashKey.process, StickyHashKey.destPort]);
-      expect(a.stickyExtra, ['base_domain|dest_ip']);
-      // Хранилище, канон и группа ядра — элемент на месте.
+      const asRead = ['process', 'base_domain|dest_ip', 'dest_port'];
+      expect(a.stickyAsRead, asRead);
+      // Хранилище, канон и группа ядра — список как записан, в том же порядке.
       final back = DirectionAuto.fromJson(a.toJson());
-      expect(back.stickyExtra, ['base_domain|dest_ip']);
+      expect(back.stickyAsRead, asRead);
       final rec = directionAutoToRecord(a.copyWith(mode: UrltestMode.balancer));
-      expect(rec['sticky_hash'], ['process', 'dest_port', 'base_domain|dest_ip']);
-      expect(directionAutoFromRecord(rec).stickyExtra, ['base_domain|dest_ip']);
+      expect(rec['sticky_hash'], asRead);
+      expect(directionAutoFromRecord(rec).stickyAsRead, asRead);
+      // Чип выключили и включили другой: записанный порядок держится,
+      // новый — в конце.
+      expect(
+          stickyHashWire(
+              [StickyHashKey.destPort, StickyHashKey.sourceIp], asRead),
+          ['base_domain|dest_ip', 'dest_port', 'source_ip']);
+      // Список из одних знакомых — как раньше, по чипам.
+      expect(stickyHashAsRead(['domain', 'process']), isEmpty);
       expect(
           (buildAutoGroup(
             tag: 'f-auto',
             outbounds: const ['a'],
             a: a.copyWith(mode: UrltestMode.balancer),
           )['balancer'] as Map)['sticky_hash'],
-          ['process', 'dest_port', 'base_domain|dest_ip']);
+          asRead);
     });
 
     test('только элементы без чипа — не выключение', () {
@@ -364,7 +373,9 @@ void main() {
           ['process|source_ip', 'base_domain|process|dest_ip']);
       expect(directionAutoFromRecord({
         'sticky_hash': ['none']
-      }).stickyExtra, isEmpty);
+      }).stickyAsRead, isEmpty);
+      expect(a.stickyAsRead,
+          ['process|source_ip', 'base_domain|process|dest_ip']);
     });
   });
 

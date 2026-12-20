@@ -99,8 +99,8 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
   // §208 — режим балансировки + набор sticky-ключей (round_robin)
   late UrltestMode _autoMode;
   late Set<StickyHashKey> _autoSticky;
-  /// Элементы `sticky_hash` без чипа — уходят обратно как есть.
-  late List<String> _autoStickyExtra;
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа.
+  late List<String> _autoStickyAsRead;
 
   @override
   void initState() {
@@ -140,7 +140,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
     _autoPoolToleranceCtrl =
         TextEditingController(text: a.poolTolerance.toString());
     _autoSticky = a.stickyHash.toSet();
-    _autoStickyExtra = a.stickyExtra;
+    _autoStickyAsRead = a.stickyAsRead;
 
     for (final ctrl in [
       _labelCtrl,
@@ -220,7 +220,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               stickyHash: StickyHashKey.values
                   .where(_autoSticky.contains)
                   .toList(),
-              stickyExtra: _autoStickyExtra,
+              stickyAsRead: _autoStickyAsRead,
             )
           : null,
     );

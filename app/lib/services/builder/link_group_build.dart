@@ -87,7 +87,7 @@ DirectionAuto linkGroupAuto(LinkGroup g) {
     pool: p.pool,
     poolTolerance: p.poolTolerance,
     stickyHash: p.stickyHash,
-    stickyExtra: p.stickyExtra,
+    stickyAsRead: p.stickyAsRead,
   );
 }
 

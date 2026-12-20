@@ -102,8 +102,8 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
   late UrltestMode _autoMode;
   late bool _interrupt;
   late Set<StickyHashKey> _sticky;
-  /// Элементы `sticky_hash` без чипа — уходят обратно как есть.
-  late List<String> _stickyExtra;
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа.
+  late List<String> _stickyAsRead;
 
   @override
   void initState() {
@@ -124,7 +124,7 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
     _autoMode = r?.auto?.mode ?? kNewAutoMode;
     _interrupt = a.interruptExistConnections;
     _sticky = a.stickyHash.toSet();
-    _stickyExtra = a.stickyExtra;
+    _stickyAsRead = a.stickyAsRead;
     for (final c in _ctrls) {
       c.addListener(_changed);
     }
@@ -192,7 +192,7 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
         poolTolerance: clampDirectionPoolTolerance(
             int.tryParse(_poolToleranceCtrl.text.trim()) ?? 0),
         stickyHash: StickyHashKey.values.where(_sticky.contains).toList(),
-        stickyExtra: _stickyExtra,
+        stickyAsRead: _stickyAsRead,
       ),
     );
   }

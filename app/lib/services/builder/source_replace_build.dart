@@ -172,7 +172,7 @@ Map<String, dynamic> buildAutoGroup({
       // §604 — последний рубеж: прямой конструктор DirectionAuto не клэмпит.
       'pool_tolerance': clampDirectionPoolTolerance(a.poolTolerance),
       // Пустой набор ядро схлопывает в умолчание; выключение — ["none"].
-      'sticky_hash': stickyHashWire(a.stickyHash, a.stickyExtra),
+      'sticky_hash': stickyHashWire(a.stickyHash, a.stickyAsRead),
     };
   }
   return group;

@@ -87,7 +87,7 @@ DirectionAuto directionAutoFromRecord(Map<String, dynamic> j) {
       (j['pool_tolerance'] as num?)?.toInt() ?? fallback.poolTolerance,
     ),
     stickyHash: sticky,
-    stickyExtra: stickyHashExtraOf(rawSticky),
+    stickyAsRead: stickyHashAsRead(rawSticky),
   );
 }
 
@@ -107,6 +107,6 @@ Map<String, dynamic> directionAutoToRecord(DirectionAuto a) => {
     'pool_tolerance': clampDirectionPoolTolerance(a.poolTolerance),
     // Пустой список у мобилы = липкость выключена; канон выражает
     // выключение явным ["none"], а пустой список схлопнул бы в умолчание.
-    'sticky_hash': stickyHashWire(a.stickyHash, a.stickyExtra),
+    'sticky_hash': stickyHashWire(a.stickyHash, a.stickyAsRead),
   },
 };

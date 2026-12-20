@@ -100,8 +100,9 @@ class AutoSelectParams {
   final int poolTolerance;
   final List<StickyHashKey> stickyHash;
 
-  /// Элементы `sticky_hash` без чипа (`stickyHashExtraOf`) — хранятся как есть.
-  final List<String> stickyExtra;
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа
+  /// (`stickyHashAsRead`); иначе пусто.
+  final List<String> stickyAsRead;
 
   /// §208 — рвать ли живые соединения при смене выбранного узла. Дефолт ядра
   /// `false`: старые соединения доживают на прежнем узле, новые открываются
@@ -117,7 +118,7 @@ class AutoSelectParams {
     this.pool = 3,
     this.poolTolerance = 0,
     this.stickyHash = kDefaultStickyHash,
-    this.stickyExtra = const [],
+    this.stickyAsRead = const [],
     this.interruptExistConnections = false,
   });
 
@@ -130,7 +131,7 @@ class AutoSelectParams {
     int? pool,
     int? poolTolerance,
     List<StickyHashKey>? stickyHash,
-    List<String>? stickyExtra,
+    List<String>? stickyAsRead,
     bool? interruptExistConnections,
   }) =>
       AutoSelectParams(
@@ -143,7 +144,7 @@ class AutoSelectParams {
         poolTolerance:
             poolTolerance == null ? this.poolTolerance : clampPoolTolerance(poolTolerance),
         stickyHash: stickyHash ?? this.stickyHash,
-        stickyExtra: stickyExtra ?? this.stickyExtra,
+        stickyAsRead: stickyAsRead ?? this.stickyAsRead,
         interruptExistConnections:
             interruptExistConnections ?? this.interruptExistConnections,
       );
@@ -161,13 +162,13 @@ class AutoSelectParams {
           poolTolerance == other.poolTolerance &&
           const ListEquality<StickyHashKey>()
               .equals(stickyHash, other.stickyHash) &&
-          const ListEquality<String>().equals(stickyExtra, other.stickyExtra) &&
+          const ListEquality<String>().equals(stickyAsRead, other.stickyAsRead) &&
           interruptExistConnections == other.interruptExistConnections);
 
   @override
   int get hashCode => Object.hash(url, interval, tolerance, idleTimeout, mode,
       pool, poolTolerance, const ListEquality<StickyHashKey>().hash(stickyHash),
-      const ListEquality<String>().hash(stickyExtra),
+      const ListEquality<String>().hash(stickyAsRead),
       interruptExistConnections);
 
   /// Поля sing-box для `type: urltest`.
@@ -195,7 +196,7 @@ class AutoSelectParams {
           'balancer': <String, dynamic>{
             'pool': pool,
             'pool_tolerance': poolTolerance,
-            'sticky_hash': stickyHashWire(stickyHash, stickyExtra),
+            'sticky_hash': stickyHashWire(stickyHash, stickyAsRead),
           },
         },
       };

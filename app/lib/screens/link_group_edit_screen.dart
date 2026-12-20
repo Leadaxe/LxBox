@@ -143,8 +143,8 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
   late bool _interrupt;
   late UrltestMode _mode;
   late Set<StickyHashKey> _sticky;
-  /// Элементы `sticky_hash` без чипа — уходят обратно как есть.
-  late List<String> _stickyExtra;
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа.
+  late List<String> _stickyAsRead;
   late List<GroupMember> _members;
 
   /// Снимок «как открыли» в той же нормализации, что [_snapshot].
@@ -166,7 +166,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     _interrupt = p.interruptExistConnections;
     _mode = p.mode;
     _sticky = p.stickyHash.toSet();
-    _stickyExtra = p.stickyExtra;
+    _stickyAsRead = p.stickyAsRead;
     _members = [...g.members];
     // Новая группа без участников открывается на Members.
     _tabs = TabController(
@@ -223,7 +223,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
             int.tryParse(_poolToleranceCtrl.text.trim()) ?? d.poolTolerance),
         stickyHash:
             StickyHashKey.values.where(_sticky.contains).toList(),
-        stickyExtra: _stickyExtra,
+        stickyAsRead: _stickyAsRead,
         interruptExistConnections: _interrupt,
       ),
     );

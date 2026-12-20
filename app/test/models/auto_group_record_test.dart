@@ -123,16 +123,16 @@ void main() {
         'sticky_hash': ['base_domain', 'process'],
       });
       expect(p.stickyHash, [StickyHashKey.process]);
-      expect(p.stickyExtra, ['base_domain']);
+      expect(p.stickyAsRead, ['base_domain', 'process']);
       final g = _spec(const RuleMembers(),
           params: p.copyWith(mode: UrltestMode.fastest));
       final strategy = (_write(g)['group'] as Map)['strategy'] as Map;
-      expect(strategy['sticky_hash'], ['process', 'base_domain'],
+      expect(strategy['sticky_hash'], ['base_domain', 'process'],
           reason: 'не умолчание — пишется и у least_test');
       final back = _read(_write(g));
-      expect(back.group.params.stickyExtra, ['base_domain']);
+      expect(back.group.params.stickyAsRead, ['base_domain', 'process']);
       expect((p.toJson()['balancer'] as Map)['sticky_hash'],
-          ['process', 'base_domain']);
+          ['base_domain', 'process']);
       expect(
           (p.copyWith(mode: UrltestMode.balancer, stickyHash: const [])
               .toJson()['balancer'] as Map)['sticky_hash'],
