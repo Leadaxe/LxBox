@@ -98,12 +98,12 @@ void main() {
         ],
       },
       'dns': {
-        'rules': <Map<String, dynamic>>[
-          {
+        'rules': List<Map<String, dynamic>>.unmodifiable([
+          <String, dynamic>{
             'client': ['chrome'],
             'action': 'reject',
           },
-        ],
+        ]),
       },
     };
     final w = healCoreStrictRules(config, coreVersion: c115);

@@ -144,7 +144,12 @@ List<String> healCoreStrictRules(
       }
       if (disco != null) _renameTailscaleProtocol(rule, disco: disco);
     }
-    rules.removeWhere((r) => leftOut.any((x) => identical(x, r)));
+    // Новый список того же типа: пришедший бывает неизменяемым.
+    if (leftOut.isNotEmpty) {
+      block['rules'] = rules
+          .where((r) => !leftOut.any((x) => identical(x, r)))
+          .toList();
+    }
   }
   return out;
 }
