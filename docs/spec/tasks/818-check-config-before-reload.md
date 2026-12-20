@@ -4,7 +4,7 @@
 |-------|-------|
 | Status | Done: written, tested, checked on the emulator |
 | Start date | 2026-12-20 |
-| End date | 2026-12-20 |
+| End date | 2026-12-20; nodes on restart 2026-12-21 |
 | Related specs | [478F](478F-core-rejected-node-auto-disable/spec.md) protects Start; [817](817-strict-core-options.md) |
 
 ## Problem
@@ -29,7 +29,16 @@ Approved by the owner on 2026-12-20: ask the core before the reload.
 - The config the core already runs is not checked: a reload to recover the
   connection takes as long as before.
 - No answer from the core (the 10 s limit): the reload goes on as before.
-- Nodes are not switched off here; that stays with Start.
+- Nodes the core names are switched off, as on Start (the owner's decision of
+  2026-12-21; until then this stayed with Start). The refusal starts the same
+  quiet loop of [478F](478F-core-rejected-node-auto-disable/spec.md) without its
+  two real starts: the node is switched off with the core's reason, the config
+  is rebuilt and checked again, the same limit of 10 rounds and the same
+  question; the running VPN is not touched all this time. A clean config is
+  then applied by the reload as usual and the "N disabled" banner shows the
+  nodes. A refusal not about a node, the same node named twice, Stop on the
+  question or a cancel: no reload, the reason is shown as above. While the loop
+  runs the Start/Stop button stays Stop and stops the VPN.
 
 Not covered: the background update with the window closed (the owner's decision
 of 2026-12-11: if it did not come up, stop), and a config the core accepts but
@@ -45,3 +54,6 @@ fails to start, for example a port in use.
   changes in a row on a full set of rules and nodes: no false refusals.
 - Cost: 0.06 s more on 59 nodes, about 0.1 s on 1007; the peak memory is the same.
 - Not checked: a phone; the assistant; a core that does not answer within 10 s.
+- Switching nodes off on restart: `app/test/services/core_reject_guard_test.dart`
+  (group 818), `app/test/controllers/reload_checks_config_test.dart`; the
+  emulator check goes with the core `v1.15.0-lx.1-rc.7` acceptance.

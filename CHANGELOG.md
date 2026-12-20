@@ -21,6 +21,16 @@
   IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
   выключатель — в правиле Traffic Processing.)
 
+- **A node the core refuses no longer blocks a restart of the VPN**
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an
+  updated subscription or a changed setting brings a node the core does not
+  accept, Reload, the automatic restart and the button tap switch that node off
+  the same way Start does, while the VPN keeps working, and then apply the new
+  config; the banner names the nodes. (RU: Узел, который не принимает ядро,
+  больше не мешает перезапуску VPN: Reload, автоперезапуск и нажатие кнопки
+  выключают такой узел так же, как Start, пока VPN продолжает работать, и
+  применяют новый конфиг; плашка называет выключенные узлы.)
+
 ### Added
 
 - **ip.wtf in the ready checks of a server and of URL check.** It shows the exit

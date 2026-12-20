@@ -129,7 +129,9 @@ class HomeControls extends StatelessWidget {
           onPressed: pressable
               ? () {
                   HapticService.I.onConnectTap();
-                  if (checking) {
+                  // Задача 818 — цикл перед перезапуском идёт при живом VPN:
+                  // кнопка там остаётся Stop и останавливает VPN.
+                  if (checking && !state.tunnelUp) {
                     CoreRejectState.I.cancelRun();
                   } else if (state.tunnelUp) {
                     confirmStop(context, controller, state);

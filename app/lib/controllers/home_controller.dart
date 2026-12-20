@@ -1371,6 +1371,18 @@ class HomeController extends ChangeNotifier
   String? get reloadRefusal => _reloadRefusal;
   String? _reloadRefusal;
 
+  /// Задача 818, решение владельца 21.12.2026 — что делать с отказом ядра
+  /// перед перезапуском: выключить названные узлы, как при Start
+  /// (`healReloadRefusal`). Привязывает экран, у которого есть контроллер
+  /// подписок; без привязки — отказ показывается, как раньше.
+  Future<({bool clean, String error})> Function(String error)?
+      _reloadRefusalHealer;
+
+  void bindReloadRefusalHealer(
+          Future<({bool clean, String error})> Function(String error)?
+              healer) =>
+      _reloadRefusalHealer = healer;
+
   /// 801 — число успешных reload'ов: по разнице до и после реакции на
   /// автообновление экран решает, перезапускался ли туннель.
   int get reloadCount => _reloadCount;
@@ -1484,6 +1496,7 @@ class HomeController extends ChangeNotifier
     _reloadRefusal = null;
     if (!_state.configChangedNeedRestart) return true;
     _checkingBeforeReload = true;
+    var healed = false;
     try {
       while (true) {
         final config = _state.configRaw;
@@ -1492,12 +1505,27 @@ class HomeController extends ChangeNotifier
         // Конфиг успели пересобрать: ядро прочтёт новый, проверять его.
         if (_state.configRaw != config) continue;
         if (check == null || check.ok) return true;
+        var refusal = check.error;
+        // Узлы, мешающие подъёму, выключаются, как при Start; один раз на
+        // перезапуск — цикл выключения сам доводит конфиг до чистого.
+        final healer = _reloadRefusalHealer;
+        if (healer != null && !healed) {
+          healed = true;
+          _addDebug(DebugSource.app,
+              '[vpn] the core refused the config before restart: $refusal');
+          final r = await healer(refusal);
+          if (_disposed || _state.tunnel != TunnelStatus.connected) {
+            return false;
+          }
+          if (r.clean) continue;
+          if (r.error.isEmpty) return false; // отменил человек
+          refusal = r.error;
+        }
         _addDebug(DebugSource.app,
-            '[vpn] restart skipped, the core refused the config: ${check.error}');
-        _reloadRefusal = check.error;
+            '[vpn] restart skipped, the core refused the config: $refusal');
+        _reloadRefusal = refusal;
         _emit(_state.copyWith(
-            lastError:
-                PrefixedMsg(ErrPrefix.reloadFailed, RawMsg(check.error))));
+            lastError: PrefixedMsg(ErrPrefix.reloadFailed, RawMsg(refusal))));
         return false;
       }
     } finally {
