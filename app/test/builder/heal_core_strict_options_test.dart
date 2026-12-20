@@ -134,4 +134,60 @@ void main() {
     heal(r115, core: c114);
     expect(r115, rule());
   });
+
+  test('оба fragment: в route-options — один на любом ядре, с outbound — с rc.6',
+      () {
+    for (final (core, action, healed) in [
+      (c115, 'route-options', true),
+      (c114, 'route-options', true),
+      (c115, 'route', true),
+      (c114, 'route', false),
+      ('', 'route', false),
+    ]) {
+      final r = <String, dynamic>{
+        'action': action,
+        'tls_fragment': true,
+        'tls_record_fragment': true,
+      };
+      expect(heal(r, core: core), hasLength(healed ? 1 : 0),
+          reason: '$core $action');
+      expect(r.containsKey('tls_fragment'), !healed);
+      expect(r['tls_record_fragment'], isTrue);
+    }
+  });
+
+  test('узлы и DNS-серверы: пара методов — один record, одиночный цел', () {
+    Map<String, dynamic> config() => {
+          'outbounds': [
+            {
+              'tag': 'both',
+              'tls': {'fragment': true, 'record_fragment': true},
+            },
+            {
+              'tag': 'one',
+              'tls': {'fragment': true, 'record_fragment': false},
+            },
+          ],
+          'dns': {
+            'servers': [
+              {
+                'tag': 'doh',
+                'tls': {'fragment': true, 'record_fragment': true},
+              },
+            ],
+          },
+        };
+    final a = config();
+    expect(healTlsFragmentPair(a, coreVersion: c115), ['both', 'doh']);
+    expect((a['outbounds'] as List).first, {
+      'tag': 'both',
+      'tls': {'record_fragment': true},
+    });
+    expect((a['outbounds'] as List).last, (config()['outbounds'] as List).last);
+    for (final core in [c114, '']) {
+      final b = config();
+      expect(healTlsFragmentPair(b, coreVersion: core), isEmpty);
+      expect(b, config());
+    }
+  });
 }

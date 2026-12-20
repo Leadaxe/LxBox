@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: the extra keys and the Tailscale name are done; what stays of the two fragmentation methods is for the owner to decide; not checked on a device |
+| Status | In progress: written and tested; not checked on a device |
 | Start date | 2026-12-20 |
 | End date | — |
 | Related specs | [814](814-fast-fail-ipv6-refusal.md) came with the same core; core: `v1.14.10-lx.57`, `v1.15.0-lx.1-rc.6` |
@@ -26,9 +26,10 @@ The build repairs the config it generates; what the user wrote is not changed.
 - **Extra key:** removed, with a warning that names the rule and the keys. The
   older core ignored it, so the rule does the same as before. Rules with other
   actions are left alone: they were strict already.
-- **Both fragmentation methods:** one has to stay on a core not older than
-  `1.15.0-lx.1-rc.6`. Which one is not decided yet: TLS Record Fragment, as the
-  screen advises starting with it, or TLS Fragment, as contract 1.1.237 says.
+- **Both fragmentation methods:** from `1.15.0-lx.1-rc.6` on
+  `record_fragment` stays, with a warning: the screen advises starting with it.
+  This does change behaviour, one method works instead of two. On the 1.14 line
+  both stay, except in a `route-options` rule. The node test gets the same.
 - **Tailscale:** the name is written the way the core knows it, silently:
   `tailscale-disco` from `1.15.0-lx.1-rc.6` on, `tailscale` before. An unknown
   core version changes nothing.

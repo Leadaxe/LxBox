@@ -1179,6 +1179,13 @@ Future<BuildResult?> _buildConfig({
     coreVersion: settings.coreVersion,
     ruleNames: {for (final r in customRules) r.id: r.name},
   ));
+  final pairHealed =
+      healTlsFragmentPair(config, coreVersion: settings.coreVersion);
+  if (pairHealed.isNotEmpty) {
+    emitWarnings.add('TLS Fragment and TLS Record Fragment are both on for '
+        '${pairHealed.length} server(s). The core takes only one of them, '
+        'TLS Record Fragment is used.');
+  }
 
   // §281 — неизвестный uTLS fingerprint = fatal у ядра при создании outbound
   // («unknown uTLS fingerprint») — конфиг не встаёт целиком. Парсер уже

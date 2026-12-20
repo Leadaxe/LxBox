@@ -3,6 +3,10 @@ part of '../post_steps.dart';
 /// 817 — первое ядро, где протокол `tailscale` зовётся `tailscale-disco`.
 const String kTailscaleDiscoMinCore = '1.15.0-lx.1-rc.6';
 
+/// 817 — первое ядро, где `fragment` и `record_fragment` — один метод: оба
+/// сразу валят загрузку. У `route-options` так было и раньше.
+const String kSingleFragmentMinCore = '1.15.0-lx.1-rc.6';
+
 /// 817 — ключи действий, которые ядро (с `1.14.10-lx.57` и `1.15.0-lx.1-rc.5`)
 /// разбирает строго: лишний ключ в правиле с таким действием валит загрузку.
 /// Раньше ядро его молча пропускало. Остальные действия были строгими всегда.
@@ -105,6 +109,16 @@ List<String> healCoreStrictRules(
               'accept it with this action.');
         }
       }
+      if (rule['tls_fragment'] == true &&
+          rule['tls_record_fragment'] == true &&
+          (action == 'route-options' ||
+              coreKnownAtLeast(coreVersion, kSingleFragmentMinCore))) {
+        rule.remove('tls_fragment');
+        final name = ruleNames[ruleOwner[rule]] ?? '';
+        out.add('Rule ${name.isEmpty ? '#$i' : '"$name"'} ($section): '
+            'tls_fragment removed — the core takes only one of tls_fragment '
+            'and tls_record_fragment.');
+      }
       if (disco != null) _renameTailscaleProtocol(rule, disco: disco);
     }
   }
@@ -130,4 +144,32 @@ void _renameTailscaleProtocol(Map<String, dynamic> rule, {required bool disco}) 
   for (final r in nested) {
     if (r is Map<String, dynamic>) _renameTailscaleProtocol(r, disco: disco);
   }
+}
+
+/// 817 — узлы и DNS-серверы, у которых включены оба метода фрагментации: ядру
+/// с [kSingleFragmentMinCore] остаётся `record_fragment`. Теги — в ответе.
+/// Авторское тело правится тоже: ядро его не загрузит.
+List<String> healTlsFragmentPair(
+  Map<String, dynamic> config, {
+  required String coreVersion,
+}) {
+  final out = <String>[];
+  if (!coreKnownAtLeast(coreVersion, kSingleFragmentMinCore)) return out;
+  final dns = config['dns'];
+  for (final list in [
+    config['outbounds'],
+    config['endpoints'],
+    if (dns is Map) dns['servers'],
+  ]) {
+    if (list is! List) continue;
+    for (final e in list) {
+      if (e is! Map) continue;
+      final tls = e['tls'];
+      if (tls is! Map) continue;
+      if (tls['fragment'] != true || tls['record_fragment'] != true) continue;
+      tls.remove('fragment');
+      out.add(e['tag']?.toString() ?? '');
+    }
+  }
+  return out;
 }
