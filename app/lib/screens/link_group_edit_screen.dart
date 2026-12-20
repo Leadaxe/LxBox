@@ -48,6 +48,7 @@ import '../widgets/reorder_grab_strip.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
+import '../widgets/sticky_hash_chips.dart';
 
 /// Результат экрана: сохранённая группа или удаление.
 class LinkGroupEditResult {
@@ -165,7 +166,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     _enabled = g.enabled;
     _interrupt = p.interruptExistConnections;
     _mode = p.mode;
-    _sticky = p.stickyHash.toSet();
+    _sticky = stickyKeysForForm(p.stickyHash);
     _stickyAsRead = p.stickyAsRead;
     _members = [...g.members];
     // Новая группа без участников открывается на Members.
@@ -775,31 +776,9 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
         Text(getLocalText.s("Sticky session by"),
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 4),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final k in StickyHashKey.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: FilterChip(
-                    // l10n-exempt: ключ ядра (wire), как у Направления
-                    label: Text(k.wire.replaceAll('_', ' '),
-                        style: const TextStyle(fontSize: 12)),
-                    selected: _sticky.contains(k),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    onSelected: (sel) => setState(() {
-                      if (sel) {
-                        _sticky.add(k);
-                      } else {
-                        _sticky.remove(k);
-                      }
-                    }),
-                  ),
-                ),
-            ],
-          ),
+        StickyHashChips(
+          keys: _sticky,
+          onChanged: (v) => setState(() => _sticky = v),
         ),
       ],
       const SizedBox(height: 12),

@@ -8203,5 +8203,8 @@
   },
   "Name already taken": {
     "value": "名称已被占用"
+  },
+  "+ no domain → by app, no app → by address": {
+    "value": "+ 无域名 → 按应用，无应用 → 按地址"
   }
 }

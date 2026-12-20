@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/screens/source_replace_screen.dart';
 
@@ -14,7 +15,8 @@ class _Host {
 void main() {
   const initial = SourceReplace(mode: ReplaceMode.manual, tag: 'vpn-1');
 
-  Future<_Host> open(WidgetTester tester) async {
+  Future<_Host> open(WidgetTester tester,
+      {SourceReplace initial = initial}) async {
     final host = _Host();
     await tester.pumpWidget(MaterialApp(
       home: Builder(
@@ -60,6 +62,22 @@ void main() {
     expect(dialog(), findsNothing);
     expect(host.closed, isTrue);
     expect(host.result, isNull);
+  });
+
+  testWidgets('прежний domain у балансировщика — без правок диалога нет',
+      (tester) async {
+    final host = await open(tester,
+        initial: const SourceReplace(
+          mode: ReplaceMode.auto,
+          tag: 'vpn-1',
+          auto: DirectionAuto(
+            mode: UrltestMode.balancer,
+            stickyHash: [StickyHashKey.process, StickyHashKey.domain],
+          ),
+        ));
+    await back(tester);
+    expect(dialog(), findsNothing);
+    expect(host.closed, isTrue);
   });
 
   testWidgets('вернул как было — диалога нет', (tester) async {

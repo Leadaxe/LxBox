@@ -12,6 +12,7 @@ import '../widgets/urltest_mode_picker.dart';
 import '../services/settings_storage.dart' show SettingsStorage, DirectionDeleteImpact;
 import '../widgets/adaptive_field_row.dart';
 import '../widgets/delete_retarget_dialog.dart';
+import '../widgets/sticky_hash_chips.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 
@@ -139,7 +140,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
     _autoPoolCtrl = TextEditingController(text: a.pool.toString());
     _autoPoolToleranceCtrl =
         TextEditingController(text: a.poolTolerance.toString());
-    _autoSticky = a.stickyHash.toSet();
+    _autoSticky = stickyKeysForForm(a.stickyHash);
     _autoStickyAsRead = a.stickyAsRead;
 
     for (final ctrl in [
@@ -354,8 +355,12 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
 
   /// §208 — равенство sticky-наборов (порядок детерминирован в _snapshot, но
   /// сравниваем как множества — безопаснее).
-  static bool _sameSticky(List<StickyHashKey> a, List<StickyHashKey> b) =>
-      a.length == b.length && a.toSet().containsAll(b);
+  /// Прежний `domain` форма показывает чипом «domain» и пишет `base_domain`
+  /// ([stickyKeysForForm]) — открыть и закрыть такое Направление не правка.
+  static bool _sameSticky(List<StickyHashKey> a, List<StickyHashKey> b) {
+    final x = stickyKeysForForm(a), y = stickyKeysForForm(b);
+    return x.length == y.length && x.containsAll(y);
+  }
 
   Future<void> _handleBack() async {
     if (!_isDirty()) {
@@ -952,56 +957,22 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
       const SizedBox(height: 4),
       // §208 — чипы в один ряд с горизонтальной прокруткой (не Wrap-перенос:
       // юзер просил листать лево-право). 5 ключей не влезают в узкий экран.
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final k in StickyHashKey.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: FilterChip(
-                  label: Text(_stickyLabel(k),
-                      style: const TextStyle(fontSize: 12)),
-                  selected: _autoSticky.contains(k),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onSelected: (sel) => setState(() {
-                    if (sel) {
-                      _autoSticky.add(k);
-                    } else {
-                      _autoSticky.remove(k);
-                    }
-                  }),
-                ),
-              ),
-          ],
+      StickyHashChips(
+        keys: _autoSticky,
+        onChanged: (v) => setState(() => _autoSticky = v),
+        below: Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: _previewLine(
+            cs,
+            _autoSticky.isEmpty
+                ? getLocalText
+                    .s("none selected → no stickiness (pure rotation)")
+                : getLocalText
+                    .s("sessions stick to a server by the selected keys"),
+          ),
         ),
       ),
-      const SizedBox(height: 2),
-      _previewLine(
-        cs,
-        _autoSticky.isEmpty
-            ? getLocalText.s("none selected → no stickiness (pure rotation)")
-            : getLocalText.s(
-                "sessions stick to a server by the selected keys"),
-      ),
     ];
-  }
-
-  /// Человекочитаемый лейбл sticky-ключа (wire — snake_case, в UI — пробелы).
-  static String _stickyLabel(StickyHashKey k) {
-    switch (k) {
-      case StickyHashKey.process:
-        return 'process';
-      case StickyHashKey.domain:
-        return 'domain';
-      case StickyHashKey.sourceIp:
-        return 'source ip';
-      case StickyHashKey.destIp:
-        return 'dest ip';
-      case StickyHashKey.destPort:
-        return 'dest port';
-    }
   }
 
   /// Значения полей автовыбора ровно такими, какими они уйдут в хранение:

@@ -180,9 +180,17 @@ String urltestModeEmoji(UrltestMode m) => switch (m) {
 const UrltestMode kNewAutoMode = UrltestMode.hold;
 
 /// §208 — компонент ключа sticky-сессии (round_robin, `balancer.sticky_hash`).
+///
+/// Чип «domain» в форме — один на три значения: [baseDomain] (по сайту),
+/// [siteChain] (по сайту, без домена — программа, без неё — адрес; галочка
+/// «+» под чипами) и прежний [domain] (полное имя хоста), который форма
+/// показывает как чип без «+» и при сохранении пишет [baseDomain]. Решение
+/// владельца 21.12.2026.
 enum StickyHashKey {
   process('process'),
   domain('domain'),
+  baseDomain('base_domain'),
+  siteChain('base_domain|process|dest_ip'),
   sourceIp('source_ip'),
   destIp('dest_ip'),
   destPort('dest_port');
@@ -200,12 +208,36 @@ enum StickyHashKey {
   }
 }
 
-/// §208 — дефолтный sticky-набор для нового round_robin-пула (липкость по
-/// процессу+домену — на практике сессии почти всегда нужны, как дефолт ядра).
+/// §208 — дефолтный sticky-набор для нового round_robin-пула: программа и
+/// чип «domain+» (по сайту, без домена — программа, без неё — адрес). С
+/// 21.12.2026, было `process` + `domain`.
 const List<StickyHashKey> kDefaultStickyHash = [
   StickyHashKey.process,
-  StickyHashKey.domain,
+  StickyHashKey.siteChain,
 ];
+
+/// Значения, которые показывает один чип «domain» (см. [StickyHashKey]).
+const Set<StickyHashKey> kStickySiteKeys = {
+  StickyHashKey.domain,
+  StickyHashKey.baseDomain,
+  StickyHashKey.siteChain,
+};
+
+/// Чипы формы по порядку: чип «domain» представлен [StickyHashKey.baseDomain].
+const List<StickyHashKey> kStickyChips = [
+  StickyHashKey.process,
+  StickyHashKey.baseDomain,
+  StickyHashKey.sourceIp,
+  StickyHashKey.destIp,
+  StickyHashKey.destPort,
+];
+
+/// Набор ключей для формы: прежний `domain` становится чипом «domain» без
+/// «+» и при сохранении записывается `base_domain`.
+Set<StickyHashKey> stickyKeysForForm(Iterable<StickyHashKey> keys) => {
+      for (final k in keys)
+        k == StickyHashKey.domain ? StickyHashKey.baseDomain : k,
+    };
 
 /// `sticky_hash` как он записан, если в нём есть элементы, которых нет среди
 /// [StickyHashKey]: компоненты новых ядер (`base_domain`) и цепочки через `|`
