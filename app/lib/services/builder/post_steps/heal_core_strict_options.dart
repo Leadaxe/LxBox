@@ -73,8 +73,10 @@ final _kConditionKeys = {
   'rule_set_ipcidr_match_source', 'rule_set_ip_cidr_accept_empty',
 });
 
-bool _isCondition(String key, Object? value) =>
+/// `outbound` в маршруте — цель, условие он только в DNS.
+bool _isCondition(String section, String key, Object? value) =>
     _kConditionKeys.contains(key) &&
+    !(key == 'outbound' && section == 'route') &&
     value != null &&
     value != false &&
     value != '' &&
@@ -128,14 +130,14 @@ List<String> healCoreStrictRules(
         if (extra.isNotEmpty) {
           final lost = [
             for (final k in extra)
-              if (_isCondition(k, rule[k])) k,
+              if (_isCondition(section, k, rule[k])) k,
           ];
           extra.forEach(rule.remove);
           final name = ruleNames[ruleOwner[rule]] ?? '';
           final label = 'Rule ${name.isEmpty ? '#$i' : '"$name"'} ($section, '
               '$action)';
           if (lost.isNotEmpty &&
-              !rule.entries.any((e) => _isCondition(e.key, e.value))) {
+              !rule.entries.any((e) => _isCondition(section, e.key, e.value))) {
             leftOut.add(rule);
             out.add('$label left out: the core does not accept its only '
                 'condition (${lost.join(', ')}), without it the rule would '
