@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: written, tested; not yet checked on the emulator |
+| Status | Done: written, tested, checked on the emulator |
 | Start date | 2026-12-20 |
-| End date | — |
+| End date | 2026-12-20 |
 | Related specs | [478F](478F-core-rejected-node-auto-disable/spec.md) protects Start; [817](817-strict-core-options.md) |
 
 ## Problem
@@ -38,3 +38,10 @@ fails to start, for example a port in use.
 ## Verification
 
 - `app/test/controllers/reload_checks_config_test.dart`.
+- Emulator, 2026-12-20, `v1.15.0-lx.1-rc.6`: with a shadowsocks node whose key
+  is too short the VPN stays on after Reload, a tap on the button, the Debug API
+  and the automatic restart, the reason is on the screen, and a 109 MB download
+  in progress finishes intact. With the node removed the new config applies. Six
+  changes in a row on a full set of rules and nodes: no false refusals.
+- Cost: 0.06 s more on 59 nodes, about 0.1 s on 1007; the peak memory is the same.
+- Not checked: a phone; the assistant; a core that does not answer within 10 s.
