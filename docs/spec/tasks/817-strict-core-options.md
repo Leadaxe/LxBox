@@ -30,6 +30,9 @@ The build repairs the config it generates; what the user wrote is not changed.
   `record_fragment` stays, with a warning: the screen advises starting with it.
   This does change behaviour, one method works instead of two. On the 1.14 line
   both stay, except in a `route-options` rule. The node test gets the same.
+- **Last condition removed:** the rule is left out of the config, with a
+  warning: the core accepts `reject` without conditions, and it would block all
+  traffic. A rule that had no conditions to begin with stays.
 - **Tailscale:** the name is written the way the core knows it, silently:
   `tailscale-disco` from `1.15.0-lx.1-rc.6` on, `tailscale` before. An unknown
   core version changes nothing.
