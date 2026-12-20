@@ -115,6 +115,8 @@ class AutoGroupFormState extends State<AutoGroupForm> {
   Set<NodeLink> _picked = {}; // ссылки для режима «список»
   UrltestMode _urlMode = kNewAutoMode;
   Set<StickyHashKey> _sticky = {};
+  /// Элементы `sticky_hash` без чипа — уходят обратно как есть.
+  List<String> _stickyExtra = const [];
   bool _interrupt = false; // §208 — рвать соединения при смене узла
   bool _manual = false; // §565 — род selector: член выбирается вручную
   String _default = ''; // §565 — сырой тег выбранного члена
@@ -190,6 +192,7 @@ class AutoGroupFormState extends State<AutoGroupForm> {
     // §612 — новая группа предлагается в режиме failover.
     _urlMode = s == null ? kNewAutoMode : p.mode;
     _sticky = p.stickyHash.toSet();
+    _stickyExtra = p.stickyExtra;
     _interrupt = p.interruptExistConnections;
     _manual = s?.isManual ?? false;
     _default = s?.manualDefault ?? '';
@@ -254,6 +257,7 @@ class AutoGroupFormState extends State<AutoGroupForm> {
           for (final k in StickyHashKey.values)
             if (_sticky.contains(k)) k,
         ],
+        stickyExtra: _stickyExtra,
         interruptExistConnections: _interrupt,
       ),
       // Синонимы — производное от подписки; у папочной группы их нет, у

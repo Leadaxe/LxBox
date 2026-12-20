@@ -327,13 +327,44 @@ void main() {
       }).poolTolerance, 0);
     });
 
-    test('неизвестный sticky-компонент отбрасывается', () {
+    test('sticky-элемент без чипа хранится и уходит ядру как есть', () {
       final a = DirectionAuto.fromJson({
         'balancer': {
-          'sticky_hash': ['process', 'bogus', 'dest_port']
+          'sticky_hash': ['process', 'base_domain|dest_ip', 'dest_port']
         }
       });
       expect(a.stickyHash, [StickyHashKey.process, StickyHashKey.destPort]);
+      expect(a.stickyExtra, ['base_domain|dest_ip']);
+      // Хранилище, канон и группа ядра — элемент на месте.
+      final back = DirectionAuto.fromJson(a.toJson());
+      expect(back.stickyExtra, ['base_domain|dest_ip']);
+      final rec = directionAutoToRecord(a.copyWith(mode: UrltestMode.balancer));
+      expect(rec['sticky_hash'], ['process', 'dest_port', 'base_domain|dest_ip']);
+      expect(directionAutoFromRecord(rec).stickyExtra, ['base_domain|dest_ip']);
+      expect(
+          (buildAutoGroup(
+            tag: 'f-auto',
+            outbounds: const ['a'],
+            a: a.copyWith(mode: UrltestMode.balancer),
+          )['balancer'] as Map)['sticky_hash'],
+          ['process', 'dest_port', 'base_domain|dest_ip']);
+    });
+
+    test('только элементы без чипа — не выключение', () {
+      final a = DirectionAuto.fromJson({
+        'mode': 'balancer',
+        'balancer': {
+          'sticky_hash': ['process|source_ip', 'base_domain|process|dest_ip']
+        }
+      });
+      expect(a.stickyHash, isEmpty);
+      expect(
+          (buildAutoGroup(tag: 'f-auto', outbounds: const ['a'], a: a)[
+              'balancer'] as Map)['sticky_hash'],
+          ['process|source_ip', 'base_domain|process|dest_ip']);
+      expect(directionAutoFromRecord({
+        'sticky_hash': ['none']
+      }).stickyExtra, isEmpty);
     });
   });
 

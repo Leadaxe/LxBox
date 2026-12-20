@@ -116,6 +116,28 @@ void main() {
           }).stickyHash,
           [StickyHashKey.fromWire('process')]);
     });
+
+    test('sticky-элемент без чипа переживает круг записи и уходит ядру', () {
+      final p = autoSelectParamsFromStrategy({
+        'mode': 'round_robin',
+        'sticky_hash': ['base_domain', 'process'],
+      });
+      expect(p.stickyHash, [StickyHashKey.process]);
+      expect(p.stickyExtra, ['base_domain']);
+      final g = _spec(const RuleMembers(),
+          params: p.copyWith(mode: UrltestMode.fastest));
+      final strategy = (_write(g)['group'] as Map)['strategy'] as Map;
+      expect(strategy['sticky_hash'], ['process', 'base_domain'],
+          reason: 'не умолчание — пишется и у least_test');
+      final back = _read(_write(g));
+      expect(back.group.params.stickyExtra, ['base_domain']);
+      expect((p.toJson()['balancer'] as Map)['sticky_hash'],
+          ['process', 'base_domain']);
+      expect(
+          (p.copyWith(mode: UrltestMode.balancer, stickyHash: const [])
+              .toJson()['balancer'] as Map)['sticky_hash'],
+          ['base_domain']);
+    });
   });
 
   group('терпимое чтение', () {

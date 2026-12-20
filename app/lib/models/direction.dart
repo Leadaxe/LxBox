@@ -207,6 +207,24 @@ const List<StickyHashKey> kDefaultStickyHash = [
   StickyHashKey.domain,
 ];
 
+/// Элементы `sticky_hash`, которых нет среди [StickyHashKey]: компоненты новых
+/// ядер (`base_domain`) и цепочки через `|`. Чипов у них нет, но выбрасывать их
+/// нельзя — это настройка пользователя из другого клиента: хранятся и уходят
+/// ядру как есть, в порядке записи. `none` сюда не входит — это выключение.
+List<String> stickyHashExtraOf(Object? raw) => raw is List
+    ? List.unmodifiable([
+        for (final e in raw)
+          if (e is String && e != 'none' && StickyHashKey.fromWire(e) == null) e,
+      ])
+    : const <String>[];
+
+/// `sticky_hash` для ядра и для канона: компоненты чипов, затем [extra]. Пустой
+/// набор — `["none"]` (ядро схлопывает `[]` в умолчание, §210).
+List<String> stickyHashWire(List<StickyHashKey> known, List<String> extra) {
+  final out = [for (final k in known) k.wire, ...extra];
+  return out.isEmpty ? const ['none'] : out;
+}
+
 /// §208 — нижняя граница размера пула. Ядро `0`→дефолт 3, отриц.→ошибка; из UI
 /// шлём всегда осмысленное (min 1), кламп на клиенте безопаснее. §219 —
 /// публичная (переиспользуется direction_edit_screen для снапшота).
@@ -236,6 +254,7 @@ class DirectionAuto {
     this.pool = 3,
     this.poolTolerance = 0,
     this.stickyHash = kDefaultStickyHash,
+    this.stickyExtra = const [],
   });
 
   final String url; // urltest test endpoint
@@ -259,6 +278,9 @@ class DirectionAuto {
   /// → `sticky_hash: []` (липкость выключена, чистая ротация).
   final List<StickyHashKey> stickyHash;
 
+  /// Элементы `sticky_hash` без чипа ([stickyHashExtraOf]) — хранятся как есть.
+  final List<String> stickyExtra;
+
   DirectionAuto copyWith({
     String? url,
     String? interval,
@@ -269,6 +291,7 @@ class DirectionAuto {
     int? pool,
     int? poolTolerance,
     List<StickyHashKey>? stickyHash,
+    List<String>? stickyExtra,
   }) =>
       DirectionAuto(
         url: url ?? this.url,
@@ -282,6 +305,7 @@ class DirectionAuto {
         poolTolerance:
             poolTolerance == null ? this.poolTolerance : clampDirectionPoolTolerance(poolTolerance),
         stickyHash: stickyHash ?? this.stickyHash,
+        stickyExtra: stickyExtra ?? this.stickyExtra,
       );
 
   factory DirectionAuto.fromJson(Map<String, dynamic> json) {
@@ -311,6 +335,7 @@ class DirectionAuto {
       stickyHash: rawSticky is List
           ? sticky // (включая пустой [] = выкл)
           : kDefaultStickyHash,
+      stickyExtra: stickyHashExtraOf(rawSticky),
     );
   }
 
@@ -326,7 +351,7 @@ class DirectionAuto {
         'balancer': {
           'pool': clampDirectionPool(pool),
           'pool_tolerance': clampDirectionPoolTolerance(poolTolerance),
-          'sticky_hash': stickyHash.map((k) => k.wire).toList(),
+          'sticky_hash': [for (final k in stickyHash) k.wire, ...stickyExtra],
         },
       };
 }
