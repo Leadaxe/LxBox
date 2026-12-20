@@ -1571,6 +1571,7 @@ Routing → DNS → сервер → Params → Outbound (detour).
 | Cloudflare trace (hostname) | `https://cloudflare.com/cdn-cgi/trace` — по имени |
 | IP & location | `https://api.ip2location.io/` |
 | IP info | `https://ipinfo.io/json` |
+| IP & provider (ip.wtf) | `https://ip.wtf/` — запрашивается JSON |
 
 Кнопка **Run** запускает запрос; приложение ждёт ответа 10 секунд. В
 разделе Response — код ответа и время (`200 · 143ms`), ниже тело ответа с

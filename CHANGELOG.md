@@ -23,6 +23,10 @@
 
 ### Added
 
+- **ip.wtf in the ready checks of a server and of URL check.** It shows the exit
+  address with its country, city and provider, so the exit can be compared with
+  IP info. (RU: ip.wtf среди готовых проверок сервера и URL check. Показывает
+  адрес выхода, страну, город и провайдера: выход можно сверить с IP info.)
 - **DNS queries in Statistics → Conns
   ([task 816](docs/spec/tasks/816-conns-rejected-and-dns.md)).** Two buttons
   above the list, Connections and DNS, choose what it shows. With DNS on, each

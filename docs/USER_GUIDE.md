@@ -1582,6 +1582,7 @@ this service will see the node's exit IP.
 | Cloudflare trace (hostname) | `https://cloudflare.com/cdn-cgi/trace` — by name |
 | IP & location | `https://api.ip2location.io/` |
 | IP info | `https://ipinfo.io/json` |
+| IP & provider (ip.wtf) | `https://ip.wtf/` — asks for JSON |
 
 The **Run** button starts the request; the app waits 10 seconds for a
 response. The Response section shows the status code and time
