@@ -1,4 +1,4 @@
-import '../contract/body_sanitizer.dart' show coreAtLeast, coreKnownAtLeast;
+import 'core_chain_capability.dart' show CoreVersion;
 import 'rule_origins.dart' show ruleOwner;
 
 /// 814 — первое ядро с ключами `lx.fast_fail` и `tcp_lookahead` в линии 1.14.
@@ -8,12 +8,19 @@ const String kFastFailMinCore114 = '1.14.10-lx.57';
 /// `1.14.x-lx.N`, а ключей не знает и конфиг с ними не загрузит.
 const String kFastFailMinCore115 = '1.15.0-lx.1-rc.6';
 
-/// 814 — знает ли ядро ключи быстрого отказа. Неразобранная версия — нет:
-/// неизвестный ключ валит загрузку конфига.
-bool coreKnowsFastFail(String coreVersion) =>
-    coreKnownAtLeast(coreVersion, kFastFailMinCore115) ||
-    (coreKnownAtLeast(coreVersion, kFastFailMinCore114) &&
-        !coreAtLeast(coreVersion, '1.15.0-lx.0'));
+/// 814 — знает ли ядро ключи быстрого отказа. Неразобранная версия, сборка
+/// апстрима (без `-lx`) и линия вне таблицы — нет (контракт 1.1.237):
+/// неизвестный ключ валит загрузку конфига. Новая линия — новая строка.
+bool coreKnowsFastFail(String coreVersion) {
+  final v = CoreVersion.parse(coreVersion);
+  if (v == null) return false;
+  final min = switch ((v.major, v.minor)) {
+    (1, 14) => kFastFailMinCore114,
+    (1, 15) => kFastFailMinCore115,
+    _ => null,
+  };
+  return min != null && v.compareTo(CoreVersion.parse(min)!) >= 0;
+}
 
 /// Выключатель «Fast fail for unsupported traffic» пресета Traffic Processing.
 const String kFastFailVar = 'fast_fail_enabled';
