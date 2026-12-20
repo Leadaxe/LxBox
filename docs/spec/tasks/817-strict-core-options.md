@@ -29,6 +29,9 @@ The build repairs the config it generates; what the user wrote is not changed.
 - **Both fragmentation methods:** one has to stay on a core not older than
   `1.15.0-lx.1-rc.6`. Which one is not decided yet: TLS Record Fragment, as the
   screen advises starting with it, or TLS Fragment, as contract 1.1.237 says.
+- **Last condition removed:** the rule is left out of the config, with a
+  warning: the core accepts `reject` without conditions, and it would block all
+  traffic. A rule that had no conditions to begin with stays.
 - **Tailscale:** the name is written the way the core knows it, silently:
   `tailscale-disco` from `1.15.0-lx.1-rc.6` on, `tailscale` before. An unknown
   core version changes nothing.

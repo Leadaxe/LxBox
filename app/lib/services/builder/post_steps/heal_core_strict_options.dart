@@ -58,10 +58,30 @@ const _kDnsRuleMatchKeys = {
   'response_ns', 'response_rcode', 'rule_set_ip_cidr_accept_empty',
 };
 
+/// Всё, что сужает правило хотя бы в одной секции или линии ядра (у обычного
+/// правила `rules` — забытый `type: logical`), без служебных ключей.
+final _kConditionKeys = {
+  ..._kRouteRuleMatchKeys,
+  ..._kDnsRuleMatchKeys,
+  'dns_search_domain', 'dns_server_address', 'gateway_mac_address', 'rules', //
+}.difference(const {
+  'type', 'invert', 'action', 'race', 'rule_set_ip_cidr_match_source', //
+  'rule_set_ipcidr_match_source', 'rule_set_ip_cidr_accept_empty',
+});
+
+bool _isCondition(String key, Object? value) =>
+    _kConditionKeys.contains(key) &&
+    value != null &&
+    value != false &&
+    value != '' &&
+    !(value is List && value.isEmpty);
+
 /// 817 — последний проход по правилам маршрута и DNS: то, на чём строгий
 /// разбор ядра уронил бы конфиг целиком. Правка на месте (метка владельца
 /// висит на объекте правила), на каждую — строка предупреждения. Версия ядра
 /// неизвестна — правок, зависящих от неё, нет (контракт 1.1.237).
+/// Если с лишними ключами уходит последнее условие, правило в конфиг не идёт:
+/// без условий оно перехватило бы весь трафик. Условий не было — остаётся.
 /// [ruleNames] — имя правила пользователя по id владельца ([ruleOwner]).
 List<String> healCoreStrictRules(
   Map<String, dynamic> config, {
@@ -85,6 +105,7 @@ List<String> healCoreStrictRules(
     final block = config[section];
     final rules = block is Map ? block['rules'] : null;
     if (rules is! List) continue;
+    final leftOut = <Object>[];
     for (final (i, rule) in rules.indexed) {
       if (rule is! Map<String, dynamic>) continue;
       final action = rule['action'];
@@ -101,15 +122,29 @@ List<String> healCoreStrictRules(
             if (!own.contains(k) && !match.contains(k)) k,
         ];
         if (extra.isNotEmpty) {
+          final lost = [
+            for (final k in extra)
+              if (_isCondition(k, rule[k])) k,
+          ];
           extra.forEach(rule.remove);
           final name = ruleNames[ruleOwner[rule]] ?? '';
-          out.add('Rule ${name.isEmpty ? '#$i' : '"$name"'} ($section, '
-              '$action): ${extra.join(', ')} removed — the core does not '
+          final label = 'Rule ${name.isEmpty ? '#$i' : '"$name"'} ($section, '
+              '$action)';
+          if (lost.isNotEmpty &&
+              !rule.entries.any((e) => _isCondition(e.key, e.value))) {
+            leftOut.add(rule);
+            out.add('$label left out: the core does not accept its only '
+                'condition (${lost.join(', ')}), without it the rule would '
+                'match all traffic.');
+            continue;
+          }
+          out.add('$label: ${extra.join(', ')} removed — the core does not '
               'accept it with this action.');
         }
       }
       if (disco != null) _renameTailscaleProtocol(rule, disco: disco);
     }
+    rules.removeWhere((r) => leftOut.any((x) => identical(x, r)));
   }
   return out;
 }

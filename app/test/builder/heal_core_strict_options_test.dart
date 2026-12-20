@@ -79,6 +79,43 @@ void main() {
     }
   });
 
+  test('ушло последнее условие — правила нет; условий не было — осталось', () {
+    final config = <String, dynamic>{
+      'route': {
+        'rules': <Map<String, dynamic>>[
+          {...{'query_type': ['A']}, 'action': 'reject'},
+          {
+            'rules': [
+              {
+                'domain': ['a.test'],
+              },
+            ],
+            'domain': <String>[],
+            'action': 'reject',
+          },
+          {'note': 1, 'action': 'reject'},
+          {'port': 53, 'action': 'sniff'},
+        ],
+      },
+      'dns': {
+        'rules': <Map<String, dynamic>>[
+          {
+            'client': ['chrome'],
+            'action': 'reject',
+          },
+        ],
+      },
+    };
+    final w = healCoreStrictRules(config, coreVersion: c115);
+    expect(config['route']['rules'], [
+      {'action': 'reject'},
+      {'port': 53, 'action': 'sniff'},
+    ]);
+    expect(config['dns']['rules'], isEmpty);
+    expect(w, hasLength(4));
+    expect(w.where((e) => e.contains('left out')), hasLength(3));
+  });
+
   test('route-options и DNS: лишнее снято по своей таблице', () {
     final route = <String, dynamic>{
       'ip_version': 6,
