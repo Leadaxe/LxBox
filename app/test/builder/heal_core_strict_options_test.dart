@@ -207,6 +207,16 @@ void main() {
       'tls': {'record_fragment': true},
     });
     expect((a['outbounds'] as List).last, (config()['outbounds'] as List).last);
+    for (final (value, healed) in [('segment', true), ('record', true), ('', false)]) {
+      final tls = <String, dynamic>{'fragment': value, 'record_fragment': true};
+      final c = {
+        'outbounds': [
+          {'tag': 'raw', 'tls': tls},
+        ],
+      };
+      expect(healTlsFragmentPair(c, coreVersion: c115), healed ? ['raw'] : []);
+      expect(tls.containsKey('fragment'), !healed, reason: value);
+    }
     for (final core in [c114, '']) {
       final b = config();
       expect(healTlsFragmentPair(b, coreVersion: core), isEmpty);
