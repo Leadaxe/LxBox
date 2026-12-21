@@ -5108,6 +5108,9 @@
   "Test actions": {
     "value": "测试动作"
   },
+  "Test enabled only": {
+    "value": "仅测试已启用"
+  },
   "Test servers list unavailable": {
     "value": "测试服务器列表不可用"
   },

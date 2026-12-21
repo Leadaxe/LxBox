@@ -118,8 +118,12 @@ class ProbeRunner {
   /// §296 — вызывающий приводит свой домен к `List<NodeSpec?>`: папка передаёт
   /// `folder.members.map((m)=>m.node)` (nullable, unfiltered — НЕ `folder.nodes`,
   /// тот отфильтрован); подписка/сервер — `list.nodes` (disabled §283 → null).
+  ///
+  /// [skip] — позиции, которые не тестируются вовсе и вердикта не получают
+  /// («Test enabled only»: выключенные узлы). Индексы остальных не сдвигаются.
   Future<String> run(
     List<NodeSpec?> nodes, {
+    Set<int> skip = const {},
     required String url,
     required int timeoutMs,
     required void Function(int index, ProbeResult result) onResult,
@@ -155,6 +159,9 @@ class ProbeRunner {
       // вынутые обнуляются, поэтому пересборка после отказа ядра берёт
       // только остаток.
       final pending = [...nodes];
+      for (final i in skip) {
+        if (i >= 0 && i < pending.length) pending[i] = null;
+      }
       for (var i = 0; i < pending.length; i++) {
         final reason = _storedCoreReject(pending[i]);
         if (reason == null) continue;
@@ -180,6 +187,7 @@ class ProbeRunner {
               .brokenByIndex
           : batches.first.brokenByIndex;
       broken.forEach((i, why) {
+        if (skip.contains(i)) return;
         if (nodes[i] != null && !isPending(i)) return;
         onResult(
             i,
