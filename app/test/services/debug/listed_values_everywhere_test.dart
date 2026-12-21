@@ -297,9 +297,9 @@ void main() {
       expect((raw['vars'] as Map)['tun_stack'], 'system');
       expect((raw['vars'] as Map)['log_level'], 'info');
       expect((raw['vars'] as Map)['mtu_align'], 'fill');
-      // Пресет выключен у получателя и включён в файле: параметры — из файла
-      // (§633), чужое значение среди них заменено своим.
-      expect(presetVars(raw), {'dns_ip': '77.88.8.1', 'dns_dot_ip': 'off'});
+      // Пресет есть у получателя: остаётся как у него, с его параметрами
+      // (§633, доработка 21.12.2026), хотя в файле он включён.
+      expect(presetVars(raw), {'dns_ip': '77.88.8.1'});
       expect(dnsVars(raw), {'dns_ip': '8.8.4.4'});
       expect(raw['node_sort_mode'], 'nameAsc');
       expect((raw['vpn_mode'] as Map)['mode'], 'vpn_proxy');
