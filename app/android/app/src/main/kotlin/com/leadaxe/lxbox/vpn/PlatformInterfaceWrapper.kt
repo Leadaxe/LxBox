@@ -5,13 +5,12 @@ import android.os.Build
 import android.os.Process
 import android.system.OsConstants
 import io.nekohasekai.libbox.ConnectionOwner
-import io.nekohasekai.libbox.InterfaceTypeCellular
-import io.nekohasekai.libbox.InterfaceTypeEthernet
-import io.nekohasekai.libbox.InterfaceTypeOther
-import io.nekohasekai.libbox.InterfaceTypeWIFI
-import io.nekohasekai.libbox.InterfaceUpdateListenerRef
+import io.nekohasekai.libbox.InterfaceUpdateListener
+import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.LocalDNSTransport
+import io.nekohasekai.libbox.NetworkInterfaceIterator
 import io.nekohasekai.libbox.PlatformInterface
+import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TunOptions
 import io.nekohasekai.libbox.WIFIState
 import java.net.Inet6Address
@@ -19,7 +18,6 @@ import java.net.InetSocketAddress
 import java.net.InterfaceAddress
 import java.net.NetworkInterface
 import io.nekohasekai.libbox.NetworkInterface as LibboxNetworkInterface
-import io.nekohasekai.libbox.findConnectionOwner as findConnectionOwnerByProcFs
 
 interface PlatformInterfaceWrapper : PlatformInterface {
 
@@ -54,8 +52,8 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             } else {
                 // До Android 10 `getConnectionOwnerUid` нет: владельца ищет ядро
                 // по /proc/net. Ядро 1.14.4 сняло `useProcFS()` и зовёт этот
-                // callback всегда, поиск по procfs — `findConnectionOwner` libbox.
-                findConnectionOwnerByProcFs(
+                // callback всегда, поиск по procfs — `Libbox.findConnectionOwner`.
+                Libbox.findConnectionOwner(
                     ipProtocol, sourceAddress, sourcePort, destinationAddress, destinationPort
                 ).userId
             }
@@ -64,7 +62,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             Process.INVALID_UID
         }
         if (uid == Process.INVALID_UID) {
-            return connectionOwner(Process.INVALID_UID, emptyList())
+            return ConnectionOwner().apply { userId = Process.INVALID_UID }
         }
         // Sing-box 1.13 ушёл от двухступенчатого callback'а
         // (`packageNameByUid`/`uidByPackageName`) к одной структуре `ConnectionOwner`,
@@ -76,44 +74,40 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             android.util.Log.w("PIW", "findConnectionOwner: getPackagesForUid failed: ${e.message}")
             emptyList()
         }
-        return connectionOwner(uid, packages)
+        return ConnectionOwner().apply {
+            userId = uid
+            // §049 F12.1: userName заполняется первым package'ом (как в reference
+            // `PlatformInterfaceWrapper.kt:60` 1.13.11). Видно в Clash API
+            // `/connections` endpoint.
+            userName = packages.firstOrNull() ?: ""
+            setAndroidPackageNames(StringArray(packages.iterator()))
+        }
     }
 
-    private fun connectionOwner(uid: Int, packages: List<String>) = ConnectionOwner(
-        userId = uid,
-        // §049 F12.1: userName заполняется первым package'ом (как в reference
-        // `PlatformInterfaceWrapper.kt:60` 1.13.11). Видно в Clash API
-        // `/connections` endpoint.
-        userName = packages.firstOrNull() ?: "",
-        processPath = "",
-        processPaths = emptyList(),
-        androidPackageNames = packages,
-    )
-
-    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
+    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
         DefaultNetworkMonitor.setListener(listener)
     }
 
-    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
+    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
         DefaultNetworkMonitor.setListener(null)
     }
 
-    override fun getInterfaces(): List<LibboxNetworkInterface> {
+    override fun getInterfaces(): NetworkInterfaceIterator {
         // §128 (F12.3 generalization): зовётся Go ВСЕГДА при connect (init
         // маршрутизации). `allNetworks` / `getLinkProperties` /
         // `getNetworkCapabilities` могут бросить SecurityException на Android 10
         // без root / на кастомных прошивках; `getNetworkInterfaces` —
         // SocketException. Без try/catch → JNI Runtime::Abort (см. §050 F12.3).
-        // Fail-safe: вернуть пустой список — sing-box деградирует к
+        // Fail-safe: вернуть пустой итератор — sing-box деградирует к
         // auto-detect интерфейса без явного списка.
         return runCatching { buildInterfaces() }
             .getOrElse {
                 android.util.Log.w("PIW", "getInterfaces failed, returning empty: ${it.message}")
-                emptyList()
+                emptyInterfaceIterator()
             }
     }
 
-    private fun buildInterfaces(): List<LibboxNetworkInterface> {
+    private fun buildInterfaces(): NetworkInterfaceIterator {
         val networks = BoxApplication.connectivity.allNetworks
         val sysInterfaces = NetworkInterface.getNetworkInterfaces().toList()
         val result = mutableListOf<LibboxNetworkInterface>()
@@ -121,33 +115,46 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             val lp = BoxApplication.connectivity.getLinkProperties(network) ?: continue
             val caps = BoxApplication.connectivity.getNetworkCapabilities(network) ?: continue
             val ni = sysInterfaces.find { it.name == lp.interfaceName } ?: continue
-            var flags = 0
-            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
-                flags = OsConstants.IFF_UP or OsConstants.IFF_RUNNING
-            if (ni.isLoopback) flags = flags or OsConstants.IFF_LOOPBACK
-            if (ni.isPointToPoint) flags = flags or OsConstants.IFF_POINTOPOINT
-            if (ni.supportsMulticast()) flags = flags or OsConstants.IFF_MULTICAST
-            result.add(LibboxNetworkInterface(
-                index = ni.index,
-                mtu = runCatching { ni.mtu }.getOrDefault(0),
-                name = ni.name,
-                addresses = ni.interfaceAddresses.map { it.toPrefix() },
-                flags = flags,
+            val box = LibboxNetworkInterface().apply {
+                name = lp.interfaceName
+                dnsServer = StringArray(lp.dnsServers.mapNotNull { it.hostAddress }.iterator())
                 type = when {
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> InterfaceTypeWIFI
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> InterfaceTypeCellular
-                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> InterfaceTypeEthernet
-                    else -> InterfaceTypeOther
-                },
-                dnsServer = lp.dnsServers.mapNotNull { it.hostAddress },
-                // Домены поиска и шлюз Android ядру не сообщает — как и прежде.
-                dnsSearchDomain = emptyList(),
-                gateway = emptyList(),
-                metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
-            ))
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Libbox.InterfaceTypeWIFI
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Libbox.InterfaceTypeCellular
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Libbox.InterfaceTypeEthernet
+                    else -> Libbox.InterfaceTypeOther
+                }
+                index = ni.index
+                runCatching { mtu = ni.mtu }
+                addresses = StringArray(ni.interfaceAddresses.map { it.toPrefix() }.iterator())
+                var flags = 0
+                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+                    flags = OsConstants.IFF_UP or OsConstants.IFF_RUNNING
+                if (ni.isLoopback) flags = flags or OsConstants.IFF_LOOPBACK
+                if (ni.isPointToPoint) flags = flags or OsConstants.IFF_POINTOPOINT
+                if (ni.supportsMulticast()) flags = flags or OsConstants.IFF_MULTICAST
+                this.flags = flags
+                metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            }
+            result.add(box)
         }
-        return result
+        return object : NetworkInterfaceIterator {
+            val iter = result.iterator()
+            override fun hasNext() = iter.hasNext()
+            override fun next() = iter.next()
+        }
     }
+
+    private fun emptyInterfaceIterator(): NetworkInterfaceIterator =
+        object : NetworkInterfaceIterator {
+            override fun hasNext() = false
+            // §151 F1 — JNI no-throw: `NetworkInterfaceIterator.Next()` —
+            // Go-метод БЕЗ `error`, поэтому throw отсюда НЕ ловится gomobile →
+            // `Runtime::Abort` процесса (в отличие от error-возвращающих
+            // callback'ов). Контракт — звать `Next()` лишь после `HasNext()==true`,
+            // но если ядро нарушит — отдаём пустой интерфейс, а не бросаем.
+            override fun next(): LibboxNetworkInterface = LibboxNetworkInterface()
+        }
 
     override fun underNetworkExtension(): Boolean = false
     /// Ядро 1.14.9-lx.54: признак сборки App Store (iOS/tvOS) — у Android всегда false.
@@ -184,7 +191,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     /// Delegate to `WifiInfoReader` — single source of truth для defensive
     /// чтения wifi state. См. `WifiInfoReader.kt` docstring для детального
     /// контекста (3 call-sites consolidation, drift risk история).
-    override fun readWIFIState(): WIFIState {
+    override fun readWIFIState(): WIFIState? {
         // §747 — тип ядра `WIFIState` собирается здесь, а не в `WifiInfoReader`:
         // тем же читателем пользуется окно, а в его процессе ядра нет. null на
         // любую ошибку — sing-box обрабатывает gracefully (F12.3).
@@ -203,8 +210,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             android.util.Log.d("PIW",
                 "readWIFIState: ssid='${state.ssid}' bssid='${state.bssid}'")
         }
-        // Пустая структура для ядра — то же, чем раньше был null.
-        return state ?: WIFIState(ssid = "", bssid = "")
+        return state
     }
 
     // §179 (rc.6) — `systemCertificates()` УДАЛЁН из PlatformInterface ядром
@@ -231,9 +237,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     override fun checkPlatformShell() {}
 
     override fun lookupUser(username: String): io.nekohasekai.libbox.PlatformUser =
-        io.nekohasekai.libbox.PlatformUser(
-            username = "", uid = 0, gid = 0, homeDir = "", shell = "", groups = emptyList(),
-        )
+        io.nekohasekai.libbox.PlatformUser()
 
     override fun lookupSFTPServer(): String = ""
 
@@ -244,15 +248,15 @@ interface PlatformInterfaceWrapper : PlatformInterface {
     override fun openShellSession(
         user: io.nekohasekai.libbox.PlatformUser,
         command: String,
-        env: List<String>,
+        env: StringIterator,
         termType: String,
         width: Int,
         height: Int
     ): io.nekohasekai.libbox.ShellSession = throw UnsupportedOperationException("shell not supported on Android")
 
-    override fun startNeighborMonitor(listener: io.nekohasekai.libbox.NeighborUpdateListenerRef?) {}
+    override fun startNeighborMonitor(listener: io.nekohasekai.libbox.NeighborUpdateListener) {}
 
-    override fun closeNeighborMonitor(listener: io.nekohasekai.libbox.NeighborUpdateListenerRef?) {}
+    override fun closeNeighborMonitor(listener: io.nekohasekai.libbox.NeighborUpdateListener) {}
 
     // ─── 1.14.0-lx.3 (rc.2): platform-bridge (upstream L3-forwarding) ────
     // Апстрим влил "bridge outbound" — платформенный L3-мост, где ОС отдаёт
@@ -281,7 +285,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
 
     override fun createAutoRedirect(
         options: ByteArray,
-        handler: io.nekohasekai.libbox.AutoRedirectHandlerRef?
+        handler: io.nekohasekai.libbox.AutoRedirectHandler
     ): io.nekohasekai.libbox.AutoRedirectSession =
         throw UnsupportedOperationException("platform auto-redirect not used on Android")
 
@@ -289,6 +293,14 @@ interface PlatformInterfaceWrapper : PlatformInterface {
         options: io.nekohasekai.libbox.BridgeOptions
     ): io.nekohasekai.libbox.BridgeSession =
         throw UnsupportedOperationException("platform bridge not used on Android")
+
+    private class StringArray(private val iter: Iterator<String>) : StringIterator {
+        override fun hasNext() = iter.hasNext()
+        // §151 F1 — JNI no-throw: `StringIterator.Next()` — Go-метод БЕЗ `error`,
+        // throw отсюда = `Runtime::Abort`. За концом отдаём "", не бросаем.
+        override fun next(): String = if (iter.hasNext()) iter.next() else ""
+        override fun len(): Int = 0
+    }
 }
 
 private fun InterfaceAddress.toPrefix(): String {

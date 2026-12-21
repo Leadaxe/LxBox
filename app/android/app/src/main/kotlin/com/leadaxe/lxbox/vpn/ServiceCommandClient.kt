@@ -4,23 +4,19 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.nekohasekai.libbox.CommandClient
-import io.nekohasekai.libbox.CommandConnections
-import io.nekohasekai.libbox.CommandGroup
+import io.nekohasekai.libbox.CommandClientOptions
 import io.nekohasekai.libbox.ConnectionEvents
-import io.nekohasekai.libbox.ConnectionSortByDate
-import io.nekohasekai.libbox.ConnectionStateAll
-import io.nekohasekai.libbox.OutboundGroup
+import io.nekohasekai.libbox.Connections
+import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.OpenConnectEndpointStatus
+import io.nekohasekai.libbox.OpenConnectStatusHandler
+import io.nekohasekai.libbox.OpenConnectStatusSubscription
+import io.nekohasekai.libbox.OpenConnectStatusUpdate
+import io.nekohasekai.libbox.OutboundGroupIterator
+import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TailscaleStatusHandler
 import io.nekohasekai.libbox.TailscaleStatusSubscription
 import io.nekohasekai.libbox.TailscaleStatusUpdate
-import io.nekohasekai.libbox.VPNAuthTarget
-import io.nekohasekai.libbox.VPNBrowserResult
-import io.nekohasekai.libbox.VPNEndpointStatus
-import io.nekohasekai.libbox.VPNFormValue
-import io.nekohasekai.libbox.VPNStatusHandler
-import io.nekohasekai.libbox.VPNStatusSubscription
-import io.nekohasekai.libbox.VPNStatusUpdate
-import io.nekohasekai.libbox.newConnections
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -75,7 +71,6 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         private const val TAG = CC_LOG_TAG
         private const val AUTO_SWITCH_RETRY_MIN_MS = 5_000L
         private const val AUTO_SWITCH_RETRY_MAX_MS = 60_000L
-        private const val OPENCONNECT_TYPE = "openconnect"
         private const val SETTLE_POLL_MS = 2_000L
         private const val SETTLE_POLL_MAX = 150 // 5 мин
     }
@@ -134,7 +129,8 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         // было, не видно, первый кадр — опорный.
         autoSwitchWatch.newSession(System.currentTimeMillis() / 1000)
         runCatching {
-            val client = coreClient(AutoSwitchHandler(gen), clientOptions(CommandGroup))
+            val options = CommandClientOptions().apply { addCommand(Libbox.CommandGroup) }
+            val client = CommandClient(AutoSwitchHandler(gen), options)
             client.connect()
             if (gen != autoSwitchGen.get()) { // сняли, пока шёл connect
                 client.runCatching { disconnect() }
@@ -198,11 +194,16 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     }
 
     private inner class AutoSwitchHandler(gen: Int) : CcBaseHandler(gen) {
-        override fun writeGroups(groups: List<OutboundGroup>) {
+        override fun writeGroups(groups: OutboundGroupIterator?) {
             runCatching {
                 if (gen != autoSwitchGen.get()) return
+                val it = groups ?: return
                 val tags = autoSwitchTags
-                val selected = groups.associate { it.tag to it.selected }
+                val selected = HashMap<String, String>()
+                while (it.hasNext()) {
+                    val g = it.next() ?: continue
+                    selected[g.tag ?: continue] = g.selected ?: ""
+                }
                 autoSwitchRetryMs = AUTO_SWITCH_RETRY_MIN_MS
                 val now = System.currentTimeMillis() / 1000
                 val switches = autoSwitchWatch.onFrame(selected, tags, now)
@@ -267,15 +268,21 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         var sub: TailscaleStatusSubscription? = null
         try {
             sub = client.subscribeTailscaleStatus(object : TailscaleStatusHandler {
-                override fun onStatusUpdate(update: TailscaleStatusUpdate) {
+                override fun onStatusUpdate(update: TailscaleStatusUpdate?) {
                     runCatching {
-                        if (latch.count == 0L) return@runCatching
-                        out.set(update.endpoints.map(::tailscaleEndpointMap))
+                        if (update == null || latch.count == 0L) return@runCatching
+                        val list = ArrayList<Map<String, Any>>()
+                        val iter = update.endpoints()
+                        while (iter != null && iter.hasNext()) {
+                            val e = iter.next() ?: continue
+                            list.add(tailscaleEndpointMap(e))
+                        }
+                        out.set(list)
                         latch.countDown()
                     }
                 }
 
-                override fun onError(message: String) {
+                override fun onError(message: String?) {
                     runCatching { latch.countDown() }
                 }
             })
@@ -283,7 +290,7 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         } catch (t: Exception) {
             Log.w(TAG, "tailscaleSnapshot failed: ${t.javaClass.simpleName}")
         } finally {
-            sub?.runCatching { stopAndClose { goClose() } }
+            sub?.runCatching { close() }
             client.runCatching { disconnect() }
         }
         return out.get()
@@ -297,20 +304,27 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         val latch = java.util.concurrent.CountDownLatch(1)
         val out = AtomicReference<Set<String>?>(null)
         val handler = object : CcBaseHandler(0) {
-            override fun writeConnectionEvents(events: ConnectionEvents?) {
+            override fun writeConnectionEvents(message: ConnectionEvents?) {
                 runCatching {
-                    if (events == null || latch.count == 0L) return@runCatching
-                    val page = (newConnections() ?: return@runCatching).use { acc ->
-                        acc.applyEvents(events)
-                        acc.query(ConnectionStateAll.toInt(), ConnectionSortByDate.toInt(), "", 0)
+                    if (message == null || latch.count == 0L) return@runCatching
+                    val acc = Connections()
+                    acc.applyEvents(message)
+                    acc.filterState(Libbox.ConnectionStateAll.toInt())
+                    val tags = HashSet<String>()
+                    val it = acc.iterator()
+                    while (it.hasNext()) {
+                        val chain = it.next()?.chain() ?: continue
+                        while (chain.hasNext()) chain.next()?.let { t -> tags.add(t) }
                     }
-                    out.set(page.items.flatMapTo(HashSet()) { it.chain })
+                    out.set(tags)
                     latch.countDown()
                 }
             }
         }
         val client = runCatching {
-            coreClient(handler, clientOptions(CommandConnections)).also { it.connect() }
+            CommandClient(handler, CommandClientOptions().apply {
+                addCommand(Libbox.CommandConnections)
+            }).also { it.connect() }
         }.getOrElse { Log.w(TAG, "connectionChainTags connect failed: ${it.message}"); null }
             ?: return null
         try {
@@ -339,7 +353,14 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     fun endpointStates(): Map<String, String>? {
         val client = ensurePingClient() ?: return null
         return runCatching {
-            client.getOutbounds().associate { it.tag to it.endpointState }
+            val out = HashMap<String, String>()
+            val it = client.getOutbounds()
+            while (it.hasNext()) {
+                val item = it.next() ?: continue
+                val tag = item.tag ?: continue
+                out[tag] = item.endpointState ?: ""
+            }
+            out
         }.getOrElse {
             Log.d(TAG, "endpointStates unavailable: ${it.message}")
             null
@@ -363,23 +384,22 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
 
     /// §392 — GET через узел/группу [tag] (ядро SPEC 058), тело ответа.
     /// Неудача ядра приходит исключением (обёртка libbox), её текст — в
-    /// `error`; не-2xx — результат со статусом.
+    /// `error`; не-2xx — результат со статусом. ГРАБЛЯ: у `GetURLResult`
+    /// геттеры без `get`-префикса.
     fun getUrlViaOutbound(tag: String, link: String, timeoutMs: Int, maxBytes: Int, userAgent: String): Map<String, Any> {
         val client = ensurePingClient() ?: return mapOf("error" to "command client not connected")
         return runCatching {
             val r = client.getURLViaOutbound(tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent))
-                ?: error("core returned no result")
             mapOf(
                 "status" to r.status(),
-                "content" to r.content(),
+                "content" to (r.content() ?: ""),
                 "error" to "",
             )
         }.getOrElse { mapOf("error" to (it.message ?: "getURLViaOutbound failed")) }
     }
 
     // ═══════════════════════ §654 OpenConnect status ═══════════════════════
-    // Подписка `SubscribeVPNStatus` (ядро 1.15: общая для OpenVPN, OpenConnect,
-    // IKEv2; берём только openconnect, остальным экрана входа нет) на ОТДЕЛЬНОМ клиенте (как Tailscale).
+    // Подписка `SubscribeOpenConnectStatus` на ОТДЕЛЬНОМ клиенте (как Tailscale).
     // Держит её натив, не Dart: челлендж второго фактора приходит сразу после
     // старта, а старт бывает с QS-плитки или при загрузке, когда Flutter-движка
     // нет. Живёт, пока VPN запущен и в конфиге есть endpoint `openconnect`
@@ -387,7 +407,7 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     // [shutdownAll]. Уведомление «Sign-in required» ставит тоже натив.
 
     private val openConnectClient = AtomicReference<CommandClient?>(null)
-    private val openConnectSub = AtomicReference<VPNStatusSubscription?>(null)
+    private val openConnectSub = AtomicReference<OpenConnectStatusSubscription?>(null)
     private val openConnectGen = AtomicInteger(0)
     /// §747 — снимок уходит кадром канала событий: приёмник в `:bg` —
     /// `BgEventPipe.Sink`, пока Dart слушает `lxbox/cc/openconnect`.
@@ -410,18 +430,18 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
 
     private fun hasOpenConnectEndpoint(configJson: String): Boolean = runCatching {
         val arr = org.json.JSONObject(configJson).optJSONArray("endpoints") ?: return@runCatching false
-        (0 until arr.length()).any { arr.optJSONObject(it)?.optString("type") == OPENCONNECT_TYPE }
+        (0 until arr.length()).any { arr.optJSONObject(it)?.optString("type") == "openconnect" }
     }.getOrDefault(false)
 
     fun startOpenConnectStatus() {
         stopOpenConnectStatus()
         val gen = openConnectGen.incrementAndGet()
         runCatching {
-            val client = coreClient(CcPingHandler())
+            val client = CommandClient(CcPingHandler(), CommandClientOptions())
             client.connect()
             openConnectClient.getAndSet(client)?.runCatching { disconnect() }
-            val sub = client.subscribeVPNStatus(OpenConnectHandler(gen))
-            openConnectSub.getAndSet(sub)?.runCatching { stopAndClose { goClose() } }
+            val sub = client.subscribeOpenConnectStatus(OpenConnectHandler(gen))
+            openConnectSub.getAndSet(sub)?.runCatching { close() }
             Log.i(TAG, "openconnect status subscribed (gen=$gen)")
         }.onFailure { Log.w(TAG, "startOpenConnectStatus failed (gen=$gen): ${it.message}") }
     }
@@ -429,7 +449,7 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     fun stopOpenConnectStatus() {
         openConnectGen.incrementAndGet()
         val hadSub = openConnectSub.getAndSet(null)?.let { sub ->
-            sub.runCatching { stopAndClose { goClose() } }
+            sub.runCatching { close() }
                 .onFailure { Log.w(TAG, "openconnect sub close failed: ${it.message}") }
             true
         } ?: false
@@ -456,20 +476,23 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     private fun emitOpenConnect() = openConnectEmitter.offer(openConnectSnapshot())
 
     /// Колбэки приходят из Go-потока: ни одного исключения наружу (JNI abort).
-    private inner class OpenConnectHandler(private val gen: Int) : VPNStatusHandler {
-        override fun onStatusUpdate(update: VPNStatusUpdate) {
+    private inner class OpenConnectHandler(private val gen: Int) : OpenConnectStatusHandler {
+        override fun onStatusUpdate(update: OpenConnectStatusUpdate?) {
             runCatching {
-                if (gen != openConnectGen.get()) return@runCatching
-                val out = update.endpoints
-                    .filter { it.endpointType == OPENCONNECT_TYPE }
-                    .map(::openConnectEndpointMap)
+                if (gen != openConnectGen.get() || update == null) return@runCatching
+                val out = ArrayList<Map<String, Any>>()
+                val iter = update.endpoints() ?: return@runCatching
+                while (iter.hasNext()) {
+                    val e = iter.next() ?: continue
+                    out.add(openConnectEndpointMap(e))
+                }
                 openConnectEndpoints = out
                 syncOpenConnectSideEffects(out)
                 emitOpenConnect()
             }.onFailure { Log.w(TAG, "openconnect onStatusUpdate failed: ${it.javaClass.simpleName}") }
         }
 
-        override fun onError(message: String) {
+        override fun onError(message: String?) {
             runCatching { Log.w(TAG, "openconnect status stream error (gen=$gen): $message") }
         }
     }
@@ -505,78 +528,82 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
         }
     }
 
-    /// Запись `VPNEndpointStatus` узла openconnect в map канала. Значения полей
-    /// формы, ссылки и тексты шлюза в лог не пишутся. Вложенные объекты биндинг
-    /// отдаёт всегда, есть ли они — говорят признаки `has…`.
-    private fun openConnectEndpointMap(e: VPNEndpointStatus): HashMap<String, Any> {
+    private fun stringList(iter: StringIterator?): ArrayList<String> {
+        val out = ArrayList<String>()
+        while (iter != null && iter.hasNext()) iter.next()?.let { out.add(it) }
+        return out
+    }
+
+    /// Запись `OpenConnectEndpointStatus` в map канала. Значения полей формы,
+    /// ссылки и тексты шлюза в лог не пишутся.
+    private fun openConnectEndpointMap(e: OpenConnectEndpointStatus): HashMap<String, Any> {
         val m = HashMap<String, Any>()
-        m["tag"] = e.endpointTag
-        m["state"] = e.state
-        m["state_text"] = e.stateText
-        m["error"] = e.error
-        if (e.hasAuthChallenge) {
-            val ch = e.authChallenge
+        m["tag"] = e.endpointTag ?: ""
+        m["state"] = e.state ?: ""
+        m["state_text"] = e.stateText ?: ""
+        m["error"] = e.error ?: ""
+        e.authChallenge?.let { ch ->
             val c = HashMap<String, Any>()
-            c["id"] = ch.target.challengeID
-            c["banner"] = ch.banner
-            c["message"] = ch.message
-            c["error"] = ch.error
-            if (ch.hasForm) {
-                c["form"] = ch.form.fields.map { f ->
-                    mapOf(
-                        "submission_key" to f.submissionKey,
-                        "name" to f.name,
-                        "label" to f.label,
-                        "kind" to f.kind,
-                        "value" to f.value,
-                        "options" to f.options.map { mapOf("value" to it.value, "label" to it.label) },
-                    )
+            c["id"] = ch.id ?: ""
+            c["banner"] = ch.banner ?: ""
+            c["message"] = ch.message ?: ""
+            c["error"] = ch.error ?: ""
+            ch.form?.let { form ->
+                val fields = ArrayList<Map<String, Any>>()
+                val fi = form.fields()
+                while (fi != null && fi.hasNext()) {
+                    val f = fi.next() ?: continue
+                    val options = ArrayList<Map<String, Any>>()
+                    val oi = f.options()
+                    while (oi != null && oi.hasNext()) {
+                        val o = oi.next() ?: continue
+                        options.add(mapOf("value" to (o.value ?: ""), "label" to (o.label ?: "")))
+                    }
+                    fields.add(mapOf(
+                        "submission_key" to (f.submissionKey ?: ""),
+                        "name" to (f.name ?: ""),
+                        "label" to (f.label ?: ""),
+                        "kind" to (f.kind ?: ""),
+                        "value" to (f.value ?: ""),
+                        "options" to options,
+                    ))
                 }
+                c["form"] = fields
             }
-            if (ch.hasBrowser) {
-                val b = ch.browser
+            ch.browser?.let { b ->
                 c["browser"] = mapOf(
-                    "url" to b.url,
-                    "final_url" to if (b.hasCookies) b.cookies.finalURL else "",
-                    "callback_url_prefixes" to if (b.hasCallback) b.callback.prefixes else emptyList(),
-                    "cookie_names" to if (b.hasCookies) b.cookies.names else emptyList(),
-                    "header_names" to
-                        if (b.hasHeaders) b.headers.required + b.headers.alternatives else emptyList(),
+                    "url" to (b.url ?: ""),
+                    "final_url" to (b.finalURL ?: ""),
+                    "callback_url_prefixes" to stringList(b.callbackURLPrefixes()),
+                    "cookie_names" to stringList(b.cookieNames()),
+                    "header_names" to stringList(b.headerNames()),
                 )
             }
             m["challenge"] = c
         }
-        if (e.hasTunnelInfo) {
-            val t = e.tunnelInfo
+        e.tunnelInfo?.let { t ->
             m["tunnel"] = mapOf(
-                "server" to t.server,
-                "flavor" to t.flavor,
-                "transport" to t.transport,
+                "server" to (t.server ?: ""),
+                "flavor" to (t.flavor ?: ""),
+                "transport" to (t.transport ?: ""),
                 "mtu" to t.mtu,
                 "connected_since" to t.connectedSince,
-                "ipv4" to t.iPv4,
-                "ipv6" to t.iPv6,
-                "dns" to t.dns,
+                "ipv4" to stringList(t.iPv4()),
+                "ipv6" to stringList(t.iPv6()),
+                "dns" to stringList(t.dns()),
             )
         }
         return m
     }
-
-    private fun authTarget(tag: String, challengeId: String) = VPNAuthTarget(
-        endpointType = OPENCONNECT_TYPE,
-        endpointTag = tag,
-        challengeID = challengeId,
-    )
 
     /// Ответ формой: пары ключ → значение в порядке полей. `null` = успех,
     /// иначе текст ошибки ядра. Блокирующий gRPC — звать с `Dispatchers.IO`.
     override fun submitOpenConnectForm(tag: String, challengeId: String, values: List<Pair<String, String>>): String? {
         val client = ensurePingClient() ?: return "no command client"
         return runCatching {
-            client.submitVPNFormResponse(
-                authTarget(tag, challengeId),
-                values.map { (k, v) -> VPNFormValue(key = k, value = v) },
-            )
+            val fv = Libbox.newOpenConnectFormValues()
+            for ((k, v) in values) fv.add(k, v)
+            client.submitOpenConnectAuthResponse(tag, challengeId, Libbox.newOpenConnectAuthFormResponse(fv))
             null
         }.getOrElse { Log.w(TAG, "submitOpenConnectForm failed"); it.message ?: "failed" }
     }
@@ -585,10 +612,8 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     fun submitOpenConnectBrowser(tag: String, challengeId: String, finalUrl: String): String? {
         val client = ensurePingClient() ?: return "no command client"
         return runCatching {
-            client.submitVPNBrowserResponse(
-                authTarget(tag, challengeId),
-                VPNBrowserResult(finalURL = finalUrl, cookies = emptyList(), headers = emptyList()),
-            )
+            val r = Libbox.newOpenConnectBrowserResult(finalUrl)
+            client.submitOpenConnectAuthResponse(tag, challengeId, Libbox.newOpenConnectBrowserAuthResponse(r))
             null
         }.getOrElse { Log.w(TAG, "submitOpenConnectBrowser failed"); it.message ?: "failed" }
     }
@@ -596,7 +621,7 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     /// Отмена челленджа: ядро начинает новый логин (у FortiGate — новый код).
     override fun cancelOpenConnectChallenge(tag: String, challengeId: String): String? {
         val client = ensurePingClient() ?: return "no command client"
-        return runCatching { client.cancelVPNAuthChallenge(authTarget(tag, challengeId)); null }
+        return runCatching { client.cancelOpenConnectAuthChallenge(tag, challengeId); null }
             .getOrElse { Log.w(TAG, "cancelOpenConnectChallenge failed"); it.message ?: "failed" }
     }
 

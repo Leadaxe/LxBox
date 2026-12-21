@@ -20,10 +20,10 @@ import androidx.core.content.ContextCompat
 import com.leadaxe.lxbox.R
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
+import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SystemProxyStatus
-import io.nekohasekai.libbox.newCommandServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import io.nekohasekai.libbox.StringIterator
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicReference
 
@@ -768,9 +769,7 @@ class BoxService(
         //
         // Обратный порядок ничего не ломает и на штатном `doStop`: `closeService()`
         // не ходит в gRPC-транспорт, а CommandClient-канал уже разорван выше.
-        // 1.15: остановка сервера — `goClose()`; `close()` биндинга лишь отпускает
-        // ссылку, после него `closeService()` не вызвать.
-        runCatching { cs.goClose() }
+        runCatching { cs.close() }
             .onFailure { Log.w(TAG, "closeCommandServerAtomic($reason): close failed: ${it.message}") }
         Log.w(TAG, "[fd §330] listener closed($reason) at=${SystemClock.elapsedRealtime()}ms")
         trace?.mark("closeCommandServer: listener closed, closeService begin")
@@ -1034,8 +1033,7 @@ class BoxService(
         // сокете: остановить её (§747, итерация 2 — проба снова в процессе
         // сервиса, согласования между процессами нет).
         runCatching { ProbeSession.stop() }
-        val cs = newCommandServer(this, platformInterface)
-            ?: error("core returned no command server")
+        val cs = CommandServer(this, platformInterface)
         cs.start()
         commandServer.set(cs)
     }
@@ -1578,10 +1576,12 @@ class BoxService(
     ///   работает лишь на рутированном Android). Провод из persistent-флага
     ///   `BootReceiver.isAutoRedirect` (default false); UI-тоггла пока нет.
     private fun buildOverrideOptions(config: String): OverrideOptions {
+        val options = OverrideOptions()
+
         // §124 — autoRedirect: root-only tproxy. Провод из persistent-флага
         // (default false). UI-тоггла пока нет — флаг управляется через prefs/adb;
         // на не-root устройстве ядро вернёт ошибку, поэтому дефолт false безопасен.
-        val autoRedirect = BootReceiver.isAutoRedirect(service)
+        options.autoRedirect = BootReceiver.isAutoRedirect(service)
 
         val isAllowMode = runCatching {
             val inbounds = JSONObject(config).optJSONArray("inbounds") ?: return@runCatching false
@@ -1595,14 +1595,28 @@ class BoxService(
         }.getOrDefault(false)
 
         if (isAllowMode) {
+            options.includePackage = singleStringIterator(service.packageName)
             Log.d(TAG, "[vpn] override: +self (${service.packageName}) — allow-mode")
         }
-        return OverrideOptions(
-            autoRedirect = autoRedirect,
-            includePackage = if (isAllowMode) listOf(service.packageName) else emptyList(),
-            excludePackage = emptyList(),
-        )
+        return options
     }
+
+    /// Минимальный `StringIterator` на один элемент — для self-пакета в
+    /// `OverrideOptions.includePackage` (см. §124).
+    private fun singleStringIterator(value: String): StringIterator =
+        object : StringIterator {
+            private var consumed = false
+            override fun len(): Int = 1
+            override fun hasNext(): Boolean = !consumed
+            // §151 F1 — JNI no-throw: `StringIterator.Next()` — Go-метод БЕЗ
+            // `error`, throw = `Runtime::Abort`. За концом отдаём "", не бросаем
+            // (хотя текущая реализация и не бросала — фиксируем инвариант явно).
+            override fun next(): String {
+                if (consumed) return ""
+                consumed = true
+                return value
+            }
+        }
 
     /// §049 F17 — реальный state HTTP-proxy для Clash dashboard.
     /// Match reference: cast service → VPNService и читаем флаги (у нас
@@ -1612,14 +1626,15 @@ class BoxService(
     /// `CommandServerHandler`. На любой сбой возвращаем пустой `SystemProxyStatus()`
     /// (available=false/enabled=false), а не даём исключению пролететь в JNI.
     override fun getSystemProxyStatus(): SystemProxyStatus = runCatching {
-        val vpn = service as? BoxVpnService
-        SystemProxyStatus(
-            available = vpn?.systemProxyAvailable ?: false,
-            enabled = vpn?.systemProxyEnabled ?: false,
-        )
+        SystemProxyStatus().apply {
+            if (service is BoxVpnService) {
+                available = service.systemProxyAvailable
+                enabled = service.systemProxyEnabled
+            }
+        }
     }.getOrElse {
         Log.e(TAG, "getSystemProxyStatus failed (fail-safe empty)", it)
-        SystemProxyStatus(available = false, enabled = false)
+        SystemProxyStatus()
     }
 
     // §141 P1.1a — делегирует в serviceReload(), который теперь сам no-throw.
@@ -1792,7 +1807,7 @@ class BoxService(
             context,
             notification.identifier,
             notification.openURL,
-            Taildrop.NoteText(notification.title, notification.body, notification.subtitle),
+            Taildrop.NoteText(notification.title ?: "", notification.body ?: "", notification.subtitle ?: ""),
         )
     }
 }

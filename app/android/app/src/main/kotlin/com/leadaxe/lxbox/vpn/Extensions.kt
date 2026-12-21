@@ -4,18 +4,27 @@ import android.net.IpPrefix
 import android.os.Build
 import androidx.annotation.RequiresApi
 import io.nekohasekai.libbox.RoutePrefix
+import io.nekohasekai.libbox.StringIterator
 import java.net.InetAddress
+import kotlin.coroutines.Continuation
 
-/// Ядро 1.15 (sing-ffi): у сессий и подписок ядра `close()` только отпускает
-/// ссылку на Go-объект, а останавливает его метод Go — в Kotlin `goClose()`
-/// ([stop]). После `close()` любой вызов бросает, поэтому порядок строго такой.
-inline fun <T : AutoCloseable> T.stopAndClose(stop: T.() -> Unit) {
-    try {
-        stop()
-    } finally {
-        close()
+fun StringIterator.toList(): List<String> {
+    return mutableListOf<String>().apply {
+        while (hasNext()) {
+            add(next())
+        }
     }
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-fun RoutePrefix.toIpPrefix(): IpPrefix = IpPrefix(InetAddress.getByName(address), prefix)
+fun RoutePrefix.toIpPrefix(): IpPrefix = IpPrefix(InetAddress.getByName(address()), prefix())
+
+/// §049 F26 fix: helper для DnsResolver.Callback'ов в LocalResolver. Защита от
+/// двойного resume (если sing-box ctx.cancel + onError одновременно отстреляли).
+/// Identical к reference's `ktx/Continuations.kt`.
+fun <T> Continuation<T>.tryResumeWithException(exception: Throwable) {
+    try {
+        resumeWith(Result.failure(exception))
+    } catch (_: IllegalStateException) {
+    }
+}

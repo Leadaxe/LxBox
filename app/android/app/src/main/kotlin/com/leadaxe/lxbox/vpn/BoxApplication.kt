@@ -6,11 +6,8 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.wifi.WifiManager
 import android.os.PowerManager
+import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.SetupOptions
-import io.nekohasekai.libbox.reloadSetupOptions
-import io.nekohasekai.libbox.setQuicECNDisabled
-import io.nekohasekai.libbox.setQuicGSODisabled
-import io.nekohasekai.libbox.setup as setupLibbox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -170,17 +167,17 @@ class BoxApplication : Application() {
     private fun baseSetupOptions(): SetupOptions {
         val baseDir = filesDir.also { it.mkdirs() }
         val tempDir = coreTempDir(this)
-        return emptySetupOptions().copy(
-            basePath = baseDir.path,
-            workingPath = baseDir.path,
-            tempPath = tempDir.path,
+        return SetupOptions().apply {
+            basePath = baseDir.path
+            workingPath = baseDir.path
+            tempPath = tempDir.path
             fixAndroidStack =
                 android.os.Build.VERSION.SDK_INT in android.os.Build.VERSION_CODES.N..android.os.Build.VERSION_CODES.N_MR1 ||
-                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P,
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
             // Match reference: limit sing-box log buffer (без него unbounded
             // accumulation → memory pressure → потенциально refnum race).
-            logMaxLines = 3000,
-        )
+            logMaxLines = 3000
+        }
     }
 
     /** `Libbox.setup` процесса с ядром (`:bg`). */
@@ -202,10 +199,10 @@ class BoxApplication : Application() {
 
         val workingDir = context.filesDir
         val tempDir = coreTempDir(context)
-        val opts = baseSetupOptions().copy(
+        val opts = baseSetupOptions().apply {
             // §043: forwarding sing-box логов в `writeDebugMessage`.
             // `daemon/started_service.go:1048-1050` gates за `if s.debug`.
-            debug = BootReceiver.isCoreLogsEnabled(context),
+            debug = BootReceiver.isCoreLogsEnabled(context)
             // §173/§271/§705 — OOM-killer: замена удалённому в 1.14 `Libbox.setMemoryLimit`.
             // libbox 1.14 конфигурит память декларативно через SetupOptions.
             // Лимит настраиваемый (§271, prefs `memory_limit`): хардкод 200MB
@@ -215,18 +212,18 @@ class BoxApplication : Application() {
             // на Android = без GC-потолка (`SetMemoryLimit(MaxInt64)`),
             // oom-killer в Available-режиме (следит за свободной памятью
             // системы) — анти-LMK-страховка сохраняется при любом значении.
-            oomKillerEnabled = true,
-            oomMemoryLimit = resolveMemoryLimitBytes(context),
+            oomKillerEnabled = true
+            oomMemoryLimit = resolveMemoryLimitBytes(context)
             // §705 часть 2 (ядро lx.29, SPEC 148): порог oom-killer сравнивается
             // с памятью Go-рантайма ядра (`StatusMessage.MemoryRuntime`), а не
             // с RSS всего процесса. Слежение за MemAvailable при этом остаётся.
-            oomMemoryLimitHeap = true,
+            oomMemoryLimitHeap = true
             // §038/§173 — crash/stderr-канал: замена удалённому `redirectStderr`.
             // Непустой source → ядро редиректит stderr в
             // `workingPath/CrashReport-lxbox.log` (setup.go:102) — восстанавливает
             // stderr-диагностику §038, потерянную с удалением redirectStderr в 1.14.
-            crashReportSource = "lxbox",
-        )
+            crashReportSource = "lxbox"
+        }
         // §334 — событие «прошлый запуск упал»: непустой CrashReport-lxbox.log.
         // СТРОГО до Libbox.setup — тот архивирует репорт и затирает файл
         // (`redirectStderr`, log.go:69-77), а cache.db здесь ещё никем не
@@ -235,7 +232,7 @@ class BoxApplication : Application() {
         if (CrashRecovery.crashedOnPreviousLaunch(workingDir)) {
             CrashRecovery.resetKernelCaches(tempDir)
         }
-        setupLibbox(opts)
+        Libbox.setup(opts)
         // §341/§747 — ручки quic-go: Go-side os.Setenv действует на процесс,
         // а процесс с ядром каждый раз новый — применяем запомненное.
         for (knob in listOf("gso", "ecn")) {
@@ -247,27 +244,6 @@ class BoxApplication : Application() {
 
     companion object {
         private const val TAG = "BoxApplication"
-
-        /** Опции ядра с нулевыми полями: у типа 1.15 нет значений по умолчанию. */
-        private fun emptySetupOptions() = SetupOptions(
-            basePath = "",
-            workingPath = "",
-            tempPath = "",
-            fixAndroidStack = false,
-            commandServerListenPort = 0,
-            commandServerSecret = "",
-            logMaxLines = 0,
-            debug = false,
-            crashReportSource = "",
-            appVersion = "",
-            appMarketingVersion = "",
-            oomKillerEnabled = false,
-            oomKillerDisabled = false,
-            oomMemoryLimit = 0,
-            oomMemoryLimitHeap = false,
-            powerReportEnabled = false,
-            platformMetadata = "",
-        )
 
         /** §271 — пресеты МБ, зеркало MemoryLimitSetting.values (Dart). */
         private val MEMORY_LIMIT_PRESETS_MB = setOf(200L, 384L, 512L, 768L)
@@ -361,8 +337,8 @@ class BoxApplication : Application() {
         /** §341 — ручка quic-go: Go-side `os.Setenv`, действует в своём процессе. */
         fun applyQuicKnob(knob: String, disabled: Boolean) {
             when (knob) {
-                "gso" -> setQuicGSODisabled(disabled)
-                "ecn" -> setQuicECNDisabled(disabled)
+                "gso" -> Libbox.setQuicGSODisabled(disabled)
+                "ecn" -> Libbox.setQuicECNDisabled(disabled)
             }
         }
 
@@ -381,13 +357,13 @@ class BoxApplication : Application() {
                 synchronized(libboxLock) { }
                 if (!libboxLoaded) return@launch
                 runCatching {
-                    val opts = emptySetupOptions().copy(
-                        oomKillerEnabled = true,
-                        oomMemoryLimit = resolveMemoryLimitBytes(app),
+                    val opts = SetupOptions().apply {
+                        oomKillerEnabled = true
+                        oomMemoryLimit = resolveMemoryLimitBytes(app)
                         // §705 (SPEC 148): порог по памяти рантайма ядра, не по RSS.
-                        oomMemoryLimitHeap = true,
-                    )
-                    reloadSetupOptions(opts)
+                        oomMemoryLimitHeap = true
+                    }
+                    Libbox.reloadSetupOptions(opts)
                 }.onFailure { android.util.Log.w(TAG, "reloadSetupOptions failed: ${it.message}") }
             }
         }

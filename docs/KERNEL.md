@@ -47,7 +47,7 @@ not start with it, so an older core never gets it
 ([task 815](spec/tasks/815-tun-stack-go.md)). Any non-empty `stack` is
 deprecated in 1.15 and goes away in 1.17: drop the key before that bump.
 
-**The pin of the stable line (`main`, v2.26.x): `v1.14.9-lx.54`** — lx.1
+**The pin of the stable line (`main`, v2.26.x): `v1.14.10-lx.59`** (v2.26.6: the `develop` code on the 1.14 core — the tag list below is the 1.14 one, the Android layer is the gomobile one from before rc.6, the TUN stack default is `system`; `develop` itself stays on 1.15). Before it `v1.14.9-lx.54` — lx.1
 plus XHTTP HTTP-version parity (**SPEC 104**, lx.2), Vision on top of VLESS
 Encryption (**SPEC 105**, lx.3), the runtime WG/AWG endpoint toggle
 (**SPEC 106**, lx.4: `CommandClient.setEndpointEnabled`, `endpointState =
@@ -1400,11 +1400,10 @@ They are baked in the core (on the 1.15 line in `ffi.json`, on the 1.14 line in
 `cmd/internal/build_libbox/main.go`, `sharedTags`), NOT in the client:
 
 ```
-with_quic, with_wireguard, with_utls, with_naive_outbound,
-badlinkname, tfogo_checklinkname0,
+with_gvisor, with_quic, with_wireguard, with_utls, with_naive_outbound,
+http2legacy, badlinkname, tfogo_checklinkname0,
 with_xhttp, with_awg, with_lx_command, with_lx_idle_suspend, with_lx_chain,
-with_openvpn, with_openconnect, with_ikev2, with_sstp, with_trusttunnel,
-with_lx_impair,
+with_openvpn, with_openconnect, with_trusttunnel, with_lx_impair,
 with_tailscale, ts_omit_logtail, ts_omit_ssh, ts_omit_drive, ts_omit_taildrop,
 ts_omit_webclient, ts_omit_doctor, ts_omit_capture, ts_omit_kube, ts_omit_aws,
 ts_omit_synology, ts_omit_bird

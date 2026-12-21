@@ -575,8 +575,8 @@
   "prefer_ipv6": {
     "value": "prefer_ipv6"
   },
-  "go (default) is the core's own TCP/IP stack; system uses the stack of Android.": {
-    "value": "go (по умолчанию) — собственный стек TCP/IP ядра; system использует стек Android."
+  "system (default) uses the stack of Android; go is the core's own TCP/IP stack.": {
+    "value": "system (по умолчанию) использует стек Android; go — собственный стек TCP/IP ядра."
   },
   "system name": {
     "value": "системное имя"

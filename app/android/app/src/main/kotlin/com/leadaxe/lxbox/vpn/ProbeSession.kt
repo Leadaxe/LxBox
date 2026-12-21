@@ -2,10 +2,19 @@ package com.leadaxe.lxbox.vpn
 
 import android.util.Log
 import io.nekohasekai.libbox.CommandClient
+import io.nekohasekai.libbox.CommandClientHandler
+import io.nekohasekai.libbox.CommandClientOptions
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
+import io.nekohasekai.libbox.ConnectionEvents
+import io.nekohasekai.libbox.DnsQuery
+import io.nekohasekai.libbox.LogIterator
+import io.nekohasekai.libbox.OutboundGroupIterator
+import io.nekohasekai.libbox.OutboundGroupItemIterator
+import io.nekohasekai.libbox.OverrideOptions
+import io.nekohasekai.libbox.StatusMessage
+import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.SystemProxyStatus
-import io.nekohasekai.libbox.newCommandServer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -100,16 +109,15 @@ object ProbeSession : CommandServerHandler {
             // probe-конфига падал SERVFAIL (device-репро 04.07.2026).
             runBlocking { DefaultNetworkMonitor.start(scope) { } }
             monitorOwned = true
-            val server = newCommandServer(this, ProbePlatform)
-                ?: error("core returned no command server")
+            val server = CommandServer(this, ProbePlatform)
             cs = server
             server.start()
             // §703 — cache.db может держать зависший в закрытии VPN-Box (§668
             // отпустил остановку по потолку): удалить файл и повторить один раз.
             CacheDbLockRetry.startOrRetry("probe") {
-                server.startOrReloadService(config, NO_OVERRIDES)
+                server.startOrReloadService(config, OverrideOptions())
             }
-            val client = coreClient(ProbeClientHandler)
+            val client = CommandClient(ProbeClientHandler, CommandClientOptions())
             cl = client
             client.connect()
             val id = nextRunId.incrementAndGet()
@@ -144,7 +152,7 @@ object ProbeSession : CommandServerHandler {
         if (s == null) return mapOf("delay" to 0, "error" to why)
         return runCatching {
             val r = s.client.urlTestOutbound(tag, link, timeoutMs)
-            mapOf("delay" to r.delay, "error" to r.error)
+            mapOf("delay" to r.delay, "error" to (r.error ?: ""))
         }.getOrElse {
             mapOf("delay" to 0, "error" to (it.message ?: "urlTestOutbound failed"))
         }
@@ -183,7 +191,7 @@ object ProbeSession : CommandServerHandler {
         return runCatching {
             val r = s.client.getURLViaOutbound(
                 tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent, headers),
-            ) ?: error("core returned no result")
+            )
             getUrlResultMap(r)
         }.getOrElse {
             mapOf("error" to (it.message ?: "getURLViaOutbound failed"))
@@ -241,12 +249,12 @@ object ProbeSession : CommandServerHandler {
     /// шаги `StopTrace` §668). Блокирующий JNI-вызов потолок не прерывает:
     /// зависший `closeService` остаётся в своём потоке-демоне, а сессия уже
     /// снята — монитор не держит `start`/`stop` и `BoxService.startCommandServer`.
-    /// Порядок `goClose()` → `closeService()` — как §330: command.sock
+    /// Порядок `close()` → `closeService()` — как §330: command.sock
     /// освобождается сразу, даже если разбор WG-узлов висит.
     private fun closeServerBounded(cs: CommandServer, reason: String) {
         val done = CountDownLatch(1)
         Thread({
-            runCatching { cs.goClose() }
+            runCatching { cs.close() }
             runCatching { cs.closeService() }
             done.countDown()
         }, "lxbox-probe-close").apply { isDaemon = true }.start()
@@ -268,10 +276,10 @@ object ProbeSession : CommandServerHandler {
         Thread { runCatching { stop() } }.start()
     }
 
-    override fun getSystemProxyStatus(): SystemProxyStatus = SystemProxyStatus(available = false, enabled = false)
+    override fun getSystemProxyStatus(): SystemProxyStatus = SystemProxyStatus()
     override fun setSystemProxyEnabled(isEnabled: Boolean) {}
 
-    /// Error-метод: биндинг ловит исключение и вернёт его как Go error —
+    /// Error-метод: gomobile ловит исключение и вернёт его как Go error —
     /// до JNI Runtime::Abort не доходит (паттерн BoxService).
     override fun connectSSHAgent(): Int =
         throw UnsupportedOperationException("SSH agent not supported")
@@ -289,8 +297,26 @@ object ProbeSession : CommandServerHandler {
         override fun sendNotification(notification: io.nekohasekai.libbox.Notification) {}
     }
 
-    /// Клиент без подписок — только unary urlTestOutbound (аналог [CcPingHandler]).
-    private object ProbeClientHandler : CcBaseHandler(0)
+    /// Клиент без подписок — только unary urlTestOutbound (аналог PingHandler).
+    private object ProbeClientHandler : CommandClientHandler {
+        override fun connected() { runCatching { Log.d(TAG, "client connected") } }
+        override fun disconnected(message: String) {
+            runCatching { Log.d(TAG, "client disconnected: $message") }
+        }
+        override fun clearLogs() { runCatching { } }
+        override fun setDefaultLogLevel(level: Int) { runCatching { } }
+        override fun initializeClashMode(modeList: StringIterator?, currentMode: String?) {
+            runCatching { }
+        }
+        override fun updateClashMode(newMode: String?) { runCatching { } }
+        override fun writeLogs(messageList: LogIterator?) { runCatching { } }
+        override fun writeStatus(message: StatusMessage?) { runCatching { } }
+        override fun writeGroups(groups: OutboundGroupIterator?) { runCatching { } }
+        override fun writeOutbounds(outbounds: OutboundGroupItemIterator?) { runCatching { } }
+        override fun writeConnectionEvents(message: ConnectionEvents?) { runCatching { } }
+        // §261 — CommandClientHandler расширен writeDNSQuery. Probe DNS не слушает.
+        override fun writeDNSQuery(query: DnsQuery?) { runCatching { } }
+    }
 }
 
 /// §732 — монитор сети общий (синглтон) у пробы и VPN-службы. Проба гасит

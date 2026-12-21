@@ -4,29 +4,26 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.nekohasekai.libbox.CommandClient
-import io.nekohasekai.libbox.CommandConnections
-import io.nekohasekai.libbox.CommandDNS
-import io.nekohasekai.libbox.CommandGroup
-import io.nekohasekai.libbox.CommandOutbounds
-import io.nekohasekai.libbox.CommandStatus
+import io.nekohasekai.libbox.CommandClientOptions
 import io.nekohasekai.libbox.ConnectionEvents
-import io.nekohasekai.libbox.ConnectionTestAttr
+import io.nekohasekai.libbox.ConnectionTestAttrIterator
 import io.nekohasekai.libbox.ConnectionTestHandler
 import io.nekohasekai.libbox.ConnectionTestResult
 import io.nekohasekai.libbox.ConnectionTestSession
 import io.nekohasekai.libbox.ConnectionTestStage
 import io.nekohasekai.libbox.Connections
-import io.nekohasekai.libbox.ConnectionSortByDate
-import io.nekohasekai.libbox.ConnectionStateAll
 import io.nekohasekai.libbox.DnsQuery
 import io.nekohasekai.libbox.GetURLResult
-import io.nekohasekai.libbox.HTTPHeader
+import io.nekohasekai.libbox.HTTPHeaderIterator
 import io.nekohasekai.libbox.HTTPHeaders
 import io.nekohasekai.libbox.ImpairStatus
-import io.nekohasekai.libbox.OutboundGroup
-import io.nekohasekai.libbox.OutboundGroupItem
-import io.nekohasekai.libbox.ProcessInfo
+import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.OutboundGroupIterator
+import io.nekohasekai.libbox.OutboundGroupItemIterator
+import io.nekohasekai.libbox.PoolSlotIterator
+import io.nekohasekai.libbox.RuleIterator
 import io.nekohasekai.libbox.StatusMessage
+import io.nekohasekai.libbox.StringIterator
 import io.nekohasekai.libbox.TailscalePingHandler
 import io.nekohasekai.libbox.TailscalePingResult
 import io.nekohasekai.libbox.TailscalePingSession
@@ -36,8 +33,7 @@ import io.nekohasekai.libbox.TailscaleStatusUpdate
 import io.nekohasekai.libbox.TaildropInbox
 import io.nekohasekai.libbox.TaildropInboxHandler
 import io.nekohasekai.libbox.TaildropInboxSubscription
-import io.nekohasekai.libbox.newConnections
-import io.nekohasekai.libbox.newHTTPHeaders
+import io.nekohasekai.libbox.URLTestOutboundResult
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -386,11 +382,11 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         if (!tunnelAlive) return // §732 — туннель остановлен, пока задача ждала полосу
         val gen = statusGen.incrementAndGet()
         runCatching {
-            // §163 — NORMAL 0.5с / FAST 0.2с
-            val client = coreClient(
-                StatusHandler(gen),
-                clientOptions(CommandStatus, statusInterval = statusIntervalNs),
-            )
+            val options = CommandClientOptions().apply {
+                addCommand(Libbox.CommandStatus)
+                setStatusInterval(statusIntervalNs) // §163 — NORMAL 0.5с / FAST 0.2с
+            }
+            val client = CommandClient(StatusHandler(gen), options)
             client.connect()
             if (!tunnelAlive) { // §732 — shutdownAll прошёл, пока шёл connect
                 client.runCatching { disconnect() }
@@ -415,10 +411,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         val gen = screenGen.incrementAndGet()
         ensureAccumulator(screenAccumulator)
         runCatching {
-            val client = coreClient(
-                ScreenHandler(gen),
-                clientOptions(CommandOutbounds, CommandGroup, CommandConnections),
-            )
+            val options = CommandClientOptions().apply {
+                addCommand(Libbox.CommandOutbounds)
+                addCommand(Libbox.CommandGroup)
+                addCommand(Libbox.CommandConnections)
+            }
+            val client = CommandClient(ScreenHandler(gen), options)
             client.connect()
             if (!tunnelAlive) { // §732
                 client.runCatching { disconnect() }
@@ -439,11 +437,13 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             // CommandConnections: живёт на общем c.ctx, поднимается/умирает с
             // profilerClient. Сам libbox не переподключается: после reload ядра
             // клиента поднимает заново resubscribeAfterReload.
-            // dnsIncludeAnswers — CNAME-цепочка (Q3, как includeAnswers).
-            val client = coreClient(
-                ProfilerHandler(gen),
-                clientOptions(CommandConnections, CommandDNS, dnsIncludeAnswers = true),
-            )
+            // setDNSIncludeAnswers(true) — CNAME-цепочка (Q3, как includeAnswers).
+            val options = CommandClientOptions().apply {
+                addCommand(Libbox.CommandConnections)
+                addCommand(Libbox.CommandDNS)
+                setDNSIncludeAnswers(true)
+            }
+            val client = CommandClient(ProfilerHandler(gen), options)
             client.connect()
             if (!tunnelAlive) { // §732
                 client.runCatching { disconnect() }
@@ -461,10 +461,11 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         if (!tunnelAlive) return // §732
         val gen = screenDnsGen.incrementAndGet()
         runCatching {
-            val client = coreClient(
-                ScreenDnsHandler(gen),
-                clientOptions(CommandDNS, dnsIncludeAnswers = true),
-            )
+            val options = CommandClientOptions().apply {
+                addCommand(Libbox.CommandDNS)
+                setDNSIncludeAnswers(true)
+            }
+            val client = CommandClient(ScreenDnsHandler(gen), options)
             client.connect()
             if (!tunnelAlive) { // §732
                 client.runCatching { disconnect() }
@@ -498,31 +499,37 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopTailscaleStatus()
         val gen = tailscaleGen.incrementAndGet()
         runCatching {
-            val client = coreClient(CcPingHandler())
+            val client = CommandClient(CcPingHandler(), CommandClientOptions())
             client.connect()
             tailscaleClient.getAndSet(client)?.runCatching { disconnect() }
             val sub = client.subscribeTailscaleStatus(TailscaleHandler(gen))
-            tailscaleSub.getAndSet(sub)?.runCatching { stopAndClose { goClose() } }
+            tailscaleSub.getAndSet(sub)?.runCatching { close() }
         }.onFailure { Log.w(TAG, "startTailscaleStatus failed (gen=$gen): ${it.message}") }
     }
 
     fun stopTailscaleStatus() {
         tailscaleGen.incrementAndGet()
-        tailscaleSub.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
+        tailscaleSub.getAndSet(null)?.runCatching { close() }
             ?.onFailure { Log.w(TAG, "tailscale sub close failed: ${it.message}") }
         disconnectClient(tailscaleClient, "stopTailscaleStatus")
     }
 
     /// Колбэки приходят из Go-потока: ни одного исключения наружу (JNI abort).
     private inner class TailscaleHandler(private val gen: Int) : TailscaleStatusHandler {
-        override fun onStatusUpdate(update: TailscaleStatusUpdate) {
+        override fun onStatusUpdate(update: TailscaleStatusUpdate?) {
             runCatching {
-                if (gen != tailscaleGen.get()) return@runCatching
-                tailscaleEmitter.offer(update.endpoints.map(::tailscaleEndpointMap))
+                if (gen != tailscaleGen.get() || update == null) return@runCatching
+                val out = ArrayList<Map<String, Any>>()
+                val iter = update.endpoints() ?: return@runCatching
+                while (iter.hasNext()) {
+                    val e = iter.next() ?: continue
+                    out.add(tailscaleEndpointMap(e))
+                }
+                tailscaleEmitter.offer(out)
             }.onFailure { Log.w(TAG, "tailscale onStatusUpdate failed: ${it.javaClass.simpleName}") }
         }
 
-        override fun onError(message: String) {
+        override fun onError(message: String?) {
             runCatching { Log.w(TAG, "tailscale status stream error (gen=$gen): $message") }
         }
     }
@@ -598,17 +605,17 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopTaildropInbox()
         val gen = taildropInboxGen.incrementAndGet()
         runCatching {
-            val client = coreClient(CcPingHandler())
+            val client = CommandClient(CcPingHandler(), CommandClientOptions())
             client.connect()
             taildropInboxClient.getAndSet(client)?.runCatching { disconnect() }
             val sub = client.subscribeTaildropInbox(tag, TaildropInboxCallback(gen, tag))
-            taildropInboxSub.getAndSet(sub)?.runCatching { stopAndClose { goClose() } }
+            taildropInboxSub.getAndSet(sub)?.runCatching { close() }
         }.onFailure { Log.w(TAG, "startTaildropInbox failed (gen=$gen): ${it.javaClass.simpleName}") }
     }
 
     fun stopTaildropInbox() {
         taildropInboxGen.incrementAndGet()
-        taildropInboxSub.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
+        taildropInboxSub.getAndSet(null)?.runCatching { close() }
         disconnectClient(taildropInboxClient, "stopTaildropInbox")
     }
 
@@ -617,14 +624,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         private val gen: Int,
         private val tag: String,
     ) : TaildropInboxHandler {
-        override fun onInboxUpdate(inbox: TaildropInbox) {
+        override fun onInboxUpdate(inbox: TaildropInbox?) {
             runCatching {
-                if (gen != taildropInboxGen.get()) return@runCatching
+                if (gen != taildropInboxGen.get() || inbox == null) return@runCatching
                 taildropInboxEmitter.offer(taildropInboxMap(inbox, tag))
             }.onFailure { Log.w(TAG, "taildrop onInboxUpdate failed: ${it.javaClass.simpleName}") }
         }
 
-        override fun onError(message: String) {
+        override fun onError(message: String?) {
             runCatching { Log.w(TAG, "taildrop inbox stream error (gen=$gen)") }
         }
     }
@@ -661,11 +668,11 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopTailscalePing()
         val gen = tailscalePingGen.incrementAndGet()
         runCatching {
-            val client = coreClient(CcPingHandler())
+            val client = CommandClient(CcPingHandler(), CommandClientOptions())
             client.connect()
             tailscalePingClient.getAndSet(client)?.runCatching { disconnect() }
             val session = client.startTailscalePing(tag, peerIP, TailscalePingCallback(gen))
-            tailscalePingSession.getAndSet(session)?.runCatching { stopAndClose { goClose() } }
+            tailscalePingSession.getAndSet(session)?.runCatching { close() }
         }.onFailure {
             Log.w(TAG, "startTailscalePing failed (gen=$gen)")
             tailscalePingEmitter.offer(mapOf("error" to (it.message ?: "failed")))
@@ -674,29 +681,29 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     fun stopTailscalePing() {
         tailscalePingGen.incrementAndGet()
-        tailscalePingSession.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
+        tailscalePingSession.getAndSet(null)?.runCatching { close() }
         disconnectClient(tailscalePingClient, "stopTailscalePing")
     }
 
     /// Колбэки из Go-потока: исключения наружу не выходят (JNI abort).
     private inner class TailscalePingCallback(private val gen: Int) : TailscalePingHandler {
-        override fun onPingResult(result: TailscalePingResult) {
+        override fun onPingResult(result: TailscalePingResult?) {
             runCatching {
-                if (gen != tailscalePingGen.get()) return@runCatching
+                if (gen != tailscalePingGen.get() || result == null) return@runCatching
                 tailscalePingEmitter.offer(mapOf(
                     "latency_ms" to result.latencyMs,
                     "is_direct" to result.isDirect,
-                    "endpoint" to result.endpoint,
-                    "derp_region_code" to result.derpRegionCode,
-                    "error" to result.error,
+                    "endpoint" to (result.endpoint ?: ""),
+                    "derp_region_code" to (result.derpRegionCode ?: ""),
+                    "error" to (result.error ?: ""),
                 ))
             }
         }
 
-        override fun onError(message: String) {
+        override fun onError(message: String?) {
             runCatching {
                 if (gen != tailscalePingGen.get()) return@runCatching
-                tailscalePingEmitter.offer(mapOf("error" to message))
+                tailscalePingEmitter.offer(mapOf("error" to (message ?: "failed")))
             }
         }
     }
@@ -721,10 +728,10 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         stopConnectionTest()
         val gen = connTestGen.incrementAndGet()
         runCatching {
-            val client = coreClient(CcPingHandler())
+            val client = CommandClient(CcPingHandler(), CommandClientOptions())
             client.connect()
             connTestClient.getAndSet(client)?.runCatching { disconnect() }
-            val request = connectionTestRequest().apply {
+            val request = Libbox.newConnectionTestRequest().apply {
                 setLink(link)
                 // «Any app» — пакет без своих правил, не «неизвестный» трафик.
                 setPackageName(ConnTestInbound.packageFor(packageName))
@@ -739,7 +746,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 if (maxBytes > 0) setMaxBytes(maxBytes)
             }
             val session = client.startConnectionTest(request, ConnectionTestCallback(gen))
-            connTestSession.getAndSet(session)?.runCatching { stopAndClose { cancel() } }
+            connTestSession.getAndSet(session)?.runCatching { cancel() }
         }.onFailure {
             Log.w(TAG, "startConnectionTest failed (gen=$gen): ${it.message}")
             connTestEmitter.offer(mapOf("event" to "error", "message" to (it.message ?: "failed")))
@@ -748,48 +755,54 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     fun stopConnectionTest() {
         connTestGen.incrementAndGet()
-        connTestSession.getAndSet(null)?.runCatching { stopAndClose { cancel() } }
+        connTestSession.getAndSet(null)?.runCatching { cancel() }
         disconnectClient(connTestClient, "stopConnectionTest")
     }
 
     private fun connTestStageMap(stage: ConnectionTestStage): Map<String, Any> = mapOf(
         "event" to "stage",
-        "id" to stage.id,
-        "parent" to stage.parent,
-        "kind" to stage.kind,
-        "subject" to stage.subject,
-        "start_ms" to stage.startMs,
-        "duration_ms" to stage.durationMs,
-        "result" to stage.result,
-        "error" to stage.errorMessage,
-        "attrs" to connTestAttrs(stage.attrs),
+        "id" to stage.id(),
+        "parent" to stage.parent(),
+        "kind" to (stage.kind() ?: ""),
+        "subject" to (stage.subject() ?: ""),
+        "start_ms" to stage.startMs(),
+        "duration_ms" to stage.durationMs(),
+        "result" to stage.result(),
+        "error" to (stage.errorMessage() ?: ""),
+        "attrs" to connTestAttrs(stage.attrs()),
     )
 
     private fun connTestResultMap(result: ConnectionTestResult): Map<String, Any> {
-        val findings = result.findings.map { f ->
-            mapOf(
-                "code" to f.code,
-                "level" to f.level,
-                "stages" to f.stages,
-                "attrs" to connTestAttrs(f.attrs),
-            )
+        val findings = ArrayList<Map<String, Any>>()
+        val it = result.findings()
+        while (it != null && it.hasNext()) {
+            val f = it.next() ?: continue
+            val stages = ArrayList<Int>()
+            val si = f.stages()
+            while (si != null && si.hasNext()) stages.add(si.next())
+            findings.add(mapOf(
+                "code" to (f.code() ?: ""),
+                "level" to f.level(),
+                "stages" to stages,
+                "attrs" to connTestAttrs(f.attrs()),
+            ))
         }
         // §769 — тело и заголовки того же ответа: блок Response вкладки
         // URL Check показывает их вместо своего запроса приложения.
         return mapOf(
             "event" to "result",
-            "error" to result.errorMessage,
-            "root_cause" to result.rootCause,
+            "error" to (result.errorMessage() ?: ""),
+            "root_cause" to result.rootCause(),
             "findings" to findings,
-            "http_status" to result.httpStatus,
-            "content_type" to result.contentType,
-            "body_bytes" to result.body.size,
-            "body" to result.body,
-            "headers" to httpHeaderPairs(result.headers),
-            "headers_truncated" to result.headersTruncated,
-            "truncated" to result.truncated,
-            "elapsed_ms" to result.elapsedMs,
-            "stages_truncated" to result.stagesTruncated,
+            "http_status" to result.httpStatus(),
+            "content_type" to (result.contentType() ?: ""),
+            "body_bytes" to (result.body()?.size ?: 0),
+            "body" to (result.body() ?: ByteArray(0)),
+            "headers" to httpHeaderPairs(result.headers()),
+            "headers_truncated" to result.headersTruncated(),
+            "truncated" to result.truncated(),
+            "elapsed_ms" to result.elapsedMs(),
+            "stages_truncated" to result.stagesTruncated(),
         )
     }
 
@@ -812,31 +825,33 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         val stages = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
         val out = AtomicReference<Map<String, Any>?>(null)
         val handler = object : ConnectionTestHandler {
-            override fun onStage(stage: ConnectionTestStage) {
-                runCatching { stages.add(connTestStageMap(stage)) }
+            override fun onStage(stage: ConnectionTestStage?) {
+                runCatching { if (stage != null) stages.add(connTestStageMap(stage)) }
             }
 
-            override fun onResult(result: ConnectionTestResult) {
-                runCatching { out.compareAndSet(null, connTestResultMap(result)) }
+            override fun onResult(result: ConnectionTestResult?) {
+                runCatching {
+                    if (result != null) out.compareAndSet(null, connTestResultMap(result))
+                }
                 done.countDown()
             }
 
-            override fun onError(message: String) {
+            override fun onError(message: String?) {
                 runCatching {
-                    out.compareAndSet(null, mapOf("event" to "error", "message" to message))
+                    out.compareAndSet(null, mapOf("event" to "error", "message" to (message ?: "failed")))
                 }
                 done.countDown()
             }
         }
         val session = runCatching {
-            val request = connectionTestRequest().apply {
+            val request = Libbox.newConnectionTestRequest().apply {
                 setLink(link)
                 setOutboundTag(outboundTag)
                 setDepth(0) // http: полный обмен, ответ сайта (§769)
                 userAgentHeaders(userAgent, headers)?.let { setHeaders(it) }
                 if (maxBytes > 0) setMaxBytes(maxBytes)
             }
-            client.startConnectionTest(request, handler) ?: error("core returned no session")
+            client.startConnectionTest(request, handler)
         }.getOrElse { return mapOf("error" to (it.message ?: "start connection test failed")) }
         try {
             val ms = if (timeoutMs > 0) timeoutMs.toLong() else 30_000L
@@ -847,32 +862,39 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             if (r["event"] == "error") return mapOf("error" to (r["message"] ?: "failed"))
             return mapOf("stages" to ArrayList(stages), "result" to r)
         } finally {
-            session.runCatching { stopAndClose { cancel() } }
+            runCatching { session.cancel() }
         }
     }
 
-    private fun connTestAttrs(list: List<ConnectionTestAttr>): List<Map<String, String>> =
-        list.map { mapOf("key" to it.key, "value" to it.value) }
+    private fun connTestAttrs(iter: ConnectionTestAttrIterator?): ArrayList<Map<String, String>> {
+        val out = ArrayList<Map<String, String>>()
+        while (iter != null && iter.hasNext()) {
+            val a = iter.next() ?: continue
+            out.add(mapOf("key" to (a.key() ?: ""), "value" to (a.value() ?: "")))
+        }
+        return out
+    }
 
+    /// Колбэки из Go-потока: исключения наружу не выходят (JNI abort).
     private inner class ConnectionTestCallback(private val gen: Int) : ConnectionTestHandler {
-        override fun onStage(stage: ConnectionTestStage) {
+        override fun onStage(stage: ConnectionTestStage?) {
             runCatching {
-                if (gen != connTestGen.get()) return@runCatching
+                if (gen != connTestGen.get() || stage == null) return@runCatching
                 connTestEmitter.offer(connTestStageMap(stage))
             }
         }
 
-        override fun onResult(result: ConnectionTestResult) {
+        override fun onResult(result: ConnectionTestResult?) {
             runCatching {
-                if (gen != connTestGen.get()) return@runCatching
+                if (gen != connTestGen.get() || result == null) return@runCatching
                 connTestEmitter.offer(connTestResultMap(result))
             }
         }
 
-        override fun onError(message: String) {
+        override fun onError(message: String?) {
             runCatching {
                 if (gen != connTestGen.get()) return@runCatching
-                connTestEmitter.offer(mapOf("event" to "error", "message" to message))
+                connTestEmitter.offer(mapOf("event" to "error", "message" to (message ?: "failed")))
             }
         }
     }
@@ -890,8 +912,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         val client = ensurePingClient()
             ?: return mapOf("delay" to 0, "error" to "command client not connected")
         return runCatching {
-            val r = client.urlTestOutbound(tag, link, timeoutMs)
-            mapOf("delay" to r.delay, "error" to r.error)
+            val r: URLTestOutboundResult = client.urlTestOutbound(tag, link, timeoutMs)
+            mapOf("delay" to r.getDelay(), "error" to r.getError())
         }.getOrElse { mapOf("delay" to 0, "error" to (it.message ?: "urlTestOutbound failed")) }
     }
 
@@ -918,9 +940,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
-            val r = client.getURLViaOutbound(
+            val r: GetURLResult = client.getURLViaOutbound(
                 tag, link, timeoutMs, maxBytes, userAgentHeaders(userAgent, headers),
-            ) ?: error("core returned no result")
+            )
             getUrlResultMap(r)
         }.getOrElse {
             mapOf("error" to (it.message ?: "getURLViaOutbound failed"))
@@ -994,20 +1016,24 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return null
         }
         return runCatching {
-            client.getRules().map { r ->
-                mapOf(
-                    "type" to r.type,
-                    "payload" to r.payload,
-                    "action" to r.action,
-                    "isDNS" to r.isDNS,
+            val out = ArrayList<Map<String, Any>>()
+            val it: RuleIterator = client.getRules()
+            while (it.hasNext()) {
+                val r = it.next()
+                out.add(mapOf(
+                    "type" to r.getType(),
+                    "payload" to r.getPayload(),
+                    "action" to r.getAction(),
+                    "isDNS" to r.getIsDNS(),
                     // Ядро SPEC 167: позиция в своём списке конфига и счёт
                     // с последнего старта ядра; в конце списка — запись final.
-                    "index" to r.index,
-                    "matchCount" to r.matchCount,
-                    "upload" to r.upload,
-                    "download" to r.download,
-                )
+                    "index" to r.getIndex(),
+                    "matchCount" to r.getMatchCount(),
+                    "upload" to r.getUpload(),
+                    "download" to r.getDownload(),
+                ))
             }
+            out
         }.getOrElse {
             Log.w(TAG, "getRules RPC failed: ${it.message}")
             null
@@ -1051,16 +1077,20 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return null
         }
         return runCatching {
-            client.getOutbounds().map { item ->
-                mapOf(
+            val out = ArrayList<Map<String, Any>>()
+            val it = client.getOutbounds()
+            while (it.hasNext()) {
+                val item = it.next()
+                out.add(mapOf(
                     "tag" to item.tag,
                     "type" to item.type,
                     "urlTestDelay" to item.urlTestDelay,
                     "urlTestTime" to item.urlTestTime,
                     "endpointState" to item.endpointState,
                     "idleSinceSeconds" to item.idleSinceSeconds,
-                )
+                ))
             }
+            out
         }.getOrElse {
             // не-STARTED / транспорт — не ошибка приложения, просто нет данных.
             Log.d(TAG, "getOutbounds unavailable: ${it.message}")
@@ -1089,25 +1119,34 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return null
         }
         return runCatching {
-            client.getDNSGroups().map { g ->
-                mapOf(
+            val out = ArrayList<Map<String, Any>>()
+            val it = client.getDNSGroups()
+            while (it.hasNext()) {
+                val g = it.next()
+                val members = ArrayList<Map<String, Any>>()
+                val mi = g.members()
+                while (mi.hasNext()) {
+                    val m = mi.next()
+                    members.add(mapOf(
+                        "tag" to m.tag,
+                        "serverType" to m.serverType,
+                        "clean" to m.clean,
+                        "liveErrors" to m.liveErrors,
+                        "lastErrorAgeMs" to m.lastErrorAgeMs,
+                        "liveWins" to m.liveWins,
+                        "current" to m.current,
+                        // gomobile: RTT капитализирован (getLastRTTMs)
+                        "lastRttMs" to m.lastRTTMs,
+                    ))
+                }
+                out.add(mapOf(
                     "tag" to g.tag,
                     "mode" to g.mode,
                     "current" to g.current,
-                    "members" to g.members.map { m ->
-                        mapOf(
-                            "tag" to m.tag,
-                            "serverType" to m.serverType,
-                            "clean" to m.clean,
-                            "liveErrors" to m.liveErrors,
-                            "lastErrorAgeMs" to m.lastErrorAgeMs,
-                            "liveWins" to m.liveWins,
-                            "current" to m.current,
-                            "lastRttMs" to m.lastRTTMs,
-                        )
-                    },
-                )
+                    "members" to members,
+                ))
             }
+            out
         }.getOrElse {
             // не-STARTED / Unimplemented — НЕ ошибка приложения.
             Log.d(TAG, "getDnsGroups unavailable: ${it.message}")
@@ -1135,7 +1174,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return null
         }
         return runCatching {
-            client.getRunningConfig()?.content()?.takeIf { it.isNotEmpty() }
+            client.getRunningConfig().content().takeIf { it.isNotEmpty() }
         }.getOrElse {
             // не-STARTED / старое ядро — НЕ ошибка приложения.
             Log.d(TAG, "getRunningConfig unavailable: ${it.message}")
@@ -1153,7 +1192,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return null
         }
         return runCatching {
-            client.getEffectiveConfig()?.content()?.takeIf { it.isNotEmpty() }
+            client.getEffectiveConfig().content().takeIf { it.isNotEmpty() }
         }.getOrElse {
             Log.d(TAG, "getEffectiveConfig unavailable: ${it.message}")
             null
@@ -1169,7 +1208,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return null
         }
         return runCatching {
-            client.getOutboundConfig(tag)?.content()?.takeIf { it.isNotEmpty() }
+            client.getOutboundConfig(tag).content().takeIf { it.isNotEmpty() }
         }.getOrElse {
             Log.d(TAG, "getOutboundConfig($tag) unavailable: ${it.message}")
             null
@@ -1187,15 +1226,18 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
         return runCatching {
             val state = client.getPoolState(tag)
-            val slots = state.slots.map { s ->
-                mapOf(
+            val slots = ArrayList<Map<String, Any>>()
+            val it: PoolSlotIterator = state.slots()
+            while (it.hasNext()) {
+                val s = it.next()
+                slots.add(mapOf(
                     "slot" to s.slot,
                     "tag" to s.tag,
                     "delay" to s.delay,
                     "quarantined" to s.quarantined,
                     "connections" to s.connections,
                     "confirmedFailures" to s.confirmedFailures,
-                )
+                ))
             }
             mapOf(
                 "slots" to slots,
@@ -1310,19 +1352,23 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             "error" to "error", "message" to "no command client")
         return runCatching {
             val st = client.getWireGuardStatus(tag)
-            val peers = st.peers.map { p ->
-                mapOf(
-                    "public_key" to p.publicKey,
-                    "endpoint" to p.endpoint,
+                ?: return@runCatching mapOf<String, Any>("error" to "error", "message" to "empty status")
+            val peers = ArrayList<Map<String, Any>>()
+            val pi = st.peers()
+            while (pi != null && pi.hasNext()) {
+                val p = pi.next() ?: continue
+                peers.add(mapOf(
+                    "public_key" to (p.publicKey ?: ""),
+                    "endpoint" to (p.endpoint ?: ""),
                     "last_handshake_unix" to p.lastHandshakeUnix,
                     "rx_bytes" to p.rxBytes,
                     "tx_bytes" to p.txBytes,
                     "session_rx_bytes" to p.sessionRxBytes,
                     "session_tx_bytes" to p.sessionTxBytes,
-                )
+                ))
             }
             mapOf(
-                "endpoint_state" to st.endpointState,
+                "endpoint_state" to (st.endpointState ?: ""),
                 "idle_since_seconds" to st.idleSinceSeconds,
                 "peers" to peers,
             )
@@ -1392,7 +1438,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     private fun ensureAccumulator(ref: AtomicReference<Connections?>) {
         if (ref.get() == null) {
-            runCatching { ref.compareAndSet(null, newConnections()) }
+            runCatching { ref.compareAndSet(null, Connections()) }
                 .onFailure { Log.w(TAG, "ensureAccumulator failed: ${it.message}") }
         }
     }
@@ -1414,22 +1460,23 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             }
         }
 
-        override fun writeStatus(message: StatusMessage) {
+        override fun writeStatus(message: StatusMessage?) {
             runCatching {
                 if (gen != statusGen.get()) return  // устаревшее поколение
+                val m = message ?: return
                 if (StreamSinks.ccStatusSink == null) return
                 val snap = HashMap<String, Any>(10)
-                snap["uplink"] = message.uplink
-                snap["downlink"] = message.downlink
-                snap["uplinkTotal"] = message.uplinkTotal
-                snap["downlinkTotal"] = message.downlinkTotal
-                snap["memory"] = message.memory
+                snap["uplink"] = m.getUplink()
+                snap["downlink"] = m.getDownlink()
+                snap["uplinkTotal"] = m.getUplinkTotal()
+                snap["downlinkTotal"] = m.getDownlinkTotal()
+                snap["memory"] = m.getMemory()
                 // §705 (ядро lx.29, SPEC 148): память Go-рантайма ядра — то, с чем
                 // сравнивается порог Memory limit. `memory` остаётся RSS процесса.
-                snap["memoryRuntime"] = message.memoryRuntime
-                snap["goroutines"] = message.goroutines
-                snap["connectionsIn"] = message.connectionsIn
-                snap["connectionsOut"] = message.connectionsOut
+                snap["memoryRuntime"] = m.getMemoryRuntime()
+                snap["goroutines"] = m.getGoroutines()
+                snap["connectionsIn"] = m.getConnectionsIn()
+                snap["connectionsOut"] = m.getConnectionsOut()
                 statusEmitter.offer(snap)
             }.onFailure { Log.w(TAG, "writeStatus failed: ${it.message}") }
         }
@@ -1437,31 +1484,38 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     /// screenClient — outbounds (плоский node-list) + groups (дерево) + connections.
     private inner class ScreenHandler(gen: Int) : CcBaseHandler(gen) {
-        override fun writeOutbounds(outbounds: List<OutboundGroupItem>) {
+        override fun writeOutbounds(outbounds: OutboundGroupItemIterator?) {
             runCatching {
                 if (gen != screenGen.get()) return
+                val it = outbounds ?: return
                 if (StreamSinks.ccOutboundsSink == null) return
-                outboundsEmitter.offer(outbounds.map { item ->
-                    mapOf(
-                        "tag" to item.tag,
-                        "type" to item.type,
-                        "urlTestDelay" to item.urlTestDelay,
-                        "urlTestTime" to item.urlTestTime,
-                    )
-                })
+                val list = ArrayList<Map<String, Any>>()
+                while (it.hasNext()) {
+                    val item = it.next()
+                    list.add(mapOf(
+                        "tag" to item.getTag(),
+                        "type" to item.getType(),
+                        "urlTestDelay" to item.getURLTestDelay(),
+                        "urlTestTime" to item.getURLTestTime(),
+                    ))
+                }
+                outboundsEmitter.offer(list)
             }.onFailure { Log.w(TAG, "writeOutbounds failed: ${it.message}") }
         }
 
-        override fun writeGroups(groups: List<OutboundGroup>) {
+        override fun writeGroups(groups: OutboundGroupIterator?) {
             runCatching {
                 if (gen != screenGen.get()) return
+                val it = groups ?: return
                 if (StreamSinks.ccGroupsSink == null) return
-                groupsEmitter.offer(groups.map(::serializeGroup))
+                val list = ArrayList<Map<String, Any>>()
+                while (it.hasNext()) list.add(serializeGroup(it.next()))
+                groupsEmitter.offer(list)
             }.onFailure { Log.w(TAG, "writeGroups failed: ${it.message}") }
         }
 
-        override fun writeConnectionEvents(events: ConnectionEvents?) {
-            applyConnectionEvents(events, screenGen, gen, screenAccumulator) { connectionsFeed.fromScreen(it) }
+        override fun writeConnectionEvents(message: ConnectionEvents?) {
+            applyConnectionEvents(message, screenGen, gen, screenAccumulator) { connectionsFeed.fromScreen(it) }
         }
     }
 
@@ -1471,8 +1525,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// writeDNSQuery — per-event DNS-резолв (SPEC 018 v2), тело 1:1 из бывшего
     /// DnsHandler.onQuery. JNI-no-throw (§050/§151): body в runCatching.
     private inner class ProfilerHandler(gen: Int) : CcBaseHandler(gen) {
-        override fun writeConnectionEvents(events: ConnectionEvents?) {
-            applyConnectionEvents(events, profilerGen, gen, profilerAccumulator) { connectionsFeed.fromProfiler(gen, it) }
+        override fun writeConnectionEvents(message: ConnectionEvents?) {
+            applyConnectionEvents(message, profilerGen, gen, profilerAccumulator) { connectionsFeed.fromProfiler(gen, it) }
         }
 
         override fun disconnected(message: String) {
@@ -1482,12 +1536,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             if (gen == profilerGen.get()) profilerDnsActive = false
         }
 
-        override fun writeDNSQuery(query: DnsQuery) = emitDnsQuery(query)
+        override fun writeDNSQuery(query: DnsQuery?) = emitDnsQuery(query)
     }
 
     /// §816 — DNS для вкладки Conns.
     private inner class ScreenDnsHandler(gen: Int) : CcBaseHandler(gen) {
-        override fun writeDNSQuery(query: DnsQuery) {
+        override fun writeDNSQuery(query: DnsQuery?) {
             runCatching {
                 if (gen != screenDnsGen.get() || profilerDnsActive) return
                 emitDnsQuery(query)
@@ -1496,50 +1550,109 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     }
 
     /// DNS-событие ядра → Dart. Не бросает (JNI-no-throw).
-    private fun emitDnsQuery(query: DnsQuery) {
+    private fun emitDnsQuery(query: DnsQuery?) {
         runCatching {
+            val q = query ?: return
             if (StreamSinks.ccDnsQueriesSink == null) return
-            // §180 — атрибуция к приложению ИЗ ЯДРА (не connId-сшивка).
-            val process = query.processInfo.takeIf { query.hasProcessInfo }
-            // §180 — rcode КАК ЕСТЬ (Q1): signed int. -1 = «нет ответа»
-            // (timeout), физически ≠ 65535. НЕ конвертим — Dart мапит
-            // rcode==-1 ДО toUInt.
-            dnsQueriesEmitter.offer(mapOf(
-                "domain" to query.domain,
-                "queryType" to query.queryType,
-                "rcode" to query.rcode,
-                "ttl" to query.ttl,
-                "source" to query.source,
-                "failed" to query.failed,
-                "error" to query.error,
-                "packageName" to packageOf(process),
-                "processPath" to (process?.processPath ?: ""),
-                // rc.10 — DNS-сервер + тип (какой сервер резолвил, на всех
-                // путях вкл. провалы).
-                "dnsServer" to query.dnsServer,
-                "dnsServerType" to query.dnsServerType,
-                // rc.10 — канал DNS-сервера, селектор развёрнут в активный
-                // узел. Пусто на cached. Шлём списком (Dart соберёт outboundChain).
-                "outbound" to query.outbound.filter { it.isNotEmpty() },
-                // §180 — answers[] (Q3): ВЕСЬ response.Answer (CNAME-hops +
-                // A/AAAA), включён через dnsIncludeAnswers.
-                "answers" to query.answers.map { a ->
-                    mapOf("name" to a.name, "type" to a.type, "rdata" to a.rData, "ttl" to a.ttl)
-                },
-                // §315 (kernel SPEC 035) — трасса DNS-группы: через какую
-                // группу шёл запрос, хронология проб (кто опрошен, исход, RTT),
-                // был ли веер и режим выживания. Пусто/false на не-групповых путях.
-                "groupPath" to query.groupPath.filter { it.isNotEmpty() },
-                "attempts" to query.attempts.map { a ->
-                    mapOf(
+            // §180 — processInfo: атрибуция к приложению ИЗ ЯДРА (не connId-сшивка).
+            var pkg = ""
+            var processPath = ""
+            runCatching {
+                val pi = q.getProcessInfo()
+                if (pi != null) {
+                    processPath = pi.getProcessPath() ?: ""
+                    val pkgIt = pi.packageNames()
+                    if (pkgIt != null && pkgIt.hasNext()) pkg = pkgIt.next() ?: ""
+                }
+            }
+            // §180 — answers[] (Q3): ВЕСЬ response.Answer (CNAME-hops + A/AAAA),
+            // включён через setDNSIncludeAnswers(true). Итератор как chain().
+            val answers = ArrayList<Map<String, Any>>()
+            runCatching {
+                val it = q.answers()
+                while (it != null && it.hasNext()) {
+                    val a = it.next() ?: continue
+                    answers.add(mapOf(
+                        "name" to a.getName(),
+                        "type" to a.getType(),
+                        "rdata" to a.getRData(),
+                        "ttl" to a.getTTL(),
+                    ))
+                }
+            }
+            // rc.10 — DNS-сервер + тип (какой сервер резолвил, на всех путях
+            // вкл. провалы). Имена с DNS заглавными (gomobile-нейминг).
+            var dnsServer = ""
+            var dnsServerType = ""
+            runCatching {
+                dnsServer = q.getDNSServer() ?: ""
+                dnsServerType = q.getDNSServerType() ?: ""
+            }
+            // rc.10 — outbound() = StringIterator (как chain()/detour()):
+            // канал DNS-сервера, селектор развёрнут в активный узел. Пусто на
+            // cached. Шлём списком (Dart соберёт outboundChain).
+            val outbound = ArrayList<String>()
+            runCatching {
+                val it = q.outbound()
+                while (it != null && it.hasNext()) {
+                    val s = it.next() ?: continue
+                    if (s.isNotEmpty()) outbound.add(s)
+                }
+            }
+            // §315 (kernel SPEC 035) — трасса DNS-группы: через какую группу
+            // шёл запрос, хронология проб (кто опрошен, исход, RTT), был ли
+            // веер и режим выживания. Каждый блок в своём runCatching: старое
+            // ядро без этих полей не должно ронять весь эмит события.
+            val groupPath = ArrayList<String>()
+            runCatching {
+                val it = q.groupPath()
+                while (it != null && it.hasNext()) {
+                    val s = it.next() ?: continue
+                    if (s.isNotEmpty()) groupPath.add(s)
+                }
+            }
+            val attempts = ArrayList<Map<String, Any>>()
+            runCatching {
+                val it = q.attempts()
+                while (it != null && it.hasNext()) {
+                    val a = it.next() ?: continue
+                    attempts.add(mapOf(
                         "server" to a.server,
                         "serverType" to a.serverType,
                         "outcome" to a.outcome,
+                        // gomobile: RTT капитализирован (getRTTMs)
                         "rttMs" to a.rttMs,
-                    )
-                },
-                "fanned" to query.fanned,
-                "survival" to query.survival,
+                    ))
+                }
+            }
+            var fanned = false
+            var survival = false
+            runCatching {
+                fanned = q.fanned
+                survival = q.survival
+            }
+            // §180 — rcode КАК ЕСТЬ (Q1): getRcode() signed int. -1 = «нет
+            // ответа» (timeout), физически ≠ 65535. НЕ конвертим — Dart мапит
+            // rcode==-1 ДО toUInt.
+            dnsQueriesEmitter.offer(mapOf(
+                "domain" to q.getDomain(),
+                "queryType" to q.getQueryType(),
+                "rcode" to q.getRcode(),
+                "ttl" to q.getTTL(),
+                "source" to q.getSource(),
+                "failed" to q.getFailed(),
+                "error" to q.getError(),
+                "packageName" to pkg,
+                "processPath" to processPath,
+                "dnsServer" to dnsServer,
+                "dnsServerType" to dnsServerType,
+                "outbound" to outbound,
+                "answers" to answers,
+                // §315 — трасса группы (пусто/false на не-групповых путях)
+                "groupPath" to groupPath,
+                "attempts" to attempts,
+                "fanned" to fanned,
+                "survival" to survival,
             ))
         }.onFailure { Log.w(TAG, "writeDNSQuery failed: ${it.message}") }
     }
@@ -1556,7 +1669,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// Фикс: накапливать ВСЕГДА (пока screenClient жив), эмитить — только если
     /// есть Dart-подписчик (sink). Тогда Stats при подписке получит ПОЛНЫЙ снапшот.
     private fun applyConnectionEvents(
-        events: ConnectionEvents?,
+        message: ConnectionEvents?,
         genRef: AtomicInteger,
         gen: Int,
         accRef: AtomicReference<Connections?>,
@@ -1564,12 +1677,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     ) {
         runCatching {
             if (gen != genRef.get()) return
-            if (events == null) return
+            val events = message ?: return
             val acc = accRef.get() ?: run { ensureAccumulator(accRef); accRef.get() } ?: return
             // applyEvents учитывает getReset() внутри (replace при reset). ВСЕГДА —
             // даже без Dart-подписчика, иначе пропуск дельты ломает аккумулятор.
-            synchronized(acc) { acc.applyEvents(events) }
-            // §176 — снимок берёт ВСЕ состояния ([serializeConnections]): отдаём ВСЁ, что знает ядро — живые И
+            acc.applyEvents(events)
+            // §176 — FilterState(ALL): отдаём ВСЁ, что знает ядро — живые И
             // закрытые (closedAt>0). Раньше Active резал closed-фазу ДО эмита →
             // коротко-живущий conn (open+close в одном applyEvents-батче)
             // отфильтровывался как ClosedAt!=0 → Dart его вообще не видел (ни
@@ -1581,6 +1694,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             // Памяти не растит: ядро эвиктит closed через closedConnectionMaxAge
             // (5 мин, evictClosedConnections внутри ApplyEvents). §170-риск не
             // растёт — TTL ограничивает map ядра, не наш acc.
+            acc.filterState(Libbox.ConnectionStateAll.toInt())
             // Эмиссия в Dart — только если кто-то слушает. Накопление выше уже
             // случилось; §193 — re-emit при подписке отдаёт накопленное новому
             // подписчику (см. reEmitScreenConnections), закрывая потерю стартового
@@ -1593,49 +1707,69 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §193 — сериализация аккумулятора Connections в список Map для Dart. Единый
     /// код для applyConnectionEvents (дельты) и reEmitScreenConnections (подписка).
     private fun serializeConnections(acc: Connections): List<Map<String, Any>> {
-        // Ядро 1.15: у `Connections` больше нет своей блокировки, а снимок берут
-        // и поток событий, и повтор новому подписчику ([reEmitScreenConnections]).
-        // Без замка — `concurrent map iteration and map write`, падение процесса.
-        val page = synchronized(acc) {
-            acc.query(ConnectionStateAll.toInt(), ConnectionSortByDate.toInt(), "", 0)
-        }
-        return page.items.map { c ->
-            // §122 — app-attribution: package для иконки + processPath.
-            val process = c.processInfo.takeIf { c.hasProcessInfo }
+        val list = ArrayList<Map<String, Any>>()
+        val it = acc.iterator()
+        while (it.hasNext()) {
+            val c = it.next()
+            // §122 — ProcessInfo (app-attribution): package для иконки +
+            // processPath. getProcessInfo() может быть null/кинуть — best-effort.
+            var pkg = ""
+            var processPath = ""
+            runCatching {
+                val pi = c.getProcessInfo()
+                if (pi != null) {
+                    processPath = pi.getProcessPath() ?: ""
+                    val pkgIt = pi.packageNames()
+                    if (pkgIt != null && pkgIt.hasNext()) pkg = pkgIt.next() ?: ""
+                }
+            }
+            // §174 — outbound-цепочка (Clash `chains`): только через итератор
+            // `chain()` (selector→urltest→node). best-effort.
+            val chains = ArrayList<String>()
+            runCatching {
+                val chainIt = c.chain()
+                while (chainIt != null && chainIt.hasNext()) {
+                    chainIt.next()?.let { chains.add(it) }
+                }
+            }
+            // §178 — detour-хвост (ядро SPEC 017): chain()=роутинг, detour()=транспорт
+            // (node→WARP). Полный физ.путь = chain[0] ⊕ detour. best-effort.
+            val detours = ArrayList<String>()
+            runCatching {
+                val detourIt = c.detour()
+                while (detourIt != null && detourIt.hasNext()) {
+                    detourIt.next()?.let { detours.add(it) }
+                }
+            }
             // uplink/downlink = НАКОПЛЕННЫЙ итог (Total), не дельта за тик.
-            mapOf(
-                "id" to c.id,
-                "network" to c.network,
-                "domain" to c.domain,
-                "destination" to c.destination,
+            list.add(mapOf(
+                "id" to c.getID(),
+                "network" to c.getNetwork(),
+                "domain" to c.getDomain(),
+                "destination" to c.getDestination(),
                 // §661 — вход и источник: при эндпоинтах/прокси мы шлюз,
                 // соединение может прийти не из tun-in и не с адреса устройства.
-                "source" to c.source,
-                "inbound" to c.inbound,
-                "inboundType" to c.inboundType,
-                "rule" to c.rule,
-                "uplink" to c.uplinkTotal,
-                "downlink" to c.downlinkTotal,
-                "uplinkDelta" to c.uplink,
-                "downlinkDelta" to c.downlink,
-                "outbound" to c.outbound,
-                "outboundType" to c.outboundType,
-                "protocol" to c.protocol,
-                // §174 — outbound-цепочка (Clash `chains`): selector→urltest→node.
-                "chains" to c.chain,
-                // §178 — detour-хвост (ядро SPEC 017): chain=роутинг, detour=транспорт
-                // (node→WARP). Полный физ.путь = chain[0] ⊕ detour.
-                "detours" to c.detour,
-                "packageName" to packageOf(process),
-                "processPath" to (process?.processPath ?: ""),
-                "createdAt" to c.createdAt,
-                "closedAt" to c.closedAt,
-            )
+                "source" to c.getSource(),
+                "inbound" to c.getInbound(),
+                "inboundType" to c.getInboundType(),
+                "rule" to c.getRule(),
+                "uplink" to c.getUplinkTotal(),
+                "downlink" to c.getDownlinkTotal(),
+                "uplinkDelta" to c.getUplink(),
+                "downlinkDelta" to c.getDownlink(),
+                "outbound" to c.getOutbound(),
+                "outboundType" to c.getOutboundType(),
+                "protocol" to c.getProtocol(),
+                "chains" to chains,
+                "detours" to detours,
+                "packageName" to pkg,
+                "processPath" to processPath,
+                "createdAt" to c.getCreatedAt(),
+                "closedAt" to c.getClosedAt(),
+            ))
         }
+        return list
     }
-
-    private fun packageOf(process: ProcessInfo?): String =
-        process?.packageNames?.firstOrNull() ?: ""
 
     /// §193 — переэмитить накопленный снимок новому connections-подписчику.
     /// Зовётся из VpnPlugin.onListen (connections-канал) при появлении sink.
@@ -1671,7 +1805,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 /// шлёт `Go-http-client`.
 internal fun userAgentHeaders(userAgent: String, extra: List<List<String>> = emptyList()): HTTPHeaders? =
     if (userAgent.isBlank() && extra.isEmpty()) null
-    else newHTTPHeaders()?.apply {
+    else HTTPHeaders().apply {
         if (userAgent.isNotBlank()) add("User-Agent", userAgent)
         // §774 — заголовки готовой записи URL check (`headers` ассета), по имени.
         for (h in extra) if (h.size == 2 && h[0].isNotBlank()) add(h[0], h[1])
@@ -1686,21 +1820,31 @@ internal fun headerPairsArg(v: Any?): List<List<String>> =
 
 /// §769 — заголовки ответа ядра (SPEC 058 §2.4) парами `[name, value]`:
 /// имена отсортированы, повторы одного имени — отдельными парами.
-internal fun httpHeaderPairs(headers: List<HTTPHeader>): List<List<String>> =
-    headers.map { listOf(it.key, it.value) }
+internal fun httpHeaderPairs(it: HTTPHeaderIterator?): List<List<String>> {
+    val out = ArrayList<List<String>>()
+    while (it != null && it.hasNext()) {
+        val h = it.next() ?: continue
+        out.add(listOf(h.key() ?: "", h.value() ?: ""))
+    }
+    return out
+}
 
 /// §392/§769 — `GetURLResult` в карту для Dart (`CcGetUrlResult.fromMap`).
-/// ГРАБЛЯ: у GetURLResult это функции (`content()`, `status()`), а не
-/// свойства, как у остальных типов.
+/// ГРАБЛЯ: у GetURLResult геттеры БЕЗ `get`-префикса (`content()`,
+/// `status()`), в отличие от URLTestOutboundResult.getDelay() — gomobile
+/// снимает префикс, когда имя поля не начинается с Get.
 internal fun getUrlResultMap(r: GetURLResult): Map<String, Any> {
-    val redirects = r.redirects().map { hop ->
-        mapOf(
-            "link" to hop.link,
-            "status" to hop.status,
-            "location" to hop.location,
-            "remoteAddr" to hop.remoteAddr,
-            "headers" to httpHeaderPairs(hop.headers),
-        )
+    val redirects = ArrayList<Map<String, Any>>()
+    val ri = r.redirects()
+    while (ri != null && ri.hasNext()) {
+        val hop = ri.next() ?: continue
+        redirects.add(mapOf(
+            "link" to (hop.link() ?: ""),
+            "status" to hop.status(),
+            "location" to (hop.location() ?: ""),
+            "remoteAddr" to (hop.remoteAddr() ?: ""),
+            "headers" to httpHeaderPairs(hop.headers()),
+        ))
     }
     return mapOf(
         "status" to r.status(),

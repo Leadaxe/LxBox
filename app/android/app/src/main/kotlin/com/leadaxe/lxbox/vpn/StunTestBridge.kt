@@ -4,7 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.nekohasekai.libbox.CommandClient
-import io.nekohasekai.libbox.ConnectionTestAttr
+import io.nekohasekai.libbox.ConnectionTestAttrIterator
 import io.nekohasekai.libbox.ConnectionTestStage
 import io.nekohasekai.libbox.STUNTestProgress
 import io.nekohasekai.libbox.STUNTestSession
@@ -66,7 +66,7 @@ internal object StunTestBridge {
             }
             return run.result.get() ?: mapOf("error" to "cancelled")
         } finally {
-            run.session.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
+            run.session.getAndSet(null)?.runCatching { close() }
             current.compareAndSet(run, null)
         }
     }
@@ -76,12 +76,12 @@ internal object StunTestBridge {
     /// частичный итог с `partial`; адреса нет — [failure] как есть.
     /// Фильтрация в частичном итоге всегда 0: её результат приходит только итогом.
     private fun partialOr(p: STUNTestProgress?, failure: Map<String, Any>): Map<String, Any> {
-        val addr = p?.externalAddr ?: ""
+        val addr = p?.getExternalAddr() ?: ""
         if (p == null || addr.isEmpty()) return failure
         return mapOf(
             "external_addr" to addr,
-            "latency_ms" to p.latencyMs,
-            "nat_mapping" to p.natMapping,
+            "latency_ms" to p.getLatencyMs(),
+            "nat_mapping" to p.getNATMapping(),
             "nat_filtering" to 0,
             "nat_type_supported" to true,
             "partial" to true,
@@ -92,74 +92,84 @@ internal object StunTestBridge {
     fun stop() {
         val run = current.getAndSet(null) ?: return
         run.finish(mapOf("error" to "cancelled", "cancelled" to true))
-        run.session.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
+        run.session.getAndSet(null)?.runCatching { close() }
     }
 
-    private fun attrs(list: List<ConnectionTestAttr>): List<Map<String, String>> =
-        list.map { mapOf("key" to it.key, "value" to it.value) }
+    private fun attrs(iter: ConnectionTestAttrIterator?): ArrayList<Map<String, String>> {
+        val out = ArrayList<Map<String, String>>()
+        while (iter != null && iter.hasNext()) {
+            val a = iter.next() ?: continue
+            out.add(mapOf("key" to (a.key() ?: ""), "value" to (a.value() ?: "")))
+        }
+        return out
+    }
 
     /// Колбэки из Go-потока: исключения наружу не выходят (JNI abort).
     private class Callback(private val run: Run) : STUNTestStagesHandler {
-        override fun onProgress(p: STUNTestProgress) {
+        override fun onProgress(p: STUNTestProgress?) {
             runCatching {
-                if (current.get() !== run) return@runCatching
+                if (p == null || current.get() !== run) return@runCatching
                 run.last.set(p)
                 emitter.offer(mapOf(
                     "gen" to run.gen,
-                    "phase" to p.phase,
-                    "external_addr" to p.externalAddr,
-                    "latency_ms" to p.latencyMs,
-                    "nat_mapping" to p.natMapping,
+                    "phase" to p.getPhase(),
+                    "external_addr" to (p.getExternalAddr() ?: ""),
+                    "latency_ms" to p.getLatencyMs(),
+                    "nat_mapping" to p.getNATMapping(),
                 ))
             }
         }
 
-        override fun onStage(stage: ConnectionTestStage) {
+        override fun onStage(stage: ConnectionTestStage?) {
             runCatching {
-                if (current.get() !== run) return@runCatching
+                if (stage == null || current.get() !== run) return@runCatching
                 emitter.offer(mapOf(
                     "gen" to run.gen,
                     "event" to "stage",
-                    "id" to stage.id,
-                    "parent" to stage.parent,
-                    "kind" to stage.kind,
-                    "subject" to stage.subject,
-                    "start_ms" to stage.startMs,
-                    "duration_ms" to stage.durationMs,
-                    "result" to stage.result,
-                    "error" to stage.errorMessage,
-                    "attrs" to attrs(stage.attrs),
+                    "id" to stage.id(),
+                    "parent" to stage.parent(),
+                    "kind" to (stage.kind() ?: ""),
+                    "subject" to (stage.subject() ?: ""),
+                    "start_ms" to stage.startMs(),
+                    "duration_ms" to stage.durationMs(),
+                    "result" to stage.result(),
+                    "error" to (stage.errorMessage() ?: ""),
+                    "attrs" to attrs(stage.attrs()),
                 ))
             }
         }
 
-        override fun onResult(r: STUNTestStagesResult) {
+        override fun onResult(r: STUNTestStagesResult?) {
             runCatching {
+                if (r == null) {
+                    run.finish(mapOf("error" to "empty result"))
+                    return@runCatching
+                }
                 val routing = mapOf(
-                    "routed" to r.routed,
-                    "root_cause" to r.rootCause,
-                    "stages_truncated" to r.stagesTruncated,
+                    "routed" to r.getRouted(),
+                    "root_cause" to r.getRootCause(),
+                    "stages_truncated" to r.getStagesTruncated(),
                 )
-                val error = r.error
+                val error = r.getError() ?: ""
                 if (error.isNotEmpty()) {
                     // Провал проверки (STUN или отказ роутера): поля STUN пусты.
                     run.finish(routing + ("error" to error))
                     return@runCatching
                 }
                 run.finish(routing + mapOf(
-                    "external_addr" to r.externalAddr,
-                    "latency_ms" to r.latencyMs,
-                    "nat_mapping" to r.natMapping,
-                    "nat_filtering" to r.natFiltering,
-                    "nat_type_supported" to r.natTypeSupported,
+                    "external_addr" to (r.getExternalAddr() ?: ""),
+                    "latency_ms" to r.getLatencyMs(),
+                    "nat_mapping" to r.getNATMapping(),
+                    "nat_filtering" to r.getNATFiltering(),
+                    "nat_type_supported" to r.getNATTypeSupported(),
                 ))
             }
         }
 
-        override fun onError(message: String) {
+        override fun onError(message: String?) {
             runCatching {
                 Log.d(TAG, "stun test error: $message")
-                run.finish(partialOr(run.last.get(), mapOf("error" to message)))
+                run.finish(partialOr(run.last.get(), mapOf("error" to (message ?: "stun test failed"))))
             }
         }
     }

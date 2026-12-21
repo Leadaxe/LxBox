@@ -66,10 +66,11 @@ void main() {
     return tun['stack'];
   }
 
-  test('выбор: go и system, умолчание go', () {
+  // Стабильная сборка на ядре 1.14: умолчание system, как в 2.26.5.
+  test('выбор: go и system, умолчание system', () {
     final v = template.vars.firstWhere((v) => v.name == kTunStackVar);
     expect(v.optionValues, ['go', 'system']);
-    expect(v.defaultValue, 'go');
+    expect(v.defaultValue, 'system');
   });
 
   for (final (old, want) in const [
@@ -132,10 +133,13 @@ void main() {
     expect((raw['vars'] as Map)[kTunStackVar], 'system');
   });
 
-  test('закреплённое ядро получает go по умолчанию и по прежним именам',
+  // Стабильная сборка на линии 1.14: умолчание шаблона — system, как в 2.26.5;
+  // выбранный go уходит ядру прежним именем gvisor.
+  test('закреплённое ядро 1.14: system по умолчанию, go и прежние имена — gvisor',
       () async {
-    expect(await built(pin()), 'go');
-    expect(await built(pin(), vars: {kTunStackVar: 'gvisor'}), 'go');
+    expect(await built(pin()), 'system');
+    expect(await built(pin(), vars: {kTunStackVar: 'go'}), 'gvisor');
+    expect(await built(pin(), vars: {kTunStackVar: 'mixed'}), 'gvisor');
     expect(await built(pin(), vars: {kTunStackVar: 'system'}), 'system');
   });
 
@@ -154,9 +158,10 @@ void main() {
     expect(await built(core, vars: {kTunStackVar: 'go'}), 'gvisor');
   });
 
-  test('ядро не назвало версию: пустое поле, выбранный system остаётся',
+  test('ядро не назвало версию: умолчание system, выбранный go — пустое поле',
       () async {
-    expect(await built(''), '');
+    expect(await built(''), 'system');
+    expect(await built('', vars: {kTunStackVar: 'go'}), '');
     expect(await built('', vars: {kTunStackVar: 'system'}), 'system');
   });
 }
