@@ -429,6 +429,13 @@
   VPN ②: фильтр VPN ① из файла терялся, удалённый на старом телефоне VPN ②
   появлялся, выключенные и удалённые там пресеты возвращались. Маршрутизация,
   которую на этом телефоне не меняли, теперь берётся из файла целиком.)
+- **Merge no longer turns back on a preset turned off on this phone.** A preset
+  the phone and the file both have keeps its state on the phone, on or off,
+  with its settings; a preset only the file has comes as in the file. (RU:
+  Merge больше не включает пресет, выключенный на этом телефоне: пресет, который
+  есть и на телефоне, и в файле, остаётся включённым или выключенным, как на
+  телефоне, со своими настройками; пресет, который есть только в файле, приходит
+  как в файле.)
 - **Log: the app's own lines from the VPN service are no longer marked as core
   lines.** Lines such as `[bg] bg exit vetoed…` and `[vpn] …` are written by the
   app, not by the core; the log showed them under the core source. (RU: Журнал:

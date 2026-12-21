@@ -61,8 +61,8 @@ void main() {
       expect(stats.rules.kept, 2);
     });
 
-    test('пресет: включён у кого-либо — включён; параметры у того, у кого '
-        'включён', () {
+    test('пресет получателя остаётся как у него: выключенный не включается, '
+        'включённый не выключается, параметры его; новый — как в файле', () {
       final mine = <String, dynamic>{
         'rules': [
           preset('ads', on: false, vars: {'outbound': 'direct-out'}),
@@ -79,11 +79,12 @@ void main() {
       final stats = mergeStorageDoc(mine, file);
       final rules = (mine['rules'] as List).cast<Map>();
       expect(rules.map((r) => r['ref']), ['ads', 'ru', 'games']);
-      expect(rules[0]['enabled'], isTrue);
-      expect(rules[0]['vars'], {'outbound': 'block'});
+      expect(rules[0]['enabled'], isFalse, reason: 'выключен на телефоне');
+      expect(rules[0]['vars'], {'outbound': 'direct-out'});
       expect(rules[0]['id'], 'p-ads-0', reason: 'запись получателя');
       expect(rules[1]['enabled'], isTrue);
       expect(rules[1]['vars'], {'outbound': 'vpn-1'});
+      expect(rules[2]['enabled'], isTrue, reason: 'новый — как в файле');
       expect(rules[2]['num'], 970, reason: 'новый пресет — с номером шаблона');
       expect(stats.rules.added, 1);
       expect(stats.rules.kept, 2);

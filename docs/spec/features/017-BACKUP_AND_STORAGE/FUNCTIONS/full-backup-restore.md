@@ -58,8 +58,8 @@ the home screen — "… · fetching subscriptions…".
 - **Merge (§633):** adds what the receiver does not have, keeps everything
   it has. Sources — by `id`, chains — by tag; rules — a preset by `ref`, the
   others by `id` or by content, new ones go after the receiver's own rules; a
-  preset is on if it is on on either side, its parameters come from the side
-  where it is on; Directions — by tag (`vpn-1` stays the receiver's); DNS
+  preset the receiver has keeps its state (on or off) and parameters, a new
+  one comes as in the file; Directions — by tag (`vpn-1` stays the receiver's); DNS
   servers — by tag, DNS rules — like rules; Tunnel apps — the package lists
   are joined, the mode is the receiver's unless it is Off; scalars, vars and
   VPN toggles — the receiver's value, a key the receiver lacks comes from the

@@ -223,6 +223,16 @@ void main() {
     expect(dirs.map((d) => d['tag']), ['vpn-1', 'vpn-2', 'telegram']);
     expect(dirs.first['node_filter'], '');
     expect(preset(got, 'bittorrent'), isNotNull);
+    expect(
+      preset(got, 'traffic-processing')!['enabled'],
+      isFalse,
+      reason: 'turned off on this phone, on in the file: stays off',
+    );
+    expect(
+      preset(got, 'vowifi')!['enabled'],
+      isTrue,
+      reason: 'on on this phone, off in the file: stays on',
+    );
   });
 
   test('renamed VPN ① on this phone: ordinary merge', () async {
