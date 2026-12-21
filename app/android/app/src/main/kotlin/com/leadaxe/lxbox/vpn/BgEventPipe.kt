@@ -225,6 +225,14 @@ object BgEventPipe {
         put("log") { queues.log(line) }
     }
 
+    /// Строка самого приложения в том же потоке: метка [APP_LINE_MARK] в
+    /// начале говорит окну, что источник — приложение, а не ядро.
+    fun appLine(line: String) = logLine(APP_LINE_MARK + line)
+
+    /// Начало строки приложения в потоке лога; окно его снимает
+    /// (`ClashLogPump.appLineMark`).
+    const val APP_LINE_MARK = "\u0001app\u0001"
+
     /// Снимок потока [stream]: последний побеждает.
     fun latest(stream: String, value: Any?) = put(stream) { queues.latest(stream, value) }
 

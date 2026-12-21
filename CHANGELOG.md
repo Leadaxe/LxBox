@@ -416,6 +416,11 @@
 
 ### Fixed
 
+- **Log: the app's own lines from the VPN service are no longer marked as core
+  lines.** Lines such as `[bg] bg exit vetoed…` and `[vpn] …` are written by the
+  app, not by the core; the log showed them under the core source. (RU: Журнал:
+  строки самого приложения из службы VPN, например `[bg] bg exit vetoed…` и
+  `[vpn] …`, больше не подписаны как строки ядра.)
 - **A config the core refuses no longer turns the VPN off on reload
   ([task 818](docs/spec/tasks/818-check-config-before-reload.md)).** The core
   checks changed settings before the VPN restarts. If it refuses them, the VPN
