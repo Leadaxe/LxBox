@@ -243,6 +243,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       autoUpdater: _autoUpdater,
       ruleSetAutoUpdater: _ruleSetAutoUpdater,
     );
+    // Задача 818, решение владельца 21.12.2026 — отказ ядра перед
+    // перезапуском выключает мешающие узлы тем же циклом, что Start.
+    _controller.bindReloadRefusalHealer((error) => healReloadRefusal(
+          home: _controller,
+          sub: _subController,
+          error: error,
+          rebuildAndSave: _coreRejectRebuild,
+          askPrompt: _coreRejectAsk,
+        ));
     // §366 — обновившийся `.srs` меняет содержимое конфига (путь тот же, но
     // ядро читает файл при старте) → пересобрать. Без reload: рвать рабочий
     // туннель ради обновлённого списка блокировок не стоит, новый файл
@@ -1430,22 +1439,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     await runCoreRejectGuard(
       home: _controller,
       sub: _subController,
-      // Пересборка круга — тихая: человек в это время смотрит на кнопку
-      // Start, а не на снэкбары о пересобранном конфиге.
-      rebuildAndSave: () async {
-        final ok = await _rebuildConfig(silent: true);
-        return ok ? _controller.state.configRaw : null;
-      },
-      askPrompt: (limit) async {
-        if (!mounted) return CoreRejectPrompt.stop;
-        // Вопрос виден и Debug API — владелец проверяет фичу без экрана.
-        final viaApi = CoreRejectState.I.askPrompt(limit);
-        final viaUi = showCoreRejectPrompt(context, limit);
-        final answer = await Future.any([viaApi, viaUi]);
-        CoreRejectState.I.answerPrompt(answer);
-        return answer;
-      },
+      rebuildAndSave: _coreRejectRebuild,
+      askPrompt: _coreRejectAsk,
     );
+  }
+
+  /// Пересборка круга — тихая: человек в это время смотрит на кнопку
+  /// Start, а не на снэкбары о пересобранном конфиге.
+  Future<String?> _coreRejectRebuild() async {
+    final ok = await _rebuildConfig(silent: true);
+    return ok ? _controller.state.configRaw : null;
+  }
+
+  Future<CoreRejectPrompt> _coreRejectAsk(int limit) async {
+    if (!mounted) return CoreRejectPrompt.stop;
+    // Вопрос виден и Debug API — владелец проверяет фичу без экрана.
+    final viaApi = CoreRejectState.I.askPrompt(limit);
+    final viaUi = showCoreRejectPrompt(context, limit);
+    final answer = await Future.any([viaApi, viaUi]);
+    CoreRejectState.I.answerPrompt(answer);
+    return answer;
   }
 
   /// §107 single-flight: параллельные триггеры (возврат на home + гейт на

@@ -38,7 +38,8 @@ import '../../services/parser/uri_utils.dart' show newUuidV4;
 import '../auto_select.dart';
 import '../core_reject_verdict.dart'
     show storedWarningsFromJson, storedWarningsToJson;
-import '../direction.dart' show StickyHashKey, UrltestMode;
+import '../direction.dart'
+    show StickyHashKey, UrltestMode, stickyHashAsRead, stickyHashWire;
 import '../node_link.dart';
 import '../node_spec.dart';
 import '../server_list.dart';
@@ -160,10 +161,9 @@ Map<String, dynamic> autoSelectParamsToStrategy(AutoSelectParams p) {
     if (rr || p.poolTolerance != d.poolTolerance)
       'pool_tolerance': p.poolTolerance,
     if (rr ||
+        p.stickyAsRead.isNotEmpty ||
         !const ListEquality<StickyHashKey>().equals(p.stickyHash, d.stickyHash))
-      'sticky_hash': p.stickyHash.isEmpty
-          ? ['none']
-          : [for (final k in p.stickyHash) k.wire],
+      'sticky_hash': stickyHashWire(p.stickyHash, p.stickyAsRead),
   };
 }
 
@@ -329,6 +329,7 @@ AutoSelectParams autoSelectParamsFromStrategy(Object? raw) {
                   ?StickyHashKey.fromWire(k is String ? k : null),
               ])
         : d.stickyHash,
+    stickyAsRead: stickyHashAsRead(sticky),
   );
 }
 

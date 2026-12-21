@@ -507,7 +507,15 @@ an auto group replaces it):
 | Pick | Servers you tick by hand |
 
 The Mode field sets the selection mode; in Load balance mode, Sticky session
-by appears below it — session stickiness. The test interval and the
+by appears below it — session stickiness. While the `domain` chip is on, a
+checkbox under the chips reads `+ no domain → by app, no app → by address`:
+ticked (the default), the chip shows `domain+` and a site keeps one server —
+`auth.site.com` and `api.site.com` go together, a connection without a domain
+falls back to the app, and one without an app to the address
+(`base_domain|process|dest_ip`); unticked, the chip shows `domain` and only the
+site counts (`base_domain`). A group saved earlier with the full host name
+(`domain`) shows the chip without the tick and is written by site on its next
+save. The test interval and the
 Interrupt connections on switch checkbox sit in the Advanced section. The
 app has two checkboxes with that name; which one fires when is covered in
 [Directions](#interrupt-connections-on-switch--two-checkboxes-for-two-events).
@@ -768,7 +776,7 @@ one choice in the direction.
 | Manual / Auto / Both | Manual — you pick the server in the group. Auto — the group picks a server by latency. Both — you pick, and the first option `<name>-auto` picks by latency. | Both |
 | Test URL, Interval, Tolerance (ms), Idle timeout | Latency test parameters; visible in Auto and Both modes. Tolerance (ms) is shown only in the Fastest auto-select mode, the only mode that uses it. | `https://cp.cloudflare.com/generate_204`, `15m`, `50`, `30m` |
 | Mode | Auto-selection method: Fastest, Load balance, Hold until failure or Priority failover — as in a direction's auto twin. | Hold until failure |
-| Pool size, Pool tolerance (ms), Sticky session by | Load balance mode parameters. | `3`, `0`, `process` and `domain` |
+| Pool size, Pool tolerance (ms), Sticky session by | Load balance mode parameters. | `3`, `0`, `process` and `domain+` |
 | Interrupt connections on switch | Visible in Auto and Both modes. Drops connections when the auto group switches server. Picking a server in the group by hand always drops connections. | Off |
 
 Section [2. Directions](#2-directions-sets-the-exits)
@@ -861,7 +869,7 @@ options:
 | Mode | How the node is chosen |
 |---|---|
 | **Fastest** | All traffic goes to the single node with the lowest measured latency. |
-| **Load balance** | Connections spread across a pool of several live nodes. A session stays on one node by the keys in Sticky session by, by default by app and domain, so rotation does not break connections. With no keys ticked, nodes alternate freely. Only the pool is health-checked; the other nodes in the list show latencies from Auto-ping after connect or the core's own measurements, marked `~`. **View pool** in the auto node's long-press menu lists the pool's slots with their nodes and latencies. When the pool repairs itself, the same list shows it: `quarantine` on a node taken out of rotation for dropping connections, the slot's connections and confirmed failures, and above the slots — how many sticky keys were moved to another slot, how many addresses were marked as the problem, and a freeze with the seconds left — for 15 s after the device wakes, the network changes or the clock jumps the group draws no conclusions. |
+| **Load balance** | Connections spread across a pool of several live nodes. A session stays on one node by the keys in Sticky session by, by default by app and site, so rotation does not break connections. With no keys ticked, nodes alternate freely. Only the pool is health-checked; the other nodes in the list show latencies from Auto-ping after connect or the core's own measurements, marked `~`. **View pool** in the auto node's long-press menu lists the pool's slots with their nodes and latencies. When the pool repairs itself, the same list shows it: `quarantine` on a node taken out of rotation for dropping connections, the slot's connections and confirmed failures, and above the slots — how many sticky keys were moved to another slot, how many addresses were marked as the problem, and a freeze with the seconds left — for 15 s after the device wakes, the network changes or the clock jumps the group draws no conclusions. |
 | **Hold until failure** | The current node stays while it works; after a failure the choice moves to the fastest live one. Auto-ping after connect does not move it. |
 | **Priority failover** | The first live node in list order is used. When a node higher in the list recovers, the choice returns to it; the last node is the reserve. Under the switch the editor shows the order the nodes will be tried in. |
 

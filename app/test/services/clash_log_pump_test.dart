@@ -80,4 +80,24 @@ void main() {
       expect(ClashLogPump.parseLevel(line), DebugLevel.info);
     });
   });
+
+  group('ClashLogPump.splitSources', () {
+    test('строка с меткой приложения уходит в app без метки', () {
+      final r = ClashLogPump.splitSources([
+        'INFO[0001] router: ok',
+        '${ClashLogPump.appLineMark}WARN [bg] bg exit vetoed in pid 1: ui',
+        'WARN[0002] dns: slow',
+        '${ClashLogPump.appLineMark}INFO [vpn] picks applied',
+      ]);
+      expect(r.core, ['INFO[0001] router: ok', 'WARN[0002] dns: slow']);
+      expect(r.app,
+          ['WARN [bg] bg exit vetoed in pid 1: ui', 'INFO [vpn] picks applied']);
+    });
+
+    test('пустая строка приложения отбрасывается', () {
+      final r = ClashLogPump.splitSources([ClashLogPump.appLineMark]);
+      expect(r.core, isEmpty);
+      expect(r.app, isEmpty);
+    });
+  });
 }
