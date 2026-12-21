@@ -1149,13 +1149,13 @@ The other parameters:
 | Traffic Processing | Sniff timeout | `300ms` | How long to wait for the domain in a packet: `100ms`, `300ms`, `500ms`, `1s`, `3s`. |
 | Traffic Processing | Hijack DNS | On | Sends all DNS queries to the L×Box DNS engine. Turning it off disables FakeIP and all DNS rules: apps ask their own DNS directly. |
 | Traffic Processing | Resolve destination IP | On | Resolves the domain to an IP before choosing a route, so that IP and GeoIP rules match. |
-| Traffic Processing | Resolve strategy | `ipv4_only` | Which addresses to take in that resolution; for the link with IPv6, see [IPv6 in the tunnel](#ipv6-in-the-tunnel-is-off-turn-it-on-only-if-your-network-supports-it). |
-| Ru internet segment | DNS | On | The preset's DNS group resolves the preset's domains; without it Force IPv4 does not work. |
+| Traffic Processing | Resolve strategy | Not set | Which addresses to take in that resolution; Not set: both IPv4 and IPv6, IPv4 tried first; for the link with IPv6, see [IPv6 in the tunnel](#ipv6-in-the-tunnel-is-off-turn-it-on-only-if-your-network-supports-it). |
+| Ru internet segment | DNS | On | The preset's DNS group resolves the preset's domains; without it IPv4 only does not work. |
 | Ru internet segment | UDP server IP | `77.88.8.8 · Base` | The address of the Yandex UDP server; the address sets the profile (Base, Safe, Family). Off: plain UDP is not used. |
 | Ru internet segment | DoT server IP, DoH server IP | `77.88.8.88 · Safe` | The same for the encrypted servers. Off: that server is not used. With all three servers Off the preset's DNS works as with the DNS switch off. |
 | Ru internet segment | GeoIP IP-range fallback | On | Also checks the IP against Russian ranges: catches connections where the domain is not detected. Downloads a 150 KB list. |
 | Ru internet segment | Russian apps by package | On | Routes Russian apps (banks, marketplaces, Gosuslugi, Yandex, VK) by package name, whatever domains they open. Downloads a 4 KB list. |
-| Ru internet segment, Russia-only services | Force IPv4 | On | Resolves the preset's domains to IPv4 only: on a network without working IPv6, connections do not hang. The box changes only the address family; Ru internet segment resolves its domains through its Yandex DNS group either way. |
+| Ru internet segment, Russia-only services, VoWiFi (carrier calling), Google push (FCM) | IPv4 only | On | Resolves the preset's domains to IPv4 only: on a network without working IPv6, connections do not hang. Turn it off if your network has working IPv6. The box changes only the address family; Ru internet segment resolves its domains through its Yandex DNS group either way. |
 | FakeIP | DNS | On | Turns on substitute addresses; turning it off removes FakeIP without deleting the preset. |
 | FakeIP | Block HTTPS records | On | Answers HTTPS and SVCB DNS records with an empty response, and apps fall back to plain A and AAAA. |
 | FakeIP | IPv4 pool | `198.18.0.0/15` | The range substitute IPv4 addresses come from. Change it when the network already uses this range or excludes it from the tunnel. |
@@ -1211,10 +1211,11 @@ Fixed IP is the way to point a name at an address: `nas.home` → `192.168.1.10`
 or a site → the address of a server you trust. The DNS tab lists such a rule in
 the From routing rules group; its ✕ returns Answer to Default.
 
-**Force IPv4 (drop AAAA)** answers AAAA queries for the rule's domains
-locally, and traffic goes over IPv4. It needs no dedicated server and helps on
-networks with broken IPv6. With Fixed IP the box is inactive: the addresses
-already set the family.
+**IP version** sets which addresses the rule's domains resolve to: Not set
+(default), IPv4 only, IPv6 only, Prefer IPv4, Prefer IPv6. IPv4 only and IPv6
+only also answer DNS queries for the other version with an empty reply, so
+IPv4 only helps on networks with broken IPv6. It needs no dedicated server and
+a domain condition in the rule.
 
 **Block HTTPS/SVCB records** answers HTTPS and SVCB queries for the rule's
 domains with an empty response. Chrome and other browsers take the ECH key
@@ -1228,8 +1229,8 @@ for every site, add the **Block HTTPS/SVCB records** preset (Routing → Rules �
 Chrome, DoH in Firefox) ask past the tunnel's DNS and are not affected.
 
 **Resolve before routing** looks up the domain's address before the rule
-picks a route, so IP rules and the address family apply. **Strategy** sets
-the family (`ipv4_only` and others); by default it follows the DNS settings.
+picks a route, so IP rules apply; the address family is the rule's **IP
+version**.
 The collapsed **Advanced** block holds the DNS server for this lookup (auto —
 by the route), Disable cache, Disable optimistic cache, Rewrite TTL, Query
 timeout and Client subnet.
@@ -1876,7 +1877,9 @@ running core.
 ## IPv6 in the tunnel is off; turn it on only if your network supports it
 
 The **Enable IPv6** setting gives the tunnel an IPv6 address. It is off by
-default, and the resolve strategies are set to `ipv4_only`. On a network where
+default. It does not decide which addresses a domain resolves to: the IP
+version settings below do that, and by default none of them forces a
+version. On a network where
 global IPv6 half-works, the device gets an address, but connections over it
 hang: sites with an IPv6 address stop opening while the VPN is on. If you are
 not sure IPv6 works on your network, leave the switch off.
@@ -1894,23 +1897,17 @@ IPv6 settings sit on several screens:
 
 | Setting | Where | Default | What it does |
 |---|---|---|---|
-| **Enable IPv6** | VPN Settings → Core → TUN | Off | Gives the tunnel an IPv6 address. The main switch. |
+| **Enable IPv6** | VPN Settings → Core → TUN | Off | Gives the tunnel an IPv6 address. Off: an app may still get an IPv6 answer, but its connection does not go through the tunnel over IPv6. |
 | **IPv6 address** | VPN Settings → Core → TUN | `fdfe:dcba:9876::1/126` | The tunnel's IPv6 address. Applies only when Enable IPv6 is on. |
-| **Strategy** | Routing → DNS | `ipv4_only` | Which addresses to prefer in DNS resolution: `prefer_ipv4`, `prefer_ipv6`, `ipv4_only`, `ipv6_only`. |
-| **Resolve strategy** | Routing → Rules → Traffic Processing → Params | `ipv4_only` | Which addresses to prefer when routing rules resolve domains. You cannot turn the preset off, but you can change the value in it. |
-| **Force IPv4** | Routing → Rules → preset → Params, in presets that resolve domains | On | Resolves the preset's domains to IPv4 only. |
-| **Force IPv4 (drop AAAA)** | Your own rule's editor → Params → DNS section | Off | Answers IPv6 queries for the rule's domains with an empty response, and traffic goes over IPv4. |
+| **Strategy** | Routing → DNS | Not set | IP version of DNS answers for every domain at once. Not set: an app gets the address type it asked for. Values: `prefer_ipv4`, `prefer_ipv6`, `ipv4_only`, `ipv6_only`. |
+| **Resolve strategy** | Routing → Rules → Traffic Processing → Params | Not set | IP version when the core resolves a destination before routing. Not set: both IPv4 and IPv6, IPv4 tried first. You cannot turn the preset off, but you can change the value in it. |
+| **IPv4 only** | Routing → Rules → preset → Params: Ru internet segment, Russia-only services, VoWiFi (carrier calling), Google push (FCM) | On | Resolves the preset's domains to IPv4 only. |
+| **IP version** | Your own rule's editor → DNS tab | Not set | Which addresses the rule's domains resolve to; IPv4 only and IPv6 only answer queries for the other version with an empty reply. |
 
-Enable IPv6 keeps the strategies in sync by itself. Turn it on, and Strategy
-and Resolve strategy switch to `prefer_ipv4`: IPv6 is in use, IPv4 takes
-priority. Turn it off, and both return to `ipv4_only`. VPN Settings has no
-Resolve strategy: you change it by hand in the Traffic Processing preset (which
-cannot be turned off), and Strategy in Routing → DNS. `prefer_ipv6` suits a
-network with full IPv6.
-
-A user rule has its own resolve strategy: rule editor → DNS & Resolve →
-Resolve before routing → Strategy. By default the rule inherits Strategy
-from Routing → DNS.
+Enable IPv6 does not change the other settings: each IP version setting is
+set by hand, on its own screen. To limit one group of sites, use IPv4 only
+in its preset or IP version in your rule, not Strategy (Routing → DNS) or Resolve
+strategy, which apply to every domain at once.
 
 Order of enabling:
 
@@ -1919,9 +1916,10 @@ Order of enabling:
 3. Restart the VPN: Stop, then Start; re-saving is not enough. Android flushes
    its system DNS cache only when the tunnel restarts; otherwise old addresses
    keep coming back for a while.
-4. If sites start hanging, open Routing → Rules → preset → Params: enabled
-   presets with the **Force IPv4** checkbox keep their domains on IPv4. If you
-   need IPv6 for those domains, clear the checkbox; if not, leave it.
+4. If sites start hanging, turn **Enable IPv6** off again. If you need IPv6
+   for the domains of a direct preset (Ru internet segment and others), clear
+   its **IPv4 only** checkbox in Routing → Rules → preset → Params; if not,
+   leave it on.
 
 ---
 
