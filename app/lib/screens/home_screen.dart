@@ -830,7 +830,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   Future<void> _openRulesLinkRequest() async {
     final link = await CcChannel.instance.takeRulesLinkRequest();
     if (link == null || link.isEmpty || !mounted) return;
-    if (!link.startsWith(kRulesLinkPrefix)) {
+    if (!isRulesLink(link)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(rulesLinkErrorText(kRulesLinkNotSupported))));
       return;

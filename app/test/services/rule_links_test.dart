@@ -130,6 +130,13 @@ void main() {
               .having((e) => e.message, 'message', kRulesLinkNotSupported)));
     });
 
+    test('схема и действие — без учёта регистра', () {
+      final link = encodeRulesLink(json)
+          .replaceFirst(kRulesLinkPrefix, 'LXBOX://Rules:');
+      expect((parseRulesLink(link) as RulesLinkInline).json, json);
+      expect(isRulesLink('LxBox://RULES:x'), isTrue);
+    });
+
     test('looksLikeRulesLink', () {
       expect(looksLikeRulesLink('lxbox://rules:abc'), isTrue);
       expect(looksLikeRulesLink('HTTPS://x.y/z'), isTrue);
@@ -165,6 +172,21 @@ void main() {
           dl.start(),
           throwsA(isA<RulesLinkException>()
               .having((e) => e.message, 'message', kRulesLinkTooLarge)));
+    });
+
+    test('переадресация на http — отказ, на https — идёт следом', () async {
+      final toHttp = RulesDownload(Uri.parse('https://example.com/r.json'),
+          client: MockClient((req) async => http.Response('', 302,
+              headers: {'location': 'http://example.com/r.json'})));
+      expect(
+          toHttp.start(),
+          throwsA(isA<RulesLinkException>()
+              .having((e) => e.message, 'message', kRulesLinkHttpsOnly)));
+      final toHttps = RulesDownload(Uri.parse('https://example.com/r.json'),
+          client: MockClient((req) async => req.url.path == '/r.json'
+              ? http.Response('', 301, headers: {'location': '/v2/r.json'})
+              : http.Response.bytes(utf8.encode(json), 200)));
+      expect(await toHttps.start(), json);
     });
 
     test('отмена — null', () async {

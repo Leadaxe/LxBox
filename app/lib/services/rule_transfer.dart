@@ -172,8 +172,14 @@ RulesImportContents parseRulesImport(String raw) {
         'Rules file is from a newer app version. Update LxBox and retry.');
   }
 
-  final rules = decoded['rules'];
-  if (rules is! List || rules.isEmpty) {
+  final rules = decoded['rules'] ?? const <dynamic>[];
+  // Контракт (BACKUP.md §12): пустой `rules[]` законен, если в файле есть
+  // DNS-секции, — так выглядит экспорт одного DNS (§398).
+  bool nonEmptyList(Object? v) => v is List && v.isNotEmpty;
+  if (rules is! List ||
+      (rules.isEmpty &&
+          !nonEmptyList(decoded['dns_servers']) &&
+          !nonEmptyList(decoded['dns_rules']))) {
     throw const FormatException('Rules file contains no rules.');
   }
 

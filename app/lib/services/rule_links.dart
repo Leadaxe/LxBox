@@ -72,21 +72,25 @@ const String kRulesLinkTimedOut = 'timed out';
 /// Похоже ли на то, что поле «From link» примет: ссылка `lxbox://rules:`
 /// или адрес `https://`.
 bool looksLikeRulesLink(String text) {
-  final t = text.trim();
-  return t.startsWith(kRulesLinkPrefix) ||
-      t.toLowerCase().startsWith('https://');
+  final t = text.trim().toLowerCase();
+  return t.startsWith(kRulesLinkPrefix) || t.startsWith('https://');
 }
+
+/// Ссылка ли это на правила (`lxbox://rules:`, регистр не важен).
+bool isRulesLink(String text) =>
+    text.trim().toLowerCase().startsWith(kRulesLinkPrefix);
 
 /// Разбор того, что ввёл или прислал пользователь: ссылка `lxbox://rules:…`
 /// или голый адрес `https://…`. Бросает [RulesLinkException].
 RulesLinkPayload parseRulesLink(String text) {
   final t = text.trim();
-  if (t.startsWith('lxbox://') && !t.startsWith(kRulesLinkPrefix)) {
+  // Схема и действие — без учёта регистра (контракт: `LXBOX://Rules:…`).
+  final lower0 = t.toLowerCase();
+  final isLink = lower0.startsWith(kRulesLinkPrefix);
+  if (lower0.startsWith('lxbox://') && !isLink) {
     throw const RulesLinkException(kRulesLinkNotSupported);
   }
-  var payload = t.startsWith(kRulesLinkPrefix)
-      ? t.substring(kRulesLinkPrefix.length).trim()
-      : t;
+  var payload = isLink ? t.substring(kRulesLinkPrefix.length).trim() : t;
   if (payload.isEmpty) throw const RulesLinkException(kRulesLinkDamaged);
   // Адрес могли закодировать процентами (браузер, мессенджер).
   if (payload.toLowerCase().startsWith('http%3a') ||
@@ -104,7 +108,7 @@ RulesLinkPayload parseRulesLink(String text) {
     }
     return RulesLinkAddress(uri);
   }
-  if (!t.startsWith(kRulesLinkPrefix)) {
+  if (!isLink) {
     throw const RulesLinkException(kRulesLinkDamaged);
   }
   return RulesLinkInline(_decodeInline(payload));
@@ -219,9 +223,27 @@ class RulesDownload {
 
   Future<void> _run() async {
     try {
-      final resp = await _client
-          .send(http.Request('GET', uri))
-          .timeout(kRulesLinkDownloadTimeout);
+      // Переадресации — вручную: контракт запрещает уход на не-https.
+      var target = uri;
+      http.StreamedResponse resp;
+      for (var hop = 0;; hop++) {
+        final req = http.Request('GET', target)..followRedirects = false;
+        resp = await _client.send(req).timeout(kRulesLinkDownloadTimeout);
+        final location = resp.headers['location'];
+        if (!resp.isRedirect && !(resp.statusCode >= 300 &&
+                resp.statusCode < 400 &&
+                location != null)) {
+          break;
+        }
+        if (_cancelled) return;
+        if (location == null || hop >= 5) {
+          throw RulesLinkException('HTTP ${resp.statusCode}');
+        }
+        target = target.resolve(location);
+        if (target.scheme.toLowerCase() != 'https') {
+          throw const RulesLinkException(kRulesLinkHttpsOnly);
+        }
+      }
       if (resp.statusCode != 200) {
         throw RulesLinkException('HTTP ${resp.statusCode}');
       }

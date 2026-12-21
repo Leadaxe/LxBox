@@ -88,6 +88,14 @@ void main() {
           throwsA(isA<FormatException>()));
     });
 
+    test('пустой rules[] с DNS-секцией принимается (контракт §12)', () {
+      final c = parseRulesImport('{"app":"lxbox","kind":"rules","format":2,'
+          '"rules":[],"dns_servers":[{"kind":"user","tag":"d","enabled":true,'
+          '"body":{"type":"udp","server":"1.1.1.1"}}]}');
+      expect(c.rawRules, isEmpty);
+      expect(c.rawDnsServers, hasLength(1));
+    });
+
     test('parse отличает бэкап-файл понятной ошибкой', () {
       expect(
         () => parseRulesImport('{"app":"lxbox","kind":"backup","format":1}'),

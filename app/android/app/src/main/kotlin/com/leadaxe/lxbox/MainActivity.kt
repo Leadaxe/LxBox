@@ -462,7 +462,7 @@ class MainActivity : FlutterActivity() {
         // Задача 819 — ссылка `lxbox://…` снаружи: Dart заберёт её и откроет
         // предпросмотр импорта. Данные снимаем с интента, иначе поворот
         // экрана или возврат открыли бы её снова.
-        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == "lxbox") {
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme.equals("lxbox", ignoreCase = true)) {
             UiLaunchRequests.rulesLinkRequest = intent.dataString
             intent.data = null
             return
