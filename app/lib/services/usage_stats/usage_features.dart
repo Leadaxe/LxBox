@@ -227,7 +227,7 @@ Map<int, num> collectSettingsFeatures({
     'vpn_proxy' => 2,
     _ => 0,
   };
-  out[801] = vars['ipv6_enabled'] == 'false' ? 0 : 1;
+  out[801] = vars['ipv6_enabled'] == 'true' ? 1 : 0;
   out[802] = switch (native['background_mode']) {
     'lazy' => 1,
     'always' => 2,

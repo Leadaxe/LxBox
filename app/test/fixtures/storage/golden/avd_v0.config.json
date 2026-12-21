@@ -155,8 +155,7 @@
       "tag": "tun-in",
       "interface_name": "lxbox",
       "address": [
-        "172.16.0.1/30",
-        "fdfe:dcba:9876::2/126"
+        "172.16.0.1/30"
       ],
       "mtu": 1420,
       "auto_route": true,

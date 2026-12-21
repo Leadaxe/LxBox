@@ -250,14 +250,17 @@ void main() {
       expect(usageInstallMark(i, null), '2026-11');
     });
 
-    test('a fresh install after first-run seeding sends no settings entries',
+    test('a fresh install after first-run seeding sends only IPv6 off',
         () async {
       expect(
           await SettingsStorage.seedDefaultPresets(
               WizardTemplate.fromJson(templateRaw)),
           isTrue);
       final r = await reportOfStorage();
-      expect(r['f'], isEmpty);
+      // Enable IPv6 по умолчанию выключен (решение владельца 21.12), а в
+      // словаре статистики умолчание 801 — «вкл.»: словарь общий с сервером
+      // и прошлыми версиями, поэтому выключенный IPv6 уходит как 801: 0.
+      expect(r['f'], {'801': 0});
     });
 
     test('WARP servers are WireGuard servers with the Cloudflare peer key',

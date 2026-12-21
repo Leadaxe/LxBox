@@ -86,14 +86,13 @@ void main() {
     ]);
   }
 
-  test('(а) умолчания: два адреса TUN, нет dns.strategy, общий resolve без '
+  test('(а) умолчания: один адрес TUN (IPv6 выключен), нет dns.strategy, общий resolve без '
       'strategy, пара «только IPv4» у пресетов', () async {
     final box = await sandbox();
     await addPresets();
     final c = (await buildGoldenConfig(box)).config;
 
-    expect(tunAddresses(c), hasLength(2));
-    expect(tunAddresses(c)[1], contains(':'));
+    expect(tunAddresses(c), hasLength(1));
     expect(dnsOf(c).containsKey('strategy'), isFalse);
     expect(commonResolve(c).containsKey('strategy'), isFalse);
     // ru-inside — удалённый набор без файла в песочнице: в сборку не идёт,

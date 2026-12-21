@@ -343,7 +343,7 @@
       "vars": [
         {"name": "tun_address", "type": "text", "default_value": "172.16.0.1/30", "required": true, "wizard_ui": "edit", "title": "IPv4 address", "tooltip": "TUN interface address (CIDR)"},
         { "name": "ipv6_enabled", "type": "bool", "wizard_ui": "edit", "title": "Enable IPv6", "tooltip": "Give the tunnel an IPv6 address, so IPv6 traffic can reach an outbound that has IPv6 (WARP, for example) even when your own network has none. Which IP version a domain resolves to is not decided here: see the DNS strategy, the Resolve strategy of Traffic Processing and the IPv4 only option of the rule presets. Turned off, the tunnel has no IPv6 address: an app may still get an IPv6 answer, but its connection will not go through the tunnel over IPv6.",
-          "default_value": "true", "required": true
+          "default_value": "false", "required": true
         },
         {"name": "tun_address6", "type": "text", "default_value": "fdfe:dcba:9876::1/126", "required": true, "wizard_ui": "edit", "title": "IPv6 address", "tooltip": "TUN interface IPv6 address (CIDR). Applied only when Enable IPv6 is on."},
         {"name": "route_address_enable", "type": "bool", "default_value": "false", "required": true, "wizard_ui": "edit", "title": "Split default route", "tooltip": "Send all traffic to the tunnel as two half-ranges per address family instead of one default route. The same traffic goes through the tunnel; turn on only if the device ignores the VPN's default route."},
