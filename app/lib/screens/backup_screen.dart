@@ -208,6 +208,8 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
           if (!mounted) return;
           showSnack(getLocalText.s("Backup exported (%d bytes)", bytes));
           return;
+        case ExportAction.copyLink:
+          return; // ссылки у бэкапа нет: шит без linkLength пункт не рисует
       }
 
       if (outcome is SavedToFile || outcome is SavedToDownloads) {
@@ -494,6 +496,8 @@ class _BackupScreenState extends State<BackupScreen> with SnackHelper {
           showSnack(getLocalText.s("Backup exported (%d bytes)", bytes));
           _showExportLosses(exportWarnings);
           return;
+        case ExportAction.copyLink:
+          return; // ссылки у бэкапа нет: шит без linkLength пункт не рисует
       }
 
       if (outcome is SavedToFile || outcome is SavedToDownloads) {

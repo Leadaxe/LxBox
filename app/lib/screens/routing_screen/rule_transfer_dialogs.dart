@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../models/custom_rule.dart';
 import '../../models/dns_ref.dart';
 import '../../services/format_utils.dart' show formatDateTime;
 import '../../services/l10n/locale_controller.dart';
+import '../../services/rule_links.dart';
 import '../../services/rule_transfer.dart';
+import '../../widgets/app_bottom_sheet.dart';
 
 /// §396 — диалоги экспорта/импорта правил. Чистая презентация (стиль
 /// `routing_screen_menus.dart` / `import_preview_dialog.dart` бэкапа):
@@ -368,6 +372,7 @@ Future<RuleImportSelection?> showRuleImportPreview(
   List<SanitizedImportDnsItem<DnsRuleRef>> dnsRules = const [],
   DateTime? createdAt,
   String? sourceAppVersion,
+  List<String> notes = const [],
 }) {
   final selected = <int>{
     for (var i = 0; i < items.length; i++)
@@ -423,6 +428,16 @@ Future<RuleImportSelection?> showRuleImportPreview(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Задача 819 — откуда пришли правила (ссылка, адрес).
+                  for (final note in notes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(note,
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: cs.primary)),
+                    ),
                   if (createdAt != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -594,3 +609,156 @@ String _rejectText(ImportRuleRejectReason r) => switch (r) {
       ImportRuleRejectReason.nameExists =>
         getLocalText.s("Already on this device"),
     };
+
+
+/// Задача 819 — откуда импортировать правила.
+enum RulesImportSource { file, link }
+
+/// Задача 819 — выбор источника импорта: файл на устройстве или ссылка.
+Future<RulesImportSource?> showRulesImportSourceSheet(BuildContext context) {
+  return showAppBottomSheet<RulesImportSource>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.file_open_outlined),
+            title: Text(getLocalText.s("From file")),
+            subtitle: Text(getLocalText.s("Pick a rules file on this device")),
+            onTap: () => Navigator.pop(ctx, RulesImportSource.file),
+          ),
+          ListTile(
+            leading: const Icon(Icons.link),
+            title: Text(getLocalText.s("From link")),
+            subtitle: Text(getLocalText.s(
+                "A rules link or an https address of a rules file")),
+            onTap: () => Navigator.pop(ctx, RulesImportSource.link),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Задача 819 — поле для ссылки `lxbox://rules:…` или адреса `https://…`.
+/// [initial] — подходящая ссылка из буфера обмена. null — отмена.
+Future<String?> showRulesLinkInputDialog(BuildContext context,
+    {String initial = ''}) {
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => _RulesLinkInputDialog(initial: initial),
+  );
+}
+
+class _RulesLinkInputDialog extends StatefulWidget {
+  const _RulesLinkInputDialog({required this.initial});
+  final String initial;
+
+  @override
+  State<_RulesLinkInputDialog> createState() => _RulesLinkInputDialogState();
+}
+
+class _RulesLinkInputDialogState extends State<_RulesLinkInputDialog> {
+  late final TextEditingController _ctrl =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _ctrl.text.trim();
+    return AlertDialog(
+      title: Text(getLocalText.s("Import from link")),
+      content: TextField(
+        controller: _ctrl,
+        autofocus: widget.initial.isEmpty,
+        minLines: 1,
+        maxLines: 4,
+        keyboardType: TextInputType.url,
+        decoration: const InputDecoration(
+          // l10n-exempt: образец формы ссылки, одинаков во всех языках.
+          hintText: 'lxbox://rules:…  ·  https://…',
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(getLocalText.s("Cancel")),
+        ),
+        FilledButton(
+          onPressed: text.isEmpty ? null : () => Navigator.pop(context, text),
+          child: Text(getLocalText.s("Open")),
+        ),
+      ],
+    );
+  }
+}
+
+/// Задача 819 — скачивание файла правил с ходом загрузки и кнопкой Cancel.
+/// Возвращает текст файла, `null` — отменено. Ошибка —
+/// [RulesLinkException].
+Future<String?> downloadRulesWithProgress(BuildContext context, Uri uri,
+    {RulesDownload? download}) async {
+  final progress = ValueNotifier<(int, int?)>((0, null));
+  final dl = download ??
+      RulesDownload(uri, onProgress: (r, t) => progress.value = (r, t));
+  final result = dl.start();
+  var dialogOpen = true;
+  unawaited(showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text(getLocalText.s("Downloading rules…")),
+        content: ValueListenableBuilder<(int, int?)>(
+          valueListenable: progress,
+          builder: (_, v, _) {
+            final (received, total) = v;
+            final kb = (received / 1024).ceil();
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(uri.host,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  value: total != null && total > 0 ? received / total : null,
+                ),
+                const SizedBox(height: 8),
+                Text(getLocalText.s("%d KB", kb),
+                    style: const TextStyle(fontSize: 12)),
+              ],
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              dl.cancel();
+            },
+            child: Text(getLocalText.s("Cancel")),
+          ),
+        ],
+      ),
+    ),
+  ).then((_) => dialogOpen = false));
+  try {
+    return await result;
+  } finally {
+    if (dialogOpen && context.mounted) {
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+    // `progress` не освобождаем: окно ещё доигрывает анимацию закрытия и
+    // держит слушателя; уберёт сборщик мусора.
+  }
+}

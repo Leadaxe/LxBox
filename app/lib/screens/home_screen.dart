@@ -58,6 +58,7 @@ import '../services/debug/debug_registry.dart';
 import '../services/haptic_service.dart';
 import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
+import '../services/rule_links.dart';
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/startup_timing.dart';
@@ -367,6 +368,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
         if (mounted) unawaited(_openTaildropRequest()); // §707
+        if (mounted) unawaited(_openRulesLinkRequest()); // задача 819
       }));
     });
     // Update check (§036 + §390): снек показываем ТОЛЬКО из кеша, на старте.
@@ -822,6 +824,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         openNetwork: true);
   }
 
+  /// Задача 819 — приложение открыли ссылкой `lxbox://rules:…`: Routing →
+  /// Rules и предпросмотр импорта. Другие действия снаружи не исполняются.
+  Future<void> _openRulesLinkRequest() async {
+    final link = await CcChannel.instance.takeRulesLinkRequest();
+    if (link == null || link.isEmpty || !mounted) return;
+    if (!link.startsWith(kRulesLinkPrefix)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(getLocalText.s(kRulesLinkNotSupported))));
+      return;
+    }
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RoutingScreen(
+        subController: _subController,
+        homeController: _controller,
+        initialTab: RoutingTab.rules,
+        rulesLink: link,
+      ),
+    )));
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycle = state;
@@ -830,6 +852,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707
+      unawaited(_openRulesLinkRequest()); // задача 819
       _openConnectAuth.onState(context, foreground: true);
       _ruleSetAutoUpdater.onAppResumed(); // §366
       // §291 — досмотреть подписки на возврате из фона: periodic-таймер спит

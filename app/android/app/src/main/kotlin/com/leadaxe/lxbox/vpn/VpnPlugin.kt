@@ -874,6 +874,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                     }
                 }
             }
+            "ccTakeRulesLinkRequest" -> {
+                val link = UiLaunchRequests.rulesLinkRequest
+                UiLaunchRequests.rulesLinkRequest = null
+                result.success(link)
+            }
             "ccTakeTaildropOpenRequest" -> {
                 val tag = UiLaunchRequests.taildropOpenRequest
                 UiLaunchRequests.taildropOpenRequest = null

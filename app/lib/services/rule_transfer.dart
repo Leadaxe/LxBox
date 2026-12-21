@@ -57,12 +57,39 @@ String buildRulesExport(
   String? appVersion,
   List<DnsServerRef> dnsServers = const [],
   List<DnsRuleRef> dnsRules = const [],
+}) =>
+    const JsonEncoder.withIndent('  ').convert(_rulesExportMap(rules,
+        appVersion: appVersion,
+        dnsServers: dnsServers,
+        dnsRules: dnsRules,
+        createdAt: true));
+
+/// Задача 819 — тот же конверт для ссылки: компактный, без `created_at`
+/// (длина ссылки ограничена, дата создания в ней ничего не даёт).
+String buildRulesLinkJson(
+  List<CustomRule> rules, {
+  String? appVersion,
+  List<DnsServerRef> dnsServers = const [],
+  List<DnsRuleRef> dnsRules = const [],
+}) =>
+    jsonEncode(_rulesExportMap(rules,
+        appVersion: appVersion,
+        dnsServers: dnsServers,
+        dnsRules: dnsRules,
+        createdAt: false));
+
+Map<String, dynamic> _rulesExportMap(
+  List<CustomRule> rules, {
+  required String? appVersion,
+  required List<DnsServerRef> dnsServers,
+  required List<DnsRuleRef> dnsRules,
+  required bool createdAt,
 }) {
-  final out = <String, dynamic>{
+  return <String, dynamic>{
     'app': 'lxbox',
     'kind': 'rules',
     'format': kRulesExportFormatVersion,
-    'created_at': DateTime.now().toUtc().toIso8601String(),
+    if (createdAt) 'created_at': DateTime.now().toUtc().toIso8601String(),
     if (appVersion != null && appVersion.isNotEmpty)
       'source_app_version': appVersion,
     'rules': [for (final r in rules) ruleToRecord(r)],
@@ -71,7 +98,6 @@ String buildRulesExport(
     if (dnsRules.isNotEmpty)
       'dns_rules': [for (final r in dnsRules) dnsRuleToRecord(r)],
   };
-  return const JsonEncoder.withIndent('  ').convert(out);
 }
 
 /// Suggested filename экспорта: `lxbox-rules-{YYYYMMDD-HHMM}.json`

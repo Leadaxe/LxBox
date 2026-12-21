@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -31,6 +32,7 @@ import '../services/rule_display_names.dart';
 import '../services/rule_set_downloader.dart';
 import '../services/rule_set_files.dart';
 import '../services/storage_migration/rule_set_cache_ids.dart';
+import '../services/rule_links.dart';
 import '../services/rule_transfer.dart';
 import '../services/selectable_to_custom.dart';
 import '../services/settings_storage.dart';
@@ -72,6 +74,7 @@ class RoutingScreen extends StatefulWidget {
     required this.homeController,
     this.focusDirectionTag,
     this.initialTab = RoutingTab.directions,
+    this.rulesLink,
   });
 
   final SubscriptionController subController;
@@ -85,6 +88,10 @@ class RoutingScreen extends StatefulWidget {
   /// FakeIP» (юзер видит каталог, находит FakeIP); §655 — DNS из листа
   /// DNS-health и nudge-ссылок `route:dns`, `route:routing/dns`.
   final RoutingTab initialTab;
+
+  /// Задача 819 — ссылка `lxbox://rules:…`, открытая снаружи: после загрузки
+  /// экрана сразу идёт её импорт (предпросмотр с подтверждением).
+  final String? rulesLink;
 
   @override
   State<RoutingScreen> createState() => _RoutingScreenState();
@@ -162,6 +169,11 @@ class _RoutingScreenState extends State<RoutingScreen>
       unawaited(_load().then((_) {
         _focusDirectionIfAny();
         return _refreshTargetServers();
+      }).then((_) {
+        final link = widget.rulesLink;
+        if (link != null && mounted) {
+          unawaited(_importRulesFromLink(link, fromOutside: true));
+        }
       }));
     } else {
       unawaited(_refetchTemplate());
@@ -905,20 +917,34 @@ class _RoutingScreenState extends State<RoutingScreen>
         UrlLauncher.hasRealFilePicker(),
         UrlLauncher.canSaveToDownloads(),
       ]);
-      if (!mounted) return;
-      final action = await showExportActionSheet(
-        context,
-        canSaveToFile: availability[0],
-        canSaveToDownloads: availability[1],
-      );
-      if (action == null) return; // юзер закрыл шит
-
       String? appVersion;
       try {
         final info = await PackageInfo.fromPlatform();
         appVersion = '${info.version}+${info.buildNumber}';
       } catch (_) {
         // PackageInfo может упасть в test environment — graceful skip.
+      }
+      // Задача 819 — ссылка считается до шита: её длина решает, активен ли
+      // пункт «Copy as link».
+      final link = encodeRulesLink(buildRulesLinkJson(
+        selected.rules,
+        appVersion: appVersion,
+        dnsServers: selected.dnsServers,
+        dnsRules: selected.dnsRules,
+      ));
+      if (!mounted) return;
+      final action = await showExportActionSheet(
+        context,
+        canSaveToFile: availability[0],
+        canSaveToDownloads: availability[1],
+        linkLength: link.length,
+        linkMaxLength: kRulesLinkMaxLength,
+      );
+      if (action == null) return; // юзер закрыл шит
+      if (action == ExportAction.copyLink) {
+        await Clipboard.setData(ClipboardData(text: link));
+        showSnack(getLocalText.s("Link copied"));
+        return;
       }
       final json = buildRulesExport(
         selected.rules,
@@ -952,6 +978,8 @@ class _RoutingScreenState extends State<RoutingScreen>
           ));
           showSnack(getLocalText.s("Rules exported"));
           return;
+        case ExportAction.copyLink:
+          return; // обработано выше, до сборки файла
       }
 
       final problem = saveProblemText(outcome);
@@ -978,9 +1006,62 @@ class _RoutingScreenState extends State<RoutingScreen>
     }
   }
 
+  /// Задача 819 — Import rules… спрашивает источник: файл или ссылка.
   Future<void> _importRules() async {
-    final template = _template;
-    if (template == null) return;
+    if (_template == null) return;
+    final source = await showRulesImportSourceSheet(context);
+    if (source == null || !mounted) return;
+    switch (source) {
+      case RulesImportSource.file:
+        await _importRulesFromFile();
+      case RulesImportSource.link:
+        final clip = await Clipboard.getData(Clipboard.kTextPlain);
+        final clipText = clip?.text?.trim() ?? '';
+        if (!mounted) return;
+        final link = await showRulesLinkInputDialog(context,
+            initial: looksLikeRulesLink(clipText) ? clipText : '');
+        if (link == null || !mounted) return;
+        await _importRulesFromLink(link, fromOutside: false);
+    }
+  }
+
+  /// Задача 819 — импорт из ссылки: правила внутри или файл по адресу
+  /// (https, с ходом загрузки и отменой). Дальше — тот же предпросмотр.
+  Future<void> _importRulesFromLink(String link,
+      {required bool fromOutside}) async {
+    if (_template == null) return;
+    final RulesLinkPayload payload;
+    try {
+      payload = parseRulesLink(link);
+    } on RulesLinkException catch (e) {
+      showSnack(getLocalText.s(e.message));
+      return;
+    }
+    final notes = <String>[
+      if (fromOutside)
+        getLocalText.s("Opened from a link. Check the rules before importing."),
+    ];
+    final String raw;
+    switch (payload) {
+      case RulesLinkInline(:final json):
+        raw = json;
+      case RulesLinkAddress(:final uri):
+        final String? text;
+        try {
+          text = await downloadRulesWithProgress(context, uri);
+        } on RulesLinkException catch (e) {
+          showSnack(getLocalText.s(
+              "Could not download rules: %s", getLocalText.s(e.message)));
+          return;
+        }
+        if (text == null || !mounted) return; // отменено
+        raw = text;
+        notes.add(getLocalText.s("Downloaded from %s", uri.host));
+    }
+    await _importRulesRaw(raw, notes: notes);
+  }
+
+  Future<void> _importRulesFromFile() async {
     try {
       // §372 — см. pickFileSafely: Android TV без DocumentsUI.
       final outcome = await pickFileSafely(
@@ -998,7 +1079,21 @@ class _RoutingScreenState extends State<RoutingScreen>
         showSnack(getLocalText.s("Could not read file."));
         return;
       }
+      await _importRulesRaw(raw);
+    } catch (e) {
+      showSnack(
+        getLocalText.s("Import failed: %s", formatUserError(e).render()),
+      );
+    }
+  }
 
+  /// Разбор, санация, предпросмотр и вставка — общие для файла и ссылки.
+  /// [notes] — строки над списком предпросмотра (откуда пришли правила).
+  Future<void> _importRulesRaw(String raw,
+      {List<String> notes = const []}) async {
+    final template = _template;
+    if (template == null) return;
+    try {
       final RulesImportContents contents;
       try {
         contents = parseRulesImport(raw);
@@ -1080,6 +1175,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         dnsRules: dnsRuleItems,
         createdAt: contents.createdAt,
         sourceAppVersion: contents.sourceAppVersion,
+        notes: notes,
       );
       if (picked == null || !mounted) return;
 
