@@ -575,8 +575,8 @@
  "prefer_ipv6": {
   "value": "prefer_ipv6"
  },
- "system (default) uses the stack of Android; go is the core's own TCP/IP stack.": {
-  "value": "system（默认）使用 Android 的协议栈；go 是内核自己的 TCP/IP 协议栈。"
+ "system (default), gvisor (userspace), mixed": {
+  "value": "system（默认）、gvisor（用户态）、mixed"
  },
  "system name": {
   "value": "系统名称"

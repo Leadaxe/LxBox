@@ -359,9 +359,9 @@
         {"name": "tun_mtu", "type": "int", "default_value": "9000", "required": true, "wizard_ui": "edit", "title": "MTU", "tooltip": "9000 recommended (sing-box default)"},
         {"name": "tun_auto_route", "type": "bool", "default_value": "true", "required": true, "wizard_ui": "edit", "title": "Auto route", "tooltip": "Let sing-box manage routing table"},
         {"name": "tun_strict_route", "type": "bool", "default_value": "false", "required": true, "wizard_ui": "edit", "title": "Strict route", "tooltip": "May break connectivity on some devices"},
-        { "name": "tun_stack", "type": "enum", "wizard_ui": "edit", "title": "Stack", "tooltip": "system (default) uses the stack of Android; go is the core's own TCP/IP stack.",
+        { "name": "tun_stack", "type": "enum", "wizard_ui": "edit", "title": "Stack", "tooltip": "system (default), gvisor (userspace), mixed",
           "default_value": "system", "required": true,
-          "options": ["go", "system"]
+          "options": ["system", "gvisor", "mixed"]
         }
       ]
     },
