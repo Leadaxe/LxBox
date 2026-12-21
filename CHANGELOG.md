@@ -421,6 +421,17 @@
   app, not by the core; the log showed them under the core source. (RU: Журнал:
   строки самого приложения из службы VPN, например `[bg] bg exit vetoed…` и
   `[vpn] …`, больше не подписаны как строки ядра.)
+- **The running config snapshot no longer stays old after a slow Reload.**
+  When the core took longer than about six seconds to restart, the app kept the
+  previous config as the running one, though the core then ran the new one.
+  `GET /config/running` and the "Config changed" banner went by that old copy.
+  Now the app waits up to about thirty seconds while the answer still differs
+  from the saved config. (RU: Снимок работающего конфига больше не остаётся
+  старым после долгого Reload. Если ядро перезапускалось дольше примерно шести
+  секунд, приложение принимало прежний конфиг за работающий, хотя ядро потом
+  запускало новый; по этой копии отвечали `GET /config/running` и плашка
+  «Config changed». Теперь приложение ждёт до примерно тридцати секунд, пока
+  ответ ядра отличается от сохранённого конфига.)
 - **A config the core refuses no longer turns the VPN off on reload
   ([task 818](docs/spec/tasks/818-check-config-before-reload.md)).** The core
   checks changed settings before the VPN restarts. If it refuses them, the VPN

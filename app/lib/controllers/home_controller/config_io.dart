@@ -195,12 +195,14 @@ mixin _ConfigIoMixin on ChangeNotifier {
   /// Любой сбой → [StalenessVerdict.unknown]: вызывающий оставляет плашку.
   /// Консервативный дефолт подтверждён командой ядра — лишняя плашка лучше
   /// пропущенного изменения.
-  Future<StalenessVerdict> _checkStaleness(String canonicalJson) async {
+  Future<StalenessVerdict> _checkStaleness(String canonicalJson,
+      {String? running}) async {
     // Снапшот работающего берём из state: его захватывает и инвалидирует §311
     // (прямой триггер на connected/reload + epoch-гейт). Своего RPC здесь не
     // делаем — иначе получили бы второй, неконтролируемый источник и гонку с
-    // епохой §311.
-    final running = _state.runningConfigRaw;
+    // епохой §311. [running] — ответ ядра, ещё не принятый в снапшот: захват
+    // после reload сверяет его с сохранённым конфигом до того, как принять.
+    running ??= _state.runningConfigRaw;
     if (running == null || running.isEmpty) {
       // Туннель up, но снапшота нет: старое ядро без метода, attached-путь,
       // окно между connected и захватом. Ответить нельзя.

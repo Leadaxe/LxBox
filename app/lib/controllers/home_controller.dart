@@ -1802,7 +1802,8 @@ class HomeController extends ChangeNotifier
       // случай — подписка отдала тот же список нод) даёт ответ, вечно равный
       // прежнему снапшоту, и цикл «ждём ОТЛИЧНЫЙ ответ» исчерпывает попытки.
       String? echoedRaw;
-      for (var attempt = 0; attempt < _groupsPullMaxAttempts; attempt++) {
+      var attempts = _groupsPullMaxAttempts;
+      for (var attempt = 0; attempt < attempts; attempt++) {
         final raw = await _cc.getRunningConfig();
         // §219 — dispose/ушли из connected за await → не эмитим.
         if (_disposed || !_state.tunnelUp) return;
@@ -1825,6 +1826,20 @@ class HomeController extends ChangeNotifier
         }
         // null = ядро ещё не STARTED; == staleRaw = box ещё не подменён.
         if (raw != null) echoedRaw = raw;
+        // Обычное окно кончилось, а ядро всё отдаёт прежний документ. Если он
+        // не совпадает с сохранённым конфигом, это ещё старый box: reload
+        // идёт дольше окна (тяжёлый конфиг, медленное устройство), и принять
+        // этот ответ значит залипнуть со старым снапшотом. Ждём дольше.
+        if (attempt == attempts - 1 &&
+            attempts == _groupsPullMaxAttempts &&
+            staleRaw != null &&
+            echoedRaw != null &&
+            await _echoBehindSaved(echoedRaw)) {
+          if (_disposed || !_state.tunnelUp) return;
+          attempts = _reloadCaptureLongAttempts;
+          _addDebug(DebugSource.app,
+              '[cc] running config still the previous one after reload, waiting longer');
+        }
         await Future<void>.delayed(_groupsPullStep);
       }
       // §384 — попытки исчерпаны, но ядро всё это время СТАБИЛЬНО отвечало тем
@@ -1848,6 +1863,23 @@ class HomeController extends ChangeNotifier
       _fetchingRunningConfig = false;
     }
   }
+
+  /// Отстаёт ли ответ ядра [echo] от сохранённого конфига: вердикт §324 по
+  /// нему — `stale`. Нет файла или ответа нет — `false` (как раньше).
+  Future<bool> _echoBehindSaved(String echo) async {
+    try {
+      final saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null || saved.trim().isEmpty) return false;
+      return await _checkStaleness(saved, running: echo) ==
+          StalenessVerdict.stale;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Попыток захвата снапшота, пока после reload ядро отдаёт прежний документ,
+  /// не совпадающий с сохранённым: ~30 с вместе с обычным окном.
+  static const _reloadCaptureLongAttempts = 75;
 
   Timer? _groupsPullTimer;
   // getGroups бросает (status.Error), пока сервис не STARTED — ретраим короткими
