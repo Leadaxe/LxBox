@@ -264,6 +264,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     // §283 — entry.list может смениться мимо _loadNodes (см.
     // _rebuildRowsFromEntry); _replaceList нотифицирует entry.
     widget.entry.addListener(_onEntryChanged);
+    widget.controller.addListener(_onBuildChanged);
     unawaited(_loadNodes());
     unawaited(_loadDirections());
     unawaited(_loadProbeThresholds()); // §339
@@ -279,6 +280,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   @override
   void dispose() {
     widget.entry.removeListener(_onEntryChanged); // §283
+    widget.controller.removeListener(_onBuildChanged);
     // §669 — как в папке: отмена доводит run() до finally → probeStop.
     _probeRunner?.cancel();
     _probeFlushTimer?.cancel(); // §339/§286
@@ -582,6 +584,34 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   /// (цель ссылки может лежать в любом).
   ProbeDetourPlan _probeDetourPlan() => probeDetourPlanOf(
       widget.entry.list, [for (final e in widget.controller.entries) e.list]);
+
+  /// Обратная карта последней сборки «узел → тег в конфиге»; кэш до
+  /// подмены карты контроллером.
+  Map<String, NodeSpec>? _configTagsFrom;
+  Map<NodeSpec, String> _configTags = Map.identity();
+
+  /// Имя узла подписки, как в конфиге и группах (решение владельца
+  /// 21.12.2026, как в лаунчере): повтор «QX» — «QX #2». Тег — из обратной
+  /// карты последней сборки; узла в ней нет (выключен, сборки ещё не было) —
+  /// его идентичность в подписке, она нумерует повторы так же.
+  String? _configTagOf(NodeSpec node) {
+    final map = widget.controller.lastEmittedTagMap;
+    if (!identical(map, _configTagsFrom)) {
+      _configTagsFrom = map;
+      _configTags = configTagsByNode(map);
+    }
+    return _configTags[node] ?? _identityCache[node];
+  }
+
+  /// Новая сборка — новые имена узлов в списке ([_configTagOf]).
+  void _onBuildChanged() {
+    if (!mounted ||
+        widget.entry.list is! SubscriptionServers ||
+        identical(widget.controller.lastEmittedTagMap, _configTagsFrom)) {
+      return;
+    }
+    setState(() {});
+  }
 
   /// §730 — маршрут одного узла верхнего уровня (по ссылке на узел).
   /// §739 итер. 2 — предупреждения последней сборки по узлу для его карточки:
@@ -933,6 +963,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
               Expanded(
                 child: SubscriptionNodeList(
                   nodes: _nodes,
+                  configTagOf:
+                      entry.list is SubscriptionServers ? _configTagOf : null,
                   // §730 — разбор узла: диагностика без VPN через detour.
                   probeDetourOf: _probeDetourOfNode,
                   buildWarningsOf: _buildWarningsOfNode, // §739 итер. 2
