@@ -38,6 +38,15 @@ import '_shared.dart';
 /// Все write'ы принимают `?rebuild=true`. Порядок Направлений = порядок эмита
 /// в конфиге, поэтому reorder тоже config-significant.
 Future<DebugResponse> directionsHandler(DebugRequest req, DebugContext ctx) async {
+  final res = await _dispatch(req, ctx);
+  // Главный экран берёт названия Направлений из своего кеша; экран Routing
+  // обновляет его после правки, запись через API — здесь. Иначе новое имя и
+  // «→ выбор» у вложенного Направления видны только после перезапуска.
+  if (req.method != 'GET') await ctx.home?.refreshDirectionLabels();
+  return res;
+}
+
+Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
   final path = req.path;
 
   if (path == '/directions') {
