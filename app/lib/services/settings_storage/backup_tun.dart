@@ -102,8 +102,6 @@ Future<bool> _isFactoryRouting(Map<String, dynamic> doc) async {
     return false;
   }
   String canon(Object? v) => jsonEncode(_canonJson(v));
-  bool absentOrEmpty(Object? v) =>
-      v == null || (v is List && v.isEmpty) || (v is Map && v.isEmpty);
 
   // Направления — посев `_migrateDirectionsIfNeeded` и §612.
   final gt = t.groupTemplates;
@@ -146,12 +144,36 @@ Future<bool> _isFactoryRouting(Map<String, dynamic> doc) async {
     }
   }
 
-  // DNS — ключа нет, пока список не создан; создан — шаблонные серверы с
-  // их `enabled` в порядке шаблона плюс включённые серверы пресетов.
+  // DNS — ключа нет, пока списки не созданы (первая сборка конфига или экран
+  // DNS); созданы — шаблонные серверы с их `enabled` в порядке шаблона плюс
+  // включённые серверы пресетов, в правилах — включённые правила пресетов и
+  // шаблонные правила с `enabled` шаблона.
   final dns = doc[kDnsKey];
   if (dns != null) {
-    if (dns is! Map || dns.keys.any((k) => k != kDnsServersKey)) return false;
+    if (dns is! Map ||
+        dns.keys.any((k) => k != kDnsServersKey && k != kDnsRulesKey)) {
+      return false;
+    }
+    final dnsRules = dns[kDnsRulesKey];
+    if (dnsRules != null) {
+      if (dnsRules is! List) return false;
+      final templateRuleOn = <String, bool>{
+        for (final r in (t.dnsOptions['rules'] as List?) ?? const [])
+          if (r is Map && r['name'] is String)
+            r['name'] as String: r['enabled'] != false,
+      };
+      for (final r in dnsRules) {
+        if (r is! Map) return false;
+        final factory = switch (r['kind']) {
+          'preset' => r['enabled'] == true,
+          'template' => templateRuleOn[r['name']] == (r['enabled'] != false),
+          _ => false,
+        };
+        if (!factory) return false;
+      }
+    }
     final servers = dns[kDnsServersKey];
+    if (servers == null) return dnsRules != null && _restFactory(doc, t);
     if (servers is! List) return false;
     final expected = [
       for (final s in (t.dnsOptions['servers'] as List?) ?? const [])
@@ -175,6 +197,14 @@ Future<bool> _isFactoryRouting(Map<String, dynamic> doc) async {
     if (canon(got) != canon(expected)) return false;
   }
 
+  return _restFactory(doc, t);
+}
+
+/// Остаток сверки [_isFactoryRouting]: выход по умолчанию, Tunnel apps,
+/// режим VPN, миксины, legacy-ключ групп.
+bool _restFactory(Map<String, dynamic> doc, WizardTemplate t) {
+  bool absentOrEmpty(Object? v) =>
+      v == null || (v is List && v.isEmpty) || (v is Map && v.isEmpty);
   final templateFinal = (t.config['route'] as Map?)?['final'];
   final routeFinal = doc['route_final'];
   if (routeFinal != null && routeFinal != templateFinal) return false;

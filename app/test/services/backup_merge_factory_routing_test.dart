@@ -155,6 +155,61 @@ void main() {
     });
   }
 
+  // DNS-блок новой установки с эмулятора (2.27.0-rc.4-dev.124, 21.12) после
+  // первой сборки конфига: серверы и DNS-правила пресетов уже созданы.
+  final deviceDns = {
+    'servers': [
+      for (final r in ['yandex_udp', 'yandex_dot', 'yandex_doh', 'dns_ru'])
+        {'kind': 'preset', 'ref': 'ru-direct:$r', 'enabled': true},
+      for (final (tag, on) in [
+        ('local_dns_resolver', true), ('google_udp', true),
+        ('google_dot', true), ('google_doh', true), ('cloudflare_udp', true),
+        ('cloudflare_dot', true), ('safe_dns_dot', false),
+        ('opendns_udp', true), ('opendns_doh', true), ('quad9_doh', true),
+        ('yandex_dot', true), ('dns_shield', true),
+      ])
+        {'kind': 'template', 'tag': tag, 'enabled': on},
+    ],
+    'rules': [
+      for (final ref in [
+        'tunnel-ingress', 'tunnel-routes', 'tailscale', 'vowifi', 'ru-direct',
+      ])
+        {'kind': 'preset', 'ref': ref, 'enabled': true},
+    ],
+  };
+
+  test('new install after the first config build (DNS rules of presets '
+      'created): Routing comes from the file whole', () async {
+    final file = await oldPhoneExport();
+    await freshInstall();
+    final mine = await disk();
+    mine['dns'] = deviceDns;
+    await writeDisk(mine);
+    final (preview, got) = await mergeImport(file);
+
+    expect(preview[BackupCategory.routing]!.takenFromFile, isTrue);
+    expect(dirsOf(got).map((d) => d['tag']), ['vpn-1', 'telegram']);
+    expect(dirsOf(got).first['node_filter'], 'MySub');
+  });
+
+  test('own DNS rule on this phone: ordinary merge', () async {
+    final file = await oldPhoneExport();
+    await freshInstall();
+    final mine = await disk();
+    mine['dns'] = {
+      ...deviceDns,
+      'rules': [
+        ...deviceDns['rules']!,
+        {'kind': 'preset', 'ref': 'bittorrent', 'enabled': false},
+      ],
+    };
+    await writeDisk(mine);
+    final (preview, got) = await mergeImport(file);
+
+    expect(preview[BackupCategory.routing]!.takenFromFile, isFalse);
+    expect(dirsOf(got).first['node_filter'], '');
+  });
+
   test('one change in Routing on this phone: ordinary merge', () async {
     final file = await oldPhoneExport();
     await freshInstall();
