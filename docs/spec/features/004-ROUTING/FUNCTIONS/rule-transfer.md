@@ -46,7 +46,7 @@ new DNS servers and rules; the snackbars "Rules exported", "Imported N rules",
   backup file (with a clear error), `format` newer than 2.
 - Rejection per element (the rest live): not an object or an unknown kind —
   "Unsupported entry — skipped"; a preset — "Presets are not transferable —
-  this app has its own"; a rule with an already taken visible name.
+  this app has its own".
 - Sanitizing an imported rule: a new id; the number — at the end of its zone
   1000–1100 (the foreign number is not carried over); `.srs` arrives disabled until
   downloaded; a dangling target → `vpn-1` and the rule disabled, with a warning;
@@ -58,7 +58,7 @@ new DNS servers and rules; the snackbars "Rules exported", "Imported N rules",
   on this device", settings are not touched; a template server unknown to
   this version — "Not available in this app version"; a preset one — "Managed
   by presets automatically". A duplicate DNS rule — "Already on this device".
-- The name is not changed on insertion (no suffixes) — a taken name is rejected.
+- A taken visible name gets the next free number on insertion: "X" → "X #2", "X #4" → "X #5" (contract 1.1.245); the rule is not rejected.
 
 ## Rules as a link
 
