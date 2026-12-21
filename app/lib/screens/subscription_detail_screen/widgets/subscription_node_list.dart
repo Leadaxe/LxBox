@@ -36,7 +36,12 @@ class SubscriptionNodeList extends StatelessWidget {
     this.onChooseFile,
     this.probeDetourOf,
     this.buildWarningsOf,
+    this.onDuplicateNode,
   });
+
+  /// Копия узла подписки одиночным сервером под подпиской (решение владельца
+  /// 21.12.2026). `null` — пункта нет (не подписка).
+  final void Function(NodeSpec node)? onDuplicateNode;
 
   /// §730 — detour источника узла для диагностики без VPN (разбор узла).
   final ProbeDetourRoute? Function(NodeSpec node)? probeDetourOf;
@@ -376,6 +381,15 @@ class SubscriptionNodeList extends StatelessWidget {
                 );
               },
             ),
+            if (onDuplicateNode != null && node.rawSource.trim().isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.copy_all_outlined),
+                title: Text(getLocalText.s("Duplicate to servers")),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onDuplicateNode!(node);
+                },
+              ),
             // §302 — экран разбора ноды: JSON (результат парсинга) + Source
             // (исходный фрагмент подписки, для JSON-тел с переключателем
             // Compact/Extended). Заменил попап «View JSON» — в попапе не

@@ -221,6 +221,18 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     // Пересборку строк/set'ов делает listener entry (_onEntryChanged).
   }
 
+  /// Копия узла подписки одиночным сервером под подпиской, выключенная,
+  /// «Copy X» (решение владельца 21.12.2026).
+  Future<void> _duplicateNode(NodeSpec node) async {
+    final idx = widget.controller.entries.indexOf(widget.entry);
+    if (idx < 0) return;
+    final name = await widget.controller.duplicateSubscriptionNode(idx, node);
+    if (name == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(getLocalText.s(
+            "Copy added below the subscription, turned off: %s", name))));
+  }
+
   /// §332 — bulk вкл/выкл всех нод подписки (кнопка в SubscriptionMeta).
   Future<void> _toggleAllNodes(bool enable) async {
     final idx = widget.controller.entries.indexOf(widget.entry);
@@ -935,6 +947,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
                   chainHops: _chainHops, // §404
                   onToggleNode:
                       entry.list is SubscriptionServers ? _toggleNode : null,
+                  onDuplicateNode:
+                      entry.list is SubscriptionServers ? _duplicateNode : null,
                   probe: _probeByNode(), // §339
                   probeThresholds: _probeThresholds,
                   // §392 — экран разбора адресует узел display-тегом, когда

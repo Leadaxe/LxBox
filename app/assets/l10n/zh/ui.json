@@ -8278,5 +8278,11 @@
   },
   "+ no domain → by app, no app → by address": {
     "value": "+ 无域名 → 按应用，无应用 → 按地址"
+  },
+  "Duplicate to servers": {
+    "value": "复制为单独服务器"
+  },
+  "Copy added below the subscription, turned off: %s": {
+    "value": "副本已添加到订阅下方，处于关闭状态：%s"
   }
 }

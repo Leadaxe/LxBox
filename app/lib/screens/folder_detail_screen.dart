@@ -1040,6 +1040,19 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     setState(() {});
   }
 
+  /// Копия члена следующей строкой, выключенная, «Copy X» (решение
+  /// владельца 21.12.2026).
+  Future<void> _duplicateMember(int memberIndex) async {
+    final idx = _index;
+    if (idx < 0) return;
+    final name = await widget.controller.duplicateMemberAt(idx, memberIndex);
+    if (name == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(getLocalText.s(
+            "Copy added below, turned off. Turn it on when it's ready."))));
+    setState(() {});
+  }
+
   Future<void> _ungroupMember(int memberIndex) async {
     final idx = _index;
     if (idx < 0) return;
@@ -1099,6 +1112,15 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                 onTap: () {
                   Navigator.pop(ctx);
                   unawaited(_editMember(memberIndex));
+                },
+              ),
+            if (!broken && !isGroup)
+              ListTile(
+                leading: const Icon(Icons.copy_all_outlined),
+                title: Text(getLocalText.s("Duplicate")),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(_duplicateMember(memberIndex));
                 },
               ),
             ListTile(

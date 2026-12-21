@@ -54,3 +54,31 @@ No change: the copy is an ordinary folder record with a new `id` and
 - Emulator: long-press a folder → Duplicate… → name → the copy is below the
   original, off, with the same servers; turned on, the VPN starts and both
   folders' servers are in the config.
+
+## Server copy and the copy's prefix (owner decision 2026-12-21)
+
+Owner, 21.12.2026: users ask for copying a server and a whole folder "in the
+list, not to the clipboard", with a prefix added by itself; for the folder:
+«префикс явно делать #2 и если был например #4 делать #5». The launcher does
+the same.
+
+| Where | Menu item | The copy |
+|---|---|---|
+| Standalone server, long-press on Servers | **Duplicate** (after Move to folder…) | Right below the original |
+| Server in a folder, long-press on the folder screen | **Duplicate** (first) | Next row of the same folder; not offered for an auto node or a broken member |
+| Subscription node, long-press on the subscription screen | **Duplicate to servers** | A standalone server right below the subscription, built from the node's source text: a snapshot, a subscription update does not touch it |
+| Folder, long-press on Servers | **Duplicate…** (unchanged) | The dialog gains **Tag prefix** |
+
+- **Name of a server copy:** "Copy X"; taken → "Copy2 X", "Copy3 X". A copy of
+  a copy counts from the original name (no "Copy Copy X").
+- **Prefix of a folder copy:** prefilled "X#2"; "X#N" → "X#N+1"; a number held
+  by another source's prefix is skipped; no prefix → "#2". Editable. With its
+  own prefix the copy's servers keep their names (no "-2").
+- **Every copy is off**, as the folder copy: turned on it would join every
+  Direction and group next to the original. The snackbar is the folder copy's.
+- Not copied: the Tailscale state directory (`state_dir_id`). Links to the
+  original stay on it.
+
+Verification: `test/subscription/node_duplicate_test.dart` — the three server
+copies, names and order, off, persisted across a restart, folder copy with a
+"#2" prefix keeps member names.

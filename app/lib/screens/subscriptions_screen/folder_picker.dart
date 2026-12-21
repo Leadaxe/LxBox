@@ -117,6 +117,62 @@ Future<String?> showFolderNameDialog(BuildContext context,
   return (name == null || name.isEmpty) ? null : name;
 }
 
+/// Окно «Duplicate folder»: имя копии и префикс тегов её серверов. Префикс
+/// подставлен сам («X» → «X#2», решение владельца 21.12.2026), его можно
+/// поправить. `null` — отмена.
+Future<({String name, String prefix})?> showDuplicateFolderDialog(
+    BuildContext context,
+    {required String initialName,
+    required String initialPrefix}) async {
+  final nameCtl = TextEditingController(text: initialName);
+  final prefixCtl = TextEditingController(text: initialPrefix);
+  ({String name, String prefix})? result() {
+    final name = nameCtl.text.trim();
+    return name.isEmpty ? null : (name: name, prefix: prefixCtl.text.trim());
+  }
+
+  final r = await showDialog<({String name, String prefix})>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(getLocalText.s("Duplicate folder")),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: nameCtl,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Folder name"),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: prefixCtl,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Tag prefix"),
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => Navigator.pop(ctx, result()),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(getLocalText.s("Cancel"))),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, result()),
+          child: Text(getLocalText.s("Save")),
+        ),
+      ],
+    ),
+  );
+  nameCtl.dispose();
+  prefixCtl.dispose();
+  return r;
+}
+
 /// §234 — подтверждение удаления папки: `'keep'` — вынести серверы одиночными,
 /// `'clear'` — очистить папку (задача 799: дальше [confirmAndClearFolder] со
 /// своим подтверждением — текст этого диалога про удаление папки), `'all'` — удалить вместе с серверами, null —
