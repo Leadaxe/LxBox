@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress |
+| Status | Done: written, tested, checked on the emulator |
 | Start date | 2026-12-21 |
-| End date | — |
+| End date | 2026-12-21 |
 | Related specs | [396](396-rule-export-import.md) rule export and import; [rule exchange](../features/004-ROUTING/FUNCTIONS/rule-transfer.md) |
 | Issues | [#252](https://github.com/Leadaxe/LxBox/issues/252), [#253](https://github.com/Leadaxe/LxBox/issues/253) |
 
