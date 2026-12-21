@@ -884,6 +884,11 @@ jobs:
             cp "$SRC" "LxBox-${VERSION}-${VARIANT}.apk"
           done
           ls -la LxBox-*.apk
+          # SHA-256 всех файлов выпуска в формате sha256sum, как в лаунчере.
+          # Роботы качают все файлы выпуска, так что по скачиваниям
+          # checksums.txt видно число автоматических скачиваний.
+          sha256sum LxBox-*.apk > checksums.txt
+          cat checksums.txt
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -899,6 +904,7 @@ jobs:
             LxBox-${{ needs.meta.outputs.version }}-armeabi-v7a.apk
             LxBox-${{ needs.meta.outputs.version }}-x86_64.apk
             LxBox-${{ needs.meta.outputs.version }}-universal.apk
+            checksums.txt
           body_path: RELEASE_NOTES.md
 
   publish-manifest:
