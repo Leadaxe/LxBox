@@ -114,8 +114,9 @@ void copyNodeJson(
       toCopy = Map<String, dynamic>.from(detour)..remove('detour');
       label = getLocalText.s("Detour copied");
     case 'both':
-      // §099 — server + ВСЯ цепочка detour'ов (не только первый hop), каждый
-      // без своего detour-указателя (standalone outbounds для вставки).
+      // §099 — server + ВСЯ цепочка detour'ов (не только первый hop). Каждое
+      // звено сохраняет `detour` на следующее звено, чтобы вставленная пачка
+      // работала цепочкой; у последнего звена `detour` убран.
       final chain = intro.outboundChain(tag); // [self, d1, d2, …]
       final n = chain.length - 1;
       if (n <= 0) {
@@ -123,7 +124,11 @@ void copyNodeJson(
         label = getLocalText.s("Server copied");
       } else {
         toCopy = [
-          for (final m in chain) Map<String, dynamic>.from(m)..remove('detour'),
+          for (var i = 0; i < chain.length; i++)
+            if (i < n)
+              {...chain[i], 'detour': chain[i + 1]['tag']}
+            else
+              Map<String, dynamic>.from(chain[i])..remove('detour'),
         ];
         label = n == 1
             ? getLocalText.s("Server + 1 detour copied")
