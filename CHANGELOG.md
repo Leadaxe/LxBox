@@ -674,6 +674,39 @@
   `VPN_DISCONNECTED`, `VPN_ERROR` и `VPN_REVOKED`; автоматизация,
   настроенная по этой подписи, не срабатывала.)
 
+## [2.26.6] — 2026-12-21
+
+Stable release on core sing-box-lx `v1.14.10-lx.59` (sing-box 1.14.10): the
+work of the 2.27 candidates that does not need core 1.15. Full notes:
+[docs/releases/v2.26.6.md](docs/releases/v2.26.6.md).
+
+### Added
+
+- **Duplicate** for a server, a server in a folder and a subscription node; a
+  taken name gets the next number (`NL` → `NL #2`). (RU: Duplicate для сервера,
+  сервера в папке и узла подписки; занятое имя получает следующий номер.)
+- **Rules move to another device as a link** (`lxbox://rules:…`). (RU: Правила
+  переносятся на другое устройство ссылкой.)
+- Usage statistics, if you agree to share them; vpn-1 as detour; a rule and a
+  DNS server can go to a server in a folder; DNS queries on the Conns tab; Path
+  MTU in Diagnostics. (RU: статистика использования с согласия; vpn-1 как
+  detour; правило и DNS-сервер — на сервер в папке; DNS-запросы во вкладке
+  Conns; Path MTU в Diagnostics.)
+
+### Changed
+
+- **When the core refuses changed settings, the VPN keeps working**: Reload and
+  the automatic restart switch the refused server off, as Start does. (RU: Если
+  ядро не принимает изменённые настройки, VPN продолжает работать: Reload и
+  автоперезапуск выключают отвергнутый сервер, как Start.)
+- **Core `v1.14.10-lx.59`**: WARP answers right after a return to Wi-Fi, an app
+  using IPv6 through a tunnel without IPv6 moves to IPv4 at once, the balancer
+  keeps a whole site on one server, turning the VPN on with many WireGuard or
+  AmneziaWG servers no longer hangs. (RU: ядро `v1.14.10-lx.59`: WARP отвечает
+  сразу после возврата на Wi-Fi, IPv6 через туннель без IPv6 сразу уходит на
+  IPv4, балансировщик держит сайт на одном сервере, включение VPN со многими
+  серверами WireGuard/AmneziaWG не зависает.)
+
 ## [2.26.5] — 2026-12-12
 
 ### Added
