@@ -56,30 +56,27 @@ void main() {
   // реестра в сборке — ошибка сборки». Запасного пути у wireguard больше нет,
   // и проверять его поведение стало нечем.
   //
-  // Потолок MTU при этом никуда не делся — его ставит САНИТАЙЗЕР по
-  // `body.fields.mtu` (`max_when`, §473), и ровно это группа ниже и проверяет.
-  group('§473 — потолок MTU по реестру', () {
+  // Дефолт и предупреждение о большом MTU ставит САНИТАЙЗЕР по
+  // `body.fields.mtu` (§473), и ровно это группа ниже и проверяет.
+  group('§473 — MTU по реестру', () {
     String wg(String extra) => 'wireguard://$_testPriv@h.example:51820'
         '?publickey=$_testPub&address=10.0.0.2/32$extra#n';
 
-    test('AWG с mtu=1420 заклампится потолком реестра', () {
+    test('AWG с mtu=1420 остаётся 1420 с предупреждением', () {
       final spec = parseLinkAs<WireguardSpec>(wg('&jc=4&mtu=1420'))!;
-      expect(spec.mtu, kAwgMtuFallback,
-          reason: 'без потолка узел уехал бы в ядро с 1420: туннель '
-              'поднимается, данные не идут');
-      expect(spec.emit(TemplateVars.empty).map['mtu'], kAwgMtuFallback);
-      // Замена не молчит: код объявлен реестром (`awg_mtu_clamped`).
+      expect(spec.mtu, 1420);
+      expect(spec.emit(TemplateVars.empty).map['mtu'], 1420);
       expect(spec.warnings.whereType<RegistryWarning>().map((w) => w.code),
-          contains('awg_mtu_clamped'));
+          contains('awg_mtu_high'));
     });
 
-    test('AWG без mtu получает потолок дефолтом реестра, кодов нет', () {
+    test('AWG без mtu получает дефолт реестра, кодов нет', () {
       final spec = parseLinkAs<WireguardSpec>(wg('&jc=4'))!;
       expect(spec.mtu, kAwgMtuFallback);
       expect(spec.warnings, isEmpty, reason: 'подстановка — не замена');
     });
 
-    test('обычный WG потолка не получает вовсе', () {
+    test('обычный WG дефолта AWG не получает', () {
       expect(parseLinkAs<WireguardSpec>(wg('&mtu=1420'))!.mtu, 1420);
       expect(parseLinkAs<WireguardSpec>(wg(''))!.mtu, isNull,
           reason: 'ядро берёт свой 1408; наш дефолт ломал бы identity');
@@ -115,9 +112,9 @@ void main() {
       final spec = parseLinkAs<WireguardSpec>(
           'wireguard://$_testPriv@h:51820?publickey=$_testPub&address=10.0.0.2/32&jc=abc&jmin=50')!;
       expect(spec.awg, isNull, reason: 'оба AWG-поля сняты — набор пуст');
-      // Узел при этом остаётся AmneziaWG: ссылка просила AWG, и кламп MTU
-      // 1280 — свойство запрошенного протокола, а не уцелевших полей.
-      expect(spec.mtu, 1280);
+      // Узел при этом остаётся AmneziaWG: ссылка просила AWG, и дефолт MTU
+      // 1360 — свойство запрошенного протокола, а не уцелевших полей.
+      expect(spec.mtu, 1360);
     });
 
     test('пара jmin+jmax переживает разбор (§24.6 — requires выполнен)', () {
@@ -179,7 +176,7 @@ void main() {
     });
   });
 
-  group('MTU clamp — min(mtu, 1280) только при AWG-полях', () {
+  group('MTU AmneziaWG — как написан; без него 1360', () {
     const base =
         'wireguard://$_testPriv@h:51820?publickey=$_testPub&address=10.0.0.2/32';
 
@@ -196,16 +193,8 @@ void main() {
     // §219/D-026 — plain WG без mtu НЕ дефолтит 1408 в модели (ядро само
     // ставит его).
     //
-    // §473 (контракт 1.1.5) — ПОДСТАНОВКА дефолта у AWG-узла осталась той же
-    // на всех входах, а ЗАМЕНА завышенного значения на JSON-входе снята:
-    // тело sing-box написали в собственной форме ядра человек или подписка, и
-    // молча переписывать его нельзя (`max_when.except_sources`, решение
-    // владельца 18.09.2026). Узел вместо замены получает info-код
-    // `awg_mtu_high` — его ставит санитайзер по дословной карте, см.
-    // `test/contract/parse_warnings_test.dart`. Это единственное место
-    // контракта, где вход узла влияет на результат, и парность входов здесь
-    // нарушена НАМЕРЕННО.
-    test('JSON endpoint: AWG без mtu → 1280, завышенный mtu сохраняется', () {
+    // §473 — вход на MTU не влияет: написанное остаётся, недостающее — дефолт.
+    test('JSON endpoint: AWG без mtu → 1360, написанный mtu сохраняется', () {
       Map<String, dynamic> entry({bool awg = false, int? mtu}) => {
             'type': 'wireguard',
             'tag': 't',
@@ -222,17 +211,17 @@ void main() {
               }
             ],
           };
-      expect((parseSingboxEntry(entry(awg: true)) as WireguardSpec).mtu, 1280,
+      expect((parseSingboxEntry(entry(awg: true)) as WireguardSpec).mtu, 1360,
           reason: 'подстановка дефолта работает и на JSON-входе');
       expect(
           (parseSingboxEntry(entry(awg: true, mtu: 1420)) as WireguardSpec).mtu,
           1420,
-          reason: '§473 — написанное в форме ядра не переписывается');
+          reason: '§473 — написанное не переписывается');
       expect((parseSingboxEntry(entry()) as WireguardSpec).mtu, isNull);
       expect((parseSingboxEntry(entry(mtu: 1420)) as WireguardSpec).mtu, 1420);
     });
 
-    test('AmneziaWG INI без MTU → 1280', () {
+    test('AmneziaWG INI без MTU → 1360', () {
       const conf = '[Interface]\n'
           'PrivateKey = $_testPriv\n'
           'Address = 10.0.0.2/32\n'
@@ -240,7 +229,7 @@ void main() {
           '[Peer]\n'
           'PublicKey = $_testPub\n'
           'Endpoint = host.example.com:51821\n';
-      expect(parseWireguardIni(conf)!.mtu, 1280);
+      expect(parseWireguardIni(conf)!.mtu, 1360);
     });
   });
 
@@ -397,7 +386,7 @@ void main() {
       expect(f['s4'], 9);
       expect(f['i1'], '<b 0x084481800001>');
       expect(f.containsKey('i2'), false);
-      expect(spec.mtu, 1280);
+      expect(spec.mtu, 1360);
       final map = spec.emit(TemplateVars.empty).map;
       expect(map['h1'], '43613244-384550127');
       expect(map['s3'], 25);
@@ -445,7 +434,7 @@ void main() {
     const s = '&s1=55&s2=42&s3=40&s4=12';
 
     test('полный набор: диапазоны строкой, одиночное числом, булевы true, '
-        'keepalive "25-35", MTU 1376 клампится до 1280', () {
+        'keepalive "25-35", MTU 1376 остаётся с предупреждением', () {
       final spec = parseLinkAs<WireguardSpec>(uri(
           '&mtu=1376&keepalive=25-35&jc=4&jmin=10&jmax=50$s&h1=1&h2=2&h3=3&h4=4'
           '&headerprotectionkey=$hkQ&contentpaddingaddition=10-100'
@@ -460,18 +449,16 @@ void main() {
       expect(f['random_trailers'], true);
       expect(f['disable_cookies'], true);
       expect(f['h1'], 1); // H1–H4 = 1..4 нормальны при защите заголовка
-      expect(spec.mtu, 1280); // AWG3 клампится как AWG2 (решение 2026-09-05)
+      expect(spec.mtu, 1376); // AWG3 — то же правило, что у AWG2
       expect(spec.peers.single.persistentKeepalive, '25-35');
-      // §473 — замена потолком БОЛЬШЕ НЕ МОЛЧИТ: человек написал 1376 и
-      // обязан узнать, что уехало 1280. Код один, и он про `mtu`; прочих
-      // предупреждений у полного набора нет.
+      // §473 — код один, и он про `mtu`; прочих предупреждений у полного набора нет.
       expect(spec.warnings.map((w) => w is RegistryWarning ? w.code : '$w'),
-          ['awg_mtu_clamped']);
+          ['awg_mtu_high']);
       expect((spec.warnings.single as RegistryWarning).value, '1376');
       final map = spec.emit(TemplateVars.empty).map;
       expect(map['random_trailers'], true);
       expect(map['rekey_timeout'], '3-7');
-      expect(map['mtu'], 1280);
+      expect(map['mtu'], 1376);
       expect(
           (map['peers'] as List).first['persistent_keepalive_interval'], '25-35');
     });
@@ -532,8 +519,8 @@ void main() {
         final json = Awg.awg3ParamToJson[param]!;
         expect(spec.awg!.fields.containsKey(json), false,
             reason: '$param=$value должно быть снято');
-        // Маркер AWG3 даже при невалидном поле: узел — AmneziaWG, дефолт 1280.
-        expect(spec.mtu, 1280);
+        // Маркер AWG3 даже при невалидном поле: узел — AmneziaWG, дефолт 1360.
+        expect(spec.mtu, 1360);
       });
     });
 
@@ -588,21 +575,21 @@ void main() {
     });
 
     test('keepalive: мусор пропускается; один диапазонный keepalive = '
-        'маркер AWG3 (узел AWG даже без AWG2-полей → кламп 1280)', () {
+        'маркер AWG3 (узел AWG даже без AWG2-полей → предупреждение о MTU)', () {
       final junk = parseLinkAs<WireguardSpec>(uri('&keepalive=abc'))!;
       expect(junk.peers.single.persistentKeepalive, isNull);
       expect(junk.mtu, isNull); // plain WG без mtu — поле не эмитим
       final ranged = parseLinkAs<WireguardSpec>(uri('&mtu=1376&keepalive=25-35'))!;
       expect(ranged.awg, isNull);
       expect(ranged.peers.single.persistentKeepalive, '25-35');
-      expect(ranged.mtu, 1280);
-      // Явно ниже 1280 — уважаем, как у AWG2.
+      expect(ranged.mtu, 1376);
+      expect((ranged.warnings.single as RegistryWarning).code, 'awg_mtu_high');
       expect(parseLinkAs<WireguardSpec>(uri('&mtu=1200&keepalive=25-35'))!.mtu, 1200);
     });
 
-    test('AWG2 без AWG3-маркеров клампится как раньше', () {
+    test('AWG2 без AWG3-маркеров — то же правило', () {
       final spec = parseLinkAs<WireguardSpec>(uri('&mtu=1376&jc=4$s'))!;
-      expect(spec.mtu, 1280);
+      expect(spec.mtu, 1376);
     });
 
     test('round-trip share-URI: spec → toUri → parse сохраняет AWG3-набор', () {
@@ -650,9 +637,6 @@ void main() {
       expect(f['rekey_timeout'], 5);
       expect(f['random_trailers'], true);
       expect(f.containsKey('disable_cookies'), false); // false = ключа нет
-      // §473 — вход `singbox`: 1376 из тела сохраняется, узел получает
-      // info-код `awg_mtu_high`. На ссылке та же величина заменилась бы на
-      // 1280 (тест «AWG2 без AWG3-маркеров клампится как раньше»).
       expect(spec.mtu, 1376);
       expect(spec.peers.single.persistentKeepalive, '25-35');
       // §481 — годность ключа судит реестр (в этом файле он не загружен);
@@ -690,7 +674,7 @@ void main() {
       expect(f['random_trailers'], true);
       expect(f.containsKey('disable_cookies'), false);
       expect(spec.peers.single.persistentKeepalive, '25-35');
-      expect(spec.mtu, 1280); // AWG3 без MTU — дефолт AmneziaWG 1280
+      expect(spec.mtu, 1360); // AWG3 без MTU — дефолт AmneziaWG
     });
   });
 
@@ -745,7 +729,7 @@ void main() {
       expect(f['content_padding_addition'], '16-64');
       expect(f['rekey_after_time'], '3000-4000');
       expect(f['random_trailers'], true);
-      expect(spec.mtu, 1280); // §421 — кламп AWG3
+      expect(spec.mtu, 1360); // дефолт AmneziaWG
       // Контракт 1.1.23+ — `wgconf_dns_ignored` ЗАРАБОТАЛ и на этой форме:
       // `DNS` из `.conf` относится к системному резолверу, в тело узла не
       // едет, и потеря теперь названа кодом. Прежде снималось молча.

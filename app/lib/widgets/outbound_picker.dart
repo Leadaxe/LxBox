@@ -29,6 +29,7 @@ class OutboundPicker extends StatelessWidget {
     required this.onChanged,
     this.allowReject = true,
     this.allowResolveOnly = false,
+    this.blankWhenUnset = false,
     this.dense = true,
     this.label,
     this.width,
@@ -39,6 +40,12 @@ class OutboundPicker extends StatelessWidget {
   final List<OutboundOption> options;
   final ValueChanged<String> onChanged;
   final bool allowReject;
+
+  /// Цель, которой нет среди пунктов (пусто, Reject без пункта Reject),
+  /// показывается пустым полем, а не первым пунктом: выбор `@outbound` у
+  /// правила из частей, где «нет выбора» — законное состояние, и первый пункт
+  /// выдал бы себя за цель. Только для поля с [servers].
+  final bool blankWhenUnset;
 
   /// §683 — пункт «Resolve only» после Reject (редактор правила, только
   /// правила с доменами / srs).
@@ -160,6 +167,7 @@ class OutboundPicker extends StatelessWidget {
         label: label ?? getLocalText.s("Action"),
         fontSize: fontSize,
         width: width,
+        blankWhenUnset: blankWhenUnset,
       );
     }
 

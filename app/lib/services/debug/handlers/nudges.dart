@@ -6,6 +6,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 
 /// §357 — `/nudges/*`: тестирование nudges-ленты (§356) без наработки часов.
 ///
@@ -73,9 +74,11 @@ Future<DebugResponse> _reset(DebugRequest req) async {
 }
 
 Future<DebugResponse> _preview(DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, _nudgeFields);
+  _checkNudgeContent(body['i18n']);
   final home = ctx.home;
   if (home == null) throw const Conflict('home controller not ready');
-  final message = Nudge.fromJson(req.jsonBodyAsMap());
+  final message = Nudge.fromJson(body);
   if (message == null) {
     throw const BadRequest(
         'body must be a feed message object: {"id", "i18n": {"en": {"title", "message", "links"}}}');
@@ -93,4 +96,39 @@ Future<DebugResponse> _preview(DebugRequest req, DebugContext ctx) async {
     'id': message.id,
     'dry': dry,
   });
+}
+
+const _nudgeFields = {
+  'id',
+  'since_version',
+  'skip',
+  'min_active_hours',
+  'min_session_minutes',
+  'read_delay_seconds',
+  'i18n',
+};
+
+/// Разбор ленты терпим: неполный перевод и ссылку без адреса он пропускает.
+/// Предпросмотр показал бы не то сообщение, поэтому здесь это 400.
+void _checkNudgeContent(Object? i18n) {
+  if (i18n is! Map) return; // «en обязателен» скажет разбор
+  bool text(Object? v) => v is String && v.isNotEmpty;
+  for (final e in i18n.entries) {
+    final at = 'i18n.${e.key}';
+    final c = e.value;
+    if (c is! Map || !text(c['title']) || !text(c['message'])) {
+      throw BadRequest(
+          'field "$at" must have non-empty strings "title" and "message"');
+    }
+    checkFields(c, const {'title', 'message', 'links'}, at: at);
+    final links = c['links'] ?? const [];
+    if (links is! List) throw BadRequest('field "$at.links" must be array');
+    for (final (i, l) in links.indexed) {
+      if (l is! Map || !text(l['label']) || !text(l['url'])) {
+        throw BadRequest('field "$at.links[$i]" must have non-empty strings '
+            '"label" and "url"');
+      }
+      checkFields(l, const {'label', 'url', 'mark_read'}, at: '$at.links[$i]');
+    }
+  }
 }

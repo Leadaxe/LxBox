@@ -377,10 +377,10 @@ void main() {
       final j = cfg(c);
       expect(byTag(j, 'A')['detour'], 'Proxy');
       expect(byTag(j, 'Proxy')['detour'], '⚙ PHop');
-      expect(byTag(j, 'B')['detour'], 'Proxy-2');
-      expect(byTag(j, 'Proxy-2')['detour'], '⚙ PHop-2');
-      expect(c.ownerByTag['Proxy-2'], 1);
-      expect(c.ownerByTag['⚙ PHop-2'], 1);
+      expect(byTag(j, 'B')['detour'], 'Proxy #2');
+      expect(byTag(j, 'Proxy #2')['detour'], '⚙ PHop #2');
+      expect(c.ownerByTag['Proxy #2'], 1);
+      expect(c.ownerByTag['⚙ PHop #2'], 1);
     });
 
     test('личный detour члена папки — только у этого члена', () {

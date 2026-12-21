@@ -6,6 +6,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 import 'warp_last_attempt.dart';
 
@@ -43,13 +44,23 @@ Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
     throw BadRequest('method ${req.method} not allowed on /warp (use POST)');
   }
 
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {
+    'licenseKey',
+    'obfuscate',
+    'forceNew',
+    'endpoint',
+    'quicParams',
+  });
   final sub = ctx.requireSub();
 
   final licenseKey = fieldString(body, 'licenseKey');
   final obfuscate = fieldBool(body, 'obfuscate') ?? false;
   final forceNew = fieldBool(body, 'forceNew') ?? false;
   final endpoint = fieldString(body, 'endpoint');
+  if (!obfuscate && body.containsKey('quicParams')) {
+    throw const BadRequest(
+        'field "quicParams" applies only with "obfuscate": true');
+  }
   final quicParams = _parseQuicParams(body);
   final startedAt = DateTime.now();
 
@@ -100,6 +111,8 @@ QuicParams _parseQuicParams(Map<String, dynamic> body) {
     throw BadRequest('field "quicParams" must be object, got ${v.runtimeType}');
   }
   final q = v.cast<String, dynamic>();
+  checkFields(q, const {'sni', 'ip', 'ib', 'jc', 'jmin', 'jmax'},
+      at: 'quicParams');
   const def = QuicParams();
   return QuicParams(
     sni: fieldString(q, 'sni') ?? def.sni,

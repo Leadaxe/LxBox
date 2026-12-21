@@ -50,6 +50,8 @@ object DefaultNetworkMonitor {
         DefaultNetworkListener.start(this) {
             defaultNetwork = it
             checkUpdate(it)
+            // Статистика использования: вид сети под туннелем (950/951).
+            runCatching { UsageJournal.onNetwork(BoxApplication.application) }
         }
 
         if (defaultNetwork == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {

@@ -3,15 +3,46 @@ import 'dart:convert';
 import 'json_clone.dart';
 import 'settings_storage_keys.dart';
 
+/// Ключи документа настроек категории Routing бэкапа (§599): что экспорт
+/// кладёт под галку Routing и что Merge берёт из файла целиком, когда
+/// маршрутизация получателя заводская.
+const Set<String> kRoutingStorageKeys = {
+  kRulesKey,
+  'route_final',
+  // §219/§221 — directions + guard миграции. КРИТИЧНО: без них backup/restore на
+  // новом устройстве терял всю модель роутинг-Направлений §125 (directions в allowlist
+  // restore, но забыт в export — асимметрия). directions_migrated нужен, чтобы
+  // one-shot миграция не пере-сработала поверх восстановленных Направлений.
+  'directions',
+  'directions_migrated',
+  // §612 — guard миграции режима автовыбора едет с Направлениями: архив без
+  // него (до §612) после восстановления мигрирует заново.
+  kUrltestModeMigratedKey,
+  // §757 — guard перезаписи ссылок на теги наборов правил едет с правилами:
+  // архив без него (до §757) после восстановления мигрирует заново.
+  kRuleSetTagsMigratedKey,
+  // 782 — guard разового удаления узлов «все узлы» папок едет с ним же;
+  // архив без него восстановление всё равно помечает (узлы архива живут).
+  kFolderAllAutoNodesRemovedKey,
+  'enabled_groups', // §125 — DEPRECATED (legacy, читается только миграцией)
+  'tun_apps',
+  'vpn_mode',
+  kDnsKey,
+  kMixinsKey, // §704 — миксины итогового конфига
+};
+
 /// §633 — слияние документа настроек при импорте бэкапа в режиме Merge.
 ///
 /// Правило одно для всех ключей: Merge добавляет то, чего у получателя нет, и
 /// не трогает то, что у него есть. Списки сливаются по идентичности записи,
 /// скаляры — «есть у получателя → его значение».
 ///
+/// Исключение — ключи `takeWhole` (ниже): маршрутизация получателя, которую он
+/// не менял, берётся из файла целиком.
+///
 /// | ключ | идентичность | что берётся из файла |
 /// |---|---|---|
-/// | `rules` | пресет — `ref`; прочие — `id` или содержательный отпечаток | новые правила — в конец пользовательской зоны оси `num`; пресет: включённость «включён у кого-либо», параметры выключенного у получателя — из файла |
+/// | `rules` | пресет — `ref`; прочие — `id` или содержательный отпечаток | новые правила — в конец пользовательской зоны оси `num`; пресет получателя остаётся как есть (включён или выключен, его параметры), новый — как в файле |
 /// | `directions` | `tag` | новые теги в конец; тег, занятый цепочкой получателя, пропускается |
 /// | `dns.servers` | `tag`, у preset — `ref` | новые в конец |
 /// | `dns.rules` | preset — `ref`, template — `name`, прочие — `id` или отпечаток | новые в конец |
@@ -20,12 +51,21 @@ import 'settings_storage_keys.dart';
 /// | `vars` | подключ | отсутствующие у получателя подключи |
 /// | прочие ключи | ключ | только отсутствующие у получателя |
 ///
+/// [takeWhole] — ключи, которые берутся из файла целиком, а не сливаются:
+/// значение файла заменяет значение получателя, записи считаются
+/// добавленными, ключ попадает в [StorageMergeStats.takenWholeKeys]. Так
+/// Merge обходится с маршрутизацией, которую получатель не менял
+/// (заводской): своего у него там нет, и слияние с заводскими записями
+/// теряло бы фильтр VPN ① и удалённые VPN ② и пресеты из файла. Направление
+/// файла с тегом, занятым цепочкой получателя, и тогда пропускается.
+///
 /// [current] мутируется на месте. [incoming] не меняется (записи из него
 /// клонируются).
 StorageMergeStats mergeStorageDoc(
   Map<String, dynamic> current,
-  Map<String, dynamic> incoming,
-) {
+  Map<String, dynamic> incoming, {
+  Set<String> takeWhole = const {},
+}) {
   final stats = StorageMergeStats();
   for (final entry in incoming.entries) {
     final key = entry.key;
@@ -34,6 +74,10 @@ StorageMergeStats mergeStorageDoc(
     if (key == kStorageVersionKey) {
       // Форма — свойство документа получателя; файл её не меняет.
       current.putIfAbsent(key, () => value);
+      continue;
+    }
+    if (takeWhole.contains(key)) {
+      _takeWhole(current, key, value, stats);
       continue;
     }
     final have = current[key];
@@ -105,6 +149,29 @@ StorageMergeStats mergeStorageDoc(
   return stats;
 }
 
+/// Ключ [key] из файла целиком: см. `takeWhole` у [mergeStorageDoc].
+void _takeWhole(
+  Map<String, dynamic> current,
+  String key,
+  Object value,
+  StorageMergeStats stats,
+) {
+  var taken = deepCloneJson(value);
+  if (key == 'directions' && taken is List) {
+    final chains = _chainTags(current);
+    final kept = taken.where((d) => d is Map && chains.contains(d['tag']));
+    stats.directions.kept += kept.length;
+    taken = [
+      for (final d in taken)
+        if (!(d is Map && chains.contains(d['tag']))) d,
+    ];
+  }
+  current[key] = taken;
+  stats.takenWholeKeys.add(key);
+  final count = _countFor(key, taken as Object, stats);
+  if (count == null) stats.addedKeys.add(key);
+}
+
 /// Изменяемые копии верхнего уровня: в документе могут лежать типизированные
 /// коллекции (литералы вызывающего), а слияние дописывает в них `dynamic`.
 List<dynamic> _list(List l) => List<dynamic>.of(l);
@@ -116,6 +183,10 @@ Map<String, dynamic> _map(Map m) => {
 class MergeCount {
   int added = 0;
   int kept = 0;
+
+  /// Категория взята из файла целиком: у получателя она была заводской
+  /// (см. `takeWhole` у [mergeStorageDoc]).
+  bool takenFromFile = false;
 
   Map<String, int> toJson() => {'added': added, 'kept': kept};
 }
@@ -144,6 +215,9 @@ class StorageMergeStats {
   /// получателя осталось.
   final keptKeys = <String>[];
 
+  /// Ключи, взятые из файла целиком (`takeWhole` у [mergeStorageDoc]).
+  final takenWholeKeys = <String>[];
+
   Map<String, Object> toJson() => {
     'sources': sources.toJson(),
     'rules': rules.toJson(),
@@ -153,6 +227,7 @@ class StorageMergeStats {
     'tun_apps': tunApps.toJson(),
     'mixins': mixins.toJson(),
     'keys': {'added': addedKeys.length, 'kept': keptKeys.length},
+    'taken_from_file': takenWholeKeys,
   };
 }
 
@@ -231,16 +306,8 @@ void _mergeRules(List have, List incoming, MergeCount c) {
         c.added++;
         continue;
       }
-      // Включён у кого-либо → включён. Параметры — того, у кого он включён;
-      // включён у обоих или выключен у обоих — параметры получателя.
-      if (mine['enabled'] != true && r['enabled'] == true) {
-        mine['enabled'] = true;
-        if (r.containsKey('vars')) {
-          mine['vars'] = deepCloneJson(r['vars']);
-        } else {
-          mine.remove('vars');
-        }
-      }
+      // Пресет есть у получателя — остаётся как у него: включён или
+      // выключен, со своими параметрами.
       c.kept++;
       continue;
     }

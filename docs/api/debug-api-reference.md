@@ -70,6 +70,7 @@ auth), а не факт, что за границей всё открыто.
 
 ## Index
 
+- [Поля тела запроса](#поля-тела-запроса)
 - [State & introspection](#state--introspection)
 - [Config](#config)
 - [Logs](#logs)
@@ -99,6 +100,29 @@ auth), а не факт, что за границей всё открыто.
 - [Assistant — `/assistant/*`](#assistant--assistant)
 - [Common errors](#common-errors)
 - [Синхронизация с `/help`](#синхронизация-с-help)
+
+---
+
+## Поля тела запроса
+
+Поле тела, которое маршрут не применит, → 400 с его именем, ничего не записано:
+
+- **неизвестное поле**, в том числе внутри вложенного объекта: ответ перечисляет
+  допустимые (`warp` с `licenceKey` → `unknown field(s) licenceKey; allowed:
+  licenseKey, obfuscate, …`);
+- **поле не этой записи:** `url` у одиночного сервера или папки;
+- **поле не этого запроса:** `quicParams` без `"obfuscate": true`,
+  `name_fallback` вместе с `url`, `name` у текста Taildrop.
+
+Ответ `GET` можно отправить обратно в `PATCH`/`PUT` той же записи. Счётчики,
+состояния и время не сравниваются и не применяются. Прочее поле только для
+чтения (`title`, `kind`, `allow_lan`…) принимается без изменений, изменённое →
+400.
+
+Исключения: внутри `storage` и `vpn_settings` у `/backup/import` неизвестные
+ключи не применяются и перечисляются в ответе (бэкап мог сделать другой выпуск);
+тело `/impair/{tag}/set` целиком уходит в ядро. Маршруты, которые тела не читают
+(`/action/*` и другие с параметрами в адресе), его не проверяют.
 
 ---
 
@@ -235,14 +259,14 @@ curl -X POST -H "$HDR" "$BASE/logs/clear?source=core"
 |---|---|---|
 | `POST /action/urltest` | `tag=<node>` \| `group=<tag>` \| `all=true` \| `cancel=1` | единый URLTest-диспатч (ровно один scope): `tag` — single-node; `group` — групповой URLTest ядра (force-тест ВСЕХ членов + переселект на живой узел; fire-and-forget — `ok` значит «команда принята», результат смотреть через `GET /state` → `active_in_group`; URL — из конфига группы, не из ping settings; 409 если tunnel down); `all` — mass-ping всех нод активной группы (параллельность `ping_options.concurrency`); `cancel=1` — отмена in-flight mass-ping (epoch-bump; уже запущенные групповые прогоны в ядре не отменяет). → `{ok,action,scope,...}` |
 | `POST /action/urltest-all` | — | групповой URLTest ядра (как `urltest?group=`) для **каждой** urltest-группы текущего состояния, последовательно; fire-and-forget. Не mass-ping узлов (`urltest?all=true`), селекторы Направлений не трогает. Общий обработчик с Intent `URLTEST_ALL` и командой плагина `urltest-all`. 409 если tunnel down; нет urltest-групп — не ошибка (`groups:0`). → `{ok, action:"urltest-all", groups:N}` |
-| `POST /action/switch-node` | `tag=<tag>` | selector switch на node. 409 если не выбрана группа |
+| `POST /action/switch-node` | `tag=<tag>`, опц. `group=<selector>` | selector switch на node в группе главного экрана. 409 если не выбрана группа. С `group` — выбор внутри этого селектора (например, вложенного Направления), группа главного экрана не меняется; 404 — нет такой группы, 409 — туннель не поднят или ядро отвергло выбор |
 | `POST /action/set-group` | `group=<tag>` | смена активной группы |
 | `POST /action/start-vpn` | — | `runCoreRejectGuard(guard=false)` → прежний `home.start()` через Activity (может показать consent-диалог), **без** цикла страховки. Публичный Intent API этот путь не зовёт — native `LxBoxIntentReceiver` идёт в `BoxVpnService.start` напрямую |
 | `POST /action/start-vpn-headless` | `guard=true` | старт VPN **без** Activity/consent, прямо через `BoxVpnService.start()`. Работает только если VPN-разрешение уже выдано (`VpnService.prepare()==null`). Для self-test/automation. → `{"ok":true,"action":"start-vpn-headless","started":<bool>,"needs_consent":<bool>}`. `guard=true` — старт **через страховку** асинхронно: тот же автомат, что на кнопке Start, но реальные старты — headless (`startVpnHeadless`, не Activity) → `{guard:true, started:true, async:true}` сразу; фазу/исход читать через `GET /core_reject` (409 если прогон уже идёт). Диалога предела на экране нет — `POST /core_reject/prompt?answer=keep` можно заранее или пока висит вопрос. Без флага — прежний путь |
 | `POST /action/check-config` | `timeout_ms=<N>` | `Libbox.checkConfig`: с телом запроса проверяет **этот** JSON; без тела — **текущий собранный** конфиг на диске (не пересобранный на лету). Та же проверка, которой страховка крутит тихий цикл, но одним выстрелом и без туннеля. → `{config_ok:<bool>, error, ms, bytes}`, где `error` — **сырой** текст ядра (его и разбирает PARSING_PRINCIPLES §9). Сервер однопоточный, поэтому ждём с потолком: `timeout_ms` по умолчанию 10000, не больше таймаута запроса; не успели — 409 |
 | `POST /action/stop-vpn` | — | `BoxVpnService.stop()` (кооперативный, ждёт Stopped от ядра). Идущий прогон страховки гасится, как `POST /core_reject/cancel`: исход `stopped_by_user`, финального старта нет. Так же действуют кнопка Stop, плитка QS, Intent API и Locale |
-| `POST /action/reconnect` | — | Stop→Start одной командой под общим busy-wrap. Если туннель down — делегирует в `start()`. → `{"ok":true,"action":"reconnect"}` |
-| `POST /action/reload-vpn` | — | in-place reload sing-box runtime **без** убийства Android-сервиса (cooldown-gated через `canReload`; туннель дропается ~3с). `applied:false` если reload недоступен (не connected / в cooldown). → `{"ok":true,"action":"reload-vpn","applied":<bool>}` |
+| `POST /action/reconnect` | — | Stop→Start одной командой под общим busy-wrap. Если туннель down — делегирует в `start()`. Изменённый конфиг сначала проверяет ядро: если не приняло, VPN не останавливается, причина — в `error`. → `{"ok":true,"action":"reconnect","error"?:<текст ядра>}` |
+| `POST /action/reload-vpn` | — | in-place reload sing-box runtime **без** убийства Android-сервиса (cooldown-gated через `canReload`; туннель дропается ~3с). Изменённый конфиг сначала проверяет ядро. `applied:false` — reload не выполнен: недоступен (не connected / в cooldown) или ядро не приняло конфиг (VPN остаётся на прежнем, причина — в `error`). → `{"ok":true,"action":"reload-vpn","applied":<bool>,"error"?:<текст ядра>}` |
 | `POST /action/clear-error` | — | сброс `lastError`-баннера программно (после того как automation обработала/спровоцировала ошибку). → `{"ok":true,"action":"clear-error"}` |
 | `POST /action/force-stop-vpn` | — | жёсткий teardown → `stopSelf` (не кооперативный). Освобождает порт CommandServer при зависшем `stop-vpn`. → `{"ok":true,"action":"force-stop-vpn","native_ok":<bool>}` |
 | `POST /action/set-transient-timeout` | `connecting=<ms>` \| `stopping=<ms>` | override порогов transient-timeout (connecting/stopping). Оба параметра опциональны, но минимум один обязателен; значения — положительные ms. → `{"ok":true,"action":"set-transient-timeout","connecting_ms":N,"stopping_ms":N}` |
@@ -255,7 +279,7 @@ curl -X POST -H "$HDR" "$BASE/logs/clear?source=core"
 | `POST /action/toast` | `msg=<str>&duration=short\|long` | Toast на устройстве (до 200 chars) |
 | `POST /action/check-updates` | — | force update check (обход 24h cap + `auto_check_updates`). → `{ok, action, kind, tag, name, html_url, published_at, dismissed, local_version, message}` (поля tag..dismissed — только при `kind=update-available`; зеркалит UI «Check now»). Primary `api.github.com` → fallback `raw.githubusercontent.com/.../docs/latest.json`. |
 | `POST /action/preview-empty-state` | `on=true\|false` | UI-only override: HomeScreen рендерит empty-state как при чистой инсталляции, реальные данные не трогаются. Полезно для скриншотов / regression UX. |
-| `POST /action/pathmtu` | `target=<host\|ip>` (по умолчанию `8.8.8.8`) | замер Path MTU мимо туннеля (ICMP-эхо с DF на физической сети, бинарный поиск до MTU интерфейса), без ядра, при любом состоянии VPN. Синхронно, до ~25 с. → `{ok, action, target, ip, iface, transport, iface_mtu, vpn_running, path_mtu, status: ok\|unreachable\|no_network\|below_floor\|cancelled\|error, recommend: {wireguard, masque}\|null, probes: [{size, status: ok\|timeout\|too_big\|error, rtt_ms}]}`. `path_mtu` — размер IP-пакета целиком; `recommend` только при `status: ok`: WireGuard/AWG = `path_mtu − 60` (IPv4-цель) / `− 80` (IPv6), MASQUE = `path_mtu − 51`. |
+| `POST /action/pathmtu` | `target=<host\|ip>` (по умолчанию `8.8.8.8`), `limit=<576..9000>` (свой потолок поиска; без него — MTU интерфейса) | замер Path MTU мимо туннеля (ICMP-эхо с DF на физической сети, бинарный поиск до MTU интерфейса; с `limit` размеры пробуются до него, в том числе выше MTU интерфейса), без ядра, при любом состоянии VPN. Синхронно, до ~25 с. → `{ok, action, target, ip, iface, transport, iface_mtu, vpn_running, path_mtu, status: ok\|unreachable\|no_network\|below_floor\|cancelled\|error, recommend: {wireguard, masque}\|null, probes: [{size, status: ok\|timeout\|too_big\|error, rtt_ms}]}`. `path_mtu` — размер IP-пакета целиком; `recommend` только при `status: ok`: WireGuard/AWG = `path_mtu − 60` (IPv4-цель) / `− 80` (IPv6), MASQUE = `path_mtu − 79 (IPv6-цель − 99)`. |
 | `POST /action/quic-knobs` | `gso=on\|off` и/или `ecn=on\|off` (минимум один) | env-ручки quic-go для полевой A/B-диагностики offload-гипотез (hysteria2/tuic/masque-h3 мертвы на вендорском ядре). `off` = принудительно выключить (env `QUIC_GO_DISABLE_GSO/ECN=true`), `on` = вернуть авто-детект (env снят; именно unset, не `false` — честнее в `/state`-археологии). Действует только на **НОВЫЕ** QUIC-сокеты — после переключения нужен `reload-vpn`/`reset-network`. Работает и без поднятого туннеля (static `Libbox.setQuic*Disabled`, Go-side `os.Setenv`). `native_ok:false` по ручке = AAR без этих ручек (нет экспорта). → `{ok, action:"quic-knobs", gso?:{disabled,native_ok}, ecn?:{disabled,native_ok}}` |
 
 ```bash
@@ -281,9 +305,9 @@ Custom routing rules. `id` = UUID v4, генерится сервером при
 | Endpoint | Метод | Body |
 |---|---|---|
 | `/rules` | GET | — |
-| `/rules` | POST | CustomRule без `id` |
+| `/rules` | POST | CustomRule ([поля](#поля-правила)); лишнее поле → 400 |
 | `/rules/{id}` | GET | — |
-| `/rules/{id}` | PATCH | любой subset полей (strict type check) |
+| `/rules/{id}` | PATCH | любой subset полей; лишнее поле или не тот тип → 400, ничего не записано |
 | `/rules/{id}` | DELETE | — |
 | `/rules/reorder` | POST | `{"order":[id1,id2,...]}` — должен содержать все текущие ID |
 | `/rules/move` | POST | `{"id":"<uuid>","after":"<uuid>"\|null}` — зеркало drag'n'drop в UI |
@@ -333,7 +357,14 @@ Rules матчатся **first-wins** сверху вниз, так что reord
 `srs`) — раньше builder делал 2 прохода и cross-kind ordering терялся, теперь
 порядок единый ([спека](../spec/tasks/062-custom-rules-unified-order.md)).
 
-**Shape CustomRule body** (все optional кроме `name`):
+#### Поля правила
+
+Условия и `outbound` лежат на **верхнем уровне** тела. `GET /state/storage`
+показывает правила в форме хранения, с вложенным `body`, — для `/rules` она не
+годится: `POST` с `body` → 400.
+
+Обязательны `name` и хотя бы одно условие (у `preset` — `preset_id`, у `json` —
+`json`):
 ```json
 {
   "name": "string",                 // required, non-empty
@@ -346,10 +377,12 @@ Rules матчатся **first-wins** сверху вниз, так что reord
   "domains": ["exact.domain"],
   "domain_suffixes": [".ru","xn--p1ai"],
   "domain_keywords": ["tracker"],
+  "domain_regexes": ["^ads[0-9]+\\."],
   "ip_cidrs": ["10.0.0.0/8"],
   "ports": ["443","80"],
   "port_ranges": ["8000:9000",":3000"],
   "packages": ["org.mozilla.firefox"],
+  "package_regexes": ["^org\\.example\\."],
   "protocols": ["tls","quic"],      // subset of sing-box known (tls/quic/http/...)
   "network": ["tcp","udp"],         // L4 transport, subset of tcp/udp/icmp
   "ip_is_private": false,
@@ -363,9 +396,35 @@ Rules матчатся **first-wins** сверху вниз, так что reord
   "srs_url": "https://...rule-set.srs", // srs: первый набор
   "srs_urls": ["https://a.srs","https://b.srs"], // srs: все наборы по порядку; главнее srs_url
   "resolve": {"only": false, "strategy": "ipv4_only", "server_tag": "<tag>", "timeout": "5s"}, // inline/srs; null — снять
-  "outbound": "vpn-1|direct-out|reject" // inline/srs; default direct-out
+  "outbound": "vpn-1|direct-out|reject" // inline/srs; default direct-out; json — только при "@outbound" в частях; preset — vars_values.outbound
 }
 ```
+
+| `kind` | Поля кроме `name`, `enabled`, `kind` |
+|---|---|
+| `inline`, `srs` | все условия, `srs_url`, `srs_urls`, `outbound`, `dns`, `resolve`. Вид вычисляется: есть наборы — `srs`, нет — `inline`; `kind` можно не писать, а не совпавший с полями → 400. Добавить набор к правилу с доменами — `PATCH` с `srs_urls`, домены остаются |
+| `preset` | `preset_id`, `vars_values`; выход — `"vars_values": {"outbound": "vpn-1"}`. У переменной с закрытым списком (`dns_ip`, `sniff_timeout` и подобные) значение не из списка → 400 с перечнем допустимых; уже стоящее у правила значение `PATCH` не сверяет |
+| `json` | `json`, `outbound` |
+
+**Что отклоняется с 400 до записи:**
+
+- неизвестное поле, в том числе внутри `dns` и `resolve`, — ответ называет его и
+  перечисляет допустимые;
+- поле другого вида: `srs_url` или `outbound` у `preset`, `domains` у `json`;
+- правило `inline`/`srs` без единого условия. Такое правило не ловит всё:
+  сборка его пропускает, экран правила не сохраняет. `PATCH` не даёт снять
+  последнее условие, но правило, которое уже пустое, переименовать и выключить
+  можно;
+- порт в `ports` не из 0–65535 (диапазон — в `port_ranges`);
+- `id` в теле `PATCH`, не равный `id` в пути.
+
+**Ответ `GET /rules/{id}` можно отправить обратно** в `PATCH` и `POST`. Поля
+только для чтения принимаются и не применяются: `id`, `num`, `srs`, `preset`,
+`ready`, `effective_outbound`, а из ответов записи ещё `rebuilt`,
+`config_bytes`, `rebuild_error`. Исключение — правило с группами условий,
+инверсией или условиями вне списка выше: у него в ответе есть `body`. `PATCH`
+принимает `body` только без изменений, `POST` такого правила → 400: условия из
+`body` были бы потеряны.
 
 В ответе у `kind=srs` дополнительно `srs:{cached,path,mtime}`; у `kind=preset`
 вместо `outbound` — `effective_outbound`, плюс `preset:{…}` и `ready`.
@@ -447,8 +506,8 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs` | GET | `?reveal=true` — clear URLs |
 | `/subs` | POST | `{"input":"<url\|URI\|WG-ini\|JSON-outbound>"}` → 201 `{id, kind, tags}` (одна запись) или `{ids, count, tags}`; `tags` — итоговые теги узлов в конфиге (с эмодзи и префиксом); `impair` сохраняет тег как передан |
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже |
-| `/subs/{id}` | PATCH | subset: name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
-| `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed {target, tags}` в ответе |
+| `/subs/{id}` | PATCH | subset: `raw` (только одиночный сервер, см. [ниже](#тело-одиночного-сервера--raw))/name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
+| `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (иное — 400); `healed {target, tags}` в ответе. На сервер ссылаются, а `target` нет — 409, ничего не удалено; ссылки — в `conflicts` (`{kind: rule \| route_final \| dns_server, name}`) |
 | `/subs/{id}/refresh` | POST | trigger fetch. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
 
@@ -615,6 +674,9 @@ curl -s -H "$HDR" "$BASE/state/subs" | jq '.[] | select(.id=="<id>") | {title, n
 - `tag_prefix` одиночного сервера входит в его корневой адрес: смена префикса
   через этот PATCH переписывает ссылки на сервер. `DELETE /subs/{id}` гасит
   ссылки на узлы источника (detour снимается, позиция уходит из цепочек).
+- `tag_prefix` папки: сервер, чьё новое финальное имя занято вне папки, сразу
+  получает свободный сырой тег (`DE` → `DE-2`); ссылки, правила и DNS-серверы
+  идут за ним, остальные серверы папки имён не меняют.
 
 ```bash
 # detour подписки через член папки Jump (сырой тег члена, без префикса папки)
@@ -631,6 +693,42 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
 curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   -d '{"override_detour":null}' "$BASE/subs/<id>"
 ```
+
+### Тело одиночного сервера — `raw`
+
+`PATCH /subs/{id}` с `raw` меняет сам узел, если запись — одиночный сервер
+(`UserServer`). `raw` — **строка**: ссылка, WireGuard `.conf`, JSON sing-box или
+Xray. Сохраняется так же, как на вкладке Source экрана узла.
+
+```bash
+# Прочитать узел, поправить address, mtu и allowed_ips, отправить обратно
+curl -s -H "$HDR" "$BASE/subs/<id>?reveal=true" | jq '{raw: (.raw | fromjson
+    | .address = ["10.7.0.9/32"]
+    | .mtu = 1280
+    | .peers[0].allowed_ips = ["10.7.0.0/24"]
+    | tojson)}' \
+  | curl -s -X PATCH -H "$HDR" -H "Content-Type: application/json" \
+      -d @- "$BASE/subs/<id>?rebuild=true" | jq '{id, rebuilt}'
+```
+
+- id, место в списке, `enabled`, `override_detour`, `tls` и ссылки на узел
+  остаются. Новый тег в `raw` переименовывает узел, ссылки идут за ним.
+- Имя после правки уже носит другой свой сервер (вне папок или в папке,
+  выключенный тоже), Направление, цепочка или группа → 409, прежний узел цел;
+  свободное имя — в поле `suggested` рядом с `error`. Так же, если имя
+  повторялось и до правки. `force` этого не снимает.
+- Изменённое тело снимает вердикт `core_reject` и включает узел обратно; явный
+  `enabled` в том же запросе сильнее.
+- Другой тип протокола (был `vless`, прислан `trojan`) → 409, прежний узел цел;
+  с `"force": true` в теле запроса узел заменяется. `force` без `raw` → 400.
+- Пустой или неразобранный текст, несколько узлов, отказ ядра → 400, прежний
+  узел цел. Папка или подписка → 409; член папки правится через
+  `PATCH /folders/{id}/members/{idx}`.
+- Части документа вне `outbounds`/`endpoints` не хранятся — в ответе
+  `"raw_extras_dropped": true`.
+- Тело запроса проверяется целиком до первой правки: негодное поле → 400, и
+  остальные поля не применены.
+- `raw` есть в ответе только с `?reveal=true`: он несёт ключи.
 
 ### Identity подписки
 
@@ -721,7 +819,8 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 `POST /action/rebuild-config`.
 
 **Quirks:**
-- `PATCH /subs/{id}` с `url` на UserServer молча игнорируется (у inline-серверов нет URL).
+- `url`, `update_interval_hours`, `on_update_action`, `import_rules_enabled`, `identity` есть только у подписки: для сервера и папки → 400.
+- Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет.
 - `replace_detour_chain` — bool detour-флаг, ранее пропущенный в PATCH-маппинге (асимметрия с соседними `register_detour_*`); теперь маппится. Config-significant → `?rebuild=true` чтобы применить.
 - `POST /subs/{id}/refresh` на UserServer → 409 `conflict` (нечего фетчить).
 - `POST /subs` с `?rebuild=true` **не ждёт fetch'а** — fetch асинхронный, rebuild'ит с текущими nodes (которых ещё нет → config без этих outbound'ов). Делай последовательно: `POST /subs` → `POST /subs/{id}/refresh` → wait → `POST /action/rebuild-config`.
@@ -893,10 +992,8 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   **необратимо** — повторное включение старую ссылку не воскрешает.
 - `node_filter`/`default_filter` валидируются как regex → битый паттерн 400
   (иначе уронил бы сборку конфига).
-- POST с PATCH-полями применяет их **после** создания: конфликтный body
-  (например невалидный regex в `node_filter`) вернёт ошибку, но Направление
-  уже создано — с `label` из body (если был) и дефолтами остальных полей;
-  прочие PATCH-поля body не применены.
+- POST проверяет тело целиком до создания: негодное поле (например невалидный
+  regex в `node_filter`) → 400, Направление не создано.
 
 ---
 
@@ -980,9 +1077,9 @@ tag: <сырой тег, до префикса>}`; одиночный серве
 
 Ответ `GET /chains`, `GET /chains/{tag}` и мутаций: `tag`, `enabled` +
 канон `source_chain.schema.json` (`rewrite`, `hops` ссылками). Поля `idle_timeout`,
-`strip_evasion`, `strip` сняты с 2.26.0: в теле не читаются, в ответе их нет. Поля `order` нет: место цепочки — её индекс в
+`strip_evasion`, `strip` сняты с 2.26.0: в ответе их нет, в теле — 400. Поля `order` нет: место цепочки — её индекс в
 списке. Поля `label` нет: имя цепочки — её тег; `label` в теле
-POST/PATCH не читается, как любое неизвестное поле.
+POST/PATCH — 400.
 
 | Endpoint | Метод | Body |
 |---|---|---|
@@ -1027,7 +1124,7 @@ curl -s -H "$HDR" "$BASE/chains" | jq 'map({tag,enabled,hops})'
 # Создать цепочку из двух хопов (порядок = порядок пакета):
 # одиночный сервер de-frankfurt-01 и узел подписки nl-ams-02 (сырой тег)
 curl -X POST -H "$HDR" -H "Content-Type: application/json" \
-  -d '{"label":"DE → NL","hops":[{"tag":"de-frankfurt-01"},{"folder_id":"<subscription id>","tag":"nl-ams-02"}]}' \
+  -d '{"hops":[{"tag":"de-frankfurt-01"},{"folder_id":"<subscription id>","tag":"nl-ams-02"}]}' \
   "$BASE/chains?rebuild=true"
 # → 201 {"tag":"chain-1",...,"hops":[{"tag":"de-frankfurt-01"},{"folder_id":"<subscription id>","tag":"nl-ams-02"}]}
 
@@ -1107,10 +1204,10 @@ credentials (URI/ключи) → по умолчанию скрыт, `?reveal=tr
 | `/folders` | GET | `?reveal=true` — с raw членов |
 | `/folders` | POST | `{"name":"..."}` → 201 |
 | `/folders/{id}` | GET | — |
-| `/folders/{id}` | DELETE | `?keep_servers=true` — вынести членов одиночными серверами (default false — удалить совсем) |
+| `/folders/{id}` | DELETE | `?keep_servers=true` — вынести членов одиночными серверами (default false — удалить совсем); `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на удалённых серверах, как у `DELETE /subs/{id}` (ссылаются, а `target` нет — 409); `healed {target, tags}` в ответе |
 | `/folders/{id}/members` | POST | ровно одно из: `{"input":"<uri\|WG-ini\|JSON>","name_fallback"?}` (paste) или `{"url":"..."}` (одноразовый снапшот: URL не хранится, авто-обновления нет) |
-| `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`); `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
-| `/folders/{id}/members/{idx}` | DELETE | — |
+| `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`). Запрос проверяется целиком до первой правки: любой отказ — ничего не изменено. `raw` проверяется как [у одиночного сервера](#тело-одиночного-сервера--raw): пустой или неразобранный текст, несколько узлов, отказ ядра → 400; занятое имя → 409 с `suggested`; другой тип протокола → 409, пока в теле нет `"force": true`. `raw` узлу автовыбора → 409 всегда: удалите его и добавьте сервер. `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
+| `/folders/{id}/members/{idx}` | DELETE | `?target=T` — как у `DELETE /folders/{id}`; `healed {target, tags}` в ответе |
 | `/folders/{id}/members/reorder` | POST | `{"order":[старые индексы в новом порядке]}` — полная перестановка |
 | `/folders/{id}/members/{idx}/ungroup` | POST | член → одиночный сервер сразу после папки |
 | `/folders/{id}/members/{idx}/move` | POST | `{"to":"<folder id>"}` — в другую папку |
@@ -1298,7 +1395,7 @@ Body (все поля опциональны):
   "endpoint": "IP:port",      // default engage.cloudflareclient.com:2408
   "obfuscate": false,         // QUIC masquerade (AmneziaWG-обфускация)
   "forceNew": false,          // игнор кэша, повторная регистрация
-  "quicParams": {             // только при obfuscate
+  "quicParams": {             // только при obfuscate: true, иначе 400
     "sni": "www.google.com",
     "ip": "quic",             // quic|...
     "ib": "chrome",           // chrome|firefox|curl
@@ -1476,14 +1573,14 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 |---|---|---|
 | `/settings/route_final` | PUT | `{"outbound":"<tag>"}` (пустая строка = дефолт) |
 | `/settings/node_sort` | GET | →`{"ok":true,"mode":"<str>","order":["tag",...]}` — режим сортировки списка нод + ручной порядок. |
-| `/settings/node_sort` | PUT | `{"mode": "<str>", "order"?: ["tag",...]}`. `mode` = `""`/`latency`/`manual`; `order` опц. (для manual). UI-only (не config-significant). → `{ok, action:"settings-node-sort", mode, order_count}`. |
+| `/settings/node_sort` | PUT | `{"mode": "<str>", "order"?: ["tag",...]}`. `mode` = `""` (не выбран)/`defaultOrder`/`latencyAsc`/`nameAsc`/`manual`, другое → 400 с перечнем, ничего не записано; `order` опц. (для manual). UI-only (не config-significant). → `{ok, action:"settings-node-sort", mode, order_count}`. |
 | `/settings/enabled_groups` | GET | →`{"ok":true,"groups":["tag",...]}` — членство preset-групп в selector'е. **Legacy** — см. PUT-примечание. |
 | `/settings/enabled_groups` | PUT | `{"groups": ["tag",...]}`. **Legacy: фактически no-op** — после миграции на `directions[]` (ключ storage переименован из `channels`) билдер читает `enabledGroups` только когда `directions` пуст, иначе `directions[]` перекрывает эту запись. Для управления Направлениями используйте UI (App Settings → Directions) / backup. `?rebuild=true` пересоберёт конфиг, но результат не изменится. → `{ok, action:"settings-enabled-groups", count, ...rebuild-extras}`. |
 | `/settings/vpn_mode` | GET | →`{"ok":true,"vpn_mode":{...}}` — текущий `VpnModeConfig`. |
-| `/settings/vpn_mode` | PUT | частичное обновление (copyWith поверх текущего): `mode`/`proxy_protocol`/`proxy_port`/`proxy_listen`/`proxy_auth`/`proxy_user`/`proxy_pass`. **Валидация:** `proxy_listen` — IPv4, `proxy_port` — 1024..65535, `proxy_protocol` — `mixed`\|`http`\|`socks`; невалидное → 400. запись идёт через `VpnSettingsFacade` (единый путь с UI) — на смену режима зеркалит native `has_tun` (гейтит `VpnService.prepare`), при auth+пустом пароле генерит его. **Config-significant** (меняет inbounds) → `?rebuild=true`. → `{ok, action:"settings-vpn-mode", vpn_mode, ...rebuild-extras}`. |
-| `/settings/vars/{key}` | PUT | `{"value":"<str>"}`. Для ключей с side-effect-hook (`app_language`) запись идёт через владеющий сервис, не через голый `setVar` — см. «Side-effect vars» ниже. |
+| `/settings/vpn_mode` | PUT | частичное обновление (copyWith поверх текущего): `mode`/`proxy_protocol`/`proxy_port`/`proxy_listen`/`proxy_auth`/`proxy_user`/`proxy_pass`/`system_proxy_enabled`; имена из ответа (`proxy_auth_enabled`, `proxy_username`, `proxy_password`) тоже принимаются. **Валидация:** `mode` — `vpn`\|`proxy`\|`vpn_proxy`, `proxy_listen` — IPv4, `proxy_port` — 1024..65535, `proxy_protocol` — `mixed`\|`http`\|`socks`; невалидное → 400. запись идёт через `VpnSettingsFacade` (единый путь с UI) — на смену режима зеркалит native `has_tun` (гейтит `VpnService.prepare`), при auth+пустом пароле генерит его. **Config-significant** (меняет inbounds) → `?rebuild=true`. → `{ok, action:"settings-vpn-mode", vpn_mode, ...rebuild-extras}`. |
+| `/settings/vars/{key}` | PUT | `{"value":"<str>"}`. Для ключей с side-effect-hook (`app_language`) запись идёт через владеющий сервис, не через голый `setVar` — см. «Side-effect vars» ниже. У переменной шаблона с закрытым списком (`tun_stack`, `log_level`, `dns_strategy`, `mtu_align`, `wg_build_max` и другие) значение не из списка → 400 с перечнем допустимых, ничего не записано. `tun_stack`: `go`, `system`; прежние `gvisor` и `mixed` принимаются и записываются как `go`, в ответе `value` — записанное. Открытый список (`urltest_interval` и подобные) и переменная без списка принимают любую строку. |
 | `/settings/vars/{key}` | DELETE | — (удаляет ключ; не пишет пустую строку). Для hook-ключей = сброс к дефолту через тот же сервис. |
-| `/settings/dns_options/servers` | PUT | `{"servers":[<запись dns.servers[]>]}` — только записи формы 1.0, как их отдаёт `GET /state/storage` → `dns.servers`: `{kind:"user", tag, enabled, body, description?}` (`body` — partial sing-box без `tag`), `{kind:"preset", ref:"<preset_id>:<tag>", enabled}` (`<tag>` — тег внутри пресета; вся строка — тег сервера в конфиге, например `ru-direct:dns_ru`; повтор пространства `ru-direct:ru-direct:…` ранних сборок 2.23.3 читается как одно), `{kind:"template", tag, enabled, vars?}`. Список заменяется целиком. Форма 2.23.2 (`kind: inline`, `varValues`, снимок без `kind`) → 400 с образцом записи, хранение не трогается. → `{ok, action:"settings-dns-servers", count}`. Путь URL прежний: это адрес API, не ключ файла. |
+| `/settings/dns_options/servers` | PUT | `{"servers":[<запись dns.servers[]>]}` — только записи формы 1.0, как их отдаёт `GET /state/storage` → `dns.servers`: `{kind:"user", tag, enabled, body, description?}` (`body` — partial sing-box без `tag`), `{kind:"preset", ref:"<preset_id>:<tag>", enabled}` (`<tag>` — тег внутри пресета; вся строка — тег сервера в конфиге, например `ru-direct:dns_ru`; повтор пространства `ru-direct:ru-direct:…` ранних сборок 2.23.3 читается как одно), `{kind:"template", tag, enabled, vars?}` (значение `vars` не из закрытого списка переменной, например `dns_ip`, → 400 с перечнем; сохранённая запись принимается обратно). Список заменяется целиком. Форма 2.23.2 (`kind: inline`, `varValues`, снимок без `kind`) → 400 с образцом записи, хранение не трогается. → `{ok, action:"settings-dns-servers", count}`. Путь URL прежний: это адрес API, не ключ файла. |
 | `/settings/dns_options/rules` | PUT | `{"rules":[<запись dns.rules[]>]}` — только записи формы 1.0: `{kind:"user", name, enabled, body}` (`body` — правило sing-box с `server`), `{kind:"preset", ref:"<preset_id>", enabled}`, `{kind:"srs", name, id, …}`, `{kind:"template", name, enabled}`. Форма 2.23.2 (`kind: inline` с `rule`, `presetId`) и строка JSON (`rules_json`) → 400 с образцом записи. → `{ok, action:"settings-dns-rules", count}`. |
 | `/settings/config_locked` | PUT | `{"locked": true\|false}` — toggle auto-rebuild lock. true → `generateConfig` возвращает null silently, custom config через `PUT /config` не перетирается UI. |
 | `/settings/core_logs_enabled` | GET | →`{"enabled": bool}` — текущее состояние forwarding'а sing-box логов в `/logs/core`. |
@@ -1491,7 +1588,7 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/core_logs_verbose` | GET | →`{"enabled": bool}` — состояние live-снятия TRACE/DEBUG-фильтра ядра. |
 | `/settings/core_logs_verbose` | PUT | `{"enabled": true\|false}` — пропускать TRACE/DEBUG-строки ядра в `/logs/core`. В отличие от `core_logs_enabled` **применяется мгновенно** (volatile в BoxService, без рестарта); бессилен при выключенном `core_logs_enabled` (ядро не форвардит вообще). Буфер core (500 строк) на живом трафике в verbose живёт секунды — включать точечно, снимать лог сразу. Default false. Storage в SharedPreferences (`boxvpn_boot.core_logs_verbose`). |
 | `/settings/ping_options` | GET | →URLTest defaults `{url?, timeout_ms?, concurrency?, groups?}` (пустой map если не set'нуто — caller fall-through на template default). |
-| `/settings/ping_options` | PUT | body `{url?, timeout_ms?, concurrency?, groups?}` — **overwrite целиком** (не merge). Unknown-подключи strip'аются (allowlist `url/timeout_ms/presets/groups/concurrency`). `concurrency` — number, читатель приводит к 1..100. `url` — string, `timeout_ms` — number, `groups` — object (иначе 400). → `{ok, action:"settings-ping-options", url, timeout_ms, groups_count}`. |
+| `/settings/ping_options` | PUT | body `{url?, timeout_ms?, concurrency?, groups?}` — **overwrite целиком** (не merge). Неизвестное поле, в том числе внутри `groups.<tag>` и `presets[i]`, → 400: замена целиком стёрла бы прежнее значение. `concurrency` — number, читатель приводит к 1..100. `url` — string, `timeout_ms` — number, `groups` — object (иначе 400). → `{ok, action:"settings-ping-options", url, timeout_ms, groups_count}`. |
 | `/settings/node_budget` | GET | →`{ok, value, default, min}` — бюджет узлов приложения: `value` — действующее значение (нет ключа = `default` 1000), `min` = 1, верхнего потолка нет. |
 | `/settings/node_budget` | PUT | body `{"value": <number>\|null}` — `null` снимает ключ (= 1000), число меньше 1 → 1, не число → 400. Контроллер подписок пересчитывает доли и перерезает подписки из кэша тела (без сети). → `{ok, action:"settings-node-budget", value}`. |
 | `/settings/ping_options/groups/{tag}` | GET | override этой группы или **404** если override нет. |
@@ -1723,7 +1820,7 @@ Symmetric с UI `BackupScreen` (см. [спеку бэкапа](../spec/tasks/04
 | Endpoint | Что отдаёт / принимает |
 |---|---|
 | `GET /backup/export?include=storage,vpn_settings[&from=v0_bak]` | Snapshot. `include` опц., default — обе части. `from=v0_bak` — блок `storage` из `lxbox_settings.json.v0.bak` (форма 2.23.2 на момент миграции) вместо живого хранения; копии нет → 404; другое значение `from` → 400 |
-| `POST /backup/import?merge=&rebuild=` | Восстановление. Body `{storage?, vpn_settings?}`. блок `storage` без `storage_version` (форма 2.23.2) сначала мигрирует; ссылки на узлы — тем же словарём, что при старте (тела подписок из `sub_cache`); ответ `applied.migrated` + `applied.migration` |
+| `POST /backup/import?merge=&rebuild=` | Восстановление. Body `{storage?, vpn_settings?}`. блок `storage` без `storage_version` (форма 2.23.2) сначала мигрирует; ссылки на узлы — тем же словарём, что при старте (тела подписок из `sub_cache`); ответ `applied.migrated` + `applied.migration`. Ключи, которых приложение не знает, не применяются и перечислены в `applied.dropped_keys` и `applied.vpn_settings_dropped`. Настройка, чьё значение не из её закрытого списка (бэкап другой версии), не применяется: остаётся действующее значение, а если его нет — умолчание; она названа там же, в `dropped_keys`: `vars.tun_stack`, `rules.<preset_id>.vars.<имя>`, `dns.servers.<тег>.vars.<имя>`, `node_sort_mode`, `vpn_mode.mode`. `tun_stack` `gvisor` и `mixed` читаются как `go`; неизвестное поле рядом со `storage` → 400 |
 
 **Format**:
 ```json
@@ -1789,9 +1886,9 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 # 404 — устройство не мигрировало с формы 2.23.2 (чистая установка 2.23.3)
 ```
 
-⚠ Источники в памяти приложения (экран Servers) после `POST /backup/import` не перечитываются до холодного рестарта. Так и в 2.23.2, к переходу на форму 1.0 не относится.
+После записи главный экран пересоздаётся и читает настройки заново (`applied.remounted: true`). Ответ приходит до конца и при этом: сервер API не перезапускается, пока порт и токен те же.
 
-`merge=false` (default) — replace всего документа (категорий у запроса нет; замена по категориям — только у UI-импорта); `merge=true` — слияние, то же, что Merge в UI: списки по идентичности записи (источники по `id`, цепочки / Направления / DNS-серверы по тегу, правила по `ref` пресета, `id` или содержимому; новые — в конец, правила — в конец пользовательской зоны `num`), Tunnel apps — объединение пакетов, режим получателя, если не `off`; скаляры, `vars` и `vpn_settings` — значение получателя, отсутствующий ключ — из файла. Ответ: `applied.merge` = `{sources, rules, directions, dns_servers, dns_rules, tun_apps, keys}` по `{added, kept}`, `applied.vpn_settings_kept`. Кеши (cache.db, stderr.log, SRS-blob, runtime node-tags) в backup не входят — restore их пересоздаёт.
+`merge=false` (default) — replace всего документа (категорий у запроса нет; замена по категориям — только у UI-импорта); `merge=true` — слияние, то же, что Merge в UI: списки по идентичности записи (источники по `id`, цепочки / Направления / DNS-серверы по тегу, правила по `ref` пресета, `id` или содержимому; новые — в конец, правила — в конец пользовательской зоны `num`), Tunnel apps — объединение пакетов, режим получателя, если не `off`; скаляры, `vars` и `vpn_settings` — значение получателя, отсутствующий ключ — из файла. Если маршрутизация устройства совпадает с новой установкой этой версии, ключи Routing тела (`rules`, `directions`, `dns`, `tun_apps`, `route_final`, `vpn_mode`, `mixins` и их маркеры миграций) заменяют ключи устройства целиком, как при замене. Ответ: `applied.merge` = `{sources, rules, directions, dns_servers, dns_rules, tun_apps, mixins, keys}` по `{added, kept}` и `taken_from_file` — список ключей, взятых из тела целиком (пустой при обычном слиянии), `applied.vpn_settings_kept`. Кеши (cache.db, stderr.log, SRS-blob, runtime node-tags) в backup не входят — restore их пересоздаёт.
 
 ---
 
@@ -1848,7 +1945,7 @@ curl -s -H "$HDR" "$BASE/nudges/state" | jq
 
 # Показать сообщение на экране, ничего не записывая в состояние
 curl -X POST -H "$HDR" -H "Content-Type: application/json" \
-  -d '{"id":"test-1","title":"Hi","message":"Preview"}' \
+  -d '{"id":"test-1","i18n":{"en":{"title":"Hi","message":"Preview"}}}' \
   "$BASE/nudges/preview"
 
 # Прогнать ленту с нуля
@@ -2094,7 +2191,7 @@ curl -s -X POST -H "$HDR" -H "Content-Type: application/json" \
 
 | Status | Code | Когда |
 |---|---|---|
-| 400 | `bad_request` | missing/wrong query, malformed JSON, wrong field type, unsupported method |
+| 400 | `bad_request` | missing/wrong query, malformed JSON, wrong field type, [поле, которое не будет применено](#поля-тела-запроса), unsupported method |
 | 401 | `unauthorized` | нет/неверный Bearer token |
 | 403 | `invalid_host` | Host header не `127.0.0.1`/`localhost` (rebind guard) |
 | 404 | `not_found` | unknown endpoint, id не существует |

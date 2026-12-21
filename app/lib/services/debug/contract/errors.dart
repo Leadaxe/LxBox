@@ -72,17 +72,21 @@ class NotFound extends DebugError {
 /// 409 — pre-condition не выполнен (VPN не поднят, controller не готов,
 /// config пустой и т.п.). Юзер может повторить когда state подходит.
 class Conflict extends DebugError {
-  const Conflict(super.message, {this.conflicts})
+  const Conflict(super.message, {this.conflicts, this.suggested})
       : super(status: 409, code: 'conflict');
 
   /// §673 — нарушенные пары (например, `include` Направлений «вниз»), если
   /// есть; кладутся рядом с `error`, как `dropped` у [BadRequest].
   final List<Map<String, Object?>>? conflicts;
 
+  /// Свободное имя сервера, когда отказ — «имя уже занято».
+  final String? suggested;
+
   @override
   Map<String, Object?> toJson() => {
         ...super.toJson(),
         if (conflicts != null) 'conflicts': conflicts,
+        if (suggested != null) 'suggested': suggested,
       };
 }
 

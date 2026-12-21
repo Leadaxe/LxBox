@@ -85,6 +85,50 @@ void main() {
     expect(canDeleteDnsServer(udp), isTrue);
   });
 
+  // §695 итерация 4 (лаунчер SPEC 212) — членство в группе держит
+  // удаление, но не выключение; другой держатель называется в подсказке.
+  test('член группы выключается, удаление залочено; Final держит', () {
+    final list = resolve([
+      t('google_doh'),
+      t('opendns_udp'),
+      t('dns_shield'),
+    ], dnsFinal: 'opendns_udp');
+    final doh = find(list, 'google_doh');
+    expect(doh.disableLocked, isFalse);
+    expect(doh.locked, isTrue);
+    expect(canDeleteDnsServer(doh), isFalse);
+    final udp = find(list, 'opendns_udp');
+    expect(udp.disableLocked, isTrue);
+    expect(udp.disableLockedByLabel, 'DNS Final');
+    expect(udp.lockedByLabel, 'Shield DNS, DNS Final');
+  });
+
+  // §695 итерация 4 — ⚠ ровно тогда, когда сборка группу не выпустит.
+  test('⚠ у включённой группы без эмитируемых членов, с вложенной', () {
+    final off = resolve([
+      t('google_doh', enabled: false),
+      t('opendns_udp', enabled: false),
+      t('dns_shield'),
+      const DnsServerInline(enabled: true, tag: 'outer',
+          body: {'type': 'group', 'servers': ['dns_shield']}),
+    ]);
+    expect(find(off, 'dns_shield').emptiedInBuild, isTrue);
+    expect(find(off, 'outer').emptiedInBuild, isTrue);
+    // Член с DNS-опцией правила эмитится — ⚠ нет.
+    final forced = resolve([
+      t('google_doh', enabled: false),
+      t('opendns_udp', enabled: false),
+      t('dns_shield'),
+    ], ruleRefsByTag: const {'opendns_udp': 'My rule'});
+    expect(find(forced, 'dns_shield').emptiedInBuild, isFalse);
+    // Выключенная группа пометку не получает.
+    final groupOff = resolve([
+      t('google_doh', enabled: false),
+      t('dns_shield', enabled: false),
+    ]);
+    expect(find(groupOff, 'dns_shield').emptiedInBuild, isFalse);
+  });
+
   test('группы нет в списке — члены свободны', () {
     final list = resolve([t('google_doh'), t('opendns_udp')]);
     expect(find(list, 'google_doh').locked, isFalse);

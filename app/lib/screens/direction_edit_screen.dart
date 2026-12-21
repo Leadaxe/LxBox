@@ -12,6 +12,7 @@ import '../widgets/urltest_mode_picker.dart';
 import '../services/settings_storage.dart' show SettingsStorage, DirectionDeleteImpact;
 import '../widgets/adaptive_field_row.dart';
 import '../widgets/delete_retarget_dialog.dart';
+import '../widgets/sticky_hash_chips.dart';
 import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 
@@ -99,6 +100,8 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
   // §208 — режим балансировки + набор sticky-ключей (round_robin)
   late UrltestMode _autoMode;
   late Set<StickyHashKey> _autoSticky;
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа.
+  late List<String> _autoStickyAsRead;
 
   @override
   void initState() {
@@ -137,7 +140,8 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
     _autoPoolCtrl = TextEditingController(text: a.pool.toString());
     _autoPoolToleranceCtrl =
         TextEditingController(text: a.poolTolerance.toString());
-    _autoSticky = a.stickyHash.toSet();
+    _autoSticky = stickyKeysForForm(a.stickyHash);
+    _autoStickyAsRead = a.stickyAsRead;
 
     for (final ctrl in [
       _labelCtrl,
@@ -217,6 +221,7 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
               stickyHash: StickyHashKey.values
                   .where(_autoSticky.contains)
                   .toList(),
+              stickyAsRead: _autoStickyAsRead,
             )
           : null,
     );
@@ -350,8 +355,12 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
 
   /// §208 — равенство sticky-наборов (порядок детерминирован в _snapshot, но
   /// сравниваем как множества — безопаснее).
-  static bool _sameSticky(List<StickyHashKey> a, List<StickyHashKey> b) =>
-      a.length == b.length && a.toSet().containsAll(b);
+  /// Прежний `domain` форма показывает чипом «domain» и пишет `base_domain`
+  /// ([stickyKeysForForm]) — открыть и закрыть такое Направление не правка.
+  static bool _sameSticky(List<StickyHashKey> a, List<StickyHashKey> b) {
+    final x = stickyKeysForForm(a), y = stickyKeysForForm(b);
+    return x.length == y.length && x.containsAll(y);
+  }
 
   Future<void> _handleBack() async {
     if (!_isDirty()) {
@@ -583,30 +592,30 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
             _sectionHeader(theme, getLocalText.s("Behavior"),
                 getLocalText.s("how this direction acts when used")),
             // §248/§274 — detour-флаг = разрешение выбирать Направление как
-            // detour-мишень; роль в правилах ортогональна. vpn-1 — главный
-            // Направление и heal-резерв, detour для него запрещён → галку не
-            // показываем вовсе. Include block с detour совместим (§274 снял
-            // запрет Q1).
-            if (!c.isRequired)
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                visualDensity: VisualDensity.compact,
-                title: Text(getLocalText.s("Use as detour"),
-                    style: const TextStyle(fontSize: 14)),
-                subtitle: Text(getLocalText.s("can be picked as a detour target for servers and folders"),
-                    style: const TextStyle(fontSize: 11)),
-                value: _isDetour,
-                // §274 — ⚙ живёт в самом label: переименовываем поле СРАЗУ,
-                // не дожидаясь Save (нормализация в _snapshot/copyWith —
-                // страховка). Пустой label не трогаем: display-фолбэк на tag.
-                onChanged: (v) => setState(() {
-                  _isDetour = v ?? false;
-                  _labelCtrl.text = Direction.normalizeLabel(
-                      _labelCtrl.text.trim(), _isDetour);
-                }),
-              ),
+            // detour-мишень; роль в правилах ортогональна. Галка есть и у
+            // главного Направления: она не меняет его роль цели правил по
+            // умолчанию, только пускает его в пикеры «go through» (сохранение,
+            // оставляющее его без серверов, отклоняет main_direction_guard).
+            // Include block с detour совместим (§274 снял запрет Q1).
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              visualDensity: VisualDensity.compact,
+              title: Text(getLocalText.s("Use as detour"),
+                  style: const TextStyle(fontSize: 14)),
+              subtitle: Text(getLocalText.s("can be picked as a detour target for servers and folders"),
+                  style: const TextStyle(fontSize: 11)),
+              value: _isDetour,
+              // §274 — ⚙ живёт в самом label: переименовываем поле СРАЗУ,
+              // не дожидаясь Save (нормализация в _snapshot/copyWith —
+              // страховка). Пустой label не трогаем: display-фолбэк на tag.
+              onChanged: (v) => setState(() {
+                _isDetour = v ?? false;
+                _labelCtrl.text = Direction.normalizeLabel(
+                    _labelCtrl.text.trim(), _isDetour);
+              }),
+            ),
             CheckboxListTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
@@ -948,56 +957,22 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
       const SizedBox(height: 4),
       // §208 — чипы в один ряд с горизонтальной прокруткой (не Wrap-перенос:
       // юзер просил листать лево-право). 5 ключей не влезают в узкий экран.
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final k in StickyHashKey.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: FilterChip(
-                  label: Text(_stickyLabel(k),
-                      style: const TextStyle(fontSize: 12)),
-                  selected: _autoSticky.contains(k),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onSelected: (sel) => setState(() {
-                    if (sel) {
-                      _autoSticky.add(k);
-                    } else {
-                      _autoSticky.remove(k);
-                    }
-                  }),
-                ),
-              ),
-          ],
+      StickyHashChips(
+        keys: _autoSticky,
+        onChanged: (v) => setState(() => _autoSticky = v),
+        below: Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: _previewLine(
+            cs,
+            _autoSticky.isEmpty
+                ? getLocalText
+                    .s("none selected → no stickiness (pure rotation)")
+                : getLocalText
+                    .s("sessions stick to a server by the selected keys"),
+          ),
         ),
       ),
-      const SizedBox(height: 2),
-      _previewLine(
-        cs,
-        _autoSticky.isEmpty
-            ? getLocalText.s("none selected → no stickiness (pure rotation)")
-            : getLocalText.s(
-                "sessions stick to a server by the selected keys"),
-      ),
     ];
-  }
-
-  /// Человекочитаемый лейбл sticky-ключа (wire — snake_case, в UI — пробелы).
-  static String _stickyLabel(StickyHashKey k) {
-    switch (k) {
-      case StickyHashKey.process:
-        return 'process';
-      case StickyHashKey.domain:
-        return 'domain';
-      case StickyHashKey.sourceIp:
-        return 'source ip';
-      case StickyHashKey.destIp:
-        return 'dest ip';
-      case StickyHashKey.destPort:
-        return 'dest port';
-    }
   }
 
   /// Значения полей автовыбора ровно такими, какими они уйдут в хранение:

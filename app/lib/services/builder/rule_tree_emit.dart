@@ -9,7 +9,7 @@
 /// Волна B: подключено к сборке (`post_steps/custom_rules.dart`).
 library;
 
-import '../../models/custom_rule.dart' show RuleDns, RuleResolve;
+import '../../models/custom_rule.dart' show RuleDns, RuleResolve, ruleBlockedIpVersion, ruleIpStrategy;
 import '../../models/rule_tree.dart';
 import '../cidr_text.dart';
 import '../contract/rule_conditions.dart';
@@ -309,12 +309,16 @@ final class RuleTreeMirrors {
 
 /// §757 — DNS-опция правила включена (§6.11 «Пустое зеркало при включённой
 /// опции»): `enabled` с `serverTag`, `forceIpv4`, `blockHttps`, `fixedIps`.
-bool ruleDnsOptionOn(RuleDns? dns) =>
-    dns != null &&
-    ((dns.enabled && dns.serverTag.isNotEmpty) ||
-        dns.forceIpv4 ||
-        dns.blockHttps ||
-        dns.fixedMode);
+/// [ipStrategy] — версия IP правила (`CustomRule.ipStrategy`): `ipv4_only` /
+/// `ipv6_only` дают пустой ответ на запрос другой версии.
+bool ruleDnsOptionOn(RuleDns? dns, {String ipStrategy = ''}) =>
+    ruleBlockedIpVersion(ipStrategy) != null ||
+    (dns != null &&
+        ((dns.enabled && dns.serverTag.isNotEmpty) ||
+            dns.forceIpv4 ||
+            dns.blockHttps ||
+            dns.fixedMode));
+
 
 /// §757 — DNS-зеркала правила-дерева по §6.11.
 ///
@@ -330,16 +334,25 @@ RuleTreeMirrors ruleTreeDnsMirrors({
   required RuleDns? dns,
   required Map<String, dynamic>? mirror,
   required bool hasRefsOrDomain,
+  String? ipStrategy,
 }) {
-  if (dns == null) return const RuleTreeMirrors();
+  // Не передана — по одной DNS-опции (сохранённая галка `forceIpv4`).
+  final ip = ipStrategy ?? ruleIpStrategy(null, dns);
+  final blockedVersion = ruleBlockedIpVersion(ip);
+  if (dns == null && blockedVersion == null) return const RuleTreeMirrors();
   if (mirror == null) {
-    return RuleTreeMirrors(emptyWithDnsOption: ruleDnsOptionOn(dns));
+    return RuleTreeMirrors(
+        emptyWithDnsOption: ruleDnsOptionOn(dns, ipStrategy: ip));
   }
   if (!enabled) return const RuleTreeMirrors();
-  final fixed = dns.fixedMode;
-  final blockHttps = dns.blockHttps && hasRefsOrDomain;
-  final forceIpv4 = dns.forceIpv4 && !fixed;
-  final server = dns.enabled && dns.serverTag.isNotEmpty && !fixed;
+  final fixed = dns?.fixedMode ?? false;
+  final blockHttps = (dns?.blockHttps ?? false) && hasRefsOrDomain;
+  // Версия IP правила: пустой ответ на запрос другой версии (одна глушилка
+  // и при записи лаунчера `resolve.strategy` + `dns.forceIpv4`). Fixed IP
+  // отвечает сам — глушилки нет.
+  final ipBlock = fixed ? null : blockedVersion;
+  final server =
+      dns != null && dns.enabled && dns.serverTag.isNotEmpty && !fixed;
   // §757 (контракт 1.1.180): в обёртку `and` идёт и простое `M` с
   // `invert` — иначе `query_type` / `ip_version` рядом попали бы под
   // отрицание (Block HTTPS глушил бы всё, кроме HTTPS доменов правила).
@@ -379,20 +392,20 @@ RuleTreeMirrors ruleTreeDnsMirrors({
       ),
     );
   }
-  if (forceIpv4) {
+  if (ipBlock != null) {
     out.add(
       DnsMirrorEntry(
         ruleId: ruleId,
         ruleName: ruleName,
         serverless: true,
-        body: withCondition({'ip_version': 6}, predefined),
+        body: withCondition({'ip_version': ipBlock}, predefined),
       ),
     );
   }
   if (fixed) {
     final v4 = <String>[];
     final v6 = <String>[];
-    for (final ip in dns.fixedIps) {
+    for (final ip in dns!.fixedIps) {
       switch (RuleDns.ipRecordType(ip)) {
         case 'A':
           v4.add(ip.trim());

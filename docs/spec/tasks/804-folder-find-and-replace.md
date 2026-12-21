@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Done — emulator-verified on dev.42 (domain replace in link / .conf / JSON, Disable with Not, detour kept) and dev.48 (empty replacement leaving a bad address stays as is, "1 server") |
+| Status | Done — reworked 2026-12-14 to the look and logic of the subscription Filters tab (a list of rules, the same rule editor); the rework is covered by unit and widget tests and a green CI run, not run on the emulator (owner, 2026-12-14: «давай без эмулятора. задача стандартная»); the earlier one-form version was emulator-verified on dev.42 and dev.48 |
 | Date | 2026-12-11 |
 | Related tasks | 234 (folders), 236 (folder test actions), 237 (member settings), 302 / 307 / 332 (subscription import rules), 439 (node links) |
 | Source | GitHub issue #238 |
-| Owner decision | 2026-12-11: a tab in the folder; one condition, one action, a preview of who is hit, Apply; nothing is stored; actions Enable, Disable, Replace; the condition row is "field — value", the next row "comparison — Not"; the contract and storage do not change; "делай" |
+| Owner decision | 2026-12-11: a tab in the folder; a preview of who is hit, Apply; nothing is stored; actions Enable, Disable, Replace; the contract and storage do not change; "делай". 2026-12-14: «шаблон замен в папке не так сделан как шаблон замен в подписке и он менее удобен … взять логику и дизайн из подписки и просто заменить на логику разовой замены и надо связки правил сделать» — the tab takes the look and the rule logic of the subscription Filters tab: a list of rules, several conditions joined by AND / OR, the same rule editor |
 
 ## Problem
 
@@ -31,42 +31,65 @@ on its own.
 
 ### What the user sees
 
+The tab looks and works like the Filters tab of a subscription: a list of
+rules, each rule opened in the same full-screen editor. The difference is
+when the rules run: here once, on Apply, and they are not kept.
+
 ```
 [ Servers | Find & replace | Settings ]
 
-Which servers
-[ Field ▾ (whole server) ] [ Value            ]
-[ contains ▾             ] [ ] Not
+(i) Rules change the servers of this folder once, when you tap the
+    button below. They are not kept after you leave the folder.
 
-Action
-( Enable ) ( Disable ) ( Replace )
-  Replace only:
-  [ Field ▾ (whole server) ]
-  [ Find            ] [ Replace with      ]
+[on] Replace  * contains tribukvy.ltd            [del] [drag]
+              * = limonix.pw
+[on] Disable  tag !contains WARP                 [del] [drag]
 
 Preview                          12 of 120 servers
 WARP-LTE-1   a1.tribukvy.ltd → a1.limonix.pw
 WARP-LTE-9   Stays as is: …
 Show all 12
-                               [ Change 11 servers ]
+[ ▶ Change 11 servers                         ] [ + ]
+```
+
+Rule editor (Add rule / tap on a rule) — the editor of the Filters tab:
+
+```
+[x] Add rule                                   Save
+[ Rule | Matches ]
+
+Conditions                              (AND | OR)
+[ Path ▾ (whole node)                        ] [x]
+[ contains ▾ ] [ Value                          ]
+[ ] Not        [ ] Case-sensitive
++ Add condition
+
+Action
+( Disable ) ( Enable ) ( Replace )
+  Replace only:
+  [ Target path ▾                               ]
+  ( Set whole value ) ( Substitute part )
+  [ Find inside the value ]      Substitute part only
+  [ New value                                   ]
 ```
 
 | Element | Behaviour |
 |---|---|
-| Field (condition) | Combobox: a text field with ▾ suggestions — the paths of the folder's servers (`peers.0.address`, `mtu`, `jc`, `tag`, `server_port`…), any path can be typed. Empty = the whole server (search anywhere). |
-| Value | Text. Empty = every server of the folder (Not is then off and greyed). |
-| comparison | `contains` (default), `equals`, `matches` (regular expression). Case-insensitive, as the Filters default. |
-| Not | Inverts the condition: the action hits the servers that do NOT match. |
-| Enable / Disable | Turn the matching servers on / off. |
-| Replace → Field | Where to write. Empty = the whole server: Find is replaced in every value. |
-| Replace → Find | Empty = the Field's whole value is set to Replace with. Filled = only that text inside the value is replaced (plain text, not a pattern). |
-| Replace → Replace with | The new value or text. May be empty (removes the found text, e.g. a piece of the name). |
-| Preview | Recomputed as the form changes. Count line "N of M servers" (M — servers of the folder, groups and unreadable entries not counted). Per server: what changes (`old → new` per field, `on → off`), "Already on" / "Already off", or "Stays as is: <reason>". First 5 rows, then "Show all N". |
-| Button | "Enable N servers" / "Disable N servers" / "Change N servers" (N = 1: "… 1 server") — N = servers that will actually change. Nothing to change → "Nothing to change", greyed. |
-| After Apply | The screen goes to Servers; a bottom line "Enabled N servers" / "Disabled N servers" / "Changed N servers", plus "N stayed as is." when some did. The form keeps its values while the folder screen is open, so the next field (jmin after jc) is one more Apply. |
+| Rule list | Rules run top to bottom; drag to reorder. A rule row: switch (off = the rule is skipped), action badge, the conditions in one line, for Replace the target and the new value; tap opens the editor, the bin removes the rule. Empty list: "No rules yet. Add one to change or switch many servers at once." |
+| Conditions | One or more; with two or more an AND / OR switch appears. Each: Path, comparison (`contains` default, `equals`, `matches` — regular expression), Value, Not, Case-sensitive. |
+| Path, Target path | Combobox: a text field with ▾ suggestions — the paths of the folder's servers (`peers.0.address`, `mtu`, `jc`, `tag`, `server_port`…), any path can be typed. An empty Path = search the whole server. The Filters tab of a subscription gets the same suggestions from the subscription's servers. |
+| Value | Text. **Every Value empty = the rule acts on every server of the folder** (line under the heading: "Leave the value empty to act on every server."; the rule row then reads "every server"). This is the one difference from a subscription rule, which needs a condition. |
+| Enable / Disable | Turn the matching servers on / off. In a list the last rule that matched a server decides its switch. |
+| Replace → Set whole value | The Target path's value becomes New value. Needs a Target path. |
+| Replace → Substitute part | Only the found text inside the value is replaced. "Find inside the value" is plain text; left empty, the condition's own pattern is used (with `matches` — as a regular expression, `$1`, `$2` in New value are its groups). Target path empty = the text is replaced in every value of the server. With "every server" the text to find must be typed. |
+| New value | May be empty (removes the found text, e.g. a piece of the name). |
+| Matches (editor tab) | What this one rule does to the folder's servers, by the same plan as Apply: will be enabled / disabled, `old → new` per field, "Already on" / "Already off", "Stays as is: <reason>". |
+| Preview | Under the rule list, for all switched-on rules together; recomputed when the list changes. Count line "N of M servers" (N — servers the rules touch, M — servers of the folder; groups and unreadable entries not counted). Per server: `old → new` per field (the new name is the one that will be stored: a taken name already has its `-2`), `on → off`, "Already on" / "Already off", or "Stays as is: <reason>". First 5 rows, then "Show all N". |
+| Button | "Change N servers" (N = 1: "Change 1 server") — N = servers that will actually change. Nothing to change → "Nothing to change", greyed. Next to it "+" — Add rule. |
+| After Apply | The screen goes to Servers; a bottom line "Changed N servers", plus "N stayed as is." when some did. The rule list stays while the folder screen is open; closing the folder screen drops it. |
 
-Default action: Enable (first chip). Field suggestions come from the
-folder's own servers, so a WireGuard server shows `peers.0.address`, not
+Default action of a new rule: Disable (as in Filters). Suggestions come from
+the folder's own servers, so a WireGuard server shows `peers.0.address`, not
 `server`.
 
 ### Rules
@@ -75,7 +98,7 @@ folder's own servers, so a WireGuard server shows `peers.0.address`, not
    An auto group and an entry that does not read are not shown, not counted
    and never touched. Hop chains in the folder are not folder entries and are
    out of scope.
-2. **Where the condition and the edit work.** On the server's body the way
+2. **Where the conditions and the edit work.** On the server's body the way
    the core gets it:
    - source written as a sing-box object → that object itself (it goes to
      the core as written); unknown keys stay;
@@ -103,6 +126,10 @@ folder's own servers, so a WireGuard server shows `peers.0.address`, not
      address / the port is not valid after the change". Checked fields:
      `server`, `server_port`, `peers.N.address`, `peers.N.port`; values the
      edit did not change are not judged.
+   All rules run over the body first, in list order — a rule sees the edit
+   of the rule before it. Writing back, reading back and the address and
+   port checks happen once, on the result of all rules: a server either
+   takes the whole result or stays as is, switch included.
 4. **Links survive.** The edit goes the same way as a hand edit
    (`updateMemberAt`): the record keeps its personal detour, TLS policy and
    other record fields; a changed `tag` renames the server and detours,
@@ -111,12 +138,17 @@ folder's own servers, so a WireGuard server shows `peers.0.address`, not
 5. **Enable / Disable** set the switch the same way as the server's own
    switch: Enable also clears a stored core-rejected verdict.
 6. **A changed body clears the core-rejected verdict** and turns the server
-   on, the same as a hand edit of the body.
+   on, the same as a hand edit of the body. An Enable / Disable rule that
+   matched the same server is stronger: the server ends up as that rule
+   says.
 7. **Apply works on the folder as it is at the moment of the press**: the
    preview is computed again, so a server added or removed in between is
    counted correctly.
 8. Nothing is stored: no new field in the folder record, the settings file
-   or the backup; the contract does not change.
+   or the backup; the contract does not change. The rule list lives in the
+   open folder screen only.
+9. A rule that is switched off, not finished (a broken regular expression,
+   Replace without a target and without a text to find) is skipped.
 
 ### Not in scope
 
@@ -124,40 +156,49 @@ folder's own servers, so a WireGuard server shows `peers.0.address`, not
   logic, a hand edit would be overwritten).
 - The same in the desktop launcher (it has no editing that survives
   updates at all; separate request Leadaxe/singbox-launcher#169).
-- Several conditions with AND/OR (the subscription Filters keep them).
+- The "Enable import rules" master switch of the Filters tab: nothing here
+  runs on its own, so there is nothing to switch off.
 
 ### Findings
 
-- AmneziaWG MTU from a link or `.conf` is already capped at 1280 on reading
-  (registry rule, `awg_mtu_clamped`), so `mtu = 1400` on such a server stays
-  as is with "its link/.conf can't keep this change". A plain WireGuard
-  server takes it.
+- AmneziaWG MTU from a link or `.conf` was capped at 1280 on reading, so
+  `mtu = 1400` on such a server stayed as is. Since 19.12.2026 the MTU is kept
+  as written ([task 473](473-contract-115-awg-mtu-by-registry.md)), and the
+  change is saved.
 
 ## Implementation
 
+- `widgets/import_rule_editor.dart`: the rule editor screen and the rule
+  row, shared by the Filters tab and this tab. Parameters: the Matches
+  preview function, path suggestions, "empty value = every server".
 - `services/subscription/import_rules.dart`: `applyRulesToJson` — the body
-  of `applyRulesToNode` over a given map (the node one calls it with
-  `emitRaw`).
+  of `applyRulesToNode` over a given map; `jsonFieldPaths` — path
+  suggestions from a set of bodies.
 - `models/import_rule.dart`: `writeJsonPath` walks list indexes
   (`peers.0.address`), as `readJsonPath` already does; an index outside the
   list is refused.
-- `services/folder_find_replace.dart`: the form (`FolderEditQuery`) → one
-  `ImportRule`; `planFolderEdit(folder, query)` → per-member plan
-  (change / already / stays as is + reason, new text, dialect, name);
-  `folderFieldPaths(folder)` — suggestions.
-- `SubscriptionController.applyFolderEdit(index, query)` (folder_ops):
+- `services/folder_find_replace.dart`: `folderRule` (a tab rule → an engine
+  rule, "every server" included); `planFolderEdit(folder, rules)` →
+  per-member plan (change / already / stays as is + reason, new text, new
+  switch state, name); `folderFieldPaths(folder)` — suggestions.
+- `SubscriptionController.applyFolderEdit(index, rules)` (folder_ops):
   plans again on the current folder, writes all members in one list, one
   `_relink` with all renames, one `_persist`.
-- `screens/folder_detail/find_replace_tab.dart` — the tab; the folder
-  screen gets a third tab.
+- `screens/folder_detail/find_replace_tab.dart` — the tab: rule list,
+  preview, bottom bar.
 
 ## Acceptance
 
-- Domain: Field empty, Value `tribukvy.ltd`, Replace, Field empty, Find
-  `tribukvy.ltd`, Replace with `limonix.pw` → every server with the old
+- Domain: one rule — Path empty, Value `tribukvy.ltd`, Replace, Target path
+  empty, Substitute part, New value `limonix.pw` → every server with the old
   domain (link, `.conf`, JSON) has the new one in its source; a detour to it
   and a chain through it still resolve.
 - `jc` set to 6 on every AWG server of the folder; other values unchanged.
+- Two rules in one Apply (`jc` = 6, then `jmin` = 50) change both values.
+- Two conditions joined by OR hit the servers matching either.
+- Value left empty: the rule acts on every server of the folder.
+- The rule editor and the rule row are the ones of the Filters tab; the
+  Filters tab looks and works as before, plus path suggestions.
 - Disable with Not: every server except those whose name contains `WARP`
   turned off; the preview count matches.
 - A tag rename through Replace keeps detours that point at the server.

@@ -21,6 +21,7 @@ import '../services/wireguard/masquerade_source.dart';
 import '../services/warp/quick_start.dart';
 import '../services/warp/quick_start_host.dart';
 import 'warp_wizard/warp_auto_tab.dart';
+import '../services/warp/device_ipv6.dart';
 
 /// §025 — Full-screen визард «Get WARP». Открывается из overflow-меню
 /// Subscriptions. Один тап «Register» для free; license/endpoint опциональны
@@ -144,9 +145,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         setState(() => _endpointAutoFilled = false);
       }
     });
-    // §305 — читаем системный флаг IPv6 (гейтит v6-рандом endpoint).
-    SettingsStorage.getVar('ipv6_enabled', 'false').then((v) {
-      if (mounted) setState(() => _ipv6Enabled = v.toLowerCase() == 'true');
+    // §305 — IPv6 у сети устройства (гейтит v6-рандом endpoint): галка
+    // Enable IPv6 говорит только об адресе туннеля.
+    DeviceIpv6.available().then((v) {
+      if (mounted) setState(() => _ipv6Enabled = v);
     });
     // §305 — сервер из закешированной MASQUE-реги → placeholder пустого IP-поля.
     SettingsStorage.getMasqueAccount().then((acc) {

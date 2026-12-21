@@ -30,6 +30,7 @@
 | Cloudflare trace (hostname) | `https://cloudflare.com/cdn-cgi/trace` |
 | IP & location | `https://api.ip2location.io/` |
 | IP info | `https://ipinfo.io/json` |
+| IP & provider (ip.wtf) | `https://ip.wtf/` с `Accept: application/json` |
 
 Поле Endpoint — комбобокс (§725): ▾ подставляет адрес готовой проверки, можно
 ввести свой адрес — только `http://` / `https://`, иначе ошибка под полем и Run

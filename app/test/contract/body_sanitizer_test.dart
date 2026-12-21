@@ -882,7 +882,7 @@ void main() {
           };
 
       final awg = _san(wg(awg: true), scheme: 'wireguard');
-      expect(awg.body!['mtu'], 1280);
+      expect(awg.body!['mtu'], 1360);
       expect(_codes(awg), isEmpty, reason: 'дефолт — не замена, кода нет');
 
       // Обычному WireGuard поля не достаётся: ядро берёт свой 1408, и наш
@@ -892,7 +892,7 @@ void main() {
       expect(_codes(plain), isEmpty);
     });
 
-    test('§473 max_when: потолок, исключение по входу и род узла', () {
+    test('§473 max_when keep: значение остаётся, предупреждение по роду узла', () {
       Map<String, dynamic> body(int mtu, {bool awg = true}) => {
             'type': 'wireguard',
             'tag': 'wg',
@@ -910,23 +910,23 @@ void main() {
             ],
           };
 
-      // Вход не из `except_sources` — замена с warning-кодом на ИСХОДНОМ
-      // значении.
-      final clamped = RegistrySanitizer.sanitize(body(1420),
-          scheme: 'wireguard', coreVersion: _core);
-      expect(clamped.body!['mtu'], 1280);
-      expect(clamped.warnings.single.code, 'awg_mtu_clamped');
-      expect(clamped.warnings.single.path, 'mtu');
-      expect(clamped.warnings.single.value, '1420');
-
-      // Вход `singbox` — значение цело, код info.
-      final kept = RegistrySanitizer.sanitize(body(1420),
-          scheme: 'wireguard',
-          coreVersion: _core,
-          source: BodySource.singbox);
-      expect(kept.body!['mtu'], 1420);
-      expect(kept.warnings.single.code, 'awg_mtu_high');
-      expect(kept.warnings.single.value, '1420');
+      // Любой вход — значение как написано, выше 1360 предупреждение.
+      for (final src in BodySource.values) {
+        for (final mtu in const [1361, 1420, 1500]) {
+          final high = RegistrySanitizer.sanitize(body(mtu),
+              scheme: 'wireguard', coreVersion: _core, source: src);
+          expect(high.body!['mtu'], mtu, reason: '$src');
+          expect(high.warnings.single.code, 'awg_mtu_high', reason: '$src');
+          expect(high.warnings.single.path, 'mtu');
+          expect(high.warnings.single.value, '$mtu');
+        }
+        for (final mtu in const [1200, 1280, 1320, 1360]) {
+          final ok = RegistrySanitizer.sanitize(body(mtu),
+              scheme: 'wireguard', coreVersion: _core, source: src);
+          expect(ok.body!['mtu'], mtu, reason: '$src');
+          expect(ok.warnings, isEmpty, reason: '$src mtu=$mtu');
+        }
+      }
 
       // Обычный WireGuard — правила нет ни на каком входе.
       for (final src in BodySource.values) {
@@ -935,12 +935,6 @@ void main() {
         expect(plain.body!['mtu'], 1420, reason: '$src');
         expect(plain.warnings, isEmpty, reason: '$src');
       }
-
-      // Значение НИЖЕ потолка правило не трогает: потолок, а не дефолт.
-      final low = RegistrySanitizer.sanitize(body(1200),
-          scheme: 'wireguard', coreVersion: _core);
-      expect(low.body!['mtu'], 1200);
-      expect(low.warnings, isEmpty);
     });
 
     Map<String, dynamic> awgBody(Object marker) => {
@@ -963,16 +957,15 @@ void main() {
     test('§473 any_set судит НАЛИЧИЕ ключа, а не заданность значения', () {
       // Пара к §467: `conflicts`/`requires` судят значение, и `jc: 0` для них
       // «не задано». Здесь ровно наоборот — `jc: 0` значит «мусорные пакеты
-      // выключены» у настоящего AmneziaWG, и потолок обязан остаться.
-      // Смешай предикаты — туннель молча перестал бы нести данные.
+      // выключены» у настоящего AmneziaWG, и предупреждение обязано остаться.
       //
       // §552 — пустая строка из списка ушла: с контракта 1.1.56 она не
       // выполняет `any_set` (норма 3 §547), см. тест ниже.
       for (final marker in const [0, false, <String>[]]) {
         final r = RegistrySanitizer.sanitize(awgBody(marker),
             scheme: 'wireguard', coreVersion: _core);
-        expect(r.body!['mtu'], 1280, reason: 'jc=$marker — ключ есть');
-        expect(r.warnings.map((w) => w.code), contains('awg_mtu_clamped'),
+        expect(r.body!['mtu'], 1420, reason: 'jc=$marker — ключ есть');
+        expect(r.warnings.map((w) => w.code), contains('awg_mtu_high'),
             reason: 'jc=$marker');
       }
     });
@@ -981,12 +974,12 @@ void main() {
         () {
       // Норма 3 §547: пустая строка не выполняет `any_set`, для ядра это
       // отсутствие ключа; число 0 — значение (тест выше). `jc: ""` снимается
-      // молча, узел остаётся обычным WireGuard, потолка AWG нет.
+      // молча, узел остаётся обычным WireGuard, предупреждения нет.
       final r = RegistrySanitizer.sanitize(awgBody(''),
           scheme: 'wireguard', coreVersion: _core);
       expect(r.body!['mtu'], 1420);
       expect(r.body!.containsKey('jc'), isFalse);
-      expect(r.warnings.map((w) => w.code), isNot(contains('awg_mtu_clamped')));
+      expect(r.warnings.map((w) => w.code), isNot(contains('awg_mtu_high')));
     });
 
     test('grpc service_name: нормализации нет — значение как есть', () {
@@ -1298,6 +1291,15 @@ void main() {
       expect(coreAtLeast('1.14.2', '1.14.1-lx.1'), isTrue);
       // Версия неизвестна — гейт не применяем.
       expect(coreAtLeast('', '1.14.1-lx.4'), isTrue);
+    });
+
+    test('coreKnownAtLeast: версию не разобрать — false', () {
+      for (final v in ['', 'unknown', 'dev', 'lx.4', '1.15']) {
+        expect(coreKnownAtLeast(v, '1.14.1-lx.4'), isFalse, reason: v);
+      }
+      expect(coreKnownAtLeast('1.14.1-lx.4', 'unknown'), isFalse);
+      expect(coreKnownAtLeast('1.14.1-lx.4', '1.14.1-lx.4'), isTrue);
+      expect(coreKnownAtLeast('1.14.1-lx.3', '1.14.1-lx.4'), isFalse);
     });
 
     test('пре-релиз: lx.30-rc.1 < lx.30-rc.2 < lx.30 (контракт 1.1.150)', () {

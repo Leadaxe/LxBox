@@ -142,9 +142,8 @@ void main() {
     expect(node.warnings.whereType<UnknownNodeTypeWarning>(), hasLength(1));
     expect(node.warnings.whereType<UnknownNodeTypeWarning>().single.severity,
         WarningSeverity.info);
-    // Знак по умолчанию дописан в тег, как у прочих узлов.
-    expect(node.tag, isNot('ovpn-out'));
-    expect(node.tag, endsWith('ovpn-out'));
+    // Тег задан в теле явно — остаётся буква в букву, без значка.
+    expect(node.tag, 'ovpn-out');
   });
 
   test('в конфиге тело дословное, тип вне реестра — outbounds', () async {

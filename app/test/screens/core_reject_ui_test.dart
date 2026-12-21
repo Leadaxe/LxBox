@@ -102,6 +102,27 @@ void main() {
   }
 
   group('плашка «N servers disabled»', () {
+    test('818 — перезапуск: свой текст, Start — прежний', () {
+      const one = [DisabledNode(tag: 'QA-BAD', reason: 'bad key')];
+      const two = [
+        DisabledNode(tag: 'QA-BAD', reason: 'bad key'),
+        DisabledNode(tag: 'QA-BAD2', reason: 'bad key'),
+      ];
+      expect(coreRejectBannerText(one),
+          'The core rejected it, so it was turned off to let the VPN start: QA-BAD');
+      expect(coreRejectBannerText(one, restart: true),
+          'The core rejected it, so it was turned off to apply the new settings: QA-BAD');
+      expect(coreRejectBannerText(two, restart: true),
+          'The core rejected them, so they were turned off to apply the new settings: QA-BAD, QA-BAD2');
+      CoreRejectState.I.resetForTest();
+      CoreRejectState.I.finish(
+          const CoreRejectRun(
+              outcome: CoreRejectOutcome.startedWithDisabled, disabled: one),
+          restart: true);
+      expect(CoreRejectState.I.bannerOnRestart, isTrue);
+      CoreRejectState.I.resetForTest();
+    });
+
     /// Плашка в том же дереве, что на главном экране: проекция
     /// `activeBanners` → `BannerStack`.
     Future<void> pumpBanner(

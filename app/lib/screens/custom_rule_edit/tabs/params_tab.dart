@@ -93,6 +93,20 @@ class ParamsTab extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        // Контракт 1.1.216 — части с `"outbound": "@outbound"` ведут в
+        // Направление правила: тот же выбор, без Reject и Resolve only.
+        if (c.partsUseOut) ...[
+          OutboundPicker(
+            value: c.outbound,
+            options: outboundOptions,
+            servers: targetServers,
+            onChanged: c.setOutbound,
+            allowReject: false,
+            blankWhenUnset: true,
+            dense: false,
+          ),
+          const SizedBox(height: 8),
+        ],
         const Divider(),
         // §757 — правило правится условиями формы либо телом JSON. Уход из
         // JSON раскладывает тело в форму (цель — в Action); не раскладывается

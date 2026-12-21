@@ -88,6 +88,14 @@ void main() {
           throwsA(isA<FormatException>()));
     });
 
+    test('пустой rules[] с DNS-секцией принимается (контракт §12)', () {
+      final c = parseRulesImport('{"app":"lxbox","kind":"rules","format":2,'
+          '"rules":[],"dns_servers":[{"kind":"user","tag":"d","enabled":true,'
+          '"body":{"type":"udp","server":"1.1.1.1"}}]}');
+      expect(c.rawRules, isEmpty);
+      expect(c.rawDnsServers, hasLength(1));
+    });
+
     test('parse отличает бэкап-файл понятной ошибкой', () {
       expect(
         () => parseRulesImport('{"app":"lxbox","kind":"backup","format":1}'),
@@ -158,16 +166,74 @@ void main() {
       }
     });
 
-    test('§398 — правило с занятым именем неимпортируемо', () {
-      final s = sanitizeImportedRule(
-        _fileEntry(CustomRuleTree.flat(name: 'My Rule', domains: ['a.com'])),
+    SanitizedImportRule named(String name, Set<String> taken) =>
+        sanitizeImportedRule(
+          _fileEntry(CustomRuleTree.flat(name: name, domains: ['a.com'])),
+          directionTags: directionTags,
+          dnsServerTags: dnsTags,
+          template: template,
+          existingNames: taken,
+        );
+
+    test('занятое имя → «X #2», строка импортируема', () {
+      final s = named('My Rule', {'My Rule'});
+      expect(s.importable, isTrue);
+      expect(s.rejectReason, isNull);
+      expect(s.rule!.name, 'My Rule #2');
+      expect(s.displayLabel, 'My Rule #2');
+      expect(s.renamedFrom, 'My Rule');
+    });
+
+    test('свободное имя не трогается', () {
+      final s = named('My Rule', {'Other'});
+      expect(s.rule!.name, 'My Rule');
+      expect(s.renamedFrom, isNull);
+    });
+
+    test('занято и «X #2» → «X #3»', () {
+      expect(named('Steam', {'Steam', 'Steam #2'}).rule!.name, 'Steam #3');
+    });
+
+    test('«X #4» при занятом → «X #5»', () {
+      expect(named('Steam #4', {'Steam #4'}).rule!.name, 'Steam #5');
+    });
+
+    test('две одинаковые записи в файле → «X» и «X #2»', () {
+      final file = buildRulesExport([
+        CustomRuleTree.flat(name: 'Steam', domains: ['a.com']),
+        CustomRuleTree.flat(name: 'Steam', domains: ['b.com']),
+      ]);
+      final contents = parseRulesImport(file);
+      final taken = <String>{};
+      final items = sanitizeImportedRules(
+        contents.rawRules,
         directionTags: directionTags,
         dnsServerTags: dnsTags,
         template: template,
-        existingNames: {'My Rule'},
+        takenNames: taken,
+        format: contents.format,
       );
-      expect(s.importable, isFalse);
-      expect(s.rejectReason, ImportRuleRejectReason.nameExists);
+      expect(items.map((i) => i.rule!.name), ['Steam', 'Steam #2']);
+      expect(items[0].renamedFrom, isNull);
+      expect(items[1].renamedFrom, 'Steam');
+      expect(taken, containsAll(['Steam', 'Steam #2']));
+    });
+
+    test('занятое у получателя + две записи в файле → «X #2» и «X #3»', () {
+      final file = buildRulesExport([
+        CustomRuleTree.flat(name: 'Steam', domains: ['a.com']),
+        CustomRuleTree.flat(name: 'Steam', domains: ['b.com']),
+      ]);
+      final contents = parseRulesImport(file);
+      final items = sanitizeImportedRules(
+        contents.rawRules,
+        directionTags: directionTags,
+        dnsServerTags: dnsTags,
+        template: template,
+        takenNames: {'Steam'},
+        format: contents.format,
+      );
+      expect(items.map((i) => i.rule!.name), ['Steam #2', 'Steam #3']);
     });
   });
 
@@ -184,6 +250,31 @@ void main() {
       expect(s.warnings, hasLength(1));
       expect(s.warnings.single.kind, ImportRuleWarningKind.outboundMissing);
       expect(s.warnings.single.missingTag, 'vpn-9');
+    });
+
+    test('без цели → vpn-1 + выключение + warning (задача 819)', () {
+      final s = sanitize(_fileEntry(CustomRuleTree.flat(
+        name: 'R',
+        domains: ['a.com'],
+        outbound: '',
+      )));
+      expect(s.rule!.outbound, kImportOutboundFallback);
+      expect(s.rule!.enabled, isFalse);
+      expect(s.warnings.single.kind, ImportRuleWarningKind.outboundEmpty);
+    });
+
+    test('без ключа outbound в теле → тоже vpn-1 + выключение (задача 819)',
+        () {
+      final e = _fileEntry(CustomRuleTree.flat(
+        name: 'R',
+        domains: ['a.com'],
+        outbound: 'vpn-2',
+      ));
+      (e['body'] as Map).remove('outbound');
+      final s = sanitize(e);
+      expect(s.rule!.outbound, kImportOutboundFallback);
+      expect(s.rule!.enabled, isFalse);
+      expect(s.warnings.single.kind, ImportRuleWarningKind.outboundEmpty);
     });
 
     test('спец-теги и существующее Направление — без лечения', () {

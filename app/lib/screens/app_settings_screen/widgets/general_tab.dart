@@ -4,6 +4,7 @@ import '../../../services/l10n/locale_controller.dart';
 import '../../../services/settings_storage.dart';
 import '../../../widgets/template_var_list.dart';
 import 'update_status_row.dart';
+import 'usage_stats_block.dart';
 
 /// §707 итер. 9 — кнопка уведомления VPN → её ключ секции `native_prefs`
 /// (JSON-истина, зеркало `boxvpn_boot` пишет SettingsStorage).
@@ -222,6 +223,7 @@ class GeneralTab extends StatelessWidget {
             const UpdateStatusRow(),
           ],
         ),
+        const UsageStatsBlock(),
         SettingsIsland(
           title: getLocalText.s("Feedback"),
           children: [

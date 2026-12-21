@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../../controllers/subscription_controller.dart';
 import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
+import '../../models/ui_msg.dart';
 import '../../models/codec/source_record.dart' show sourceKindOf;
 import '../../models/source_dialect.dart';
 import '../../services/parser/body_decoder.dart' show SourceKind;
@@ -76,7 +77,7 @@ ExitNodeTarget? exitNodeTargetForTag(
           node: own);
     }
     final candidates = <String>{tag};
-    final m = RegExp(r'^(.*)-\d+$').firstMatch(tag);
+    final m = RegExp(r'^(.*?)\s*#\d+$').firstMatch(tag);
     if (m != null) candidates.add(m.group(1)!);
     for (final n in list.nodes) {
       if (n is TailscaleSpec &&
@@ -104,10 +105,15 @@ Future<String?> storeExitNodeChoice(SubscriptionController sub,
       'exit_node': value == null || value.isEmpty ? null : value,
     });
 
+/// Запись с именем [nameHint] ([storeTailscaleFields]); `null` — записано.
+typedef StoreNodeNamed = Future<UiMsg?> Function(String? nameHint);
+
 /// §613 — то же для любых полей тела узла Tailscale (переключатели Settings
 /// вкладки Network): `null` убирает поле. Путь записи — как у Save choice.
+/// [write] — обёртка записи: экран показывает в ней окно «Имя уже занято».
 Future<String?> storeTailscaleFields(SubscriptionController sub,
-    ExitNodeTarget target, Map<String, Object?> fields) async {
+    ExitNodeTarget target, Map<String, Object?> fields,
+    {Future<UiMsg?> Function(StoreNodeNamed store)? write}) async {
   final raw = target.raw.trim();
   // §722 — в текст пишем только голое тело sing-box записи вида `singbox`;
   // иначе тело модели (вид записи станет `singbox`).
@@ -136,14 +142,11 @@ Future<String?> storeTailscaleFields(SubscriptionController sub,
     }
   }
   final mi = target.memberIndex;
-  if (mi != null) {
-    final err = await sub.updateMemberAt(target.entryIndex, mi, toStore,
-        dialect: ready.dialect);
-    if (err != null) return err.render();
-  } else {
-    final err = await sub.updateConnectionAt(target.entryIndex, [toStore],
-        dialect: ready.dialect);
-    if (err != null) return err.render();
-  }
-  return null;
+  Future<UiMsg?> store(String? name) => mi != null
+      ? sub.updateMemberAt(target.entryIndex, mi, toStore,
+          nameHint: name, dialect: ready.dialect)
+      : sub.updateConnectionAt(target.entryIndex, [toStore],
+          nameHint: name, dialect: ready.dialect);
+  final err = await (write == null ? store(null) : write(store));
+  return err?.render();
 }

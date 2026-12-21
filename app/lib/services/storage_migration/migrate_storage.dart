@@ -28,6 +28,7 @@ import '../record_vars.dart';
 import '../parser/body_decoder.dart';
 import '../parser/parse_all.dart';
 import '../settings_storage_keys.dart';
+import 'ip_version_not_forced.dart';
 import 'legacy_autogroup.dart';
 import 'legacy_form_v0.dart';
 import 'migrate_node_links.dart';
@@ -174,6 +175,39 @@ bool storageDocNeedsMigration(Map<String, dynamic> doc) =>
 /// Идемпотентна: результат, поданный снова, не меняется. Не бросает: битая
 /// запись отбрасывается с предупреждением (исходник остаётся в `.v0.bak`).
 StorageMigrationResult migrateStorageDoc(
+  Map<String, dynamic> doc, {
+  Map<String, String> presetIdByDnsServerTag = const {},
+  Map<String, String> subscriptionBodies = const {},
+  RecordVarDecls recordVars = RecordVarDecls.none,
+}) {
+  final base = _migrateStorageDocForm(doc,
+      presetIdByDnsServerTag: presetIdByDnsServerTag,
+      subscriptionBodies: subscriptionBodies,
+      recordVars: recordVars);
+  // Версия IP не навязывается (`storage_version` 3): перевод значений, которые
+  // ставила галка IPv6, — только документу формы до 3 (решается версией
+  // входа: перевод формы 2.23.2 ставит текущую версию сам).
+  final version = base.foundVersion;
+  if (version != null && version >= kIpVersionNotForcedStorageVersion) {
+    return base;
+  }
+  final out = base.migrated
+      ? base.doc
+      : deepCloneJson(base.doc) as Map<String, dynamic>;
+  final info = [...base.info];
+  migrateIpVersionNotForced(out, info);
+  out[kStorageVersionKey] = kIpVersionNotForcedStorageVersion;
+  return StorageMigrationResult(
+    doc: out,
+    migrated: true,
+    foundVersion: version,
+    info: info,
+    warnings: base.warnings,
+    urltestModesRenamed: base.urltestModesRenamed,
+  );
+}
+
+StorageMigrationResult _migrateStorageDocForm(
   Map<String, dynamic> doc, {
   Map<String, String> presetIdByDnsServerTag = const {},
   Map<String, String> subscriptionBodies = const {},

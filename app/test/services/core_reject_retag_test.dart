@@ -1,6 +1,6 @@
 // Фича 478 — ревью после v2.25.1, H1: тег между кругами переезжает к тёзке.
 //
-// Два узла подписки с одним именем получают теги `Dup` и `Dup-1`
+// Два узла подписки с одним именем получают теги `Dup` и `Dup #2`
 // (`allocateTag`). Стоит выключить первого — пересборка отдаёт второму уже
 // литеральный `Dup`. Защита от зацикливания по СТРОКЕ тега принимала это за
 // «тот же тег повторно» и обрывала прогон на втором же негодном: VPN не
@@ -150,7 +150,7 @@ void main() {
   NodeSpec dup(String uuid, String host) => parseUri(
       'vless://$uuid@$host:443?type=ws&security=tls#Dup')!;
 
-  test('динамика сборки: Dup/Dup-1, без первого второму достаётся Dup',
+  test('динамика сборки: Dup/Dup #2, без первого второму достаётся Dup',
       () async {
     final a = dup('11111111-1111-1111-1111-111111111111', 'a.example');
     final b = dup('22222222-2222-2222-2222-222222222222', 'b.example');
@@ -158,7 +158,7 @@ void main() {
 
     final both = await core._build();
     expect(identical(both['Dup'], a), isTrue);
-    expect(identical(both['Dup-1'], b), isTrue);
+    expect(identical(both['Dup #2'], b), isTrue);
 
     core.disabled.add(a);
     final onlyB = await core._build();

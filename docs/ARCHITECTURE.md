@@ -854,7 +854,7 @@ parser/                      # Parser v2 (text → NodeSpec)
                              #   and the handwritten transportToQuery is gone
   uri_utils.dart             #   shared: base64-safe decode, newUuidV4, tagFromLabel, packet-encoding
                              #   an allow-list, normalizeWGKey (32-byte base64 canon, D-030)
-                             #   (§473/§472 step 7: the AWG MTU clamp moved to the registry — awgClampMtu is gone)
+                             #   (§473/§472 step 7: the AWG MTU default and warning live in the registry)
 contract/                    # §460 the contract registry inside the app (contract 1.1.0, TASKS_LXBOX §24)
   registry.dart              #   ContractRegistry.I — loads assets/contract/ (rootBundle behind an AssetLoader,
                              #   loadFromDirectory in tests); BodySchema by singbox_type with the refs expanded
@@ -977,6 +977,7 @@ warp/                        # §025/§130 WARP plus the MASQUE transport (it fe
   warp_client.dart           #   registration with Cloudflare (POST /reg): the X25519 private key never leaves the device
   warp_account.dart          #   the WARP account (client_id→reserved, the keys)
   warp_endpoint_picker.dart  #   the pool of WARP endpoints plus a random endpoint/SNI (§148, curated)
+  device_ipv6.dart           #   may the server address be IPv6: a global IPv6 (2000::/3) on a non-tunnel interface; failure → IPv4
   scan/                      #   the §284/§305 node generator: random seeding (IP × port × protocol)
   masque_account.dart · masque_keys.dart · masquerade_params.dart  #   §130 MASQUE (Cloudflare QUIC/CONNECT-IP)
 settings_storage_keys.dart   # §439 the top-level storage keys (storage_version, sources, rules, dns)
@@ -985,6 +986,7 @@ storage_migration/           # §439 — the 2.23.2 form → contract 1.0 record
   migrate_storage.dart       #   migrateStorageDoc — a pure function over the document; dead keys, channels rename, report
   migrate_node_links.dart    #   final tags → NodeLinks by the pre-migration state (sub_cache bodies for subscriptions)
   legacy_autogroup.dart      #   the frozen autogroup:// reader: members keyed by identity → pairs (migration and 0.x import)
+  ip_version_not_forced.dart #   form 3: strategies set by the old IPv6 switch → not set; root resolve_strategy → the traffic-processing record (also for a backup file)
 node_link_address.dart       # §439 node addresses of containers (raw tags) for the registry and the pickers
 lx_backup_slice.dart         # §439 the LX Backup 1.0 slice table: contract / setting / runtime per record key; declared = LxBox field of contract 1.0.1
 app_log.dart                 # AppLog ChangeNotifier-singleton: per-source ring buffers + persistent warn/error (§043)
@@ -1124,6 +1126,7 @@ vpn/DefaultNetworkMonitor.kt # §087: detect genuine iface switch (prev!=new), d
 vpn/DefaultNetworkListener.kt# a ConnectivityManager.NetworkCallback inside a coroutine actor (ported from SagerNet)
 vpn/LocalResolver.kt         # LocalDNSTransport — DNS queries bound to the underlying network (not the tun)
 vpn/PathMtuProbe.kt          # §725 channel path_mtu (:ui) → the probe in :bg: one ICMP echo with DF on the physical network (bindSocket + protect), past the tun and the core
+vpn/PathMtuPacket.kt         # §725 the size and bytes of that echo, pure: the probed size is the whole IP packet, the kernel adds only the IP header
 vpn/ConfigManager.kt         # :bg: the cached config text (invalidated by configSaved) + the notification labels
 vpn/ServiceNotification.kt   # the foreground-service notification (typed SPECIAL_USE on API 34+); the §182 action buttons
 vpn/VpnStatus.kt             # the Stopped/Starting/Started/Stopping enum (the native side of the status)
@@ -1470,7 +1473,9 @@ SharedPreferences (Android), shared_prefs/:
 │   │                                    # the truth lives in lxbox_settings.json
 │   └── has_tun, app_language, appfunctions_enabled,
 │       taildrop_commands_off_tags,
-│       taildrop_autosave_off_tags       # derived from settings, live only here
+│       taildrop_autosave_off_tags,
+│       direction_auto_tags,
+│       automation_emit_state            # derived from settings, live only here
 └── lxbox_native_cache                   # Kotlin's own cache, Kotlin writes and reads, not backed up
     ├── clip_tag, clip_peer, clip_name   #   the last recipient of the Send window
     └── vpn_desired, sticky_restart_count, sticky_restart_window_start,
@@ -2362,15 +2367,18 @@ The core emits changes and the UI subscribes. The old flow of three pollers is g
 `ScreenCoreSession`, and the window gets its data as frames — see “Process boundary”. The service-role client is `ServiceCommandClient` (openconnect, the
 notification node label, Taildrop from notifications), with a unary client of its own.
 
-Five independent `CommandClient`s decouple the update rates and the lifecycles.
+Six independent `CommandClient`s decouple the update rates and the lifecycles.
 
 | Client | Commands | Lifecycle |
 |---|---|---|
 | `statusClient` | `CommandStatus` (plus `setStatusInterval`) | On while the tunnel lives and a Flutter engine is attached (§745); paused in the background |
 | `screenClient` | `CommandOutbounds` + `CommandGroup` + `CommandConnections` | Raised by `connectScreen`, paused in the background |
 | `profilerClient` | `CommandConnections` + `subscribeDNSQueries` (SPEC 018, §180) | Raised for recording and kept alive in the background |
+| `screenDnsClient` | `CommandDNS` | While the DNS chip on the Conns tab is on; sleeps in the background |
 | `pingClient` | A bare `PingHandler` with no subscriptions — unary RPC only | §175/§209 — lifecycle-independent |
 | `tailscaleClient` | A bare client plus `subscribeTailscaleStatus` (task 579) | Raised by `ccStartTailscaleStatus` while the VPN is on and the config has a NETWORKS node; closed by `ccStopTailscaleStatus` and `shutdownAll` |
+
+A reload replaces the core instance without a status change, and the connection and DNS streams end with the old instance. `BoxService.serviceReload` then calls `BoxCommandClient.resubscribeAfterReload()`, which reconnects `screenClient` and `profilerClient` if they are up.
 
 A subscription in the gomobile facade is `CommandClientOptions.addCommand(int)` plus the `CommandClientHandler` callbacks.
 
@@ -2580,6 +2588,7 @@ HomeScreen
 | **Two persist patterns: lazy versus eager** (v1.9.0, §076) | Editing screens with a toggle-flood UX (`tun_apps_tab`) persist lazily |
 | **A global `HomeReturnObserver`** (v1.9.0, §076) | A universal `NavigatorObserver` in `MaterialApp.navigatorObservers` |
 | **An mtime-based bootstrap** (v1.9.0, §076; §113) | `ConfigDirtyCheck.isDirty()` compares the mtimes of `lxbox_settings.json` and the config |
+| **Build warnings survive a restart** | A cold start with an up-to-date config does not rebuild; the warnings of the last build come from `last_build_records.json` next to the config (`BuildRecordsStore`, see STORAGE), written where the config is saved and tied to its text by a hash |
 | **The external `markConfigChangedNeedRestart` mark** (v1.9.0, §076) | A `HomeController` method for the settings screens |
 | **Cohesion over line count, with `part`/`mixin` decomposition** (§089) | The monsters (home_screen and friends) were split by responsibility |
 | **`ConfigNode` structural metadata instead of reverse-parsing the tag** (§091, implemented) | It removed a whole class of UI bugs |

@@ -8,7 +8,9 @@
       "rules: 15 rules → 15 records",
       "dns: 17 servers, 7 rules",
       "dropped keys: excluded_nodes, preset_ids_remapped, node_overrides, show_detour_servers",
-      "auto-select modes renamed: 2"
+      "auto-select modes renamed: 2",
+      "ip version: dns_strategy \"prefer_ipv4\" -> not set",
+      "ip version: resolve_strategy \"prefer_ipv4\" -> not set"
     ],
     "warnings": [
       "rule \"Json broken\": raw JSON is not an object or an array of objects, kept without body (the text stays in .v0.bak)",

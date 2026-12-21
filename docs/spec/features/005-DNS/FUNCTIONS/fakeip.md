@@ -31,7 +31,7 @@ The "FakeIP" preset (disabled by default):
 
 Hands to the core:
 
-- the server `{type: fakeip, tag: fakeip, inet4_range: 198.18.0.0/15, inet6_range: fc00::/18}`
+- the server `{type: fakeip, tag: fakeip, inet4_range: 198.18.0.0/15, inet6_range: 2001:2::/48}`
   (in the config — in the preset namespace);
 - rules: with `force` — `{query_type: [HTTPS, SVCB], action: predefined, rcode: NOERROR}`,
   then `{query_type: [A, AAAA], server: <fakeip>}`;

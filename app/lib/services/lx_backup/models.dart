@@ -281,6 +281,7 @@ class LxFolder {
     required this.name,
     this.enabled = true,
     this.tagPrefix = '',
+    this.tagPostfix = '',
     this.position = 0,
     this.detour,
     this.detourPolicy,
@@ -289,6 +290,10 @@ class LxFolder {
     this.replace,
     this.tls,
   });
+
+  /// Постфикс лаунчера: в хранение не идёт, нужен, чтобы узнать финальный тег
+  /// сервера папки в целях файла (BACKUP.md §3).
+  final String tagPostfix;
 
   /// §636 — TLS-политика папки: как у [LxSubscription.tls].
   final TlsPolicy? tls;
@@ -345,6 +350,15 @@ class LxDns {
 
   final List<DnsServerRef> servers;
   final List<DnsRuleRef> rules;
+
+  LxDns withServers(List<DnsServerRef> servers) => LxDns(
+        servers: servers,
+        rules: rules,
+        finalServer: finalServer,
+        strategy: strategy,
+        defaultDomainResolver: defaultDomainResolver,
+        templateCatalog: templateCatalog,
+      );
 
   /// `dns.final` — тег DNS-сервера по умолчанию (мобильная var `dns_final`).
   final String finalServer;
@@ -569,6 +583,8 @@ class LxBackupFile {
   /// дописывает предупреждения слияния DNS и нормализации пресетов).
   LxBackupFile copyWith({
     List<CustomRule>? rules,
+    LxDns? dns,
+    Map<String, String>? vars,
     List<LxBackupWarning>? warnings,
   }) =>
       LxBackupFile(
@@ -588,11 +604,11 @@ class LxBackupFile {
         subscriptions: subscriptions,
         servers: servers,
         folders: folders,
-        dns: dns,
+        dns: dns ?? this.dns,
         warp: warp,
         mixins: mixins,
         nativePrefs: nativePrefs,
-        vars: vars,
+        vars: vars ?? this.vars,
         routeFinal: routeFinal,
         warnings: warnings ?? this.warnings,
       );

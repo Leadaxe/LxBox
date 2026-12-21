@@ -6,6 +6,55 @@ import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/services/builder/rule_order.dart';
 
 void main() {
+  group('814 «Allow moving this rule»', () {
+    final spec = SelectableRule(
+      label: 'Traffic Processing',
+      presetId: 'traffic-processing',
+      num: 0,
+      isSortable: false,
+      vars: [
+        WizardVar(name: kMoveEnabledVar, type: 'bool', defaultValue: 'false'),
+      ],
+    );
+    CustomRulePreset head({String? move, int num = 0}) => CustomRulePreset(
+          name: 'tp',
+          presetId: 'traffic-processing',
+          orderNum: num,
+          varsValues: {kMoveEnabledVar: ?move},
+        );
+
+    test('двигается только с включённой галкой', () {
+      expect(isRuleSortable(head(), spec), isFalse);
+      expect(isRuleSortable(head(move: 'false'), spec), isFalse);
+      expect(isRuleSortable(head(move: 'true'), spec), isTrue);
+    });
+
+    test('сдвинутый пресет держит место, пока галка включена', () {
+      final tp = head(move: 'true', num: 1001);
+      expect(requiredRuleNumsShifted([tp], [spec]), isFalse);
+      expect(pinRequiredRuleNums([tp], [spec]), isFalse);
+      expect(tp.orderNum, 1001);
+    });
+
+    test('правило ставится выше пресета; галку сняли — пресет снова первый',
+        () {
+      final tp = head(move: 'true');
+      final a = _inline('a')..orderNum = 10;
+      final moved = _inline('moved')..orderNum = 1000;
+      var rules = <CustomRule>[tp, a, moved];
+      placeRuleAfter(rules, moved, null,
+          isSortable: (r) => isRuleSortable(r, r == tp ? spec : null));
+      rules = sortRulesByNum(rules);
+      expect(rules.map((r) => r.name), ['moved', 'tp', 'a']);
+
+      rules[1] = head(move: 'false', num: rules[1].orderNum!);
+      expect(pinRequiredRuleNums(rules, [spec]), isTrue);
+      rules = sortRulesByNum(rules);
+      expect(rules.map((r) => r.name), ['tp', 'moved', 'a']);
+      expect(a.orderNum, 10, reason: 'за дыркой номера не трогаются');
+    });
+  });
+
   group('markRuleOrder (§370 разметка)', () {
     test('пресет из шаблона получает шаблонный num, остальное — подряд от 1000',
         () {

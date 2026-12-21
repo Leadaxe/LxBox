@@ -402,39 +402,12 @@ NodeSpec? _runPipeline(
     warnings.addAll(res.warnings);
   }
 
-  // §463/§473 — ПОТОЛОК `mtu`, когда САНИТАЙЗЕР НЕ РАБОТАЛ ВОВСЕ.
-  //
-  // Правило реестра (`wireguard.body.fields.mtu`: `default_when`/`max_when`)
-  // исполняет санитайзер, по телу, на всех входах. Контракт 1.1.22 закрыл и
-  // второй случай — узел ПРОСИЛ AmneziaWG, но не донёс ни одного годного
-  // AWG-поля (`jc=abc` рядом с одиноким `jmin`): условие правила читает род
-  // оператором `source_kind`, а род едет контекстом рядом с `body_source`.
-  // Прежний обход снаружи маппера снят — реестр даёт то же тело.
-  //
-  // Остаётся ровно один случай: реестра нет в памяти, и судить значение
-  // некому. Молчание тут не безопасно — AWG-узел без потолка поднимает
-  // туннель, по которому не идут данные, — поэтому запасное число ставится
-  // здесь. Оно ЕДИНСТВЕННОЕ место, где число живёт в Dart, и живёт оно
-  // именно потому, что источник имени недоступен.
+  // §473 — дефолт `mtu` у AmneziaWG, когда реестра нет в памяти и санитайзер
+  // не работал. Написанное значение остаётся как есть.
   if (!ContractRegistry.I.isLoaded &&
+      body['mtu'] == null &&
       (mapping.kinds.contains('awg') || mapping.kinds.contains('awg3'))) {
-    final type = body['type'] as String? ?? '';
-    final ceiling = awgMtuCeilingByRegistry(type);
-    if (ceiling != null) {
-      final written = body['mtu'];
-      if (written == null) {
-        // Дефолт: подстановка недостающего — не замена, кода за неё нет
-        // (`default_when` реестра его и не объявляет).
-        body['mtu'] = ceiling;
-      } else if (written is num && written > ceiling) {
-        warnings.add(RegistryWarning(
-          code: awgMtuClampCodeByRegistry(type) ?? 'awg_mtu_clamped',
-          path: 'mtu',
-          value: RegistrySanitizer.renderWarningValue(written),
-        ));
-        body['mtu'] = ceiling;
-      }
-    }
+    body['mtu'] = awgMtuDefaultByRegistry(body['type'] as String? ?? '');
   }
 
   // Имя узла: `tag` вычисляется из фрагмента общим правилом, как раньше.

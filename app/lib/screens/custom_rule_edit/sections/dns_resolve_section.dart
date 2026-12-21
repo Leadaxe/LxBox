@@ -10,9 +10,10 @@ import '../../../widgets/dpad_radio_group.dart';
 /// месте (бывшие секция DNS §117/§256 и окно «Action & Resolve» §247).
 ///
 /// - Answer (радио): Default / Dedicated server / Fixed IP;
-/// - Force IPv4 (§256), неактивна при Fixed IP;
+/// - IP version (версия IP правила, `resolve.strategy`), неактивна при
+///   Fixed IP;
 /// - Block HTTPS/SVCB records (§755), доступна при условии по домену;
-/// - Resolve before routing + Strategy (§247 «Resolve first»);
+/// - Resolve before routing (§247 «Resolve first»), стратегия — у IP version;
 /// - Advanced (свёрнут): поля бывшего окна.
 ///
 /// §755: гейта портов/протоколов больше нет — порты inline-правила живут на
@@ -33,12 +34,22 @@ class _DnsResolveSectionState extends State<DnsResolveSection> {
   late bool _multiline;
   final _fixedFocus = FocusNode();
 
-  static const _strategies = [
-    'prefer_ipv4',
-    'prefer_ipv6',
+  /// Пункты списка IP version в порядке лаунчера; '' — не задано.
+  static const _ipVersions = [
+    '',
     'ipv4_only',
     'ipv6_only',
+    'prefer_ipv4',
+    'prefer_ipv6',
   ];
+
+  static String _ipVersionTitle(String v) => switch (v) {
+        'ipv4_only' => getLocalText.s("IPv4 only"),
+        'ipv6_only' => getLocalText.s("IPv6 only"),
+        'prefer_ipv4' => getLocalText.s("Prefer IPv4"),
+        'prefer_ipv6' => getLocalText.s("Prefer IPv6"),
+        _ => getLocalText.s("Not set (default)"),
+      };
 
   CustomRuleEditController get c => widget.controller;
 
@@ -94,7 +105,10 @@ class _DnsResolveSectionState extends State<DnsResolveSection> {
         : [serverTag, ...c.dnsServerTags];
     final resolve = c.resolve;
     final only = c.resolveOnly;
-    final resolveOn = resolve != null;
+    final ipVersion = c.ipVersion;
+    // Версия IP ставит resolve перед правилом сама (сохранённая галка
+    // Force IPv4 — тоже): галка показывается включённой и недоступной.
+    final resolveOn = resolve != null || ipVersion.isNotEmpty;
     final eligible = c.resolveEligible;
     const titleStyle = TextStyle(fontSize: 13);
 
@@ -263,24 +277,38 @@ class _DnsResolveSectionState extends State<DnsResolveSection> {
                   "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting."),
               cs),
 
-        // ─── Force IPv4 (§256) ───────────────────────────────────────
-        CheckboxListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          visualDensity: VisualDensity.compact,
-          title: Text(getLocalText.s("Force IPv4 (drop AAAA)"),
-              style: titleStyle),
-          subtitle: Text(
-            getLocalText.s(
-                "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4."),
-            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+        // ─── IP version (на месте галки Force IPv4) ─────────────────
+        // Ширина списка — по самому длинному пункту, «Not set (default)»
+        // не обрезается.
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            children: [
+              Text(getLocalText.s("IP version"), style: titleStyle),
+              const SizedBox(width: 12),
+              DropdownButton<String>(
+                key: ValueKey('ip-version-$ipVersion'),
+                value: _ipVersions.contains(ipVersion) ? ipVersion : '',
+                isDense: true,
+                items: [
+                  for (final v in _ipVersions)
+                    DropdownMenuItem(
+                        value: v,
+                        child: Text(_ipVersionTitle(v), style: titleStyle)),
+                ],
+                onChanged: mode == DnsAnswerMode.fixedIp || !eligible
+                    ? null
+                    : (v) => c.setIpVersion(v ?? ''),
+              ),
+            ],
           ),
-          value: dns?.forceIpv4 ?? false,
-          onChanged: mode == DnsAnswerMode.fixedIp
-              ? null
-              : (v) => c.setForceIpv4(v ?? false),
         ),
+        _hint(
+            eligible
+                ? getLocalText.s(
+                    "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.")
+                : getLocalText.s("Needs a domain condition"),
+            cs),
 
         // ─── Block HTTPS/SVCB records (§755) ─────────────────────────
         // Независима от Answer: Fixed IP отвечает только на A/AAAA.
@@ -321,32 +349,10 @@ class _DnsResolveSectionState extends State<DnsResolveSection> {
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             value: resolveOn,
-            onChanged: only ? null : (v) => c.setResolveFirst(v ?? false),
+            onChanged: only || ipVersion.isNotEmpty
+                ? null
+                : (v) => c.setResolveFirst(v ?? false),
           ),
-          if (resolveOn)
-            Padding(
-              padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-              child: DropdownButtonFormField<String>(
-                initialValue: _strategies.contains(resolve.strategy)
-                    ? resolve.strategy
-                    : '',
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  labelText: getLocalText.s("Strategy"),
-                  isDense: true,
-                ),
-                items: [
-                  DropdownMenuItem(
-                      value: '',
-                      child: Text(getLocalText.s("(inherit DNS strategy)"))),
-                  for (final s in _strategies)
-                    // l10n-exempt: wire strategy value shown as-is
-                    DropdownMenuItem(value: s, child: Text(s)),
-                ],
-                onChanged: (v) =>
-                    c.updateResolve((r) => r.copyWith(strategy: v ?? '')),
-              ),
-            ),
           _advanced(context, resolve, cs),
         ],
         const SizedBox(height: 8),

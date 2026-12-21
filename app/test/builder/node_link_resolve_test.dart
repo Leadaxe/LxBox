@@ -161,7 +161,7 @@ void main() {
     });
   });
 
-  test('узел и группа-тёзка в подписке: узел N1, группа N1-2; отметка узла '
+  test('узел и группа-тёзка в подписке: узел N1, группа N1 #2; отметка узла '
       'гасит узел, а не группу', () async {
     final sub = SubscriptionServers(
       id: 's1',
@@ -170,7 +170,7 @@ void main() {
       tagPrefix: 'S',
       detourPolicy: DetourPolicy.defaults,
       url: 'https://example.com/sub',
-      // Группа выше узла-тёзки: её сырой тег всё равно N1-2.
+      // Группа выше узла-тёзки: её сырой тег всё равно N1 #2.
       nodes: [
         AutoSelectSpec(
           id: 'g',
@@ -188,7 +188,7 @@ void main() {
       chains: const [
         SourceChain(tag: 'via-group', hops: [
           NodeLink(tag: 'R'),
-          NodeLink(folderId: 's1', tag: 'N1-2'),
+          NodeLink(folderId: 's1', tag: 'N1 #2'),
         ]),
       ],
     );

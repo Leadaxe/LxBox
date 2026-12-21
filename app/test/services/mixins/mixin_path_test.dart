@@ -72,8 +72,8 @@ void main() {
     test('примеры §4', () {
       expect(paths('inbounds'), ['inbounds']);
       expect(paths('route.rules[action=hijack-dns]'), ['route.rules[1]']);
-      expect(paths('route.rules[action=resolve,strategy=prefer_ipv4]'),
-          ['route.rules[2]', 'route.rules[4]']);
+      expect(paths('route.rules[action=resolve,strategy=ipv4_only]'),
+          ['route.rules[4]', 'route.rules[6]', 'route.rules[12]']);
       expect(paths('route.rules[action=resolve,inbound=mixed-in]'),
           ['route.rules[2]']);
       expect(paths('outbounds[type=vless]'), [

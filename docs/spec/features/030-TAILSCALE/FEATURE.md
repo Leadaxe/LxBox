@@ -205,6 +205,7 @@ lives in the core until "Save choice" writes it into the node.
 | Preset "Tailscale networks" (`tailscale`) | on/off, sortable, `num` 945; variable "DNS" (`dns_enable`) | on · DNS on |
 | DNS server of type `tailscale` | `endpoint` (a Tailscale node, required), `accept_default_resolvers` | — |
 | Network tab → Exit node | a peer with `ExitNodeOption` or None; "Save choice" | from the body |
+| Network tab → Settings: Accept routes | switch, the same as in the wizard | from the body (off) |
 | Network tab → Settings: Advertise this device as exit node | switch; locked while an `exit_node` is saved | from the body (off) |
 | Network tab → Log out | after confirmation | — |
 
@@ -213,8 +214,8 @@ Core config keys the feature emits: `endpoints[]` entry `{type: tailscale, tag,
 `preferred_by`, `action: resolve`, `server`, `outbound`; `dns.servers` entry
 `{type: tailscale, tag: <node>-dns, endpoint: <node>}`; `dns.rules` entry with
 `preferred_by` and `server`. Save choice writes `exit_node` into the node body,
-the Settings switch — `advertise_exit_node` (turned off, it removes the
-key). Since core lx.12 the status stream
+the Settings switches — `accept_routes` and `advertise_exit_node` (turned
+off, a switch removes its key). Since core lx.12 the status stream
 carries the path to each device (`direct <ip:port>` / `peer relay` /
 `relay <region>`) and backend `health` warnings: the Network tab shows the
 path under each device and under the active exit, the warnings as an orange

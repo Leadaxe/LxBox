@@ -1,12 +1,14 @@
-/// Задача 804 — Find & replace папки: одно условие, одно действие
-/// (Enable / Disable / Replace), предпросмотр, Apply.
+/// Задача 804 — Find & replace папки: список правил «условия → действие»
+/// (Enable / Disable / Replace, те же, что у вкладки Filters подписки),
+/// предпросмотр, Apply. Правила разовые и нигде не хранятся.
 ///
-/// Чистый слой: форма → одно правило движка импорта (`import_rules.dart`),
-/// план по членам папки → что изменится, новый текст члена в его СОБСТВЕННОМ
-/// виде. Пишет контроллер (`applyFolderEdit`), тем же путём, что ручная
-/// правка: ссылки идут за переименованием, вердикт ядра снимается.
+/// Чистый слой: правила идут движком импорта (`import_rules.dart`) по телу
+/// каждого сервера по порядку; план по членам папки → что изменится, новый
+/// текст члена в его СОБСТВЕННОМ виде. Пишет контроллер (`applyFolderEdit`),
+/// тем же путём, что ручная правка: ссылки идут за переименованием, вердикт
+/// ядра снимается.
 ///
-/// Где работают условие и замена:
+/// Где работают условия и замена:
 /// - источник — sing-box объект → сам объект (он и уходит в ядро дословно,
 ///   `verbatim_body.dart`), незнакомые ключи остаются;
 /// - ссылка и `.conf` → тело модели (вкладка JSON редактора); обратно
@@ -26,83 +28,35 @@ import '../models/server_list.dart';
 import '../models/source_dialect.dart';
 import '../models/template_vars.dart';
 import 'l10n/locale_controller.dart';
+import 'node_link_address.dart';
 import 'parser/body_decoder.dart';
 import 'parser/json_comments.dart';
 import 'parser/parse_all.dart';
+import 'server_names.dart';
 import 'subscription/import_rules.dart';
 import 'wireguard/wg_ini_export.dart';
 
-enum FolderEditAction { enable, disable, replace }
+/// Условие «каждый сервер»: по всему телу, истинно всегда.
+const _everyServer =
+    ImportRuleCondition(op: ImportRuleOperator.matches, pattern: r'[\s\S]*');
 
-/// Форма вкладки. Пустые поля значат: [field] — весь сервер; [value] — все
-/// серверы папки ([negate] тогда не действует); [targetField] — весь
-/// сервер (тогда нужен [find]); [find] — значение поля целиком.
-final class FolderEditQuery {
-  const FolderEditQuery({
-    this.field = '',
-    this.op = ImportRuleOperator.contains,
-    this.value = '',
-    this.negate = false,
-    this.action = FolderEditAction.enable,
-    this.targetField = '',
-    this.find = '',
-    this.replaceWith = '',
-  });
-
-  final String field;
-  final ImportRuleOperator op;
-  final String value;
-  final bool negate;
-  final FolderEditAction action;
-  final String targetField;
-  final String find;
-  final String replaceWith;
-
-  /// Шаблон `matches` в форме неверный: условие не вычисляется.
-  bool get badPattern {
-    if (op != ImportRuleOperator.matches || value.isEmpty) return false;
-    try {
-      RegExp(value);
-      return false;
-    } catch (_) {
-      return true;
-    }
+/// Правило вкладки → правило движка. Отличие папки от подписки одно: правило,
+/// у которого ни в одном условии нет значения, действует на КАЖДЫЙ сервер.
+/// `null` — правило не выполняется: выключено тумблером, не дописано, или
+/// это частичная замена «на каждом сервере» без явного искомого (брать его
+/// из условия неоткуда).
+ImportRule? folderRule(ImportRule rule) {
+  if (!rule.enabled) return null;
+  if (rule.conditions.any((c) => c.pattern.isNotEmpty)) {
+    return rule.isUsable ? rule : null;
   }
-
-  /// Replace без цели: ни поля, ни текста для поиска.
-  bool get replaceIncomplete =>
-      action == FolderEditAction.replace &&
-      targetField.trim().isEmpty &&
-      find.isEmpty;
-
-  ImportRuleCondition get _condition => value.isEmpty
-      // Пустое значение — «все серверы»: условие по всему телу, которое
-      // истинно всегда. Паттерн условия в замену не попадает: у Replace
-      // искомое всегда явное ([ImportRule.substitutePattern]) или его нет.
-      ? const ImportRuleCondition(
-          op: ImportRuleOperator.matches, pattern: r'[\s\S]*')
-      : ImportRuleCondition(
-          path: field.trim(), op: op, pattern: value, negate: negate);
-
-  /// Правило «подходит ли сервер» (действие Disable — признак совпадения).
-  ImportRule get matchRule =>
-      ImportRule(conditions: [_condition], action: ImportRuleAction.disable);
-
-  /// Правило замены. `null` — у действия замены нет.
-  ImportRule? get replaceRule {
-    if (action != FolderEditAction.replace || replaceIncomplete) return null;
-    final target = targetField.trim();
-    return ImportRule(
-      conditions: [_condition],
-      action: ImportRuleAction.replace,
-      targetPath: target,
-      replacement: replaceWith,
-      replaceMode: find.isEmpty
-          ? ImportRuleReplaceMode.set
-          : ImportRuleReplaceMode.substitute,
-      substitutePattern: find,
-    );
+  if (rule.action == ImportRuleAction.replace) {
+    final substitute = rule.replaceMode == ImportRuleReplaceMode.substitute;
+    if (substitute && rule.substitutePattern.isEmpty) return null;
+    if (!substitute && rule.targetPath.isEmpty) return null;
   }
+  return rule.copyWith(
+      conditions: const [_everyServer], matchMode: ImportRuleMatchMode.all);
 }
 
 enum FolderEditStatus {
@@ -132,13 +86,14 @@ final class FolderEditItem {
   final String tag;
   final FolderEditStatus status;
 
-  /// Что меняется: `путь: было → стало` (Replace).
+  /// Что меняется в теле: `путь: было → стало` (Replace).
   final List<String> lines;
 
   /// Причина для [FolderEditStatus.stays] и подпись для `already`.
   final String reason;
 
-  /// Enable / Disable: новое состояние переключателя.
+  /// Enable / Disable: новое состояние переключателя (и вместе с Replace:
+  /// явное правило сильнее автовключения после правки тела).
   final bool? enabledAfter;
 
   /// Replace: новый текст члена в его виде.
@@ -146,6 +101,29 @@ final class FolderEditItem {
 
   /// Replace: имя члена после правки (поле записи `tag`).
   final String? newName;
+
+  /// С итоговым именем [name]; строка `tag: … → …` показывает его же.
+  FolderEditItem _named(String name) {
+    final was = newName!;
+    if (name == was) return this;
+    final shown = [...lines];
+    final at = shown.lastIndexWhere((l) => l.startsWith('tag: '));
+    final line = at < 0 ? '' : shown[at].trimRight();
+    if (line.endsWith(' → $was')) {
+      shown[at] = '${line.substring(0, line.length - was.length)}$name';
+    } else {
+      shown.add('tag: $was → $name');
+    }
+    return FolderEditItem(
+        memberIndex: memberIndex,
+        tag: tag,
+        status: status,
+        lines: shown,
+        reason: reason,
+        enabledAfter: enabledAfter,
+        newRaw: newRaw,
+        newName: name);
+  }
 }
 
 final class FolderEditPlan {
@@ -264,19 +242,27 @@ void _setPath(Map<String, dynamic> map, String path, Object value) {
 Map<String, dynamic> _withoutTag(Map<String, dynamic> m) =>
     Map<String, dynamic>.from(m)..remove('tag');
 
-/// План [query] по членам [folder].
-FolderEditPlan planFolderEdit(FolderServers folder, FolderEditQuery query) {
+/// План [rules] по членам [folder]. Правила идут по порядку по телу каждого
+/// сервера; следующее видит правку предыдущего, последнее сработавшее
+/// Enable / Disable решает переключатель. Запись в вид источника, обратное
+/// чтение и проверки адреса и порта — один раз, по итогу всех правил:
+/// сервер меняется целиком или остаётся как был.
+///
+/// [names] — занятые имена без правленых узлов: каждый правленый получает
+/// свободное имя (NODE_LINK §3), и план показывает именно его. Предпросмотр и
+/// запись считают имена здесь, одним кодом.
+FolderEditPlan planFolderEdit(FolderServers folder, List<ImportRule> rules,
+    {ServerNamesWithout? names}) {
   var total = 0;
   for (final m in folder.members) {
     if (_isServer(m)) total++;
   }
-  if (query.badPattern) return FolderEditPlan(total: total);
+  final run = [
+    for (final r in rules)
+      if (folderRule(r) case final ImportRule usable) usable,
+  ];
+  if (run.isEmpty) return FolderEditPlan(total: total);
   final items = <FolderEditItem>[];
-  final matchRule = [query.matchRule];
-  final replaceRule = query.replaceRule;
-  if (query.action == FolderEditAction.replace && replaceRule == null) {
-    return FolderEditPlan(total: total);
-  }
   for (var i = 0; i < folder.members.length; i++) {
     final m = folder.members[i];
     if (!_isServer(m)) continue;
@@ -288,20 +274,19 @@ FolderEditPlan planFolderEdit(FolderServers folder, FolderEditQuery query) {
     } else {
       body = _canonical(node);
     }
-    final matched = applyRulesToJson(
-                jsonDecode(jsonEncode(body)) as Map<String, dynamic>, matchRule)
-            .disabled ==
-        true;
-    if (!matched) continue;
+    final work = jsonDecode(jsonEncode(body)) as Map<String, dynamic>;
+    final outcome = applyRulesToJson(work, run);
+    if (!outcome.changed) continue;
+    final want = outcome.disabled == null ? null : !outcome.disabled!;
+    final patched = outcome.patchedJson;
 
-    if (query.action != FolderEditAction.replace) {
-      final want = query.action == FolderEditAction.enable;
+    if (patched == null) {
       items.add(m.enabled == want
           ? FolderEditItem(
               memberIndex: i,
               tag: node.tag,
               status: FolderEditStatus.already,
-              reason: want
+              reason: want!
                   ? getLocalText.s("Already on")
                   : getLocalText.s("Already off"))
           : FolderEditItem(
@@ -312,13 +297,71 @@ FolderEditPlan planFolderEdit(FolderServers folder, FolderEditQuery query) {
       continue;
     }
 
-    items.add(_planReplace(i, m, node, bare, body, replaceRule!));
+    _typeNewFields(body, patched, run);
+    final item =
+        _planReplace(i, m, node, bare, body, patched, outcome.replacements);
+    items.add(item.status == FolderEditStatus.change && want != null
+        ? FolderEditItem(
+            memberIndex: i,
+            tag: item.tag,
+            status: item.status,
+            lines: item.lines,
+            enabledAfter: want,
+            newRaw: item.newRaw,
+            newName: item.newName)
+        : item);
   }
-  return FolderEditPlan(items: items, total: total);
+  return FolderEditPlan(
+      items: names == null ? items : _withFreeNames(folder, items, names),
+      total: total);
 }
 
-FolderEditItem _planReplace(int i, FolderMember m, NodeSpec node,
-    Map<String, dynamic>? bare, Map<String, dynamic> body, ImportRule rule) {
+/// Правленые по порядку папки занимают имена; не правленые держат своё.
+List<FolderEditItem> _withFreeNames(FolderServers folder,
+    List<FolderEditItem> items, ServerNamesWithout names) {
+  final edited = Set<NodeSpec>.identity();
+  final wanted = <String>{};
+  for (final i in items) {
+    if (i.newRaw == null) continue;
+    edited.add(folder.members[i.memberIndex].node!);
+    wanted.add(containerFinalForm(folder, i.newName!));
+  }
+  if (edited.isEmpty) return items;
+  final taken = names(edited);
+  return [
+    for (final i in items)
+      i.newRaw == null
+          ? i
+          : i._named(taken.claim(folder, i.newName!, avoid: wanted)),
+  ];
+}
+
+/// Новое поле: тип по прежнему значению взять неоткуда, а строка `"1400"`
+/// в числовом поле ядро не примет. Число и true/false пишутся типом.
+void _typeNewFields(Map<String, dynamic> before, Map<String, dynamic> patched,
+    List<ImportRule> rules) {
+  for (final rule in rules) {
+    if (rule.action != ImportRuleAction.replace || rule.targetPath.isEmpty) {
+      continue;
+    }
+    if (readJsonPath(before, rule.targetPath) != null) continue;
+    final now = readJsonPath(patched, rule.targetPath);
+    if (now is! String) continue;
+    final v = now.trim();
+    final typed = int.tryParse(v) ??
+        (v == 'true' ? true : (v == 'false' ? false : null));
+    if (typed != null) _setPath(patched, rule.targetPath, typed);
+  }
+}
+
+FolderEditItem _planReplace(
+    int i,
+    FolderMember m,
+    NodeSpec node,
+    Map<String, dynamic>? bare,
+    Map<String, dynamic> body,
+    Map<String, dynamic> patched,
+    List<String> lines) {
   FolderEditItem stays(String reason, [List<String> lines = const []]) =>
       FolderEditItem(
           memberIndex: i,
@@ -327,34 +370,13 @@ FolderEditItem _planReplace(int i, FolderMember m, NodeSpec node,
           reason: reason,
           lines: lines);
 
-  final work = jsonDecode(jsonEncode(body)) as Map<String, dynamic>;
-  final absentBefore = rule.targetPath.isNotEmpty &&
-      readJsonPath(work, rule.targetPath) == null;
-  final outcome = applyRulesToJson(work, [rule]);
-  final patched = outcome.patchedJson;
-  // Новое поле: тип по прежнему значению взять неоткуда, а строка `"1400"`
-  // в числовом поле ядро не примет. Число и true/false пишутся типом.
-  if (patched != null && absentBefore) {
-    final v = rule.replacement.trim();
-    final typed = int.tryParse(v) ??
-        (v == 'true' ? true : (v == 'false' ? false : null));
-    if (typed != null) _setPath(patched, rule.targetPath, typed);
-  }
-  if (patched == null) {
-    return FolderEditItem(
-        memberIndex: i,
-        tag: node.tag,
-        status: FolderEditStatus.already,
-        reason: getLocalText.s("No change"));
-  }
   // Пустая замена законна (убрать кусок имени), но адрес и порт сервера
   // после неё обязаны остаться годными: `de.tribukvy.ltd` без
   // `tribukvy.ltd` — это `de.`, и разбор такой адрес пропускает молча.
   final broken = _brokenEndpoint(body, patched);
   if (broken != null) {
-    return stays(broken, outcome.replacements);
+    return stays(broken, lines);
   }
-  final lines = outcome.replacements;
   // Пустое имя сервер не примет: прежде правка молча оставляла старое имя,
   // а предпросмотр обещал «tag: X →» и кнопка считала сервер изменённым.
   final emptied = patched['tag'];
@@ -434,37 +456,8 @@ FolderEditItem _planReplace(int i, FolderMember m, NodeSpec node,
 }
 
 /// Подсказки поля: пути листьев тел серверов папки, частые — первыми.
-List<String> folderFieldPaths(FolderServers folder, {int limit = 60}) {
-  final count = <String, int>{};
-  void walk(Object? v, String prefix) {
-    if (v is Map) {
-      for (final e in v.entries) {
-        walk(e.value, prefix.isEmpty ? '${e.key}' : '$prefix.${e.key}');
-      }
-    } else if (v is List) {
-      for (var k = 0; k < v.length; k++) {
-        final x = v[k];
-        // Список значений (адреса, allowed_ips) — путь самого списка.
-        if (x is Map || x is List) {
-          walk(x, '$prefix.$k');
-        } else {
-          count[prefix] = (count[prefix] ?? 0) + 1;
-          break;
-        }
-      }
-    } else if (prefix.isNotEmpty && prefix != 'type') {
-      count[prefix] = (count[prefix] ?? 0) + 1;
-    }
-  }
-
-  for (final m in folder.members) {
-    if (!_isServer(m)) continue;
-    walk(_bareSingbox(m) ?? _canonical(m.node!), '');
-  }
-  final paths = count.keys.toList()
-    ..sort((a, b) {
-      final c = count[b]!.compareTo(count[a]!);
-      return c != 0 ? c : a.compareTo(b);
-    });
-  return paths.take(limit).toList();
-}
+List<String> folderFieldPaths(FolderServers folder, {int limit = 60}) =>
+    jsonFieldPaths([
+      for (final m in folder.members)
+        if (_isServer(m)) _bareSingbox(m) ?? _canonical(m.node!),
+    ], limit: limit);

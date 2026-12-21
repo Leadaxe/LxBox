@@ -36,3 +36,49 @@ List<String> healDanglingDnsServerResolvers(Map<String, dynamic> config) {
   }
   return warnings;
 }
+
+/// Post-step: §695 итерация 4 — `domain_resolver` узла (`outbounds[]`,
+/// `endpoints[]`) на тег вне `dns.servers`: сервер выключен, удалён или это
+/// группа, опустевшая в сборке. Ядро не стартует на висячей ссылке.
+///
+/// Ссылка переводится на `route.default_domain_resolver` этого конфига
+/// (после замены §419 — он уже указывает на существующий сервер); форма
+/// значения (строка или `{server, …}`) сохраняется. Нет резолвера по
+/// умолчанию — ключ снимается, ядро берёт свой. Только в конфиге: тело узла
+/// в настройках не меняется, включённый сервер вернёт ссылку.
+///
+/// Вызывать после [healDanglingDnsResolvers]. Мутирует [config].
+/// Возвращает тексты предупреждений.
+List<String> healDanglingNodeDomainResolvers(Map<String, dynamic> config) {
+  final dns = config['dns'];
+  if (dns is! Map<String, dynamic>) return const [];
+  final tags = <String>{
+    for (final s in (dns['servers'] as List<dynamic>? ?? const []))
+      if (s is Map && s['tag'] is String) s['tag'] as String,
+  };
+  final route = config['route'];
+  final fallback = route is Map<String, dynamic>
+      ? domainResolverServer(route['default_domain_resolver'])
+      : null;
+  final to = fallback != null && tags.contains(fallback) ? fallback : null;
+  final warnings = <String>[];
+  for (final section in const ['outbounds', 'endpoints']) {
+    for (final o in (config[section] as List<dynamic>? ?? const [])) {
+      if (o is! Map<String, dynamic>) continue;
+      final value = o['domain_resolver'];
+      final ref = domainResolverServer(value);
+      if (ref == null || tags.contains(ref)) continue;
+      final where = '$section "${o['tag'] ?? ''}"';
+      if (to == null) {
+        o.remove('domain_resolver');
+        warnings.add("$where: domain_resolver '$ref' dropped (not in the "
+            'config)');
+      } else {
+        o['domain_resolver'] = withDomainResolverServer(value, to);
+        warnings.add("$where: domain_resolver '$ref' switched to '$to' in "
+            'this config (not in the config)');
+      }
+    }
+  }
+  return warnings;
+}

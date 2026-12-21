@@ -20,6 +20,12 @@ part of '../post_steps.dart';
 /// как резольвер (не `fakeip`/`hosts`, иначе §384 [BadResolverServerType]).
 /// Нет ни одного пригодного сервера — не трогаем, валидатор скажет своё.
 ///
+/// §695 итерация 4 — кандидаты замены только из списка DNS пользователя:
+/// серверы включённых пресетов ([presetTags]) пропускаются — они для доменов
+/// пресета (на стенде с Ru internet segment весь DNS уходил в Яндекс
+/// напрямую). Подходящих в списке пользователя нет — не трогаем, как без
+/// пригодных вовсе.
+///
 /// Мутирует [config]. Возвращает список замен: `varName` — какую var
 /// персистить (через `generatedVars` контроллер запишет её в сторадж, чтобы
 /// следующая сборка была чистой, а экран DNS показывал то же значение).
@@ -27,10 +33,11 @@ List<({String field, String varName, String from, String to})>
     healDanglingDnsResolvers(
   Map<String, dynamic> config, {
   required Map<String, String> defaults,
+  Set<String> presetTags = const {},
 }) {
   final dns = config['dns'];
   if (dns is! Map<String, dynamic>) return const [];
-  final pool = _DnsResolverPool.of(config);
+  final pool = _DnsResolverPool.of(config, skip: presetTags);
   if (pool == null) return const [];
 
   String? replacementFor(String current, String varName) {
@@ -87,7 +94,10 @@ class _DnsResolverPool {
   final List<String> usable;
 
   /// `null` — серверов или пригодных резольверов нет: заменять нечем.
-  static _DnsResolverPool? of(Map<String, dynamic> config) {
+  /// [skip] — теги, которые заменой не берутся (серверы пресетов, §695
+  /// итерация 4); в [tags] они остаются.
+  static _DnsResolverPool? of(Map<String, dynamic> config,
+      {Set<String> skip = const {}}) {
     final dns = config['dns'];
     if (dns is! Map<String, dynamic>) return null;
     final servers = (dns['servers'] as List<dynamic>? ?? const [])
@@ -101,6 +111,7 @@ class _DnsResolverPool {
     final usable = <String>[
       for (final s in servers)
         if ((s['tag'] as String? ?? '').isNotEmpty &&
+            !skip.contains(s['tag']) &&
             !forbidden.contains(s['type']))
           s['tag'] as String,
     ];

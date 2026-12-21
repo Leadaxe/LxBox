@@ -43,6 +43,7 @@ import 'home/widgets/node_list.dart';
 import 'home/widgets/status_chip.dart';
 import '../widgets/pool_view_dialog.dart';
 import 'home/home_menus.dart';
+import '../services/usage_stats/usage_sender.dart';
 import 'home/home_dialogs.dart';
 import 'home/node_filter_view_model.dart';
 import 'home/node_list_presenter.dart';
@@ -57,6 +58,8 @@ import '../services/debug/debug_registry.dart';
 import '../services/haptic_service.dart';
 import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
+import '../services/rule_links.dart';
+import 'routing_screen/rule_transfer_dialogs.dart' show rulesLinkErrorText;
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/startup_timing.dart';
@@ -242,6 +245,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       autoUpdater: _autoUpdater,
       ruleSetAutoUpdater: _ruleSetAutoUpdater,
     );
+    // Задача 818, решение владельца 21.12.2026 — отказ ядра перед
+    // перезапуском выключает мешающие узлы тем же циклом, что Start.
+    _controller.bindReloadRefusalHealer((error) => healReloadRefusal(
+          home: _controller,
+          sub: _subController,
+          error: error,
+          rebuildAndSave: _coreRejectRebuild,
+          askPrompt: _coreRejectAsk,
+        ));
     // §366 — обновившийся `.srs` меняет содержимое конфига (путь тот же, но
     // ядро читает файл при старте) → пересобрать. Без reload: рвать рабочий
     // туннель ради обновлённого списка блокировок не стоит, новый файл
@@ -366,6 +378,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
         if (mounted) unawaited(_openTaildropRequest()); // §707
+        if (mounted) unawaited(_openRulesLinkRequest()); // задача 819
       }));
     });
     // Update check (§036 + §390): снек показываем ТОЛЬКО из кеша, на старте.
@@ -647,6 +660,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     //      (нужен для решения `configRaw.isEmpty`; раньше — delay 100ms).
     try {
       await Future.wait([_subController.rehydrationDone, _controllerInit]);
+      // Статистика: проверка «пора ли» на событиях окна — после регидрации,
+      // чтобы отчёт видел узлы подписок.
+      UsageSender.I.attach();
       // Задача 772 — точка «готов»: первый кадр с конфигом и узлами подписок.
       WidgetsBinding.instance
           .addPostFrameCallback((_) => StartupTiming.I.readyShown());
@@ -674,6 +690,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           tunnelUp: tunnelUp,
           dirty: dirty,
         );
+        // Конфиг актуален, сборки не будет: пометки сборки (⚠ у серверов,
+        // бейджи подписок и папок) — из файла рядом с конфигом. Не ждём:
+        // старт не замедляется, свежая сборка, прошедшая раньше, не
+        // затирается.
+        if (action == BootstrapConfigAction.none && hasEntries && !emptyConfig) {
+          unawaited(_subController
+              .restoreLastBuildRecords(_controller.state.configRaw));
+        }
         if (action == BootstrapConfigAction.configLoadError) {
           // §116 case B — конфиг не прочёлся, но туннель жив и несёт рабочий
           // конфиг. НЕ пересобираем (нечего примирять, пересборка+tunnelUp =
@@ -810,6 +834,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         openNetwork: true);
   }
 
+  /// Задача 819 — приложение открыли ссылкой `lxbox://rules:…`: Routing →
+  /// Rules и предпросмотр импорта. Другие действия снаружи не исполняются.
+  Future<void> _openRulesLinkRequest() async {
+    final link = await CcChannel.instance.takeRulesLinkRequest();
+    if (link == null || link.isEmpty || !mounted) return;
+    if (!isRulesLink(link)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(rulesLinkErrorText(kRulesLinkNotSupported))));
+      return;
+    }
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => RoutingScreen(
+        subController: _subController,
+        homeController: _controller,
+        initialTab: RoutingTab.rules,
+        rulesLink: link,
+      ),
+    )));
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecycle = state;
@@ -818,6 +862,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707
+      unawaited(_openRulesLinkRequest()); // задача 819
       _openConnectAuth.onState(context, foreground: true);
       _ruleSetAutoUpdater.onAppResumed(); // §366
       // §291 — досмотреть подписки на возврате из фона: periodic-таймер спит
@@ -1418,22 +1463,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     await runCoreRejectGuard(
       home: _controller,
       sub: _subController,
-      // Пересборка круга — тихая: человек в это время смотрит на кнопку
-      // Start, а не на снэкбары о пересобранном конфиге.
-      rebuildAndSave: () async {
-        final ok = await _rebuildConfig(silent: true);
-        return ok ? _controller.state.configRaw : null;
-      },
-      askPrompt: (limit) async {
-        if (!mounted) return CoreRejectPrompt.stop;
-        // Вопрос виден и Debug API — владелец проверяет фичу без экрана.
-        final viaApi = CoreRejectState.I.askPrompt(limit);
-        final viaUi = showCoreRejectPrompt(context, limit);
-        final answer = await Future.any([viaApi, viaUi]);
-        CoreRejectState.I.answerPrompt(answer);
-        return answer;
-      },
+      rebuildAndSave: _coreRejectRebuild,
+      askPrompt: _coreRejectAsk,
     );
+  }
+
+  /// Пересборка круга — тихая: человек в это время смотрит на кнопку
+  /// Start, а не на снэкбары о пересобранном конфиге.
+  Future<String?> _coreRejectRebuild() async {
+    final ok = await _rebuildConfig(silent: true);
+    return ok ? _controller.state.configRaw : null;
+  }
+
+  Future<CoreRejectPrompt> _coreRejectAsk(int limit) async {
+    if (!mounted) return CoreRejectPrompt.stop;
+    // Вопрос виден и Debug API — владелец проверяет фичу без экрана.
+    final viaApi = CoreRejectState.I.askPrompt(limit);
+    final viaUi = showCoreRejectPrompt(context, limit);
+    final answer = await Future.any([viaApi, viaUi]);
+    CoreRejectState.I.answerPrompt(answer);
+    return answer;
   }
 
   /// §107 single-flight: параллельные триггеры (возврат на home + гейт на

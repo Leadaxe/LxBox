@@ -23,6 +23,8 @@ connection went, and highlights hung ones.
 | Knob | Values | Default |
 |------|--------|---------|
 | Keeping closed ones | "Closed kept 30s" / "Keeping all closed" | 30 s; not saved |
+| "Connections" chip | on / off | on; not saved |
+| "DNS" chip | on / off | off; not saved |
 
 ## Inputs / Outputs
 
@@ -72,6 +74,15 @@ route, traffic, time, app), a tap copies the value, "Copy JSON", "Close".
 - The list is redrawn at most once per 0.7 s; closes are accounted for on every
   snapshot.
 
+- The chips are independent and the rows share one list, newest first. With one
+  chip left on, the list holds only its rows; with all off — "Nothing to show".
+- A DNS row: app, name, record type, the answer or the reason it failed, server,
+  ×N, age. Identical queries (app, name, type, outcome) are one row; it stays
+  30 s after the last repeat or until the "all" mode is turned off, at most 500
+  rows. A tap opens the profiler's query card.
+- The DNS subscription exists only while the chip is on and the tab is on the
+  screen. "N active / M total" does not count DNS rows.
+
 ## Boundaries
 
 - The screen lives inside Statistics; there is no separate screen.
@@ -96,3 +107,4 @@ route, traffic, time, app), a tap copies the value, "Copy JSON", "Close".
 | 9 | [204](../../../tasks/204-conns-routing-unify-with-profiler.md) | Implemented | Conns routing line = profiler |
 | 10 | [251](../../../tasks/251-selector-fold-routing-lines.md) | Implemented | Collapsing "selector (choice)" |
 | 11 | [252](../../../tasks/252-physical-packet-route-line.md) | Implemented | Physical path in the order of packet travel |
+| 12 | [816](../../../tasks/816-conns-rejected-and-dns.md) | In progress | Connections and DNS chips; rule refusals come with a new core |

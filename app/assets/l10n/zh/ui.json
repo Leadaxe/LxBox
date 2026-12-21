@@ -1,4 +1,64 @@
 {
+  "No target — set to %s, rule disabled": {
+    "value": "无目标 — 已设为 %s，规则已停用"
+  },
+  "Copy as link": {
+    "value": "复制为链接"
+  },
+  "Opens L×Box with these rules to review": {
+    "value": "在 L×Box 中打开这些规则以供查看"
+  },
+  "Too long for a link (%1$d of %2$d characters) — save a file instead": {
+    "value": "链接过长（%1$d / %2$d 个字符）— 请改为保存文件"
+  },
+  "Link copied": {
+    "value": "链接已复制"
+  },
+  "From file": {
+    "value": "从文件"
+  },
+  "Pick a rules file on this device": {
+    "value": "选择本设备上的规则文件"
+  },
+  "From link": {
+    "value": "从链接"
+  },
+  "A rules link or an https address of a rules file": {
+    "value": "规则链接或规则文件的 https 地址"
+  },
+  "Import from link": {
+    "value": "从链接导入"
+  },
+  "Downloading rules…": {
+    "value": "正在下载规则…"
+  },
+  "%d KB": {
+    "value": "%d KB"
+  },
+  "Opened from a link. Check the rules before importing.": {
+    "value": "通过链接打开。导入前请检查规则。"
+  },
+  "Downloaded from %s": {
+    "value": "下载自 %s"
+  },
+  "Could not download rules: %s": {
+    "value": "无法下载规则：%s"
+  },
+  "This link has no rules or is damaged": {
+    "value": "此链接不含规则或已损坏"
+  },
+  "Only https addresses are allowed": {
+    "value": "仅允许 https 地址"
+  },
+  "This link is not supported by this app version": {
+    "value": "此应用版本不支持该链接"
+  },
+  "The file is too large": {
+    "value": "文件过大"
+  },
+  "timed out": {
+    "value": "超时"
+  },
   "%1$d +%2$d⚙ nodes": {
     "value": {
       "other": "%1$d 个节点 +%2$d⚙"
@@ -303,9 +363,9 @@
       "other": "已删除 %d 个服务器"
     }
   },
-  "%d unknown keys skipped": {
+  "%d settings not applied": {
     "value": {
-      "other": "已跳过 %d 个未知键"
+      "other": "未应用 %d 项设置"
     }
   },
   "%d VPN settings": {
@@ -327,6 +387,12 @@
   "%s · (optional)": {
     "value": "%s · （可选）"
   },
+  "%s — it is unclear which of the servers with this name is meant, the DNS server is imported turned off": {
+    "value": "%s — 无法确定指的是哪个同名服务器，DNS 服务器已导入但处于关闭状态"
+  },
+  "%s — it is unclear which of the servers with this name is meant, the rule is imported turned off": {
+    "value": "%s — 无法确定指的是哪个同名服务器，规则已导入但处于关闭状态"
+  },
   "%s: %d ms": {
     "value": "%s：%d 毫秒"
   },
@@ -338,6 +404,36 @@
   },
   "1 server list": {
     "value": "1 个服务器列表"
+  },
+  "IP version": {
+    "value": "IP 版本"
+  },
+  "IPv4 only": {
+    "value": "仅 IPv4"
+  },
+  "IPv6 only": {
+    "value": "仅 IPv6"
+  },
+  "Not set (default)": {
+    "value": "未设置（默认）"
+  },
+  "Prefer IPv4": {
+    "value": "优先 IPv4"
+  },
+  "Prefer IPv6": {
+    "value": "优先 IPv6"
+  },
+  "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
+    "value": "在路由前将此规则的域名解析为所选 IP 版本。“仅 IPv4”和“仅 IPv6”还会对另一版本的 DNS 查询返回空应答。"
+  },
+  "position %d": {
+    "value": "位置 %d"
+  },
+  "position %d (direction \"%s\" includes \"%s\")": {
+    "value": "位置 %d（方向“%s”包含“%s”）"
+  },
+  "position %d (group \"%s\" includes \"%s\")": {
+    "value": "位置 %d（组“%s”包含“%s”）"
   },
   "routing (1 rule)": {
     "value": "路由（1 条规则）"
@@ -351,8 +447,8 @@
   "1 error": {
     "value": "1 个错误"
   },
-  "1 unknown key skipped": {
-    "value": "已跳过 1 个未知键"
+  "1 setting not applied": {
+    "value": "未应用 1 项设置"
   },
   "1 node": {
     "value": "1 个节点"
@@ -484,9 +580,6 @@
   "Answer": {
     "value": "应答"
   },
-  "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
-    "value": "本地应答 AAAA（IPv6）查询，使匹配的流量走 IPv4。"
-  },
   "By using WARP you agree to the %s.": {
     "value": "使用 WARP 即表示您同意%s。"
   },
@@ -545,9 +638,6 @@
   },
   "(event)": {
     "value": "（事件）"
-  },
-  "(inherit DNS strategy)": {
-    "value": "（继承 DNS 策略）"
   },
   "(no conditions)": {
     "value": "（无条件）"
@@ -670,6 +760,9 @@
   },
   "Element %d: \"refs\" works only in a single-rule body.": {
     "value": "第 %d 个元素：\"refs\" 只能用于单条规则的正文。"
+  },
+  "Choose a Direction for the parts with \"outbound\": \"@outbound\".": {
+    "value": "请为 \"outbound\": \"@outbound\" 的部分选择方向。"
   },
   "Enter at least one rule object.": {
     "value": "请至少添加一个规则对象。"
@@ -1372,8 +1465,11 @@
   "Not available: the node sets I2 explicitly.": {
     "value": "不可用：节点显式设置了 I2。"
   },
-  "Nothing to import: the file has no rules, directions or settings.": {
-    "value": "无可导入内容：文件中没有规则、方向或设置。"
+  "Nothing to import: the file is empty.": {
+    "value": "无可导入内容：文件为空。"
+  },
+  "Import finished: nothing has changed.": {
+    "value": "导入完成：没有任何变化。"
   },
   "On": {
     "value": "开启"
@@ -1468,8 +1564,11 @@
   "host:port or full URL; port 443 if omitted": {
     "value": "host:port 或完整 URL；省略端口时为 443"
   },
-  "replaced %d rule(s)": {
-    "value": "已替换 %d 条规则"
+  "Rules replaced: %d": {
+    "value": "已替换规则：%d"
+  },
+  "Not applied: %d": {
+    "value": "未应用：%d"
   },
   "Source has unsaved changes.": {
     "value": "来源有未保存的修改。"
@@ -2718,9 +2817,6 @@
   "For routing · resolves hostnames inside sing-box (outbound endpoints, routing rules)": {
     "value": "用于路由 · 在 sing-box 内解析主机名（出站地址、路由规则）"
   },
-  "Force IPv4 (drop AAAA)": {
-    "value": "强制 IPv4（丢弃 AAAA）"
-  },
   "Forward sing-box logs": {
     "value": "转发 sing-box 日志"
   },
@@ -2953,20 +3049,11 @@
   "Imported %1$d rules and %2$d DNS entries": {
     "value": "已导入 %1$d 条规则和 %2$d 条 DNS 记录"
   },
-  "Imported %1$d rules and %2$d directions": {
-    "value": "已导入 %1$d 条规则和 %2$d 个方向"
-  },
-  "Imported %1$d rules and %2$d settings": {
-    "value": "已导入 %1$d 条规则和 %2$d 项设置"
-  },
-  "Imported %1$d rules, %2$d directions and %3$d settings": {
-    "value": "已导入 %1$d 条规则、%2$d 个方向和 %3$d 项设置"
+  "Imported": {
+    "value": "已导入"
   },
   "Imported %d DNS entries": {
     "value": "已导入 %d 条 DNS 记录"
-  },
-  "Imported %d rule(s), %d items not applied": {
-    "value": "已导入 %d 条规则，%d 项未应用"
   },
   "Imported %d rules": {
     "value": {
@@ -3346,6 +3433,9 @@
   "Name": {
     "value": "名称"
   },
+  "Name in use — will be added as \"%s\"": {
+    "value": "名称已被占用——将添加为「%s」"
+  },
   "Name in use — renamed to \"%s\"": {
     "value": "名称已被占用——已重命名为「%s」"
   },
@@ -3387,6 +3477,9 @@
   },
   "Never updated": {
     "value": "从未更新"
+  },
+  "Not changed on this phone: taken from the file": {
+    "value": "此手机上未更改：从文件中获取"
   },
   "new: %1$d, already here: %2$d": {
     "value": "新增：%1$d，已有：%2$d"
@@ -4290,9 +4383,6 @@
   "Duplicate folder": {
     "value": "复制文件夹"
   },
-  "%s copy": {
-    "value": "%s 副本"
-  },
   "Copy added below, turned off. Turn it on when it's ready.": {
     "value": "副本已添加在下方，处于关闭状态。准备好后再将其打开。"
   },
@@ -5081,6 +5171,9 @@
   "Test actions": {
     "value": "测试动作"
   },
+  "Test enabled only": {
+    "value": "仅测试已启用"
+  },
   "Test servers list unavailable": {
     "value": "测试服务器列表不可用"
   },
@@ -5119,11 +5212,17 @@
   "The core rejected it, so it was turned off to let the VPN start: %s": {
     "value": "内核未接受该服务器，已将其关闭以便 VPN 能够启动：%s"
   },
+  "The core rejected it, so it was turned off to apply the new settings: %s": {
+    "value": "内核未接受该服务器，已将其关闭以便应用新设置：%s"
+  },
   "The core rejected the node: %s": {
     "value": "内核拒绝了该节点：%s"
   },
   "The core rejected them, so they were turned off to let the VPN start: %s": {
     "value": "内核未接受这些服务器，已将它们关闭以便 VPN 能够启动：%s"
+  },
+  "The core rejected them, so they were turned off to apply the new settings: %s": {
+    "value": "内核未接受这些服务器，已将它们关闭以便应用新设置：%s"
   },
   "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
     "value": "你使用本应用所在的国家。决定区域相关的默认值：目前是 WARP SNI 池，之后会用于路由规则预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"
@@ -5208,6 +5307,9 @@
   },
   "This would create a detour loop inside the folder": {
     "value": "这会在文件夹内造成 detour 回环"
+  },
+  "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.": {
+    "value": "这样 %s 将没有服务器：其中每个服务器都会经过它自身。请在 %s 中至少保留一个不把它用作 detour 的服务器。"
   },
   "Through this node in a temporary core session": {
     "value": "在临时内核会话中经此节点"
@@ -5609,6 +5711,24 @@
   },
   "chain": {
     "value": "链路"
+  },
+  "rules: %d": {
+    "value": "规则：%d"
+  },
+  "directions: %d": {
+    "value": "方向：%d"
+  },
+  "subscriptions: %d": {
+    "value": "订阅：%d"
+  },
+  "servers: %d": {
+    "value": "服务器：%d"
+  },
+  "folders: %d": {
+    "value": "文件夹：%d"
+  },
+  "settings: %d": {
+    "value": "设置：%d"
   },
   "chains: %d": {
     "value": "链路：%d"
@@ -6059,6 +6179,12 @@
   },
   "last seen %s ago": {
     "value": "%s前在线"
+  },
+  "%s: off": {
+    "value": "%s：关"
+  },
+  "%s: on": {
+    "value": "%s：开"
   },
   "%ss": {
     "value": "%s 秒"
@@ -6648,6 +6774,9 @@
   "No members left in the list. Enable or add a member first.": {
     "value": "列表中已没有成员。请先启用或添加成员。"
   },
+  "No enabled servers in this group: it is not written to the config.": {
+    "value": "此组中没有已启用的服务器：它不会写入配置。"
+  },
   "Reset to template": {
     "value": "恢复为模板"
   },
@@ -6973,6 +7102,24 @@
   "Nothing is cut on the way": {
     "value": "路径上没有截断"
   },
+  "Nothing is cut on the way. The limit is the interface MTU (%s), it is set by the network, not by L×Box": {
+    "value": "路径上没有截断。上限是接口 MTU (%s)，由网络决定，而非 L×Box"
+  },
+  "Upper limit": {
+    "value": "上限"
+  },
+  "Interface MTU (%s)": {
+    "value": "接口 MTU (%s)"
+  },
+  "Interface MTU": {
+    "value": "接口 MTU"
+  },
+  "Probe sizes up to this value even above the interface MTU": {
+    "value": "探测大小直到此值，即使超过接口 MTU"
+  },
+  "From %s to %s": {
+    "value": "从 %s 到 %s"
+  },
   "Network drops packets above %s": {
     "value": "网络丢弃大于 %s 的数据包"
   },
@@ -7276,8 +7423,8 @@
   "Open chain": {
     "value": "打开跳转链路"
   },
-  "\"%s\" is used in chain \"%s\" (position %d) and in chain \"%s\" (position %d) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
-    "value": "“%s”已在链“%s”（位置 %d）和链“%s”（位置 %d）中使用——请为其中之一复制“%s”（及其节点；WireGuard 副本需要其他密钥）。"
+  "\"%s\" is used in chain \"%s\" (%s) and in chain \"%s\" (%s) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
+    "value": "“%s”已在链“%s”（%s）和链“%s”（%s）中使用——请为其中之一复制“%s”（及其节点；WireGuard 副本需要其他密钥）。"
   },
   "In chain \"%s\" the detour of \"%s\" at the entry leads to \"%s\", which the chain takes over higher up — remove that detour or take \"%s\" out of the chain.": {
     "value": "在链“%s”中，入口处“%s”的 detour 指向“%s”，而该链在更高位置接管了它——请删除该 detour，或把“%s”移出该链。"
@@ -7943,29 +8090,23 @@
   "Find & replace": {
     "value": "查找和替换"
   },
-  "Which servers": {
-    "value": "哪些服务器"
+  "Leave the value empty to act on every server.": {
+    "value": "值留空则对每台服务器生效。"
   },
-  "Field": {
-    "value": "字段"
+  "No servers in this folder yet.": {
+    "value": "此文件夹中还没有服务器。"
   },
-  "Replace with": {
-    "value": "替换为"
+  "Rules change the servers of this folder once, when you tap the button below. They are not kept after you leave the folder.": {
+    "value": "规则仅在点击下方按钮时修改此文件夹中的服务器一次，离开文件夹后不会保留。"
+  },
+  "No rules yet. Add one to change or switch many servers at once.": {
+    "value": "还没有规则。添加一条规则即可一次修改或开关多台服务器。"
   },
   "Show all %s": {
     "value": "显示全部 %s 个"
   },
-  "whole server": {
-    "value": "整个服务器"
-  },
-  "whole value": {
-    "value": "整个值"
-  },
   "every server": {
     "value": "所有服务器"
-  },
-  "No change": {
-    "value": "无变化"
   },
   "Already on": {
     "value": "已启用"
@@ -8000,19 +8141,6 @@
   "This source form can't be edited here": {
     "value": "此来源格式无法在此编辑"
   },
-  "Choose a field, or type the text to find.": {
-    "value": "请选择字段，或输入要查找的文本。"
-  },
-  "Enabled %d servers": {
-    "value": {
-      "other": "已启用 %d 个服务器"
-    }
-  },
-  "Disabled %d servers": {
-    "value": {
-      "other": "已停用 %d 个服务器"
-    }
-  },
   "Changed %d servers": {
     "value": {
       "other": "已修改 %d 个服务器"
@@ -8023,35 +8151,13 @@
       "other": "%d 个保持不变。"
     }
   },
-  "Enable %d servers": {
-    "value": {
-      "other": "启用 %d 个服务器"
-    }
-  },
-  "Disable %d servers": {
-    "value": {
-      "other": "停用 %d 个服务器"
-    }
-  },
   "Change %d servers": {
     "value": {
       "other": "修改 %d 个服务器"
     }
   },
-  "Enabled 1 server": {
-    "value": "已启用 1 个服务器"
-  },
-  "Disabled 1 server": {
-    "value": "已停用 1 个服务器"
-  },
   "Changed 1 server": {
     "value": "已修改 1 个服务器"
-  },
-  "Enable 1 server": {
-    "value": "启用 1 个服务器"
-  },
-  "Disable 1 server": {
-    "value": "停用 1 个服务器"
   },
   "Change 1 server": {
     "value": "修改 1 个服务器"
@@ -8061,5 +8167,122 @@
   },
   "The port is not valid after the change": {
     "value": "修改后端口无效"
+  },
+  "Usage statistics": {
+    "value": "使用统计"
+  },
+  "Share usage statistics": {
+    "value": "分享使用统计"
+  },
+  "Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.": {
+    "value": "每天一次：应用版本、Android 版本、语言、开启了哪些功能以及哪些出错。一个随机 ID，与您无关联。"
+  },
+  "Privacy policy": {
+    "value": "隐私政策"
+  },
+  "Never send from your real address.": {
+    "value": "绝不从您的真实地址发送。"
+  },
+  "Delete my data": {
+    "value": "删除我的数据"
+  },
+  "Delete the statistics sent from this device?": {
+    "value": "删除从此设备发送的统计数据？"
+  },
+  "Could not reach the server. Try again with the VPN on.": {
+    "value": "无法连接服务器。请开启 VPN 后重试。"
+  },
+  "Statistics deleted from the server and this device.": {
+    "value": "统计数据已从服务器和此设备删除。"
+  },
+  "The server did not delete the data. Try again later.": {
+    "value": "服务器未删除数据。请稍后重试。"
+  },
+  "Statistics are off. The ID on this device is erased.": {
+    "value": "统计已关闭。此设备上的 ID 已清除。"
+  },
+  "Help improve L×Box": {
+    "value": "帮助改进 L×Box"
+  },
+  "L×Box sends anonymous usage data to help improve the app. You can turn it off any time in App Settings → General.": {
+    "value": "L×Box 会发送匿名使用数据，用于改进应用。您可以随时在 应用设置 → 通用 中关闭。"
+  },
+  "Share anonymous usage statistics": {
+    "value": "分享匿名使用统计"
+  },
+  "OK, send": {
+    "value": "好，发送"
+  },
+  "No, thanks": {
+    "value": "不用了，谢谢"
+  },
+  "This data is critically important for the development of the app and is truly anonymous. By keeping the box ticked you help the project grow.": {
+    "value": "这些数据对应用的发展至关重要，并且真正匿名。保持勾选，即可帮助项目发展。"
+  },
+  "This data is critically important for the development of the app and is truly anonymous. By ticking the box you help the project grow.": {
+    "value": "这些数据对应用的发展至关重要，并且真正匿名。勾选此项，即可帮助项目发展。"
+  },
+  "See the full list of what is sent": {
+    "value": "查看完整的发送内容列表"
+  },
+  "Send only through the VPN or proxy": {
+    "value": "仅通过 VPN 或代理发送"
+  },
+  "See what is sent": {
+    "value": "查看发送内容"
+  },
+  "Last sent: %s": {
+    "value": "上次发送：%s"
+  },
+  "Not sent yet": {
+    "value": "尚未发送"
+  },
+  "Phone language": {
+    "value": "手机语言"
+  },
+  "Phone region": {
+    "value": "手机地区"
+  },
+  "No full day counted yet": {
+    "value": "尚无完整一天的计数"
+  },
+  "all": {
+    "value": "全部"
+  },
+  "30s": {
+    "value": "30 秒"
+  },
+  "No recent DNS queries": {
+    "value": "近期没有 DNS 查询"
+  },
+  "failed: %s": {
+    "value": "失败：%s"
+  },
+  "“%s” is already in the folder “%s”.": {
+    "value": "“%s”已在文件夹“%s”中。"
+  },
+  "“%s” is already the name of a server outside folders.": {
+    "value": "“%s”已是文件夹外某个服务器的名称。"
+  },
+  "“%s” is already the name of a Direction, chain or group.": {
+    "value": "“%s”已是某个方向、链或组的名称。"
+  },
+  "Every server needs its own name.": {
+    "value": "每个服务器都需要自己的名称。"
+  },
+  "New name:": {
+    "value": "新名称："
+  },
+  "Name already taken": {
+    "value": "名称已被占用"
+  },
+  "+ no domain → by app, no app → by address": {
+    "value": "+ 无域名 → 按应用，无应用 → 按地址"
+  },
+  "Duplicate to servers": {
+    "value": "复制为单独服务器"
+  },
+  "Copy added below the subscription, turned off: %s": {
+    "value": "副本已添加到订阅下方，处于关闭状态：%s"
   }
 }

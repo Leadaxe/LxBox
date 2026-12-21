@@ -54,22 +54,31 @@ the node list, folders and order — [007-NODE_LIST](../007-NODE_LIST/FEATURE.md
   keeps the tag", "HTTP node with login and TLS → the round trip keeps login,
   password, tls", widget "the entered tag survives a persist round-trip".
   **Mutation:** store SOCKS5 as a `socks5://…#label` link.
-- **P2. An empty form tag — a default with an emoji.** Empty →
-  `local-socks5-out`, `local-http-out`, `tailscale`; a created node without an
-  emoji in the tag gets an emoji by node kind. **Witness:** widgets "empty Tag
-  field → default tag", "empty Tag → "tailscale" with the default emoji".
-  **Mutation:** require Tag.
+- **P2. The form tag field opens with a default name and its emoji.** The
+  field holds `🔁 local-socks5-out`, `🔁 local-http-out`, `🕸️ tailscale`,
+  `⚡ openconnect` (SOCKS5 and HTTP: ⚡ for a remote host, following the Host
+  field until the Tag field is edited). The field text is saved as is: an
+  erased emoji stays erased, an entered name gets no emoji; an empty field
+  gives the same default with its emoji. **Witness:** widgets "the Tag field
+  is filled in advance with a name and emoji, and that is saved", "an erased
+  emoji does not come back", "an entered name without emoji is saved letter
+  for letter", "empty Tag → "tailscale" with the default emoji".
+  **Mutation:** add the emoji on save instead of in the field.
 - **P3. A custom server's title is the node tag.** The record name is neither
   written nor shown, even if left over from an old version; re-saving erases
   it. **Witness:** widget "filled Tag → node tag = what was entered, name
   empty", unit "legacy v2.11.0 record with a non-empty name: displayName
   ignores name". **Mutation:** show the record name first.
-- **P4. The emoji is set once.** A tag without an emoji gets an emoji by node
-  kind on creation (local → 🔁, WARP → 🔥☁️, WireGuard → 🏠, Tailscale → 🕸️,
+- **P4. The emoji is set once, only for a name the app makes up.** A name
+  set explicitly (JSON `tag`, link name after `#`, `vpn://` profile name, file
+  name) is kept letter for letter. A made-up tag without an emoji gets an
+  emoji by node kind on creation (local → 🔁, WARP → 🔥☁️, WireGuard → 🏠, Tailscale → 🕸️,
   MASQUE → 🎭, Hysteria2/TUIC → 🚀, others → ⚡); a tag with an emoji is not
   touched; a repeat does not duplicate. **Witness:** units of the groups
-  "defaultEmojiFor" and "withDefaultEmoji — round-trip through the parser".
-  **Mutation:** check for an emoji only at the start of the tag.
+  "defaultEmojiFor" and "withDefaultEmoji — round-trip through the parser",
+  the unit file "explicit name — letter for letter / made-up name — with an
+  emoji". **Mutation:** check for an emoji only at the start of the tag; add
+  the emoji to an explicit name.
 - **P5. Only the node body is written into the source.** A document
   (`outbounds`/`endpoints` at the root) → the first node that is not a service
   type and not a group, `endpoints` before `outbounds`; an array → the first

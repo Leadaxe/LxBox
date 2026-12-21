@@ -136,16 +136,49 @@ object ExitMarks {
 
     /// `:bg` при старте: дописать новые смерти `:bg` в кольцо.
     @Synchronized
-    fun collectBgDeaths(ctx: Context) {
+    /// Возвращает моменты новых (впервые попавших в кольцо) падений `:bg`
+    /// (`CRASH`, `CRASH_NATIVE`) — статистика использования считает их (1400).
+    fun collectBgDeaths(ctx: Context): List<Long> {
+        val crashes = mutableListOf<Long>()
         runCatching {
             val old = readJournal(ctx)
             val merged = merge(old, bgDeaths(ctx))
-            if (merged.size == old.size && merged == old) return
+            if (merged.size == old.size && merged == old) return crashes
+            val known = old.map { "${it.optLong("timestamp")}:${it.optInt("pid")}" }.toHashSet()
+            for (o in merged) {
+                val r = o.optString("reason")
+                if ((r == "CRASH" || r == "CRASH_NATIVE") &&
+                    "${o.optLong("timestamp")}:${o.optInt("pid")}" !in known
+                ) crashes += o.optLong("timestamp")
+            }
             val f = journalFile(ctx)
             val tmp = File(f.parentFile, "$JOURNAL_FILE.tmp")
             tmp.writeText(JSONArray(merged).toString())
             if (!tmp.renameTo(f)) f.writeText(JSONArray(merged).toString())
         }.onFailure { Log.w(TAG, "collectBgDeaths failed: ${it.message}") }
+        return crashes
+    }
+
+    /// Статистика использования (1100): смерть `:bg` после [since] — не сбой
+    /// туннеля, а остановка человеком в настройках системы, обновление
+    /// приложения, своё завершение (сюда же выход ядра Go после паники) или
+    /// падение (его считает 1400). До Android 11 причин не узнать — `false`.
+    fun bgDeathIsNotFailure(ctx: Context, since: Long): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return runCatching {
+            val info = readSystem(ctx)
+                .filter { it.processName?.endsWith(ProcessRole.BG_SUFFIX) == true }
+                .filter { it.timestamp >= since }
+                .maxByOrNull { it.timestamp } ?: return false
+            info.reason in setOf(
+                ApplicationExitInfo.REASON_USER_REQUESTED,
+                ApplicationExitInfo.REASON_USER_STOPPED,
+                ApplicationExitInfo.REASON_PACKAGE_UPDATED,
+                ApplicationExitInfo.REASON_EXIT_SELF,
+                ApplicationExitInfo.REASON_CRASH,
+                ApplicationExitInfo.REASON_CRASH_NATIVE,
+            )
+        }.getOrDefault(false)
     }
 
     /// Для дампа (`:ui`): кольцо плюс свежие системные записи того же отбора,

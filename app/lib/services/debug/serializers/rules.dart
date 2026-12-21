@@ -1,5 +1,6 @@
 import '../../../models/custom_rule.dart';
 import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
+import '../../builder/rule_order.dart' show isRuleSortable;
 import '../../rule_set_downloader.dart';
 import '../../template_loader.dart';
 
@@ -77,8 +78,11 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
         'outbound': r.outbound,
         // §117 задача 3 — DNS-опция правила (DNS follows the rule).
         if (r.dns != null) 'dns': _serializeRuleDns(r.dns!),
-        // §247 — resolve-опция (route action resolve).
-        if (r.resolve != null) 'resolve': _serializeRuleResolve(r.resolve!),
+        // §247 — resolve-опция (route action resolve) со стратегией версии
+        // IP правила: сохранённая галка `force_ipv4` отдаётся как
+        // `resolve.strategy: ipv4_only` — так правило и собирается.
+        if (r.effectiveResolve case final res?)
+          'resolve': _serializeRuleResolve(res),
         if (refs.isNotEmpty)
           'srs': {
             'cached': cachedPath != null,
@@ -140,7 +144,7 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
             // §264/§370 — locked + ось порядка (симметрия Debug API).
             'locked': preset.locked,
             'num': preset.num,
-            'is_sortable': preset.isSortable,
+            'is_sortable': isRuleSortable(r, preset),
             'inline_rule_sets': inlineCount,
             'remote_rule_sets': remoteRuleSets,
             'has_dns_rule': preset.dnsRules.isNotEmpty,
@@ -158,6 +162,8 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
       return {
         ...base,
         'json': r.json,
+        // Контракт 1.1.216 — Направление частей с `@outbound` (пусто — не выбрано).
+        if (r.usesOut) 'outbound': r.out,
       };
   }
 }

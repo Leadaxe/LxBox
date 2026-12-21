@@ -190,15 +190,16 @@ Future<List<DnsServerRef>> resolveDnsServersList({
 
 /// §695 правило 5 — выключенные записи [servers], на которые есть ссылка по
 /// правилу 3, получают `enabled: true`. Ссылки (независимо от `enabled`
-/// ссылающейся записи): член группы (§699 — и сервер её ключа `hosts`) и
-/// `domain_resolver` другого сервера списка ([dnsServerListHolds]; тело
+/// ссылающейся записи): `domain_resolver` другого сервера списка ([dnsServerListHolds]; тело
 /// template — после подстановки vars),
 /// [dnsFinal] / [defaultResolver], цель DNS-опции маршрутного правила
 /// ([ruleReferencedTags]). Сам сервер пресета ссылкой не считается: его
 /// выключатель хранится как есть, сборка эмитит его force-include (§117);
 /// [presetServersByTag] — только тела для ссылок. Возвращает список
 /// (порядок прежний) и включённые теги → источники в словаре `used_by`
-/// (`group:<tag>`, `final`, `rule`). — pure.
+/// (`server:<tag>`, `final`, `rule`). §695 итерация 4 — членство в группе
+/// (и ключ `hosts`) не включает: член выключается, группа его пропускает.
+/// — pure.
 ({List<DnsServerRef> list, Map<String, List<String>> enabled})
     normalizeReferencedDnsServers(
   List<DnsServerRef> servers, {
@@ -234,7 +235,10 @@ Future<List<DnsServerRef>> resolveDnsServersList({
     final by = s.enabled
         ? const <String>[]
         : [
-            for (final h in holds[s.tag] ?? const <DnsServerHold>[]) h.usedBy,
+            for (final h in holds[s.tag] ?? const <DnsServerHold>[])
+              // §695 итерация 4 — членство в группе выключению не мешает:
+              // группа выключенного члена пропускает (лаунчер SPEC 212).
+              if (h.kind != DnsHoldKind.group) h.usedBy,
             if (ruleReferencedTags.contains(s.tag)) 'rule',
           ];
     if (by.isEmpty) {
@@ -298,6 +302,8 @@ List<Map<String, dynamic>> resolveDnsServersBodies({
   Set<String>? detourDroppedOut,
   // §784 — те же серверы с их висячим `detour` (сервер, цель) — для Home.
   List<DroppedDnsDetour>? droppedDetoursOut,
+  // §695 итерация 4 — группы, не попавшие в конфиг без единого члена.
+  Set<String>? emptyGroupsOut,
   // §555/§570 (§66) — переменные шаблона, видимые телам шаблонных серверов.
   Map<String, String> globalVars = const {},
   // §699 — версия ядра (`BuildSettings.coreVersion`) для гейта ключа `hosts`
@@ -384,6 +390,7 @@ List<Map<String, dynamic>> resolveDnsServersBodies({
     },
     detourDropped: detourDropped,
     detourDroppedOut: detourDroppedOut,
+    emptyGroupsOut: emptyGroupsOut,
     warningsOut: warningsOut,
   );
   _filterDnsGroupHosts(
@@ -511,9 +518,9 @@ void _sanitizeTailscaleDnsServers(
 /// - `itself`   — самовключение (ядро роняет конфиг — снимаем до старта);
 /// - `duplicate` — повтор (группа = множество, порядок не значим).
 ///
-/// Пустая группа после фильтра НЕ чинится и не выкидывается молча — эмитится
-/// пустой, validator помечает `EmptyDnsGroup` (fatal): сборка блокируется до
-/// решения юзера, а не деградирует втихую (анти-паттерн §277/§278).
+/// §695 итерация 4 — группа, пустая после фильтра, в конфиг не попадает
+/// (warning, тег в `emptyGroupsOut`); до неё эмитилась пустой и `EmptyDnsGroup`
+/// блокировал сборку.
 ///
 /// §443 (SPEC 129 Н10) — исключение: группа, опустевшая оттого, что её члены
 /// выпали второй линией (`dangling detour`, в том числе вложенные группы,
@@ -525,6 +532,7 @@ void _filterDnsGroupMembers(
   required Set<String> allRefTags,
   Set<String> detourDropped = const {},
   Set<String>? detourDroppedOut,
+  Set<String>? emptyGroupsOut,
   List<String>? warningsOut,
 }) {
   final emittedTags = <String>{
@@ -591,6 +599,49 @@ void _filterDnsGroupMembers(
       }
     }
     body['servers'] = kept;
+  }
+  // §695 итерация 4 (лаунчер SPEC 212, корпус
+  // `group_empty_after_prune_dropped`) — группа без единого оставшегося
+  // члена (все выключены, неизвестны, выпали) в конфиг не попадает: без
+  // состава она ничего не резолвит, а ядро пустую отвергает. Неподвижная
+  // точка: выпавшая группа уходит из состава объемлющей и может опустошить
+  // её. Тег — в [emptyGroupsOut]; ссылки на него чинят §604 (DNS-правило
+  // выпадает), §680 (`domain_resolver` снимается) и §419 (`dns.final`,
+  // `default_domain_resolver` — замена только в конфиге, без записи).
+  for (var changed = true; changed;) {
+    changed = false;
+    final emptied = <String>{
+      for (final body in out)
+        if (body['type'] == 'group' &&
+            (body['servers'] as List<dynamic>? ?? const []).isEmpty)
+          body['tag'] as String,
+    };
+    if (emptied.isEmpty) break;
+    out.removeWhere((body) {
+      final tag = body['tag'];
+      if (!emptied.contains(tag)) return false;
+      warningsOut
+          ?.add("DNS group '$tag' has no members left — not emitted");
+      emptyGroupsOut?.add(tag as String);
+      return true;
+    });
+    for (final body in out) {
+      if (body['type'] != 'group') continue;
+      final members = body['servers'] as List<dynamic>;
+      final kept = [
+        for (final m in members)
+          if (!emptied.contains(m?.toString())) m,
+      ];
+      if (kept.length == members.length) continue;
+      for (final m in members) {
+        if (emptied.contains(m?.toString())) {
+          warningsOut?.add("DNS group '${body['tag']}': member '$m' dropped "
+              '(no members left)');
+        }
+      }
+      body['servers'] = kept;
+      changed = true;
+    }
   }
 }
 

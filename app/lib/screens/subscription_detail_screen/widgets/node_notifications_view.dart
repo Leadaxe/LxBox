@@ -135,6 +135,7 @@ RegistryWarning? mergeGroupSubstitutions(List<NodeWarning> group) {
   }
 
   final keys = {for (final r in subs) ...r.params.keys};
+  final shownKeys = {for (final r in subs) ...r.displayParams.keys};
   return RegistryWarning(
     code: subs.first.code,
     path: common(subs.map((r) => r.path)),
@@ -143,6 +144,10 @@ RegistryWarning? mergeGroupSubstitutions(List<NodeWarning> group) {
       for (final k in keys)
         // Ключ, которого у части записей нет, — тоже расхождение.
         k: common(subs.map((r) => r.params[k])) ?? groupDiffersMark,
+    },
+    displayParams: {
+      for (final k in shownKeys)
+        k: common(subs.map((r) => r.shownParams[k])) ?? groupDiffersMark,
     },
   );
 }
@@ -425,7 +430,8 @@ List<Widget> _breakdown(
   final theme = Theme.of(context);
   final path = subst?.path;
   final value = subst?.value;
-  final params = subst?.params ?? const <String, String>{};
+  // Показ человеку — с подписями поверх контрактных параметров.
+  final params = subst?.shownParams ?? const <String, String>{};
   // Код есть у класса, а текстов может не быть: реестр не синхронизирован,
   // либо код в нём рукописный без описания. Ссылку даём только когда
   // страница про этот код действительно есть — то есть реестр его знает.

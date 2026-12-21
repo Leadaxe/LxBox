@@ -143,6 +143,43 @@ void main() {
       expect(file.warnings.map((w) => w.code), contains(kWarnUnknownOutbound));
     });
 
+    // Контракт 1.1.216 (BACKUP.md §2 «Правило из нескольких частей» п. 7):
+    // цель правила с `@outbound` — выбор `vars.out`. Без выбора правило приезжает
+    // включённым (сборка снимет его сама), с неизвестным — выключенным.
+    test('правило с @outbound: без выбора включено, неизвестный выбор выключает',
+        () {
+      String raw(Map<String, dynamic>? vars) => jsonEncode({
+            'lx_backup': 2,
+            'rules': [
+              {
+                'kind': 'inline',
+                'name': 'Tg',
+                'num': 1,
+                'vars': ?vars,
+                'body': [
+                  {'ip_cidr': ['203.0.113.60/32'], 'action': 'route-options',
+                    'override_address': '2001:db8::a'},
+                  {'ip_cidr': ['2001:db8::/48'], 'action': 'route',
+                    'outbound': '@outbound'},
+                ],
+              },
+            ],
+          });
+      final none = parseLxBackup(raw(null), knownOutbounds: {'proxy'});
+      expect(none.rules.single.enabled, isTrue);
+      expect(none.warnings.map((w) => w.code),
+          isNot(contains(kWarnUnknownOutbound)));
+      final known =
+          parseLxBackup(raw({'outbound': 'proxy'}), knownOutbounds: {'proxy'});
+      expect(known.rules.single.enabled, isTrue);
+      expect((known.rules.single as CustomRuleJson).out, 'proxy');
+      final unknown =
+          parseLxBackup(raw({'outbound': 'vpn-de'}), knownOutbounds: {'proxy'});
+      expect(unknown.rules.single.enabled, isFalse);
+      expect(unknown.warnings.map((w) => w.detail),
+          contains('Tg → vpn-de'));
+    });
+
     test('route.final в другом регистре отбрасывается', () {
       const raw = '''
 {
@@ -1716,14 +1753,14 @@ void main() {
       const uri = 'vless://u@h:443';
       final first = mergeBackupServers(const [], const [LxServer(uri: uri)]);
       expect(first.lists, hasLength(1));
-      expect(first.applied, 1);
+      expect(first.appliedServers, 1);
 
       // Тот же файл во второй раз: тело совпало — применять нечего.
       final second =
           mergeBackupServers(first.lists, const [LxServer(uri: uri)]);
       expect(second.lists, hasLength(1),
           reason: 'идентичность одиночной записи — её тело');
-      expect(second.applied, 0,
+      expect(second.appliedServers, 0,
           reason: 'ничего не применилось: узел уже стоит');
       expect(identical(second.lists.single, first.lists.single), isTrue,
           reason: 'своя запись сильнее приехавшей — её не пересобирают');
@@ -1737,7 +1774,7 @@ void main() {
         LxServer(uri: b, folder: 'DE'),
       ]);
       expect((first.lists.single as FolderServers).members, hasLength(2));
-      expect(first.applied, 2);
+      expect(first.appliedServers, 2);
 
       final second = mergeBackupServers(first.lists, const [
         LxServer(uri: a, folder: 'DE'),
@@ -1745,7 +1782,7 @@ void main() {
       ]);
       expect(second.lists, hasLength(1), reason: 'папка собирается по имени');
       expect((second.lists.single as FolderServers).members, hasLength(2));
-      expect(second.applied, 0);
+      expect(second.appliedServers, 0);
     });
 
     test('новое тело в существующей папке доливается', () {
@@ -1758,7 +1795,9 @@ void main() {
       final folder = second.lists.single as FolderServers;
       expect(folder.members.map((m) => m.raw), [a, b],
           reason: 'порядок членов — порядок записей файла');
-      expect(second.applied, 1);
+      expect(second.appliedServers, 1);
+      expect(first.appliedFolders, 1);
+      expect(second.appliedFolders, 0);
     });
 
     test('одиночный и член папки с одним телом — РАЗНЫЕ записи', () {
@@ -1770,7 +1809,7 @@ void main() {
         LxServer(uri: uri, folder: 'DE'),
       ]);
       expect(out.lists, hasLength(2));
-      expect(out.applied, 2);
+      expect(out.appliedServers, 2);
     });
 
     // ══════════════════════════════════════════════════════════════════════
@@ -1794,7 +1833,7 @@ void main() {
       final second = mergeBackupServers(first.lists, const [b]);
       expect(second.lists, hasLength(1),
           reason: 'канон — ключи отсортированы рекурсивно');
-      expect(second.applied, 0);
+      expect(second.appliedServers, 0);
     });
 
     test('config_json с другим tag — тот же сервер', () {
@@ -1807,7 +1846,7 @@ void main() {
       final first = mergeBackupServers(const [], const [a]);
       final second = mergeBackupServers(first.lists, const [b]);
       expect(second.lists, hasLength(1));
-      expect(second.applied, 0);
+      expect(second.appliedServers, 0);
     });
 
     test('uri с другим фрагментом — тот же сервер', () {
@@ -1819,7 +1858,7 @@ void main() {
           first.lists, const [LxServer(uri: 'vless://u@h:443#Берлин')]);
       expect(second.lists, hasLength(1),
           reason: 'канон URI отрезает всё от первого #');
-      expect(second.applied, 0);
+      expect(second.appliedServers, 0);
     });
 
     test('канон тела работает и на членах папки', () {
@@ -1828,7 +1867,7 @@ void main() {
       final first = mergeBackupServers(const [], const [a]);
       final second = mergeBackupServers(first.lists, const [b]);
       expect((second.lists.single as FolderServers).members, hasLength(1));
-      expect(second.applied, 0);
+      expect(second.appliedServers, 0);
     });
 
     test('другой хост — другой сервер, канон не склеивает', () {
@@ -1837,13 +1876,13 @@ void main() {
       final second = mergeBackupServers(
           first.lists, const [LxServer(uri: 'vless://u@h2:443#N')]);
       expect(second.lists, hasLength(2));
-      expect(second.applied, 1);
+      expect(second.appliedServers, 1);
     });
 
     test('запись без тела пропускается: применять нечего', () {
       final out = mergeBackupServers(const [], const [LxServer()]);
       expect(out.lists, isEmpty);
-      expect(out.applied, 0);
+      expect(out.appliedServers, 0);
     });
 
     test('П1 — круг: импорт своего же файла возвращает состояние', () async {

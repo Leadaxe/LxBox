@@ -27,6 +27,7 @@
     <string name="stop_alert_libbox_init_failed">Libbox init failed: %1$s</string>
     <string name="stop_alert_empty_config">Empty configuration</string>
     <string name="stop_alert_config_from_other_version">L×Box was updated. Open the app once to finish the update — the VPN starts then.</string>
+    <string name="stop_alert_settings_replaced">Settings were replaced. Open the app once — the VPN starts then</string>
     <string name="stop_alert_no_command_server">CommandServer not initialized</string>
     <string name="stop_alert_start_failed">Failed to start service: %1$s</string>
     <string name="stop_alert_start_timeout">Core start did not finish in %1$d s</string>

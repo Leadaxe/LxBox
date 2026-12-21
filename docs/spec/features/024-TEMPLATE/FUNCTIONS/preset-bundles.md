@@ -37,16 +37,17 @@ sets, several route rules, DNS servers and DNS rules at once.
 | `for_each_node_do{#filter, #do, #final}` | the walk collects node values into the preset's own `text_list` variables (`#append`), `#final` dedups, sorts and caps them; the body is expanded once after the walk |
 | pseudo-variables `rule_enable`, `dns_enable` with `#on_change` | react to the preset and its DNS part being toggled; recompute globals |
 
-**The catalog** (13 presets in the shipped template):
+**The catalog** (14 presets in the shipped template):
 
 | Preset | Default | Number | What it does | Variables |
 |---|---|---|---|---|
-| Traffic Processing | on, pinned | 0 | `sniff`, `hijack-dns` for `protocol: dns` or `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Hijack DNS, Resolve destination IP¹, Resolve strategy¹ |
+| Traffic Processing | on, pinned | 0 | `sniff`, `hijack-dns` for `protocol: dns` or `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Fast fail for unsupported traffic, Hijack DNS, Resolve destination IP¹, Resolve strategy¹, Allow moving this rule |
 | Block HTTPS/SVCB records | off | 10 | DNS only: HTTPS/SVCB queries answered empty for every domain — apps do not use ECH, domain rules see the site name (§755) | — |
 | Tunnel ingress | on | 940 | connections from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect): what the node's `allow_*` switches permit goes to its outbound, the rest is rejected; DNS of the closed peers is rejected | Incoming from tunnels (`reject`), Device and local network go to (`direct-out`), Gateway traffic goes to (`vpn-1`) |
 | Tailscale networks | on | 945 | for each Tailscale node: `preferred_by` → the node, resolving its DNS | DNS |
 | Private IPs | off | 950 | `ip_is_private` | Outbound (`direct-out`) |
 | Block Ads | off | 960 | external `ads-all` → reject | — |
+| Tg => ipv6 | off | 965 | twelve `route-options` rules in a fixed order (exact addresses first, networks after) swap Telegram's IPv4 server addresses for their IPv6 pairs (`override_address`); the Telegram websites' address `149.154.167.99` (web.telegram.org, telegram.org, t.me) goes to their own IPv6 `2001:67c:4e8:f004::9` above the wide ranges, so the sites keep opening; the last rule sends Telegram's IPv6 networks `2001:b28:f23d::/48`, `2001:67c:4e8::/48`, `2001:b28:f23f::/48`, `2001:b28:f23c::/48`, `2a0a:f280::/32` to the direction. Through WARP Telegram answers over IPv6 and not over IPv4; IPv6 at the user is not needed, the direction must carry it | Outbound (`vpn-1`) |
 | Google push (FCM) | off | 970 | FCM hosts and ports 5228–5230 | Outbound, Limit to Google Play Services |
 | BitTorrent | on | 980 | `protocol: bittorrent` | Outbound (`direct-out`) |
 | VoWiFi (carrier calling) | on | 990 | `pub.3gppnetwork.org`, UDP 500/4500 | Outbound, Match IKE ports |
@@ -96,7 +97,8 @@ namespaced tags `<preset_id>:<tag>`.
   Identical rule sets of two presets are registered once; different ones with
   the same tag — the first wins, a warning.
 - **Traffic Processing:** always seeded if missing; its switch
-  is unavailable, deletion is hidden, drag is forbidden. Turning off Packet sniffing
+  is unavailable, deletion is hidden, drag is forbidden until "Allow moving this
+  rule" is on. Turning off Packet sniffing
   disables matching by protocol (and by domain without FakeIP); turning off Hijack
   DNS disables FakeIP and all DNS rules — a warning in the hint.
 - Seeding on a clean install: presets with `default: true`, once. A preset

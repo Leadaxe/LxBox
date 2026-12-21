@@ -32,6 +32,8 @@ void main() {
     String value, {
     List<RuleTargetServer>? list = servers,
     bool dense = false,
+    bool allowReject = true,
+    bool blankWhenUnset = false,
     ValueChanged<String>? onChanged,
   }) async {
     await tester.pumpWidget(
@@ -45,6 +47,8 @@ void main() {
                 options: options,
                 servers: list,
                 dense: dense,
+                allowReject: allowReject,
+                blankWhenUnset: blankWhenUnset,
                 onChanged: onChanged ?? (_) {},
               ),
             ),
@@ -53,6 +57,22 @@ void main() {
       ),
     );
   }
+
+  // Выбор `@outbound` у правила из частей (контракт 1.1.216): «нет выбора» —
+  // законное состояние; первый пункт («direct») выдал бы себя за цель.
+  testWidgets('blankWhenUnset: пусто и Reject без пункта — поле пустое',
+      (tester) async {
+    for (final v in ['', 'reject']) {
+      await pump(tester, v, allowReject: false, blankWhenUnset: true);
+      expect(find.text('direct'), findsNothing, reason: v);
+      expect(find.text('vpn-1'), findsNothing, reason: v);
+    }
+    await pump(tester, 'vpn-1', allowReject: false, blankWhenUnset: true);
+    expect(find.text('vpn-1'), findsOneWidget);
+    // Без флага — прежний вид: первый пункт.
+    await pump(tester, '', allowReject: false);
+    expect(find.text('direct'), findsOneWidget);
+  });
 
   testWidgets('servers: null — прежний dropdown, групп нет', (tester) async {
     await pump(tester, 'vpn-1', list: null);
@@ -119,6 +139,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Home NL'), findsOneWidget);
     expect(find.text('chain · 2'), findsOneWidget);
+  });
+
+  testWidgets('папки — свёрнутые ветки после Servers; выбор и раскрытие',
+      (tester) async {
+    const folder = [
+      RuleTargetServer(
+        tag: 'W DE',
+        kind: RuleTargetKind.server,
+        protocol: 'trojan',
+        folderId: 'F1',
+        folderName: 'Work',
+      ),
+      RuleTargetServer(
+        tag: 'H FR',
+        kind: RuleTargetKind.server,
+        protocol: 'vless',
+        folderId: 'F2',
+        folderName: 'Home',
+      ),
+    ];
+    String? picked;
+    await pump(tester, 'vpn-1',
+        list: [...servers, ...folder], onChanged: (v) => picked = v);
+    await tester.tap(find.text('vpn-1'));
+    await tester.pumpAndSettle();
+    double y(String t) => tester.getTopLeft(find.text(t)).dy;
+    expect(y('Servers (4)'), lessThan(y('Work (1)')));
+    expect(y('Work (1)'), lessThan(y('Home (1)')));
+    expect(find.text('W DE'), findsNothing);
+    expect(find.byIcon(Icons.search), findsOneWidget);
+    await tester.tap(find.text('Work (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trojan'), findsOneWidget);
+    expect(find.text('H FR'), findsNothing);
+    await tester.tap(find.text('W DE'));
+    await tester.pumpAndSettle();
+    expect(picked, 'W DE');
+
+    // Цель в папке: её ветка раскрыта, остальные — нет. Без своих серверов
+    // поиск остаётся в первой ветке.
+    await pump(tester, 'H FR', list: folder);
+    expect(find.text('H FR'), findsOneWidget);
+    await tester.tap(find.text('H FR'));
+    await tester.pumpAndSettle();
+    expect(find.text('H FR'), findsNWidgets(2));
+    expect(find.text('W DE'), findsNothing);
+    expect(find.textContaining('Servers'), findsNothing);
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('W DE'), findsOneWidget);
   });
 
   testWidgets('выбор Направления из меню с разделом', (tester) async {

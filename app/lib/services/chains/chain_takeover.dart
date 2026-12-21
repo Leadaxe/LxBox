@@ -115,6 +115,11 @@ class ChainTakeoverFailure {
     return null;
   }
 
+  /// Место [tag]: позиция [n] (с 1) и группа [v], если узел стоит там не
+  /// сам, а внутри неё.
+  String _place(int n, String v) =>
+      v.isEmpty || v == tag ? 'position $n' : 'position $n, inside "$v"';
+
   /// EN-строка для `emitWarnings` (позиции с 1, как в прочих строках цепочек).
   String get warning {
     final head = 'Hop chain "$chain" was dropped: ';
@@ -138,9 +143,10 @@ class ChainTakeoverFailure {
                   '"${hint.group}" without "$tag" for position '
                   '${hint.position + 1}.',
           ChainTakeoverFault.otherChain =>
-            '"$tag" is used in chains "$otherChain" (position $op) and '
-                '"$chain" (position $p) — make a copy of "$tag" (and its '
-                'nodes; WireGuard copies need other keys) for one of them.',
+            '"$tag" is used in chains "$otherChain" (${_place(op, otherVia)}) '
+                'and "$chain" (${_place(p, via)}) — make a copy of "$tag" '
+                '(and its nodes; WireGuard copies need other keys) for one of '
+                'them.',
           ChainTakeoverFault.detourRing =>
             'the detour of "$tag" at the entry leads to "$via", which the '
                 'chain takes over higher up — remove that detour or take '

@@ -32,6 +32,7 @@ import 'subscription_detail_screen/detour_mode.dart';
 import 'subscription_detail_screen/tag_prefix_cascade.dart';
 import 'subscription_detail_screen/widgets/subscription_settings_tab.dart';
 import 'subscriptions_screen/folder_picker.dart';
+import 'target_delete_confirm.dart';
 import '../widgets/detour_path_line.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/lx_code_editor.dart';
@@ -47,6 +48,7 @@ import '../services/file_import.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../widgets/name_taken_dialog.dart';
 import '../services/link_groups/link_group_refs.dart';
 import 'folder_detail/find_replace_tab.dart';
 
@@ -243,6 +245,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     final newPrefix = widget.entry.tagPrefix;
     if (oldPrefix == newPrefix) return;
     _committedTagPrefix = newPrefix;
+    // Задача 790 — правила и DNS на серверах папки идут за новым префиксом.
+    await widget.controller.relinkServerTagPrefix(widget.entry, oldPrefix);
+    if (!mounted) return;
     await _loadDirections();
     if (!mounted) return;
     final outcome = await applyTagPrefixCascade(
@@ -324,7 +329,18 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   /// §236 — сам прогон пробы (VPN уже выключен). Вынесен из [_toggleTest],
   /// чтобы гейт-попап мог перезапустить его после Stop VPN.
-  Future<void> _runProbe() async {
+  /// «Test enabled only» (обращение 256) — тот же прогон без выключенных
+  /// членов: у них вердикта нет, прошлый стирается, как при обычном тесте.
+  Future<void> _testEnabledOnly() async {
+    if (_testing || _stopping || !_hasEnabledMembers) return;
+    if (await ensureVpnStoppedForProbe()) {
+      await _runProbe(enabledOnly: true);
+    }
+  }
+
+  bool get _hasEnabledMembers => _folder.members.any((m) => m.enabled);
+
+  Future<void> _runProbe({bool enabledOnly = false}) async {
     if (_folder.members.isEmpty) return;
     // §284 — опции теста самой папки (ping_url/ping_timeout_ms в объекте папки)
     // перекрывают глобальные. Папка «WARP GENERATOR» так тестируется по IP без DNS.
@@ -337,13 +353,20 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     // работает над плоским списком нод и о папках не знает, §296), переводим
     // её в ключ по этому снимку.
     final probeKeys = _memberProbeKeys();
+    // [enabledOnly] — выключенные члены не тестируются и вердикта не получают.
+    final skip = <int>{
+      if (enabledOnly)
+        for (var i = 0; i < _folder.members.length; i++)
+          if (!_folder.members[i].enabled) i,
+    };
     setState(() {
       _testing = true;
       _probe
         ..clear()
         ..addEntries([
-          for (final k in probeKeys)
-            MapEntry(k, const ProbeResult(ProbeStatus.pending)),
+          for (var i = 0; i < probeKeys.length; i++)
+            if (!skip.contains(i))
+              MapEntry(probeKeys[i], const ProbeResult(ProbeStatus.pending)),
         ]);
     });
     final runner = ProbeRunner();
@@ -353,6 +376,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     // отфильтрован до enabled+parsed).
     final err = await runner.run(
       [for (final m in _folder.members) m.node],
+      skip: skip,
       // §636 — проба фрагментирует так же, как туннель.
       tlsByIndex: ProbeController.probeTlsOf(_folder),
       // §730 — статический detour папки и личные detour членов.
@@ -383,7 +407,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     // §236 — VPN стартовал между гейтом и probeStart (гонка): runner вернул
     // маркер → тот же гейт-попап, не текст ошибки.
     if (err == kProbeVpnRunning) {
-      if (mounted && await onProbeVpnRaceGate()) await _runProbe();
+      if (mounted && await onProbeVpnRaceGate()) {
+        await _runProbe(enabledOnly: enabledOnly);
+      }
       return;
     }
     if (err.isNotEmpty) {
@@ -604,28 +630,22 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       await _showError(getLocalText.s("No unreachable or broken servers in last test"));
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Delete unreachable?")),
-        content: Text(getLocalText.plural("Remove %d servers that failed the test (unreachable or broken)?", dead.length)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(getLocalText.s("Cancel"))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error),
-            child: Text(getLocalText.s("Delete")),
-          ),
-        ],
-      ),
+    final message = getLocalText.plural("Remove %d servers that failed the test (unreachable or broken)?", dead.length);
+    // Задача 790 — правила и DNS на этих серверах: выбор цели замены.
+    final tags =
+        await widget.controller.serverTargetTagsAt(_index, members: dead);
+    if (!mounted) return;
+    final target = await confirmTargetDelete(
+      context,
+      title: getLocalText.s("Delete unreachable?"),
+      lead: message,
+      message: message,
+      tags: tags,
     );
-    if (confirmed != true || !mounted) return;
+    if (target == null || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
-    await widget.controller.removeMembersAt(idx, dead);
+    await widget.controller.removeMembersAt(idx, dead, to: target);
     if (!mounted) return;
     // §326 — результаты выживших остаются валидными: ключ = идентичность узла,
     // а не позиция. До §326 здесь стоял `_probe.clear()` (индексы съезжали).
@@ -757,12 +777,19 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       await _clearFolder();
       return;
     }
+    final target = choice == 'keep'
+        ? 'vpn-1'
+        : await confirmFolderTargets(
+            context, widget.controller, widget.entry);
+    if (target == null || !mounted) return;
+    final at = _index;
+    if (at < 0) return;
     // §278 — свой явный pop ниже; гасим авто-pop слушателя (двойной pop
     // снял бы экран под нами).
     _leaving = true;
     try {
       await widget.controller
-          .deleteFolderAt(idx, keepServers: choice == 'keep');
+          .deleteFolderAt(at, keepServers: choice == 'keep', to: target);
     } catch (_) {
       // deleteFolderAt мог упасть ПОСЛЕ removeAt (на _persist): notify и наш
       // pop ниже не случатся, а защёлка навсегда заглушила бы авто-pop —
@@ -913,13 +940,14 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   // ───────────────────────── Member actions ─────────────────────────
 
-  Future<void> _editMember(int memberIndex) async {
+  /// [draft] — текст, к которому вернула отмена окна «Имя уже занято».
+  Future<void> _editMember(int memberIndex, {String? draft}) async {
     // §278 — тап из шита, пережившего removeRoute экрана: State unmounted,
     // геттер context бросит на первой же строке (showDialog).
     if (!mounted) return;
     final member = _folder.members[memberIndex];
 
-    final ctl = TextEditingController(text: member.raw);
+    final ctl = TextEditingController(text: draft ?? member.raw);
     final newRaw = await showDialog<String>(
       context: context,
       // §626 — Back и тап по фону с правкой спрашивают общий диалог
@@ -979,8 +1007,15 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     if (newRaw == null || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
-    final err = await widget.controller.updateMemberAt(idx, memberIndex, newRaw);
+    final (:saved, error: err) = await saveWithFreeName(
+      context,
+      (name) => widget.controller
+          .updateMemberAt(idx, memberIndex, newRaw, nameHint: name),
+    );
     if (!mounted) return;
+    if (!saved && err == null) {
+      return _editMember(memberIndex, draft: newRaw);
+    }
     if (err != null) {
       await _showError(err.render());
       return;
@@ -1005,6 +1040,19 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     setState(() {});
   }
 
+  /// Копия члена следующей строкой, выключенная, «X #2» (решение
+  /// владельца 21.12.2026).
+  Future<void> _duplicateMember(int memberIndex) async {
+    final idx = _index;
+    if (idx < 0) return;
+    final name = await widget.controller.duplicateMemberAt(idx, memberIndex);
+    if (name == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(getLocalText.s(
+            "Copy added below, turned off. Turn it on when it's ready."))));
+    setState(() {});
+  }
+
   Future<void> _ungroupMember(int memberIndex) async {
     final idx = _index;
     if (idx < 0) return;
@@ -1025,28 +1073,21 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         getLocalText.s("Remove \"%s\" from this folder?", _memberTitle(member)),
         address == null ? (_) => false : linkGroupHitsNode(address));
     if (!mounted) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Delete server?")),
-        content: Text(message),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(getLocalText.s("Cancel"))),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(ctx).colorScheme.error),
-            child: Text(getLocalText.s("Delete")),
-          ),
-        ],
-      ),
+    // Задача 790 — правила и DNS на этом сервере: выбор цели замены.
+    final tags = await widget.controller
+        .serverTargetTagsAt(_index, members: {memberIndex});
+    if (!mounted) return;
+    final target = await confirmTargetDelete(
+      context,
+      title: getLocalText.s("Delete server?"),
+      lead: message,
+      message: message,
+      tags: tags,
     );
-    if (confirmed != true || !mounted) return;
+    if (target == null || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
-    await widget.controller.removeMemberAt(idx, memberIndex);
+    await widget.controller.removeMemberAt(idx, memberIndex, to: target);
     setState(() {});
   }
 
@@ -1071,6 +1112,15 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
                 onTap: () {
                   Navigator.pop(ctx);
                   unawaited(_editMember(memberIndex));
+                },
+              ),
+            if (!broken && !isGroup)
+              ListTile(
+                leading: const Icon(Icons.copy_all_outlined),
+                title: Text(getLocalText.s("Duplicate")),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(_duplicateMember(memberIndex));
                 },
               ),
             ListTile(
@@ -1551,6 +1601,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             tooltip: getLocalText.s("Test actions"),
             icon: const Icon(Icons.more_vert, size: 20),
             onSelected: (v) {
+              if (v == 'test_enabled') unawaited(_testEnabledOnly());
               if (v == 'disable_slow') unawaited(_disableSlowerThan());
               if (v == 'disable_dead') unawaited(_disableUnreachable());
               if (v == 'delete_dead') unawaited(_deleteUnreachable());
@@ -1560,6 +1611,13 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
               return [
+                // Обращение 256 — не ждёт прошлого теста, в отличие от
+                // пунктов ниже.
+                PopupMenuItem(
+                    value: 'test_enabled',
+                    enabled: !_testing && !_stopping && _hasEnabledMembers,
+                    child: Text(getLocalText.s("Test enabled only"))),
+                const PopupMenuDivider(),
                 PopupMenuItem(
                     value: 'disable_slow',
                     enabled: ready,
@@ -1798,6 +1856,20 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       currentFolder: _folder,
     );
     if (chosen == null || !mounted) return;
+    // Главное Направление не должно остаться без серверов: отказ —
+    // SnackBar'ом, прежнее значение остаётся.
+    final entry = widget.entry;
+    final err = await widget.controller.mainDirectionDetourCheck(
+        entry.withDetourPolicy(entry.detourPolicy.copyWith(
+            overrideDetour: chosen.link,
+            useDetourServers: chosen.link.isNotEmpty ? true : null)),
+        [chosen.link]);
+    if (!mounted) return;
+    if (err != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.render())));
+      return;
+    }
     setState(() {
       widget.entry.overrideDetour = chosen.link;
       if (chosen.link.isNotEmpty) widget.entry.useDetourServers = true;

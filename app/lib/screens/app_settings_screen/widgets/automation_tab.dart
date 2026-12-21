@@ -308,7 +308,7 @@ class _AutomationTabState extends State<AutomationTab> {
           title: Text(getLocalText.s("Lifecycle")),
           subtitle: const Text(
             // l10n-exempt: broadcast event names (wire values)
-            'VPN_CONNECTED · DISCONNECTED · ERROR · REVOKED · '
+            'VPN_CONNECTED · VPN_DISCONNECTED · VPN_ERROR · VPN_REVOKED · '
             'UPDATE_AVAILABLE · PERMISSION_NEEDED',
           ),
           value: _emitLifecycle,

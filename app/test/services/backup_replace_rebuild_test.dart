@@ -7,6 +7,7 @@ import 'package:lxbox/screens/home/bootstrap_rebuild.dart';
 import 'package:lxbox/services/backup_service.dart';
 import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 import 'package:lxbox/services/workspaces/workspace_controller.dart';
@@ -63,11 +64,19 @@ void main() {
 
   late StorageSandbox box;
   setUp(() async {
+    // Задача 811 — очередь файла пар прошлого теста сюда не тянется.
+    PendingGroupPicks.resetForTesting();
     box = await StorageSandbox.create();
     ConfigDirtyCheck.resetForTesting();
     WorkspaceController.I.takePendingSubscriptionRefresh();
   });
-  tearDown(() => box.dispose());
+  tearDown(() async {
+    // Задача 811 — загрузка слота и внешняя запись правят файл пар;
+    // дождаться очереди до снятия моков и удаления каталогов.
+    await PendingGroupPicks.read();
+    PendingGroupPicks.resetForTesting();
+    await box.dispose();
+  });
 
   File configFile() => File('${box.docsPath}/singbox_config.json');
 

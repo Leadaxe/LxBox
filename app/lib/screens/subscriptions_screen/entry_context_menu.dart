@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../controllers/subscription_controller.dart';
 import '../../models/server_list.dart';
 import '../../models/ui_msg.dart';
+import '../../services/copy_names.dart';
 import '../../services/subscription/auto_updater.dart';
 import '../../services/subscription/input_helpers.dart';
 import 'folder_picker.dart';
@@ -137,6 +138,22 @@ void showEntryContextMenu(
                 }
               },
             ),
+          // Копия на месте, выключенная, «X #2» (решение владельца 21.12.2026).
+          if (entry.list is UserServer)
+            ListTile(
+              leading: const Icon(Icons.copy_all_outlined),
+              title: Text(getLocalText.s("Duplicate")),
+              onTap: () async {
+                Navigator.pop(ctx);
+                final i = subController.entries.indexOf(entry);
+                if (i < 0) return;
+                final name = await subController.duplicateServerAt(i);
+                if (name == null || !context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(getLocalText.s(
+                        "Copy added below, turned off. Turn it on when it's ready."))));
+              },
+            ),
           ListTile(
             leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
             title: Text(getLocalText.s("Delete"), style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -191,11 +208,21 @@ void _showFolderContextMenu(
             onTap: () async {
               Navigator.pop(ctx);
               if (!context.mounted) return;
-              final name = await showFolderNameDialog(context,
-                  initial: getLocalText.s("%s copy", entry.name),
-                  title: getLocalText.s("Duplicate folder"));
-              if (name == null) return;
-              await subController.duplicateFolderAt(index, name);
+              // Имя и префикс копии сами: «X» → «X #2», «X #4» → «X #5» (решение
+              // владельца 21.12.2026).
+              final r = await showDuplicateFolderDialog(context,
+                  initialName: nextCopyLabel(
+                      entry.name.trim(),
+                      subController.entries
+                          .map((e) => e.name.trim())
+                          .toSet()
+                          .contains),
+                  initialPrefix: nextFolderCopyPrefix(
+                      folder.tagPrefix,
+                      subController.entries.map((e) => e.list.tagPrefix)));
+              if (r == null) return;
+              await subController.duplicateFolderAt(index, r.name,
+                  tagPrefix: r.prefix);
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text(getLocalText.s(
@@ -218,8 +245,15 @@ void _showFolderContextMenu(
                 await confirmAndClearFolder(context, subController, index);
                 return;
               }
-              await subController.deleteFolderAt(index,
-                  keepServers: choice == 'keep');
+              if (!context.mounted) return;
+              final target = choice == 'keep'
+                  ? 'vpn-1'
+                  : await confirmFolderTargets(context, subController, entry);
+              if (target == null) return;
+              final at = subController.entries.indexOf(entry);
+              if (at < 0) return;
+              await subController.deleteFolderAt(at,
+                  keepServers: choice == 'keep', to: target);
             },
           ),
         ],

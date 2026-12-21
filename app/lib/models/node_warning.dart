@@ -740,6 +740,7 @@ final class RegistryWarning extends NodeWarning {
     this.params = const {},
     this.ownerTag = '',
     this.applied = true,
+    this.displayParams = const {},
   });
 
   /// Код из `registry/warnings.json` — он же код конформанса (PARSING_PRINCIPLES §6).
@@ -754,6 +755,16 @@ final class RegistryWarning extends NodeWarning {
 
   /// Прочие подстановки текста (`with`, `requires`, `winner`, `method`).
   final Map<String, String> params;
+
+  /// Подстановки ТОЛЬКО для показа человеку, поверх [params]: параметр
+  /// контракта остаётся машинным (тег), а текст называет то же подписью
+  /// (`group` у `node_detour_through_group`: тег Направления → «⚙ VPN ②»).
+  /// Вне [props]: идентичность записи — контрактные [params].
+  final Map<String, String> displayParams;
+
+  /// Подстановки текста: [params] с [displayParams] поверх.
+  Map<String, String> get shownParams =>
+      displayParams.isEmpty ? params : {...params, ...displayParams};
 
   /// §477 — тег записи, СНЯТОЙ ЦЕЛИКОМ (`on_invalid: drop_node`), для
   /// `dropped[].ref` контракта (corpus/README «Отбраковки», D-088). Пусто у
@@ -781,6 +792,7 @@ final class RegistryWarning extends NodeWarning {
           params: params,
           ownerTag: ownerTag,
           applied: false,
+          displayParams: displayParams,
         )
       : this;
 
@@ -795,6 +807,7 @@ final class RegistryWarning extends NodeWarning {
       params: params,
       ownerTag: ownerTag,
       applied: applied,
+      displayParams: displayParams,
     );
   }
 
@@ -813,11 +826,13 @@ final class RegistryWarning extends NodeWarning {
   /// иначе machine-поверхности зависели бы от языка UI.
   @override
   String messageWith(GetLocalText t) =>
-      registryTitle(code, _langFor(t), path: path, value: value, params: params);
+      registryTitle(code, _langFor(t),
+          path: path, value: value, params: shownParams);
 
   /// Карточка узла — `text_<lang>` реестра. Пусто = кода в реестре нет.
   String detailWith(GetLocalText t) =>
-      registryText(code, _langFor(t), path: path, value: value, params: params);
+      registryText(code, _langFor(t),
+          path: path, value: value, params: shownParams);
 
   /// [GetLocalText.en] — const-синглтон пиненного английского, поэтому
   /// отличить его от локализатора активной локали можно по идентичности:

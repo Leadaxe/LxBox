@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../vpn/box_vpn_client.dart';
+import 'pending_group_picks.dart';
 
 /// §076 — Bootstrap mtime compare: settings_file.mtime > config_file.mtime
 /// → settings новее → config устарел → configDirty = true.
@@ -93,6 +94,10 @@ class ConfigDirtyCheck {
     // §768 — конфиг собран прошлой версией приложения: после обновления
     // новое ядро может его не принять, mtime об этом не знает.
     if (await BoxVpnClient().isConfigFromOtherVersion()) return true;
+    // Задача 811 — настройки заменены целиком (слот Workspaces, бэкап), а
+    // конфиг на диске — прежних: флаг в памяти умер с процессом, а время
+    // изменения смена слота выравнивает в ту же секунду.
+    if (await PendingGroupPicks.configPredatesSettings()) return true;
     final s = await settingsModifiedTime();
     final c = await configModifiedTime();
     if (s == null) return false; // fresh install / no settings

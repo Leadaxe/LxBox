@@ -8,9 +8,724 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Core sing-box-lx `v1.15.0-lx.1-rc.8`
+  ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
+  its domain no longer opens on the browser's second try over QUIC. An app that
+  uses IPv6 through a server without IPv6 gets a refusal at once and goes to
+  IPv4 ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)); the switch
+  is in Traffic Processing. WARP no longer stays silent for 15–20 seconds after
+  a return to Wi-Fi. Hysteria 2, TUIC and Hysteria keep the order of incoming UDP
+  packets. A delay check trusts a root certificate set in the config. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.8`. Сайт, запрещённый по домену, больше не
+  открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
+  IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
+  выключатель — в правиле Traffic Processing. WARP больше не молчит 15–20 секунд
+  после возврата на Wi-Fi. Hysteria 2, TUIC и Hysteria не переставляют входящие
+  UDP-пакеты. Проверка задержки доверяет корневому сертификату из конфига.)
+
+- **A node the core refuses no longer blocks a restart of the VPN**
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an
+  updated subscription or a changed setting brings a node the core does not
+  accept, Reload, the automatic restart and the button tap switch that node off
+  the same way Start does, while the VPN keeps working, and then apply the new
+  config; the banner names the nodes. (RU: Узел, который не принимает ядро,
+  больше не мешает перезапуску VPN: Reload, автоперезапуск и нажатие кнопки
+  выключают такой узел так же, как Start, пока VPN продолжает работать, и
+  применяют новый конфиг; плашка называет выключенные узлы.)
+
+### Added
+
+- **ip.wtf in the ready checks of a server and of URL check.** It shows the exit
+  address with its country, city and provider, so the exit can be compared with
+  IP info. (RU: ip.wtf среди готовых проверок сервера и URL check. Показывает
+  адрес выхода, страну, город и провайдера: выход можно сверить с IP info.)
+- **DNS queries in Statistics → Conns
+  ([task 816](docs/spec/tasks/816-conns-rejected-and-dns.md)).** Two buttons
+  above the list, Connections and DNS, choose what it shows. With DNS on, each
+  query has its app, name, answer or failure reason, and server. DNS is off when
+  the tab opens. (RU: Над списком в «Статистика → Соед.» две кнопки,
+  «Соединения» и DNS: они выбирают, что показывать. С включённой DNS у каждого
+  запроса видны приложение, имя, ответ или причина сбоя и сервер. При открытии
+  вкладки DNS выключена.)
+- **Traffic Processing can be moved
+  ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)).** A new setting
+  in the rule, "Allow moving this rule", off by default, for advanced users.
+  Rules placed above it run before sniffing and DNS hijacking. Turned off again,
+  the rule returns to the top. (RU: Правило Traffic Processing можно двигать:
+  в нём появилась настройка «Разрешить перемещение правила», по умолчанию
+  выключена, для опытных пользователей. Правила выше него выполняются до анализа
+  трафика и перехвата DNS. Если настройку выключить, правило возвращается
+  наверх.)
+
+### Changed
+
+- **The Routing list names the changed settings of a preset as its window does.**
+  The line under the rule reads "Allow moving this rule: on" instead of
+  "move_enabled: true"; a choice from a list and a Direction show their names.
+  (RU: в списке Routing под готовым правилом изменённые настройки названы так
+  же, как в его окне: «Разрешить перемещение правила: вкл.» вместо
+  «move_enabled: true». Вариант из списка и Направление показаны своими
+  названиями.)
+- **Every server has its own name
+  ([task 790](docs/spec/tasks/790-rule-target-servers.md)).** Saving a server
+  under a name that another of your servers already has, in any folder and even
+  if it is off, opens a window with a free name. A server you add, move or copy
+  with its folder gets a free name at once, and the rules that use it follow.
+  Before, the second one got a number only in the config. (RU: у каждого сервера
+  своё имя. Если сохранить сервер под именем, которое уже носит другой ваш
+  сервер, в любой папке и даже выключенный, откроется окно со свободным именем.
+  Добавленный, перенесённый или скопированный с папкой сервер сразу получает
+  свободное имя, и правила на него идут за ним. Раньше номер второму серверу
+  давала только сборка конфига.)
+- **TUN `Stack`: `go` instead of `gvisor` and `mixed`, and it is the default
+  ([task 815](docs/spec/tasks/815-tun-stack-go.md)).** On core 1.15 both old
+  names already ran the core's own stack, and its name is `go`. The list is now
+  `go` and `system`; a saved `gvisor` or `mixed` shows as `go`, a saved `system`
+  stays. Who never changed Stack moves from `system` to `go`. In a backup and in
+  the desktop transfer file `go` is written as `gvisor`, so L×Box 2.26 and the
+  launcher can still use the file. (RU: TUN `Stack`: `go` вместо `gvisor` и
+  `mixed`, и он же по умолчанию. На ядре 1.15 оба прежних имени и так запускали
+  собственный стек ядра, его имя — `go`. В списке теперь `go` и `system`;
+  сохранённые `gvisor` и `mixed` показываются как `go`, сохранённый `system`
+  остаётся. Кто Stack не менял, переходит с `system` на `go`. В бэкапе и в файле
+  переноса на компьютер `go` записан как `gvisor`, поэтому файл по-прежнему
+  подходит L×Box 2.26 и лаунчеру.)
+- **The MTU of an AmneziaWG server is no longer lowered
+  ([task 473](docs/spec/tasks/473-contract-115-awg-mtu-by-registry.md)).** A
+  value from a link, a `.conf`, a `vpn://` profile or a subscription used to be
+  replaced with 1280. Now it is used as written, for saved servers too; above
+  1360 the server gets a warning. A server without an MTU gets 1360 instead of
+  1280. Plain WireGuard and the WARP servers the app creates are not affected.
+  **If an AmneziaWG server connects but no data goes through after the update,
+  set its MTU to 1360, and if that does not help, to 1280.** (RU: MTU сервера
+  AmneziaWG больше не урезается. Раньше значение из ссылки, `.conf`, профиля
+  `vpn://` или подписки заменялось на 1280, теперь оно остаётся как написано, в
+  том числе у сохранённых серверов; выше 1360 сервер получает предупреждение.
+  Сервер без MTU получает 1360 вместо 1280. Обычный WireGuard и серверы WARP,
+  созданные приложением, не меняются. **Если после обновления сервер AmneziaWG
+  подключается, а данные не идут, поставьте ему MTU 1360, а если не поможет —
+  1280.**)
+- **Debug API: a routing rule with a wrong field is refused
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#правила-маршрутизации--лишнее-поле-в-post-rules-и-patch-rulesid)).**
+  `POST /rules` with the conditions and `outbound` inside `body` answered 201
+  and created a rule without conditions. Now an unknown field, a field of
+  another rule kind or a rule without conditions → 400 that names the field,
+  and nothing is written; `PATCH /rules/{id}` checks the same way and applies
+  `json`. A rule set and domains in one `POST` are both kept. (RU: Debug API:
+  правило маршрутизации с неверным полем отклоняется. `POST /rules` с условиями
+  и `outbound` внутри `body` отвечал 201 и создавал правило без условий. Теперь
+  неизвестное поле, поле другого вида или правило без условий → 400 с названием
+  поля, ничего не записано; `PATCH /rules/{id}` проверяет так же и применяет
+  `json`. Набор правил и домены в одном `POST` сохраняются оба.)
+- **Debug API: a body field that would not be applied is refused
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#лишнее-поле-тела--все-маршруты)).**
+  A typo used to be lost under a success answer, and `PUT /settings/ping_options`
+  or `/settings/node_sort` with one erased the stored groups or order. Now an
+  unknown field, a field of another record kind (`url` of a server) or of another
+  request → 400 that names the field, and nothing is written, on every route
+  that reads a body. A `GET` answer can
+  be sent back; the masked `url` of a subscription no longer replaces the real
+  one. `label`, `idle_timeout`, `strip_evasion` and `strip` of a chain → 400.
+  (RU: Debug API: поле тела, которое не будет применено, отклоняется на всех
+  маршрутах, которые читают тело. Раньше опечатка терялась при ответе об успехе, а в
+  `PUT /settings/ping_options` и `/settings/node_sort` стирала сохранённые группы
+  или порядок. Теперь неизвестное поле, поле другого вида записи (`url` у
+  сервера) или другого запроса → 400 с названием поля, ничего не записано. Ответ
+  `GET` можно отправить обратно; замаскированный `url` подписки больше не
+  заменяет настоящий. `label`, `idle_timeout`, `strip_evasion` и `strip` у
+  цепочки → 400.)
+- **Debug API: a setting with a fixed list of values refuses any other
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  `PUT /settings/vars/tun_stack` with `lwip` was saved and went into the core
+  config. Now a value outside the list → 400 with the allowed values, and nothing
+  is written; the same goes for every setting whose list is closed, for the
+  variables of preset rules and template DNS servers, and for the modes of
+  `node_sort` and `vpn_mode`. `gvisor` and `mixed` are still accepted and saved
+  as `go`. (RU: Debug API: настройка с
+  фиксированным списком значений не принимает чужое. `PUT
+  /settings/vars/tun_stack` с `lwip` сохранялось и уходило в конфиг ядра. Теперь
+  значение не из списка → 400 с перечнем допустимых, ничего не записано; так у
+  каждой настройки с закрытым списком, у переменных пресет-правил и DNS-серверов
+  шаблона, у режимов `node_sort` и `vpn_mode`. `gvisor` и `mixed` по-прежнему
+  принимаются и сохраняются как `go`.)
+- **A backup with a value this version does not know is restored without it
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#значение-не-из-списка--put-settingsvarskey)).**
+  Such a value went into the settings and then into the core config. Now the
+  current value stays, or the default if there is none, and the rest of the
+  backup is applied. The same goes for a desktop transfer file. The restore
+  summary now says "3 settings not applied" instead of "3 unknown keys skipped";
+  `POST /backup/import` names the settings in `dropped_keys`. An empty (`null`)
+  value no longer keeps the VPN from starting. Settings the app itself removed
+  long ago are not counted as lost. (RU: Бэкап со значением, которого
+  эта версия не знает, восстанавливается без него. Раньше такое значение попадало
+  в настройки, а оттуда в конфиг ядра. Теперь остаётся действующее значение, а
+  если его нет — умолчание, остальное из бэкапа применяется. Так же читается файл
+  переноса с компьютера. Итог восстановления пишет «Не применено настроек: 3»
+  вместо «3 неизвестных ключа пропущено», `POST /backup/import` называет
+  настройки в `dropped_keys`. Пустое значение (`null`) больше не мешает VPN
+  запуститься. Настройки, которые приложение само давно убрало, потерянными не
+  считаются.)
+- **Debug API: the body of a standalone server can be edited
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#raw-одиночного-сервера--patch-subsid)).**
+  `PATCH /subs/{id}` takes `raw` — the node's own text, saved the same way as
+  on the Source tab: id, position, on/off, detour, TLS and links to the node
+  stay. Empty or unparsable text, several nodes or a refusal by the core → 400,
+  the old node stays. A bad field in this request no longer leaves the other
+  fields applied, and the same goes for a node in a folder
+  (`PATCH /folders/{id}/members/{idx}`): a refused detour no longer leaves the
+  new text saved, and the core checks a JSON node there too. Text of another node type
+  (VLESS → Trojan) → 409 unless the request has `"force": true`; several nodes
+  sent to one folder node → 400. `raw` sent to an auto node in a folder
+  → 409 instead of replacing the group with a server. (RU: Debug API: тело одиночного сервера можно править.
+  `PATCH /subs/{id}` принимает `raw` — текст самого узла, запись как на вкладке
+  Source: id, место, вкл/выкл, detour, TLS и ссылки на узел остаются. Пустой
+  или неразобранный текст, несколько узлов, отказ ядра → 400, прежний узел цел.
+  Негодное поле в этом запросе больше не оставляет остальные поля
+  применёнными. То же у узла в папке (`PATCH /folders/{id}/members/{idx}`):
+  отказ по detour больше не оставляет новый текст записанным, а JSON-узел там
+  тоже проверяет ядро. Текст узла другого
+  типа (VLESS → Trojan) → 409, пока в запросе нет `"force": true`; несколько
+  узлов на место одного в папке → 400. `raw` узлу автовыбора в папке → 409, раньше группа
+  заменялась сервером.)
+- **A rule and a DNS server can go to a server in a folder
+  ([task 790](docs/spec/tasks/790-rule-target-servers.md#update-2026-12-19-folder-servers-as-targets)).**
+  The target list gets a collapsed branch per folder that is on, after Servers,
+  as in the Detour server list. The rule follows the server when it is renamed
+  or moved and when the folder prefix changes; deleting the server or the
+  folder asks for another target. A standalone server renamed while it is off
+  no longer loses its rules. Subscription servers are still not offered. (RU:
+  Правило и DNS-сервер можно направить на сервер папки: в списке цели у каждой
+  включённой папки своя свёрнутая ветка, как в выборе Detour server. Правило
+  идёт за сервером при переименовании, переносе и смене префикса папки;
+  удаление сервера или папки спрашивает другую цель. Одиночный сервер,
+  переименованный выключенным, больше не теряет свои правила. Серверов подписок
+  в списке по-прежнему нет.)
+- **Backup import finds the server a rule or a DNS server points to**, also
+  when it has another name here or the launcher wrote the name of a folder
+  server without a space after the folder prefix. Before, the rule could go to
+  a local server with the same name. If it is unclear which server is meant,
+  the rule arrives turned off, and the import preview says why. A server added
+  under the name of any server or node already here gets `-2`. (RU: Импорт бэкапа находит сервер, на который
+  ведёт правило или DNS-сервер, и когда здесь он назван иначе, и когда лаунчер
+  записал имя сервера папки без пробела после префикса. Раньше правило могло
+  уйти на здешний сервер с тем же именем. Если неясно, какой сервер
+  имелся в виду, правило приезжает выключенным, и превью импорта называет
+  причину. Добавленный сервер, чьё имя уже носит любой
+  здешний сервер или узел, получает `-2`.)
+- **Debug API: a server in use is not deleted without a replacement.** When a
+  rule, the default route or a DNS server uses the server, `DELETE /subs/{id}`,
+  `/folders/{id}` and `/folders/{id}/members/{idx}` answer 409 with the list of
+  references; repeat with `?target=`. Before, the references moved to `vpn-1`
+  silently. (RU: Debug API: сервер, на который ссылаются, без замены не
+  удаляется. Если его использует правило, маршрут по умолчанию или DNS-сервер,
+  ответ 409 со списком ссылок; повторите с `?target=`. Раньше ссылки молча
+  уходили на `vpn-1`.)
+- **FakeIP hands out IPv6 addresses from `2001:2::/48`
+  ([task 813](docs/spec/tasks/813-fakeip-ipv6-public-range.md)).** The default
+  IPv6 pool was `fc00::/18`. Chrome and Edge treat `fc00::` addresses as a
+  local network and blocked a site's images and scripts when the page came over
+  a fake IPv4 address and the rest over a fake IPv6 one. A pool typed by hand
+  stays; the core forgets the old fake addresses once. (RU: FakeIP раздаёт
+  IPv6-адреса из `2001:2::/48` вместо `fc00::/18`: Chrome и Edge считают
+  `fc00::` локальной сетью и блокировали картинки и скрипты сайта. Свой
+  диапазон остаётся; ядро один раз забывает старые подменные адреса.)
+- **Path MTU: a tab in Diagnostics and an upper limit setting
+  ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** Menu →
+  Diagnostics has a Path MTU tab with the same block as on the `direct` node.
+  The gear in the block header opens Upper limit: empty — the search goes up
+  to the interface MTU as before; a number from 576 to 9000 makes it probe
+  sizes up to that value, above the interface MTU too. The setting is not
+  stored. A result that reached the interface MTU now says so: «The limit is
+  the interface MTU (1500), it is set by the network, not by L×Box» — a
+  larger packet that may not be fragmented does not leave the device. Debug
+  API: `limit=` on `POST /action/pathmtu`. (RU: Path MTU: вкладка в
+  Diagnostics и настройка верхнего предела. В меню → Diagnostics появилась
+  вкладка Path MTU с тем же блоком, что у узла `direct`. Шестерёнка в
+  заголовке блока открывает Upper limit: пусто — поиск идёт до MTU интерфейса,
+  как раньше; число от 576 до 9000 заставляет пробовать размеры до него, в
+  том числе выше MTU интерфейса. Настройка не сохраняется. Итог, дошедший до
+  MTU интерфейса, теперь говорит об этом: «The limit is the interface MTU
+  (1500), it is set by the network, not by L×Box» — более крупный пакет с
+  запретом фрагментации с устройства не уходит. Debug API: `limit=` у
+  `POST /action/pathmtu`.)
+
+- **Core sing-box-lx `v1.15.0-lx.1-rc.5`.** Tailscale between two devices on
+  the beta, and with the official Tailscale client 1.106 and newer, brings the
+  tunnel up again: clipboard, files, SSH and exit through a peer failed after
+  25 seconds with «context deadline exceeded». Core memory no longer grows on
+  connections that one side has finished and the other keeps open: such a
+  connection is closed after 2 minutes without a byte either way. An OpenVPN
+  server whose inline certificate came from a Windows file no longer fails the
+  VPN start. (RU: Ядро sing-box-lx `v1.15.0-lx.1-rc.5`. Tailscale между двумя
+  устройствами на бете и с официальным клиентом Tailscale 1.106 и новее снова
+  поднимает туннель: буфер обмена, файлы, SSH и выход через соседа обрывались
+  через 25 секунд с «context deadline exceeded». Память ядра больше не растёт
+  на соединениях, которые одна сторона закончила, а другая держит открытыми:
+  такое соединение закрывается через 2 минуты без единого байта в обе стороны.
+  Сервер OpenVPN со встроенным сертификатом из файла Windows больше не срывает
+  включение VPN.)
+
+- **Find & replace in a folder looks and works like subscription
+  Filters.** The tab is now a list of rules, each opened in the same editor
+  as a subscription rule: several conditions joined by AND / OR, Not and
+  Case-sensitive, "Set whole value" or "Substitute part" for Replace. Several
+  rules run in one Apply, top to bottom. A rule with no value acts on every
+  server of the folder. The rules still run once and are not kept. The Path
+  fields of the rule editor, in a folder and in a subscription, suggest the
+  paths of the servers. (RU: Find & replace в папке выглядит и работает как
+  Filters подписки. Вкладка стала списком правил, каждое открывается в том
+  же редакторе, что правило подписки: несколько условий через AND / OR, Not
+  и Case-sensitive, для Replace — «Set whole value» или «Substitute part».
+  Несколько правил выполняются за один Apply, сверху вниз. Правило без
+  значения действует на каждый сервер папки. Правила по-прежнему разовые и
+  не сохраняются. Поля Path в редакторе правила, в папке и в подписке,
+  подсказывают пути серверов.)
+
+- **A server name you set yourself is kept exactly as written.** The
+  default emoji (⚡, 🏠, 🚀 and so on) is added only to a name the app makes
+  up: a link with no name after `#`, a JSON node with no `tag`, a `vpn://`
+  key with no profile name, a WireGuard config with no name. A tag in pasted
+  JSON, a name after `#` in a link, the profile name in a `vpn://` key, a
+  WireGuard file name and a name sent through the Debug API stay as they are.
+  So a rule whose target is `warp-v6` finds a server added as `warp-v6`.
+  Before, such a server became «⚡ warp-v6» and the rule was dropped with
+  «target warp-v6 not found». The SOCKS5, HTTP, Tailscale and OpenConnect
+  forms now open with the default name and its emoji already in the Tag
+  field. What is in the field is saved; if you delete the emoji, the name
+  stays without it. Servers added before keep their names. (RU: Имя
+  сервера, которое вы задали сами, сохраняется как написано. Значок по
+  умолчанию (⚡, 🏠, 🚀 и др.) ставится только имени, которое придумывает
+  приложение: ссылке без имени после `#`, JSON-узлу без `tag`, ключу
+  `vpn://` без имени профиля, WireGuard-конфигу без имени. Тег во
+  вставленном JSON, имя после `#` в ссылке, имя профиля в ключе `vpn://`,
+  имя файла WireGuard и имя, переданное через Debug API, не меняются.
+  Поэтому правило с целью `warp-v6` находит сервер, добавленный как
+  `warp-v6`. Раньше такой сервер становился «⚡ warp-v6», и правило
+  снималось с предупреждением «target warp-v6 not found». Формы SOCKS5, HTTP,
+  Tailscale и OpenConnect открываются с именем по умолчанию и значком уже в
+  поле Tag. Сохраняется то, что в поле; если стереть значок, имя останется
+  без него. Уже добавленные серверы сохраняют свои имена.)
+
+### Added
+
+- **Usage counters on the device and a “See what is sent” screen.** The app
+  keeps on the device counters for the last 2 days (up to 30 days while
+  sharing is on) — on which days the VPN or the local proxy ran, for how long and how many times it was started; older
+  days are erased, and the counters are not part of the backup, the transfer
+  to another device or the support dump. **See what is sent** shows the report
+  as it would leave: the features in use decoded by the dictionary of numbers
+  and the exact JSON. (RU: Счётчики использования на устройстве и экран «Посмотреть,
+  что отправляется». Приложение хранит на
+  устройстве счётчики за последние 2 дня (до 30 дней, пока статистика
+  включена) — в какие дни работал VPN или
+  локальный прокси, сколько времени и сколько раз его запускали; более старые
+  дни стираются, в резервную копию, перенос и дамп счётчики не входят.)
+- **See what is sent also shows failures, server switches and how often
+  actions are used.** The counters on the device now count, per day: a VPN
+  start that failed (by cause), the tunnel stopping by itself, a subscription
+  that did not update, a config that did not build, an app crash — each also
+  split by Wi-Fi and mobile data; Auto server switches; background
+  subscription updates, automation commands, AI assistant calls, Debug API
+  requests, speed tests, backup exports, transfers and diagnostics runs. Also:
+  the share of VPN time on Wi-Fi and on mobile data, whether the server was
+  picked by Auto or by hand, how many servers did not answer the last check,
+  the subscription panel kind, and for a new install where the first server
+  came from and how many days passed before the first connection. Only
+  numbers: no error texts, addresses or network names. They leave the device
+  only in the summary, and only when sharing is on. (RU:
+  «Посмотреть, что отправляется» показывает и сбои, переключения серверов и
+  частоту действий — только числа, без текстов ошибок, адресов и названий
+  сетей; с устройства они уходят только в сводке и только при включённой
+  статистике.)
+
+- **Usage statistics can be shared.** App settings → General → Usage
+  statistics: **Share usage statistics** and **Send only through the VPN or
+  proxy** (on). The app asks once, after the update-check question, in a
+  short window «Help improve L×Box» with one box: the box is ticked in the
+  Google Play and GitHub versions and unticked in the F-Droid version. With
+  the box ticked the window has **OK**; while it is unticked a red note with
+  a link to the full list is shown and the buttons are **No, thanks** and
+  **OK, send**. Back leaves statistics off, and they can be turned off any
+  time in Settings. When
+  sharing is on, at most once a day — or less often if the statistics
+  server asks — the app sends one summary of the whole days since
+  the last send: the app version, the Android version, the app language,
+  the language and region set in the phone settings (not your location),
+  the install day during the first 30 days and only the month after that,
+  which features are on and what failed, with a random ID that is not linked to
+  you. By default it leaves only while the VPN or the local proxy runs, after
+  a random wait of 5–60 minutes. **See what is sent** shows the exact summary
+  with the ID; **Delete my data** asks the server to delete everything under
+  the ID and erases it on the device. Turning sharing off erases the ID. The
+  ID, both switches and the send times are kept outside the settings, so a
+  backup, a transfer, a support dump and a workspace switch do not carry
+  them. The privacy policy has a new section about it. (RU: Статистикой
+  использования можно поделиться. Настройки → General → Usage statistics:
+  «Отправлять статистику» и «Только через VPN или прокси» (вкл.); приложение
+  спрашивает один раз, после вопроса о проверке обновлений, в коротком окне
+  «Help improve L×Box» с одной галочкой: в версиях из Google Play и с GitHub
+  галочка поставлена, в версии из F-Droid снята. С галочкой в окне кнопка
+  OK; пока галочка снята, виден красный блок со ссылкой на полный список и
+  кнопки «No, thanks» и «OK, send». «Назад» оставляет статистику выключенной, выключить
+  её можно в любой момент в настройках. Не чаще раза в день уходит сводка
+  за полные дни: версия приложения и Android, язык приложения, язык и
+  регион из настроек телефона (это не местоположение), день установки в
+  первые 30 дней, дальше только месяц, какие функции включены и что сбоило, со
+  случайным ID, не связанным с вами. «Посмотреть, что отправляется»
+  показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
+  устройстве. В политике конфиденциальности — новый раздел.)
+
+- **A rule of several parts can take its Direction from the list.** In a
+  Raw JSON rule written as an array, a part with `"outbound": "@outbound"` goes to
+  the Direction chosen for the rule. Such a rule gets the usual Direction
+  picker in its row and in the rule window, and the choice is kept in
+  backups. Renaming the Direction keeps the rule working. With no Direction
+  chosen the rule is left out of the config with the warning
+  «Rule "Telegram" was left out: its target "@outbound" does not exist.»
+  Same as in the desktop launcher. (RU: Правило из нескольких частей может
+  брать Направление из списка. В правиле Raw JSON, записанном массивом,
+  часть с `"outbound": "@outbound"` ведёт в Направление, выбранное у правила. У
+  такого правила появляется обычный выбор Направления в строке списка и в
+  окне правила, выбор сохраняется в бэкапе. Переименование Направления
+  правило не ломает. Без выбора правило не попадает в конфиг, предупреждение
+  «Rule "Telegram" was left out: its target "@outbound" does not exist.». Так же, как в десктопном лаунчере.)
+
+- **The main Direction (vpn-1) can be used as detour.** Its editor now has
+  the **Use as detour** checkbox, like every other Direction. With it on,
+  the title gets the ⚙ mark and vpn-1 is offered in the detour picker of a
+  server, a folder, a subscription and a chain position. Its role as the
+  default target of rules, DNS and the default route does not change. A
+  save that would leave vpn-1 without servers — every server in it would go
+  through it — is refused, and the previous value stays: «This would leave
+  %s without servers: every server in it would go through it. Keep at least
+  one server in %s that does not use it as detour.», where %s is the title
+  of the main Direction, for example `VPN ①`. The Debug API refuses the same
+  save with 409. A backup with this checkbox on vpn-1, opened in an older
+  version of L×Box, loses the checkbox: servers that went through vpn-1 then
+  go direct, with a warning. Not yet in the desktop launcher. (RU: Главное
+  Направление (vpn-1) можно использовать как detour. В его редакторе
+  появилась галочка «Use as detour», как у остальных Направлений. С ней к
+  названию добавляется ⚙, и vpn-1 предлагается в выборе detour у сервера,
+  папки, подписки и позиции цепочки. Его роль цели по умолчанию для правил,
+  DNS и маршрута по умолчанию не меняется. Сохранение, после которого в
+  vpn-1 не осталось бы серверов (каждый шёл бы через него самого),
+  отклоняется, прежнее значение остаётся; текст отказа на английском, как
+  весь интерфейс, вместо %s — название главного Направления, например
+  `VPN ①`. Debug API отклоняет такое сохранение с кодом 409. Бэкап с этой
+  галочкой на vpn-1, открытый в старой версии L×Box, галочку теряет:
+  серверы, шедшие через vpn-1, идут напрямую, с предупреждением. В
+  десктопном лаунчере этого пока нет.)
+
+### Fixed
+
+- **Importing settings onto a new phone with Merge kept the factory VPN ① and
+  VPN ②.** The filter of VPN ① from the file was lost, a VPN ② removed on the old
+  phone appeared, presets turned off or removed there came back. Routing never
+  changed on this phone is now taken from the file whole, and the import window
+  says `Not changed on this phone: taken from the file` under Routing. (RU:
+  Импорт настроек на новый телефон в режиме Merge оставлял заводские VPN ① и
+  VPN ②: фильтр VPN ① из файла терялся, удалённый на старом телефоне VPN ②
+  появлялся, выключенные и удалённые там пресеты возвращались. Маршрутизация,
+  которую на этом телефоне не меняли, теперь берётся из файла целиком.)
+- **Merge no longer turns back on a preset turned off on this phone.** A preset
+  the phone and the file both have keeps its state on the phone, on or off,
+  with its settings; a preset only the file has comes as in the file. (RU:
+  Merge больше не включает пресет, выключенный на этом телефоне: пресет, который
+  есть и на телефоне, и в файле, остаётся включённым или выключенным, как на
+  телефоне, со своими настройками; пресет, который есть только в файле, приходит
+  как в файле.)
+- **Log: the app's own lines from the VPN service are no longer marked as core
+  lines.** Lines such as `[bg] bg exit vetoed…` and `[vpn] …` are written by the
+  app, not by the core; the log showed them under the core source. (RU: Журнал:
+  строки самого приложения из службы VPN, например `[bg] bg exit vetoed…` и
+  `[vpn] …`, больше не подписаны как строки ядра.)
+- **The running config snapshot no longer stays old after a slow Reload.**
+  When the core took longer than about six seconds to restart, the app kept the
+  previous config as the running one, though the core then ran the new one.
+  `GET /config/running` and the "Config changed" banner went by that old copy.
+  Now the app waits up to about thirty seconds while the answer still differs
+  from the saved config. (RU: Снимок работающего конфига больше не остаётся
+  старым после долгого Reload. Если ядро перезапускалось дольше примерно шести
+  секунд, приложение принимало прежний конфиг за работающий, хотя ядро потом
+  запускало новый; по этой копии отвечали `GET /config/running` и плашка
+  «Config changed». Теперь приложение ждёт до примерно тридцати секунд, пока
+  ответ ядра отличается от сохранённого конфига.)
+- **A config the core refuses no longer turns the VPN off on reload
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)).** The core
+  checks changed settings before the VPN restarts. If it refuses them, the VPN
+  keeps working on the previous ones and the app shows the reason. An automatic
+  update with the app closed is not covered. (RU: Настройки, которые ядро не
+  принимает, больше не выключают VPN при перезапуске. Ядро проверяет изменённые
+  настройки заранее: если не примет, VPN продолжает работать на прежних, а
+  приложение показывает причину. Автоматическое обновление при закрытом
+  приложении так не защищено.)
+- **OpenConnect sign-in form: no false note about a saved password
+  ([task 654](docs/spec/tasks/654-openconnect-fortinet-support.md)).** The form
+  said the password saved in the server settings was probably wrong even when no
+  password was saved. Enter in Username now goes to Password; before, it only hid
+  the keyboard. (RU: Форма входа OpenConnect больше не пишет, что сохранённый в
+  настройках сервера пароль, вероятно, неверен, если пароль не сохраняли. Enter
+  в поле Username переводит к паролю, раньше он только прятал клавиатуру.)
+- **Debug API: `POST /backup/import` answers again
+  ([spec 031](docs/spec/tasks/031F-debug-api/spec.md#ответ-на-запрос-который-перезапускает-сервер)).**
+  A full replace of `storage` was saved, but the connection was cut before the
+  answer. Now the answer arrives; if the port or the token has changed, or the
+  API is turned off, requests in progress are finished first. (RU: Debug API:
+  `POST /backup/import` снова отвечает. Полная замена `storage` сохранялась, но
+  соединение рвалось до ответа. Теперь ответ приходит; если сменились порт или
+  токен либо API выключили, начатые запросы сначала завершаются.)
+- **The summary after importing a desktop transfer file names what was imported
+  ([task 641](docs/spec/tasks/641-backup-import-ui-rules-replaced.md)).** A file
+  with three servers and no rules showed "Imported 0 rules and 4 settings". Now
+  it is "Imported. Servers: 3, folders: 1"; importing the same file again says
+  that nothing has changed. (RU: Итог импорта файла с компьютера называет, что
+  импортировано. После файла с тремя серверами без правил было «Импортировано
+  правил: 0, настроек: 4». Теперь «Импортировано. Серверов: 3, папок: 1», а
+  повторный импорт того же файла говорит, что ничего не изменилось.)
+- **Closed connections leave the Conns list after 30 seconds
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  Without new traffic they used to stay for minutes, and could come back after
+  being removed. (RU: Закрытые соединения уходят из списка Conns через 30
+  секунд. Раньше без нового трафика они висели минутами и могли вернуться после
+  удаления.)
+- **Profiler keeps recording after Reload
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  After Reload with the VPN on, the recording looked active but got no new
+  events until it was switched off and on. Now it goes on by itself, and the
+  events already recorded stay. The connection list in Statistics had the same
+  break. (RU: Запись в Profiler продолжается после Reload. После Reload при
+  включённом VPN запись выглядела включённой, но новых событий не получала, пока
+  её не выключить и не включить. Теперь она идёт дальше сама, записанные события
+  остаются. Тот же обрыв был у списка соединений в Statistics.)
+- **Profiler no longer records one connection twice
+  ([task 605](docs/spec/tasks/605-service-live-automation-workspaces-bugs.md)).**
+  While recording, a connection could get a second open and close, so its
+  traffic was counted twice in the domain and IP lists, and Statistics could
+  show a live connection as closed. (RU: Profiler больше не записывает одно
+  соединение дважды. Во время записи у соединения могли появиться повторные
+  открытие и закрытие: его трафик в списках доменов и IP считался дважды, а
+  Statistics могла показать живое соединение закрытым.)
+- **Path MTU and the MTU it recommends are no longer too high
+  ([task 725](docs/spec/tasks/725-path-mtu-direct-diagnostics.md)).** The ping
+  packets were 8 bytes smaller than the size shown next to them, for IPv4 and
+  IPv6 targets. The result, the recommended WireGuard / AWG and MASQUE MTU and
+  the answer of `POST /action/pathmtu` were 8 bytes too high. The MASQUE
+  recommendation also left out the IP and UDP headers of the outer packet: now
+  it is Path MTU − 79 (− 99 for an IPv6 target) instead of − 51. A tunnel with
+  such an MTU connects and small requests pass, but HTTPS pages can hang. **If
+  you set a node's MTU from this measurement, measure again.** (RU: Path MTU
+  и советы по MTU больше не завышены. Ping-пакеты были
+  на 8 байт меньше показанного размера, для целей IPv4 и IPv6. Итог,
+  рекомендация MTU для WireGuard / AWG и MASQUE и ответ `POST /action/pathmtu`
+  были завышены на 8 байт. Совет для MASQUE к тому же не учитывал заголовки IP
+  и UDP внешнего пакета: теперь это Path MTU − 79 (− 99 для цели IPv6) вместо
+  − 51. Туннель с таким MTU подключается, мелкие запросы
+  проходят, а страницы HTTPS могут зависать. **Если вы ставили MTU узла по
+  этому замеру, измерьте заново.**)
+- **XHTTP headers are no longer lost on import
+  ([#251](https://github.com/Leadaxe/LxBox/issues/251),
+  [task 399](docs/spec/tasks/399-xhttp-fields-lost-in-json-branches.md)).** The
+  `headers` block of an XHTTP server from Xray JSON (`xhttpSettings.headers` or
+  `extra.headers`) or from a link was dropped, and a server or CDN that expects
+  its own header did not answer. Now the headers reach the core and stay in the
+  link when you share the server. A Trojan link now reads all XHTTP settings
+  from `extra`, as VLESS and VMess links do. Values in `extra` with `+` or `%`
+  are no longer changed. (RU: Заголовки XHTTP больше не теряются при импорте.
+  Блок `headers` у сервера XHTTP из Xray JSON (`xhttpSettings.headers` или
+  `extra.headers`) и из ссылки отбрасывался, и сервер или CDN, который ждёт
+  свой заголовок, не отвечал. Теперь заголовки доходят до ядра и остаются в
+  ссылке, когда вы делитесь сервером. Ссылка Trojan теперь читает все настройки
+  XHTTP из `extra`, как ссылки VLESS и VMess. Значения в `extra` со знаками `+`
+  и `%` больше не меняются.)
+- **A server picked in a group while the VPN is off is used when the VPN
+  starts.** In a group with manual choice the core itself remembers the last
+  server. A pick made with the VPN off (on the group screen, in the group
+  editor, or as a Direction's default server) reached only the app settings:
+  the screen showed the new server, and the VPN came up through the old one.
+  Now the app keeps the pick and hands it to the core right after the start.
+  The VPN service does it, so a start from the tile, on boot or by an
+  automation app works too, and so does a start after a Workspaces slot switch
+  or a backup restore. (RU: Сервер, выбранный в группе при выключенном VPN,
+  применяется при запуске. У группы с ручным выбором последний сервер помнит
+  само ядро. Выбор при выключенном VPN (на экране группы, в редакторе группы
+  или как сервер по умолчанию у Направления) попадал только в настройки
+  приложения: экран показывал новый сервер, а VPN включался через старый.
+  Теперь приложение запоминает выбор и передаёт его ядру сразу после запуска.
+  Передаёт служба VPN, поэтому это работает и при запуске плиткой, при
+  загрузке телефона и из приложения автоматизации, а также после смены набора
+  настроек Workspaces или восстановления копии.)
+
+- **A server picked in a manual group is remembered after an app restart.**
+  Before, with the VPN off the pick was refused with «Could not select this
+  server», and with the VPN on it was not saved. With the VPN off the group
+  screen shows the server picked in settings, not the old one. (RU: Сервер,
+  выбранный в ручной группе, запоминается после перезапуска приложения. Раньше
+  при выключенном VPN выбор отклонялся с «Could not select this server», а при
+  включённом не сохранялся. При выключенном VPN экран группы показывает
+  сервер, выбранный в настройках, а не старый.)
+
+- **A start from the tile after a Workspaces slot switch no longer brings the
+  VPN up on the old settings.** The same for a start on boot or by an
+  automation app, and after a backup restore. The VPN does not start, and a
+  notification says «Settings were replaced. Open the app once — the VPN
+  starts then». Opening the app rebuilds the config and starts the VPN. (RU:
+  Запуск плиткой после смены набора настроек больше не поднимает VPN на старых
+  настройках. То же при запуске при загрузке телефона и из приложения
+  автоматизации, и после восстановления копии. VPN не включается, уведомление
+  говорит «Настройки заменены. Откройте приложение один раз — после этого VPN
+  запустится». При открытии приложение пересобирает конфиг и включает VPN.)
+
+- **The ⚠ marks of a config build do not disappear after an app restart.**
+  (RU: Отметки ⚠ после сборки конфига не пропадают после перезапуска
+  приложения.)
+
+- **Usage statistics are checked and sent without the app window.** The
+  summary goes the way the tunnel really runs, not the way saved in settings.
+  A new install introduces itself to the server at once, without waiting for
+  the first whole day. (RU: Статистика проверяется и отправляется без
+  открытого окна. Сводка уходит тем путём, которым на деле работает туннель, а
+  не тем, что сохранён в настройках. Новая установка представляется серверу
+  сразу, не дожидаясь первого полного дня.)
+
+- **Warnings on servers that go through a Direction left without servers.**
+  Each such server and the Direction itself say what happens to the traffic:
+  «blocked too» or «now directly». A Direction whose filter selects no servers
+  warns the same way. (RU: Предупреждения у серверов, которые ходят через
+  опустевшее направление. У каждого такого сервера и у самого Направления
+  сказано, что будет с трафиком: «blocked too» или «now directly».
+  Направление, фильтр которого не выбрал ни одного сервера, предупреждает так
+  же.)
+
+- **A tap on the right part of the traffic bar opens Statistics again.** A tap
+  on the up/down chips still switches volume and speed. (RU: Нажатие на правую
+  часть полосы трафика снова открывает статистику. Нажатие на значки отдачи и
+  загрузки по-прежнему переключает объём и скорость.)
+
+- **Automation: an auto group's own switch is reported with the window
+  closed.** `ACTIVE_NODE_CHANGED` with `reason=urltest` and the Auto switches
+  counter work with the window closed and the screen off. A VPN start or a
+  core restart no longer sends this event. Tasker gets the auto group's server
+  at once when Auto is picked. (RU: Автоматизация: о смене сервера автогруппой
+  сообщается и при закрытом окне. `ACTIVE_NODE_CHANGED` с `reason=urltest` и
+  счётчик Auto switches работают при закрытом окне и выключенном экране.
+  Включение VPN и перезапуск ядра это событие больше не шлют. Tasker сразу
+  получает сервер автогруппы, когда выбран Auto.)
+
+- **A DNS server that belongs to a DNS group can be turned off.** Before,
+  its switch sprang back with «Locked: used by Shield DNS. Remove the
+  reference first.», even when the group itself was off. The group skips
+  servers that are off. A group with no enabled servers left is not written
+  to the config: DNS Final and Default Domain Resolver chosen on it use the
+  first suitable server of your own DNS list meanwhile (servers that presets
+  bring are skipped), the choice itself is kept.
+  Its row shows ⚠ «No enabled servers in this group: it is not written to
+  the config.» Before, such a group stopped the config from being built.
+  A node whose own `domain_resolver` points at a DNS server that is off,
+  removed or an emptied group uses the Default Domain Resolver in the config
+  instead; the node itself is not changed. Whenever DNS Final or
+  Default Domain Resolver points at a server that is not in the config, the
+  replacement now comes only from your own DNS list; before, with the Ru
+  internet segment preset on, it could be the preset's Yandex servers, and
+  all app DNS went there. Deleting a group
+  member still requires deleting the group first. Same as in the desktop
+  launcher. (RU: Сервер, входящий в DNS-группу, выключается. Раньше
+  выключатель возвращался с подсказкой «Locked: used by Shield DNS. Remove
+  the reference first.», даже когда сама группа выключена. Группа
+  выключенные серверы пропускает. Группа, в которой не осталось включённых
+  серверов, в конфиг не попадает: DNS Final и Default Domain Resolver,
+  выбранные на неё, на это время берут первый подходящий сервер вашего
+  списка DNS (серверы пресетов пропускаются), сам выбор сохраняется. В её строке — ⚠ «No enabled servers in this group:
+  it is not written to the config.» Раньше такая группа не давала собрать
+  конфиг.
+  Узел, у которого свой `domain_resolver` указывает на выключенный или
+  удалённый DNS-сервер либо на опустевшую группу, в конфиге берёт Default
+  Domain Resolver; сам узел не меняется. Когда DNS Final или Default
+  Domain Resolver указывает на сервер, которого нет в конфиге, замена теперь
+  берётся только из вашего списка DNS; раньше при включённом пресете Ru
+  internet segment это могли быть серверы Яндекса из пресета, и туда уходил
+  весь DNS приложения.
+  Удалить участника группы по-прежнему можно только после удаления группы.
+  Так же, как в десктопном лаунчере.)
+
+- **Truthful texts for hop chains and detour.** The build warning about a
+  server left out of a Direction because its detour goes through that
+  Direction names the Direction by its title, as in the list, and gives one
+  line for the Direction and its auto twin, not two lines with group tags.
+  The chain editor and the broken-chain banner no longer claim that a
+  server stands at a chain position when it is only part of the Direction
+  or group there: they say `position 2 (direction "VPN ①" includes
+  "server")`. (RU: Правдивые тексты у цепочек и detour. Предупреждение
+  сборки о сервере, вынутом из Направления, потому что его detour идёт
+  через это Направление, называет Направление так, как в списке, и даёт
+  одну строку на Направление и его авто-двойника, а не две строки с тегами
+  групп. Редактор цепочки и баннер сломанной цепочки больше не утверждают,
+  что сервер стоит на позиции цепочки, когда он лишь входит в стоящее там
+  Направление или группу: они пишут «позиция 2 (Направление «VPN ①»
+  включает «server»)».)
+
+- **Settings → Automation names the events in full.** Under Lifecycle it
+  read `DISCONNECTED · ERROR · REVOKED`, while the broadcasts are
+  `VPN_DISCONNECTED`, `VPN_ERROR` and `VPN_REVOKED`; an automation app set
+  up by that label never fired. The label now shows the real names. (RU:
+  Settings → Automation называет события полными именами. Под Lifecycle
+  было написано `DISCONNECTED · ERROR · REVOKED`, а события называются
+  `VPN_DISCONNECTED`, `VPN_ERROR` и `VPN_REVOKED`; автоматизация,
+  настроенная по этой подписи, не срабатывала.)
+
+## [2.26.6] — 2026-12-21
+
+Stable release on core sing-box-lx `v1.14.10-lx.59` (sing-box 1.14.10): the
+work of the 2.27 candidates that does not need core 1.15. Full notes:
+[docs/releases/v2.26.6.md](docs/releases/v2.26.6.md).
+
+### Added
+
+- **Duplicate** for a server, a server in a folder and a subscription node; a
+  taken name gets the next number (`NL` → `NL #2`). (RU: Duplicate для сервера,
+  сервера в папке и узла подписки; занятое имя получает следующий номер.)
+- **Rules move to another device as a link** (`lxbox://rules:…`). (RU: Правила
+  переносятся на другое устройство ссылкой.)
+- Usage statistics, if you agree to share them; vpn-1 as detour; a rule and a
+  DNS server can go to a server in a folder; DNS queries on the Conns tab; Path
+  MTU in Diagnostics. (RU: статистика использования с согласия; vpn-1 как
+  detour; правило и DNS-сервер — на сервер в папке; DNS-запросы во вкладке
+  Conns; Path MTU в Diagnostics.)
+
+### Changed
+
+- **When the core refuses changed settings, the VPN keeps working**: Reload and
+  the automatic restart switch the refused server off, as Start does. (RU: Если
+  ядро не принимает изменённые настройки, VPN продолжает работать: Reload и
+  автоперезапуск выключают отвергнутый сервер, как Start.)
+- **Core `v1.14.10-lx.59`**: WARP answers right after a return to Wi-Fi, an app
+  using IPv6 through a tunnel without IPv6 moves to IPv4 at once, the balancer
+  keeps a whole site on one server, turning the VPN on with many WireGuard or
+  AmneziaWG servers no longer hangs. (RU: ядро `v1.14.10-lx.59`: WARP отвечает
+  сразу после возврата на Wi-Fi, IPv6 через туннель без IPv6 сразу уходит на
+  IPv4, балансировщик держит сайт на одном сервере, включение VPN со многими
+  серверами WireGuard/AmneziaWG не зависает.)
+
 ## [2.26.5] — 2026-12-12
 
 ### Added
+
+- **Routing preset «Tg => ipv6».** Through WARP Telegram's servers do not
+  answer over IPv4 but answer over IPv6. The preset swaps Telegram's IPv4
+  server addresses for their IPv6 pairs and sends Telegram's IPv6 networks to
+  the chosen direction. The Telegram websites (web.telegram.org,
+  telegram.org, t.me) go to their own IPv6 address, so they keep opening.
+  IPv6 on your own network is not needed: the direction carries it, and
+  plain WARP does. Off by default; it sits above user rules,
+  so a Telegram rule of your own does not catch the traffic first. (RU:
+  Пресет маршрутизации «Tg => ipv6». Через WARP серверы Telegram не отвечают
+  по IPv4, а по IPv6 отвечают. Пресет подменяет IPv4-адреса серверов Telegram
+  их IPv6-парами и отправляет IPv6-сети Telegram в выбранное направление.
+  Сайты Telegram (web.telegram.org, telegram.org, t.me) идут на свой
+  IPv6-адрес и продолжают открываться. IPv6 в вашей сети не нужен: его пропускает направление, обычный WARP
+  подходит. По умолчанию выключен; стоит выше пользовательских правил, так
+  что ваше собственное правило для Telegram не перехватит трафик раньше.)
 
 - **Core sing-box-lx `v1.14.9-lx.54`, on upstream sing-box 1.14.9 ([details](docs/KERNEL.md)).**
   A REALITY node can set the client version it declares to the server

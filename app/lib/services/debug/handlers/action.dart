@@ -70,13 +70,19 @@ Future<DebugResponse> actionHandler(
   };
 }
 
-/// POST /action/pathmtu[?target=<host|ip>]
+/// `POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]`
 ///
 /// §725 — замер Path MTU мимо туннеля (тот же поиск, что остров Path MTU у
 /// узла direct). Синхронно: поиск укладывается в ~20 с; страховочная отмена
 /// через 25 с, чтобы ответ успел до таймаута запроса.
 Future<DebugResponse> _pathMtu(DebugRequest req) async {
   final target = (req.q('target') ?? '').trim();
+  final int? limit;
+  try {
+    limit = parsePathMtuLimit(req.q('limit') ?? '');
+  } on FormatException {
+    throw const BadRequest('limit: 576..9000');
+  }
   final cancel = PathMtuCancel();
   final guard = Timer(const Duration(seconds: 25), cancel.cancel);
   try {
@@ -85,6 +91,7 @@ Future<DebugResponse> _pathMtu(DebugRequest req) async {
       const ChannelPathMtuProber(),
       target.isEmpty ? kPathMtuDefaultTarget : target,
       cancel: cancel,
+      limit: limit,
     );
     return JsonResponse({
       'ok': true,
@@ -272,6 +279,24 @@ Future<DebugResponse> _urltestAll(DebugContext ctx) async {
 
 Future<DebugResponse> _switchNode(DebugRequest req, DebugContext ctx) async {
   final tag = req.requiredQuery('tag');
+  final group = req.query['group'];
+  // Без group (или group = выбранная) — выбор в группе главного экрана, как у
+  // Intent API. С group — выбор внутри любого селектора, например вложенного
+  // Направления, как на экране узла; группа главного экрана не меняется.
+  if (group != null && group.isNotEmpty) {
+    final home = ctx.requireHome();
+    if (group != home.state.selectedGroup) {
+      if (tag.isEmpty) throw const BadRequest('"tag" empty');
+      if (!home.state.groups.contains(group)) {
+        throw NotFound('group not found: "$group"');
+      }
+      if (!home.state.tunnelUp) throw const Conflict('tunnel not connected');
+      if (!await home.selectInGroup(group, tag)) {
+        throw Conflict('node switch failed: "$tag" in "$group"');
+      }
+      return _ok('switch-node', {'tag': tag, 'group': group});
+    }
+  }
   await automation.actionSwitchNode(tag, ctx);
   return _ok('switch-node', {'tag': tag});
 }
@@ -421,7 +446,7 @@ Future<DebugResponse> _forceStopVpn(DebugContext ctx) async {
 Future<DebugResponse> _reconnect(DebugContext ctx) async {
   final home = ctx.requireHome();
   await home.reconnect();
-  return _ok('reconnect');
+  return _ok('reconnect', {'error': ?home.reloadRefusal});
 }
 
 /// `POST /action/reload-vpn` — in-place reload sing-box runtime БЕЗ убийства
@@ -432,7 +457,12 @@ Future<DebugResponse> _reloadVpn(DebugContext ctx) async {
   final home = ctx.requireHome();
   final canReload = home.canReload;
   if (canReload) await home.reloadVpn();
-  return _ok('reload-vpn', {'applied': canReload});
+  // Задача 818 — ядро не приняло конфиг: reload не выполнен, VPN на прежнем.
+  final refusal = canReload ? home.reloadRefusal : null;
+  return _ok('reload-vpn', {
+    'applied': canReload && refusal == null,
+    'error': ?refusal,
+  });
 }
 
 /// `POST /action/clear-error` — сбросить lastError-баннер программно (после того

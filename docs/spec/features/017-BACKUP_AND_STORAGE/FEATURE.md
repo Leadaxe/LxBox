@@ -61,7 +61,7 @@ entry); **the input is default-deny**; **a failure does not wipe settings**
   unit tests "not JSON — rejected", "no app/kind markers — rejected", "old
   format without storage — rejected". **Mutation:** partial parsing.
 - **P5. The input is default-deny.** Unknown top-level keys and vars are
-  dropped in both modes and counted ("N unknown keys skipped"). The
+  dropped in both modes and counted ("N settings not applied"). The
   "already asked" flags of startup prompts (`wizard_*`,
   `notif_perm_prompted_v1`) are known-ignored: they travel in the export,
   import does not apply them and does not count them as unknown (§600).
@@ -72,8 +72,11 @@ entry); **the input is default-deny**; **a failure does not wipe settings**
   record identity (sources by `id`, chains, Directions and DNS servers by
   tag, rules by `ref` / `id` / content), new records are appended after the
   receiver's; a scalar or var keeps the receiver's value, a key the receiver
-  lacks comes from the file (§633). **Witness:** unit tests "merge keeps
-  untouched keys", "sources are appended by id", `backup_merge_test.dart`.
+  lacks comes from the file (§633). One exception: routing the receiver never
+  changed (equal to a new install of this version) is not the receiver's own
+  and is taken from the file whole. **Witness:** unit tests "merge keeps
+  untouched keys", "sources are appended by id", `backup_merge_test.dart`;
+  `backup_merge_factory_routing_test.dart`.
   **Mutation:** a top-level upsert (a file key replaces the receiver's).
 - **P7. Replace replaces the selected categories; unselected categories keep
   the receiver's values.** A selected category is replaced wholesale by the

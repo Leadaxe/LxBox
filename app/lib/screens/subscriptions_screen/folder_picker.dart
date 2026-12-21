@@ -9,6 +9,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../services/link_groups/link_group_refs.dart';
 import '../../services/node_link_address.dart' show folderMemberAddress;
 import '../../models/link_group.dart' show GroupMemberType;
+import '../target_delete_confirm.dart';
 
 /// §234 — bottom-sheet выбора папки (для «Move to folder…»). Показывает все
 /// папки кроме [excludeId] + пункт «New folder…» (создаёт и сразу выбирает).
@@ -116,6 +117,62 @@ Future<String?> showFolderNameDialog(BuildContext context,
   return (name == null || name.isEmpty) ? null : name;
 }
 
+/// Окно «Duplicate folder»: имя копии и префикс тегов её серверов. Префикс
+/// подставлен сам («X» → «X #2», решение владельца 21.12.2026), его можно
+/// поправить. `null` — отмена.
+Future<({String name, String prefix})?> showDuplicateFolderDialog(
+    BuildContext context,
+    {required String initialName,
+    required String initialPrefix}) async {
+  final nameCtl = TextEditingController(text: initialName);
+  final prefixCtl = TextEditingController(text: initialPrefix);
+  ({String name, String prefix})? result() {
+    final name = nameCtl.text.trim();
+    return name.isEmpty ? null : (name: name, prefix: prefixCtl.text.trim());
+  }
+
+  final r = await showDialog<({String name, String prefix})>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(getLocalText.s("Duplicate folder")),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: nameCtl,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Folder name"),
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: prefixCtl,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Tag prefix"),
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => Navigator.pop(ctx, result()),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(getLocalText.s("Cancel"))),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, result()),
+          child: Text(getLocalText.s("Save")),
+        ),
+      ],
+    ),
+  );
+  nameCtl.dispose();
+  prefixCtl.dispose();
+  return r;
+}
+
 /// §234 — подтверждение удаления папки: `'keep'` — вынести серверы одиночными,
 /// `'clear'` — очистить папку (задача 799: дальше [confirmAndClearFolder] со
 /// своим подтверждением — текст этого диалога про удаление папки), `'all'` — удалить вместе с серверами, null —
@@ -188,6 +245,38 @@ Set<int> clearFolderMemberIndexes(FolderServers folder) => {
         if (folder.members[i].node?.isGroup != true) i,
     };
 
+/// Задача 790 — папка удаляется с серверами, а на них ведут правила или DNS:
+/// выбор цели замены. Ссылок нет — vpn-1 без второго окна; null — отмена.
+Future<String?> confirmFolderTargets(BuildContext context,
+    SubscriptionController controller, SubscriptionEntry entry) async {
+  final index = controller.entries.indexOf(entry);
+  if (index < 0) return null;
+  final tags = await controller.serverTargetTagsAt(index);
+  if (!context.mounted) return null;
+  return confirmTargetDelete(
+    context,
+    title: getLocalText.s("Delete folder?"),
+    lead: getLocalText.s("Remove \"%s\"?", entry.displayName),
+    message: '',
+    tags: tags,
+    plain: () async => true,
+  );
+}
+
+/// Вопрос очистки папки: сколько серверов уходит.
+String clearFolderQuestion(FolderServers folder, String displayName) {
+  final count = clearFolderMemberIndexes(folder).length;
+  return countLabel(
+      count,
+      getLocalText.plural(
+          "Delete all %1\$d servers from \"%2\$s\"? The folder, its settings and auto nodes stay.",
+          count,
+          displayName),
+      getLocalText.s(
+          "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.",
+          displayName));
+}
+
 /// Задача 799 — подтверждение очистки папки (пункт «Clear folder…» меню ⋮
 /// экрана папки). Абзац о группах из ссылок — только по узлам, которые
 /// уходят: член «вся папка» не теряется, папка остаётся. true — удалить.
@@ -198,15 +287,7 @@ Future<bool> showClearFolderDialog(
     for (final i in gone) ?folderMemberAddress(folder, i),
   };
   final message = await withLinkGroupLoss(
-    countLabel(
-        gone.length,
-        getLocalText.plural(
-            "Delete all %1\$d servers from \"%2\$s\"? The folder, its settings and auto nodes stay.",
-            gone.length,
-            displayName),
-        getLocalText.s(
-            "Delete 1 server from \"%s\"? The folder, its settings and auto nodes stay.",
-            displayName)),
+    clearFolderQuestion(folder, displayName),
     (m) => m.type == GroupMemberType.node && addresses.contains(m.link),
   );
   if (!context.mounted) return false;
@@ -240,13 +321,25 @@ Future<bool> confirmAndClearFolder(BuildContext context,
   final entry = controller.entries[index];
   final folder = entry.list;
   if (folder is! FolderServers) return false;
-  final ok = await showClearFolderDialog(context, folder, entry.displayName);
-  if (!ok) return false;
+  // Задача 790 — правила и DNS на этих серверах: выбор цели замены.
+  final tags = await controller.serverTargetTagsAt(index,
+      members: clearFolderMemberIndexes(folder));
+  if (!context.mounted) return false;
+  final target = await confirmTargetDelete(
+    context,
+    title: getLocalText.s("Clear folder?"),
+    lead: clearFolderQuestion(folder, entry.displayName),
+    message: '',
+    tags: tags,
+    plain: () => showClearFolderDialog(context, folder, entry.displayName),
+  );
+  if (target == null) return false;
   // Индекс мог съехать, пока диалог был открыт.
   final now = controller.entries.indexOf(entry);
   if (now < 0) return false;
   final current = controller.entries[now].list;
   if (current is! FolderServers) return false;
-  await controller.removeMembersAt(now, clearFolderMemberIndexes(current));
+  await controller.removeMembersAt(now, clearFolderMemberIndexes(current),
+      to: target);
   return true;
 }

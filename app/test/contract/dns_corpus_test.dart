@@ -30,12 +30,7 @@ import '../contract_paths.dart';
 // Нормативны состав тел и порядок серверов; порядок ключей тела — нет.
 
 /// Кейсы, которые сторона не проходит по известной причине.
-const Map<String, String> _pendingCases = {
-  'group_empty_after_prune_dropped':
-      'LxBox: группа, опустевшая от выключенных или неизвестных членов, '
-          'эмитится пустой и блокирует сборку (EmptyDnsGroup, §312 решение '
-          '№3); выпадает сама только от висячего detour членов (§443)',
-};
+const Map<String, String> _pendingCases = {};
 
 void main() {
   if (corpusSuiteUnavailable('test/contract/dns_corpus_test.dart')) {

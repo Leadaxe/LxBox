@@ -43,10 +43,7 @@ String defaultEmojiFor(NodeSpec node) {
   final bareTag = node.tag.trim();
   if (bareTag == 'WARP' || bareTag == 'WARP+') return '🔥☁️';
 
-  final server = node.server.trim().toLowerCase();
-  if (server == '127.0.0.1' || server == 'localhost' || server == '::1') {
-    return '🔁';
-  }
+  if (isLoopbackServer(node.server)) return '🔁';
   if (node is WireguardSpec) return '🏠';
   // §435 — Tailscale: узел tailnet, «узел сети».
   if (node is TailscaleSpec) return '🕸️';
@@ -58,18 +55,55 @@ String defaultEmojiFor(NodeSpec node) {
   return '⚡';
 }
 
+/// Адрес — свой компьютер (значок 🔁).
+bool isLoopbackServer(String server) {
+  final s = server.trim().toLowerCase();
+  return s == '127.0.0.1' || s == 'localhost' || s == '::1';
+}
+
 /// §762 — узел, чей тег не получает эмодзи по умолчанию: тестовый outbound
 /// ядра `impair`. Скрипт Debug API ссылается на него ровно тем тегом, который
 /// передал при создании.
 bool keepsTagAsWritten(NodeSpec node) =>
     node is UnknownTypeSpec && node.type == 'impair';
 
-/// Если в теге ноды НЕТ эмодзи — вернуть `rawBody` с дефолтным эмодзи в
-/// name-части; иначе вернуть `rawBody` как есть. Точка вызова — создание
-/// UserServer (paste / wizard / SOCKS-форма).
+/// Значок по умолчанию получает только имя, которое придумывает приложение:
+/// у `rawBody` нет своего имени (ссылка без `#имя`, JSON без `tag`). Имя,
+/// заданное явно, остаётся буква в букву — на него ссылаются правила и
+/// detour (решение владельца 12.12.2026). Точка вызова — добавление сервера
+/// вставкой (ссылка, список ссылок, JSON).
 String withDefaultEmoji(String rawBody, NodeSpec node) {
   if (hasEmoji(node.tag) || keepsTagAsWritten(node)) return rawBody;
+  if (rawBodyHasOwnName(rawBody)) return rawBody;
   return prependEmojiToRawBody(rawBody, defaultEmojiFor(node));
+}
+
+/// У текста узла есть своё имя: непустой `tag` JSON-узла (первого, если
+/// массив) или непустой `#фрагмент` ссылки.
+bool rawBodyHasOwnName(String rawBody) {
+  final trimmed = rawBody.trim();
+  if (trimmed.isEmpty) return false;
+  final plain = uncommentedJson(trimmed);
+  if (plain != null || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      final parsed = jsonDecode(plain ?? trimmed);
+      final map = parsed is List
+          ? (parsed.isNotEmpty ? parsed.first : null)
+          : parsed;
+      final tag = map is Map ? map['tag'] : null;
+      return tag is String && tag.trim().isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+  final idx = trimmed.indexOf('#');
+  if (idx < 0) return false;
+  final frag = trimmed.substring(idx + 1);
+  try {
+    return Uri.decodeComponent(frag).trim().isNotEmpty;
+  } catch (_) {
+    return frag.trim().isNotEmpty;
+  }
 }
 
 /// Префиксует `emoji` к name-части `rawBody`, не дублируя если эмодзи там уже

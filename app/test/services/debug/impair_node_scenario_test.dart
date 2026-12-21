@@ -99,12 +99,11 @@ void main() {
     expect((e.list as UserServer).rawBody, contains('"imp-test"'));
   });
 
-  test('обычный узел по-прежнему получает эмодзи, tags с ним', () async {
+  test('обычный узел с явным именем — тег как передан, tags с ним', () async {
+    // Имя после `#` — явное: значок по умолчанию не дописывается.
     final b = await create(uriA);
-    final tag = (b['tags'] as List).single as String;
-    expect(tag, endsWith('Alpha'));
-    expect(tag, isNot('Alpha'));
-    expect(controller.entries.single.list.nodes.single.tag, tag);
+    expect(b['tags'], ['Alpha']);
+    expect(controller.entries.single.list.nodes.single.tag, 'Alpha');
   });
 
   test('PATCH /subs/{id} и DELETE /subs/{id} для impair', () async {

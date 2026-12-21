@@ -77,6 +77,12 @@ class BootReceiver : BroadcastReceiver() {
         private const val KEY_NOTIFICATION_SEND = "notification_send"
         // §721 — тумблер «AI assistant control» (var appfunctions_enabled).
         private const val KEY_APPFUNCTIONS_ENABLED = "appfunctions_enabled"
+        /// Автосмена узла ([AutoSwitch]) — теги автогрупп Направлений
+        /// (`<тег>-auto`, производное от Направлений, как теги Taildrop) и
+        /// зеркало var `automation_emit_state` (события State наружу).
+        /// Пишет окно вызовом `:bg`, читает служба.
+        private const val KEY_DIRECTION_AUTO_TAGS = "direction_auto_tags"
+        private const val KEY_AUTOMATION_EMIT_STATE = "automation_emit_state"
 
         /// §428 — окно предохранителя от шторма `START_STICKY`-рестартов.
         /// Счётчик, начало окна и «туннель желателен» — в [NativeCache].
@@ -190,6 +196,24 @@ class BootReceiver : BroadcastReceiver() {
         fun taildropAutosaveOffTags(context: Context): Set<String> =
             prefs(context)
                 .getStringSet(KEY_TAILDROP_AUTOSAVE_OFF_TAGS, null)?.toSet() ?: emptySet()
+
+        fun setDirectionAutoTags(context: Context, tags: Collection<String>) {
+            prefs(context).edit().putStringSet(KEY_DIRECTION_AUTO_TAGS, tags.toSet()).apply()
+        }
+
+        /// Копия; `null` — окно тегов ещё не присылало.
+        fun directionAutoTags(context: Context): Set<String>? =
+            prefs(context).getStringSet(KEY_DIRECTION_AUTO_TAGS, null)?.toSet()
+
+        fun setAutomationEmitState(context: Context, enabled: Boolean) {
+            prefs(context).edit().putBoolean(KEY_AUTOMATION_EMIT_STATE, enabled).apply()
+        }
+
+        /// Default false — как гейт в окне (события выключены, пока их не включили).
+        /// Копия есть всегда, когда служба поднимает туннель: после обновления
+        /// VPN не стартует, пока окно не открыли, а окно на старте её пушит.
+        fun isAutomationEmitState(context: Context): Boolean =
+            prefs(context).getBoolean(KEY_AUTOMATION_EMIT_STATE, false)
 
         /// §721 — зеркало var `appfunctions_enabled` (тумблер «AI assistant
         /// control»). Default false: пока Dart не включил, функции отказывают.

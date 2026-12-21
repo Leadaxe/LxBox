@@ -72,7 +72,7 @@ CoreRejectNodeRef? nodeRefFor(ServerList list, NodeSpec node) {
 ///
 /// Ключ обязан быть УНИКАЛЬНЫМ внутри источника — по нему лист страховки
 /// открывает узел (§503). У члена папки это сырой тег, уникализированный по
-/// источнику (`X`, `X-2`, [folderMemberKeys]) — тот же адрес, что у ссылки
+/// источнику (`X`, `X #2`, [folderMemberKeys]) — тот же адрес, что у ссылки
 /// `{folder_id, tag}` (NODE_LINK §2.2). Голый тег (как было до ревью после
 /// v2.25.1, M3) у двух тёзок совпадал, и тап по второму открывал первого.
 /// У члена с уникальным именем ключ прежний — старые вердикты читаются.
@@ -280,7 +280,7 @@ CoreRejectNavigationTarget? _resolveByTagAmongDisabled(
   String tag,
 ) {
   final candidates = <String>[tag];
-  final m = RegExp(r'^(.*)-\d+$').firstMatch(tag);
+  final m = RegExp(r'^(.*?)\s*#\d+$').firstMatch(tag);
   if (m != null) candidates.add(m.group(1)!);
 
   for (final cand in candidates) {

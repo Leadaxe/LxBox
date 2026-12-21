@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
 
 import '../../models/config_node.dart';
+import '../../models/direction.dart';
 import '../../models/server_list.dart';
 import '../../models/source_chain.dart';
 import '../app_log.dart';
@@ -47,7 +48,9 @@ List<ChainTrouble> findChainTroubles({
   required ChainBodies bodies,
   NodeLinkTargets? pool,
   List<ServerList> lists = const [],
+  List<Direction> directions = const [],
 }) {
+  final directionLabel = directionLabelLookup(directions);
   if (bodies.isEmpty) return const [];
   final out = <ChainTrouble>[];
   for (final c in chains) {
@@ -55,7 +58,7 @@ List<ChainTrouble> findChainTroubles({
     final state = ChainFormState.of(c, pool: pool, lists: lists);
     final f = chainOnePathFailure(state, bodies, originalTag: c.tag);
     if (f == null) continue;
-    final message = chainOnePathMessage(f);
+    final message = chainOnePathMessage(f, directionLabel: directionLabel);
     if (message == null) continue;
     out.add(ChainTrouble(chain: c, failure: f, message: message));
   }
@@ -105,6 +108,7 @@ class ChainTroubleState extends ChangeNotifier {
         bodies: bodies,
         pool: computeNodeLinkPool(lists, directions: directions),
         lists: lists,
+        directions: directions,
       );
       final dismissed = await SettingsStorage.getDismissedChainTroubleStamp();
       _apply(troubles,

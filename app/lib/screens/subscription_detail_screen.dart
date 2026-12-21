@@ -221,6 +221,18 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     // Пересборку строк/set'ов делает listener entry (_onEntryChanged).
   }
 
+  /// Копия узла подписки одиночным сервером под подпиской, выключенная,
+  /// «X #2» (решение владельца 21.12.2026).
+  Future<void> _duplicateNode(NodeSpec node) async {
+    final idx = widget.controller.entries.indexOf(widget.entry);
+    if (idx < 0) return;
+    final name = await widget.controller.duplicateSubscriptionNode(idx, node);
+    if (name == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(getLocalText.s(
+            "Copy added below the subscription, turned off: %s", name))));
+  }
+
   /// §332 — bulk вкл/выкл всех нод подписки (кнопка в SubscriptionMeta).
   Future<void> _toggleAllNodes(bool enable) async {
     final idx = widget.controller.entries.indexOf(widget.entry);
@@ -252,6 +264,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     // §283 — entry.list может смениться мимо _loadNodes (см.
     // _rebuildRowsFromEntry); _replaceList нотифицирует entry.
     widget.entry.addListener(_onEntryChanged);
+    widget.controller.addListener(_onBuildChanged);
     unawaited(_loadNodes());
     unawaited(_loadDirections());
     unawaited(_loadProbeThresholds()); // §339
@@ -267,6 +280,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   @override
   void dispose() {
     widget.entry.removeListener(_onEntryChanged); // §283
+    widget.controller.removeListener(_onBuildChanged);
     // §669 — как в папке: отмена доводит run() до finally → probeStop.
     _probeRunner?.cancel();
     _probeFlushTimer?.cancel(); // §339/§286
@@ -308,29 +322,50 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     }
   }
 
-  Future<void> _runProbe() async {
+  /// «Test enabled only» (обращение 256) — тот же прогон без выключенных
+  /// узлов: у них вердикта нет, прошлый стирается, как при обычном тесте.
+  Future<void> _testEnabledOnly() async {
+    if (_testing || _stopping || !_hasEnabledNodes) return;
+    if (await ensureVpnStoppedForProbe()) {
+      await _runProbe(enabledOnly: true);
+    }
+  }
+
+  /// Есть ли включённый узел для «Test enabled only».
+  bool get _hasEnabledNodes =>
+      _togglableNodes.isNotEmpty &&
+      _disabledNodes.length < _togglableNodes.length;
+
+  Future<void> _runProbe({bool enabledOnly = false}) async {
     // §296 — top-level ноды как есть; выключенные (§283) тестируются тоже
     // (probe отвечает «жив ли сервер», не «в конфиге ли он»), группы §322
     // получают вердикт group (§336). Ping-опции — глобальные: per-list
-    // override'а у подписки нет.
+    // override'а у подписки нет. [enabledOnly] — выключенные пропускаются.
     final nodes = ProbeController.probeNodesOf(widget.entry.list);
     if (nodes.isEmpty) return;
     final (:url, :timeoutMs) = await ProbeController.resolvePingOptions();
     if (!mounted) return;
     final probeKeys = _nodeProbeKeys(nodes);
+    final skip = <int>{
+      if (enabledOnly)
+        for (var i = 0; i < nodes.length; i++)
+          if (nodes[i] != null && _disabledNodes.contains(nodes[i])) i,
+    };
     setState(() {
       _testing = true;
       _probe
         ..clear()
         ..addEntries([
-          for (final k in probeKeys)
-            MapEntry(k, const ProbeResult(ProbeStatus.pending)),
+          for (var i = 0; i < probeKeys.length; i++)
+            if (!skip.contains(i))
+              MapEntry(probeKeys[i], const ProbeResult(ProbeStatus.pending)),
         ]);
     });
     final runner = ProbeRunner();
     _probeRunner = runner;
     final err = await runner.run(
       nodes,
+      skip: skip,
       // §636 — проба фрагментирует так же, как туннель.
       tlsByIndex: ProbeController.probeTlsOf(widget.entry.list),
       // §730 — статический detour источника и в пробе.
@@ -356,7 +391,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     });
     // §236-гонка — VPN стартовал между гейтом и probeStart: тот же попап.
     if (err == kProbeVpnRunning) {
-      if (mounted && await onProbeVpnRaceGate()) await _runProbe();
+      if (mounted && await onProbeVpnRaceGate()) {
+        await _runProbe(enabledOnly: enabledOnly);
+      }
       return;
     }
     if (err.isNotEmpty) {
@@ -548,6 +585,34 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   ProbeDetourPlan _probeDetourPlan() => probeDetourPlanOf(
       widget.entry.list, [for (final e in widget.controller.entries) e.list]);
 
+  /// Обратная карта последней сборки «узел → тег в конфиге»; кэш до
+  /// подмены карты контроллером.
+  Map<String, NodeSpec>? _configTagsFrom;
+  Map<NodeSpec, String> _configTags = Map.identity();
+
+  /// Имя узла подписки, как в конфиге и группах (решение владельца
+  /// 21.12.2026, как в лаунчере): повтор «QX» — «QX #2». Тег — из обратной
+  /// карты последней сборки; узла в ней нет (выключен, сборки ещё не было) —
+  /// его идентичность в подписке, она нумерует повторы так же.
+  String? _configTagOf(NodeSpec node) {
+    final map = widget.controller.lastEmittedTagMap;
+    if (!identical(map, _configTagsFrom)) {
+      _configTagsFrom = map;
+      _configTags = configTagsByNode(map);
+    }
+    return _configTags[node] ?? _identityCache[node];
+  }
+
+  /// Новая сборка — новые имена узлов в списке ([_configTagOf]).
+  void _onBuildChanged() {
+    if (!mounted ||
+        widget.entry.list is! SubscriptionServers ||
+        identical(widget.controller.lastEmittedTagMap, _configTagsFrom)) {
+      return;
+    }
+    setState(() {});
+  }
+
   /// §730 — маршрут одного узла верхнего уровня (по ссылке на узел).
   /// §739 итер. 2 — предупреждения последней сборки по узлу для его карточки:
   /// config-тег — из обратной карты сборки по самому узлу (суффикс дедупа),
@@ -651,12 +716,22 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
             tooltip: getLocalText.s("Test actions"),
             icon: const Icon(Icons.more_vert, size: 20),
             onSelected: (v) {
+              if (v == 'test_enabled') unawaited(_testEnabledOnly());
               if (v == 'disable_slow') unawaited(_disableSlowerThan());
               if (v == 'disable_dead') unawaited(_disableUnreachable());
             },
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
               return [
+                // Обращение 256 — не ждёт прошлого теста, в отличие от
+                // пунктов ниже. Только у подписки: выключать узлы можно в ней.
+                if (canToggleAll) ...[
+                  PopupMenuItem(
+                      value: 'test_enabled',
+                      enabled: !_testing && !_stopping && _hasEnabledNodes,
+                      child: Text(getLocalText.s("Test enabled only"))),
+                  const PopupMenuDivider(),
+                ],
                 PopupMenuItem(
                     value: 'disable_slow',
                     enabled: ready,
@@ -888,6 +963,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
               Expanded(
                 child: SubscriptionNodeList(
                   nodes: _nodes,
+                  configTagOf:
+                      entry.list is SubscriptionServers ? _configTagOf : null,
                   // §730 — разбор узла: диагностика без VPN через detour.
                   probeDetourOf: _probeDetourOfNode,
                   buildWarningsOf: _buildWarningsOfNode, // §739 итер. 2
@@ -902,6 +979,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
                   chainHops: _chainHops, // §404
                   onToggleNode:
                       entry.list is SubscriptionServers ? _toggleNode : null,
+                  onDuplicateNode:
+                      entry.list is SubscriptionServers ? _duplicateNode : null,
                   probe: _probeByNode(), // §339
                   probeThresholds: _probeThresholds,
                   // §392 — экран разбора адресует узел display-тегом, когда
@@ -1312,6 +1391,20 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       selfSourceId: widget.entry.list.id,
     );
     if (chosen == null || !mounted) return;
+    // Главное Направление не должно остаться без серверов: отказ —
+    // SnackBar'ом, прежнее значение остаётся.
+    final entry = widget.entry;
+    final err = await widget.controller.mainDirectionDetourCheck(
+        entry.withDetourPolicy(entry.detourPolicy.copyWith(
+            overrideDetour: chosen.link,
+            useDetourServers: chosen.link.isNotEmpty ? true : null)),
+        [chosen.link]);
+    if (!mounted) return;
+    if (err != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(err.render())));
+      return;
+    }
     setState(() {
       widget.entry.overrideDetour = chosen.link;
       // §111: leftover useDetourServers=false (mode был None) молча гасит

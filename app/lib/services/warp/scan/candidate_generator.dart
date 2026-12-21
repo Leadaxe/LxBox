@@ -12,8 +12,8 @@ class CandidateGenerator {
     this._pool, {
     Random? rng,
     double empiricalPortRatio = 0.3,
-    // §305 — v6-endpoint генерим ТОЛЬКО если в системе включён IPv6
-    // (`ipv6_enabled`). Иначе v6-нода мёртва (нет маршрута). Дефолт false.
+    // §305 — v6-endpoint генерим ТОЛЬКО если у сети устройства есть IPv6
+    // (`DeviceIpv6`). Иначе v6-нода мёртва (нет маршрута). Дефолт false.
     bool allowV6 = false,
   })  : _rng = rng ?? Random.secure(),
         _empiricalRatio = empiricalPortRatio,

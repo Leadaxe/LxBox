@@ -234,18 +234,54 @@ class RoutingHelpers {
   /// - json: действие внутри тела, отдельного outbound нет (`withOutbound` —
   ///   no-op), пикер показывал бы первую опцию и ничего не менял (§447). Как
   ///   в редакторе, где json-режим пикер скрывает; тело видно в подписи.
+  ///   Исключение — правило из частей с `@outbound` (контракт 1.1.216): у него
+  ///   обычный выбор Direction.
   /// - DNS-only пресет (FakeIP: только dns_rule, без routing rule и без
   ///   var:outbound) — роутить нечего.
   /// - user-правило и пресет «not found» — пикер есть (последний рисует
   ///   warning через pickerDisabled).
   static bool showsOutboundPicker(CustomRule rule, SelectableRule? preset) =>
       switch (rule.kind) {
-        CustomRuleKind.json => false,
+        CustomRuleKind.json => rule is CustomRuleJson && rule.usesOut,
         CustomRuleKind.preset => preset == null || preset.hasOutboundAffordance,
         CustomRuleKind.inline || CustomRuleKind.srs => true,
       };
 
-  static String ruleSubtitle(CustomRule rule, SelectableRule? preset) {
+  /// «Название: значение» теми же словами, что в окне правила: название и
+  /// подпись варианта — из (локализованного) шаблона, Направление — своей
+  /// подписью. Нет названия — имя переменной.
+  static String _presetVarSummary(WizardVar v, String value,
+      SelectableRule preset, String Function(String tag)? targetLabel) {
+    final title = v.title.isNotEmpty ? v.title : v.name;
+    if (v.type == 'bool') {
+      return value == 'true'
+          ? getLocalText.s("%s: on", title)
+          : getLocalText.s("%s: off", title);
+    }
+    String optionTitle(String raw) => v.options
+        .firstWhere((o) => o.value == raw,
+            orElse: () => WizardOption(value: raw, title: raw))
+        .title;
+    final text = switch (v.type) {
+      'outbound' => targetLabel?.call(value) ?? value,
+      'dns_servers' => preset.dnsServers
+              .where((s) => s['tag'] == value)
+              .map((s) => s['description'])
+              .whereType<String>()
+              .firstOrNull ??
+          value,
+      'text_list' => value
+          .split('\n')
+          .where((l) => l.trim().isNotEmpty)
+          .map(optionTitle)
+          .join(', '),
+      _ => optionTitle(value),
+    };
+    return '$title: $text';
+  }
+
+  static String ruleSubtitle(CustomRule rule, SelectableRule? preset,
+      {String Function(String tag)? targetLabel}) {
     if (rule.kind == CustomRuleKind.preset) {
       if (preset == null) return getLocalText.s("Preset not found — tap to fix");
       // §045: только non-default vars; preset.label дублирует title (rule.name)
@@ -261,12 +297,15 @@ class RoutingHelpers {
         if (v.isFormHidden) continue;
         final value = rule.varsValues[v.name] ?? v.defaultValue;
         if (value.isEmpty || value == v.defaultValue) continue;
-        extras.add('${v.name}: $value');
+        extras.add(_presetVarSummary(v, value, preset, targetLabel));
       }
       if (extras.isEmpty) return getLocalText.s("Tap to edit");
       return getLocalText.s("%s — tap to edit", extras.take(2).join(' · '));
     }
-    final summary = rule.summary();
+    // Выбор `@outbound` — подписью Направления, как в выборе цели рядом.
+    final summary = rule is CustomRuleJson && targetLabel != null
+        ? rule.summaryWith(outLabel: targetLabel(rule.out))
+        : rule.summary();
     return summary.isEmpty
         ? getLocalText.s("Tap to add match fields")
         : getLocalText.s("%s — tap to edit", summary);

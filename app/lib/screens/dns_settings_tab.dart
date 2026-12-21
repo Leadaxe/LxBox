@@ -303,7 +303,11 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       rules: _rules,
       templateRulesByName: _templateRulesByName,
       presetRulesByPresetId: _presetRulesByPresetId,
-      strategy: _strategy,
+      // Значение вне списка экран показывал как «не задано» — так и пишется.
+      strategy: ['prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 'ipv6_only']
+              .contains(_strategy)
+          ? _strategy
+          : '',
       dnsFinal: _dnsFinal,
       defaultResolver: _defaultResolver,
       cacheCapacity: _cacheCapacity,
@@ -730,15 +734,16 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           forceIpv4Row: hasForceAspect
               ? DnsAspectRow(
                   body: forceBody ??
-                      const <String, dynamic>{
-                        'ip_version': 6,
+                      <String, dynamic>{
+                        'ip_version': ruleBlockedIpVersion(cr.ipStrategy),
                         'action': 'predefined',
                         'rcode': 'NOERROR',
                       },
                   enabled: true,
-                  onRemove: () => _toggleRuleForceIpv4(cr, false),
+                  onRemove: () => _clearRuleIpVersion(cr),
                 )
               : null,
+          ipv6Only: cr.ipStrategy == 'ipv6_only',
         ));
       }
     }
@@ -887,13 +892,17 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           contentPadding: EdgeInsets.zero,
           title: Text(getLocalText.s("Strategy")),
           trailing: DropdownButton<String>(
+            // Пусто — «не задано» (ключа `dns.strategy` в конфиге нет);
+            // значение вне списка показывается так же и в хранилище
+            // остаётся до сохранения экрана.
             value: ['prefer_ipv4', 'prefer_ipv6', 'ipv4_only', 'ipv6_only'].contains(_strategy)
-                ? _strategy : 'ipv4_only',
-            items: const [
-              DropdownMenuItem(value: 'prefer_ipv4', child: Text('prefer_ipv4')), // l10n-exempt: sing-box wire value
-              DropdownMenuItem(value: 'prefer_ipv6', child: Text('prefer_ipv6')), // l10n-exempt: sing-box wire value
-              DropdownMenuItem(value: 'ipv4_only', child: Text('ipv4_only')), // l10n-exempt: sing-box wire value
-              DropdownMenuItem(value: 'ipv6_only', child: Text('ipv6_only')), // l10n-exempt: sing-box wire value
+                ? _strategy : '',
+            items: [
+              DropdownMenuItem(value: '', child: Text(getLocalText.s("Not set (default)"))),
+              const DropdownMenuItem(value: 'prefer_ipv4', child: Text('prefer_ipv4')), // l10n-exempt: sing-box wire value
+              const DropdownMenuItem(value: 'prefer_ipv6', child: Text('prefer_ipv6')), // l10n-exempt: sing-box wire value
+              const DropdownMenuItem(value: 'ipv4_only', child: Text('ipv4_only')), // l10n-exempt: sing-box wire value
+              const DropdownMenuItem(value: 'ipv6_only', child: Text('ipv6_only')), // l10n-exempt: sing-box wire value
             ],
             onChanged: (v) { if (v != null) setState(() { _strategy = v; _markDirty(); }); },
           ),
@@ -1226,12 +1235,28 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   void _toggleRuleBlockHttps(CustomRule cr, bool value) => _saveRuleDns(
       cr, (cr.dns ?? const RuleDns()).copyWith(blockHttps: value));
 
-  /// §257: свитч Force IPv4 в DNS-блоке правила — пишет `RuleDns.forceIpv4`
-  /// (тот же persist-паттерн, что [_toggleRuleDns]). Снятие при пустых
-  /// остальных полях обнуляет `dns` целиком (clearDns) — не копим мёртвый
-  /// пустой объект в storage/backup (§256-инвариант).
-  void _toggleRuleForceIpv4(CustomRule cr, bool value) => _saveRuleDns(
-      cr, (cr.dns ?? const RuleDns()).copyWith(forceIpv4: value));
+  /// ✕ у строки версии IP правила (IPv4 only / IPv6 only): версия IP
+  /// снимается — `resolve.strategy` и сохранённая галка `dns.forceIpv4`.
+  /// `resolve` без других опций (он стоял только ради версии IP)
+  /// снимается целиком; пустой `dns` — тоже (clearDns, §256-инвариант).
+  void _clearRuleIpVersion(CustomRule cr) {
+    final idx = _customRules.indexWhere((r) => r.id == cr.id);
+    if (idx < 0 || cr is! CustomRuleTree) return;
+    final dns = (cr.dns ?? const RuleDns()).copyWith(forceIpv4: false);
+    final r = cr.resolve?.copyWith(strategy: '');
+    final dropResolve = r == null || r == const RuleResolve();
+    final updated = cr.copyWith(
+      dns: dns.isEmpty ? null : dns,
+      clearDns: dns.isEmpty,
+      resolve: dropResolve ? null : r,
+      clearResolve: dropResolve,
+    );
+    setState(() {
+      _customRules = [..._customRules]..[idx] = updated;
+      _markDirty();
+    });
+    _track(SettingsStorage.saveCustomRules(_customRules));
+  }
 
   /// Запись `RuleDns` правила; пустой объект снимается целиком (clearDns).
   void _saveRuleDns(CustomRule cr, RuleDns next) {

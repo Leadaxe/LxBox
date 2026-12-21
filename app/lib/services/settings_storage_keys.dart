@@ -12,7 +12,10 @@ const String kStorageVersionKey = 'storage_version';
 /// Текущая форма: записи `sources[]`, `rules[]`, `dns{}` контракта 1.0.
 /// 2 — §773: режим авто-группы `fastest` | `balancer` | `hold` | `failover`
 /// (в форме 1 — `least_test` | `round_robin` | `failover` = Hold).
-const int kStorageVersion = 2;
+/// 3 — версия IP не навязывается: стратегии, которые ставила галка IPv6,
+/// переведены в «не задано», стратегия общего `resolve` — в записи пресета
+/// traffic-processing (`storage_migration/ip_version_not_forced.dart`).
+const int kStorageVersion = 3;
 
 /// §612 — маркер one-shot миграции режима автовыбора от `passive_check`
 /// (`least_test` → `failover`). Guard, как `directions_migrated`.

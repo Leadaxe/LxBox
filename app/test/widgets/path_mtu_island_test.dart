@@ -10,6 +10,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/config_node.dart';
 import 'package:lxbox/screens/outbound_view_screen.dart';
 import 'package:lxbox/services/diagnostics/diagnostic_check.dart';
+import 'package:lxbox/services/diagnostics/path_mtu.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 import 'package:lxbox/services/selector_info.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -77,7 +78,7 @@ void main() {
       expect(find.text('Path MTU 1340'), findsOneWidget);
       expect(find.byKey(const ValueKey('path-mtu-recommend')), findsOneWidget);
       expect(find.textContaining('1280'), findsWidgets);
-      expect(find.textContaining('1289'), findsOneWidget);
+      expect(find.textContaining('1261'), findsOneWidget);
 
       await tester.tap(find.textContaining('Probes ('));
       await tester.pumpAndSettle();
@@ -87,7 +88,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('path-mtu-copy')));
       await tester.pump();
       expect(clipboard, contains('Path MTU 1340'));
-      expect(clipboard, contains('MASQUE ≤ 1289'));
+      expect(clipboard, contains('MASQUE ≤ 1261'));
       expect(clipboard, contains('1500 · no reply'));
     });
 
@@ -102,11 +103,44 @@ void main() {
     });
 
     testWidgets('путь пропускает всё', (tester) async {
-      await pump(tester, FakeProber(threshold: 9000));
+      final p = FakeProber(threshold: 9000, ifaceLimit: 1500);
+      await pump(tester, p);
       await tester.tap(find.byKey(const ValueKey('path-mtu-run')));
       await tester.pumpAndSettle();
       expect(find.text('Path MTU 1500'), findsOneWidget);
-      expect(find.text('Nothing is cut on the way'), findsOneWidget);
+      expect(
+          find.text('Nothing is cut on the way. The limit is the interface '
+              'MTU (1500), it is set by the network, not by L×Box'),
+          findsOneWidget);
+      expect(p.sent, [kPathMtuSmallProbe, 1500]);
+    });
+
+    testWidgets('шестерёнка открывает Upper limit; свой предел уходит в замер',
+        (tester) async {
+      final p = FakeProber(threshold: 9000, ifaceLimit: 1500);
+      await pump(tester, p);
+      expect(find.byKey(const ValueKey('path-mtu-limit')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('path-mtu-settings')));
+      await tester.pumpAndSettle();
+      final field = find.descendant(
+          of: find.byKey(const ValueKey('path-mtu-limit')),
+          matching: find.byType(TextField));
+      expect(field, findsOneWidget);
+
+      await tester.enterText(field, '9001');
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<FilledButton>(find.byKey(const ValueKey('path-mtu-run')))
+              .onPressed,
+          isNull);
+
+      await tester.enterText(field, '9000');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('path-mtu-run')));
+      await tester.pumpAndSettle();
+      expect(p.sent, [kPathMtuSmallProbe, 1500, 1501]);
+      expect(find.text('Path MTU 1500'), findsOneWidget);
     });
 
     testWidgets('нет сети', (tester) async {
@@ -175,7 +209,7 @@ void main() {
     testWidgets('§774 — у готовой записи уходят её заголовки', (tester) async {
       await pumpTab(tester);
       final yandex = DiagnosticTargets.cached!.urlChecks
-          .firstWhere((c) => c.headers.isNotEmpty);
+          .firstWhere((c) => c.value.contains('yandex'));
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('diag-endpoint')),
           matching: find.byIcon(Icons.arrow_drop_down)));
@@ -196,7 +230,7 @@ void main() {
         (tester) async {
       await pumpTab(tester);
       final yandex = DiagnosticTargets.cached!.urlChecks
-          .firstWhere((c) => c.headers.isNotEmpty);
+          .firstWhere((c) => c.value.contains('yandex'));
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('diag-endpoint')),
           matching: find.byIcon(Icons.arrow_drop_down)));

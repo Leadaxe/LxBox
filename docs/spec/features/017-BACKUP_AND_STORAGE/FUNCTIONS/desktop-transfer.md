@@ -29,7 +29,7 @@ exactly what did not make it."). This card does not replace the full backup.
 | Export file name | `lx-backup.json` |
 | Written version | `lx_backup: 2` (contract 1.0) |
 | Read versions | `1` (the 0.x family) and `2`; greater — rejected with "update the app"; not a number / no field — "not an LX Backup file" |
-| Portable vars | `auto_detect_interface`, `dns_cache_capacity`, `dns_default_domain_resolver`, `dns_final`, `dns_optimistic`, `dns_store_cache`, `dns_strategy`, `ipv6_enabled`, `log_level`, `resolve_strategy`, `tls_fragment`, `tls_fragment_fallback_delay`, `tls_mixed_case_sni`, `tls_record_fragment`, `tun_address`, `tun_address6`, `tun_mtu`, `tun_stack`, `urltest_interval`, `urltest_tolerance`, `urltest_url` — a mirror of the contract registry |
+| Portable vars | `auto_detect_interface`, `dns_cache_capacity`, `dns_default_domain_resolver`, `dns_final`, `dns_optimistic`, `dns_store_cache`, `dns_strategy`, `ipv6_enabled`, `log_level`, `resolve_strategy`, `tls_fragment`, `tls_fragment_fallback_delay`, `tls_mixed_case_sni`, `tls_record_fragment`, `tun_address`, `tun_address6`, `tun_mtu`, `tun_stack`, `urltest_interval`, `urltest_tolerance`, `urltest_url` — a mirror of the contract registry. `tun_stack`: `go` is written as `gvisor` (cores of the 1.14 line do not start with `go`); `gvisor` and `mixed` are read as `go` |
 | Save method | the same sheet as for the full backup |
 
 ## Inputs / Outputs
@@ -47,11 +47,15 @@ as-is:" list (without `backup_rules_replaced`; no heading when the list is
 empty) and a closing line about rules: "This file has no rules. The current
 rules stay." (no `rules` key), "Importing adds the file's rules." (key
 present, no rules here) or "Importing replaces the current N rule(s).".
-Result — "Imported N rules, M directions and K settings" (variants), or
-"Imported N rule(s), M items not applied" (replaced rules are not counted
-as not applied), followed by ", replaced N rule(s)" when rules were replaced
-and "; chains: N"; all counters zero — "Nothing to import: the file has no
-rules, directions or settings."
+Result — one line
+with what was applied, by kind, only what is above zero: "Imported. Servers: 3,
+folders: 1" (rules, directions, subscriptions, servers, folders, chains, auto
+groups, settings), then ". Rules replaced: N" when rules were replaced and
+". Not applied: N". Nothing applied — "Nothing imported. Not applied: N";
+nothing added and nothing refused — "Import finished: nothing has changed."; an
+empty file — "Nothing to import: the file is empty." A
+line longer than 60 characters (30 in Chinese) stays for 10 s, a shorter one
+for 4 s.
 
 ## Rules and invariants
 
@@ -81,6 +85,12 @@ rules, directions or settings."
 - **DNS** — by merge; a record with no place — `backup_dns_entry_skipped`.
 - **Vars:** only portable ones; others — `backup_var_skipped` with a reason
   (`not_portable`, `undeclared`, `superseded`, `no_record`) (P15).
+- **A value outside the closed list of its setting** is not applied: the
+  receiver's value stays, or the default if there is none. It covers portable
+  vars, `dns.strategy`, variables of preset rules and of template DNS servers.
+  The setting is named by `backup_var_skipped` without a reason (the contract
+  has no reason for this case) and is counted in "Not applied: N". The stack
+  names `gvisor` and `mixed` are read as `go`.
 - **WARP:** a registration is applied only if there is none of your own; an
   unparsed one — `backup_warp_skipped`.
 - **The unfamiliar is named:** a record field — `backup_unknown_field`, a

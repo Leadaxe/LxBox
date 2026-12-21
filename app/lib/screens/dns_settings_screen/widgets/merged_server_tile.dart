@@ -113,14 +113,15 @@ class MergedServerTile extends StatelessWidget {
             value: switchOn,
             // §680: залоченный включённый — активный и ON (disabled Material
             // рисует серым, строка читалась как выключенная); тап объясняет
-            // лок вместо переключения.
-            onChanged: locked && switchOn
+            // лок вместо переключения. §695 итерация 4 — членство в группе
+            // выключению не мешает (держит только удаление).
+            onChanged: entry.disableLocked && switchOn
                 ? (_) => ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
                   ..showSnackBar(SnackBar(
                     content: Text(getLocalText.s(
                       "Locked: used by %s. Remove the reference first.",
-                      entry.lockedByLabel,
+                      entry.disableLockedByLabel,
                     )),
                   ))
                 // §695 — выключенную группу без живых членов не включаем:
@@ -174,6 +175,30 @@ class MergedServerTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            // §695 итерация 4 (лаунчер SPEC 212) — включённая группа, которую
+            // сборка не выпустит: ни одного включённого члена.
+            if (entry.emptiedInBuild)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 12,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      getLocalText.s(
+                          "No enabled servers in this group: it is not written to the config."),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.colorScheme.error,
                       ),
                     ),
                   ),

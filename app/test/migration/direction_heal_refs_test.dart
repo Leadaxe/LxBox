@@ -10,6 +10,8 @@ import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
+import '../support/multi_part_rule.dart';
+
 /// §125 F4.5 + §202 — лечение dangling direction-ссылок в STORAGE (не только в
 /// выхлопе билдера). Когда Направление перестаёт быть валидной route-мишенью
 /// (удалён ИЛИ выключен), `route_final` и custom-rule `outbound`, висящие на
@@ -55,7 +57,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-3',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRuleTree.flat(name: 'r1', domains: const ['x.com'], outbound: 'vpn-3')),
       ],
@@ -128,7 +130,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-1',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRuleTree.flat(name: 'r1', domains: const ['x.com'], outbound: 'vpn-1')),
       ],
@@ -162,7 +164,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-1',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRulePreset(
           name: 'FCM push',
@@ -212,7 +214,7 @@ void main() {
         Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
       ],
       'route_final': 'vpn-1',
-      'storage_version': 2,
+      'storage_version': 3,
       'rules': [
         ruleToRecord(CustomRulePreset(
           name: 'FCM push',
@@ -355,7 +357,7 @@ void main() {
       bool migrated = true,
     }) async {
       final data = <String, dynamic>{
-        'storage_version': 2,
+        'storage_version': 3,
         if (migrated) 'directions_migrated': true,
         'directions': [
           for (final t in directions)
@@ -574,5 +576,34 @@ void main() {
       final groups = await groupsOnDisk();
       expect(groups!.keys, ['vpn-1']);
     });
+  });
+
+  // Контракт 1.1.216 — правило из частей с `@outbound`: выбор Направления
+  // (`vars.out`) лечится вместе с прочими ссылками, части не трогаются.
+  test('правило из частей с @outbound: удаление Направления называет правило и '
+      'переводит выбор на vpn-1', () async {
+    final data = {
+      'directions_migrated': true,
+      'directions': [
+        Direction(tag: 'vpn-1', label: 'Main', enabled: true).toJson(),
+        Direction(tag: 'vpn-3', label: 'Aux', enabled: true).toJson(),
+      ],
+      'storage_version': 3,
+      'rules': [
+        ruleToRecord(CustomRuleJson(
+            name: 'Telegram', json: kOwnerTelegramViaOut, out: 'vpn-3')),
+      ],
+    };
+    await File(mainPath()).writeAsString(jsonEncode(data));
+    SettingsStorage.resetCacheForTesting();
+
+    final impact = await SettingsStorage.directionDeleteImpact('vpn-3');
+    expect(impact.rules, ['Telegram']);
+
+    await SettingsStorage.deleteDirection('vpn-3');
+    final rule = (await SettingsStorage.getCustomRules()).single
+        as CustomRuleJson;
+    expect(rule.out, 'vpn-1');
+    expect(jsonDecode(rule.json), jsonDecode(kOwnerTelegramViaOut));
   });
 }

@@ -424,6 +424,9 @@ void main() {
       expect(file.warnings, isEmpty, reason: 'свой файл читается без потерь');
       final got = _snapshot(target) as Map;
       final want = _snapshot(source) as Map;
+      // «Не задано» у `dns_strategy` (ключа нет) едет явной пустой строкой
+      // и приезжает ею же — то же «не задано».
+      want['vars'] = {'dns_strategy': '', ...(want['vars'] as Map)};
       for (final k in want.keys) {
         expect(got[k], _deepEquals(want[k]), reason: k);
       }

@@ -30,6 +30,7 @@ in [stun-check](../../013-DIAGNOSTICS/FUNCTIONS/stun-check.md).
 | Cloudflare trace (hostname) | `https://cloudflare.com/cdn-cgi/trace` |
 | IP & location | `https://api.ip2location.io/` |
 | IP info | `https://ipinfo.io/json` |
+| IP & provider (ip.wtf) | `https://ip.wtf/` with `Accept: application/json` |
 
 The Endpoint field is a combo box (§725): ▾ fills in the address of a ready
 check, or one's own address can be typed — only `http://` / `https://`,

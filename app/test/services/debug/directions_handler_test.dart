@@ -378,14 +378,12 @@ void main() {
       expect(asMap(r3)['detour'], isFalse);
     });
 
-    test('vpn-1 не может стать detour → 409', () async {
-      await expectLater(
-        directionsHandler(
-          req('PATCH', '/directions/vpn-1', body: {'detour': true}),
-          ctx(),
-        ),
-        throwsA(isA<Conflict>()),
+    test('vpn-1 может стать detour (решение 13.12.2026)', () async {
+      final r = await directionsHandler(
+        req('PATCH', '/directions/vpn-1', body: {'detour': true}),
+        ctx(),
       );
+      expect(asMap(r)['detour'], isTrue);
     });
 
     test('detour + include_block в одном body — совместимы (§274)', () async {

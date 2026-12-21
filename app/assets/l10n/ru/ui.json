@@ -1,4 +1,64 @@
 {
+  "No target — set to %s, rule disabled": {
+    "value": "Нет цели — задано %s, правило выключено"
+  },
+  "Copy as link": {
+    "value": "Скопировать как ссылку"
+  },
+  "Opens L×Box with these rules to review": {
+    "value": "Откроет L×Box с этими правилами для просмотра"
+  },
+  "Too long for a link (%1$d of %2$d characters) — save a file instead": {
+    "value": "Слишком длинно для ссылки (%1$d из %2$d знаков) — сохраните файл"
+  },
+  "Link copied": {
+    "value": "Ссылка скопирована"
+  },
+  "From file": {
+    "value": "Из файла"
+  },
+  "Pick a rules file on this device": {
+    "value": "Выбрать файл правил на устройстве"
+  },
+  "From link": {
+    "value": "По ссылке"
+  },
+  "A rules link or an https address of a rules file": {
+    "value": "Ссылка с правилами или https-адрес файла правил"
+  },
+  "Import from link": {
+    "value": "Импорт по ссылке"
+  },
+  "Downloading rules…": {
+    "value": "Скачивание правил…"
+  },
+  "%d KB": {
+    "value": "%d КБ"
+  },
+  "Opened from a link. Check the rules before importing.": {
+    "value": "Открыто по ссылке. Проверьте правила перед импортом."
+  },
+  "Downloaded from %s": {
+    "value": "Скачано с %s"
+  },
+  "Could not download rules: %s": {
+    "value": "Не удалось скачать правила: %s"
+  },
+  "This link has no rules or is damaged": {
+    "value": "В ссылке нет правил, или она повреждена"
+  },
+  "Only https addresses are allowed": {
+    "value": "Допускаются только адреса https"
+  },
+  "This link is not supported by this app version": {
+    "value": "Эта версия приложения не поддерживает такую ссылку"
+  },
+  "The file is too large": {
+    "value": "Файл слишком большой"
+  },
+  "timed out": {
+    "value": "истекло время ожидания"
+  },
   "%1$d +%2$d⚙ nodes": {
     "value": {
       "one": "%1$d узел +%2$d⚙",
@@ -453,12 +513,12 @@
       "other": "Удалено %d сервера"
     }
   },
-  "%d unknown keys skipped": {
+  "%d settings not applied": {
     "value": {
-      "one": "%d неизвестный ключ пропущен",
-      "few": "%d неизвестных ключа пропущено",
-      "many": "%d неизвестных ключей пропущено",
-      "other": "%d неизвестного ключа пропущено"
+      "one": "Не применено настроек: %d",
+      "few": "Не применено настроек: %d",
+      "many": "Не применено настроек: %d",
+      "other": "Не применено настроек: %d"
     }
   },
   "%d VPN settings": {
@@ -486,6 +546,12 @@
   "%s · (optional)": {
     "value": "%s · (необязательно)"
   },
+  "%s — it is unclear which of the servers with this name is meant, the DNS server is imported turned off": {
+    "value": "%s — неясно, какой из серверов с этим именем выбран, DNS-сервер импортирован выключенным"
+  },
+  "%s — it is unclear which of the servers with this name is meant, the rule is imported turned off": {
+    "value": "%s — неясно, какой из серверов с этим именем выбран, правило импортировано выключенным"
+  },
   "%s: %d ms": {
     "value": "%s: %d мс"
   },
@@ -497,6 +563,36 @@
   },
   "1 server list": {
     "value": "1 список серверов"
+  },
+  "IP version": {
+    "value": "Версия IP"
+  },
+  "IPv4 only": {
+    "value": "Только IPv4"
+  },
+  "IPv6 only": {
+    "value": "Только IPv6"
+  },
+  "Not set (default)": {
+    "value": "Не задано (по умолчанию)"
+  },
+  "Prefer IPv4": {
+    "value": "Предпочитать IPv4"
+  },
+  "Prefer IPv6": {
+    "value": "Предпочитать IPv6"
+  },
+  "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
+    "value": "Определяет адреса доменов этого правила в выбранной версии IP перед маршрутизацией. «Только IPv4» и «Только IPv6» также отвечают пустым ответом на DNS-запросы другой версии."
+  },
+  "position %d": {
+    "value": "позиция %d"
+  },
+  "position %d (direction \"%s\" includes \"%s\")": {
+    "value": "позиция %d (направление «%s» включает «%s»)"
+  },
+  "position %d (group \"%s\" includes \"%s\")": {
+    "value": "позиция %d (группа «%s» включает «%s»)"
   },
   "routing (1 rule)": {
     "value": "маршрутизация (1 правило)"
@@ -510,8 +606,8 @@
   "1 error": {
     "value": "1 ошибка"
   },
-  "1 unknown key skipped": {
-    "value": "1 неизвестный ключ пропущен"
+  "1 setting not applied": {
+    "value": "Не применено настроек: 1"
   },
   "1 node": {
     "value": "1 узел"
@@ -673,9 +769,6 @@
   "Answer": {
     "value": "Ответ"
   },
-  "Answer AAAA (IPv6) queries locally so matched traffic uses IPv4.": {
-    "value": "Отвечать на AAAA-запросы (IPv6) локально, чтобы совпавший трафик шёл по IPv4."
-  },
   "By using WARP you agree to the %s.": {
     "value": "Используя WARP, вы соглашаетесь с %s."
   },
@@ -737,9 +830,6 @@
   },
   "(event)": {
     "value": "(событие)"
-  },
-  "(inherit DNS strategy)": {
-    "value": "(наследовать стратегию DNS)"
   },
   "(no conditions)": {
     "value": "(нет условий)"
@@ -865,6 +955,9 @@
   },
   "Element %d: \"refs\" works only in a single-rule body.": {
     "value": "Элемент %d: «refs» работает только в теле из одного правила."
+  },
+  "Choose a Direction for the parts with \"outbound\": \"@outbound\".": {
+    "value": "Выберите Направление для частей с \"outbound\": \"@outbound\"."
   },
   "Enter at least one rule object.": {
     "value": "Добавьте хотя бы один объект правила."
@@ -1579,8 +1672,11 @@
   "Not available: the node sets I2 explicitly.": {
     "value": "Недоступно: узел задаёт I2 явно."
   },
-  "Nothing to import: the file has no rules, directions or settings.": {
-    "value": "Импортировать нечего: в файле нет правил, Направлений и настроек."
+  "Nothing to import: the file is empty.": {
+    "value": "Импортировать нечего: файл пуст."
+  },
+  "Import finished: nothing has changed.": {
+    "value": "Импорт завершён: ничего не изменилось."
   },
   "On": {
     "value": "Включено"
@@ -1675,8 +1771,11 @@
   "host:port or full URL; port 443 if omitted": {
     "value": "host:port или полный URL; без порта — 443"
   },
-  "replaced %d rule(s)": {
-    "value": "заменено правил: %d"
+  "Rules replaced: %d": {
+    "value": "Заменено правил: %d"
+  },
+  "Not applied: %d": {
+    "value": "Не применено: %d"
   },
   "Source has unsaved changes.": {
     "value": "В источнике есть несохранённая правка."
@@ -2970,9 +3069,6 @@
   "For routing · resolves hostnames inside sing-box (outbound endpoints, routing rules)": {
     "value": "Для маршрутизации · резолвит имена хостов внутри sing-box (адреса исходящих серверов, правила маршрутизации)"
   },
-  "Force IPv4 (drop AAAA)": {
-    "value": "Принудительно IPv4 (отбрасывать AAAA)"
-  },
   "Forward sing-box logs": {
     "value": "Пересылать логи sing-box"
   },
@@ -3208,20 +3304,11 @@
   "Imported %1$d rules and %2$d DNS entries": {
     "value": "Импортировано правил: %1$d, DNS-записей: %2$d"
   },
-  "Imported %1$d rules and %2$d directions": {
-    "value": "Импортировано правил: %1$d, Направлений: %2$d"
-  },
-  "Imported %1$d rules and %2$d settings": {
-    "value": "Импортировано правил: %1$d, настроек: %2$d"
-  },
-  "Imported %1$d rules, %2$d directions and %3$d settings": {
-    "value": "Импортировано правил: %1$d, Направлений: %2$d, настроек: %3$d"
+  "Imported": {
+    "value": "Импортировано"
   },
   "Imported %d DNS entries": {
     "value": "Импортировано DNS-записей: %d"
-  },
-  "Imported %d rule(s), %d items not applied": {
-    "value": "Импортировано правил: %d; не применено: %d"
   },
   "Imported %d rules": {
     "value": {
@@ -3607,6 +3694,9 @@
   "Name": {
     "value": "Имя"
   },
+  "Name in use — will be added as \"%s\"": {
+    "value": "Имя занято — будет добавлено как «%s»"
+  },
   "Name in use — renamed to \"%s\"": {
     "value": "Имя занято — переименовано в «%s»"
   },
@@ -3648,6 +3738,9 @@
   },
   "Never updated": {
     "value": "Ещё не обновлялась"
+  },
+  "Not changed on this phone: taken from the file": {
+    "value": "На этом телефоне не менялось: взято из файла"
   },
   "new: %1$d, already here: %2$d": {
     "value": "новое: %1$d, уже есть: %2$d"
@@ -4569,9 +4662,6 @@
   "Duplicate folder": {
     "value": "Дублировать папку"
   },
-  "%s copy": {
-    "value": "%s (копия)"
-  },
   "Copy added below, turned off. Turn it on when it's ready.": {
     "value": "Копия добавлена ниже и выключена. Включите её, когда будет готова."
   },
@@ -5366,6 +5456,9 @@
   "Test actions": {
     "value": "Действия теста"
   },
+  "Test enabled only": {
+    "value": "Проверить только включённые"
+  },
   "Test servers list unavailable": {
     "value": "Список тестовых серверов недоступен"
   },
@@ -5407,11 +5500,17 @@
   "The core rejected it, so it was turned off to let the VPN start: %s": {
     "value": "Ядро его не приняло — он выключен, чтобы VPN смог запуститься: %s"
   },
+  "The core rejected it, so it was turned off to apply the new settings: %s": {
+    "value": "Ядро его не приняло — он выключен, чтобы применить новые настройки: %s"
+  },
   "The core rejected the node: %s": {
     "value": "Ядро отвергло узел: %s"
   },
   "The core rejected them, so they were turned off to let the VPN start: %s": {
     "value": "Ядро их не приняло — они выключены, чтобы VPN смог запуститься: %s"
+  },
+  "The core rejected them, so they were turned off to apply the new settings: %s": {
+    "value": "Ядро их не приняло — они выключены, чтобы применить новые настройки: %s"
   },
   "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
     "value": "Страна, в которой вы пользуетесь приложением. Определяет региональные дефолты: сегодня SNI-пул WARP, дальше пресеты правил маршрутизации. Auto = страна мобильной сети, затем локали устройства."
@@ -5496,6 +5595,9 @@
   },
   "This would create a detour loop inside the folder": {
     "value": "Это создало бы detour-петлю внутри папки"
+  },
+  "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.": {
+    "value": "Тогда в %s не останется серверов: каждый сервер в нём шёл бы через него самого. Оставьте в %s хотя бы один сервер, который не использует его как detour."
   },
   "Through this node in a temporary core session": {
     "value": "Через этот узел во временной сессии ядра"
@@ -5897,6 +5999,24 @@
   },
   "chain": {
     "value": "цепочка"
+  },
+  "rules: %d": {
+    "value": "правил: %d"
+  },
+  "directions: %d": {
+    "value": "Направлений: %d"
+  },
+  "subscriptions: %d": {
+    "value": "подписок: %d"
+  },
+  "servers: %d": {
+    "value": "серверов: %d"
+  },
+  "folders: %d": {
+    "value": "папок: %d"
+  },
+  "settings: %d": {
+    "value": "настроек: %d"
   },
   "chains: %d": {
     "value": "цепочек: %d"
@@ -6356,6 +6476,12 @@
   },
   "last seen %s ago": {
     "value": "был в сети %s назад"
+  },
+  "%s: off": {
+    "value": "%s: выкл."
+  },
+  "%s: on": {
+    "value": "%s: вкл."
   },
   "%ss": {
     "value": "%s с"
@@ -6945,6 +7071,9 @@
   "No members left in the list. Enable or add a member first.": {
     "value": "В списке не осталось участников. Сначала включите или добавьте участника."
   },
+  "No enabled servers in this group: it is not written to the config.": {
+    "value": "В группе нет включённых серверов: в конфиг она не попадает."
+  },
   "Reset to template": {
     "value": "Сбросить к шаблону"
   },
@@ -7276,6 +7405,24 @@
   "Nothing is cut on the way": {
     "value": "По пути ничего не режется"
   },
+  "Nothing is cut on the way. The limit is the interface MTU (%s), it is set by the network, not by L×Box": {
+    "value": "По пути ничего не режется. Предел — MTU интерфейса (%s), его задаёт сеть, а не L×Box"
+  },
+  "Upper limit": {
+    "value": "Верхний предел"
+  },
+  "Interface MTU (%s)": {
+    "value": "MTU интерфейса (%s)"
+  },
+  "Interface MTU": {
+    "value": "MTU интерфейса"
+  },
+  "Probe sizes up to this value even above the interface MTU": {
+    "value": "Пробовать размеры до этого значения, даже выше MTU интерфейса"
+  },
+  "From %s to %s": {
+    "value": "От %s до %s"
+  },
   "Network drops packets above %s": {
     "value": "Сеть роняет пакеты больше %s"
   },
@@ -7579,8 +7726,8 @@
   "Open chain": {
     "value": "Открыть цепочку"
   },
-  "\"%s\" is used in chain \"%s\" (position %d) and in chain \"%s\" (position %d) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
-    "value": "«%s» используется в цепочке «%s» (позиция %d) и в цепочке «%s» (позиция %d) — сделайте копию «%s» (и её узлов; копиям WireGuard нужны другие ключи) для одной из них."
+  "\"%s\" is used in chain \"%s\" (%s) and in chain \"%s\" (%s) — make a copy of \"%s\" (and its nodes; WireGuard copies need other keys) for one of them.": {
+    "value": "«%s» используется в цепочке «%s» (%s) и в цепочке «%s» (%s) — сделайте копию «%s» (и её узлов; копиям WireGuard нужны другие ключи) для одной из них."
   },
   "In chain \"%s\" the detour of \"%s\" at the entry leads to \"%s\", which the chain takes over higher up — remove that detour or take \"%s\" out of the chain.": {
     "value": "В цепочке «%s» detour узла «%s» на входе ведёт в «%s», который цепочка берёт выше — уберите этот detour или уберите «%s» из цепочки."
@@ -7903,7 +8050,7 @@
     "value": "Авто-группы: %d"
   },
   "auto groups: %d": {
-    "value": "авто-группы: %d"
+    "value": "авто-групп: %d"
   },
   "Removed from 1 auto group": {
     "value": "Снят из 1 авто-группы"
@@ -8279,29 +8426,23 @@
   "Find & replace": {
     "value": "Найти и заменить"
   },
-  "Which servers": {
-    "value": "Какие серверы"
+  "Leave the value empty to act on every server.": {
+    "value": "Оставьте значение пустым, чтобы действие шло на каждый сервер."
   },
-  "Field": {
-    "value": "Поле"
+  "No servers in this folder yet.": {
+    "value": "В этой папке пока нет серверов."
   },
-  "Replace with": {
-    "value": "Заменить на"
+  "Rules change the servers of this folder once, when you tap the button below. They are not kept after you leave the folder.": {
+    "value": "Правила меняют серверы этой папки один раз — по кнопке внизу. После выхода из папки они не сохраняются."
+  },
+  "No rules yet. Add one to change or switch many servers at once.": {
+    "value": "Правил пока нет. Добавьте правило, чтобы изменить или переключить сразу много серверов."
   },
   "Show all %s": {
     "value": "Показать все: %s"
   },
-  "whole server": {
-    "value": "весь сервер"
-  },
-  "whole value": {
-    "value": "значение целиком"
-  },
   "every server": {
     "value": "все серверы"
-  },
-  "No change": {
-    "value": "Без изменений"
   },
   "Already on": {
     "value": "Уже включён"
@@ -8336,25 +8477,6 @@
   "This source form can't be edited here": {
     "value": "такой вид источника здесь не правится"
   },
-  "Choose a field, or type the text to find.": {
-    "value": "Выберите поле или впишите, что найти."
-  },
-  "Enabled %d servers": {
-    "value": {
-      "one": "Включён %d сервер",
-      "few": "Включены %d сервера",
-      "many": "Включено %d серверов",
-      "other": "Включено %d сервера"
-    }
-  },
-  "Disabled %d servers": {
-    "value": {
-      "one": "Выключен %d сервер",
-      "few": "Выключены %d сервера",
-      "many": "Выключено %d серверов",
-      "other": "Выключено %d сервера"
-    }
-  },
   "Changed %d servers": {
     "value": {
       "one": "Изменён %d сервер",
@@ -8371,22 +8493,6 @@
       "other": "%d остались как были."
     }
   },
-  "Enable %d servers": {
-    "value": {
-      "one": "Включить %d сервер",
-      "few": "Включить %d сервера",
-      "many": "Включить %d серверов",
-      "other": "Включить %d сервера"
-    }
-  },
-  "Disable %d servers": {
-    "value": {
-      "one": "Выключить %d сервер",
-      "few": "Выключить %d сервера",
-      "many": "Выключить %d серверов",
-      "other": "Выключить %d сервера"
-    }
-  },
   "Change %d servers": {
     "value": {
       "one": "Изменить %d сервер",
@@ -8395,20 +8501,8 @@
       "other": "Изменить %d сервера"
     }
   },
-  "Enabled 1 server": {
-    "value": "Включён 1 сервер"
-  },
-  "Disabled 1 server": {
-    "value": "Выключен 1 сервер"
-  },
   "Changed 1 server": {
     "value": "Изменён 1 сервер"
-  },
-  "Enable 1 server": {
-    "value": "Включить 1 сервер"
-  },
-  "Disable 1 server": {
-    "value": "Выключить 1 сервер"
   },
   "Change 1 server": {
     "value": "Изменить 1 сервер"
@@ -8418,5 +8512,122 @@
   },
   "The port is not valid after the change": {
     "value": "после замены порт негоден"
+  },
+  "Usage statistics": {
+    "value": "Статистика использования"
+  },
+  "Share usage statistics": {
+    "value": "Отправлять статистику использования"
+  },
+  "Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.": {
+    "value": "Раз в день: версия приложения, версия Android, язык, какие функции включены и что сбоило. Случайный ID, не связанный с вами."
+  },
+  "Privacy policy": {
+    "value": "Политика конфиденциальности"
+  },
+  "Never send from your real address.": {
+    "value": "Никогда не отправлять с вашего настоящего адреса."
+  },
+  "Delete my data": {
+    "value": "Удалить мои данные"
+  },
+  "Delete the statistics sent from this device?": {
+    "value": "Удалить статистику, отправленную с этого устройства?"
+  },
+  "Could not reach the server. Try again with the VPN on.": {
+    "value": "Сервер недоступен. Повторите с включённым VPN."
+  },
+  "Statistics deleted from the server and this device.": {
+    "value": "Статистика удалена с сервера и с этого устройства."
+  },
+  "The server did not delete the data. Try again later.": {
+    "value": "Сервер не удалил данные. Повторите позже."
+  },
+  "Statistics are off. The ID on this device is erased.": {
+    "value": "Статистика выключена. ID на этом устройстве стёрт."
+  },
+  "Help improve L×Box": {
+    "value": "Помогите улучшить L×Box"
+  },
+  "L×Box sends anonymous usage data to help improve the app. You can turn it off any time in App Settings → General.": {
+    "value": "L×Box отправляет анонимные данные об использовании, чтобы приложение становилось лучше. Выключить можно в любой момент в Настройки приложения → Общие."
+  },
+  "Share anonymous usage statistics": {
+    "value": "Отправлять анонимную статистику"
+  },
+  "OK, send": {
+    "value": "Отправлять"
+  },
+  "No, thanks": {
+    "value": "Нет, спасибо"
+  },
+  "This data is critically important for the development of the app and is truly anonymous. By keeping the box ticked you help the project grow.": {
+    "value": "Эти данные критически важны для развития приложения и по-настоящему анонимны. Оставив галочку, вы помогаете проекту развиваться."
+  },
+  "This data is critically important for the development of the app and is truly anonymous. By ticking the box you help the project grow.": {
+    "value": "Эти данные критически важны для развития приложения и по-настоящему анонимны. Поставив галочку, вы помогаете проекту развиваться."
+  },
+  "See the full list of what is sent": {
+    "value": "Полный список отправляемого"
+  },
+  "Send only through the VPN or proxy": {
+    "value": "Отправлять только через VPN или прокси"
+  },
+  "See what is sent": {
+    "value": "Посмотреть, что отправляется"
+  },
+  "Last sent: %s": {
+    "value": "Последняя отправка: %s"
+  },
+  "Not sent yet": {
+    "value": "Ещё не отправлялось"
+  },
+  "Phone language": {
+    "value": "Язык телефона"
+  },
+  "Phone region": {
+    "value": "Регион телефона"
+  },
+  "No full day counted yet": {
+    "value": "Ещё нет ни одного полного дня счёта"
+  },
+  "all": {
+    "value": "все"
+  },
+  "30s": {
+    "value": "30 с"
+  },
+  "No recent DNS queries": {
+    "value": "Свежих DNS-запросов нет"
+  },
+  "failed: %s": {
+    "value": "сбой: %s"
+  },
+  "“%s” is already in the folder “%s”.": {
+    "value": "«%s» уже есть в папке «%s»."
+  },
+  "“%s” is already the name of a server outside folders.": {
+    "value": "«%s» уже есть среди серверов вне папок."
+  },
+  "“%s” is already the name of a Direction, chain or group.": {
+    "value": "«%s» — уже имя Направления, цепочки или группы."
+  },
+  "Every server needs its own name.": {
+    "value": "У каждого сервера должно быть своё имя."
+  },
+  "New name:": {
+    "value": "Новое имя:"
+  },
+  "Name already taken": {
+    "value": "Имя уже занято"
+  },
+  "+ no domain → by app, no app → by address": {
+    "value": "+ нет домена → по программе, нет программы → по адресу"
+  },
+  "Duplicate to servers": {
+    "value": "Дублировать в серверы"
+  },
+  "Copy added below the subscription, turned off: %s": {
+    "value": "Копия добавлена под подпиской, выключена: %s"
   }
 }

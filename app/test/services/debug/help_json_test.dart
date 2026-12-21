@@ -75,8 +75,15 @@ void main() {
     expect(sub['description'], contains('source_kind'));
     expect(sub['description'], contains('every node'));
 
+    final subPatch = endpoints.singleWhere(
+      (e) => e['method'] == 'PATCH' && e['path'] == '/subs/{id}',
+    );
+    expect(subPatch['body'], contains('{raw,'));
+    expect(subPatch['description'], contains('raw_extras_dropped'));
+
     final textResp = await helpHandler(req('text'), ctx()) as BytesResponse;
     final text = utf8.decode(textResp.bytes);
+    expect(text, contains('any subset: {raw,enabled'));
     expect(text, contains('POST /core_reject/reset'));
     expect(text, contains('GET    /mixins/{id}/preview'));
     expect(text, contains('origin_kind'));

@@ -100,14 +100,14 @@ void main() {
 
     test('after нескольких — после последнего, список по порядку', () {
       final c = ok([
-        mx('route.rules[action=resolve,strategy=prefer_ipv4]', 'after', [
+        mx('route.rules[action=resolve,strategy=ipv4_only]', 'after', [
           {'domain_suffix': ['.nas.home'], 'outbound': 'direct-out'},
           {'domain_suffix': ['.b'], 'outbound': 'direct-out'},
         ]),
       ]);
-      expect(rules(c)[5]['domain_suffix'], ['.nas.home']);
-      expect(rules(c)[6]['domain_suffix'], ['.b']);
-      expect(rules(c)[7]['outbound'], 'vpn-2');
+      expect(rules(c)[12]['strategy'], 'ipv4_only');
+      expect(rules(c)[13]['domain_suffix'], ['.nas.home']);
+      expect(rules(c)[14]['domain_suffix'], ['.b']);
     });
 
     test('before нескольких — перед первым', () {

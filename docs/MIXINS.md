@@ -134,7 +134,7 @@ Target suggestions in the form show the real ones.
 | `outbounds[tag=S2 Fastest]` | The urltest group `S2 Fastest` |
 | `outbounds[tls.enabled=true]` | Every outbound with TLS on |
 | `route.rules[action=hijack-dns]` | The DNS hijack rule |
-| `route.rules[action=resolve,strategy=prefer_ipv4]` | Resolve rules with the `prefer_ipv4` strategy |
+| `route.rules[action=resolve,strategy=ipv4_only]` | Resolve rules with the `ipv4_only` strategy |
 | `route.rules[rule_set=Ads]` | Every rule whose `rule_set` is `Ads` or contains it |
 | `route.rules[inbound=tun-in]` | Every rule whose `inbound` list contains `tun-in` |
 | `dns.servers[tag=google_udp]` | The DNS server `google_udp` |
@@ -212,10 +212,10 @@ Turning the first mixin off removes `dns-in` from the config; the pair is
 meant to be turned on and off together.
 
 **2. A local domain goes direct.** The rule goes right after the resolve rule
-with the `prefer_ipv4` strategy, ahead of the template's routing rules:
+with the `ipv4_only` strategy, ahead of the template's routing rules:
 
 ```json
-{"name": "NAS direct", "target": "route.rules[action=resolve,strategy=prefer_ipv4]", "op": "after",
+{"name": "NAS direct", "target": "route.rules[action=resolve,strategy=ipv4_only]", "op": "after",
  "value": {"domain_suffix": [".nas.home"], "outbound": "direct-out"}}
 ```
 

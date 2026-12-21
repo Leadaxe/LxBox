@@ -447,7 +447,7 @@ object BgLifecycle {
     /// «старт принят, туннель не поднялся» разбирался по дампу.
     fun journal(text: String) {
         Log.w(TAG, text)
-        BgEventPipe.logLine("WARN [bg] $text")
+        BgEventPipe.appLine("WARN [bg] $text")
     }
 
     private fun exit(app: Context, reason: String) {

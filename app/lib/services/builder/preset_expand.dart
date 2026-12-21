@@ -1282,8 +1282,8 @@ dynamic substituteVars(
 
   // §265 — ref-vars: подмешиваем значение из глобального userVars по имени
   // (globalVars) в локальный varsMap, чтобы `@<ref>` в правилах пресета
-  // резолвился глобальным значением (напр. `@resolve_strategy` в route-resolve
-  // = та же настройка, что и `config.dns.strategy`). Пустое/отсутствующее →
+  // резолвился глобальным значением (напр. `@resolve_enabled` в гейте
+  // route-resolve — её же ставит пресет FakeIP). Пустое/отсутствующее →
   // null (фрагмент с `@ref` выпадет, как optional-var).
   for (final v in preset.vars) {
     if (!v.isRef) continue;

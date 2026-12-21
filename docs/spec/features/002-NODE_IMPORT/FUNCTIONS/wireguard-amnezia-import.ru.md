@@ -3,7 +3,7 @@
 # Импорт WireGuard / AmneziaWG — файлы .conf, ссылки wg/awg и профили Amnezia vpn://
 
 Конфиг WireGuard или AmneziaWG в любой форме распространения становится endpoint `wireguard`
-sing-box, а MTU AmneziaWG ограничивается 1280.
+sing-box, а MTU AmneziaWG остаётся как написан.
 
 | Поле | Значение |
 |------|----------|
@@ -28,7 +28,7 @@ base64 от целого `.conf`, профиль Amnezia `vpn://`. AmneziaWG —
 | `Jc`, `Jmin`, `Jmax`, `S1`–`S4`, `H1`–`H4`, `I1`–`I5` | AmneziaWG 1/2 | `H` — число или диапазон `N-M`; перевёрнутый диапазон свопается |
 | поля AmneziaWG 3.x | защита заголовка, паддинг, хвосты, тайминги | булевы `on/true/1`; keepalive допускает диапазон |
 | `DNS` | `[Interface]` | в тело не едет, код `wgconf_dns_ignored` |
-| MTU AmneziaWG | потолок 1280 | см. правила |
+| MTU AmneziaWG | как написан, дефолт 1360 | см. правила |
 
 ## Входы / Выходы
 
@@ -43,10 +43,9 @@ base64 от целого `.conf`, профиль Amnezia `vpn://`. AmneziaWG —
   пробелами, кириллицей и скобками сохраняется без процент-каши.
 - **Без `Endpoint`, `PrivateKey` или `PublicKey` узла нет** (`field_missing`).
   Битый `PresharedKey` отбраковывает узел.
-- **Потолок MTU AmneziaWG — 1280.** Узел с любым AWG-полем: без MTU → 1280
-  без кода; выше 1280 → 1280 с кодом `awg_mtu_clamped` (значение автора в
-  `value`); ниже — как есть. Обычный WireGuard не трогается. Авторское тело
-  sing-box сохраняет своё значение, ставится info-код `awg_mtu_high`.
+- **MTU AmneziaWG остаётся как написан.** Узел с любым AWG-полем: выше 1360
+  значение сохраняется, узел получает предупреждение `awg_mtu_high`; без MTU →
+  1360 без кода. Обычный WireGuard не трогается.
   У профиля `vpn://` явный `MTU` в `[Interface]` сильнее `last_config.mtu`.
 - **Негодное AWG-поле снимается пофакторно**, узел живёт; пересечение
   заголовков, битый ключ защиты или короткий паддинг при ключе снимают узел.
@@ -83,7 +82,7 @@ base64 от целого `.conf`, профиль Amnezia `vpn://`. AmneziaWG —
 | 7 | [421](../../../tasks/421-awg3-header-protection-timings.md) | Implemented | AmneziaWG 3.x |
 | 8 | [450](../../../tasks/450-awg-conf-base64-link.md) | Реализовано | `awg://<base64 .conf>` |
 | 9 | [456](../../../tasks/456-wg-ini-as-source-tag-in-record.md) | Выпущено v2.24.3 | Источник — INI-текст; имя из комментария `[Peer]` |
-| 10 | [473](../../../tasks/473-contract-115-awg-mtu-by-registry.md) | Released v2.25.0 | Потолок MTU по реестру, коды `awg_mtu_clamped`/`awg_mtu_high` |
+| 10 | [473](../../../tasks/473-contract-115-awg-mtu-by-registry.md) | Released v2.25.0 | MTU AmneziaWG по реестру: как написан, дефолт 1360, код `awg_mtu_high` |
 | 11 | [481](../../../tasks/481-contract-1111-wg-awg-by-registry.md) | Released v2.25.0 | Ключи WG и правила AWG судит реестр |
 | 12 | [506](../../../tasks/506-silent-parse-loss-reasons.md) | Released v2.25.2 | Голый `.conf` под `vpn://` — узел, а не ноль |
 | 13 | [538](../../../tasks/538-subscription-dedup-by-identity.md) | Done | `amneziawg://` и `vpn://` одного узла — один узел |

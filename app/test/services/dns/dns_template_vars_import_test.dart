@@ -427,7 +427,7 @@ void main() {
         dnsFinal: '',
         strategy: '',
         recordVars: _decls,
-        knownTargets: const {'vpn-1', 'direct-out'},
+        targets: LxFileTargets(known: const {'vpn-1', 'direct-out'}),
         warnings: warnings,
       );
       final s = r.servers.single as DnsServerTemplate;
@@ -464,7 +464,7 @@ void main() {
         dnsFinal: '',
         strategy: '',
         recordVars: _decls,
-        knownTargets: const {'vpn-1', 'direct-out'},
+        targets: LxFileTargets(known: const {'vpn-1', 'direct-out'}),
       );
       expect(gated.servers.single.enabled, isTrue);
     });

@@ -1,5 +1,6 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
+import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
 import '../../../models/node_link.dart';
 import '../../../models/server_list.dart';
 import '../../node_link_address.dart';
@@ -11,6 +12,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// `/nodes/*` — Фича 478. Узел глазами ЭМИТТЕРА, а не хранения.
@@ -117,7 +119,7 @@ NodeSpec? _findByTag(String tag, SubscriptionController sub) {
 /// голый, URL-encoded.
 Future<DebugResponse> _setDetour(
     String tag, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'detour'});
   if (!body.containsKey('detour')) {
     throw const BadRequest('field "detour" required (tag, {folder_id?, tag} '
         'or null)');
@@ -131,6 +133,11 @@ Future<DebugResponse> _setDetour(
     final list = e.list;
     if (list is UserServer) {
       if (!list.nodes.any(hit)) continue;
+      // Главное Направление не должно остаться без серверов (409).
+      final refusal = await sub.mainDirectionDetourCheck(
+          e.withDetourPolicy(e.detourPolicy.copyWith(overrideDetour: link)),
+          [link]);
+      if (refusal != null) throw Conflict(refusal.renderEn());
       e.overrideDetour = link;
       await sub.persistSources();
       return _detourResponse(req, ctx, e, e.overrideDetour, tag);
@@ -141,6 +148,7 @@ Future<DebugResponse> _setDetour(
       final lifted =
           liftSiblingLink(link, list.id, containerRawTagSet(list));
       final err = await sub.setMemberDetour(idx, i, lifted);
+      if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
       if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
       final now = (sub.entries[idx].list as FolderServers).members[i].detour;
       return _detourResponse(req, ctx, sub.entries[idx], now, tag);

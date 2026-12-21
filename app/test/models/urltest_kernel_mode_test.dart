@@ -176,7 +176,7 @@ void main() {
       final r = migrateStorageDoc(v1);
       expect(r.migrated, isTrue);
       expect(r.urltestModesRenamed, 5);
-      expect(r.doc[kStorageVersionKey], 2);
+      expect(r.doc[kStorageVersionKey], kStorageVersion);
       expect(_dirMode(r.doc, 0), 'hold');
       // Вход не мутируется.
       expect(_dirMode(v1, 0), 'failover');
@@ -201,7 +201,7 @@ void main() {
           },
         ],
       });
-      expect(r.doc[kStorageVersionKey], 2);
+      expect(r.doc[kStorageVersionKey], kStorageVersion);
       expect(_dirMode(r.doc, 0), 'hold');
     });
   });

@@ -110,6 +110,11 @@ previous dropdown.
 - **Rename.** Renaming a server or Tailscale node, or renaming a chain or
   group, moves the rules and DNS servers to the new final tag (a prefix
   change does not: see Allowed targets). Groups and chains already do this. Servers do it in this task.
+  A server renamed while it is turned off moves them too, to the tag it gets
+  when turned on (fixed 2026-12-19; before, they kept the old name and were
+  left out by the build). They stay where they are when the old or the new
+  name belongs to another target (a server that is on, a group, a chain) or
+  the old name is also carried by another server that is off.
 - **Backup.** The target is the final tag in `body.outbound` of a rule and in
   `detour` / the `outbound` variable of a DNS server. The import already counts
   root node, group and chain tags as known targets (`lxImportKnownTargets`,
@@ -269,6 +274,186 @@ while the real request went by the rule. The same for any domain rule.
   ifconfig.me on Full → `rule_set=Rule 790` → MASQUE, domain by sniff; on
   Connect → `final` with the note; with Chrome the same. Proxy mode — inbound
   `mixed-in`, the same routes. The assistant summary matches the root route.
+
+## Update 2026-12-19: folder servers as targets
+
+Owner, 19.12.2026: rules should offer folder servers the same way the detour
+picker does, in both apps. The look below: «да, согласен, делаем в таком
+виде». **Status:** implemented in L×Box on a branch, contract 1.1.233 (launcher
+branch `claude/folder-rule-targets`, not merged there yet). Not checked on the
+emulator.
+
+**Before → after, the target picker** (rule Action, DNS server detour, the
+outbound variable of a preset rule and of a template DNS server):
+
+```
+Before                     After
+System                     System
+  direct, block, Reject      direct, block, Reject
+Directions                 Directions
+  VPN ①                      VPN ①
+▸ Servers (4)              ▸ Servers (4)
+                           ▸ 📁 Work (5)
+                           ▸ 📁 Home (3)
+```
+
+- One collapsed branch per enabled folder, in the order of the sources, after
+  Servers, as in the Detour server picker (239). It expands in place and is
+  already expanded when the current target is in it. The search covers folder
+  servers too. The row and the closed field look like those of a server:
+  name · kind.
+- Offered: an enabled member that parses. Not offered: a member that is off,
+  an auto node or a hop chain of the folder, a member whose final tag got a
+  collision suffix, any subscription node. A folder with nothing to offer has
+  no branch.
+- Default traffic is unchanged.
+
+**Storage.** The same string: the final tag, for a member it is the folder
+prefix + its tag. No new field in the backup or the rule exchange file. A
+member tag is stable: a folder has no refresh, only the user changes it.
+
+**References follow the user's actions** (one map of final tags before →
+after, `serverTargetMoves`):
+
+| Action | Rules and DNS servers on the server |
+|---|---|
+| rename of the server, Find & replace, change of the folder prefix | move to the new final tag |
+| move into a folder, out of it, to another folder, ungroup | move to the new final tag |
+| the server or its folder is turned off | stay; left out of the config with the task 784 warning until it is back |
+| the new final tag has a collision suffix | stay on the old tag; left out of the config |
+| delete of the server, of several, of the folder with its servers | the replacement question of task 783, `vpn-1` by default |
+
+**Tag capture.** A subscription node holding the target tag: the rule is left
+out, as today. A folder member holding it: allowed, except when another own
+server (standalone or in a folder) has the same final tag before suffixes: it
+is unclear which one was meant, so the rule is left out with
+`rule_target_not_root` (DNS server: `dns_detour_not_root`), and the picker does
+not offer such a server. A namesake counts when it goes into the config or is a
+standalone server that is off; a folder server that is off does not count, so a
+turned-off copy of a folder (Duplicate) does not break the rules of the
+original.
+
+**Code.** `app/lib/services/rule_target_servers.dart` (`serverTargetTags`,
+`folderTargetTags`, `serverTargetMoves`; the pool of all nodes is computed only
+when a rule or a DNS server holds a tag that changed); the picker —
+`app/lib/widgets/outbound_picker_servers.dart`; deletion —
+`confirmTargetDelete`, `confirmFolderTargets`; Debug API — `?target=` of
+`DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}`.
+
+**Import** (contract 1.1.233, BACKUP.md §3; `LxFileTargets`). A target of the
+file is looked up in this order: root names of the file, the servers of its
+folders, the names of the receiver. A name that the merge itself gave is not a
+name of the receiver.
+
+- A standalone server of the file: the target becomes its tag after the merge
+  (`DE` landed as `DE-2`, or was recognised by its body under another name).
+  Two under one tag: the first. The name of a Direction, a fold, a chain or a
+  group of the file is stronger. Links of nodes and chains (`{tag}`) follow the
+  server the same way.
+- A folder server has two names in a file, `WorkDE` (launcher) and `Work DE`
+  (L×Box), both with the postfix of the folder. One match is taken even if it is
+  off. Of several, the only one that is on; several on, or all off: unclear.
+  Also unclear: a root name or another server has its final tag here.
+
+An unclear or unknown target: the value stays, the rule or the DNS server
+arrives turned off with `backup_unknown_outbound`, `reason` `ambiguous` or
+`not_found`; the import preview has its own text for `ambiguous`. The same for
+the parts of a JSON rule and the outbound variables of presets, where only an
+unclear target turns the rule off. `route.final` does not take folder servers.
+
+A server that the import ADDS gets a free name (BACKUP.md §9 item 2, the owner's
+decision of 19.12.2026): its final tag is compared with every node and root name
+here, the ones that are off too, and with the other servers of the file; a taken
+one gets `-2`, `-3` on the raw tag. Names are given to standalone servers first,
+then to the folder servers that are on, then to the rest. A node that was here,
+or was recognised by its body, keeps its name. Names of subscription nodes are
+not in the storage, so `cachedSubscriptionNodeTags` reads them from the saved
+responses, in a separate isolate.
+
+**Deletion through the Debug API** (owner, 19.12.2026). `DELETE /subs/{id}`,
+`DELETE /folders/{id}` and `DELETE /folders/{id}/members/{idx}` no longer move
+the references to `vpn-1` silently: when a rule, `route_final` or a DNS server
+uses a deleted server and `?target=` is absent, the answer is 409, `error` and
+`conflicts` name the references, nothing is deleted. A server that is off
+counts too, in the app as well: its rules are asked about. `keep_servers=true`
+needs no target. Deleting a direction, a chain or a group keeps the `vpn-1`
+default.
+
+**Verification.** `rule_target_servers_test.dart`,
+`captured_rule_targets_test.dart`, `server_target_retarget_test.dart`,
+`outbound_picker_servers_test.dart`, `folders_handler_test.dart`.
+
+**Order of work.** 1) the contract: the two norms above, the texts of the two
+codes (they call the target "a subscription node"), a corpus case; 2) the
+launcher and L×Box; 3) both apps released close to each other: an app without
+this change leaves a rule on a folder server out of the config.
+
+## Update 2026-12-19: every own server has its own name
+
+Owner, 19.12.2026: «лучше имена собирать сразу уникальными — в обоих проектах»,
+the look of the window — «да все так». Contract 1.1.234, NODE_LINK.md §3.
+
+**Was.** L×Box saved two own servers under one name, and the build gave the
+second one `-1`, `-2` in the order of the sources.
+
+**Rule.** The final name (container prefix + tag, without the build suffix) of
+an own server differs from every other own server (standalone and in folders,
+the ones that are off too), auto node of a folder, hop chain, auto group,
+Direction and its `-auto`, "Replace with a group" name and built-in tag. Nodes
+of subscriptions do not count: their set changes by itself.
+
+| Action | When the name is taken |
+|---|---|
+| Save of one server: the node screen, the editor in a folder, the Network tab | the window below; nothing is saved until the name is free. A name that was a duplicate before the edit is checked the same way |
+| adding: paste, file, link, form, WARP, snapshot of a subscription, Debug API | a free name at once, no window |
+| move into a folder, out of it or between folders, dissolving a folder, Duplicate folder, Find & replace | a free name at once, no window; rules, DNS servers and links follow the server. The preview of Find & replace shows the final name, also when one rule gives several servers the same name |
+| `raw` in the Debug API | 409 with the free name in `suggested`, nothing is saved |
+
+```
+Name already taken
+“NL” is already in the folder “Work”.
+Every server needs its own name.
+New name:
+[ NL-2                         ]
+                   Cancel   Save
+```
+
+The first line for the other owners of the name: `“%s” is already the name of a
+server outside folders.`, `“%s” is already the name of a Direction, chain or
+group.` The field is filled with the first free `X-2`, `X-3`. Save is off while
+the name in the field is taken or empty. Cancel returns to the edit, the text
+stays. Where a switch or a choice is written at once (the Network tab,
+Masquerade, Edit JSON, Edit INI), Cancel leaves the node as it is stored: no
+unsaved edit, the same tab.
+
+**Where.** `services/server_names.dart` (`ServerNames`: taken names, holder,
+free name), `_nameTaken` and `_freeNewNames` in
+`subscription_controller/folder_ops.dart`, `widgets/name_taken_dialog.dart`
+(`saveWithFreeName`).
+
+**A record with several nodes** (a list of links, a JSON document). On adding,
+every node gets a free name: the first one in the record, the others in the
+text. On Save only the name of the record, that is of its first node, is
+checked. A `vpn://` key with several servers keeps the names of all but the
+first: they are inside the key.
+
+**Change of the folder prefix** (contract 1.1.236, launcher `52aac21c`). No
+window: a server of the folder, off too, whose new final name is taken outside
+the folder gets a free raw tag (`DE` → `DE-2`) at once; links, rules and DNS
+servers follow it. The other servers of the folder keep their names, two
+namesakes inside it as well. Both ways of writing the prefix, the folder screen
+(when the field loses focus) and `PATCH /subs/{id}` of the Debug API, go
+through `relinkServerTagPrefix`, which calls `_freePrefixedNames`. The norm also
+unlinks a copy of a subscription node on rename; L×Box does not store that link
+(`origin.sub_url`), so there is nothing to unlink.
+
+**Not covered.** Names duplicated in storage stay until the server is saved or
+the prefix of its folder changes; until then the build gives the suffix, as
+before. Changing the tag prefix of a standalone server does not check names.
+
+Tests: `app/test/subscription/unique_server_names_test.dart`,
+`app/test/services/debug/folders_handler_test.dart`,
+`app/test/widgets/name_taken_dialog_test.dart`.
 
 ## Docs to update
 

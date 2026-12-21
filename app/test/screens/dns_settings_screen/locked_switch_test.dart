@@ -26,6 +26,8 @@ void main() {
   ResolvedServer server({
     required bool enabled,
     List<String> usedBy = const [],
+    // §695 итерация 4 — держит только группа: выключение свободно.
+    bool groupOnly = false,
   }) => ResolvedServer(
     kind: ServerKind.template,
     tag: 'google_doh',
@@ -33,6 +35,7 @@ void main() {
     enabled: enabled,
     body: const {'type': 'https', 'tag': 'google_doh', 'server': '8.8.8.8'},
     usedByList: usedBy,
+    disableHeldBy: groupOnly ? const [] : usedBy,
   );
 
   testWidgets('locked + enabled: switch ON and active, tap shows SnackBar', (
@@ -66,6 +69,17 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pump();
     expect(toggles, [true]);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('held only by a group: switch turns off', (tester) async {
+    final toggles = await pump(
+      tester,
+      server(enabled: true, usedBy: ['Shield DNS'], groupOnly: true),
+    );
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    expect(toggles, [false]);
     expect(find.byType(SnackBar), findsNothing);
   });
 

@@ -98,6 +98,12 @@ mixin LazyPersistMixin<T extends StatefulWidget>
     unawaited(_stagingInFlight);
   }
 
+  /// Запись на диск сейчас, не дожидаясь ухода с экрана: для явного Save
+  /// во вложенном редакторе (окно правила) — человек нажал Save и остался
+  /// на экране; убитый до ухода процесс не должен терять сохранённое.
+  /// Нет несохранённого — ничего не делает.
+  Future<void> flushNow() => _flush();
+
   Future<void> _flush() async {
     if (!_lazyPending) return; // idempotent: already flushed
     _lazyPending = false;

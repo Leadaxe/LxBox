@@ -1009,6 +1009,21 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _header(context, getLocalText.s("Settings")),
+        // §807 — `accept_routes` тела узла (как в мастере добавления):
+        // вкл пишет `true`, выкл снимает поле; ядро читает его при запуске.
+        if (widget.onSaveFields != null) SwitchListTile(
+          key: const ValueKey('tailscale-accept-routes'),
+          dense: true,
+          title: Text(getLocalText.s("Accept routes")),
+          subtitle: Text(_acceptRoutesPending
+              ? getLocalText.s("Applies after VPN restart.")
+              : getLocalText.s(
+                  "Use subnet routes advertised by other tailnet devices")),
+          value: body['accept_routes'] == true,
+          onChanged: _busy
+              ? null
+              : (v) => unawaited(_saveField('accept_routes', v)),
+        ),
         if (widget.onSaveFields != null) SwitchListTile(
           key: const ValueKey('tailscale-advertise-exit'),
           dense: true,
@@ -1124,6 +1139,13 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
     return running != null &&
         (running['advertise_exit_node'] == true) !=
             (widget.body['advertise_exit_node'] == true);
+  }
+
+  bool get _acceptRoutesPending {
+    final running = widget.actions.runningBody(widget.liveTag);
+    return running != null &&
+        (running['accept_routes'] == true) !=
+            (widget.body['accept_routes'] == true);
   }
 
   /// Вкл — `false` в тело, выкл — поле снимается.

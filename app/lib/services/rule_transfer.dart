@@ -7,6 +7,7 @@ import '../models/dns_ref.dart';
 import '../models/parser_config.dart';
 import '../models/record_codec.dart';
 import 'builder/rule_order.dart' show nextUserRuleNum;
+import 'copy_names.dart' show nextCopyLabel;
 import 'parser/uri_utils.dart' show newUuidV4;
 import 'storage_migration/legacy_form_v0.dart'
     show readLegacyCustomRule, readLegacyDnsRule, readLegacyDnsServer;
@@ -57,12 +58,39 @@ String buildRulesExport(
   String? appVersion,
   List<DnsServerRef> dnsServers = const [],
   List<DnsRuleRef> dnsRules = const [],
+}) =>
+    const JsonEncoder.withIndent('  ').convert(_rulesExportMap(rules,
+        appVersion: appVersion,
+        dnsServers: dnsServers,
+        dnsRules: dnsRules,
+        createdAt: true));
+
+/// Задача 819 — тот же конверт для ссылки: компактный, без `created_at`
+/// (длина ссылки ограничена, дата создания в ней ничего не даёт).
+String buildRulesLinkJson(
+  List<CustomRule> rules, {
+  String? appVersion,
+  List<DnsServerRef> dnsServers = const [],
+  List<DnsRuleRef> dnsRules = const [],
+}) =>
+    jsonEncode(_rulesExportMap(rules,
+        appVersion: appVersion,
+        dnsServers: dnsServers,
+        dnsRules: dnsRules,
+        createdAt: false));
+
+Map<String, dynamic> _rulesExportMap(
+  List<CustomRule> rules, {
+  required String? appVersion,
+  required List<DnsServerRef> dnsServers,
+  required List<DnsRuleRef> dnsRules,
+  required bool createdAt,
 }) {
-  final out = <String, dynamic>{
+  return <String, dynamic>{
     'app': 'lxbox',
     'kind': 'rules',
     'format': kRulesExportFormatVersion,
-    'created_at': DateTime.now().toUtc().toIso8601String(),
+    if (createdAt) 'created_at': DateTime.now().toUtc().toIso8601String(),
     if (appVersion != null && appVersion.isNotEmpty)
       'source_app_version': appVersion,
     'rules': [for (final r in rules) ruleToRecord(r)],
@@ -71,7 +99,6 @@ String buildRulesExport(
     if (dnsRules.isNotEmpty)
       'dns_rules': [for (final r in dnsRules) dnsRuleToRecord(r)],
   };
-  return const JsonEncoder.withIndent('  ').convert(out);
 }
 
 /// Suggested filename экспорта: `lxbox-rules-{YYYYMMDD-HHMM}.json`
@@ -146,8 +173,14 @@ RulesImportContents parseRulesImport(String raw) {
         'Rules file is from a newer app version. Update LxBox and retry.');
   }
 
-  final rules = decoded['rules'];
-  if (rules is! List || rules.isEmpty) {
+  final rules = decoded['rules'] ?? const <dynamic>[];
+  // Контракт (BACKUP.md §12): пустой `rules[]` законен, если в файле есть
+  // DNS-секции, — так выглядит экспорт одного DNS (§398).
+  bool nonEmptyList(Object? v) => v is List && v.isNotEmpty;
+  if (rules is! List ||
+      (rules.isEmpty &&
+          !nonEmptyList(decoded['dns_servers']) &&
+          !nonEmptyList(decoded['dns_rules']))) {
     throw const FormatException('Rules file contains no rules.');
   }
 
@@ -190,6 +223,10 @@ enum ImportRuleWarningKind {
   /// заменён на [kImportOutboundFallback], правило выключено.
   outboundMissing,
 
+  /// Задача 819, контракт (файл обмена правил): у правила-дерева нет цели —
+  /// ставится [kImportOutboundFallback], правило выключено.
+  outboundEmpty,
+
   /// `dns.serverTag` ссылался на несуществующий DNS-сервер — DNS-опция
   /// выключена, тег очищен (`forceIpv4` сохранён — глушилке §256 сервер
   /// не нужен).
@@ -220,10 +257,6 @@ enum ImportRuleRejectReason {
   /// пресет в `rules[]` — отвергаем на импорте.
   presetNotTransferable,
 
-  /// §398 — правило с таким видимым именем у получателя уже есть. Дублей не
-  /// создаём: неотличимые по имени правила невозможно осмысленно удалять.
-  nameExists,
-
   /// preset: `presetId` отсутствует в шаблоне получателя.
   unknownPreset,
 }
@@ -236,6 +269,7 @@ class SanitizedImportRule {
     this.warnings = const [],
     this.rejectReason,
     this.needsSrsDownload = false,
+    this.renamedFrom,
   });
 
   /// Готовое к вставке правило (id уже перегенерирован). null → см.
@@ -254,6 +288,10 @@ class SanitizedImportRule {
   /// `_copyPreset`).
   final bool needsSrsDownload;
 
+  /// Имя из файла, если оно было занято и правило приезжает под новым
+  /// именем ([displayLabel], решение владельца 21.12.2026); иначе null.
+  final String? renamedFrom;
+
   bool get importable => rule != null;
 }
 
@@ -262,11 +300,11 @@ class SanitizedImportRule {
 /// [directionTags] — теги ВСЕХ Направлений получателя (включая выключенные: ссылку
 /// на выключенное Направление лечит существующая механика варнингов §274/§277).
 /// [dnsServerTags] — union storage-refs ∪ template (источник дропдауна §117).
-/// [existingNames] — §398: видимые имена правил получателя
-/// (`visibleRuleNames`, §279). Совпадение → элемент неимпортируем: дублей по
-/// имени не создаём, иначе их невозможно осмысленно различать и удалять.
-/// Вызывающий добавляет в набор имена уже вставленных элементов файла, чтобы
-/// два одноимённых правила в одном файле не прошли оба.
+/// [existingNames] — видимые имена правил получателя (`visibleRuleNames`,
+/// §279). Совпадение → правило приезжает под следующим свободным именем
+/// «X → X #2, X #N → X #N+1» ([nextCopyLabel], решение владельца 21.12.2026;
+/// раньше §398 такой элемент пропускал). Вызывающий добавляет в набор имена
+/// уже выбранных элементов файла — см. [sanitizeImportedRules].
 ///
 /// [format] — `format` конверта ([RulesImportContents.format]).
 ///
@@ -306,16 +344,16 @@ SanitizedImportRule sanitizeImportedRule(
     );
   }
 
-  // §398 — дубль по видимому имени не создаём.
-  if (existingNames.contains(parsed.name)) {
-    return SanitizedImportRule(
-      displayLabel: parsed.name,
-      rejectReason: ImportRuleRejectReason.nameExists,
-    );
-  }
-
   final warnings = <ImportRuleWarning>[];
   var rule = parsed;
+
+  // Занятое видимое имя — не пропуск, а следующее свободное имя копии
+  // (решение владельца 21.12.2026: «X или X #NN => X #NN+1»).
+  String? renamedFrom;
+  if (existingNames.contains(parsed.name)) {
+    renamedFrom = parsed.name;
+    rule = rule.withName(nextCopyLabel(parsed.name, existingNames.contains));
+  }
   var forceDisable = false;
 
   // ── outbound: тег Направления получателя, спец-теги или пусто («как в шаблоне»).
@@ -327,7 +365,14 @@ SanitizedImportRule sanitizeImportedRule(
     ...directionTags,
   };
   final outbound = rule.outbound;
-  if (!validOutbounds.contains(outbound)) {
+  if (rule is CustomRuleTree &&
+      (outbound.isEmpty || _entryHasNoTarget(rawEntry, format))) {
+    // Задача 819 (норма контракта): правило без цели приходит выключенным,
+    // цель подставляет сторона — основное Направление.
+    warnings.add(const ImportRuleWarning(ImportRuleWarningKind.outboundEmpty, ''));
+    rule = rule.withOutbound(kImportOutboundFallback);
+    forceDisable = true;
+  } else if (!validOutbounds.contains(outbound)) {
     warnings.add(
         ImportRuleWarning(ImportRuleWarningKind.outboundMissing, outbound));
     rule = rule.withOutbound(kImportOutboundFallback);
@@ -369,7 +414,36 @@ SanitizedImportRule sanitizeImportedRule(
     displayLabel: rule.name,
     warnings: warnings,
     needsSrsDownload: needsSrs,
+    renamedFrom: renamedFrom,
   );
+}
+
+/// Санация всех элементов `rules[]` файла по порядку. [takenNames] — видимые
+/// имена правил получателя; имя каждого принятого элемента добавляется в
+/// набор, так что одноимённые записи одного файла приезжают как «X» и
+/// «X #2». Набор мутируется.
+List<SanitizedImportRule> sanitizeImportedRules(
+  List<dynamic> rawRules, {
+  required Set<String> directionTags,
+  required Set<String> dnsServerTags,
+  required WizardTemplate template,
+  required Set<String> takenNames,
+  int format = kRulesExportFormatVersion,
+}) {
+  final items = <SanitizedImportRule>[];
+  for (final entry in rawRules) {
+    final item = sanitizeImportedRule(
+      entry,
+      directionTags: directionTags,
+      dnsServerTags: dnsServerTags,
+      template: template,
+      existingNames: takenNames,
+      format: format,
+    );
+    if (item.importable) takenNames.add(item.rule!.name);
+    items.add(item);
+  }
+  return items;
 }
 
 /// Элемент `rules[]` → правило с новым `id`; `null` — элемент неимпортируем.
@@ -380,6 +454,16 @@ SanitizedImportRule sanitizeImportedRule(
 /// замороженный читатель 2.23.2 (поле неверного типа бросает — элемент
 /// отвергается), `format: 2` — кодек записей путём хранения: inline-тело,
 /// которое модель не выражает, остаётся сырым правилом.
+/// Задача 819 — у записи формата 2 нет цели: в теле-объекте нет ни
+/// `outbound`, ни `action`. Чтение записи такую цель молча делает direct
+/// (норма хранилища), поэтому при импорте смотрим на исходную запись.
+bool _entryHasNoTarget(Map<String, dynamic> entry, int format) {
+  if (format == kRulesFormatLegacy) return false;
+  final body = entry['body'];
+  if (body is! Map) return false;
+  return !body.containsKey('outbound') && !body.containsKey('action');
+}
+
 CustomRule? _ruleOfEntry(Map<String, dynamic> entry, int format) {
   final withoutId = {...entry}..remove('id');
   if (format == kRulesFormatLegacy) {

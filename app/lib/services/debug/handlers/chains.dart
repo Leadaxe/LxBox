@@ -1,11 +1,13 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/config_node.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
+import '../../../models/node_link.dart';
 import '../../../models/source_chain.dart';
 import '../../chains/chain_form_validation.dart';
 import '../../chains/chain_hop_candidate.dart';
 import '../../chains/chain_hop_targets.dart';
 import '../../builder/node_link_pool.dart';
+import '../../main_direction_guard.dart';
 import '../../probe/chain_layer_probe.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
@@ -13,6 +15,7 @@ import '../contract/errors.dart';
 import '../serializers/chains.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §393 C — `/chains/*` — CRUD источников-цепочек (SPEC 110).
@@ -212,7 +215,7 @@ Future<DebugResponse> _single(String tag) async {
 /// `<tag>-auto`) по-прежнему проверяет storage тем же `directionTagConflict`,
 /// что зовёт форма создания, — правила не дублируются здесь.
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, _chainFields, notes: _chainNotes);
   final tag = fieldString(body, 'tag');
 
   final existing = await SettingsStorage.getChains();
@@ -232,6 +235,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   // позиций меньше двух. Запретить пустую здесь значило бы сделать
   // `POST /chains` без тела невозможным.
   if (chain.hops.isNotEmpty) await _requireValid(chain, ctx, isNew: true);
+  await _requireMainDirectionKept(chain, null, existing, ctx);
 
   final SourceChain created;
   try {
@@ -247,10 +251,16 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
 }
 
 Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
   final chains = await SettingsStorage.getChains();
   final chain = chains.where((c) => c.tag == tag).firstOrNull;
   if (chain == null) throw NotFound('chain: $tag');
+  final body = strictBody(
+    req,
+    _chainFields,
+    ignored: kRebuildReplyFields,
+    shown: [serializeChain(chain)],
+    notes: _chainNotes,
+  );
 
   final next = _applyPatch(chain, body) ?? chain;
   // §609 — пустой тег запирает форму (tagEmpty) и при пустом маршруте тоже:
@@ -261,6 +271,7 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   // Пустая цепочка (0 позиций) — законное промежуточное состояние, как в UI:
   // запись создана, маршрут ещё не набран. Всё остальное — через рубеж.
   if (next.hops.isNotEmpty) await _requireValid(next, ctx, originalTag: tag);
+  await _requireMainDirectionKept(next, tag, chains, ctx);
   final SourceChain saved;
   try {
     // §609 — тот же путь, что у формы: переименование на месте с
@@ -272,6 +283,34 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   if (saved.tag != tag) ctx.sub?.syncDetourRefsRetargeted({tag: saved.tag});
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({...serializeChain(saved), ...extras});
+}
+
+/// Позиция на главное Направление не должна оставить его без серверов —
+/// тот же отказ, что у формы цепочки (409). [originalTag] — тег правимой
+/// записи в [chains] (null — новая).
+Future<void> _requireMainDirectionKept(SourceChain next, String? originalTag,
+    List<SourceChain> chains, DebugContext ctx) async {
+  final sub = ctx.sub;
+  if (sub == null) return;
+  // Только позиции, добавленные этим сохранением (как у формы).
+  final before = originalTag == null
+      ? const <NodeLink>[]
+      : chains.where((c) => c.tag == originalTag).firstOrNull?.hops ??
+          const <NodeLink>[];
+  final refusal = mainDirectionDetourRefusal(
+    targets: [
+      for (final h in next.hops)
+        if (!before.contains(h)) h,
+    ],
+    lists: [for (final e in sub.entries) e.list],
+    directions: await SettingsStorage.getDirections(),
+    chains: [
+      for (final c in chains) c.tag == originalTag ? next : c,
+      if (originalTag == null) next,
+    ],
+    linkGroups: await SettingsStorage.getLinkGroups(),
+  );
+  if (refusal != null) throw Conflict(refusal.renderEn());
 }
 
 Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) async {
@@ -372,6 +411,19 @@ Future<void> _requireValid(
   }
 }
 
+const _chainFields = {'tag', 'enabled', 'hops', 'rewrite'};
+
+/// Поля, которых у цепочки нет: §594 (`label`), §761 (остальные — их отвергает
+/// ядро) и место записи в списке.
+const _chainNotes = {
+  'label': 'field "label" was removed: the chain name is its tag, use "tag"',
+  'idle_timeout': 'field "idle_timeout" was removed',
+  'strip_evasion': 'field "strip_evasion" was removed',
+  'strip': 'field "strip" was removed',
+  'folder_id': 'field "folder_id" is read-only: a chain is moved between '
+      'folders only in the app',
+};
+
 /// Применяет PATCH-поля body к [c]. Возвращает новую цепочку или null, если
 /// ни одно изменяемое поле не передано. Бросает [BadRequest] на невалидные
 /// значения.
@@ -382,14 +434,10 @@ SourceChain? _applyPatch(SourceChain c, Map<String, dynamic> body,
   // ([SettingsStorage.renameChain]).
   final tag = tagConsumed ? null : fieldString(body, 'tag')?.trim();
 
-  // §594 — `label` у цепочки упразднён: ключ не читается, как любое
-  // неизвестное поле.
   final enabled = fieldBool(body, 'enabled');
   // §439 (D-112) — позиции ссылками `{folder_id?, tag}`; строка — корневая
   // ссылка (форма до 2.23.3).
   final hops = fieldNodeLinkList(body, 'hops');
-  // §761 — `idle_timeout`, `strip_evasion`, `strip` сняты (ядро lx.37-rc.2
-  // их отвергает, контракт 1.1.184): не читаются, как любое неизвестное поле.
 
   // `rewrite` — произвольный JSON merge-patch по типам outbound'ов (RFC 7396),
   // формой не правится: `null` внутри патча УДАЛЯЕТ ключ, и «чистка пустого»

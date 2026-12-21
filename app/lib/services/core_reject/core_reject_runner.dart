@@ -128,3 +128,42 @@ Future<CoreRejectRun?> runCoreRejectGuard({
     if (_activeGuardRun == runCompleter) _activeGuardRun = null;
   }
 }
+
+/// Задача 818, решение владельца 21.12.2026 — перезапуск живого VPN, конфиг
+/// которого ядро не приняло. Узлы, названные ядром, выключаются тем же тихим
+/// циклом, что при Start ([CoreRejectGuard.runAfterRefusal]), а работающий VPN
+/// всё это время не тронут. `clean: true` — конфиг чист и сохранён, перезапуск
+/// можно продолжать; иначе `error` — что показать человеку (пусто — отмена).
+///
+/// Параметры — как у [runCoreRejectGuard]: экран передаёт свою тихую
+/// пересборку и диалог предела кругов.
+Future<({bool clean, String error})> healReloadRefusal({
+  required HomeController home,
+  required SubscriptionController sub,
+  required String error,
+  Future<String?> Function()? rebuildAndSave,
+  Future<CoreRejectPrompt> Function(int limit)? askPrompt,
+}) async {
+  CoreRejectState.I.beginRun();
+  final host = AppCoreRejectHost(
+    home: home,
+    sub: sub,
+    rebuildAndSave: rebuildAndSave ?? () => rebuildConfigSilently(home, sub),
+    askPrompt: askPrompt,
+  );
+  final automaton = CoreRejectGuard(host);
+  CoreRejectState.I.bindCancel(automaton.cancel);
+  final run = await automaton.runAfterRefusal(error);
+  CoreRejectState.I.finish(run, restart: true);
+  final clean = run.outcome == CoreRejectOutcome.startedWithDisabled;
+  if (clean) {
+    AppLog.I.info(
+        'core reject on restart: ${run.disabled.length} node(s) disabled');
+    return (clean: true, error: '');
+  }
+  AppLog.I.warning('core reject on restart: ${run.outcome.name} ${run.error}');
+  if (run.outcome == CoreRejectOutcome.stoppedByUser && run.error.isEmpty) {
+    return (clean: false, error: '');
+  }
+  return (clean: false, error: run.error.isNotEmpty ? run.error : error);
+}

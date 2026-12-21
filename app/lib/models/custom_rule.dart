@@ -169,9 +169,11 @@ sealed class CustomRule {
   /// (⚠ «DNS options have no effect…» в окне правила и в строке списка).
   bool get dnsOptionsWithoutEffect {
     final d = dns;
-    if (d == null) return false;
+    if (d == null) {
+      return ruleBlockedIpVersion(ipStrategy) != null && !dnsLayerEligible;
+    }
     final on = (d.enabled && d.serverTag.isNotEmpty) ||
-        d.forceIpv4 ||
+        ruleBlockedIpVersion(ipStrategy) != null ||
         d.blockHttps ||
         d.fixedMode;
     return on && !dnsLayerEligible;
@@ -188,10 +190,12 @@ sealed class CustomRule {
   /// локально, серверу не нужна.
   bool get forceIpv4Eligible => enabled && dnsLayerEligible; // §692
 
-  /// §256: Force IPv4 **активна** — [forceIpv4Eligible] И галка включена.
+  /// Пустой ответ на запрос другой версии IP **активен** —
+  /// [forceIpv4Eligible] И версия IP `ipv4_only` / `ipv6_only` (в том числе
+  /// сохранённая галка Force IPv4) И не Fixed IP.
   bool get forceIpv4Active =>
       forceIpv4Eligible &&
-      (dns?.forceIpv4 ?? false) &&
+      ruleBlockedIpVersion(ipStrategy) != null &&
       !(dns?.fixedMode ?? false);
 
   /// §755 / §757: у правила есть условие по домену — `refs` или доменный
@@ -222,8 +226,23 @@ sealed class CustomRule {
   /// хоть в одном простом узле дерева.
   bool get resolveEligible => hasDomainMatch;
 
-  /// §247: resolve **активен** — опция задана И правило resolve-способно.
-  bool get resolveActive => resolve != null && resolveEligible;
+  /// Версия IP правила ([ruleIpStrategy]): `resolve.strategy`, иначе
+  /// сохранённая галка `dns.forceIpv4` → `ipv4_only`. Пусто — не задано.
+  String get ipStrategy => ruleIpStrategy(resolve, dns);
+
+  /// `resolve`, который ставится перед правилом маршрута: опции записи со
+  /// стратегией [ipStrategy]; записи нет, а версия IP задана (галка
+  /// `dns.forceIpv4` старых записей) — `resolve` только со стратегией.
+  RuleResolve? get effectiveResolve {
+    final s = ipStrategy;
+    final r = resolve;
+    if (r == null) return s.isEmpty ? null : RuleResolve(strategy: s);
+    return r.strategy == s ? r : r.copyWith(strategy: s);
+  }
+
+  /// §247: resolve **активен** — опция задана (или версия IP) И правило
+  /// resolve-способно.
+  bool get resolveActive => effectiveResolve != null && resolveEligible;
 
   /// Первая ссылка корня (простого узла); пусто — нет.
   String get srsUrl {
@@ -280,8 +299,10 @@ sealed class CustomRule {
         CustomRuleTree(:final outbound) => outbound,
         CustomRulePreset(:final varsValues) => varsValues['outbound'] ?? '',
         // §225 — у json-правила действие внутри сырого тела; отдельного
-        // outbound-tag нет (не участвует в OutboundPicker/dangling-миграциях).
-        CustomRuleJson() => '',
+        // outbound-tag нет. Исключение — правило из нескольких частей с
+        // `@outbound` (контракт 1.1.216): его цель — выбранное Направление, оно
+        // участвует в пикере и в переименовании Направлений.
+        CustomRuleJson(:final usesOut, :final out) => usesOut ? out : '',
       };
 
   /// Int-порты для sing-box (`port: [80, 443]`). Нерасспарсенное /
@@ -1222,7 +1243,19 @@ class CustomRuleJson extends CustomRule {
     super.enabled = true,
     super.orderNum,
     this.json = '',
-  });
+    String out = '',
+  }) : out = jsonRuleUsesOut(json) && !kRulePartOutNotDirection.contains(out)
+            ? out
+            : '';
+
+  /// Направление правила из нескольких частей для частей с
+  /// `"outbound": "@outbound"` (контракт 1.1.216, решение владельца 12.12.2026):
+  /// `vars.outbound` записи. Без `@outbound` в частях не держится (пусто). Пусто при
+  /// `@outbound` — выбора нет, сборка правило не выпускает.
+  final String out;
+
+  /// Хоть одна часть тела-массива ведёт в Направление правила (`@outbound`).
+  bool get usesOut => jsonRuleUsesOut(json);
 
   /// Сырой текст правила: JSON-объект `{...}` или массив объектов `[{...}]`
   /// — правило из нескольких частей (решение владельца 12.12.2026, контракт
@@ -1237,24 +1270,35 @@ class CustomRuleJson extends CustomRule {
   /// порядку ([jsonRulePartsCaption]); иначе — начало JSON одной строкой
   /// (сырой JSON — wire-данные, не переводятся).
   @override
-  String summary() {
+  String summary() => summaryWith();
+
+  /// [summary] с подписью выбора `@outbound` [outLabel] (подпись Направления
+  /// в строке списка, как у выбора рядом); без неё — тег выбора.
+  String summaryWith({String? outLabel}) {
     final parts = jsonRuleParts(json);
     if (parts != null && parts.length > 1) {
-      return getLocalText.plural(
-          "%1\$d rules: %2\$s", parts.length, jsonRulePartsCaption(parts));
+      return getLocalText.plural("%1\$d rules: %2\$s", parts.length,
+          jsonRulePartsCaption(parts,
+              out: out.isEmpty ? '' : (outLabel ?? out)));
     }
     final oneLine = json.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (oneLine.isEmpty) return '';
     return oneLine.length <= 48 ? oneLine : '${oneLine.substring(0, 48)}…';
   }
 
-  CustomRuleJson copyWith({String? name, bool? enabled, int? orderNum, String? json}) =>
+  CustomRuleJson copyWith(
+          {String? name,
+          bool? enabled,
+          int? orderNum,
+          String? json,
+          String? out}) =>
       CustomRuleJson(
         id: id,
         name: name ?? this.name,
         enabled: enabled ?? this.enabled,
         orderNum: orderNum ?? this.orderNum,
         json: json ?? this.json,
+        out: out ?? this.out,
       );
 
   /// [json] сравнивается по содержимому: тексты, которые разбираются в один
@@ -1268,22 +1312,55 @@ class CustomRuleJson extends CustomRule {
           name == other.name &&
           enabled == other.enabled &&
           orderNum == other.orderNum &&
+          out == other.out &&
           (json == other.json ||
               (_canonicalJson(json) ?? json) ==
                   (_canonicalJson(other.json) ?? other.json)));
 
   @override
   int get hashCode =>
-      Object.hash(id, name, enabled, orderNum, _canonicalJson(json) ?? json);
+      Object.hash(id, name, enabled, orderNum, out, _canonicalJson(json) ?? json);
 
   @override
   CustomRuleJson withEnabled(bool enabled) => copyWith(enabled: enabled);
   @override
   CustomRuleJson withName(String name) => copyWith(name: name);
 
-  /// json-правило не имеет outbound-поля (действие внутри тела) — no-op.
+  /// json-правило не имеет outbound-поля (действие внутри тела) — no-op;
+  /// у правила из частей с `@outbound` — выбор Направления ([out]).
   @override
-  CustomRuleJson withOutbound(String outbound) => this;
+  CustomRuleJson withOutbound(String outbound) =>
+      usesOut ? copyWith(out: outbound) : this;
+}
+
+/// Значение `outbound` части, ведущей в Направление правила (контракт
+/// 1.1.216). Ровно эта строка, целиком; других `@имён` в частях нет.
+const String kRulePartOutRef = '@outbound';
+
+/// Имя переменной записи с выбранным Направлением (`vars.outbound`).
+const String kRulePartOutVar = 'outbound';
+
+/// Действия, которые не годятся выбором на место `@outbound` (контракт
+/// 1.1.216, BACKUP.md §2 п. 7): модель держит их как «выбора нет» — строка
+/// помечена, сборка правило не выпускает.
+const Set<String> kRulePartOutNotDirection = {kOutboundReject, 'drop'};
+
+/// Тело [text] — массив из двух и более объектов, и хоть одна часть ведёт в
+/// Направление правила (`"outbound": "@outbound"`).
+bool jsonRuleUsesOut(String text) {
+  final parts = jsonRuleParts(text);
+  return parts != null &&
+      parts.length > 1 &&
+      parts.any((p) => p['outbound'] == kRulePartOutRef);
+}
+
+/// `@outbound` в `outbound` частей [parts] заменяется на [out] (части меняются на
+/// месте). Пустой [out] — части не трогаются.
+void substituteRulePartsOut(List<Map<String, dynamic>> parts, String out) {
+  if (out.isEmpty || kRulePartOutNotDirection.contains(out)) return;
+  for (final p in parts) {
+    if (p['outbound'] == kRulePartOutRef) p['outbound'] = out;
+  }
 }
 
 // ─── правило из нескольких частей ───────────────────────────────────────
@@ -1341,16 +1418,20 @@ String? jsonRuleArrayErrorEn(List<dynamic> items) =>
 
 /// Действия частей по порядку: `route → <outbound>`, `reject`, имя прочего
 /// действия; одинаковые подряд свёрнуты `×N`. Без `action` у части —
-/// `route` (действие ядра по умолчанию). Ключи ядра не переводятся.
-String jsonRulePartsCaption(List<Map<String, dynamic>> parts) {
+/// `route` (действие ядра по умолчанию). Ключи ядра не переводятся. Цель
+/// `@outbound` подписана выбранным Направлением [out] (без выбора — `@outbound`).
+String jsonRulePartsCaption(List<Map<String, dynamic>> parts,
+    {String out = ''}) {
   final labels = <String>[];
   final counts = <int>[];
   for (final p in parts) {
     final action = p['action'];
     final verb = action is String && action.isNotEmpty ? action : 'route';
-    final out = p['outbound'];
-    final label = verb == 'route' && out is String && out.isNotEmpty
-        ? 'route → $out'
+    final target = p['outbound'] == kRulePartOutRef && out.isNotEmpty
+        ? out
+        : p['outbound'];
+    final label = verb == 'route' && target is String && target.isNotEmpty
+        ? 'route → $target'
         : verb;
     if (labels.isNotEmpty && labels.last == label) {
       counts[counts.length - 1]++;
@@ -1418,3 +1499,24 @@ List<String> _normalizeBssids(List<String> bssids) {
   if (bssids.isEmpty) return const [];
   return bssids.map((b) => b.trim().toLowerCase()).toList(growable: false);
 }
+
+/// Версия IP правила (контракт 1.1.219, BACKUP.md §2): `resolve.strategy`;
+/// сохранённая галка `dns.forceIpv4` читается как `ipv4_only`. Пусто — не
+/// задано. Старые записи L×Box несли галку и стратегию порознь: галка рядом
+/// с `prefer_*` глушила IPv6-ответы, то есть давала IPv4 only, — так и
+/// читается; рядом с `ipv4_only` / `ipv6_only` действует стратегия.
+String ruleIpStrategy(RuleResolve? resolve, RuleDns? dns) {
+  final s = resolve?.strategy ?? '';
+  final force = dns?.forceIpv4 ?? false;
+  if (force && (s.isEmpty || s.startsWith('prefer_'))) return 'ipv4_only';
+  return s;
+}
+
+/// Версия IP-запроса, на который версия [ipStrategy] отвечает пусто:
+/// `ipv4_only` → 6, `ipv6_only` → 4, иначе null (`prefer_*` — только
+/// `resolve`).
+int? ruleBlockedIpVersion(String ipStrategy) => switch (ipStrategy) {
+      'ipv4_only' => 6,
+      'ipv6_only' => 4,
+      _ => null,
+    };

@@ -16,6 +16,7 @@ import androidx.appfunctions.AppFunctionServiceEntryPoint
 import com.leadaxe.lxbox.vpn.BgLifecycle
 import com.leadaxe.lxbox.vpn.BootReceiver
 import com.leadaxe.lxbox.vpn.BoxApplication
+import com.leadaxe.lxbox.vpn.UsageEvents
 import com.leadaxe.lxbox.vpn.BoxVpnService
 import com.leadaxe.lxbox.vpn.ConfigManager
 import com.leadaxe.lxbox.vpn.TunnelState
@@ -63,8 +64,11 @@ abstract class LxBoxAppFunctions : AppFunctionService() {
         Log.d(TAG, "startVpn: ${decision::class.simpleName}, status=${TunnelState.status}")
         when (decision) {
             AppFunctionsLogic.StartDecision.AlreadyRunning -> return current()
-            AppFunctionsLogic.StartDecision.NoPermission ->
+            AppFunctionsLogic.StartDecision.NoPermission -> {
+                // Статистика использования: старт без разрешения VPN (1030).
+                UsageEvents.count(ctx, 1030, split = true)
                 throw AppFunctionPermissionRequiredException(AppFunctionsLogic.MSG_NO_PERMISSION)
+            }
             AppFunctionsLogic.StartDecision.NoConfig ->
                 throw AppFunctionElementNotFoundException(AppFunctionsLogic.MSG_NO_CONFIG)
             AppFunctionsLogic.StartDecision.Start -> Unit
@@ -243,6 +247,8 @@ abstract class LxBoxAppFunctions : AppFunctionService() {
     /// системы к сервису функций `BgLifecycle` не видит, а функция может
     /// ждать (окно, проверку адреса) дольше задержки самозавершения.
     private suspend fun <T> held(block: suspend () -> T): T {
+        // Статистика использования: обращение AI-помощника (854).
+        UsageEvents.count(applicationContext, 854)
         BgLifecycle.hold()
         try {
             return block()

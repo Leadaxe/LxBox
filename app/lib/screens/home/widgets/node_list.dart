@@ -7,6 +7,7 @@ import '../../../controllers/subscription_controller.dart';
 import '../../../models/home_state.dart';
 import '../../../models/node_warning.dart';
 import '../../../services/direction_mutations.dart';
+import '../../../services/pending_group_picks.dart';
 import '../../../services/settings_storage.dart';
 import '../../../services/tag_resolver.dart';
 import '../../../services/haptic_service.dart';
@@ -664,6 +665,18 @@ class HomeNodeList extends StatelessWidget {
     // tag — первым звеном подзаголовка, как на плитке Routing.
     final dirLabel = state.groupLabels[tag];
     final showDirLabel = dirLabel != null && dirLabel != tag;
+    // Обращение 262 — у вложенного Направления (selector) видно, что выбрано
+    // в нём: ядро отдаёт выбор группы, как у автогрупп. Без VPN групп нет —
+    // строка как была.
+    final selectorNow = dirLabel != null &&
+            group != null &&
+            group.type.toLowerCase().contains('selector') &&
+            group.selected.isNotEmpty
+        ? group.selected
+        : null;
+    final selectedLabel = selectorNow == null
+        ? null
+        : _memberDisplayName(controller, cache, selectorNow);
     // §608 — Tailscale-узел с exit node: через какое устройство идёт трафик,
     // живо ли оно и не истекает ли ключ. Записи ядра нет — строка как была.
     final tailnet = outboundType == 'tailscale' && state.tunnelUp
@@ -714,6 +727,7 @@ class HomeNodeList extends StatelessWidget {
           // значки живого пула в метке.
           urltestNow:
               cache.rawOf(tag)?['balancer'] != null ? null : urltestNow,
+          selectedLabel: selectedLabel,
           hasDetour: cache[tag]?.detour != null,
           outboundType: outboundType, // §125 — точный тип из конфига
           noInternetRoute: cache.hasNoInternetRoute(tag), // §718
@@ -893,6 +907,11 @@ class HomeNodeList extends StatelessWidget {
     // ниже идёт от in-memory контроллера, без ресинка он воскресил бы
     // вылеченный storage.
     final healed = await DirectionMutations.update(result.saved!, subController);
+    // Задача 811 — сервер по умолчанию сменился: ядро держит члена из
+    // `cache.db`, новый `default` ждёт старта или перезагрузки ядра парой.
+    // Без ожидания: пересчёт пар при записи конфига ниже ждёт очередь.
+    unawaited(PendingGroupPicks.defaultFilterEdited(direction.tag,
+        direction.defaultFilter, result.saved!.defaultFilter));
     await controller.refreshDirectionLabels();
     if (!context.mounted) return;
     final config = await subController.generateConfig();
@@ -946,6 +965,18 @@ class HomeNodeList extends StatelessWidget {
     return warnings ?? const [];
   }
 
+}
+
+/// Обращение 262 — имя члена Направления так, как его строка подписана в
+/// списке: Направление — своим названием, служебный узел (direct, auto-двойник
+/// Направления, block) — подменённым именем, остальное — тегом.
+String _memberDisplayName(
+    HomeController controller, ParsedConfig cache, String tag) {
+  final dir = controller.state.groupLabels[tag];
+  if (dir != null) return dir;
+  final type = cache[tag]?.type;
+  if (type == 'urltest' && !controller.isDirectionAutoTag(tag)) return tag;
+  return specialNodeDisplayForType(type)?.label ?? tag;
 }
 
 /// §322 — метка режима + значки живого пула: `🚦 [15/7] 🇩🇪, 🇳🇱[2]`.

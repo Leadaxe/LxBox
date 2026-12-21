@@ -74,14 +74,14 @@ void main() {
     const uriA = 'vless://u1@h1.example:443?type=ws&security=tls#Alpha';
     const uriB = 'vless://u2@h2.example:443?type=ws&security=tls#Beta';
 
-    test('§400 ключ = идентичность (тег); тёзку разводит `-2`, null → slot',
+    test('§400 ключ = идентичность (тег); тёзку разводит ` #2`, null → slot',
         () {
       // uriA и uriB — разные имена, третий узел тёзка первого («Alpha»).
-      // Суффикс ставит УНИКАЛИЗАЦИЯ идентичности (`-2`), а не `_dedupKeys`
-      // (`#2`): до дедупа дело не доходит, ключи уже разошлись.
+      // Номер ставит УНИКАЛИЗАЦИЯ идентичности (` #2`), а не `_dedupKeys`
+      // (`#2` без пробела): до дедупа дело не доходит, ключи уже разошлись.
       final keys = ProbeController.probeKeysForNodes(
           [node(uriA), node(uriB), node(uriA), null]);
-      expect(keys, ['Alpha', 'Beta', 'Alpha-2', 'slot:3']);
+      expect(keys, ['Alpha', 'Beta', 'Alpha #2', 'slot:3']);
       expect(keys.toSet(), hasLength(4)); // все уникальны
     });
 
@@ -129,12 +129,12 @@ void main() {
           ProbeController.probeKeys([m('vless://u@h9:443?type=ws&security=tls#A')]));
     });
 
-    test('дубли одного узла ячейку не делят: X, X-2, X-3', () {
+    test('дубли одного узла ячейку не делят: X, X #2, X #3', () {
       // Суффикс теперь от уникализации идентичности (§400 §2.2), а не от
-      // `_dedupKeys` — форма другая (`-2`, не `#2`), смысл тот же: замеры
+      // `_dedupKeys` — форма другая (` #2`, не `#2`), смысл тот же: замеры
       // трёх строк не сваливаются в одну ячейку.
       final keys = ProbeController.probeKeys([m(a), m(a), m(a)]);
-      expect(keys, ['A', 'A-2', 'A-3']);
+      expect(keys, ['A', 'A #2', 'A #3']);
     });
 
     test('битый член (node == null) получает raw-ключ', () {

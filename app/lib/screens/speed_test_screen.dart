@@ -15,6 +15,7 @@ import '../widgets/template_aware_state.dart';
 import '../services/template_loader.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/subscription/user_agent.dart';
+import '../services/usage_stats/usage_events.dart';
 import '../widgets/safe_bottom.dart';
 
 class SpeedTestScreen extends StatefulWidget {
@@ -195,6 +196,7 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
   Future<void> _runTest() async {
     // §666 — до загрузки шаблона серверов нет: индексировать нечего.
     if (_running || _servers.isEmpty) return;
+    usageEvent(2000); // статистика: тест скорости
     setState(() {
       _running = true;
       _status = getLocalText.s("Testing ping...");

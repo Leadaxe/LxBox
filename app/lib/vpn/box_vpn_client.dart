@@ -676,6 +676,17 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
+  /// Статистика использования — факты об устройстве (ключ есть, только
+  /// если система его отдала); `null` — канал не ответил.
+  Future<Map<String, Object?>?> getUsageDeviceFacts() async {
+    final r = await _invoke<Map<dynamic, dynamic>>(
+      _Methods.getUsageDeviceFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return r?.map((k, v) => MapEntry('$k', v));
+  }
+
   /// Open system dialog / settings page для whitelist'а от battery opt'а.
   Future<bool> openBatteryOptimizationSettings() async {
     final ok = await _invoke<bool>(
@@ -1170,6 +1181,28 @@ class BoxVpnClient {
     await _invoke<void>(
       _Methods.setAutomationEnabled,
       args: {'enabled': enabled},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+  }
+
+  /// Зеркало гейта событий State (`automation_emit_state`) для службы:
+  /// `ACTIVE_NODE_CHANGED` с `reason=urltest` шлёт `:bg` (`AutoSwitch.kt`).
+  Future<void> setAutomationEmitState(bool enabled) async {
+    await _invoke<void>(
+      _Methods.setAutomationEmitState,
+      args: {'enabled': enabled},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+  }
+
+  /// Теги автогрупп Направлений (`<тег>-auto`) для службы: она ловит их
+  /// автосмену узла (`AutoSwitch.kt`). Заменяются целиком.
+  Future<void> setDirectionAutoTags(List<String> tags) async {
+    await _invoke<void>(
+      _Methods.setDirectionAutoTags,
+      args: {'tags': tags},
       timeout: _Timeouts.settings,
       onTimeoutValue: null,
     );

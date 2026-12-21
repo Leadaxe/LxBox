@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart' show FileType;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -18,6 +19,7 @@ import '../models/parser_config.dart';
 import '../services/builder/preset_expand.dart' show PresetNode;
 import '../services/builder/rule_order.dart';
 import '../services/app_log.dart';
+import '../services/pending_group_picks.dart';
 import '../services/builder/direction_pool_preview.dart';
 import '../services/direction_mutations.dart';
 import '../services/error_format.dart';
@@ -30,6 +32,7 @@ import '../services/rule_display_names.dart';
 import '../services/rule_set_downloader.dart';
 import '../services/rule_set_files.dart';
 import '../services/storage_migration/rule_set_cache_ids.dart';
+import '../services/rule_links.dart';
 import '../services/rule_transfer.dart';
 import '../services/selectable_to_custom.dart';
 import '../services/settings_storage.dart';
@@ -71,6 +74,7 @@ class RoutingScreen extends StatefulWidget {
     required this.homeController,
     this.focusDirectionTag,
     this.initialTab = RoutingTab.directions,
+    this.rulesLink,
   });
 
   final SubscriptionController subController;
@@ -84,6 +88,10 @@ class RoutingScreen extends StatefulWidget {
   /// FakeIP» (юзер видит каталог, находит FakeIP); §655 — DNS из листа
   /// DNS-health и nudge-ссылок `route:dns`, `route:routing/dns`.
   final RoutingTab initialTab;
+
+  /// Задача 819 — ссылка `lxbox://rules:…`, открытая снаружи: после загрузки
+  /// экрана сразу идёт её импорт (предпросмотр с подтверждением).
+  final String? rulesLink;
 
   @override
   State<RoutingScreen> createState() => _RoutingScreenState();
@@ -161,6 +169,11 @@ class _RoutingScreenState extends State<RoutingScreen>
       unawaited(_load().then((_) {
         _focusDirectionIfAny();
         return _refreshTargetServers();
+      }).then((_) {
+        final link = widget.rulesLink;
+        if (link != null && mounted) {
+          unawaited(_importRulesFromLink(link, fromOutside: true));
+        }
       }));
     } else {
       unawaited(_refetchTemplate());
@@ -764,6 +777,10 @@ class _RoutingScreenState extends State<RoutingScreen>
       // flag-unset — detour-ссылки; счётчики — в SnackBar ниже.
       // §275 — DirectionMutations зеркалит detour-heal в _entries контроллера.
       final healed = await DirectionMutations.update(saved, widget.subController);
+      // Задача 811 — сервер по умолчанию сменился: ядро на старте держит
+      // члена из `cache.db`, новый `default` ждёт старта ядра парой.
+      unawaited(PendingGroupPicks.defaultFilterEdited(
+          saved.tag, direction.defaultFilter, saved.defaultFilter));
       if (!mounted) return;
       await _resyncHealedRefs(healed);
       if (!mounted) return;
@@ -900,20 +917,34 @@ class _RoutingScreenState extends State<RoutingScreen>
         UrlLauncher.hasRealFilePicker(),
         UrlLauncher.canSaveToDownloads(),
       ]);
-      if (!mounted) return;
-      final action = await showExportActionSheet(
-        context,
-        canSaveToFile: availability[0],
-        canSaveToDownloads: availability[1],
-      );
-      if (action == null) return; // юзер закрыл шит
-
       String? appVersion;
       try {
         final info = await PackageInfo.fromPlatform();
         appVersion = '${info.version}+${info.buildNumber}';
       } catch (_) {
         // PackageInfo может упасть в test environment — graceful skip.
+      }
+      // Задача 819 — ссылка считается до шита: её длина решает, активен ли
+      // пункт «Copy as link».
+      final link = encodeRulesLink(buildRulesLinkJson(
+        selected.rules,
+        appVersion: appVersion,
+        dnsServers: selected.dnsServers,
+        dnsRules: selected.dnsRules,
+      ));
+      if (!mounted) return;
+      final action = await showExportActionSheet(
+        context,
+        canSaveToFile: availability[0],
+        canSaveToDownloads: availability[1],
+        linkLength: link.length,
+        linkMaxLength: kRulesLinkMaxLength,
+      );
+      if (action == null) return; // юзер закрыл шит
+      if (action == ExportAction.copyLink) {
+        await Clipboard.setData(ClipboardData(text: link));
+        showSnack(getLocalText.s("Link copied"));
+        return;
       }
       final json = buildRulesExport(
         selected.rules,
@@ -947,6 +978,8 @@ class _RoutingScreenState extends State<RoutingScreen>
           ));
           showSnack(getLocalText.s("Rules exported"));
           return;
+        case ExportAction.copyLink:
+          return; // обработано выше, до сборки файла
       }
 
       final problem = saveProblemText(outcome);
@@ -973,9 +1006,62 @@ class _RoutingScreenState extends State<RoutingScreen>
     }
   }
 
+  /// Задача 819 — Import rules… спрашивает источник: файл или ссылка.
   Future<void> _importRules() async {
-    final template = _template;
-    if (template == null) return;
+    if (_template == null) return;
+    final source = await showRulesImportSourceSheet(context);
+    if (source == null || !mounted) return;
+    switch (source) {
+      case RulesImportSource.file:
+        await _importRulesFromFile();
+      case RulesImportSource.link:
+        final clip = await Clipboard.getData(Clipboard.kTextPlain);
+        final clipText = clip?.text?.trim() ?? '';
+        if (!mounted) return;
+        final link = await showRulesLinkInputDialog(context,
+            initial: looksLikeRulesLink(clipText) ? clipText : '');
+        if (link == null || !mounted) return;
+        await _importRulesFromLink(link, fromOutside: false);
+    }
+  }
+
+  /// Задача 819 — импорт из ссылки: правила внутри или файл по адресу
+  /// (https, с ходом загрузки и отменой). Дальше — тот же предпросмотр.
+  Future<void> _importRulesFromLink(String link,
+      {required bool fromOutside}) async {
+    if (_template == null) return;
+    final RulesLinkPayload payload;
+    try {
+      payload = parseRulesLink(link);
+    } on RulesLinkException catch (e) {
+      showSnack(rulesLinkErrorText(e.message));
+      return;
+    }
+    final notes = <String>[
+      if (fromOutside)
+        getLocalText.s("Opened from a link. Check the rules before importing."),
+    ];
+    final String raw;
+    switch (payload) {
+      case RulesLinkInline(:final json):
+        raw = json;
+      case RulesLinkAddress(:final uri):
+        final String? text;
+        try {
+          text = await downloadRulesWithProgress(context, uri);
+        } on RulesLinkException catch (e) {
+          showSnack(getLocalText.s(
+              "Could not download rules: %s", rulesLinkErrorText(e.message)));
+          return;
+        }
+        if (text == null || !mounted) return; // отменено
+        raw = text;
+        notes.add(getLocalText.s("Downloaded from %s", uri.host));
+    }
+    await _importRulesRaw(raw, notes: notes);
+  }
+
+  Future<void> _importRulesFromFile() async {
     try {
       // §372 — см. pickFileSafely: Android TV без DocumentsUI.
       final outcome = await pickFileSafely(
@@ -993,7 +1079,21 @@ class _RoutingScreenState extends State<RoutingScreen>
         showSnack(getLocalText.s("Could not read file."));
         return;
       }
+      await _importRulesRaw(raw);
+    } catch (e) {
+      showSnack(
+        getLocalText.s("Import failed: %s", formatUserError(e).render()),
+      );
+    }
+  }
 
+  /// Разбор, санация, предпросмотр и вставка — общие для файла и ссылки.
+  /// [notes] — строки над списком предпросмотра (откуда пришли правила).
+  Future<void> _importRulesRaw(String raw,
+      {List<String> notes = const []}) async {
+    final template = _template;
+    if (template == null) return;
+    try {
       final RulesImportContents contents;
       try {
         contents = parseRulesImport(raw);
@@ -1050,23 +1150,16 @@ class _RoutingScreenState extends State<RoutingScreen>
           if (it.item case final server?) server.tag,
       };
 
-      // §398 — дедуп по видимому имени (§279): имена получателя плюс имена
-      // уже принятых элементов этого же файла (два одноимённых правила в
-      // одном файле не пройдут оба).
-      final takenNames = visibleRuleNames(_customRules, template);
-      final items = <SanitizedImportRule>[];
-      for (final entry in contents.rawRules) {
-        final item = sanitizeImportedRule(
-          entry,
-          directionTags: directionTags,
-          dnsServerTags: dnsServerTags,
-          template: template,
-          existingNames: takenNames,
-          format: contents.format,
-        );
-        if (item.importable) takenNames.add(item.rule!.name);
-        items.add(item);
-      }
+      // Занятое видимое имя (§279) — правило приезжает как «X #2»; имена
+      // уже принятых элементов файла тоже заняты (решение владельца 21.12).
+      final items = sanitizeImportedRules(
+        contents.rawRules,
+        directionTags: directionTags,
+        dnsServerTags: dnsServerTags,
+        template: template,
+        takenNames: visibleRuleNames(_customRules, template),
+        format: contents.format,
+      );
       if (!mounted) return;
       final picked = await showRuleImportPreview(
         context,
@@ -1075,6 +1168,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         dnsRules: dnsRuleItems,
         createdAt: contents.createdAt,
         sourceAppVersion: contents.sourceAppVersion,
+        notes: notes,
       );
       if (picked == null || !mounted) return;
 
@@ -1178,11 +1272,11 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   /// §370 — можно ли двигать правило drag'ом. Несортируемые
   /// (`traffic-processing`) держат позицию: они несут `sniff`, который обязан
-  /// быть первым правилом `route.rules`. Правило, которого нет в шаблоне
+  /// быть первым правилом `route.rules`, — пока пользователь не включил
+  /// «Allow moving this rule» (814). Правило, которого нет в шаблоне
   /// (пользовательское inline/srs/json), сортируемо всегда.
   bool _isSortable(CustomRule rule) {
-    if (rule.kind != CustomRuleKind.preset) return true;
-    return _presetFor(rule.presetId)?.isSortable ?? true;
+    return isRuleSortable(rule, _presetFor(rule.presetId));
   }
 
   Widget _buildCustomRuleTile(int index) {
@@ -1197,11 +1291,19 @@ class _RoutingScreenState extends State<RoutingScreen>
         : null;
     final subtitle = servedTags != null
         ? presetServedNodesLabel(servedTags)
-        : _ruleSubtitle(rule, preset);
+        : RoutingHelpers.ruleSubtitle(rule, preset,
+            targetLabel: (tag) => options
+                .firstWhere((o) => o.tag == tag,
+                    orElse: () => RoutingOutboundOption(label: tag, tag: tag))
+                .label);
     final pickerValue = rule.kind == CustomRuleKind.preset
         ? _presetOut(rule, preset)
         : rule.outbound;
-    final pickerDisabled = rule.kind == CustomRuleKind.preset && preset == null;
+    // Правило из частей с `@outbound` без выбора Направления сборка не выпускает:
+    // вместо пикера, который показал бы первый пункт как цель, — значок
+    // предупреждения, выбор — в окне правила.
+    final pickerDisabled = (rule.kind == CustomRuleKind.preset && preset == null) ||
+        (rule is CustomRuleJson && rule.usesOut && rule.out.isEmpty);
     // json-правило и DNS-only пресет — без пикера (см. хелпер).
     final showOutbound = RoutingHelpers.showsOutboundPicker(rule, preset);
     // §231 — трогает ли правило DNS (для чипа «DNS»). Пресет → touchesDns
@@ -1236,6 +1338,8 @@ class _RoutingScreenState extends State<RoutingScreen>
       pickerValue: pickerValue,
       pickerDisabled: pickerDisabled,
       showOutbound: showOutbound,
+      // Части с `@outbound` ведут в Направление: Reject — не Направление.
+      allowReject: rule is! CustomRuleJson,
       touchesDns: touchesDns,
       locked: preset?.locked ?? false,
       sortable: _isSortable(rule),
@@ -1419,6 +1523,8 @@ class _RoutingScreenState extends State<RoutingScreen>
           ..addAll(sorted);
         _markDirty();
       });
+      // Save в окне правила — запись на диск сразу, не при уходе с экрана.
+      unawaited(flushNow());
     }
   }
 
@@ -1458,6 +1564,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         _customRules.removeAt(index);
         _markDirty();
       });
+      unawaited(flushNow()); // удаление из окна правила — тоже явное действие
     } else if (result.saved != null) {
       final saved = result.saved!;
       // §757 — все ссылки дерева (кэш набора — по ссылке).
@@ -1472,9 +1579,20 @@ class _RoutingScreenState extends State<RoutingScreen>
             ? saved.withEnabled(false)
             : saved;
         _customRules[index] = next;
+        // 814 — «Allow moving this rule» выключили: правило возвращается
+        // наверх сразу, а не при следующем открытии экрана.
+        if (pinRequiredRuleNums(
+            _customRules, _template?.selectableRules ?? const [])) {
+          final sorted = sortRulesByNum(_customRules);
+          _customRules
+            ..clear()
+            ..addAll(sorted);
+        }
         if (urlChanged || kindChanged) _srsCached.remove(current.id);
         _markDirty();
       });
+      // Save в окне правила — запись на диск сразу, не при уходе с экрана.
+      unawaited(flushNow());
       if (urlChanged || kindChanged) {
         // ## 12 — старые файлы всех наборов прежнего правила.
         // §757 — файлы ссылок, которых в новом правиле нет (id кэша — по
@@ -1521,9 +1639,6 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   String _presetOut(CustomRule rule, SelectableRule? preset) =>
       RoutingHelpers.presetOut(rule, preset);
-
-  String _ruleSubtitle(CustomRule rule, SelectableRule? preset) =>
-      RoutingHelpers.ruleSubtitle(rule, preset);
 
   String _uniqueCustomRuleName(String requested, String selfId) =>
       RoutingHelpers.uniqueCustomRuleName(

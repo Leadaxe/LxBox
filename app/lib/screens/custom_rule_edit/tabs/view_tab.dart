@@ -40,7 +40,7 @@ class ViewTab extends StatelessWidget {
             snap as CustomRulePreset,
             preset,
             srsPaths: c.presetSrsPaths,
-            globalVars: c.globalVars, // §264 — @vpn_mode/@resolve_strategy в превью
+            globalVars: c.globalVars, // §264 — @vpn_mode/@resolve_enabled в превью
             nodes: c.presetNodes, // §578/§643 — обход раскрывается по узлам
           );
           warnings = fragments.warnings;

@@ -111,12 +111,84 @@ void main() {
     expect(await dnsDetour(), want);
   });
 
+  test('переименование выключенного ведёт правило и DNS за сервером', () async {
+    final c = await seeded();
+    await c.toggleAt(0);
+    expect(await c.updateConnectionAt(0, [uriB]), isNull);
+    expect(c.entries.single.enabled, isFalse);
+    await c.toggleAt(0);
+    final want = finalTag(c);
+    expect(want, contains('Beta'));
+    expect(await ruleTarget(), want);
+    expect(await dnsDetour(), want);
+  });
+
   test('удаление переводит правило и DNS на выбранную цель', () async {
     final c = await seeded();
     await c.removeAt(0, to: 'vpn-2');
     expect(c.entries, isEmpty);
     expect(await ruleTarget(), 'vpn-2');
     expect(await dnsDetour(), 'vpn-2');
+  });
+
+  group('сервер папки', () {
+    Future<SubscriptionController> inFolder() async {
+      final c = await seeded();
+      await c.addFolder('F');
+      expect(await c.moveServerToFolder(0, 1), isNull);
+      return c;
+    }
+
+    test('перенос в папку, переименование, префикс, вынос — правило и DNS '
+        'идут за ним', () async {
+      final c = await inFolder();
+      expect(c.entries.single.list, isA<FolderServers>());
+      expect(await ruleTarget(), 'Alpha');
+      expect(await c.updateMemberAt(0, 0, uriB), isNull);
+      expect(await ruleTarget(), 'Beta');
+      final entry = c.entries.single..tagPrefix = 'W';
+      await c.relinkServerTagPrefix(entry, '');
+      expect(await ruleTarget(), 'W Beta');
+      expect(await dnsDetour(), 'W Beta');
+      await c.ungroupMemberAt(0, 0);
+      expect(await ruleTarget(), 'Beta');
+      expect(await dnsDetour(), 'Beta');
+    });
+
+    test('удаление сервера, нескольких и папки — на цель замены', () async {
+      final removes = <Future<void> Function(SubscriptionController)>[
+        (c) => c.removeMemberAt(0, 0, to: 'vpn-2'),
+        (c) => c.removeMembersAt(0, {0}, to: 'vpn-2'),
+        (c) => c.deleteFolderAt(0, keepServers: false, to: 'vpn-2'),
+      ];
+      for (final remove in removes) {
+        SettingsStorage.resetCacheForTesting();
+        await Directory('${tempDir.path}/docs').delete(recursive: true);
+        await Directory('${tempDir.path}/docs').create();
+        final c = await inFolder();
+        expect(await c.serverTargetTagsAt(0), ['Alpha']);
+        await remove(c);
+        expect(await ruleTarget(), 'vpn-2');
+        expect(await dnsDetour(), 'vpn-2');
+      }
+    });
+
+    test('роспуск папки с сохранением серверов — правило остаётся на сервере',
+        () async {
+      final c = await inFolder();
+      final entry = c.entries.single..tagPrefix = 'W';
+      await c.relinkServerTagPrefix(entry, '');
+      await c.deleteFolderAt(0, keepServers: true);
+      expect(await ruleTarget(), 'Alpha');
+    });
+
+    test('недопустимая цель замены — сервер цел', () async {
+      final c = await inFolder();
+      await expectLater(
+          c.removeMemberAt(0, 0, to: 'block'), throwsArgumentError);
+      expect((c.entries.single.list as FolderServers).members, hasLength(1));
+      expect(await ruleTarget(), 'Alpha');
+    });
   });
 
   test('недопустимая цель — ничего не удалено', () async {

@@ -27,7 +27,7 @@
 ///
 /// «Тот же узел» — по [CoreRejectNodeRef] (§503), а НЕ по строке тега: тег —
 /// координата сборки и между кругами не стабилен. Два узла-тёзки получают
-/// `Dup` и `Dup-1`; стоит выключить первого, и пересборка отдаёт второму
+/// `Dup` и `Dup #2`; стоит выключить первого, и пересборка отдаёт второму
 /// литеральный `Dup` — по тегу это выглядело бы как «тот же тег повторно», и
 /// цикл обрывался бы на втором же негодном (ревью после v2.25.1, H1).
 ///
@@ -280,7 +280,31 @@ final class CoreRejectGuard {
       return _finish(CoreRejectOutcome.failed, error: first.error);
     }
 
-    // ── тихий цикл check ────────────────────────────────────────────────
+    final stopped = await _checkLoop();
+    if (stopped != null) return stopped;
+
+    // ── реальный старт ядра (второй, финальный) ─────────────────────────
+    if (_cancelled) return _finish(CoreRejectOutcome.stoppedByUser);
+    _to(CoreRejectPhase.finalStart);
+    final last = await _host.realStart();
+    if (last.ok) {
+      return _finish(
+        _disabled.isEmpty
+            ? CoreRejectOutcome.startedClean
+            : CoreRejectOutcome.startedWithDisabled,
+      );
+    }
+    // Редкая ошибка, которую check пропускает, а старт ловит: названный узел
+    // тоже выключается с причиной, но ТРЕТЬЕГО старта нет — следующее
+    // нажатие Start начнёт заново и уже пройдёт дальше.
+    if (!last.bridgeDown) await _consume(last.error);
+    return _finish(CoreRejectOutcome.failed, error: last.error);
+  }
+
+  /// Тихий цикл `checkConfig` после первого отказа, узел которого уже
+  /// выключен. `null` — конфиг чист (или проверять нечем): можно поднимать
+  /// ядро; иначе — итог прогона.
+  Future<CoreRejectRun?> _checkLoop() async {
     _to(CoreRejectPhase.checking);
     while (true) {
       if (_cancelled) return _finish(CoreRejectOutcome.stoppedByUser);
@@ -322,7 +346,7 @@ final class CoreRejectGuard {
 
       if (_cancelled) return _finish(CoreRejectOutcome.stoppedByUser);
 
-      if (verdict.ok) break; // чисто → финальный старт
+      if (verdict.ok) break; // чисто
 
       if (verdict.bridgeDown) {
         // Моста нет: проверять нечем. Финальный старт всё равно даём —
@@ -336,23 +360,28 @@ final class CoreRejectGuard {
         return _finish(CoreRejectOutcome.failed, error: verdict.error);
       }
     }
+    return null;
+  }
 
-    // ── реальный старт ядра (второй, финальный) ─────────────────────────
-    if (_cancelled) return _finish(CoreRejectOutcome.stoppedByUser);
-    _to(CoreRejectPhase.finalStart);
-    final last = await _host.realStart();
-    if (last.ok) {
-      return _finish(
-        _disabled.isEmpty
-            ? CoreRejectOutcome.startedClean
-            : CoreRejectOutcome.startedWithDisabled,
-      );
+  /// Задача 818 — перезапуск живого VPN. Ядро уже отказало конфигу на
+  /// проверке перед перезапуском ([firstError]); реального старта тут нет:
+  /// работающий экземпляр не трогается, пока конфиг не станет чистым. Дерево
+  /// то же, что у Start, без сигнального и финального стартов: узел из
+  /// [firstError] выключается, дальше тот же тихий цикл с тем же пределом.
+  /// [CoreRejectOutcome.startedWithDisabled] — конфиг чист и сохранён,
+  /// перезапуск за вызывающим; [CoreRejectOutcome.failed] — как раньше,
+  /// перезапуска нет.
+  Future<CoreRejectRun> runAfterRefusal(String firstError) async {
+    _to(CoreRejectPhase.checking);
+    _lastCoreError = firstError;
+    final hit = await _consume(firstError);
+    if (hit == null) {
+      return _finish(CoreRejectOutcome.failed, error: firstError);
     }
-    // Редкая ошибка, которую check пропускает, а старт ловит: названный узел
-    // тоже выключается с причиной, но ТРЕТЬЕГО старта нет — следующее
-    // нажатие Start начнёт заново и уже пройдёт дальше.
-    if (!last.bridgeDown) await _consume(last.error);
-    return _finish(CoreRejectOutcome.failed, error: last.error);
+    final stopped = await _checkLoop();
+    if (stopped != null) return stopped;
+    if (_cancelled) return _finish(CoreRejectOutcome.stoppedByUser);
+    return _finish(CoreRejectOutcome.startedWithDisabled);
   }
 
   /// Разобрать строку отказа и выключить названный узел.

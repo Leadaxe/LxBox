@@ -207,7 +207,9 @@ class DnsAspectRow {
 /// (inline/srs) внутри [DnsMirrorGroupCard]. Правило может нести до двух
 /// независимых DNS-аспектов — каждый со своим свитчем:
 /// - «Server» — mirror на dedicated DNS-сервер (`RuleDns.enabled`, §117);
-/// - «Force IPv4» — AAAA-глушилка (`RuleDns.forceIpv4`, §256);
+/// - «IPv4 only» / «IPv6 only» — пустой ответ на запрос другой версии IP
+///   (версия IP правила: `resolve.strategy`, сохранённая галка
+///   `dns.forceIpv4` = IPv4 only);
 /// - «Block HTTPS/SVCB records» — HTTPS/SVCB-глушилка (`RuleDns.blockHttps`,
 ///   §755).
 /// Общий заголовок = имя правила (владелец: один блок, не две карточки).
@@ -217,6 +219,7 @@ class DnsRuleAspectsTile extends StatelessWidget {
     required this.title,
     this.serverRow,
     this.forceIpv4Row,
+    this.ipv6Only = false,
     this.fixedIpRow,
     this.blockHttpsRow,
   });
@@ -224,6 +227,10 @@ class DnsRuleAspectsTile extends StatelessWidget {
   final String title;
   final DnsAspectRow? serverRow;
   final DnsAspectRow? forceIpv4Row;
+
+  /// Строка [forceIpv4Row] — версия IPv6 only (пустой ответ на запрос
+  /// IPv4); иначе IPv4 only.
+  final bool ipv6Only;
 
   /// §683 — Answer = Fixed IP (`predefined` с адресами правила).
   final DnsAspectRow? fixedIpRow;
@@ -261,7 +268,12 @@ class DnsRuleAspectsTile extends StatelessWidget {
             _aspectRow(context, getLocalText.s("Block HTTPS/SVCB records"),
                 blockHttpsRow!),
           if (forceIpv4Row != null)
-            _aspectRow(context, getLocalText.s("Force IPv4 (drop AAAA)"), forceIpv4Row!),
+            _aspectRow(
+                context,
+                ipv6Only
+                    ? getLocalText.s("IPv6 only")
+                    : getLocalText.s("IPv4 only"),
+                forceIpv4Row!),
           const SizedBox(height: 4),
         ],
       ),

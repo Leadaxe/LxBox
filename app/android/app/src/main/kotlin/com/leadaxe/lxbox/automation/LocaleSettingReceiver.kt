@@ -36,6 +36,8 @@ class LocaleSettingReceiver : BroadcastReceiver() {
         // процесса при работающем VPN хуже пропущенной команды.
         try {
             if (intent.action != LocaleApi.ACTION_FIRE_SETTING) return
+            // Статистика использования: команда автоматизации (852).
+            com.leadaxe.lxbox.vpn.UsageEvents.count(context, 852)
             val parsed = LocaleApi.parseSetting(
                 intent.getBundleExtra(LocaleApi.EXTRA_BUNDLE),
             )

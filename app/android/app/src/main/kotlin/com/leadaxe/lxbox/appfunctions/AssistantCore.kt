@@ -5,6 +5,7 @@ import android.util.Log
 import com.leadaxe.lxbox.vpn.ConfigManager
 import com.leadaxe.lxbox.vpn.ConnTestInbound
 import com.leadaxe.lxbox.vpn.CoreSession
+import com.leadaxe.lxbox.vpn.PendingGroupPicks
 import com.leadaxe.lxbox.vpn.ServiceCommandClient
 import com.leadaxe.lxbox.vpn.TunnelState
 import com.leadaxe.lxbox.vpn.VpnStatus
@@ -253,6 +254,9 @@ object AssistantCore {
                     throw AssistantError(AssistantError.CORE_ERROR, AssistantLogic.cleanError(it))
                 }
             }
+            // Выбор при запущенном ядре: выбор группы, сделанный без VPN и
+            // ещё ждущий старта, ядру больше не отдаётся.
+            PendingGroupPicks.forget(ctx.filesDir, tag)
             mapOf(
                 "direction" to AssistantLogic.clean(tag),
                 "exit" to AssistantLogic.clean(member),

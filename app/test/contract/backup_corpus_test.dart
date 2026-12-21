@@ -17,6 +17,7 @@ import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/models/source_dialect.dart';
 import 'package:lxbox/services/json_clone.dart';
 import 'package:lxbox/services/lx_backup.dart';
+import 'package:lxbox/services/node_link_address.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
 import 'package:lxbox/services/parser/json_comments.dart';
 import 'package:lxbox/services/record_vars.dart';
@@ -360,6 +361,11 @@ void _checkRules(_State state, Map<String, dynamic> expected) {
       expect(_outboundView(got), wantOutbound,
           reason: 'цель правила ${want['name']}');
     }
+    // Контракт 1.1.231 — цель на сервер папки.
+    if (want['outbound_server'] case final Map<String, dynamic> server) {
+      expect(_outboundView(got), _folderServerTag(state, server),
+          reason: 'цель правила ${want['name']}');
+    }
     // Тело правила deep-equal: у json-правила — его текст (объект или массив
     // частей), у остальных — `body` записи хранения.
     if (want.containsKey('body')) {
@@ -370,13 +376,35 @@ void _checkRules(_State state, Map<String, dynamic> expected) {
           reason: 'тело правила ${want['name']}');
     }
     // §438 — переменные ЭТОГО правила (preset), не глобальные `vars`.
+    // Контракт 1.1.216 — у правила из частей `vars.out` — Направление
+    // частей с `@outbound`; без `@outbound` в частях его нет.
     final wantVars = want['vars'];
+    final gotVars = switch (got) {
+      CustomRulePreset(:final varsValues) => varsValues,
+      CustomRuleJson(:final out) => {if (out.isNotEmpty) kRulePartOutVar: out},
+      _ => null,
+    };
     if (wantVars is Map) {
-      expect(got is CustomRulePreset ? got.varsValues : null,
-          wantVars.map((k, v) => MapEntry('$k', '$v')),
+      expect(gotVars, wantVars.map((k, v) => MapEntry('$k', '$v')),
+          reason: 'переменные правила ${want['name']}');
+    } else if (got is CustomRuleJson) {
+      expect(ruleToRecord(got).containsKey('vars'), isFalse,
           reason: 'переменные правила ${want['name']}');
     }
   }
+}
+
+/// Финальный тег сервера папки `{folder, tag}` после импорта.
+String _folderServerTag(_State state, Map<String, dynamic> want) {
+  final folder = state.lists
+      .whereType<FolderServers>()
+      .singleWhere((l) => l.name == want['folder']);
+  final node = folder.members
+      .map((m) => m.node)
+      .nonNulls
+      .singleWhere((n) => n.tag == want['tag'],
+          orElse: () => fail('в папке ${want['folder']} нет ${want['tag']}'));
+  return containerFinalForm(folder, node.tag);
 }
 
 /// Цель правила так, как её видит ядро: `reject`/`drop` — отказ, иначе тег.
@@ -783,6 +811,10 @@ void _checkDns(
     if (w['body'] != null) {
       expect(got['body'], _deepEqualsJson(w['body']),
           reason: 'DNS-сервер #$i: тело');
+    }
+    if (w['detour_server'] case final Map<String, dynamic> server) {
+      expect((got['body'] as Map)['detour'], _folderServerTag(state, server),
+          reason: 'DNS-сервер #$i: detour');
     }
     expect(got['vars'] ?? const <String, dynamic>{},
         _deepEqualsJson(w['vars'] ?? const <String, dynamic>{}),

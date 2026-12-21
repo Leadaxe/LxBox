@@ -399,6 +399,15 @@ mixin _PingMixin on ChangeNotifier {
     if (_massPingEpoch == epoch) {
       _massPingRunning = false;
       _addDebug(DebugSource.app, 'Mass ping finished');
+      // Статистика использования (953): доля серверов без ответа по этой,
+      // законченной, проверке Направления.
+      try {
+        final d = _state.delayByDirection[massPingDirection] ?? const {};
+        final code = usageSilentShareCode([
+          for (final t in nodes) ?d[t],
+        ]);
+        if (code != null) usageState('silent', code);
+      } catch (_) {}
       // §070: bump cache gen — single re-sort после batch.
       // (notifyListeners выполнится внутри _emit.)
       _emit(_state.copyWith(pingBatchGen: _state.pingBatchGen + 1));

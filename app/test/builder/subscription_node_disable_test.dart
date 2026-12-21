@@ -150,7 +150,7 @@ void main() {
       expect(ctx.entries.map((e) => e.tag), ['A renamed', 'B']);
     });
 
-    test('§400 тёзки X / X-2 гасятся РАЗДЕЛЬНО', () {
+    test('§400 тёзки X / X #2 гасятся РАЗДЕЛЬНО', () {
       // Дубли одного сервера под одним именем — разные узлы. Раньше их
       // гасил один toggle (общий контент-хеш).
       const twinA = 'vless://u1@h1.com:443?type=ws&security=tls&sni=h1.com#X';
@@ -173,9 +173,9 @@ void main() {
           reason: 'погас только первый тёзка');
 
       final second = _FakeCtx();
-      twins({'X-2': DateTime.utc(2026, 7, 18)}).build(second);
+      twins({'X #2': DateTime.utc(2026, 7, 18)}).build(second);
       expect(second.entries, hasLength(1),
-          reason: 'отметка на X-2 гасит ВТОРОГО тёзку, не первого');
+          reason: 'отметка на X #2 гасит ВТОРОГО тёзку, не первого');
 
       // Ключевое: погашены РАЗНЫЕ узлы. Теги эмиссии совпадают (уникализацию
       // вешает EmitContext), поэтому сверяем по адресу сервера.
@@ -185,7 +185,7 @@ void main() {
 
     test('§400 инвариант: выключение тёзки не сдвигает нумерацию соседа', () {
       // Карта считается от ПОЛНОГО списка, включая выключенные. Считай её
-      // после фильтра — `X-2` стал бы `X`, и отметка сняла бы уже его.
+      // после фильтра — `X #2` стал бы `X`, и отметка сняла бы уже его.
       const twinA = 'vless://u1@h1.com:443?type=ws&security=tls&sni=h1.com#X';
       const twinB = 'vless://u9@h9.com:443?type=ws&security=tls&sni=h9.com#X';
       final ctx = _FakeCtx();
@@ -198,7 +198,7 @@ void main() {
         url: 'https://example.com/sub',
         disabledHashes: {
           'X': DateTime.utc(2026, 7, 18),
-          'X-2': DateTime.utc(2026, 7, 18),
+          'X #2': DateTime.utc(2026, 7, 18),
         },
         nodes: [parseUri(twinA)!, parseUri(twinB)!],
       ).build(ctx);

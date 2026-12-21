@@ -8,6 +8,7 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/stun_checker.dart';
 import '../../services/diagnostics/stun_test.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/usage_stats/usage_events.dart';
 import '../../widgets/picker_search.dart';
 import '../../widgets/connection_test_stages.dart';
 import '../../widgets/diagnostics_history_view.dart';
@@ -88,6 +89,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
     final tag =
         widget.homeController.state.nodes.contains(_through) ? _through : '';
     StunRecentServers.instance.remember(server);
+    usageEvent(2003); // статистика: запуск диагностики
     setState(() {
       _running = true;
       _savedAt = null;

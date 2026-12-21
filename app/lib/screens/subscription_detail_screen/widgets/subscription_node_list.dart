@@ -14,6 +14,18 @@ import '../../../services/l10n/count_label.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../widgets/app_bottom_sheet.dart';
 
+/// Обратная карта сборки «тег в конфиге → узел» (`lastEmittedTagMap`
+/// контроллера): узел → его тег. Узел цепочки несёт и теги своих
+/// звеньев (алиасы), сборка кладёт их раньше его собственного: побеждает
+/// последний.
+Map<NodeSpec, String> configTagsByNode(Map<String, NodeSpec> emitted) {
+  final out = Map<NodeSpec, String>.identity();
+  for (final e in emitted.entries) {
+    out[e.value] = e.key;
+  }
+  return out;
+}
+
 /// Nodes-tab list: actionable-warning banner + node rows with §283 toggle,
 /// label/tag, protocol + server:port subtitle, inline warning and a
 /// long-press copy menu.
@@ -36,7 +48,18 @@ class SubscriptionNodeList extends StatelessWidget {
     this.onChooseFile,
     this.probeDetourOf,
     this.buildWarningsOf,
+    this.onDuplicateNode,
+    this.configTagOf,
   });
+
+  /// Имя узла в конфиге (решение владельца 21.12.2026: повтор «QX» в
+  /// подписке — «QX #2», и в списке так же, как в лаунчере): строка и
+  /// «Copy tag» берут его. `null` — подписи по сырому тегу (не подписка).
+  final String? Function(NodeSpec node)? configTagOf;
+
+  /// Копия узла подписки одиночным сервером под подпиской (решение владельца
+  /// 21.12.2026). `null` — пункта нет (не подписка).
+  final void Function(NodeSpec node)? onDuplicateNode;
 
   /// §730 — detour источника узла для диагностики без VPN (разбор узла).
   final ProbeDetourRoute? Function(NodeSpec node)? probeDetourOf;
@@ -91,8 +114,11 @@ class SubscriptionNodeList extends StatelessWidget {
   /// §404 — подпись строки. Звено цепочки помечается `⚙` на отрисовке (в
   /// теге узла этого маркера больше нет, см. [chainHops]).
   String _rowTitle(NodeSpec node) {
-    final base = node.label.isNotEmpty ? node.label : node.tag;
-    return chainHops.contains(node) ? '⚙ $base' : base;
+    if (chainHops.contains(node)) {
+      return '⚙ ${node.label.isNotEmpty ? node.label : node.tag}';
+    }
+    return configTagOf?.call(node) ??
+        (node.label.isNotEmpty ? node.label : node.tag);
   }
 
   /// §471 — есть ли у узла то, что требует действия (error/warning). Один
@@ -343,6 +369,8 @@ class SubscriptionNodeList extends StatelessWidget {
   }
 
   void _showNodeMenu(BuildContext context, NodeSpec node) {
+    final tag =
+        (chainHops.contains(node) ? null : configTagOf?.call(node)) ?? node.tag;
     final info = node.rawSource.isNotEmpty
         ? node.rawSource
         : '${node.protocol}://${node.server}:${node.port}';
@@ -367,15 +395,24 @@ class SubscriptionNodeList extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.label_outline),
               title: Text(getLocalText.s("Copy tag")),
-              subtitle: Text(node.tag, style: const TextStyle(fontSize: 11)),
+              subtitle: Text(tag, style: const TextStyle(fontSize: 11)),
               onTap: () {
-                Clipboard.setData(ClipboardData(text: node.tag));
+                Clipboard.setData(ClipboardData(text: tag));
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(getLocalText.s("Tag copied"))),
                 );
               },
             ),
+            if (onDuplicateNode != null && node.rawSource.trim().isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.copy_all_outlined),
+                title: Text(getLocalText.s("Duplicate to servers")),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onDuplicateNode!(node);
+                },
+              ),
             // §302 — экран разбора ноды: JSON (результат парсинга) + Source
             // (исходный фрагмент подписки, для JSON-тел с переключателем
             // Compact/Extended). Заменил попап «View JSON» — в попапе не

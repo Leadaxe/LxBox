@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'copy_names.dart';
 import 'package:crypto/crypto.dart';
 
 import '../models/node_spec.dart';
@@ -14,7 +15,7 @@ import '../models/template_vars.dart';
 ///   (`TagResolver.displayTag`, `server_list_build.dart`). Значит смена
 ///   префикса подписки идентичность не двигает;
 /// - уникализация — та же машина, что у конфиговых тегов: первый `X`,
-///   следующий `X-2`, затем `X-3`; порядок — порядок разбора, счётчик свой
+///   следующий `X #2`, затем `X #3`; порядок — порядок разбора, счётчик свой
 ///   на источник (не глобальный);
 /// - узлы-группы (§322 `AutoSelectSpec`) и узлы без имени идентичности НЕ
 ///   имеют — пустая строка это «идентичности нет», а не общий ключ. Сырой
@@ -97,7 +98,7 @@ int disabledNodeCount(List<NodeSpec> nodes, Map<String, DateTime> disabled) {
 ///
 /// Счётчик один, но группы занимают имена ПОСЛЕ всех узлов: у узла тег
 /// тот же, что в [sourceNodeIdentities], — отметки `disabled_hashes` от
-/// групп не сдвигаются. Группа-тёзка узла получает `X-2`, где бы в списке
+/// групп не сдвигаются. Группа-тёзка узла получает `X #2`, где бы в списке
 /// она ни стояла. У узла без имени сырого тега нет.
 Map<NodeSpec, String> sourceNodeRawTags(List<NodeSpec> nodes) =>
     _sourceRawTags(nodes, withGroups: true);
@@ -131,25 +132,23 @@ String? _stampIdentity(NodeSpec node, Map<String, int> counts) {
   return _uniquifyAgainstCounts(raw, counts);
 }
 
-/// Подбирает свободное имя вида `X`, `X-2`, `X-3` и занимает его.
+/// Подбирает свободное имя вида `X`, `X #2`, `X #3` и занимает его; имя с
+/// номером продолжает его: второй `X #4` — `X #5` (решение владельца
+/// 21.12.2026, контракт 1.1.244).
 ///
-/// Кандидат проверяется на занятость: сгенерированное `X-2` может уже
-/// принадлежать настоящему имени из подписки. Тело `X, X-2, X` без проверки
-/// дало бы `X, X-2, X-2` — две идентичности с одним ключом, и одна отметка
+/// Кандидат проверяется на занятость: сгенерированное `X #2` может уже
+/// принадлежать настоящему имени из подписки. Тело `X, X #2, X` без проверки
+/// дало бы `X, X #2, X #2` — две идентичности с одним ключом, и одна отметка
 /// гасила бы оба узла.
 String _uniquifyAgainstCounts(String name, Map<String, int> counts) {
   if ((counts[name] ?? 0) == 0) {
     counts[name] = 1;
     return name;
   }
-  while (true) {
-    counts[name] = (counts[name] ?? 0) + 1;
-    final candidate = '$name-${counts[name]}';
-    if ((counts[candidate] ?? 0) == 0) {
-      counts[candidate] = 1;
-      return candidate;
-    }
-  }
+  counts[name] = (counts[name] ?? 0) + 1;
+  final candidate = nextCopyLabel(name, (c) => (counts[c] ?? 0) != 0);
+  counts[candidate] = 1;
+  return candidate;
 }
 
 /// Рекурсивная сортировка ключей Map (вглубь Map/List) — детерминированный
@@ -188,10 +187,11 @@ String legacyNodeIdentityHash(NodeSpec node) =>
 
 /// Текст, от которого берётся [legacyNodeIdentityHash]: эмит без `tag` и
 /// `detour`, ключи отсортированы вглубь.
-String _legacyIdentityText(NodeSpec node) {
+String _legacyIdentityText(NodeSpec node, {int? mtu}) {
   final map = Map<String, dynamic>.from(node.emit(TemplateVars.empty).map)
     ..remove('tag')
     ..remove('detour');
+  if (mtu != null) map['mtu'] = mtu;
   return jsonEncode(deepSortKeys(map));
 }
 
@@ -247,6 +247,10 @@ bool isLegacyIdentityKey(String key) {
   return true;
 }
 
+/// `mtu`, которым прежние версии заменяли большой или отсутствующий `mtu`
+/// AmneziaWG-узла.
+const int _legacyAwgMtu = 1280;
+
 /// Миграция ключей отметок (IDENTITY.md §5.1). Зовётся при ПЕРВОМ разборе
 /// источника, по ПОЛНОМУ списку узлов (до фильтра выключенных: legacy-ключ
 /// опознаётся именно по выключенному узлу).
@@ -285,6 +289,22 @@ Map<String, DateTime> migrateLegacyDisabledKeys(
     // Первый узел с этим содержимым и побеждает: дубли по содержимому
     // различаются только именем, и отметке нужно ОДНО из них.
     byLegacyHash.putIfAbsent(legacyNodeIdentityHash(node), () => identity);
+  }
+  // §473 — legacy-ключи записаны, когда `mtu` AmneziaWG выше 1280 и
+  // отсутствующий заменялись на 1280; сейчас в теле другое число, и хеш с
+  // прежним 1280 опознаёт тот же узел. Вторым проходом: точное совпадение
+  // содержимого сильнее.
+  for (final node in nodes) {
+    if (node is! WireguardSpec) continue;
+    final identity = identities[node];
+    if (identity == null || (node.mtu ?? 0) <= _legacyAwgMtu) continue;
+    final isAwg = node.awg != null ||
+        Awg.hasAwg3Json(node.emit(TemplateVars.empty).map);
+    if (!isAwg) continue;
+    final hash = sha256
+        .convert(utf8.encode(_legacyIdentityText(node, mtu: _legacyAwgMtu)))
+        .toString();
+    byLegacyHash.putIfAbsent(hash, () => identity);
   }
 
   final next = <String, DateTime>{};

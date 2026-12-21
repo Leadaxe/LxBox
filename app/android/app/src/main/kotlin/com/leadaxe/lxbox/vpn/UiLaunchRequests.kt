@@ -17,4 +17,9 @@ object UiLaunchRequests {
     /// открыть. Dart забирает его на старте и при возврате.
     @Volatile
     var taildropOpenRequest: String? = null
+
+    /// Задача 819 — ссылка `lxbox://…`, которой приложение открыли снаружи
+    /// (браузер, мессенджер). Dart забирает её на старте и при возврате.
+    @Volatile
+    var rulesLinkRequest: String? = null
 }

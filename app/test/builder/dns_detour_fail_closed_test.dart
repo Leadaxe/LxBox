@@ -274,13 +274,15 @@ void main() {
           contains("DNS group 'mixed': member 'ghost' dropped (dangling detour)"));
     });
 
-    test('группа, опустевшая без второй линии, — по-прежнему пустая (§312, fatal валидатора)',
+    // §695 итерация 4 — опустевшая не от detour группа в конфиг не
+    // попадает и второй линией не считается (ссылки не в отказ).
+    test('группа, опустевшая без второй линии, — не эмитится, не detour',
         () {
       final r = run([
         srv('off', {'type': 'udp', 'server': '1.1.1.1'}, enabled: false),
         srv('g', {'type': 'group', 'servers': ['off']}),
       ]);
-      expect(r.out.single['servers'], isEmpty);
+      expect(r.out, isEmpty);
       expect(r.dropped, isEmpty);
     });
 
@@ -361,9 +363,9 @@ void main() {
       expect(byTag.containsKey('google_dot'), isFalse);
       expect(byTag['google_udp']!.containsKey('detour'), isFalse,
           reason: 'direct-out снимается, как раньше');
-      // §695 правило 5 — выключенный член `off-dns` под ссылкой группы
-      // включается нормализацией при загрузке списка и остаётся в группе.
-      expect(byTag['dns-group']!['servers'], ['google_udp', 'off-dns']);
+      // §695 итерация 4 — выключенный член `off-dns` остаётся выключенным,
+      // группа его пропускает.
+      expect(byTag['dns-group']!['servers'], ['google_udp']);
       expect(byTag['dns_shield']!['servers'], isNot(contains('google_dot')));
 
       final rules = (dns['rules'] as List).cast<Map<String, dynamic>>();

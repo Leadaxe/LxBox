@@ -91,6 +91,7 @@ class _Methods {
 
   // System settings
   static const isIgnoringBatteryOptimizations = 'isIgnoringBatteryOptimizations';
+  static const getUsageDeviceFacts = 'getUsageDeviceFacts';
   static const openBatteryOptimizationSettings = 'openBatteryOptimizationSettings';
   static const openAppDetailsSettings = 'openAppDetailsSettings';
   static const areNotificationsEnabled = 'areNotificationsEnabled';
@@ -139,6 +140,10 @@ class _Methods {
   // §047 Automation API — Dart → native control + outgoing emit.
   static const setAutomationEnabled = 'setAutomationEnabled';
   static const sendAutomationBroadcast = 'sendAutomationBroadcast';
+  // Автосмена узла считается в `:bg` (`AutoSwitch.kt`): гейт событий State и
+  // теги автогрупп Направлений — зеркала в `boxvpn_boot`.
+  static const setAutomationEmitState = 'setAutomationEmitState';
+  static const setDirectionAutoTags = 'setDirectionAutoTags';
   // §721 — тумблер Android AppFunctions (зеркало + состояние функций).
   static const setAppFunctionsEnabled = 'setAppFunctionsEnabled';
   // §750 — операции ассистента над работающим ядром (native → ответ

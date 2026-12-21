@@ -174,6 +174,11 @@ class DnsServerEditController extends ChangeNotifier {
   bool get locked => resolved?.locked ?? false;
   bool get forceIncluded => resolved?.forceIncluded ?? false;
   String get lockedByLabel => resolved?.lockedByLabel ?? '';
+
+  /// §695 итерация 4 — кто держит выключение (без членства в группе).
+  bool get disableLocked => resolved?.disableLocked ?? false;
+  String get disableLockedByLabel => resolved?.disableLockedByLabel ?? '';
+
   ServerKind? get overrides => resolved?.overrides;
   bool get isUserOnly => resolved?.isUserOnly ?? true;
   List<WizardVar> get vars => resolved?.vars ?? const [];

@@ -166,7 +166,7 @@ void main() {
       expect((n['tls'] as Map).containsKey('record_fragment'), isFalse);
     });
 
-    test('duplicate node tags across and within lists get -N suffix + prefix applied', () async {
+    test('duplicate node tags across and within lists get a " #N" number + prefix applied', () async {
       final a1 = parseUri('vless://u1@h1:443?type=ws&security=tls#Frankfurt')!;
       final a2 = parseUri('vless://u2@h2:443?type=ws&security=tls#Frankfurt')!;
       final b1 = parseUri('vless://u3@h3:443?type=ws&security=tls#Frankfurt')!;
@@ -194,7 +194,7 @@ void main() {
       expect(tags.toSet().length, tags.length, reason: 'tags must be unique: $tags');
       // Префикс применён.
       expect(tags, contains('BL: Frankfurt'));
-      expect(tags, contains('BL: Frankfurt-1'));
+      expect(tags, contains('BL: Frankfurt #2'));
       expect(tags, contains('W: Frankfurt'));
       expect(result.validation.isOk, true);
     });

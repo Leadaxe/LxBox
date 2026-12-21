@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/server_list.dart';
@@ -83,6 +84,47 @@ void main() {
     } on FileSystemException {
       // ignore
     }
+  });
+
+  // Главное Направление как цель detour: сохранение, оставляющее его без
+  // серверов, Debug API отклоняет 409 тем же текстом, что и экран.
+  group('detour на главное Направление', () {
+    DebugRequest patch(String path, Map<String, dynamic> body) =>
+        DebugRequest.forTest(
+          method: 'PATCH',
+          path: path,
+          query: const {},
+          body: utf8.encode(jsonEncode(body)),
+        );
+
+    setUp(() => SettingsStorage.setDirections(
+        const [Direction(tag: 'vpn-1', label: 'VPN ①', isDetour: true)]));
+
+    test('единственный сервер через vpn-1 → 409, detour прежний', () async {
+      await controller.addFromInput(uri);
+      final e = controller.entries.single;
+      final tag = e.list.nodes.single.tag;
+      await expectLater(
+        nodesHandler(patch('/nodes/$tag', {'detour': 'vpn-1'}), ctx()),
+        throwsA(isA<Conflict>().having((c) => c.message, 'message',
+            contains('without servers'))),
+      );
+      await expectLater(
+        subsHandler(patch('/subs/${e.id}', {'override_detour': 'vpn-1'}),
+            ctx()),
+        throwsA(isA<Conflict>()),
+      );
+      expect(controller.entries.single.overrideDetour.isEmpty, isTrue);
+    });
+
+    test('второй сервер без detour остаётся → сохраняется', () async {
+      await controller.addFromInput(uri);
+      await controller.addFromInput(
+          'vless://u2@h2.example:443?type=ws&security=tls#Beta');
+      final tag = controller.entries.first.list.nodes.single.tag;
+      await nodesHandler(patch('/nodes/$tag', {'detour': 'vpn-1'}), ctx());
+      expect(controller.entries.first.overrideDetour.tag, 'vpn-1');
+    });
   });
 
   group('GET /nodes/link', () {
@@ -255,17 +297,17 @@ void main() {
       // Раньше здесь был ОДИН ключ `proxy` с предупреждениями последнего узла.
       expect(map.length, 3);
       // Первый тёзка держит дословный тег, следующие — уникализация источника
-      // (`X`, `X-2`, `X-3`), ровно как в `nodes[]` и у `switch-node`.
-      expect(map.keys.toList(), ['proxy', 'proxy-2', 'proxy-3']);
+      // (`X`, `X #2`, `X #3`), ровно как в `nodes[]` и у `switch-node`.
+      expect(map.keys.toList(), ['proxy', 'proxy #2', 'proxy #3']);
 
       List<Map<String, Object?>> at(String key) =>
           (map[key] as List).cast<Map<String, Object?>>();
 
       expect(at('proxy').single['code'], 'reality_fp_not_chrome');
-      expect(at('proxy-2').single['code'], 'awg_header_invalid');
+      expect(at('proxy #2').single['code'], 'awg_header_invalid');
       // Класс приложения: кода нет, текст есть.
-      expect(at('proxy-3').single['code'], isNull);
-      expect(at('proxy-3').single['text_en'], contains('Unknown node type'));
+      expect(at('proxy #3').single['code'], isNull);
+      expect(at('proxy #3').single['text_en'], contains('Unknown node type'));
     });
 
     test('nodes_count == warnings.length при тёзках (вход с 2 тёзками)', () {
@@ -303,7 +345,7 @@ void main() {
       expect(body['nodes_count'], 4);
       expect(map.length, 4);
       expect(map.keys.toList(),
-          ['Frankfurt', 'Tokyo', 'Tokyo-2', 'Amsterdam']);
+          ['Frankfurt', 'Tokyo', 'Tokyo #2', 'Amsterdam']);
       // Узел без предупреждений всё ещё присутствует пустым списком.
       expect(map['Frankfurt'], isEmpty);
       expect(map['Amsterdam'], isEmpty);
@@ -311,7 +353,7 @@ void main() {
       expect((map['Tokyo'] as List).single, isA<Map<String, Object?>>());
       expect(((map['Tokyo'] as List).single as Map)['code'],
           'awg_header_invalid');
-      expect(((map['Tokyo-2'] as List).single as Map)['code'], isNull);
+      expect(((map['Tokyo #2'] as List).single as Map)['code'], isNull);
     });
 
     test('запись без тёзок: ключи дословно равны сырым тегам', () {

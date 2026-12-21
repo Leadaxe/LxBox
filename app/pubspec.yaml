@@ -2,7 +2,7 @@ name: lxbox
 description: L×Box — Android VPN client (sing-box / libbox CommandClient).
 publish_to: 'none'
 
-version: 2.26.5+22605500
+version: 2.26.6+22606500
 # ↑ placeholder вида X.Y.Z-dev.N+<code> (RELEASE_PROCESS §2.2/§2.6): X.Y.Z — последний
 # стабильный тег, N — коммитов после него, code — scripts/version-code.sh; обновляется
 # при merge-back после релиза, CI-гард проверяет форму. Реальная версия вычисляется
@@ -60,6 +60,7 @@ flutter:
     - assets/nudges.json # §356/§422/§776 — лента сообщений автора: источник, бандлится и раздаётся с GitHub (копия assets/support.json — только раздача старым версиям, не в APK)
     - assets/warp_endpoints.json # §136 — WARP endpoint/SNI random pools
     - assets/diagnostics_targets.json # §774 — готовые цели диагностики (URL check, STUN): копия файла лаунчера
+    - assets/usage_stats/dictionary.m.json # статистика использования: словарь номеров L×Box (источник таблиц в docs)
     # §460 — реестр контракта (зеркало app/contract/registry, кладёт
     # tool/sync_contract.sh). Каталоги Flutter не рекурсивны — protocols/
     # объявлен отдельно. Читает ContractRegistry: схема тела узла и тексты

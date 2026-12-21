@@ -22,7 +22,7 @@ stage tree; the reply block tells them apart.
 
 | Control | Value |
 |---------|-------|
-| URL | combo box: free input (`example.com` becomes `https://example.com`); ▾ lists the ready checks by name (Cloudflare trace, Cloudflare trace (hostname), IP & location, IP info) and, below a divider, recent addresses |
+| URL | combo box: free input (`example.com` becomes `https://example.com`); ▾ lists the ready checks by name (Cloudflare trace, Cloudflare trace (hostname), IP & location, IP info, IP & provider (ip.wtf)) and, below a divider, recent addresses |
 | App | "Any app" or one app: the core test runs as that app's traffic |
 | Depth | Full / Connect / Route / DNS |
 | From scratch | bypass the DNS cache and open new connections |

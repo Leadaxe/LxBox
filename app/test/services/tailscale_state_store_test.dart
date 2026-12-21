@@ -143,7 +143,7 @@ void main() {
         'F/x#2',
         'F/y',
         'S/sub',
-        'S/sub-2',
+        'S/sub #2',
       ]);
       expect(scan.nodes.first.baseName, 'pr_home');
       expect(scan.unresolvedContainers, isEmpty);

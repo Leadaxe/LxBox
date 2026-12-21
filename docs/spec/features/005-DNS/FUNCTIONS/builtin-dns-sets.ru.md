@@ -42,7 +42,7 @@ DNS работает без настройки: шифрованная груп�
 | `dns_dot_ip` («DoT server IP») | адрес DoT-члена: Base / Safe / Family или Off | `77.88.8.88` |
 | `dns_doh_ip` («DoH server IP») | адрес DoH-члена: Base / Safe / Family или Off | `77.88.8.88` |
 | `dns_encrypted_via_outbound` («Encrypted DNS via Outbound») | DoT и DoH через канал пресета, а не напрямую | выкл |
-| `force_ipv4` («Force IPv4») | AAAA для ru-доменов не отдавать | вкл |
+| `force_ipv4` («IPv4 only») | AAAA для ru-доменов не отдавать | вкл |
 | `outbound` | канал пресета (и UDP-члена) | `direct-out` |
 
 Профиль Яндекса (Base / Safe / Family) задаёт IP сервера, а не имя в TLS:
@@ -55,11 +55,11 @@ DoT и DoH на любом из трёх адресов держат SNI `safe.d
 напрямую, пока выключена галка «Encrypted DNS via Outbound». Член в
 положении Off не эмитится и в группу не входит; группа объявлена после
 членов. Если выключены все три, группы нет: DNS-правило пресета снимается
-как ссылка на отсутствующий сервер, у `resolve` Force IPv4 снимается
+как ссылка на отсутствующий сервер, у `resolve` IPv4 only снимается
 `server`, и резолв идёт общим DNS. DNS-правила пресета: для
-`ru-domains` + `ru-services` при Force IPv4 —
+`ru-domains` + `ru-services` при IPv4 only —
 `{ip_version: 6, action: predefined, rcode: NOERROR}`, затем
-`{server: dns_ru, action: route}`. В маршрутизации Force IPv4 добавляет
+`{server: dns_ru, action: route}`. В маршрутизации IPv4 only добавляет
 `resolve` с `strategy: ipv4_only` перед маршрутом.
 
 ## Входы / Выходы
@@ -77,7 +77,7 @@ DoT и DoH на любом из трёх адресов держат SNI `safe.d
   пока жив хоть один член.
 - `dns_enable` выключен — пресет не даёт ни `dns_ru`, ни его правил;
   маршрутизация `ru-direct` работает.
-- Force IPv4 работает через DNS-правило пресета: при выключенном
+- IPv4 only работает через DNS-правило пресета: при выключенном
   `dns_enable` глушилка AAAA не действует.
 - Выключенный `ru-direct` (маршрутизация) убирает всю DNS-часть.
 - Серверы пресета на экране DNS — только чтение, с замком «used by

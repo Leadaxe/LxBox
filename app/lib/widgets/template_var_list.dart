@@ -466,11 +466,15 @@ class SettingsIsland extends StatelessWidget {
     super.key,
     required this.title,
     this.description = '',
+    this.trailing,
     required this.children,
   });
 
   final String title;
   final String description;
+
+  /// Кнопка справа в строке заголовка (нужен непустой [title]).
+  final Widget? trailing;
   final List<Widget> children;
 
   @override
@@ -483,7 +487,8 @@ class SettingsIsland extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (title.isNotEmpty)
-              TemplateSectionHeader(title: title, description: description),
+              TemplateSectionHeader(
+                  title: title, description: description, trailing: trailing),
             ...children,
           ],
         ),
@@ -526,25 +531,33 @@ class TemplateSectionHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.description = '',
+    this.trailing,
   });
 
   final String title;
   final String description;
 
+  /// Кнопка справа в строке заголовка.
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
+    final titleText = Text(
+      title,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.bold,
+          ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
+          if (trailing == null)
+            titleText
+          else
+            Row(children: [Expanded(child: titleText), trailing!]),
           if (description.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),

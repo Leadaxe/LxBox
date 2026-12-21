@@ -32,7 +32,7 @@ backup") — the same in one step, without a preview.
 
 **Outputs:** applied settings; the line "Imported: N server lists, routing
 (N rules), N app settings, debug config, N VPN settings", with the suffixes
-"(N errors)" and "· N unknown keys skipped"; the "Restart now" button. From
+"(N errors)" and "· N settings not applied"; the "Restart now" button. From
 the home screen — "… · fetching subscriptions…".
 
 ## Rules and invariants
@@ -58,17 +58,37 @@ the home screen — "… · fetching subscriptions…".
 - **Merge (§633):** adds what the receiver does not have, keeps everything
   it has. Sources — by `id`, chains — by tag; rules — a preset by `ref`, the
   others by `id` or by content, new ones go after the receiver's own rules; a
-  preset is on if it is on on either side, its parameters come from the side
-  where it is on; Directions — by tag (`vpn-1` stays the receiver's); DNS
+  preset the receiver has keeps its state (on or off) and parameters, a new
+  one comes as in the file; Directions — by tag (`vpn-1` stays the receiver's); DNS
   servers — by tag, DNS rules — like rules; Tunnel apps — the package lists
   are joined, the mode is the receiver's unless it is Off; scalars, vars and
   VPN toggles — the receiver's value, a key the receiver lacks comes from the
   file. A file record whose tag is taken by a chain or a Direction of the
   receiver is skipped. The preview shows "new: N, already here: M" under each
   category; the summary — "Merged: N added, M already here".
+- **Merge onto unchanged routing:** when the receiver's routing equals a new
+  install of this version (Directions, rules and presets ignoring their `id`,
+  DNS servers absent or as seeded, Tunnel apps, default outbound, VPN mode,
+  mixins), the Routing keys of the file replace the receiver's whole, as in
+  Replace all; a file Direction whose tag is a receiver's chain is still
+  skipped. The preview shows "Not changed on this phone: taken from the file"
+  under Routing; the summary counts the Routing records as added. Any
+  difference (a user edit, a set from an older version) means the ordinary
+  merge. The Debug API merge does the same and lists the keys in
+  `applied.merge.taken_from_file`.
 - **Default-deny allowlist** in both modes: top level — a closed list of
   keys, vars — app flags ∪ template vars of this build. Dropped items go to
-  the log and the counter.
+  the log and the counter. Keys the app itself retired and that change nothing
+  (a closed list, `retiredVarKeys`) stay in `dropped_keys` but are not counted
+  in the summary: nothing was lost with them.
+- A value outside the closed list of its setting (a backup of another version)
+  is not applied: the current value stays, or the default if there is none, and
+  the setting is counted with the dropped keys. It covers template variables,
+  variables of preset rules and of template DNS servers, the node sort mode and
+  the VPN mode. `null`, an object or a list instead of a value is treated the
+  same way, also in settings without a list; an empty string in a rule or a DNS
+  server record means "not set". The stack names `gvisor` and `mixed`
+  are read as `go`.
 - After writing — Directions seeding: an archive without them gets the
   template ones and `vpn-1`; running it again changes nothing.
 - VPN toggles are applied one by one; a broken key is an error in the

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/workspaces/workspace_controller.dart';
 import 'package:lxbox/services/workspaces/workspace_store.dart';
@@ -61,6 +62,8 @@ void main() {
       });
 
   setUp(() async {
+    // Задача 811 — очередь файла пар прошлого теста сюда не тянется.
+    PendingGroupPicks.resetForTesting();
     TestWidgetsFlutterBinding.ensureInitialized();
     docs = await Directory.systemTemp.createTemp('lxbox_ws_legacy_docs_');
     support = await Directory.systemTemp.createTemp('lxbox_ws_legacy_support_');
@@ -91,6 +94,10 @@ void main() {
   });
 
   tearDown(() async {
+    // Задача 811 — загрузка слота и внешняя запись правят файл пар;
+    // дождаться очереди до снятия моков и удаления каталогов.
+    await PendingGroupPicks.read();
+    PendingGroupPicks.resetForTesting();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     SettingsStorage.resetCacheForTesting();
@@ -129,7 +136,7 @@ void main() {
     expect((await SettingsStorage.getChains()).single.hops, const [NodeLink(tag: 'Tokyo'), NodeLink(tag: 'vpn-1')]);
     expect((await SettingsStorage.getCustomRules()).single.name, 'Ads');
     final onScene = read(scene());
-    expect(onScene['storage_version'], 2);
+    expect(onScene['storage_version'], 3);
     expect(onScene.containsKey('server_lists'), isFalse);
     expect((onScene['vars'] as Map)['scene'], 'old');
 
@@ -145,7 +152,7 @@ void main() {
     await ws.load('Home', stopVpn: () async => false);
 
     final savedOld = read(slotFile('Old'));
-    expect(savedOld['storage_version'], 2);
+    expect(savedOld['storage_version'], 3);
     expect(savedOld.containsKey('server_lists'), isFalse);
     expect(slotV0('Old').readAsStringSync(), legacy);
 

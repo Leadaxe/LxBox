@@ -178,22 +178,41 @@ class PathMtuResult {
 
   bool get isIpv6 => ip.contains(':');
 
-  /// Верхняя граница поиска (MTU интерфейса, иначе 1500).
-  int get ceiling {
-    final mtu = network?.mtu ?? 0;
-    return mtu > 0 ? mtu : kPathMtuFallbackCeiling;
+  /// Ближайшая проба крупнее итога; `null` — крупнее не пробовали.
+  PathMtuProbe? get _nextLarger {
+    PathMtuProbe? next;
+    for (final p in probes) {
+      if (p.size > pathMtu && (next == null || p.size < next.size)) next = p;
+    }
+    return next;
   }
 
-  /// Путь пропускает всё, что пропускает интерфейс.
-  bool get nothingCut => status == PathMtuStatus.ok && pathMtu >= ceiling;
+  /// Сеть ничего не срезала: прошёл сам потолок поиска, либо следующий
+  /// размер не влез в интерфейс (`too_big`), а не пропал в сети.
+  bool get nothingCut {
+    if (status != PathMtuStatus.ok) return false;
+    final next = _nextLarger;
+    return next == null || next.status == PathMtuProbeStatus.tooBig;
+  }
+
+  /// Итог упёрся в MTU интерфейса: больший пакет с запретом фрагментации с
+  /// устройства не уходит, предел задаёт сеть.
+  bool get atInterfaceLimit {
+    if (status != PathMtuStatus.ok) return false;
+    final next = _nextLarger;
+    if (next != null) return next.status == PathMtuProbeStatus.tooBig;
+    final mtu = network?.mtu ?? 0;
+    return mtu > 0 && pathMtu >= mtu;
+  }
 
   bool get hasRecommendation => status == PathMtuStatus.ok;
 
   /// MTU узла WireGuard / AWG: внешние IP + UDP + заголовок WG.
   int get wireguardMtu => pathMtu - (isIpv6 ? 80 : 60);
 
-  /// MTU узла MASQUE: внешний QUIC-пакет = mtu + 51 (ядро, SPEC 120).
-  int get masqueMtu => pathMtu - kMasqueOverhead;
+  /// MTU узла MASQUE: внешние IP + UDP + [kMasqueOverhead] (51 + 28 / 48,
+  /// как `TunnelOverhead` ядра).
+  int get masqueMtu => pathMtu - kMasqueOverhead - (isIpv6 ? 48 : 28);
 
   Map<String, Object?> toJson({bool vpnRunning = false}) => {
         'target': target,
@@ -258,15 +277,43 @@ String pathMtuHost(String input) {
   }
   return t;
 }
+
+/// Потолок поиска без своего предела, когда система не сообщила MTU
+/// интерфейса.
 const int kPathMtuFallbackCeiling = 1500;
+
+/// Границы своего предела поиска: от пола IPv4 до jumbo-кадра.
+const int kPathMtuLimitMin = 576;
+const int kPathMtuLimitMax = 9000;
+
+/// Готовые значения предела — пункты ▾ у поля Upper limit.
+const List<int> kPathMtuLimits = [1500, 4000, 9000];
+
+/// Свой предел из поля: пусто — `null` (до MTU интерфейса).
+/// Бросает [FormatException] на не-число и число вне границ.
+int? parsePathMtuLimit(String input) {
+  final t = input.trim();
+  if (t.isEmpty) return null;
+  final n = int.tryParse(t);
+  if (n == null || n < kPathMtuLimitMin || n > kPathMtuLimitMax) {
+    throw FormatException('limit', input);
+  }
+  return n;
+}
 const int kPathMtuSmallProbe = 84;
 const int kPathMtuTimeoutMs = 1000;
 
-/// Надбавка MASQUE: ядро ставит внешний `InitialPacketSize = mtu + 51`
-/// (docs/KERNEL.md, SPEC 120).
+/// Надбавка MASQUE внутри UDP: ядро ставит внешний
+/// `InitialPacketSize = mtu + 51` (docs/KERNEL.md, SPEC 120) — это нагрузка
+/// UDP, заголовки IP и UDP в неё не входят.
 const int kMasqueOverhead = 51;
 
 /// Поиск Path MTU до [target].
+///
+/// [limit] — свой потолок поиска (576…9000). Без него потолок — MTU
+/// интерфейса, каким его сообщила система. С ним MTU интерфейса — первая
+/// большая проба, но не предел: размеры выше пробуются принудительно
+/// (сверх настоящего MTU интерфейса ядро отклоняет сразу, `too_big`).
 ///
 /// [onNetwork] — сеть известна (до первой пробы); [onProbe] — каждая
 /// завершённая проба по мере прихода.
@@ -274,6 +321,7 @@ Future<PathMtuResult> findPathMtu(
   PathMtuProber prober,
   String target, {
   PathMtuCancel? cancel,
+  int? limit,
   void Function(PathMtuNetwork network)? onNetwork,
   void Function(PathMtuProbe probe)? onProbe,
 }) async {
@@ -314,7 +362,10 @@ Future<PathMtuResult> findPathMtu(
 
   final v6 = ip.contains(':');
   final floor = v6 ? 1280 : 576;
-  final hi = net.mtu > 0 ? net.mtu : kPathMtuFallbackCeiling;
+  // Потолок: свой предел, иначе MTU интерфейса. Первая большая проба — MTU
+  // интерфейса, если он ниже потолка.
+  final max = limit ?? (net.mtu > 0 ? net.mtu : kPathMtuFallbackCeiling);
+  final hi = net.mtu > 0 && net.mtu < max ? net.mtu : max;
 
   /// Проба размера: до двух попыток; `too_big` — без повтора.
   Future<PathMtuProbe?> attempt(int size) async {
@@ -344,14 +395,29 @@ Future<PathMtuResult> findPathMtu(
 
     final top = await attempt(hi);
     if (top == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
-    if (top.passed) return done(PathMtuStatus.ok, pathMtu: hi);
-    var bad = hi;
-
-    if (floor >= hi) return done(PathMtuStatus.belowFloor, pathMtu: lo);
-    final atFloor = await attempt(floor);
-    if (atFloor == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
-    if (!atFloor.passed) return done(PathMtuStatus.belowFloor, pathMtu: lo);
-    lo = floor;
+    int bad;
+    if (top.passed) {
+      if (hi >= max) return done(PathMtuStatus.ok, pathMtu: hi);
+      // На байт больше заявленного: не влез в интерфейс — упёрлись в него;
+      // пропал — режет сеть; прошёл — система занизила MTU, ищем выше.
+      lo = hi;
+      final above = await attempt(hi + 1);
+      if (above == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
+      if (!above.passed) return done(PathMtuStatus.ok, pathMtu: lo);
+      lo = hi + 1;
+      if (lo >= max) return done(PathMtuStatus.ok, pathMtu: lo);
+      final atMax = await attempt(max);
+      if (atMax == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
+      if (atMax.passed) return done(PathMtuStatus.ok, pathMtu: max);
+      bad = max;
+    } else {
+      bad = hi;
+      if (floor >= hi) return done(PathMtuStatus.belowFloor, pathMtu: lo);
+      final atFloor = await attempt(floor);
+      if (atFloor == null) return done(PathMtuStatus.cancelled, pathMtu: lo);
+      if (!atFloor.passed) return done(PathMtuStatus.belowFloor, pathMtu: lo);
+      lo = floor;
+    }
 
     while (bad - lo > 1) {
       final mid = (lo + bad) ~/ 2;

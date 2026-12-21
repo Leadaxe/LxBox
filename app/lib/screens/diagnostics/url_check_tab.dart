@@ -11,6 +11,7 @@ import '../../services/diagnostics/http_reply.dart';
 import '../../services/diagnostics/url_check_history.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/subscription/user_agent.dart';
+import '../../services/usage_stats/usage_events.dart';
 import '../../widgets/ui_helpers.dart';
 import '../../vpn/cc_channel.dart';
 import '../../widgets/banner_palette.dart';
@@ -112,6 +113,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     if (headers == null) return;
     FocusScope.of(context).unfocus();
     _stop();
+    usageEvent(2003); // статистика: запуск диагностики
     final trace = ConnectionTestTrace();
     setState(() {
       _urlError = null;

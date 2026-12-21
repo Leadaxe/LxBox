@@ -7,6 +7,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §704 — `/mixins/*` — CRUD миксинов итогового конфига.
@@ -106,11 +107,15 @@ void _validate(Mixin m) {
   }
 }
 
+const _mixinFields = {'name', 'enabled', 'target', 'op', 'value'};
+
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
-  if (body.containsKey('id')) {
-    throw const BadRequest('field "id" is assigned by the app');
-  }
+  final body = strictBody(
+    req,
+    _mixinFields,
+    ignored: kRebuildReplyFields,
+    notes: const {'id': 'field "id" is assigned by the app'},
+  );
   final target = fieldString(body, 'target');
   final op = fieldString(body, 'op');
   if (target == null || op == null) {
@@ -132,11 +137,14 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
 
 Future<DebugResponse> _update(
     String id, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
-  if (body.containsKey('id')) {
-    throw const BadRequest('field "id" is immutable');
-  }
   final (mixins, i) = await _find(id);
+  final body = strictBody(
+    req,
+    _mixinFields,
+    ignored: kRebuildReplyFields,
+    shown: [mixins[i].toJson()],
+    notes: const {'id': 'field "id" is immutable'},
+  );
   final next = mixins[i].copyWith(
     name: fieldString(body, 'name'),
     enabled: fieldBool(body, 'enabled'),
@@ -166,7 +174,7 @@ Future<DebugResponse> _delete(
 }
 
 Future<DebugResponse> _reorder(DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
+  final body = strictBody(req, const {'order'});
   final order = fieldStringList(body, 'order');
   if (order == null) {
     throw const BadRequest('body must contain "order": [id, ...]');

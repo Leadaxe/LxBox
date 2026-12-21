@@ -14,6 +14,7 @@ import 'scan/scan_pool.dart';
 import 'warp_account.dart';
 import 'warp_client.dart';
 import 'warp_endpoint_picker.dart';
+import 'device_ipv6.dart';
 
 /// DNS-free test target (the WARP generator's folder uses the same).
 const kQuickProbeUrl = 'https://1.1.1.1/cdn-cgi/trace';
@@ -59,9 +60,7 @@ class DefaultWarpQuickStartHost implements WarpQuickStartHost {
   Future<ScanPool?> loadPool() async => (await WarpEndpointPicker.load()).scan;
 
   @override
-  Future<bool> allowV6() async =>
-      (await SettingsStorage.getVar('ipv6_enabled', 'false')).toLowerCase() ==
-      'true';
+  Future<bool> allowV6() => DeviceIpv6.available();
 
   @override
   Future<WarpAccount?> cachedWarp() => SettingsStorage.getWarpAccount();

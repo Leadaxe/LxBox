@@ -27,7 +27,9 @@ import 'app_log.dart';
 import 'backup_merge.dart';
 import 'config_dirty_check.dart';
 import 'l10n/app_language_reconcile.dart';
+import 'listed_values.dart' show refuseForeignValues;
 import 'node_link_address.dart' show containerFinalForm;
+import 'pending_group_picks.dart' show PendingGroupPicks;
 import 'record_vars.dart';
 import 'selectable_to_custom.dart';
 import 'settings_storage_keys.dart';
@@ -39,8 +41,10 @@ import 'storage_migration/folder_all_auto_nodes.dart';
 import 'storage_migration/rule_set_tag_refs.dart';
 import 'settings_storage/node_link_registry.dart' show nodeLinkSourceName;
 import 'subscription/http_cache.dart';
+import 'automation/automation_sync.dart' show pushDirectionAutoTags;
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
+import 'tun_stack.dart';
 import 'warp/masque_account.dart';
 import 'warp/warp_account.dart';
 
@@ -256,7 +260,6 @@ class SettingsStorage {
     'proxy_type',
     'proxy_user',
     'resolve_enabled',
-    'resolve_strategy',
     'route_address_enable',
     'sniff_guard_persist',
     'sniff_guard_quic',
@@ -405,10 +408,29 @@ class SettingsStorage {
     'app_language', // §279 — язык приложения (system|en|ru); НЕ config-var
     'region', // §425 — регион использования (auto|none|<cc>); НЕ config-var
     // Ключи, которые приложение пишет само: без них импорт своего же бэкапа
-    // называл их «unknown keys skipped», а скрытое предупреждение о цепочке
+    // считал их неприменёнными, а скрытое предупреждение о цепочке
     // после восстановления возвращалось.
     'dismissed_chain_trouble_stamp', // скрытая плашка «цепочка не собралась»
     'donate_cache_json', // кэш списка способов поддержки проекта
+  };
+
+  /// 031F — подключи `vars`, с которыми ничего не теряется: функции больше нет
+  /// либо ключ в корне никогда не действовал. При импорте не применяются и
+  /// остаются в списке отброшенных (его отдаёт Debug API), но итог
+  /// восстановления их неприменёнными настройками не считает.
+  ///
+  /// Сюда НЕ входит ключ, за которым стоял выбор человека, даже если настройка
+  /// переехала или сменила имя (`sniff_enabled`, `quic_sniff_decoy`): о такой
+  /// потере итог обязан сказать.
+  static const retiredVarKeys = <String>{
+    'auto_proxy_tag', // §267 — внутренний тег, на экране не показывался
+    'auto_rebuild', // §107 — пересборка всегда автоматическая
+    'automation_require_permission', // §157 — галка не работала
+    'awg_masquerade', // 720 — ключ удалён из ядра
+    'clash_api', // §122 — Clash API снят, значение писала сборка
+    'clash_secret', // §122
+    'dns_independent_cache', // v1.6 — настройка удалена, на экране только чтение
+    'hijack_dns_enabled', // §264 — живёт в правиле, в корне не действовал
   };
 
   /// Полный allowlist для подключей `vars` при импорте: кодовые флаги ∪ все
@@ -1163,7 +1185,11 @@ class SettingsStorage {
   /// версии), и без подъёма он дожил бы до случайной правки.
   static Future<void> setConfigLockedForDebug(bool locked) async {
     await setVar('config_locked_for_debug', locked ? 'true' : 'false');
-    if (!locked) markConfigDirty();
+    if (!locked) {
+      markConfigDirty();
+      // Задача 811 — закреплённый конфиг прежних настроек снова устаревший.
+      await PendingGroupPicks.configUnlocked();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1456,9 +1482,13 @@ class SettingsStorage {
   static Future<Map<String, dynamic>> dumpCache() => _dumpCache();
 
   /// Backup: глубокая копия всего `lxbox_settings.json` для export'а через
-  /// [BackupService]. Возвращает то же что [dumpCache] — alias для ясности
-  /// семантики на call-site.
-  static Future<Map<String, dynamic>> exportRaw() => dumpCache();
+  /// [BackupService]. То же, что [dumpCache], кроме стека TUN: файл может
+  /// открыть L×Box на ядре 1.14, а оно значения `go` не знает (815).
+  static Future<Map<String, dynamic>> exportRaw() async {
+    final doc = await dumpCache();
+    exportTunStackIn(doc);
+    return doc;
+  }
 
   /// §439 §3.5 — документ `lxbox_settings.json.v0.bak`: состояние хранения
   /// формы 2.23.2 на момент миграции. null — копии нет или она не читается.

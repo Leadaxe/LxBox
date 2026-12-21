@@ -56,6 +56,11 @@ class CoreRejectState extends ChangeNotifier {
   /// составом, который человек задавал.
   bool get bannerVisible => _bannerVisible;
 
+  /// Узлы плашки выключены перед перезапуском работающего VPN (задача 818),
+  /// а не на Start — у плашки свой текст.
+  bool get bannerOnRestart => _bannerOnRestart;
+  bool _bannerOnRestart = false;
+
   /// Узлы плашки. Это снимок ПРОГОНА, а не список стоящих вердиктов:
   /// плашка говорит «вот что выключилось сейчас», а всё стоящее видно в
   /// списке узлов.
@@ -203,7 +208,7 @@ class CoreRejectState extends ChangeNotifier {
   /// Итог прогона. Плашку поднимаем только на «поднялся, но не весь состав» —
   /// на чистом старте говорить не о чем, а на отказе человек и так видит
   /// ошибку.
-  void finish(CoreRejectRun run) {
+  void finish(CoreRejectRun run, {bool restart = false}) {
     _phase = CoreRejectPhase.done;
     _cancel = null;
     _round = run.rounds;
@@ -214,6 +219,7 @@ class CoreRejectState extends ChangeNotifier {
     if (run.outcome == CoreRejectOutcome.startedWithDisabled &&
         run.disabled.isNotEmpty) {
       _bannerVisible = true;
+      _bannerOnRestart = restart;
       _bannerNodes = List.unmodifiable(run.disabled);
     }
     notifyListeners();
@@ -239,6 +245,7 @@ class CoreRejectState extends ChangeNotifier {
     _lastOutcome = null;
     _lastError = '';
     _bannerVisible = false;
+    _bannerOnRestart = false;
     _bannerNodes = const [];
     _promptPending = false;
     _promptCount = 0;

@@ -8,6 +8,7 @@ import '../../../services/subscription/input_helpers.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/l10n/count_label.dart';
 import '../../../services/settings_storage.dart';
+import '../../subscription_detail_screen/subscription_detail_format.dart';
 import '../../subscription_detail_screen/widgets/node_budget_cut_row.dart';
 import '../../subscription_detail_screen/widgets/node_warning_row.dart';
 import '../entry_warnings.dart';
@@ -186,6 +187,27 @@ Widget? buildSubscriptionEntrySubtitle(
     }
   }
 
+  // Задача 812 — лимит трафика и срок подписки второй строкой, теми же
+  // словами, что на экране подписки. Нет данных от провайдера — строки нет.
+  final quotaParts = <Widget>[];
+  if (entry.list is SubscriptionServers) {
+    if (entry.totalBytes > 0) {
+      quotaParts.add(Icon(Icons.data_usage, size: 12, color: muted));
+      quotaParts.add(Text(
+        getLocalText.s("%1\$s / %2\$s used",
+            formatBytes(entry.uploadBytes + entry.downloadBytes),
+            formatBytes(entry.totalBytes)),
+        key: const ValueKey('entry-traffic-quota'),
+        style: textStyle,
+      ));
+    }
+    if (entry.expireTimestamp > 0) {
+      quotaParts.add(Icon(Icons.event_outlined, size: 12, color: muted));
+      quotaParts.add(Text(formatExpire(entry.expireTimestamp),
+          key: const ValueKey('entry-expire'), style: textStyle));
+    }
+  }
+
   final warningRows = <Widget>[];
   if (isUser && userWarnings.isNotEmpty) {
     if (nodeHasActionableWarnings(userWarnings)) {
@@ -199,7 +221,7 @@ Widget? buildSubscriptionEntrySubtitle(
     }
   }
 
-  if (parts.isEmpty && warningRows.isEmpty) return null;
+  if (parts.isEmpty && quotaParts.isEmpty && warningRows.isEmpty) return null;
   return Padding(
     padding: const EdgeInsets.only(top: 2),
     child: Column(
@@ -211,6 +233,16 @@ Widget? buildSubscriptionEntrySubtitle(
             runSpacing: 2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: parts,
+          ),
+        if (quotaParts.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: parts.isNotEmpty ? 2 : 0),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: quotaParts,
+            ),
           ),
         ...warningRows,
       ],

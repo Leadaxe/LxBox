@@ -11,10 +11,12 @@ import '../../models/source_chain.dart' show kChainOutboundType;
 import '../../models/node_warning.dart' show RegistryWarning;
 import '../../models/tls_policy.dart';
 import '../contract/body_edit.dart' show editBodyPath;
-import '../contract/body_sanitizer.dart' show fieldAllowedOn;
+import '../contract/body_sanitizer.dart'
+    show coreAtLeast, coreKnownAtLeast, fieldAllowedOn;
 import '../app_log.dart';
 import '../core_duration.dart';
-import '../dns/dns_server_holds.dart' show DnsServerHold, dnsServerListHolds;
+import '../dns/dns_server_holds.dart'
+    show DnsHoldKind, DnsServerHold, dnsServerListHolds;
 import '../json_clone.dart';
 import '../parser/uri_utils.dart' show isValidRealityPublicKey;
 import '../parser/utls_fingerprint.dart';
@@ -55,6 +57,7 @@ part 'post_steps/custom_rules.dart';
 part 'post_steps/dns_servers.dart';
 part 'post_steps/heal_preset_tag_prefix.dart';
 part 'post_steps/heal_dangling_resolve_servers.dart';
+part 'post_steps/heal_core_strict_options.dart';
 part 'post_steps/heal_dangling_dns_resolvers.dart';
 part 'post_steps/heal_dangling_dns_server_resolver.dart';
 part 'post_steps/heal_detour_dropped_dns.dart';

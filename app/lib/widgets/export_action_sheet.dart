@@ -14,6 +14,9 @@ enum ExportAction {
 
   /// Системный share-sheet — отправить бэкап в другое приложение.
   share,
+
+  /// Задача 819 — ссылка с правилами в буфер обмена (только экспорт правил).
+  copyLink,
 }
 
 /// §374 — выбор способа экспорта.
@@ -26,12 +29,19 @@ enum ExportAction {
 /// [canSaveToDownloads] — доступна ли MediaStore-запись (API 29+).
 /// Когда оба false, над share показывается пояснение, почему сохранения нет.
 ///
+/// [linkLength] — задача 819, экспорт правил: длина ссылки с выбранными
+/// правилами; пункт «Copy as link» показывается только с ней и неактивен,
+/// когда ссылка длиннее [linkMaxLength].
+///
 /// Возвращает null, если юзер закрыл шит.
 Future<ExportAction?> showExportActionSheet(
   BuildContext context, {
   required bool canSaveToFile,
   required bool canSaveToDownloads,
+  int? linkLength,
+  int linkMaxLength = 0,
 }) {
+  final linkFits = linkLength != null && linkLength <= linkMaxLength;
   return showAppBottomSheet<ExportAction>(
     context: context,
     builder: (ctx) => SafeArea(
@@ -68,6 +78,21 @@ Future<ExportAction?> showExportActionSheet(
             subtitle: Text(getLocalText.s("Send to another app")),
             onTap: () => Navigator.pop(ctx, ExportAction.share),
           ),
+          if (linkLength != null)
+            ListTile(
+              leading: const Icon(Icons.link),
+              enabled: linkFits,
+              title: Text(getLocalText.s("Copy as link")),
+              subtitle: Text(linkFits
+                  ? getLocalText.s("Opens L×Box with these rules to review")
+                  : getLocalText.s(
+                      "Too long for a link (%1\$d of %2\$d characters) — save a file instead",
+                      linkLength,
+                      linkMaxLength)),
+              onTap: linkFits
+                  ? () => Navigator.pop(ctx, ExportAction.copyLink)
+                  : null,
+            ),
         ],
       ),
     ),

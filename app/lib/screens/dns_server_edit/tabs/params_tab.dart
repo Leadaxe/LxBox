@@ -105,13 +105,14 @@ class DnsServerParamsTab extends StatelessWidget {
           value: c.enabled || c.forceIncluded,
           // §680: залоченный включённый — активный и ON; тап объясняет лок
           // SnackBar'ом вместо переключения (disabled рисовался серым).
-          onChanged: c.locked && (c.enabled || c.forceIncluded)
+          // §695 итерация 4 — членство в группе выключению не мешает.
+          onChanged: c.disableLocked && (c.enabled || c.forceIncluded)
               ? (_) => ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
                 ..showSnackBar(SnackBar(
                   content: Text(getLocalText.s(
                     "Locked: used by %s. Remove the reference first.",
-                    c.lockedByLabel,
+                    c.disableLockedByLabel,
                   )),
                 ))
               // §695 — выключенную группу без живых членов в списке не

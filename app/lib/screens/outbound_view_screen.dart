@@ -37,6 +37,7 @@ import 'subscriptions_screen/entry_warnings.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/group_check_text.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
+import '../widgets/name_taken_dialog.dart';
 
 /// §258 — экран деталей outbound'а («View details» из меню ноды): вкладки
 /// **Overview** (основные параметры + рантайм-цепочка detour, хопы
@@ -156,13 +157,17 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       widget.config[widget.tag]?.type == GroupGenus.manual;
 
   /// §565 — выбранный член ручной группы: живой выбор ядра, без туннеля —
-  /// `default` конфига.
+  /// выбор из настроек (`default` следующей сборки: выбор вживую до
+  /// пересборки в конфиг на диске ещё не попал), без него — `default`
+  /// конфига.
   String? get _manualSelected {
     if (!_isManualGroup) return null;
     final picked = _pickedMember;
     if (picked != null) return picked;
     final live = widget.homeController.state.groupOf(widget.tag)?.selected;
     if (live != null && live.isNotEmpty) return live;
+    final stored = widget.subController.storedGroupMember(widget.tag);
+    if (stored != null) return stored;
     final def = widget.config[widget.tag]?.raw['default'];
     return def is String && def.isNotEmpty ? def : null;
   }
@@ -216,9 +221,16 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   Future<bool> _storeTailscaleFields(Map<String, Object?> fields) async {
     final target = _exitNodeTarget;
     if (target == null) return false;
-    final err =
-        await storeTailscaleFields(widget.subController, target, fields);
-    if (!mounted) return err == null;
+    var cancelled = false;
+    final err = await storeTailscaleFields(
+        widget.subController, target, fields, write: (store) async {
+      if (!mounted) return store(null);
+      final r = await saveWithFreeName(context, store);
+      cancelled = !r.saved && r.error == null;
+      return r.error;
+    });
+    if (!mounted) return err == null && !cancelled;
+    if (cancelled) return false;
     if (err == null) {
       final body = Map<String, dynamic>.of(_networkBody);
       for (final f in fields.entries) {
@@ -273,7 +285,15 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// у своей группы папки/подписки наблюдателем Home; без туннеля — сразу в
   /// состояние, в конфиг он попадёт на следующей сборке.
   Future<void> _selectMember(String member) async {
-    if (member == _manualSelected) return;
+    if (member == _manualSelected) {
+      // Задача 811 — без VPN отмеченный член подтверждается: ядро на старте
+      // могло бы взять другого из `cache.db`, пара отдаст ему этот.
+      if (!widget.homeController.state.tunnelUp) {
+        unawaited(widget.subController
+            .rememberGroupMember(widget.tag, member, live: false));
+      }
+      return;
+    }
     final prev = _pickedMember;
     _setMembersState(() => _pickedMember = member);
     final bool ok;

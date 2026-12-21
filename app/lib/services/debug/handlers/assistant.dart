@@ -7,6 +7,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import '_shared.dart';
 
 /// §750 — `/assistant/*`: тот же набор, что у функций ИИ-ассистента
@@ -50,7 +51,7 @@ Future<DebugResponse> assistantHandler(DebugRequest req, DebugContext ctx) async
 
     case '/assistant/check-url':
       _requireMethod(req, 'POST');
-      final body = req.jsonBodyAsMap();
+      final body = strictBody(req, const {'url', 'app'});
       final url = _requiredString(body, 'url');
       final app = fieldString(body, 'app')?.trim();
       return _native(await client.assistantCheckUrl(url,
@@ -58,7 +59,7 @@ Future<DebugResponse> assistantHandler(DebugRequest req, DebugContext ctx) async
 
     case '/assistant/check-exit':
       _requireMethod(req, 'POST');
-      final body = req.jsonBodyAsMap();
+      final body = strictBody(req, const {'direction'});
       return _native(
           await client.assistantCheckExit(_requiredString(body, 'direction')));
 
@@ -73,13 +74,13 @@ Future<DebugResponse> assistantHandler(DebugRequest req, DebugContext ctx) async
 
     case '/assistant/exit':
       _requireMethod(req, 'POST');
-      final body = req.jsonBodyAsMap();
+      final body = strictBody(req, const {'direction', 'exit'});
       return _native(await client.assistantSelectExit(
           _requiredString(body, 'direction'), _requiredString(body, 'exit')));
 
     case '/assistant/connection':
       _requireMethod(req, 'POST');
-      final body = req.jsonBodyAsMap();
+      final body = strictBody(req, const {'id', 'enabled'});
       final id = _requiredString(body, 'id');
       final enabled = fieldBool(body, 'enabled');
       if (enabled == null) {

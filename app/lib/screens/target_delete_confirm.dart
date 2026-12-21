@@ -17,7 +17,7 @@ import 'subscriptions_screen/entry_delete_title.dart';
 ///
 /// На цель [tags] указывают правила, `route_final` или DNS-серверы — то же
 /// подтверждение с выбором одной цели замены, что у Направления и группы
-/// (задача 783); иначе — прежнее простое подтверждение с [message].
+/// (задача 783); иначе — простое подтверждение с [message] или своё [plain].
 /// Возвращает цель замены (vpn-1, если выбора не было) или null на отмену.
 Future<String?> confirmTargetDelete(
   BuildContext context, {
@@ -27,6 +27,7 @@ Future<String?> confirmTargetDelete(
   required Iterable<String> tags,
   List<String> lossGroups = const [],
   List<String> lossChains = const [],
+  Future<bool> Function()? plain,
 }) async {
   final list = tags.toList();
   final impact = list.isEmpty
@@ -58,6 +59,7 @@ Future<String?> confirmTargetDelete(
       ],
     );
   }
+  if (plain != null) return await plain() ? 'vpn-1' : null;
   final confirmed = await showDeleteConfirmDialog(
     context,
     title: title,

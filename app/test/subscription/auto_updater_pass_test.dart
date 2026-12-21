@@ -87,7 +87,19 @@ void main() {
     );
   }
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 200));
+  /// Ждёт событие: сколько идёт проход до запроса, зависит от машины. По
+  /// сроку не бросает — падает содержательный expect после вызова.
+  Future<void> until(bool Function() happened) async {
+    final sw = Stopwatch()..start();
+    while (!happened() && sw.elapsed < const Duration(seconds: 20)) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
+
+  /// Выдержка перед «лишнего запроса нет»: у отсутствия события нет своего
+  /// сигнала. Медленная машина такую проверку не роняет.
+  Future<void> holdOff() =>
+      Future<void>.delayed(const Duration(milliseconds: 200));
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -190,7 +202,8 @@ void main() {
 
     final pass =
         AutoUpdater(c).maybeUpdateAll(UpdateTrigger.manual, force: true);
-    await settle();
+    await until(() => g.active() >= 10);
+    await holdOff();
     expect(g.active(), 10, reason: 'общий лимит занят целиком');
     expect(g.peakPerHost['same.example'], 4);
     for (var i = 0; i < 6; i++) {
@@ -247,13 +260,14 @@ void main() {
     updater.bindOnUpdateReaction(({required reload}) async => reactions++);
 
     final pass = updater.maybeUpdateAll(UpdateTrigger.manual, force: true);
-    await settle();
+    await until(() => g.active() >= 4);
+    await holdOff();
     expect(g.active(), 4, reason: 'лимит хоста; двое ждут в очереди');
     updater.halt();
     g.release.complete();
 
     expect(await pass, isFalse);
-    await settle();
+    await holdOff();
     expect(g.hits(), 4, reason: 'загрузки из очереди после halt не стартуют');
     expect(reactions, 0);
     for (final e in c.entries) {
@@ -276,10 +290,17 @@ void main() {
     final updater = AutoUpdater(c);
 
     final pass = updater.maybeUpdateAll(UpdateTrigger.periodic, force: true);
-    await settle();
+    await until(() => g.hits() >= 1);
+    await holdOff();
     expect(g.peak(), 1);
     g.release.complete();
-    await settle();
+    UpdateStatus statusOf(String id) => c.entries
+        .map((e) => e.list as SubscriptionServers)
+        .firstWhere((l) => l.id == id)
+        .lastUpdateStatus;
+    await until(() => statusOf('a') == UpdateStatus.ok);
+    expect(statusOf('a'), UpdateStatus.ok);
+    await holdOff();
     // Первая применена, идёт пауза perSubscriptionDelay — второй запрос ещё
     // не ушёл. halt прерывает паузу, чтобы тест не ждал 10 с.
     expect(g.hits(), 1);

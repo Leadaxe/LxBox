@@ -66,12 +66,16 @@ object ScreenCoreSession {
     @Volatile
     private var closingStart = -1L
 
+    /// Туннель поднят и его командный сервер не закрывается — к нему можно
+    /// подключить клиента. Без условия про окно: разовый клиент службы
+    /// (`BgCcMethods.runningConfigOnce`) проверяет то же.
+    fun serverOpen(): Boolean {
+        val s = TunnelState.snapshot
+        return s.status == VpnStatus.Started && s.startedElapsedMs != closingStart
+    }
+
     private val holder = ClientHolder(
-        started = {
-            val s = TunnelState.snapshot
-            s.status == VpnStatus.Started && s.startedElapsedMs != closingStart &&
-                UiPresence.isAttached
-        },
+        started = { serverOpen() && UiPresence.isAttached },
         create = {
             // WARN-строки клиента (сбой подключения статус-клиента) — в журнал
             // приложения, который ведёт сервис.

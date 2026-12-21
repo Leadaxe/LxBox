@@ -26,7 +26,8 @@ abstract class EmitContext {
   TemplateVars get vars;
 
   /// Зарезервировать уникальный тег на базе `baseTag`. Если уже занят —
-  /// возвращает `baseTag-1`, `-2` и т.д.
+  /// возвращает `baseTag #2`, `#3` и т.д.; имя с номером его продолжает:
+  /// `X #4` → `X #5` (решение владельца 21.12.2026).
   String allocateTag(String baseTag);
 
   /// Положить entry в outbounds[] или endpoints[] (по sealed-типу).

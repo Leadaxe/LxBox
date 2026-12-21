@@ -32,3 +32,16 @@ Future<void> syncAutomationFromStorage({
     await appFunctions(await SettingsStorage.getAppFunctionsEnabled());
   }
 }
+
+/// Теги автогрупп Направлений — службе (`:bg`, `AutoSwitch.kt`): она ловит
+/// автосмену узла для события `ACTIVE_NODE_CHANGED` с `reason=urltest` и
+/// счётчика переключений Auto без окна. Пушится после успешной сборки
+/// конфига и на старте. Не бросает.
+Future<void> pushDirectionAutoTags() async {
+  if (!Platform.isAndroid) return;
+  try {
+    final directions = await SettingsStorage.getDirections();
+    await BoxVpnClient.I
+        .setDirectionAutoTags([for (final d in directions) d.autoTag]);
+  } catch (_) {}
+}

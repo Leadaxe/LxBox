@@ -15,8 +15,10 @@ class _CcMethods {
   static const ccCloseConnections = 'ccCloseConnections';
   static const ccConnectProfiler = 'ccConnectProfiler';
   static const ccConnectScreen = 'ccConnectScreen';
+  static const ccConnectScreenDns = 'ccConnectScreenDns';
   static const ccDisconnectProfiler = 'ccDisconnectProfiler';
   static const ccDisconnectScreen = 'ccDisconnectScreen';
+  static const ccDisconnectScreenDns = 'ccDisconnectScreenDns';
   static const ccGetDnsGroups = 'ccGetDnsGroups';
   static const ccGetGroups = 'ccGetGroups';
   static const ccGetGroup = 'ccGetGroup';
@@ -37,6 +39,7 @@ class _CcMethods {
   static const ccResumeClients = 'ccResumeClients';
   static const ccResyncForReopen = 'ccResyncForReopen';
   static const ccSelectOutbound = 'ccSelectOutbound';
+  static const ccApplyPendingGroupPicks = 'ccApplyPendingGroupPicks';
   static const ccSetEndpointEnabled = 'ccSetEndpointEnabled';
   static const ccSetStatusFast = 'ccSetStatusFast';
   static const ccSetTailscaleExitNode = 'ccSetTailscaleExitNode';
@@ -66,6 +69,7 @@ class _CcMethods {
   static const ccTailscaleLogin = 'ccTailscaleLogin';
   static const ccTailscaleLogout = 'ccTailscaleLogout';
   static const ccTakeOpenConnectOpenRequest = 'ccTakeOpenConnectOpenRequest';
+  static const ccTakeRulesLinkRequest = 'ccTakeRulesLinkRequest';
   static const ccTakeTaildropOpenRequest = 'ccTakeTaildropOpenRequest';
   static const ccUrlTestGroup = 'ccUrlTestGroup';
   static const ccUrlTestOutbound = 'ccUrlTestOutbound';

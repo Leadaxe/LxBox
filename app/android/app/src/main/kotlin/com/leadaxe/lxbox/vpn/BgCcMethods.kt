@@ -53,6 +53,36 @@ internal object BgCcMethods {
     /// Существующий клиент — для обработчиков, которые только гасят.
     private fun current(): BoxCommandClient? = ScreenCoreSession.client
 
+    /// Конфиг работающего ядра без клиента экрана (окна нет): разовый клиент,
+    /// закрывается сразу. Туннель не поднят — `null`. Блокирующий connect —
+    /// поток вызова провайдера, не главный.
+    private fun runningConfigOnce(): String? {
+        if (ScreenCoreSession.client != null) return null
+        // Как у клиента экрана: сервер закрывается (перезапуск, остановка) —
+        // не подключаться.
+        if (!ScreenCoreSession.serverOpen()) return null
+        // Ограничение по времени: вызов идёт на своём потоке; не уложился —
+        // ответ `null`, клиент закрывается (это же прерывает вызов).
+        val client = newCommandCallClient() ?: return null
+        val task = onceCalls.submit<String?> {
+            client.getRunningConfig().content().takeIf { it.isNotEmpty() }
+        }
+        return try {
+            task.get(ONCE_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+        } catch (t: Throwable) {
+            Log.d("BgCcMethods", "running config once unavailable: ${t.javaClass.simpleName}")
+            task.cancel(true)
+            null
+        } finally {
+            runCatching { client.disconnect() }
+        }
+    }
+
+    private const val ONCE_TIMEOUT_MS = 5_000L
+    private val onceCalls = Executors.newCachedThreadPool { r ->
+        Thread(r, "running-config-once").apply { isDaemon = true }
+    }
+
     private fun noClientError(): Map<String, String> =
         mapOf("error" to "error", "message" to NO_CLIENT)
 
@@ -92,6 +122,9 @@ internal object BgCcMethods {
         "ccDisconnectScreen" -> { current()?.disconnectScreen(); true }
         "ccConnectProfiler" -> { ensure()?.connectProfiler(); true }
         "ccDisconnectProfiler" -> { current()?.disconnectProfiler(); true }
+        // §816 — DNS для вкладки Conns.
+        "ccConnectScreenDns" -> { ensure()?.connectScreenDns(); true }
+        "ccDisconnectScreenDns" -> { current()?.disconnectScreenDns(); true }
         // §579 — подписка SubscribeTailscaleStatus: ответ сразу, данные потоком.
         "ccStartTailscaleStatus" -> {
             val cc = ensure()
@@ -243,11 +276,24 @@ internal object BgCcMethods {
         "ccGetGroup" -> ensure()?.getGroup(a.str("tag"))
         "ccGetOutbounds" -> ensure()?.getOutbounds()
         "ccGetDnsGroups" -> ensure()?.getDnsGroups()
-        "ccGetRunningConfig" -> ensure()?.getRunningConfig()
+        // Клиент экрана есть только при окне; проходу без окна (статистика:
+        // вид прокси работающего туннеля) — разовый клиент. Окну — как было.
+        "ccGetRunningConfig" -> ensure()?.getRunningConfig() ?: runningConfigOnce()
         "ccGetEffectiveConfig" -> ensure()?.getEffectiveConfig()
         "ccGetOutboundConfig" -> ensure()?.getOutboundConfig(a.str("tag"))
         "ccGetPool" -> ensure()?.getPool(a.str("tag"))
         "ccSelectOutbound" -> ensure()?.selectOutbound(a.str("group"), a.str("tag")) ?: false
+        // Запасной путь окна для выбора групп, сделанного без VPN: то же, что
+        // служба делает сама после старта ядра (PendingGroupPicks). Число
+        // принятых ядром выборов; -1 — ядро ещё не отвечает или туннеля нет.
+        "ccApplyPendingGroupPicks" -> {
+            val cc = CoreSession.client
+            if (cc == null) PendingGroupPicks.NOT_READY
+            else PendingGroupPicks.applyIn(ctx.filesDir, PendingGroupPicks.coreOf(cc), fresh = false) {
+                Log.i(TAG, it)
+                BgEventPipe.appLine("INFO [vpn] $it")
+            }
+        }
         // §762 — impair: null = клиента нет (Dart → 409, не код `error`),
         // отказ ядра — BgError с кодом, успех — JSON статуса строкой.
         "ccGetImpairStatus" -> impairResult(ensure()?.getImpairStatus(a.str("tag")))

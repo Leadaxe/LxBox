@@ -23,12 +23,14 @@
 
 import 'package:flutter/material.dart';
 
+import '../config/consts.dart' show kDetourTagPrefix;
 import '../models/config_node.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
 import '../models/node_link.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
+import '../services/main_direction_guard.dart';
 import '../services/builder/node_link_pool.dart';
 import '../services/builder/node_link_resolve.dart';
 import '../services/l10n/locale_controller.dart';
@@ -272,7 +274,29 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
       showSnack(blockers.first.message);
       return;
     }
-    Navigator.pop(context, ChainEditResult.saved(_snapshot()));
+    // Позиция на главное Направление не должна оставить его без серверов.
+    // Проверяются только позиции, добавленные этим сохранением: прежние уже
+    // были приняты (переименование не упирается в чужое опустение).
+    final next = _snapshot();
+    final refusal = mainDirectionDetourRefusal(
+      targets: [
+        for (final h in next.hops)
+          if (!widget.initial.hops.contains(h)) h,
+      ],
+      lists: widget.lists,
+      directions: widget.directions,
+      chains: [
+        for (final c in widget.chains)
+          c.tag == widget.initial.tag ? next : c,
+        if (!widget.chains.any((c) => c.tag == widget.initial.tag)) next,
+      ],
+      linkGroups: widget.linkGroups,
+    );
+    if (refusal != null) {
+      showSnack(refusal.render());
+      return;
+    }
+    Navigator.pop(context, ChainEditResult.saved(next));
   }
 
   Future<void> _delete() async {
@@ -508,6 +532,17 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
     );
   }
 
+  static String _hopTitle(String tag, ChainHopCandidate cand) {
+    final label = cand.displayLabel;
+    if (cand.kind != ChainHopKind.direction || label.isEmpty) return tag;
+    // Без своего названия displayLabel = тег (у detour с ⚙): тег дважды не пишем.
+    final bare = label.startsWith(kDetourTagPrefix)
+        ? label.substring(kDetourTagPrefix.length)
+        : label;
+    if (bare == tag) return label;
+    return '$label · $tag';
+  }
+
   Widget _hopTile(int index, ColorScheme cs) {
     final tag = _shown(_hops[index]);
     final cand = describeChainHop(tag, _lookup,
@@ -524,10 +559,10 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
                 fontSize: 12,
                 color: lost ? cs.onErrorContainer : cs.onSecondaryContainer)),
       ),
-      // Строка позиции — ТОЛЬКО тег. Позиция это ссылка на тег, и именно его
-      // пользователь увидит в конфиге и в логе ядра; имя рядом удваивало бы
-      // строку почти дословно.
-      title: Text(tag,
+      // Строка позиции — тег: именно его пользователь увидит в конфиге и в
+      // логе ядра. Обращение 259 — у Направления с названием оно идёт
+      // первым («VPN masque · vpn-5»): по тегу не понять, что за маршрут.
+      title: Text(_hopTitle(tag, cand),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(

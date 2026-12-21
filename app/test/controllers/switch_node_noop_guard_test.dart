@@ -105,6 +105,38 @@ void main() {
     expect(emitted.map((e) => e.$1), isNot(contains('NODE_ALREADY_ACTIVE')));
   });
 
+  test('выбор Auto — условию Tasker сразу сервер автогруппы, не её тег',
+      () async {
+    final active = <Map<Object?, Object?>>[];
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      methodCalls.add(call.method);
+      if (call.method == 'ccSelectOutbound') return true;
+      if (call.method == 'ccGetGroups') {
+        return <dynamic>[
+          {'tag': 'vpn-1', 'type': 'selector', 'selectable': true,
+            'selected': 'vpn-1-auto', 'items': <dynamic>[]},
+          {'tag': 'vpn-1-auto', 'type': 'urltest', 'selectable': false,
+            'selected': 'srv-b', 'items': <dynamic>[]},
+        ];
+      }
+      if (call.method == 'setAutomationActiveState') {
+        active.add(call.arguments as Map<Object?, Object?>);
+      }
+      return null;
+    });
+    // Список Направлений окна не засеян — как после создания Направления
+    // через Debug API (state его не знает): узел берётся из снимка ядра.
+    controller.debugSeedNodeState(group: 'vpn-1', activeNode: 'srv-a');
+
+    // Тот же путь, что касание «Use this node» и Debug API `switch-node`.
+    await automation.actionSwitchNode('vpn-1-auto', ctx());
+    await pumpEventQueue();
+
+    expect(active, isNotEmpty);
+    expect(active.map((a) => a['node']), everyElement('srv-b'));
+    expect(active.last['group'], 'vpn-1');
+  });
+
   // ─── §290 automation preconditions (F1/F3) ─────────────────────────────────
 
   test('actionSwitchNode: группа выбрана, туннель опущен → Conflict (не немой)',

@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.204",
+  "contract_version": "1.1.228",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -361,14 +361,14 @@
       }
     },
     "34-github-antinet": {
-      "nodes_total": 644,
+      "nodes_total": 645,
       "dropped": {
         "scheme_unsupported": 14,
         "transport_header_unsupported": 1
       },
       "warnings": {
-        "awg_mtu_clamped": 1,
-        "duplicates_collapsed": 225,
+        "awg_mtu_high": 1,
+        "duplicates_collapsed": 226,
         "field_requires": 9,
         "reality_fp_not_chrome": 38,
         "reality_fp_random_pinned": 9,
@@ -629,7 +629,7 @@
         "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 44
+        "uri_param_unknown": 42
       }
     },
     "56-gitverse-1": {
@@ -646,7 +646,7 @@
         "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 45
+        "uri_param_unknown": 43
       }
     },
     "57-gitverse-2": {
@@ -663,7 +663,7 @@
         "reality_mldsa65_not_verified": 2,
         "ss_method_legacy": 1,
         "tls_insecure": 16,
-        "uri_param_unknown": 45
+        "uri_param_unknown": 43
       }
     },
     "58-domain-whitelist": {

@@ -132,6 +132,7 @@ class CcChannel {
       _sharedStream<List<CcDnsQuery>>(
         _dnsChannel,
         (e) => _asList(e).map((m) => CcDnsQuery.fromMap(_asMap(m))).toList(),
+        replay: false, // события, а не снимок
       );
 
   /// Статус-снапшот (always-on, §2.8): скорость, объём, память, число
@@ -283,7 +284,10 @@ class CcChannel {
     }
   }
 
-  Stream<T> _sharedStream<T>(EventChannel channel, T Function(Object?) decode) {
+  /// [replay] `false` — для событий: последний батч новому подписчику был бы
+  /// старым запросом под видом свежего (§816).
+  Stream<T> _sharedStream<T>(EventChannel channel, T Function(Object?) decode,
+      {bool replay = true}) {
     T? last;
     var hasLast = false;
     final controller = StreamController<T>.broadcast(
@@ -297,7 +301,7 @@ class CcChannel {
     channel.receiveBroadcastStream().listen(
       (e) {
         last = decode(e);
-        hasLast = true;
+        hasLast = replay;
         if (!controller.isClosed) controller.add(last as T);
       },
       onError: (Object err, StackTrace st) {
@@ -357,6 +361,25 @@ class CcChannel {
   /// событий. Зовётся на каждом `connected`; при 0 держателей — no-op.
   Future<void> restartProfiler() async {
     if (_profilerRefs > 0) await connectProfiler();
+  }
+
+  /// §816 — DNS для вкладки Conns: нативный клиент живёт, пока список на
+  /// экране, и спит в фоне. Счётчик переживает остановку туннеля, нативный
+  /// клиент — нет, поэтому [restartScreenDns] зовётся на каждом `connected`.
+  int _screenDnsRefs = 0;
+  Future<void> acquireScreenDns() async {
+    _screenDnsRefs++;
+    if (_screenDnsRefs == 1) await _invoke(_CcMethods.ccConnectScreenDns);
+  }
+
+  Future<void> releaseScreenDns() async {
+    if (_screenDnsRefs == 0) return;
+    _screenDnsRefs--;
+    if (_screenDnsRefs == 0) await _invoke(_CcMethods.ccDisconnectScreenDns);
+  }
+
+  Future<void> restartScreenDns() async {
+    if (_screenDnsRefs > 0) await _invoke(_CcMethods.ccConnectScreenDns);
   }
 
   /// §175 — отмена масс-пинга: disconnect отдельного pingClient → ядро рвёт
@@ -677,6 +700,18 @@ class CcChannel {
       return CcTaildropResult(status: 'error', error: e.message ?? e.code);
     } on MissingPluginException {
       return const CcTaildropResult(status: 'error', error: 'not available');
+    }
+  }
+
+  /// Задача 819 — ссылка `lxbox://…`, которой открыли приложение снаружи;
+  /// забирается один раз.
+  Future<String?> takeRulesLinkRequest() async {
+    try {
+      return await _methods.invokeMethod<String>(_CcMethods.ccTakeRulesLinkRequest);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
     }
   }
 
@@ -1213,6 +1248,22 @@ class CcChannel {
         'tag': tag,
       }) ??
       false;
+
+  /// Задача 811 — отдать ядру пары выбора групп, сделанного без VPN
+  /// (`pending_group_picks.json`), функцией службы (`:bg`), как она делает
+  /// сама после старта ядра. Число выборов, принятых ядром; `-1` — ядро ещё
+  /// не отвечает или клиента нет.
+  Future<int> applyPendingGroupPicks() async {
+    try {
+      return await _methods
+              .invokeMethod<int>(_CcMethods.ccApplyPendingGroupPicks) ??
+          -1;
+    } on PlatformException {
+      return -1;
+    } on MissingPluginException {
+      return -1;
+    }
+  }
 
   /// §557 (ядро SPEC 106) — вкл/выкл WG/AWG-endpoint'а на лету. Возвращает
   /// состояние узла после вызова (строки [CcEndpointState]). Отказ ядра —

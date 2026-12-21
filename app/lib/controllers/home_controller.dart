@@ -20,6 +20,8 @@ import '../services/file_import.dart';
 import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_display_names.dart';
 import '../services/rule_hits.dart' show RuleOriginsStore;
+import '../services/build_records_store.dart' show BuildRecordsStore;
+import '../services/pending_group_picks.dart';
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
 import '../services/settings_storage.dart';
@@ -28,6 +30,7 @@ import '../services/workspaces/workspace_controller.dart';
 import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
+import '../services/usage_stats/usage_events.dart';
 import '../services/rule_set_auto_updater.dart';
 import '../services/source_update_notice.dart';
 import '../services/core_stop_notice.dart';
@@ -745,8 +748,17 @@ class HomeController extends ChangeNotifier
       }
       _stopHeartbeat();
       // §498 — плашка страховки сообщает о прошедшем старте; при Stop/Disconnected
-      // уходит сама. Вердикты на узлах не снимаются.
-      CoreRejectState.I.dismissBanner();
+      // уходит сама. Вердикты на узлах не снимаются. Исключение — плашка
+      // перезапуска (818): туннель может моргнуть в ходе того же перезапуска,
+      // ради которого узлы выключены, и плашка ушла бы, не показавшись.
+      final holdUntil = _restartBannerHoldUntil;
+      _restartBannerHoldUntil = null;
+      if (holdUntil != null && DateTime.now().isBefore(holdUntil)) {
+        _addDebug(DebugSource.app,
+            '[vpn] tunnel down during the restart: the banner of the nodes turned off stays');
+      } else {
+        CoreRejectState.I.dismissBanner();
+      }
       // §141 P1.2b / §286 — единый контракт «tunnel down»: гасим ВСЁ пробирование
       // (mass-ping + auto-ping-таймер + folder-probe sweep'ы) ПЕРЕД гашением
       // Направления, симметрично `_onTunnelDead`. Иначе воркеры/пробы дописывают
@@ -989,6 +1001,8 @@ class HomeController extends ChangeNotifier
     }
     _transientTimeoutTimer = Timer(timeout, () async {
       if (_state.tunnel != expected) return;
+      // Статистика использования: старт не уложился в срок окна (1020).
+      if (expected == TunnelStatus.connecting) usageEvent(1020, split: true);
       _addDebug(
           DebugSource.app, 'Timeout in ${expected.name}, forcing disconnect');
       // §129 — таймаут transient-фазы = ядро НЕ отдало Stopped само (зависло
@@ -1260,6 +1274,7 @@ class HomeController extends ChangeNotifier
   /// - иначе не стартуем, причину видит пользователь и лог.
   /// `false` — старт отменён, `lastError` уже выставлен.
   Future<bool> _staleConfigGate() async {
+    if (!await _settingsReplacedGate()) return false;
     if (!await _vpn.isConfigFromOtherVersion()) return true;
     if (await SettingsStorage.getConfigLockedForDebug()) {
       final text = await _vpn.getConfig();
@@ -1274,6 +1289,32 @@ class HomeController extends ChangeNotifier
         'version and was not rebuilt (see the config build error above)');
     _emit(_state.copyWith(
         lastError: const ErrMsg(ErrKey.configFromOtherVersionNotRebuilt)));
+    return false;
+  }
+
+  /// Задача 811 — настройки заменены целиком (слот Workspaces, бэкап), а
+  /// конфиг на диске собран из прежних: служба такой конфиг не запускает
+  /// («Settings were replaced…»). Start окна пересобирает грязный конфиг до
+  /// этой проверки, так что сюда он доходит, только если пересборки не было:
+  /// - конфиг закреплён (§037): закреплённый конфиг стартует, как задумано
+  ///   блокировкой; отметка перестаёт его считать устаревшим
+  ///   ([PendingGroupPicks.pinnedConfigStarts]), посев ждёт снятия
+  ///   блокировки;
+  /// - иначе (сборка не удалась — её ошибку уже показали) не стартуем.
+  /// Без отметки — одна проверка файла.
+  Future<bool> _settingsReplacedGate() async {
+    if (!await PendingGroupPicks.configPredatesSettings()) return true;
+    if (await SettingsStorage.getConfigLockedForDebug()) {
+      await PendingGroupPicks.pinnedConfigStarts();
+      AppLog.I.warning('config locked (Debug API): starting the pinned config '
+          'though the settings were replaced, no rebuild');
+      return true;
+    }
+    AppLog.I.error('start refused: the settings were replaced and the config '
+        'on disk was built from the previous ones (see the config build error '
+        'above)');
+    // Причину (ошибку сборки) уже показали; здесь — что VPN не поднят.
+    _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToStartVpn)));
     return false;
   }
 
@@ -1324,8 +1365,37 @@ class HomeController extends ChangeNotifier
   /// и недоступна когда туннель не up.
   bool get canReload =>
       _state.tunnel == TunnelStatus.connected &&
+      !_checkingBeforeReload &&
       (_lastReloadTap == null ||
           DateTime.now().difference(_lastReloadTap!) > _recoveryCooldown);
+
+  /// Задача 818 — идёт проверка конфига ядром перед перезапуском: на большом
+  /// конфиге она дольше cooldown'а, второй перезапуск за это время не нужен.
+  bool _checkingBeforeReload = false;
+
+  /// Задача 818 — за что ядро не приняло конфиг при последнем [reloadVpn]
+  /// или [reconnect];
+  /// `null` — отказа не было. Для ответов вне экрана: `lastError` экран гасит,
+  /// как только показал.
+  String? get reloadRefusal => _reloadRefusal;
+  String? _reloadRefusal;
+
+  /// До какого момента падение туннеля не снимает плашку узлов, выключенных
+  /// перед перезапуском (818): перезапуск может пройти с кратким обрывом.
+  DateTime? _restartBannerHoldUntil;
+  static const _restartBannerHold = Duration(seconds: 60);
+
+  /// Задача 818, решение владельца 21.12.2026 — что делать с отказом ядра
+  /// перед перезапуском: выключить названные узлы, как при Start
+  /// (`healReloadRefusal`). Привязывает экран, у которого есть контроллер
+  /// подписок; без привязки — отказ показывается, как раньше.
+  Future<({bool clean, String error})> Function(String error)?
+      _reloadRefusalHealer;
+
+  void bindReloadRefusalHealer(
+          Future<({bool clean, String error})> Function(String error)?
+              healer) =>
+      _reloadRefusalHealer = healer;
 
   /// 801 — число успешных reload'ов: по разнице до и после реакции на
   /// автообновление экран решает, перезапускался ли туннель.
@@ -1334,11 +1404,19 @@ class HomeController extends ChangeNotifier
 
   /// In-place reload sing-box runtime через `commandServer.startOrReloadService`.
   /// Tunnel дропается на ~3s, Android Service не убивается. См. spec 030.
-  Future<void> reloadVpn() async {
-    if (!canReload) return;
+  ///
+  /// `false` — reload не ушёл: недоступен, native ответил ошибкой или ядро не
+  /// приняло сохранённый конфиг (818; VPN остаётся на прежнем).
+  Future<bool> reloadVpn() async {
+    if (!canReload) return false;
     final prevReloadTap = _lastReloadTap;
     _lastReloadTap = DateTime.now();
     notifyListeners();
+    if (!await _savedConfigAccepted()) {
+      _lastReloadTap = prevReloadTap;
+      if (!_disposed) notifyListeners();
+      return false;
+    }
     // §141 P1.9b — раньше исключение из reloadVPN проглатывалось (uncaught
     // async) → cooldown оставался занятым, юзер не видел ошибки. Теперь
     // surface'им через _emit(lastError) и откатываем cooldown, чтобы повтор
@@ -1349,8 +1427,9 @@ class HomeController extends ChangeNotifier
     // обесценивает ответ in-flight запроса от старого box'а.
     final staleSnapshot = _state.runningConfigRaw;
     _emit(_state.copyWith(runningConfigRaw: _invalidateRunningConfig()));
+    final bool ok;
     try {
-      final ok = await _vpn.reloadVPN();
+      ok = await _vpn.reloadVPN();
       _addDebug(DebugSource.app, '[vpn] reload → ok=$ok');
       // §323 — intent-based reset, как в `_startInternal()`: ядро перечитало
       // конфиг с диска (`ConfigManager.load()` → `startOrReloadService`), значит
@@ -1371,7 +1450,7 @@ class HomeController extends ChangeNotifier
         _emit(_state.copyWith(
             lastError: PrefixedMsg(ErrPrefix.reloadFailed, formatUserError(e))));
       }
-      return;
+      return false;
     }
     // §311 — ПЕРЕзахват снапшота после reload'а. Прямой триггер обязателен:
     // groups-push при in-place reload может не прийти вовсе (CommandClient
@@ -1417,6 +1496,65 @@ class HomeController extends ChangeNotifier
     Future.delayed(_recoveryCooldown, () {
       if (!_disposed && _lastReloadTap != null) notifyListeners();
     });
+    return ok;
+  }
+
+  /// Задача 818 — примет ли ядро сохранённый конфиг. При reload ядро сначала
+  /// закрывает работающий экземпляр, и отказ нового конфига оставлял человека
+  /// без VPN. `false` — причина отказа уже в `lastError`, либо за время
+  /// проверки VPN выключился.
+  ///
+  /// Конфиг, на котором ядро уже работает, не проверяется. Нет ответа (старый
+  /// native, таймаут) — reload идёт как прежде.
+  Future<bool> _savedConfigAccepted() async {
+    _reloadRefusal = null;
+    // Флаг «нужен перезапуск» без снимка работающего конфига не доказывает,
+    // что ядро уже на сохранённом: после прошлого перезапуска снимок ещё не
+    // пришёл, а повторная запись того же конфига флаг гасит (дифф с прошлой
+    // записью). Тогда проверяем, как при поднятом флаге.
+    if (!_state.configChangedNeedRestart && _state.runningConfigRaw != null) {
+      return true;
+    }
+    _checkingBeforeReload = true;
+    var healed = false;
+    try {
+      while (true) {
+        final config = _state.configRaw;
+        final check = await _vpn.checkConfig(config);
+        if (_disposed || _state.tunnel != TunnelStatus.connected) return false;
+        // Конфиг успели пересобрать: ядро прочтёт новый, проверять его.
+        if (_state.configRaw != config) continue;
+        if (check == null || check.ok) return true;
+        var refusal = check.error;
+        // Узлы, мешающие подъёму, выключаются, как при Start; один раз на
+        // перезапуск — цикл выключения сам доводит конфиг до чистого.
+        final healer = _reloadRefusalHealer;
+        if (healer != null && !healed) {
+          healed = true;
+          _addDebug(DebugSource.app,
+              '[vpn] the core refused the config before restart: $refusal');
+          final r = await healer(refusal);
+          if (_disposed || _state.tunnel != TunnelStatus.connected) {
+            return false;
+          }
+          if (r.clean) {
+            _restartBannerHoldUntil =
+                DateTime.now().add(_restartBannerHold);
+            continue;
+          }
+          if (r.error.isEmpty) return false; // отменил человек
+          refusal = r.error;
+        }
+        _addDebug(DebugSource.app,
+            '[vpn] restart skipped, the core refused the config: $refusal');
+        _reloadRefusal = refusal;
+        _emit(_state.copyWith(
+            lastError: PrefixedMsg(ErrPrefix.reloadFailed, RawMsg(refusal))));
+        return false;
+      }
+    } finally {
+      _checkingBeforeReload = false;
+    }
   }
 
   /// §667 — единственный гейт «применять ли сохранённый конфиг к живому
@@ -1468,11 +1606,10 @@ class HomeController extends ChangeNotifier
     AppLog.I.info('§338: auto-reload on settings change');
     _emit(_state.copyWith(autoApplying: true));
     try {
-      await reloadVpn();
+      return await reloadVpn();
     } finally {
       if (!_disposed) _emit(_state.copyWith(autoApplying: false));
     }
-    return true;
   }
 
   /// §667 — отложенный повтор [applyIfAutoReload] после cooldown. Один на
@@ -1518,6 +1655,8 @@ class HomeController extends ChangeNotifier
   ///
   /// Если туннель уже down — просто делегируем в `start()`.
   Future<void> reconnect() async {
+    if (_checkingBeforeReload) return; // 818 — перезапуск уже идёт
+    _reloadRefusal = null;
     final wasUp = _state.tunnel == TunnelStatus.connected ||
         _state.tunnel == TunnelStatus.connecting;
     if (!wasUp) {
@@ -1526,6 +1665,11 @@ class HomeController extends ChangeNotifier
     }
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
+      // 818 — как в [reloadVpn]: отвергнутый конфиг не выключает VPN.
+      if (_state.tunnel == TunnelStatus.connected &&
+          !await _savedConfigAccepted()) {
+        return;
+      }
       final stopped = await _stopInternal();
       if (!stopped) {
         _emit(_state.copyWith(
@@ -1609,6 +1753,7 @@ class HomeController extends ChangeNotifier
     // §605 — profilerClient (запись Live, dns-детектор) пережил остановку
     // туннеля только в Dart-счётчике: native его порвал. Переподнимаем.
     unawaited(_cc.restartProfiler());
+    unawaited(_cc.restartScreenDns()); // §816 — то же для DNS на Conns
     // §122/SPEC015 — детерминированный pull стартового снапшота групп. Раньше
     // тут был watchdog, пересоздававший весь screenClient (`refreshScreen`) —
     // он НЕ заставлял ядро переслать снапшот (device-факт: 2 ретрая впустую).
@@ -1681,7 +1826,8 @@ class HomeController extends ChangeNotifier
       // случай — подписка отдала тот же список нод) даёт ответ, вечно равный
       // прежнему снапшоту, и цикл «ждём ОТЛИЧНЫЙ ответ» исчерпывает попытки.
       String? echoedRaw;
-      for (var attempt = 0; attempt < _groupsPullMaxAttempts; attempt++) {
+      var attempts = _groupsPullMaxAttempts;
+      for (var attempt = 0; attempt < attempts; attempt++) {
         final raw = await _cc.getRunningConfig();
         // §219 — dispose/ушли из connected за await → не эмитим.
         if (_disposed || !_state.tunnelUp) return;
@@ -1699,10 +1845,25 @@ class HomeController extends ChangeNotifier
               '[cc] running config captured (${raw.length} bytes)');
           _reapplyDisabledEndpoints(); // §557 — новый box стартовал
           unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
+          unawaited(_applyPendingGroupPicks()); // задача 811
           return;
         }
         // null = ядро ещё не STARTED; == staleRaw = box ещё не подменён.
         if (raw != null) echoedRaw = raw;
+        // Обычное окно кончилось, а ядро всё отдаёт прежний документ. Если он
+        // не совпадает с сохранённым конфигом, это ещё старый box: reload
+        // идёт дольше окна (тяжёлый конфиг, медленное устройство), и принять
+        // этот ответ значит залипнуть со старым снапшотом. Ждём дольше.
+        if (attempt == attempts - 1 &&
+            attempts == _groupsPullMaxAttempts &&
+            staleRaw != null &&
+            echoedRaw != null &&
+            await _echoBehindSaved(echoedRaw)) {
+          if (_disposed || !_state.tunnelUp) return;
+          attempts = _reloadCaptureLongAttempts;
+          _addDebug(DebugSource.app,
+              '[cc] running config still the previous one after reload, waiting longer');
+        }
         await Future<void>.delayed(_groupsPullStep);
       }
       // §384 — попытки исчерпаны, но ядро всё это время СТАБИЛЬНО отвечало тем
@@ -1717,6 +1878,7 @@ class HomeController extends ChangeNotifier
             '[cc] running config unchanged after reload (${echoedRaw.length} bytes)');
         _reapplyDisabledEndpoints(); // §557 — новый box стартовал
         unawaited(_reconcileRestartFlag()); // §324 — флаг по снапшоту ядра
+        unawaited(_applyPendingGroupPicks()); // задача 811
       } else if (!_disposed) {
         _addDebug(DebugSource.app,
             '[cc] running config unavailable after $_groupsPullMaxAttempts attempts');
@@ -1725,6 +1887,23 @@ class HomeController extends ChangeNotifier
       _fetchingRunningConfig = false;
     }
   }
+
+  /// Отстаёт ли ответ ядра [echo] от сохранённого конфига: вердикт §324 по
+  /// нему — `stale`. Нет файла или ответа нет — `false` (как раньше).
+  Future<bool> _echoBehindSaved(String echo) async {
+    try {
+      final saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null || saved.trim().isEmpty) return false;
+      return await _checkStaleness(saved, running: echo) ==
+          StalenessVerdict.stale;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Попыток захвата снапшота, пока после reload ядро отдаёт прежний документ,
+  /// не совпадающий с сохранённым: ~30 с вместе с обычным окном.
+  static const _reloadCaptureLongAttempts = 75;
 
   Timer? _groupsPullTimer;
   // getGroups бросает (status.Error), пока сервис не STARTED — ретраим короткими
@@ -1872,6 +2051,36 @@ class HomeController extends ChangeNotifier
     final idle = Map<String, int>.of(_state.endpointIdleSince);
     if (st != CcEndpointState.asleep) idle.remove(tag);
     _emit(_state.copyWith(endpointStates: next, endpointIdleSince: idle));
+  }
+
+  /// Задача 811 — запасной путь для выбора сервера, который ядро не видит
+  /// (пары [PendingGroupPicks]): служба отдаёт его ядру сама после старта и
+  /// перезагрузки; здесь — на захвате снимка новой сессии, если пары ещё
+  /// ждут. Решает и выбирает та же функция службы в `:bg` под её монитором:
+  /// второй проход видит пару снятой. Проходы окна не накладываются. Ядро
+  /// крутит не тот конфиг, что на диске (сборка сохранена без перезапуска,
+  /// вердикт §324 не `fresh`), — пары ждут перезапуска: теги относятся к
+  /// конфигу на диске.
+  bool _applyingPendingPicks = false;
+
+  Future<void> _applyPendingGroupPicks() async {
+    if (_applyingPendingPicks || _disposed || !_state.tunnelUp) return;
+    _applyingPendingPicks = true;
+    try {
+      if (!await PendingGroupPicks.exists()) return;
+      final saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null || saved.trim().isEmpty) return;
+      if (await _checkStaleness(saved) != StalenessVerdict.fresh) return;
+      if (_disposed || !_state.tunnelUp) return;
+      final applied = await _cc.applyPendingGroupPicks();
+      if (applied <= 0 || _disposed || !_state.tunnelUp) return;
+      final fresh = await _cc.getGroups();
+      if (fresh != null && !_disposed) _applyGroups(fresh);
+    } catch (e) {
+      _addDebug(DebugSource.app, 'pending group picks: $e');
+    } finally {
+      _applyingPendingPicks = false;
+    }
   }
 
   /// §557 — переприменить множество выключенных после старта/reload'а ядра.
@@ -2037,6 +2246,7 @@ class HomeController extends ChangeNotifier
   /// Вызывается из стрима И из `reloadProxies` (pull-refresh / после switchNode).
   @override
   void _applyGroups(List<CcGroup> ccGroups) {
+    _usageGroups(ccGroups);
     // §251 — снапшот «тег группы → её текущий выбор» для fold'а
     // «селектор (выбор)» в routing-строках и пикере detour. Все группы
     // (selector + urltest): detour-ссылка может указывать и на двойник.
@@ -2068,6 +2278,25 @@ class HomeController extends ChangeNotifier
     // §355 — выбор групп сменился → пересчитать граф зависимостей (мёртвая
     // нода могла стать/перестать быть корнем беды через выбор Направления).
     _recomputeDependencyHealth();
+  }
+
+  /// Статистика использования: выбор сервера в показанном Направлении (10) —
+  /// запоминается при смене. Переключения Auto (952) и событие
+  /// `ACTIVE_NODE_CHANGED` с `reason=urltest` считает служба VPN (`:bg`,
+  /// `AutoSwitch.kt`): они нужны и при закрытом окне. Не бросает.
+  int? _usageLastPick;
+  void _usageGroups(List<CcGroup> ccGroups) {
+    try {
+      final prev = _state;
+      if (!prev.tunnelUp) return;
+      final after = {for (final g in ccGroups) g.tag: g.selected};
+      final dir = prev.selectedGroup;
+      final pick = usagePickCode(dir, after[dir]);
+      if (pick != null && pick != _usageLastPick) {
+        _usageLastPick = pick;
+        usageState('pick', pick);
+      }
+    } catch (_) {}
   }
 
   /// Переприменение после switchNode|groupUrltest. §122 — данные текут стримом;

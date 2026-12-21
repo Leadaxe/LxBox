@@ -113,7 +113,7 @@ void main() {
       // Раньше (reverse-map) различал digit-only collision-suffix; теперь
       // принадлежность определяется ровно префиксом.
       expect(sourcesOfTag('🇷🇺 M1', entries), {'s1'});
-      expect(sourcesOfTag('🇷🇺 M1-1', entries), {'s1'}); // collision
+      expect(sourcesOfTag('🇷🇺 M1 #2', entries), {'s1'}); // collision
       expect(sourcesOfTag('🇷🇺 M1-X', entries), {'s1'}); // non-digit
       expect(sourcesOfTag('🇷🇺 M1 extra', entries), {'s1'});
       expect(sourcesOfTag('🇷🇺 что угодно', entries), {'s1'});
@@ -205,15 +205,15 @@ void main() {
       expect(o.memberIndex, 0);
     });
 
-    test('dedup-суффикс: culprit "…-1", bare-нода без суффикса → owner', () {
+    test('номер дедупа: culprit "… #2", bare-нода без номера → owner', () {
       final entries = [_sub(id: 's1', tagPrefix: '🇷🇺', nodes: ['Node A'])];
-      expect(ownerOfTag('🇷🇺 Node A-1', entries)?.entryIndex, 0);
+      expect(ownerOfTag('🇷🇺 Node A #2', entries)?.entryIndex, 0);
     });
 
-    test('bare-тег легитимно кончается на -2 → unsuffixed кандидат выигрывает',
+    test('bare-тег легитимно кончается на " #2" → кандидат без снятия выигрывает',
         () {
-      final entries = [_user(id: 'u1', nodes: ['WARP-2'])];
-      expect(ownerOfTag('WARP-2', entries)?.entryIndex, 0);
+      final entries = [_user(id: 'u1', nodes: ['WARP #2'])];
+      expect(ownerOfTag('WARP #2', entries)?.entryIndex, 0);
     });
 
     test('нет владельца (custom-тег) → null', () {
@@ -255,7 +255,7 @@ void main() {
         nodes: [
           _node('M1'),
           _node('M1'),
-          _node('X-2'),
+          _node('X #2'),
           chain('C1', 'HOP'),
           _node('HOP'),
           _node('Z'),
@@ -268,7 +268,7 @@ void main() {
       final entries = [
         SubscriptionEntry(list: subA),
         _sub(id: 'B', tagPrefix: 'P', nodes: ['Z', 'Y']),
-        _sub(id: 'C', tagPrefix: '', nodes: ['M1', 'Q-3']),
+        _sub(id: 'C', tagPrefix: '', nodes: ['M1', 'Q #3']),
         _folder(id: 'F', tagPrefix: 'F'),
         _user(id: 'U', nodes: ['UU']),
         _user(id: 'U0', nodes: const []),
@@ -278,12 +278,14 @@ void main() {
         for (final e in entries)
           for (final n in e.list.nodes) ...[
             '${e.list.tagPrefix} ${n.tag}',
-            '${e.list.tagPrefix} ${n.tag}-2',
+            '${e.list.tagPrefix} ${n.tag} #2',
             n.tag,
-            '${n.tag}-7',
+            '${n.tag} #7',
           ],
-        'P X-2', 'P X', 'P X-2-2', 'P HOP', 'HOP', 'Q', 'Q-3', 'F M1',
-        'nobody', 'nobody-1', '', '-1', 'P ',
+        'P X #2', 'P X', 'P X #3', 'P X #2 #2', 'P HOP', 'HOP', 'Q', 'Q #3',
+        'F M1', 'nobody', 'nobody #2', '', '#2', ' #2', 'P ',
+        // Старая форма `-N` (до 21.12.2026) номером дедупа больше не снимается.
+        'P X-2', 'P M1-1', 'nobody-1', '-1',
       ];
       for (final t in tags) {
         final a = ownerOfTag(t, entries);
@@ -306,7 +308,7 @@ void main() {
       final map = <String, NodeSpec>{
         for (final (ei, e) in entries.indexed)
           for (final (k, n) in e.list.nodes.indexed) 'm$ei-$k': n,
-        'P HOP-9': hop,
+        'P HOP #9': hop,
         'nobody': _node('nobody'),
         'P M1': subA.nodes[1],
       };
@@ -325,7 +327,7 @@ void main() {
             sa?.stored.map((w) => w.code).toList(),
             reason: 'stored warnings of "$t" (map)');
       }
-      expect(identical(mapped.storedNodeOf('P HOP-9')?.node, subA.nodes[3]),
+      expect(identical(mapped.storedNodeOf('P HOP #9')?.node, subA.nodes[3]),
           isTrue);
       expect(identical(mapped.storedNodeOf('P M1')?.node, subA.nodes[1]),
           isTrue);
@@ -334,7 +336,7 @@ void main() {
 
   // Задача 791 ч. 4 — одно имя у корневого сервера и у члена папки (сервер
   // перенесли в папку, копия осталась в корне). Сборка различает их тегом
-  // (второй — с суффиксом дедупа), и с её картой каждый тег ведёт к своей
+  // (второй — с номером дедупа « #2»), и с её картой каждый тег ведёт к своей
   // записи; без карты — прежнее поведение: первая запись с этим именем.
   group('Задача 791 ч. 4 — запись тега по карте сборки', () {
     const memberRaw = 'vless://u1@h1.example:443?type=ws&security=tls#Srv';
@@ -396,12 +398,12 @@ void main() {
         // Сборка идёт по порядку записей: первая получает тег как есть.
         final first = folderFirst ? p.member : p.root;
         final second = folderFirst ? p.root : p.member;
-        final map = <String, NodeSpec>{'Srv': first, 'Srv-2': second};
+        final map = <String, NodeSpec>{'Srv': first, 'Srv #2': second};
 
         TagOwner? owner(String t) =>
             ownerOfTag(t, p.entries, emittedTagMap: map);
-        final rootTag = folderFirst ? 'Srv-2' : 'Srv';
-        final memberTag = folderFirst ? 'Srv' : 'Srv-2';
+        final rootTag = folderFirst ? 'Srv #2' : 'Srv';
+        final memberTag = folderFirst ? 'Srv' : 'Srv #2';
         expect((owner(rootTag)?.entryIndex, owner(rootTag)?.memberIndex),
             (p.rootIndex, null));
         expect((owner(memberTag)?.entryIndex, owner(memberTag)?.memberIndex),
@@ -430,7 +432,7 @@ void main() {
       test('$order: без карты — первая запись с этим именем', () {
         final p = pair(folderFirst: folderFirst);
         final firstIndex = folderFirst ? p.folderIndex : p.rootIndex;
-        for (final t in ['Srv', 'Srv-2']) {
+        for (final t in ['Srv', 'Srv #2']) {
           expect(ownerOfTag(t, p.entries)?.entryIndex, firstIndex);
           expect(EmittedTagLookup(p.entries).ownerOf(t)?.entryIndex,
               firstIndex);
@@ -441,17 +443,17 @@ void main() {
     test('узел карты ушёл из записей (запись заменена) — поиск по имени', () {
       final p = pair(folderFirst: false);
       final gone = _node('Srv');
-      final map = <String, NodeSpec>{'Srv-2': gone};
-      expect(ownerOfTag('Srv-2', p.entries, emittedTagMap: map)?.entryIndex,
+      final map = <String, NodeSpec>{'Srv #2': gone};
+      expect(ownerOfTag('Srv #2', p.entries, emittedTagMap: map)?.entryIndex,
           p.rootIndex);
       expect(
           EmittedTagLookup(p.entries, emittedTagMap: map)
-              .ownerOf('Srv-2')
+              .ownerOf('Srv #2')
               ?.entryIndex,
           p.rootIndex);
       expect(
           identical(
-              storedNodeOfEmittedTag('Srv-2', p.entries, emittedTagMap: map)
+              storedNodeOfEmittedTag('Srv #2', p.entries, emittedTagMap: map)
                   ?.node,
               p.root),
           isTrue);
@@ -473,17 +475,17 @@ void main() {
           ),
         ),
       ];
-      final map = <String, NodeSpec>{'P M1': a, 'P M1-2': b};
+      final map = <String, NodeSpec>{'P M1': a, 'P M1 #2': b};
       expect(
           identical(
-              storedNodeOfEmittedTag('P M1-2', entries, emittedTagMap: map)
+              storedNodeOfEmittedTag('P M1 #2', entries, emittedTagMap: map)
                   ?.node,
               b),
           isTrue);
       expect(
           identical(
               EmittedTagLookup(entries, emittedTagMap: map)
-                  .storedNodeOf('P M1-2')
+                  .storedNodeOf('P M1 #2')
                   ?.node,
               b),
           isTrue);
@@ -522,10 +524,10 @@ void main() {
             folderFirst ? [folderEntry, rootEntry] : [rootEntry, folderEntry];
         final map = <String, NodeSpec>{
           'ts': folderFirst ? member : root,
-          'ts-2': folderFirst ? root : member,
+          'ts #2': folderFirst ? root : member,
         };
-        final rootTag = folderFirst ? 'ts-2' : 'ts';
-        final memberTag = folderFirst ? 'ts' : 'ts-2';
+        final rootTag = folderFirst ? 'ts #2' : 'ts';
+        final memberTag = folderFirst ? 'ts' : 'ts #2';
         final r = exitNodeTargetForTag(rootTag, entries, emittedTagMap: map)!;
         expect((r.entryIndex, r.memberIndex), (folderFirst ? 1 : 0, null));
         expect(identical(r.node, root), isTrue);

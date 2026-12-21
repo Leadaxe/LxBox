@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../copy_names.dart';
 import '../../config/consts.dart' show kDirectOutboundTag;
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -7,7 +8,7 @@ import '../../models/singbox_entry.dart';
 import '../../models/tls_policy.dart';
 import '../app_log.dart';
 import '../builder/detour_yields.dart' show yieldToBuildDetour;
-import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment;
+import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment, healTlsFragmentPair;
 import '../builder/registry_gate.dart';
 import '../builder/sniff_guard.dart' show probeSniffGuard;
 import '../settings_storage.dart' show SettingsStorage;
@@ -412,10 +413,9 @@ ProbeConfig _assemble(
   String allocate(String base) {
     final b = base.isEmpty ? 'node' : base;
     if (usedTags.add(b)) return b;
-    for (var i = 2;; i++) {
-      final candidate = '$b-$i';
-      if (usedTags.add(candidate)) return candidate;
-    }
+    final candidate = nextCopyLabel(b, usedTags.contains);
+    usedTags.add(candidate);
+    return candidate;
   }
 
   for (final i in indexes) {
@@ -524,6 +524,7 @@ ProbeConfig _assemble(
   // (§363). Уступка §574 сохраняется — detour у main назначен и уступки сняты
   // выше, а оба шага сами пропускают outbound с `detour`.
   applyTlsFragment(config, vars, byTag: tlsByTag);
+  healTlsFragmentPair(config, coreVersion: coreVersion);
   applyMixedCaseSni(config, vars, byTag: tlsByTag);
   return ProbeConfig(
     configJson: jsonEncode(config),

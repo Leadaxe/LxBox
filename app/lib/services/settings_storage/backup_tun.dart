@@ -60,7 +60,10 @@ Future<List<String>> _replaceRaw(
   // получателя). Раньше здесь был upsert верхнего уровня: ключ файла целиком
   // заменял ключ получателя.
   final current = await _load();
-  final stats = mergeStorageDoc(current, filtered);
+  final stats = mergeStorageDoc(current, filtered,
+      takeWhole: await _isFactoryRouting(current)
+          ? kRoutingStorageKeys
+          : const <String>{});
   SettingsStorage._cache = current;
   await _save();
   onMerged?.call(stats);
@@ -73,11 +76,167 @@ Future<StorageMergeStats> _previewMergeRaw(
     Map<String, dynamic> snapshot) async {
   final (:filtered, dropped: _) = await _filterSnapshot(snapshot);
   final copy = await _dumpCache();
-  return mergeStorageDoc(copy, filtered);
+  return mergeStorageDoc(copy, filtered,
+      takeWhole: await _isFactoryRouting(copy)
+          ? kRoutingStorageKeys
+          : const <String>{});
+}
+
+/// Маршрутизация документа [doc] — та, что лежит на только что установленном
+/// телефоне: Направления, правила и пресеты, DNS-серверы, Tunnel apps,
+/// выход по умолчанию, режим VPN и миксины не менялись. Тогда Merge берёт
+/// категорию Routing из файла целиком (`takeWhole` у [mergeStorageDoc]).
+///
+/// Заводское состояние строится здесь же по шаблону приложения теми же
+/// шагами, что посев при первом запуске. Любое отличие (правка
+/// пользователя, набор старой версии, незнакомый ключ) — не заводская:
+/// слияние идёт как обычно, ошибка в эту сторону ничего не теряет.
+/// Сверку с настоящей новой установкой держит тест.
+Future<bool> _isFactoryRouting(Map<String, dynamic> doc) async {
+  final WizardTemplate t;
+  final RecordVarDecls decls;
+  try {
+    t = await TemplateLoader.load();
+    decls = await loadRecordVarDecls();
+  } catch (_) {
+    return false;
+  }
+  String canon(Object? v) => jsonEncode(_canonJson(v));
+
+  // Направления — посев `_migrateDirectionsIfNeeded` и §612.
+  final gt = t.groupTemplates;
+  final varDefaults = {for (final v in t.vars) v.name: v.defaultValue};
+  final hasAuto = gt.direction.include.contains('auto');
+  final seeded = <String, dynamic>{
+    'directions': [
+      for (final dc in gt.defaultDirections)
+        Direction.seedFromDefault(
+          dc,
+          gt.direction,
+          enabled: dc.tag == 'vpn-1' ? true : dc.defaultEnabled,
+          auto: hasAuto
+              ? _seedAutoFromTemplate(gt.auto, varDefaults: varDefaults)
+              : null,
+        ).toJson(),
+    ],
+  };
+  _migrateLeastTestToFailover(seeded);
+  if (canon(doc['directions']) != canon(seeded['directions'])) return false;
+
+  // Правила — посев дефолтных пресетов `_seedDefaultPresets`; `id` у
+  // каждой установки свой.
+  final rules = doc[kRulesKey];
+  if (rules != null) {
+    final expected = [
+      for (final r in normalizePresetRulesVars([
+        for (final sr in t.selectableRules)
+          if (sr.defaultEnabled) selectableRuleToCustom(sr, t),
+      ], decls))
+        ruleToRecord(r)..remove('id'),
+    ];
+    if (rules is! List || rules.length != expected.length) return false;
+    for (var i = 0; i < rules.length; i++) {
+      final r = rules[i];
+      if (r is! Map) return false;
+      final mine = Map<String, dynamic>.of(r.cast<String, dynamic>())
+        ..remove('id');
+      if (canon(mine) != canon(expected[i])) return false;
+    }
+  }
+
+  // DNS — ключа нет, пока списки не созданы (первая сборка конфига или экран
+  // DNS); созданы — шаблонные серверы с их `enabled` в порядке шаблона плюс
+  // включённые серверы пресетов, в правилах — включённые правила пресетов и
+  // шаблонные правила с `enabled` шаблона.
+  final dns = doc[kDnsKey];
+  if (dns != null) {
+    if (dns is! Map ||
+        dns.keys.any((k) => k != kDnsServersKey && k != kDnsRulesKey)) {
+      return false;
+    }
+    final dnsRules = dns[kDnsRulesKey];
+    if (dnsRules != null) {
+      if (dnsRules is! List) return false;
+      final templateRuleOn = <String, bool>{
+        for (final r in (t.dnsOptions['rules'] as List?) ?? const [])
+          if (r is Map && r['name'] is String)
+            r['name'] as String: r['enabled'] != false,
+      };
+      for (final r in dnsRules) {
+        if (r is! Map) return false;
+        final factory = switch (r['kind']) {
+          'preset' => r['enabled'] == true,
+          'template' => templateRuleOn[r['name']] == (r['enabled'] != false),
+          _ => false,
+        };
+        if (!factory) return false;
+      }
+    }
+    final servers = dns[kDnsServersKey];
+    if (servers == null) return dnsRules != null && _restFactory(doc, t);
+    if (servers is! List) return false;
+    final expected = [
+      for (final s in (t.dnsOptions['servers'] as List?) ?? const [])
+        if (s is Map && (s['server'] as Map?)?['tag'] is String)
+          {
+            'kind': 'template',
+            'tag': (s['server'] as Map)['tag'],
+            'enabled': s['enabled'] != false,
+          },
+    ];
+    final got = <Object?>[];
+    for (final s in servers) {
+      if (s is! Map) return false;
+      if (s['kind'] == 'preset') {
+        if (s['enabled'] != true) return false;
+        continue;
+      }
+      if (s['kind'] != 'template') return false;
+      got.add(s);
+    }
+    if (canon(got) != canon(expected)) return false;
+  }
+
+  return _restFactory(doc, t);
+}
+
+/// Остаток сверки [_isFactoryRouting]: выход по умолчанию, Tunnel apps,
+/// режим VPN, миксины, legacy-ключ групп.
+bool _restFactory(Map<String, dynamic> doc, WizardTemplate t) {
+  bool absentOrEmpty(Object? v) =>
+      v == null || (v is List && v.isEmpty) || (v is Map && v.isEmpty);
+  final templateFinal = (t.config['route'] as Map?)?['final'];
+  final routeFinal = doc['route_final'];
+  if (routeFinal != null && routeFinal != templateFinal) return false;
+
+  final tun = doc['tun_apps'];
+  if (tun != null) {
+    if (tun is! Map ||
+        tun.keys.any((k) => k != 'mode' && k != 'packages')) {
+      return false;
+    }
+    final mode = tun['mode'];
+    if (mode != null && mode != 'off') return false;
+    if (!absentOrEmpty(tun['packages'])) return false;
+  }
+  return doc['vpn_mode'] == null &&
+      absentOrEmpty(doc[kMixinsKey]) &&
+      absentOrEmpty(doc['enabled_groups']);
+}
+
+/// Канонический JSON для сверки: ключи по алфавиту на всех уровнях.
+Object? _canonJson(Object? v) {
+  if (v is Map) {
+    final keys = v.keys.map((k) => k.toString()).toList()..sort();
+    return {for (final k in keys) k: _canonJson(v[k])};
+  }
+  if (v is List) return [for (final e in v) _canonJson(e)];
+  return v;
 }
 
 /// Вход снимка: миграция формы 2.23.2 и allowlist (default-deny). Возвращает
-/// допущенный документ и отброшенные ключи.
+/// допущенный документ и отброшенные ключи — неизвестные и те, чьё значение не
+/// из списка (031F).
 Future<({Map<String, dynamic> filtered, List<String> dropped})>
     _filterSnapshot(Map<String, dynamic> snapshot) async {
   // Allowlist для vars: кодовые флаги ∪ имена vars из локального template
@@ -105,11 +264,15 @@ Future<({Map<String, dynamic> filtered, List<String> dropped})>
         '${migration.warnings.join('; ')}');
   }
   final clean = migration.doc;
+  canonicalizeTunStackIn(clean); // 815 — прежние имена стека из файла
+  // 031F — чужое значение из файла не применяется: остаётся действующее или
+  // умолчание, настройка уходит в список отброшенных.
+  final refused = refuseForeignValues(clean, await _load(), template);
 
   final allowedVars =
       SettingsStorage.allowedVarKeys(template.vars.map((v) => v.name));
 
-  final dropped = <String>[];
+  final dropped = <String>[...refused];
   final filtered = <String, dynamic>{};
   for (final entry in clean.entries) {
     final key = entry.key;

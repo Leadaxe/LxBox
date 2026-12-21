@@ -26,7 +26,7 @@ auto-select the layer is self-steering.
 |---|---|---|---|
 | Use as detour ("can be picked as a detour target for servers and folders") | on/off | off | the Direction appears in the Directions section of the detour picker |
 
-`vpn-1` has no checkbox. The other Direction knobs (membership, filter,
+`vpn-1` has the checkbox too. The other Direction knobs (membership, filter,
 `include_block`, auto-select) are shared with an ordinary Direction,
 [direction-model.md](direction-model.md).
 
@@ -45,9 +45,13 @@ and the `healed` counters.
 - A permission, not a role (P18): a Direction with the flag remains a target
   of rules, `route.final`, presets and DNS; `include_block` is compatible
   with the flag.
-- `vpn-1` is never a detour Direction: the flag is coerced on read (an
-  edited backup, a hand-written file), the Debug API answers 409 "…is the
-  primary direction and cannot be a detour direction".
+- `vpn-1` may carry the flag like any Direction (owner's decision of
+  13.12.2026); the flag is read as written. A detour save on a server,
+  folder, subscription or chain position whose target is `vpn-1` is refused
+  when every server selected by the `vpn-1` filter would then go through
+  `vpn-1` (the build would take them all out and put `block` there); a
+  `vpn-1` that is already empty is not refused. The Debug API refuses the
+  same save with 409 and the same text.
 - The ⚙ marker is stored in the name (P20): enabling the flag renames to
   `⚙ <name>`, disabling removes the prefix; a marker erased by hand comes
   back; an empty name is not touched (`⚙ <tag>` is shown).

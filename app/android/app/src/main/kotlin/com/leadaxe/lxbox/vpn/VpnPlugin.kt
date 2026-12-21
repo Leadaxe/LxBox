@@ -77,6 +77,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccConnectScreen", "ccDisconnectScreen", "ccConnectProfiler",
             "ccDisconnectProfiler", "ccPauseClients", "ccResumeClients",
             "ccResyncForReopen", "ccSetStatusFast",
+            "ccConnectScreenDns", "ccDisconnectScreenDns",
         )
 
         /// §747 — Binder-метка живого процесса окна: `:bg` вешает на неё
@@ -498,10 +499,12 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "getCurrentSessionAllowBypass", "startVpnHeadless", "getBackgroundMode",
             "setBackgroundMode", "getMemoryLimit", "setMemoryLimit", "getAppLanguageState",
             "setAutomationEnabled", "setAppFunctionsEnabled", "setAutomationActiveState",
+            "setAutomationEmitState", "setDirectionAutoTags",
             "taildropServiceStats", "taildropBuildServiceFile", "taildropClipState",
             "setTaildropTags", "deleteLegacyPrefs", "ccGetOpenConnectStatus",
             "ccStopOpenConnectCallback", "setAppLanguage", "ccCancelPing", "ccConnectProfiler",
             "ccConnectScreen", "ccDisconnectProfiler", "ccDisconnectScreen", "ccPauseClients",
+            "ccConnectScreenDns", "ccDisconnectScreenDns",
             "ccResumeClients", "ccResyncForReopen", "ccSetStatusFast", "ccStartConnectionTest",
             "ccStartTaildropInbox", "ccStartTailscalePing", "ccStartTailscaleStatus",
             "ccStopConnectionTest", "ccStopNetworkQualityTest", "ccStopStunTest", "ccStopTaildropInbox", "ccStopTailscalePing",
@@ -516,7 +519,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
             "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccConnectionTestOnce", "ccNetworkQualityTest", "ccStunTest", "probeStunTest",
-            "ccGetWireGuardStatus", "ccSelectOutbound", "ccSetEndpointEnabled",
+            "ccGetWireGuardStatus", "ccSelectOutbound", "ccApplyPendingGroupPicks", "ccSetEndpointEnabled",
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",
             "ccTailscaleLogin", "ccTailscaleLogout", "ccUrlTestGroup", "ccUrlTestOutbound",
@@ -702,6 +705,32 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
                 result.success(pm.isIgnoringBatteryOptimizations(context.packageName))
             }
+            "usageEvent" -> {
+                // Статистика использования, этап 2: событие окна (Dart) —
+                // только номер словаря; запись в файл стороны окна.
+                val n = call.argument<Int>("n")
+                if (n != null) UsageEvents.count(context, n, split = call.argument<Boolean>("split") == true)
+                result.success(null)
+            }
+            "usageState" -> {
+                // Снимок окна (10, 953) и откуда первый сервер (958).
+                val key = call.argument<String>("key")
+                val value = call.argument<Int>("value")
+                val once = call.argument<Boolean>("once") == true
+                if (key != null && value != null && call.argument<Boolean>("wait") == true) {
+                    // Отметка «один раз ушёл»: ответ — после записи файла.
+                    UsageState.put(context, key, value, once) { result.success(null) }
+                } else {
+                    if (key != null && value != null) UsageState.put(context, key, value, once)
+                    result.success(null)
+                }
+            }
+            "getUsageDeviceFacts" -> {
+                // Статистика использования (записи 954–957, язык и регион
+                // телефона для шапки отчёта): только то, что
+                // система отдаёт приложению; чего нет — ключа нет.
+                result.success(UsageDeviceFacts.read(context))
+            }
             "openBatteryOptimizationSettings" -> {
                 // Primary — system one-tap prompt («Allow L×Box to ignore
                 // battery optimizations?»). It targets exactly our package via
@@ -844,6 +873,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                         result.success(mapOf("status" to "error", "error" to "no file picker"))
                     }
                 }
+            }
+            "ccTakeRulesLinkRequest" -> {
+                val link = UiLaunchRequests.rulesLinkRequest
+                UiLaunchRequests.rulesLinkRequest = null
+                result.success(link)
             }
             "ccTakeTaildropOpenRequest" -> {
                 val tag = UiLaunchRequests.taildropOpenRequest
@@ -1167,6 +1201,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 BgClient.onMain { r?.success(ok) }
             }
         } else {
+            // Статистика использования: старт без разрешения VPN (1030).
+            UsageEvents.count(context, 1030, split = true)
             r?.success(false)
         }
         return true

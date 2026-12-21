@@ -155,8 +155,13 @@ void validateTemplateConstructs(
     }
     for (final v in (r['vars'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()) {
-      _validateOnChange(
-          v, scope, 'selectable_rules[$id].vars[${v['name'] ?? v['ref']}]');
+      final path = 'selectable_rules[$id].vars[${v['name'] ?? v['ref']}]';
+      _validateOnChange(v, scope, path);
+      // `#enable` переменной пресета (поле формы неактивно): та же проверка,
+      // что у переменных секций, в области видимости пресета.
+      if (v.containsKey('#enable')) {
+        validateIfConstructs({'#enable': v['#enable']}, scope, path: path);
+      }
     }
   }
 }

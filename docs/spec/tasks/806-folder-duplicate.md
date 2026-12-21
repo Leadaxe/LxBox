@@ -54,3 +54,43 @@ No change: the copy is an ordinary folder record with a new `id` and
 - Emulator: long-press a folder → Duplicate… → name → the copy is below the
   original, off, with the same servers; turned on, the VPN starts and both
   folders' servers are in the config.
+
+## Server copy and the copy's prefix (owner decision 2026-12-21)
+
+Owner, 21.12.2026: users ask for copying a server and a whole folder "in the
+list, not to the clipboard", with a prefix added by itself; for the folder:
+«префикс явно делать #2 и если был например #4 делать #5». The launcher does
+the same.
+
+| Where | Menu item | The copy |
+|---|---|---|
+| Standalone server, long-press on Servers | **Duplicate** (after Move to folder…) | Right below the original |
+| Server in a folder, long-press on the folder screen | **Duplicate** (first) | Next row of the same folder; not offered for an auto node or a broken member |
+| Subscription node, long-press on the subscription screen | **Duplicate to servers** | A standalone server right below the subscription, built from the node's source text: a snapshot, a subscription update does not touch it |
+| Folder, long-press on Servers | **Duplicate…** (unchanged) | The dialog gains **Tag prefix** |
+
+- **One naming rule for a server copy and a folder copy's prefix** (owner,
+  21.12: «X или X #NN => X #NN+1»): "X" → "X #2", "X #4" → "X #5"; a taken
+  number is skipped. An old prefix without the space ("X#4") still counts.
+- **Name of a server copy:** "X #2"; taken → "X #3".
+- **Same rule for any taken name** (owner, 21.12: «сделай и повторы X #2
+  чтобы все было единообразно»): saving, adding, pasting, moving, a backup
+  import and a folder prefix change give "X #2", not "X-2" (contract 1.1.243).
+- **Subscriptions and the build too** (owner, 21.12: «конечно хочу… зачем
+  перенос старых?»): repeated names inside one subscription and the
+  build-wide uniquification give "X #2", "X #3"; "X #4" → "X #5"
+  (contract 1.1.244). No migration: a node that was "X-2" becomes "X #2"
+  on the next subscription update, like a rename by the provider.
+- **Prefix of a folder copy:** prefilled "X #2"; a number held
+  by another source's prefix is skipped; no prefix → "#2". Editable. With its
+  own prefix the copy's servers keep their names (no "#2").
+- **Every copy is off**, as the folder copy: turned on it would join every
+  Direction and group next to the original. The snackbar is the folder copy's.
+- Not copied: the Tailscale state directory (`state_dir_id`). Links to the
+  original stay on it.
+
+Verification: `test/subscription/node_duplicate_test.dart` — the three server
+copies, names and order, off, persisted across a restart, folder copy with a
+"#2" prefix keeps member names.
+
+Items are the same in both clients: **Duplicate**, and **Duplicate to servers** on a subscription node, because its copy appears one level up, not in the subscription (owner, 21.12). The launcher has no separate «Copy to…» (owner, 21.12: «copy to — нафига если есть Duplicate?»).

@@ -244,6 +244,30 @@ void main() {
         }
       });
 
+      test('031F — значение не из списка с экрана не применяется '
+          '(merge=$merge)', () async {
+        await SettingsStorage.setVar('tun_stack', 'system');
+        await SettingsStorage.setNodeSort('nameAsc', const []);
+        const svc = BackupService();
+        final file = jsonEncode({
+          'app': 'lxbox',
+          'kind': 'backup',
+          'storage': {
+            'storage_version': 1,
+            'vars': {'tun_stack': 'lwip', 'mtu_align': 'fill'},
+            'node_sort_mode': 'latency',
+          },
+        });
+        final apply = await svc.applyImport(await svc.parseImport(file),
+            merge: merge, include: all);
+        expect(apply.errors, isEmpty);
+        expect(apply.droppedKeys,
+            unorderedEquals(['vars.tun_stack', 'node_sort_mode']));
+        expect(await SettingsStorage.getVar('tun_stack', ''), 'system');
+        expect(await SettingsStorage.getVar('mtu_align', ''), 'fill');
+        expect((await SettingsStorage.getNodeSort()).mode, 'nameAsc');
+      });
+
       test('чужой ключ рядом с флагами отбрасывается (merge=$merge)',
           () async {
         await seedStorage(sampleSnapshot());
@@ -343,7 +367,7 @@ void main() {
       expect(parsed.containsKey('vpn_settings'), isFalse);
       final st = parsed['storage'] as Map<String, dynamic>;
       expect(st['rules'], isA<List>());
-      expect(st['storage_version'], 2);
+      expect(st['storage_version'], 3);
       expect(st['tun_apps'], isA<Map>());
       expect(st['vars']['debug_token'], 'secret-token-xyz');
     });
@@ -377,7 +401,7 @@ void main() {
           {'debug_enabled', 'debug_token', 'debug_port'});
       expect((parsed['storage'] as Map).containsKey('rules'), isFalse);
       expect((parsed['storage'] as Map).containsKey('sources'), isFalse);
-      expect((parsed['storage'] as Map)['storage_version'], 2,
+      expect((parsed['storage'] as Map)['storage_version'], 3,
           reason: 'признак формы едет при любом наборе категорий');
     });
 
@@ -439,7 +463,9 @@ void main() {
           'directions_migrated' || 'presets_migrated' ||
           'interrupt_connections_on_switch' =>
             true,
-          _ => '_probe', // строковые: route_final, node_sort_mode, ...
+          // 031F — режим не из списка импорт не применяет.
+          'node_sort_mode' => 'manual',
+          _ => '_probe', // строковые: route_final, ...
         };
       }
       await seedStorage(snap);
@@ -574,7 +600,7 @@ void main() {
     expect(restored['route_final'], original['route_final']);
     expect(restored['enabled_groups'], original['enabled_groups']);
     expect(restored['dns'], original['dns']);
-    expect(restored['storage_version'], 2);
+    expect(restored['storage_version'], 3);
     expect((restored['vars'] as Map)['log_level'], 'info');
     expect((restored['vars'] as Map)['debug_token'], 'secret-token-xyz');
     expect((restored['vars'] as Map)['wifi_history'],

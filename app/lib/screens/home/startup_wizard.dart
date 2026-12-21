@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../vpn/box_vpn_client.dart';
 import 'home_dialogs.dart';
+import 'usage_stats_prompt.dart';
 
 /// Единый last-mile движок first-run-онбординга. Прогоняет шаги
 /// **последовательно** (await каждый) — следующий показывается только после
@@ -45,5 +46,10 @@ class StartupWizard {
     //    Последним: работе не мешает, в отличие от шагов выше.
     if (!context.mounted) return;
     await maybeShowUpdateCheckPrompt(context);
+
+    // 5. Статистика использования — разовый вопрос, после вопроса об
+    //    обновлениях.
+    if (!context.mounted) return;
+    await maybeShowUsageStatsPrompt(context);
   }
 }

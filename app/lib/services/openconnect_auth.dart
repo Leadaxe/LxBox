@@ -119,9 +119,24 @@ bool openConnectIsPasswordField(CcOpenConnectField f) {
   return '${f.submissionKey} ${f.name}'.toLowerCase().contains('password');
 }
 
-/// Форма просит пароль аккаунта — пароль в узле, вероятно, неверен.
+/// Форма просит пароль аккаунта.
 bool openConnectFormAsksPassword(CcOpenConnectChallenge c) =>
     (c.form ?? const <CcOpenConnectField>[]).any(openConnectIsPasswordField);
+
+/// Шлюз не принял пароль, сохранённый в узле ([nodeBody] — тело узла в
+/// конфиге). Сохранённый пароль ядро само ставит в поле; отвергнутый — стирает,
+/// и поле приходит пустым. Узел без пароля — просто первый вход.
+bool openConnectSavedPasswordRejected(
+  CcOpenConnectChallenge c,
+  Map<String, dynamic>? nodeBody,
+) {
+  final saved = nodeBody?['password'];
+  if (saved is! String || saved.isEmpty) return false;
+  final fields = (c.form ?? const <CcOpenConnectField>[]).where(
+    openConnectIsPasswordField,
+  );
+  return fields.isNotEmpty && fields.first.value.isEmpty;
+}
 
 /// Ответ формой: пары ключ → значение в порядке полей. Значение — введённое
 /// человеком ([edits] по ключу поля), иначе то, что прислал шлюз. Поля без

@@ -93,14 +93,14 @@ void main() {
       server('s1', a),
       server('s2', b, autosaveOff: true),
     ];
-    final emitted = <String, NodeSpec>{'box': a, 'box-2': b};
-    expect(taildropTagSets(lists, emitted: emitted).autosaveOff, ['box-2']);
+    final emitted = <String, NodeSpec>{'box': a, 'box #2': b};
+    expect(taildropTagSets(lists, emitted: emitted).autosaveOff, ['box #2']);
     expect(
-        taildropRecordForTag('box-2', lists, emitted: emitted)?.autosaveOff,
+        taildropRecordForTag('box #2', lists, emitted: emitted)?.autosaveOff,
         isTrue);
     expect(
-        taildropRecordForTag('box-2', lists, emitted: emitted)?.entryIndex, 1);
-    expect(taildropRecordForTag('box-2', lists), isNull);
+        taildropRecordForTag('box #2', lists, emitted: emitted)?.entryIndex, 1);
+    expect(taildropRecordForTag('box #2', lists), isNull);
   });
 
   test('дедуп без карты: тег ядра не в множестве — ядро видит «включено»', () {
@@ -113,8 +113,8 @@ void main() {
     // До первой сборки тег по префиксу (`box`) с тегом ядра второго узла
     // (`box-2`) не совпадает: у него действует умолчание.
     final sets = taildropTagSets(lists);
-    expect(sets.commandsOff, isNot(contains('box-2')));
-    expect(sets.autosaveOff, isNot(contains('box-2')));
+    expect(sets.commandsOff, isNot(contains('box #2')));
+    expect(sets.autosaveOff, isNot(contains('box #2')));
   });
 
   test('карта без узла: тег по префиксу записи', () {

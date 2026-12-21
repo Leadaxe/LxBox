@@ -78,6 +78,8 @@ object BgMethods {
                 // VPN). Стартуем напрямую, консент не требуется.
                 val needConsent = BootReceiver.hasTun(ctx) && VpnService.prepare(ctx) != null
                 if (needConsent) {
+                    // Статистика использования: старт без разрешения VPN (1030).
+                    UsageEvents.count(ctx, 1030, split = true)
                     mapOf("started" to false, "needs_consent" to true)
                 } else {
                     BoxVpnService.start(ctx)
@@ -187,6 +189,21 @@ object BgMethods {
             // §721 — тумблер «AI assistant control».
             "setAppFunctionsEnabled" -> {
                 com.leadaxe.lxbox.appfunctions.AppFunctionsGate.setEnabled(ctx, a.bool("enabled", false))
+                true
+            }
+            // Автосмена узла (AutoSwitch): гейт событий State и теги
+            // автогрупп Направлений. Новые теги при поднятом ядре — сразу в
+            // подписку (connect блокирует — на полосе клиентов).
+            "setAutomationEmitState" -> {
+                BootReceiver.setAutomationEmitState(ctx, a.bool("enabled", false))
+                true
+            }
+            "setDirectionAutoTags" -> {
+                val tags = a.strings("tags")
+                BootReceiver.setDirectionAutoTags(ctx, tags)
+                CommandLane.lane.post("syncAutoSwitchWatch") {
+                    CoreSession.client?.syncAutoSwitchWatch(ConfigManager.load(), tags.toSet())
+                }
                 true
             }
             // §047 Шаг 2 — активная нода/группа + списки в native-кеш.

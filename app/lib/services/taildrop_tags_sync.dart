@@ -99,7 +99,7 @@ List<TaildropRecordNode> taildropRecordNodes(List<ServerList> lists) {
 ///
 /// [emitted] — карта последней сборки «итоговый тег → узел»
 /// (`SubscriptionController.lastEmittedTagMap`): тег, который сборка
-/// присвоила именно этому узлу (с суффиксом дедупликации `-N`, если был).
+/// присвоила именно этому узлу (с номером дедупликации ` #N`, если был).
 /// Карты нет (до первой сборки за сессию) или узел в ней не найден по
 /// идентичности — `TagResolver.displayTag(prefix, тег)`. При дедупе это
 /// значение с тегом ядра не совпадёт, и до следующей сборки ядро видит
@@ -108,9 +108,11 @@ String taildropFinalTag(TaildropRecordNode r, Map<String, NodeSpec>? emitted) {
   final display = TagResolver.displayTag(r.prefix, r.node.tag);
   if (emitted == null || emitted.isEmpty) return display;
   if (identical(emitted[display], r.node)) return display;
-  // Хвост дедупа `display-N`; алиасы хопов цепочки (тоже указывают на
-  // владельца) этим шаблоном отсекаются.
-  final dedup = RegExp('^${RegExp.escape(display)}-\\d+\$');
+  // Номер дедупа `display #N` (имя с номером его продолжает: `X #4` →
+  // `X #5`, решение владельца 21.12.2026); алиасы хопов цепочки (тоже
+  // указывают на владельца) этим шаблоном отсекаются.
+  final base = display.replaceFirst(RegExp(r'\s*#\d+$'), '');
+  final dedup = RegExp('^${RegExp.escape(base)} #\\d+\$');
   for (final e in emitted.entries) {
     if (identical(e.value, r.node) && dedup.hasMatch(e.key)) return e.key;
   }

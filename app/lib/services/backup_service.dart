@@ -30,30 +30,9 @@ enum BackupCategory {
 /// §524 — `sources[]` СЮДА НЕ ВХОДИТ: весь список (включая цепочки) едет
 /// категорией Server lists ([_filterStorage]). `storage_version` пишется при
 /// любом наборе категорий.
-const _topLevelRoutingKeys = {
-  kRulesKey,
-  'route_final',
-  // §219/§221 — directions + guard миграции. КРИТИЧНО: без них backup/restore на
-  // новом устройстве терял всю модель роутинг-Направлений §125 (directions в allowlist
-  // restore, но забыт в export — асимметрия). directions_migrated нужен, чтобы
-  // one-shot миграция не пере-сработала поверх восстановленных Направлений.
-  'directions',
-  'directions_migrated',
-  // §612 — guard миграции режима автовыбора едет с Направлениями: архив без
-  // него (до §612) после восстановления мигрирует заново.
-  kUrltestModeMigratedKey,
-  // §757 — guard перезаписи ссылок на теги наборов правил едет с правилами:
-  // архив без него (до §757) после восстановления мигрирует заново.
-  kRuleSetTagsMigratedKey,
-  // 782 — guard разового удаления узлов «все узлы» папок едет с ним же;
-  // архив без него восстановление всё равно помечает (узлы архива живут).
-  kFolderAllAutoNodesRemovedKey,
-  'enabled_groups', // §125 — DEPRECATED (legacy, читается только миграцией)
-  'tun_apps',
-  'vpn_mode',
-  kDnsKey,
-  kMixinsKey, // §704 — миксины итогового конфига
-};
+/// Ключи категории Routing — [kRoutingStorageKeys] (`backup_merge.dart`):
+/// тот же набор берёт целиком Merge на заводской маршрутизации.
+const _topLevelRoutingKeys = kRoutingStorageKeys;
 
 // §524 — КАТЕГОРИЯ ЭКСПОРТА ЦЕПОЧКИ: Server lists, наравне с одиночными и
 // авто-серверами. Решение владельца 24.09: «в экспорте бэкапа категория
@@ -297,6 +276,13 @@ class BackupApplyResult {
   /// чужеродного/устаревшего файла. UI показывает count исчезающим снэкбаром.
   final List<String> droppedKeys;
 
+  /// 031F — сколько настроек не применено: [droppedKeys] без снятых ключей
+  /// ([SettingsStorage.retiredVarKeys]), с которыми ничего не потеряно.
+  int get settingsNotApplied => droppedKeys
+      .where((k) => !(k.startsWith('vars.') &&
+          SettingsStorage.retiredVarKeys.contains(k.substring(5))))
+      .length;
+
   final List<String> errors;
 
   bool get hasErrors => errors.isNotEmpty;
@@ -528,7 +514,8 @@ class BackupService {
         droppedKeys.addAll(dropped);
         if (dropped.isNotEmpty) {
           AppLog.I.warning(
-              'Backup import dropped ${dropped.length} unknown key(s): '
+              'Backup import dropped ${dropped.length} key(s), unknown or '
+              'with a value outside the list: '
               '${dropped.join(', ')}');
         }
       } catch (e) {
@@ -698,6 +685,10 @@ class BackupService {
       stats.mixins, // §704
     ]) {
       addTo(BackupCategory.routing, c);
+    }
+    // Маршрутизация получателя была заводской — Routing взят из файла.
+    if (stats.takenWholeKeys.any(_topLevelRoutingKeys.contains)) {
+      out[BackupCategory.routing]!.takenFromFile = true;
     }
     BackupCategory? catOf(String key) => key.startsWith('vars.')
         ? categoryOfVarKey(key.substring('vars.'.length))

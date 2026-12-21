@@ -81,6 +81,22 @@ String withAmneziaProfileName(String link) {
   return '$t#${Uri.encodeComponent(profile)}';
 }
 
+/// У ключа есть своё имя: `#имя` после ссылки или имя профиля
+/// (`description`) в самом ключе. Адрес сервера (`hostName`) именем не
+/// считается: его подставляет приложение, когда имени нет (тогда новый
+/// сервер получает значок по умолчанию).
+bool amneziaLinkHasOwnName(String link) {
+  final full = link.trim();
+  if (!full.startsWith('vpn://') || full.length > maxAmneziaLinkLength) {
+    return false;
+  }
+  final (link: t, name: name) = _splitName(full);
+  if (name != null && name.trim().isNotEmpty) return true;
+  final root = _decodeAmneziaRoot(t);
+  final description = root?['description'];
+  return description is String && description.trim().isNotEmpty;
+}
+
 /// Имя профиля Amnezia: `description` → `hostName`; `null` — нет ни того,
 /// ни другого.
 String? _profileLabel(Map<String, dynamic> root) {

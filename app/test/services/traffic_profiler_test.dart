@@ -477,6 +477,29 @@ void main() {
       expect(closes, 1, reason: 'closed обработан ровно раз, не дублируется');
     });
 
+    test('605 — отставший снимок после закрытия не открывает conn заново', () {
+      CcConnection conn(int closedAt) => CcConnection(
+            id: 'late1',
+            network: 'tcp',
+            domain: 'late.example',
+            destination: '9.9.9.9:443',
+            rule: '',
+            uplink: 10,
+            downlink: 20,
+            outbound: 'direct-out',
+            packageName: 'com.example',
+            createdAt: 0,
+            closedAt: closedAt,
+          );
+      final p = TrafficProfiler.I..startGlobalRecording();
+      p.ingestForTest([conn(0)]);
+      p.ingestForTest([conn(1)]);
+      p.ingestForTest([conn(0)]); // второй клиент закрытия ещё не видел
+      p.ingestForTest([conn(1)]);
+      expect(p.globalRollingBuffer.map((e) => e.kind),
+          [TrafficEventKind.tcpOpen, TrafficEventKind.tcpClose]);
+    });
+
     test('TCP RST early flagged on close (closed <1s, 0 bytes)', () async {
       TrafficProfiler.I.startGlobalRecording();
       TrafficProfiler.I.ingestForTest([

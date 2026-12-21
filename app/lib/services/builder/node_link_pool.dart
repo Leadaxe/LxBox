@@ -9,6 +9,7 @@
 /// разрешаются.
 library;
 
+import '../copy_names.dart';
 import '../../config/consts.dart';
 import '../../models/direction.dart';
 import '../../models/emit_context.dart';
@@ -29,11 +30,16 @@ import 'source_replace_build.dart' show ReplacePlan;
 ///
 /// Фича 033 — [linkGroupTags]: теги включённых групп из ссылок, корневые
 /// цели (detour, позиция цепочки, член группы).
+///
+/// [legacyDedup] — номера дедупа старой сборки (`X-1`, `X-2`… до решения
+/// владельца 21.12.2026): только для миграции хранимых финальных тегов
+/// 2.23.2, записанных в этой форме.
 NodeLinkTargets computeNodeLinkPool(
   List<ServerList> lists, {
   List<Direction> directions = const [],
   Iterable<String> linkGroupTags = const [],
   void Function(NodeSpec node, String finalTag)? onNodeEmitted,
+  bool legacyDedup = false,
 }) {
   final targets = NodeLinkTargets()
     ..addRootNames([
@@ -52,7 +58,7 @@ NodeLinkTargets computeNodeLinkPool(
   final ctx = _PoolCtx(targets, [
     for (final d in directions) ...[d.tag, d.autoTag],
     ...sourceReplaceNames(lists),
-  ], onNodeEmitted: onNodeEmitted);
+  ], onNodeEmitted: onNodeEmitted, legacyDedup: legacyDedup);
   for (final l in lists) {
     try {
       l.build(ctx);
@@ -62,6 +68,32 @@ NodeLinkTargets computeNodeLinkPool(
     }
   }
   return targets;
+}
+
+/// Итоговые теги узлов подписок [lists], которые попадают в сборку
+/// (включённые узлы включённых подписок, после уникализации): тот же
+/// [computeNodeLinkPool], что у экранов групп и цепочек. Автоматический выбор
+/// имени своего сервера их обходит (NODE_LINK §3, контракт 1.1.246).
+Set<String> subscriptionFinalTags(
+  List<ServerList> lists, {
+  List<Direction> directions = const [],
+  Iterable<String> linkGroupTags = const [],
+}) {
+  final subNodes = Set<NodeSpec>.identity();
+  for (final l in lists) {
+    if (l is SubscriptionServers) subNodes.addAll(l.nodes);
+  }
+  final out = <String>{};
+  if (subNodes.isEmpty) return out;
+  computeNodeLinkPool(
+    lists,
+    directions: directions,
+    linkGroupTags: linkGroupTags,
+    onNodeEmitted: (node, finalTag) {
+      if (subNodes.contains(node)) out.add(finalTag);
+    },
+  );
+  return out;
 }
 
 /// Пулы «при включении» (§439, миграция ссылок D-112): для каждого источника
@@ -74,20 +106,25 @@ NodeLinkTargets computeNodeLinkPool(
 ///
 /// Пул на источник, а не общий: включение одного источника не сдвигает
 /// уникализацию другого, и неоднозначность видна вызывающему.
+///
+/// [legacyDedup] — как у [computeNodeLinkPool].
 List<NodeLinkTargets> computeDisabledNodeLinkPools(
   List<ServerList> lists, {
   List<Direction> directions = const [],
+  bool legacyDedup = false,
 }) {
   final reserved = [
     for (final d in directions) ...[d.tag, d.autoTag],
   ];
-  final live = _PoolCtx(NodeLinkTargets(), reserved);
+  final live =
+      _PoolCtx(NodeLinkTargets(), reserved, legacyDedup: legacyDedup);
   final out = <NodeLinkTargets>[];
   for (final l in lists) {
     final whole = _enabledWhole(l);
     if (whole != null) {
       final targets = NodeLinkTargets();
-      _buildQuiet(whole, _PoolCtx(targets, live._taken));
+      _buildQuiet(
+          whole, _PoolCtx(targets, live._taken, legacyDedup: legacyDedup));
       out.add(targets);
     }
     _buildQuiet(l, live);
@@ -137,9 +174,13 @@ String nodeLinkDisplay(
 }
 
 class _PoolCtx implements EmitContext {
-  _PoolCtx(this.linkTargets, Iterable<String> reserved, {this.onNodeEmitted}) {
+  _PoolCtx(this.linkTargets, Iterable<String> reserved,
+      {this.onNodeEmitted, this.legacyDedup = false}) {
     _taken.addAll(reserved);
   }
+
+  /// Номера дедупа старой сборки `X-1`, `X-2`… (миграция 2.23.2).
+  final bool legacyDedup;
 
   /// Задача 790 — финальный тег каждого эмитированного узла (цели Servers).
   final void Function(NodeSpec node, String finalTag)? onNodeEmitted;
@@ -163,11 +204,14 @@ class _PoolCtx implements EmitContext {
   @override
   String allocateTag(String baseTag) {
     if (_taken.add(baseTag)) return baseTag;
-    for (var i = 1; i < 100000; i++) {
-      final c = '$baseTag-$i';
-      if (_taken.add(c)) return c;
+    if (legacyDedup) {
+      for (var i = 1;; i++) {
+        if (_taken.add('$baseTag-$i')) return '$baseTag-$i';
+      }
     }
-    return baseTag;
+    final c = nextCopyLabel(baseTag, _taken.contains);
+    _taken.add(c);
+    return c;
   }
 
   @override

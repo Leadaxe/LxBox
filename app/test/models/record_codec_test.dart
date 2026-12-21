@@ -368,6 +368,78 @@ void main() {
           isFalse);
     });
 
+    // Контракт 1.1.216 — `@outbound` в частях: Направление правила в `vars.out`.
+    test('@outbound: vars.out читается и пишется; без @outbound снимается; '
+        'один объект — выбор прямо в теле', () {
+      final rule = CustomRuleJson(
+          id: 'tg', name: 'Telegram', json: kOwnerTelegramViaOut, out: 'vpn-2');
+      expect(rule.usesOut, isTrue);
+      expect(rule.outbound, 'vpn-2');
+      final rec = ruleToRecord(rule);
+      expect(rec['vars'], {'outbound': 'vpn-2'});
+      expect((rec['body'] as List).last['outbound'], '@outbound');
+      final back = viaStorage(rule) as CustomRuleJson;
+      expect(back.out, 'vpn-2');
+      expect(back, rule);
+
+      // Без выбора — `vars` нет, `@outbound` на месте.
+      final none = CustomRuleJson(name: 'n', json: kOwnerTelegramViaOut);
+      expect(ruleToRecord(none).containsKey('vars'), isFalse);
+      expect((viaStorage(none) as CustomRuleJson).out, '');
+
+      // `vars.out` у правила без `@outbound` в частях снимается молча.
+      final stray = ruleFromRecord({
+        'kind': 'inline',
+        'name': 's',
+        'vars': {'outbound': 'vpn-2'},
+        'body': jsonDecode(kOwnerTelegramV6),
+      }, unknownAsVerbatim: true).value as CustomRuleJson;
+      expect(stray.out, '');
+      expect(ruleToRecord(stray).containsKey('vars'), isFalse);
+
+      // Массив из одного объекта с `@outbound` — объект с выбором на месте `@outbound`.
+      final single = ruleFromRecord({
+        'kind': 'inline',
+        'name': 'one',
+        'vars': {'outbound': 'vpn-2'},
+        'body': [
+          {'domain': ['a.example'], 'outbound': '@outbound'},
+        ],
+      }, unknownAsVerbatim: true).value;
+      expect(single, isA<CustomRuleTree>());
+      expect(single!.outbound, 'vpn-2');
+
+      // reject и drop — не Направление: выбора нет, на место `@outbound` не
+      // встают (контракт 1.1.216, BACKUP.md §2 п. 7).
+      for (final action in ['reject', 'drop']) {
+        final rec = ruleFromRecord({
+          'kind': 'inline',
+          'name': 'a',
+          'vars': {'outbound': action},
+          'body': jsonDecode(kOwnerTelegramViaOut),
+        }, unknownAsVerbatim: true).value as CustomRuleJson;
+        expect(rec.out, '', reason: action);
+        expect(ruleToRecord(rec).containsKey('vars'), isFalse, reason: action);
+        final parts = jsonRuleParts(kOwnerTelegramViaOut)!;
+        substituteRulePartsOut(parts, action);
+        expect(parts.last['outbound'], '@outbound', reason: action);
+      }
+    });
+
+    test('@outbound: подпись частей — выбранное Направление; смена выбора — '
+        'withOutbound; без @outbound withOutbound ничего не меняет', () {
+      final rule = CustomRuleJson(name: 't', json: kOwnerTelegramViaOut);
+      expect(rule.outbound, '');
+      final chosen = rule.withOutbound('vpn-3');
+      expect(chosen.out, 'vpn-3');
+      expect(jsonRulePartsCaption(jsonRuleParts(chosen.json)!, out: chosen.out),
+          'route-options ×6, route → vpn-3');
+      final plain = CustomRuleJson(name: 'p', json: kOwnerTelegramV6);
+      expect(identical(plain.withOutbound('vpn-3'), plain), isTrue);
+      expect(CustomRuleJson(name: 'p', json: kOwnerTelegramV6, out: 'x').out,
+          '');
+    });
+
     test('запись с массивом читается и без verbatim; не-объекты, пустой '
         'массив и srs', () {
       RecordRead<CustomRule> read(Object body, {String kind = 'inline'}) =>

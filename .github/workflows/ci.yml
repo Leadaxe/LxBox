@@ -6,8 +6,8 @@
 # См. docs/RELEASE_PROCESS.md для полного протокола.
 #
 # 1) Tag push (v*):            checks → build → GitHub Release + Google Play (§436) → publish-manifest
-# 2) push develop / main:      checks only
-# 3) PR → develop / main:      checks only
+# 2) push develop / main:      checks (+ kotlin, если дифф трогает app/android/**)
+# 3) PR → develop / main:      то же, что push
 # 4) workflow_dispatch:        checks | build | release (ручной)
 
 name: CI
@@ -33,6 +33,11 @@ on:
         default: "arm64-v8a"
         type: choice
         options: [arm64-v8a, armeabi-v7a, x86_64, universal]
+      core_run:
+        description: "build-fast only: a sing-box-lx lx-release run id (e.g. a dry run); the core AAR comes from its dist-android artifact instead of the pinned release. Empty = pinned core."
+        required: false
+        default: ""
+        type: string
       test_path:
         description: "Pinpoint run: test path(s) relative to app/ (e.g. test/screens/startup_wizard_test.dart). Empty = full suite. Skips analyze for speed."
         required: false
@@ -345,6 +350,91 @@ jobs:
             app/test/fixtures/public_subscriptions/report.md
           retention-days: 14
 
+  # Компиляция Kotlin и его JVM-тесты на push/PR в ветки. Без этого джоба
+  # Kotlin собирается только в ручной сборке APK (job android), и ошибка
+  # компиляции проходила зелёный CI. Идёт параллельно checks и только когда
+  # дифф трогает нативную часть или то, от чего она зависит: app/android/**
+  # (в т. ч. пины Flutter и ядра), pubspec (плагины), этот workflow. Иначе
+  # джоб заканчивается на шаге «Changed paths» за несколько секунд. Ручной
+  # прогон run_mode=checks гоняет всегда; build/release — уже в android.
+  kotlin:
+    name: Kotlin compile + unit tests
+    if: >-
+      (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')) ||
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.run_mode == 'checks' && github.event.inputs.test_path == '')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Changed paths
+        id: changed
+        working-directory: .
+        shell: bash
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "No diff base: running."; exit 0
+          fi
+          if ! git fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Base $BASE not fetchable: running."; exit 0
+          fi
+          CHANGED="$(git diff --name-only "$BASE" HEAD)"
+          if grep -qE '^(app/android/|app/pubspec\.(yaml|lock)$|\.github/workflows/ci\.yml$|scripts/fetch-libbox\.sh$)' <<<"$CHANGED"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Native side touched: running."
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "Native side untouched: skipping."
+          fi
+
+      - name: Java 17
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Android SDK Platform 37
+        if: steps.changed.outputs.run == 'true'
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" > /dev/null
+
+      - name: Fetch sing-box-lx core (libbox.aar)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: .
+        run: ./scripts/fetch-libbox.sh
+
+      - name: Flutter version pin
+        if: steps.changed.outputs.run == 'true'
+        id: flutter_pin
+        run: echo "version=$(tr -d '[:space:]' < android/flutter.version)" >> "$GITHUB_OUTPUT"
+
+      - name: Flutter
+        if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter_pin.outputs.version }}
+          cache: true
+
+      - name: Dependencies
+        if: steps.changed.outputs.run == 'true'
+        run: flutter pub get
+
+      - name: Kotlin compile + unit tests (JVM)
+        # testDebugUnitTest компилирует main (debug) и src/test; APK не собирает.
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          flutter build apk --config-only
+          cd android
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+
   android:
     # build-fast пропускает checks; пропущенная зависимость иначе пропустила
     # бы и android, поэтому условие явно разбирает результат checks.
@@ -383,8 +473,30 @@ jobs:
         # §104 — ядро: fork Leadaxe/sing-box-lx (AWG2 + XHTTP). AAR не в git;
         # скачиваем из GH Releases форка с проверкой SHA256. Пин версии —
         # app/android/libbox.version (single source для local + CI).
+        # core_run (только build-fast): ядро из артефакта dist-android прогона
+        # lx-release форка, например пробной сборки без тега — для проверки
+        # ядра до выпуска. Пин не меняется, APK не для публикации.
         working-directory: .
-        run: ./scripts/fetch-libbox.sh
+        env:
+          CORE_RUN: ${{ github.event.inputs.core_run }}
+          RUN_MODE: ${{ github.event.inputs.run_mode }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$CORE_RUN" ]; then
+            ./scripts/fetch-libbox.sh
+            exit 0
+          fi
+          if [ "$RUN_MODE" != "build-fast" ]; then
+            echo "::error::core_run is for build-fast only"; exit 1
+          fi
+          TMP="$(mktemp -d)"
+          gh run download "$CORE_RUN" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
+          AAR="$(ls "$TMP"/libbox-*.aar | grep -v '/libbox-legacy-' | head -1)"
+          test -n "$AAR"
+          mkdir -p app/android/app/libs
+          cp "$AAR" app/android/app/libs/libbox.aar
+          tr -d '[:space:]' < app/android/libbox.version > app/android/app/libs/.libbox.version
+          echo "::notice::core from sing-box-lx run $CORE_RUN: $(basename "$AAR")"
 
       - name: Flutter version pin
         id: flutter_pin
@@ -772,6 +884,11 @@ jobs:
             cp "$SRC" "LxBox-${VERSION}-${VARIANT}.apk"
           done
           ls -la LxBox-*.apk
+          # SHA-256 всех файлов выпуска в формате sha256sum, как в лаунчере.
+          # Роботы качают все файлы выпуска, так что по скачиваниям
+          # checksums.txt видно число автоматических скачиваний.
+          sha256sum LxBox-*.apk > checksums.txt
+          cat checksums.txt
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -787,6 +904,7 @@ jobs:
             LxBox-${{ needs.meta.outputs.version }}-armeabi-v7a.apk
             LxBox-${{ needs.meta.outputs.version }}-x86_64.apk
             LxBox-${{ needs.meta.outputs.version }}-universal.apk
+            checksums.txt
           body_path: RELEASE_NOTES.md
 
   publish-manifest:

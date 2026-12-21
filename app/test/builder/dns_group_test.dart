@@ -113,16 +113,30 @@ void main() {
       expect(out.firstWhere((b) => b['tag'] == 'grp')['servers'], ['late']);
     });
 
-    test('пустая после фильтра НЕ чинится молча — остаётся пустой', () {
+    // §695 итерация 4 (лаунчер SPEC 212) — пустая после фильтра группа в
+    // конфиг не попадает; опустевшая вложенная уходит из объемлющей.
+    test('пустая после фильтра — не эмитится, тег в emptyGroupsOut', () {
       final warnings = <String>[];
-      final out = emit([
-        inlineRef('b', {'type': 'udp', 'server': '8.8.8.8'}, enabled: false),
-        inlineRef('grp', groupBody(['b'])),
-      ], warnings: warnings);
-      final grp = out.firstWhere((b) => b['tag'] == 'grp');
-      expect(grp['servers'], isEmpty,
-          reason: 'validator пометит EmptyDnsGroup (fatal), не эмиссия');
-      expect(warnings, hasLength(1));
+      final empty = <String>{};
+      final out = resolveDnsServersBodies(
+        resolved: [
+          inlineRef('b', {'type': 'udp', 'server': '8.8.8.8'},
+              enabled: false),
+          inlineRef('a', {'type': 'udp', 'server': '1.1.1.1'}),
+          inlineRef('inner', groupBody(['b'])),
+          inlineRef('outer', groupBody(['inner'])),
+          inlineRef('mixed', groupBody(['inner', 'a'])),
+        ],
+        templateByTag: const {},
+        presetServersByTag: const {},
+        warningsOut: warnings,
+        emptyGroupsOut: empty,
+      );
+      expect([for (final b in out) b['tag']], ['a', 'mixed']);
+      expect(out.last['servers'], ['a']);
+      expect(empty, {'inner', 'outer'});
+      expect(warnings, contains("DNS group 'inner' has no members left — "
+          'not emitted'));
     });
 
     test('не-группы фильтр не трогает', () {
@@ -339,7 +353,9 @@ void main() {
       },
     };
 
-    test('выключенная группа под пикерами и её члены включаются', () {
+    // §695 итерация 4 — членство в группе не включает: группа под пикерами
+    // включается, её выключенные члены остаются выключенными.
+    test('выключенная группа под пикерами включается, члены — нет', () {
       final r = normalizeReferencedDnsServers([
         inlineRef('a', {'type': 'udp', 'server': '1.1.1.1'}, enabled: false),
         inlineRef('b', {'type': 'udp', 'server': '8.8.8.8'}, enabled: false),
@@ -349,9 +365,9 @@ void main() {
       ], templateByTag: const {}, dnsFinal: 'shield',
           defaultResolver: 'shield');
       expect({for (final s in r.list) s.tag: s.enabled},
-          {'a': true, 'b': true, 'free': false, 'shield': true});
+          {'a': false, 'b': false, 'free': false, 'shield': true});
       expect(r.enabled['shield'], ['final', 'default_domain_resolver']);
-      expect(r.enabled['a'], ['group:shield']);
+      expect(r.enabled.containsKey('a'), isFalse);
       expect(r.enabled.containsKey('free'), isFalse);
     });
 
@@ -385,7 +401,7 @@ void main() {
       expect(r.enabled, isEmpty);
     });
 
-    test('§699 сервер из hosts группы держит: включается, used_by group',
+    test('§699/§695 итерация 4: сервер из hosts группы не включается',
         () {
       final r = normalizeReferencedDnsServers([
         inlineRef('a', {'type': 'udp', 'server': '1.1.1.1'}),
@@ -396,8 +412,8 @@ void main() {
           'hosts': ['h'],
         }),
       ], templateByTag: const {});
-      expect(r.list.firstWhere((s) => s.tag == 'h').enabled, isTrue);
-      expect(r.enabled['h'], ['group:shield']);
+      expect(r.list.firstWhere((s) => s.tag == 'h').enabled, isFalse);
+      expect(r.enabled, isEmpty);
     });
   });
 

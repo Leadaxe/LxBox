@@ -335,6 +335,9 @@ class SubscriptionEntry extends ChangeNotifier {
       _replaceList(_copy(detourPolicy: detourPolicy.copyWith(useDetourServers: v)));
   set overrideDetour(NodeLink v) =>
       _replaceList(_copy(detourPolicy: detourPolicy.copyWith(overrideDetour: v)));
+  /// Источник с другой detour-политикой, без записи в запись: вход проверки
+  /// перед сохранением (отказ главного Направления без серверов).
+  ServerList withDetourPolicy(DetourPolicy p) => _copy(detourPolicy: p);
   set replaceDetourChain(bool v) =>
       _replaceList(_copy(detourPolicy: detourPolicy.copyWith(replaceDetourChain: v)));
 

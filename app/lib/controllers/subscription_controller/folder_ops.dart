@@ -17,12 +17,299 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<void> _persist();
   Future<void> _persistAccount(Future<void> Function() write);
   void _warnAccountDropped(String kind);
+  Map<String, AutoSelectSpec> get lastEmittedGroupMap;
+  String? storedGroupMember(String groupTag);
   Future<NodeLinkChange?> _relink(
     List<ServerList> before, {
     Map<NodeSpec, NodeSpec> renamed = const {},
     Set<String> goneContainers = const {},
     NodeLinkSubject? subject,
   });
+
+  Future<List<String>> serverTargetTagsAt(int index, {Set<int>? members});
+  Future<void> _checkReplacement(List<String> targets, String to);
+  Future<void> _retargetDeleted(List<String> targets, String to);
+
+  // ──────────────── Имя своего сервера одно на всех (NODE_LINK §3) ────────
+
+  /// Занятые имена. [except] — узлы, которые имени не занимают.
+  /// [subscriptions] — для автоматического выбора имени: заняты ещё и
+  /// итоговые теги узлов подписок (контракт 1.1.246), посчитанные по
+  /// [subscriptionsOf] (по умолчанию — текущие источники).
+  Future<ServerNames> _serverNames({
+    bool Function(ServerList list, NodeSpec node)? except,
+    bool subscriptions = false,
+    List<ServerList>? subscriptionsOf,
+  }) async => (await _serverNamesNow(
+    subscriptions: subscriptions,
+    subscriptionsOf: subscriptionsOf,
+  ))(except);
+
+  /// Занятые имена для Find & replace папки: предпросмотр пересчитывается на
+  /// каждую правку правила, корневые имена читаются один раз.
+  Future<ServerNamesWithout> folderEditNames() async {
+    final names = await _serverNamesNow();
+    return (edited) => names((_, n) => edited.contains(n));
+  }
+
+  Future<ServerNames Function(bool Function(ServerList, NodeSpec)? except)>
+  _serverNamesNow({
+    bool subscriptions = false,
+    List<ServerList>? subscriptionsOf,
+  }) async {
+    final directions = await SettingsStorage.getDirections();
+    final groups = await SettingsStorage.getLinkGroups();
+    final tags = [
+      for (final c in await SettingsStorage.getChains()) c.tag,
+      for (final g in groups) g.tag,
+    ];
+    return (except) {
+      final lists = _lists();
+      final names = ServerNames.of(
+        lists,
+        rootNames: ServerNames.rootNamesOf(
+          directions: directions,
+          tags: tags,
+          lists: lists,
+        ),
+        except: except,
+      );
+      if (!subscriptions) return names;
+      return names.withSubscriptionTags(
+        subscriptionFinalTags(
+          subscriptionsOf ?? lists,
+          directions: directions,
+          linkGroupTags: [
+            for (final g in groups)
+              if (g.enabled) g.tag,
+          ],
+        ),
+      );
+    };
+  }
+
+  /// Отказ сохранить узел [node] в контейнере [at]: его имя уже носит другой.
+  Future<ServerNameTaken?> _nameTaken(ServerList at, NodeSpec node,
+      {required bool Function(ServerList list, NodeSpec node) except}) async {
+    final names = await _serverNames(except: except);
+    final holder = names.holder(at, node.tag);
+    return holder == null
+        ? null
+        : ServerNameTaken(holder,
+            suggested: names.suggest(at, node.tag),
+            holderOf: (raw) => names.holder(at, raw));
+  }
+
+  /// Серверы, которых на их месте в [before] не было (добавлены, перенесены,
+  /// правлены пачкой), получают свободные имена: `X #2`, `X #3`…. Здешние держат
+  /// своё. Ссылки внутри добавленного идут за именем; на прежних местах их
+  /// переводит `_relink` по возвращённой карте «узел → переименованный».
+  Future<Map<NodeSpec, NodeSpec>> _freeNewNames(List<ServerList> before) async {
+    final was = <String, Set<NodeSpec>>{
+      for (final l in before)
+        if (l is! SubscriptionServers)
+          l.id: Set.identity()..addAll(containerNodes(l)),
+    };
+    bool isNew(ServerList l, NodeSpec n) =>
+        !n.isGroup && !(was[l.id]?.contains(n) ?? false);
+    final renamed = Map<NodeSpec, NodeSpec>.identity();
+    if (!_lists().any((l) =>
+        l is! SubscriptionServers && containerNodes(l).any((n) => isNew(l, n)))) {
+      return renamed;
+    }
+    // Узлы подписок — по состоянию до операции: новые не сдвигают их теги.
+    final names = await _serverNames(
+      except: isNew,
+      subscriptions: true,
+      subscriptionsOf: before,
+    );
+    // Имена самих новых: суффикс не должен попасть в чужое.
+    final wanted = {
+      for (final l in _lists())
+        if (l is! SubscriptionServers)
+          for (final n in containerNodes(l))
+            if (isNew(l, n)) containerFinalForm(l, n.tag),
+    };
+    for (final e in _entries) {
+      final l = e.list;
+      switch (l) {
+        case SubscriptionServers():
+          break;
+        case UserServer():
+          final tags = <int, String>{};
+          for (final (i, n) in l.nodes.indexed) {
+            if (n.tag.isEmpty || !isNew(l, n)) continue;
+            final name = names.claim(l, n.tag, avoid: wanted);
+            if (name != n.tag) tags[i] = name;
+          }
+          if (tags.isEmpty) break;
+          final next = _renamedServer(l, tags);
+          if (next.nodes.length == l.nodes.length) {
+            for (final (i, n) in l.nodes.indexed) {
+              if (!identical(n, next.nodes[i])) renamed[n] = next.nodes[i];
+            }
+          }
+          e._replaceList(next);
+        case FolderServers():
+          final members = [...l.members];
+          final moves = <NodeLink, NodeLink>{};
+          for (final (i, m) in l.members.indexed) {
+            final n = m.node;
+            if (n == null || n.tag.isEmpty || !isNew(l, n)) continue;
+            final name = names.claim(l, n.tag, avoid: wanted);
+            if (name == n.tag) continue;
+            final next = m.copyWith(nameHint: name);
+            if (next.node == null) continue;
+            members[i] = next;
+            renamed[n] = next.node!;
+            moves.putIfAbsent(NodeLink(folderId: l.id, tag: n.tag),
+                () => NodeLink(folderId: l.id, tag: name));
+          }
+          if (moves.isEmpty) break;
+          // Тёзка среди новых, оставшийся при своём имени, держит и ссылки.
+          for (final (i, m) in members.indexed) {
+            if (m.node case final n? when isNew(l, l.members[i].node!)) {
+              moves.remove(NodeLink(folderId: l.id, tag: n.tag));
+            }
+          }
+          NodeLink follow(NodeLink link) => moves[link] ?? link;
+          for (final (i, m) in members.indexed) {
+            final source = l.members[i].node;
+            if (source == null || (was[l.id]?.contains(source) ?? false)) {
+              continue;
+            }
+            members[i] = _followLinks(m, follow);
+          }
+          e._replaceList(l.copyWith(
+            members: members,
+            detourPolicy: was.containsKey(l.id)
+                ? null
+                : l.detourPolicy.copyWith(
+                    overrideDetour: follow(l.detourPolicy.overrideDetour)),
+          ));
+      }
+    }
+    return renamed;
+  }
+
+  /// Папка [entry] после смены префикса (NODE_LINK §3, контракт 1.1.236):
+  /// сервер, чьё финальное имя занято вне её ([names]), получает свободное,
+  /// остальные своих имён не меняют. Ссылки переводит `_relink` по
+  /// возвращённой карте «узел → переименованный».
+  Map<NodeSpec, NodeSpec> _freePrefixedNames(
+      SubscriptionEntry entry, FolderServers folder, ServerNames names) {
+    final renamed = Map<NodeSpec, NodeSpec>.identity();
+    // Имена самой папки: суффикс не должен попасть в соседа.
+    final own = {
+      for (final n in containerNodes(folder)) containerFinalForm(folder, n.tag),
+    };
+    final members = [...folder.members];
+    for (final (i, m) in folder.members.indexed) {
+      final n = m.node;
+      if (n == null || n.isGroup || n.tag.isEmpty) continue;
+      // Узлы подписок повода менять имя не дают, но новое имя их итоговых
+      // тегов не берёт (контракт 1.1.246).
+      if (names.withoutSubscriptions.holder(folder, n.tag) == null) continue;
+      final next =
+          m.copyWith(nameHint: names.claim(folder, n.tag, avoid: own));
+      if (next.node == null) continue;
+      members[i] = next;
+      renamed[n] = next.node!;
+    }
+    if (renamed.isNotEmpty) {
+      entry._replaceList(folder.copyWith(members: members));
+    }
+    return renamed;
+  }
+
+  /// Карта [renamed] «прежний узел → новый», продолженная до узлов, которым
+  /// [_freeNewNames] дал имя.
+  static Map<NodeSpec, NodeSpec> _throughFreed(
+          Map<NodeSpec, NodeSpec> renamed, Map<NodeSpec, NodeSpec> freed) =>
+      Map.identity()
+        ..addAll(freed)
+        ..addAll({
+          for (final e in renamed.entries) e.key: freed[e.value] ?? e.value,
+        });
+
+  /// [_freeNewNames] и запись: добавление, где ссылок на новое ещё нет.
+  Future<void> _persistAdded(List<ServerList> before) async {
+    await _freeNewNames(before);
+    await _persist();
+  }
+
+  /// [m] со ссылками, переведёнными [follow]; у группы — явный состав.
+  static FolderMember _followLinks(
+      FolderMember m, NodeLink Function(NodeLink link) follow) {
+    final g = m.node;
+    if (g is! AutoSelectSpec) return m.copyWith(detour: follow(m.detour));
+    final membership = g.membership;
+    if (membership is! ExplicitMembers) return m;
+    return FolderMember.auto(
+      g.copyWith(
+          membership:
+              ExplicitMembers([for (final l in membership.members) follow(l)])),
+      enabled: m.enabled,
+      warnings: m.warnings,
+    );
+  }
+
+  /// Сервер [u] с новыми именами узлов [tags] (место → имя). Первый узел носит
+  /// имя записи, текст источника не меняется. Имена прочих живут в тексте:
+  /// строка ссылки или запись JSON-документа. Текст, из которого новые имена не
+  /// читаются (`vpn://` с несколькими узлами), остаётся прежним.
+  static UserServer _renamedServer(UserServer u, Map<int, String> tags) {
+    final record = tags[0] ?? u.nodes.first.tag;
+    List<NodeSpec>? read(String raw) {
+      final nodes = SubscriptionController._ownNodesOf(raw);
+      if (nodes.length != u.nodes.length) return null;
+      nodes.first.applyRecordName(record);
+      return nodes;
+    }
+
+    if (tags.keys.any((i) => i > 0)) {
+      final raw = _withNodeNames(u, tags);
+      final nodes = read(raw);
+      if (nodes != null &&
+          tags.entries.every((t) => nodes[t.key].tag == t.value)) {
+        return u.copyWith(rawBody: raw, nodes: nodes);
+      }
+    }
+    if (tags[0] == null) return u;
+    // Текст, который читается иначе, остаётся при своём имени.
+    final nodes = read(u.rawBody);
+    return nodes == null ? u : u.copyWith(nodes: nodes);
+  }
+
+  /// Текст записи [u] с именами [tags] у узлов после первого.
+  static String _withNodeNames(UserServer u, Map<int, String> tags) {
+    if (u.dialect.isJson) {
+      try {
+        final doc = jsonDecode(jsonSourceText(u.rawBody));
+        if (doc is! Map<String, dynamic>) return u.rawBody;
+        for (final t in tags.entries) {
+          if (t.key == 0) continue;
+          renameNodeInDocument(doc, u.dialect, t.value,
+              oldTag: u.nodes[t.key].tag);
+        }
+        return const JsonEncoder.withIndent('  ').convert(doc);
+      } catch (_) {
+        return u.rawBody;
+      }
+    }
+    final lines = u.rawBody.split('\n');
+    var at = 0;
+    for (final (i, n) in u.nodes.indexed) {
+      final source = n.rawSource.trim();
+      final line = lines.indexWhere((l) => l.trim() == source, at);
+      if (line < 0) continue;
+      if (i > 0 && tags[i] != null) {
+        lines[line] = rawWithName(lines[line], tags[i]!);
+      }
+      at = line + 1;
+    }
+    return lines.join('\n');
+  }
 
   // ──────────────────────── §234 — Server folders ────────────────────────
 
@@ -236,10 +523,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
 
     // Посев → URI-узлы (пропускаем протоколы без аккаунта) → папка.
-    // §305 — v6-кандидаты только если в системе включён IPv6 (иначе мёртвы).
-    final allowV6 =
-        (await SettingsStorage.getVar('ipv6_enabled', 'false')).toLowerCase() ==
-            'true';
+    // §305 — v6-кандидаты только если у сети устройства есть IPv6 (иначе
+    // мёртвы); галка Enable IPv6 — об адресе туннеля, не о сети.
+    final allowV6 = await DeviceIpv6.available();
     final gen = CandidateGenerator(pool, rng: rng, allowV6: allowV6);
     final seedUris = _candidatesToUris(gen.seed(seedCount), builder);
     if (seedUris.isEmpty) return null;
@@ -281,6 +567,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         }
       }
     }
+    taken.addAll((await _serverNames()).all);
     final members = <FolderMember>[];
     final tags = <String>[];
     for (final n in nodes) {
@@ -387,6 +674,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<int> _recreateScanFolder(List<String> uris) async {
     final old = _scanFolderIndex();
     if (old != null) _entries.removeAt(old);
+    final before = _lists();
     _entries.add(SubscriptionEntry(
       list: FolderServers(
         id: newUuidV4(),
@@ -400,7 +688,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       ),
       nodeCount: uris.length,
     ));
-    await _persist();
+    await _persistAdded(before);
     notifyListeners();
     return _entries.length - 1;
   }
@@ -409,7 +697,14 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// место папки (порядок и per-member enabled сохраняются). Авто-узлы
   /// удаляются и при [keepServers]: текста у группы нет, одиночным сервером
   /// она стала бы пустой записью, а её пул — узлы этой папки.
-  Future<void> deleteFolderAt(int index, {required bool keepServers}) async {
+  /// Правила и DNS на удаляемых серверах переходят на цель замены [to]
+  /// (задача 790).
+  Future<void> deleteFolderAt(int index,
+      {required bool keepServers, String to = 'vpn-1'}) async {
+    // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final targets =
+        keepServers ? const <String>[] : await serverTargetTagsAt(index);
+    await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final list = _entries[index].list;
     if (list is! FolderServers) return;
@@ -431,11 +726,14 @@ mixin _FolderOpsMixin on ChangeNotifier {
         }),
       );
     }
+    final freed = await _freeNewNames(before);
+    await _retargetDeleted(targets, to);
     // §439 — при `keepServers` члены остаются одиночными серверами: ссылки
     // на них переписываются с пары на корневой адрес (D-113). Без
     // keepServers уходит вся папка — ссылки на её членов гаснут (D-114).
     await _relink(
       before,
+      renamed: freed,
       goneContainers: {if (!keepServers) list.id},
       subject: NodeLinkSubject.of(list),
     );
@@ -465,6 +763,104 @@ mixin _FolderOpsMixin on ChangeNotifier {
     await SettingsStorage.reorderSources(keys);
   }
 
+  // ─────────── Duplicate у сервера (решение владельца 21.12.2026) ───────────
+  // Копия «в списке копируется»: сразу под оригиналом, ВЫКЛЮЧЕНА (иначе сразу
+  // встала бы во все Направления и группы), с именем «X #2» ([copyNodeName]).
+  // Каталог Tailscale не копируется. Ссылки на оригинал не меняются.
+
+  /// Копия одиночного сервера [index] сразу под ним. Возвращает имя копии.
+  Future<String?> duplicateServerAt(int index) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final src = _entries[index].list;
+    if (src is! UserServer || src.nodes.isEmpty) return null;
+    final names = await _serverNames(subscriptions: true);
+    final name = copyNodeName(
+        src.nodes.first.tag, (n) => names.holder(src, n) != null);
+    // Через запись хранения: копия несёт все поля сервера, имя — полем `tag`.
+    final rec = sourceToRecord(src)
+      ..['id'] = newUuidV4()
+      ..['enabled'] = false
+      ..['tag'] = name
+      ..remove('state_dir_id');
+    final copy = sourceFromRecord(rec).value;
+    if (copy is! UserServer) return null;
+    final at = _entries.indexWhere((e) => identical(e.list, src));
+    if (at < 0) return null;
+    final before = _lists();
+    _entries.insert(
+        at + 1, SubscriptionEntry(list: copy, nodeCount: copy.nodes.length));
+    await _persistAdded(before);
+    await _placeOnDiskAfter(src.id, [copy.id]);
+    notifyListeners();
+    AppLog.I.info('Server duplicated: $name');
+    return name;
+  }
+
+  /// Копия члена [memberIndex] папки [index] следующей строкой той же папки.
+  /// Авто-узел и битый член не копируются. Возвращает имя копии.
+  Future<String?> duplicateMemberAt(int index, int memberIndex) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return null;
+    if (memberIndex < 0 || memberIndex >= folder.members.length) return null;
+    final m = folder.members[memberIndex];
+    final node = m.node;
+    if (node == null || node.isGroup) return null;
+    final names = await _serverNames(subscriptions: true);
+    if (!identical(entry.list, folder) || !_entries.contains(entry)) return null;
+    final name =
+        copyNodeName(node.tag, (n) => names.holder(folder, n) != null);
+    final copy = m.copyWith(enabled: false, nameHint: name, stateDirId: '');
+    final before = _lists();
+    final members = [...folder.members]..insert(memberIndex + 1, copy);
+    entry._replaceList(folder.copyWith(members: members));
+    entry.nodeCount = entry.list.nodes.length;
+    await _persistAdded(before);
+    notifyListeners();
+    AppLog.I.info('Folder "${folder.name}": server duplicated as $name');
+    return name;
+  }
+
+  /// Копия узла [node] подписки [index] — одиночным сервером сразу под
+  /// подпиской (её состав принадлежит провайдеру). Это снимок источника
+  /// узла: обновление подписки его не трогает. Возвращает имя копии.
+  Future<String?> duplicateSubscriptionNode(int index, NodeSpec node) async {
+    if (index < 0 || index >= _entries.length) return null;
+    final src = _entries[index].list;
+    if (src is! SubscriptionServers || node.rawSource.trim().isEmpty) {
+      return null;
+    }
+    final stored = storedSourceOf(node.rawSource);
+    final nodes = parseAll(decode(stored), own: true);
+    if (nodes.isEmpty) return null;
+    final server = UserServer(
+      id: newUuidV4(),
+      name: '',
+      enabled: false,
+      tagPrefix: '',
+      detourPolicy: DetourPolicy.defaults,
+      origin: UserSource.manual,
+      rawBody: stored,
+      dialect: sourceDialectOf(stored),
+      nodes: nodes,
+    );
+    final names = await _serverNames(subscriptions: true);
+    final name =
+        copyNodeName(node.tag, (n) => names.holder(server, n) != null);
+    nodes.first.applyRecordName(name);
+    final at = _entries.indexWhere((e) => identical(e.list, src));
+    if (at < 0) return null;
+    final before = _lists();
+    _entries.insert(
+        at + 1, SubscriptionEntry(list: server, nodeCount: nodes.length));
+    await _persistAdded(before);
+    await _placeOnDiskAfter(src.id, [server.id]);
+    notifyListeners();
+    AppLog.I.info('Subscription node duplicated as server: $name');
+    return name;
+  }
+
   /// 806 — копия папки [index] с её серверами под именем [name] сразу после
   /// оригинала. Копия выключена (иначе её серверы сразу встали бы во все
   /// Направления и группы рядом с оригиналом). Ссылки внутри папки (личный
@@ -473,7 +869,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// конфиге одно), цепочки (своя запись со своим именем) и `state_dir_id`
   /// (общий каталог сделал бы два узла Tailscale одной машиной). Возвращает
   /// индекс копии или null.
-  Future<int?> duplicateFolderAt(int index, String name) async {
+  ///
+  /// [tagPrefix] — префикс тегов копии (окно подставляет
+  /// [nextFolderCopyPrefix]: «X» → «X #2», решение владельца 21.12.2026);
+  /// не задан — как у оригинала. С новым префиксом имена серверов копии
+  /// свободны и остаются как у оригинала.
+  Future<int?> duplicateFolderAt(int index, String name,
+      {String? tagPrefix}) async {
     if (index < 0 || index >= _entries.length) return null;
     final src = _entries[index].list;
     if (src is! FolderServers) return null;
@@ -516,7 +918,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       id: newId,
       name: name,
       enabled: false,
-      tagPrefix: src.tagPrefix,
+      tagPrefix: tagPrefix?.trim() ?? src.tagPrefix,
       detourPolicy: src.detourPolicy
           .copyWith(overrideDetour: remap(src.detourPolicy.overrideDetour)),
       tls: src.tls,
@@ -524,9 +926,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
       pingUrl: src.pingUrl,
       pingTimeoutMs: src.pingTimeoutMs,
     );
+    final before = _lists();
     _entries.insert(
         index + 1, SubscriptionEntry(list: copy, nodeCount: copy.nodes.length));
-    await _persist();
+    await _persistAdded(before);
     await _placeOnDiskAfter(src.id, [newId]);
     notifyListeners();
     AppLog.I.info('Folder duplicated: ${src.name} → $name '
@@ -616,9 +1019,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
       added.add(FolderMember(raw: raw, nameHint: name));
     }
     added.setAll(0, _bindAutoMembers(added, nodes, folder.id));
+    final before = _lists();
     entry._replaceList(folder.copyWith(members: [...folder.members, ...added]));
     entry.nodeCount = entry.list.nodes.length;
-    await _persist();
+    await _persistAdded(before);
     notifyListeners();
     AppLog.I.info('Folder "${folder.name}": +${added.length} servers');
     return null;
@@ -660,9 +1064,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
               .toList(),
           result.nodes,
           cur.id);
+      final before = _lists();
       entry._replaceList(cur.copyWith(members: [...cur.members, ...added]));
       entry.nodeCount = entry.list.nodes.length;
-      await _persist();
+      await _persistAdded(before);
       AppLog.I.info(
           'Folder "${cur.name}": +${added.length} servers (URL snapshot)');
       return null;
@@ -687,7 +1092,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final list = entry.list;
     if (list is! SubscriptionServers) return;
     // §400 — идентичность берём из карты источника: она зависит от соседей
-    // (тёзки нумеруются `X`, `X-2`). Группа из тела (§322) — по сырому тегу
+    // (тёзки нумеруются `X`, `X #2`). Группа из тела (§322) — по сырому тегу
     // (sourceDisableKeys); безымянного узла выключить нельзя.
     final hash = sourceDisableKeys(list.nodes)[node];
     if (hash == null) return;
@@ -805,6 +1210,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   ///
   /// §722 — [dialect]: вид нового текста из классификации входа
   /// (`prepareNodeDocumentForSave`); не задан — вход, вид определяет движок.
+  ///
+  /// Имя занято — [ServerNameTaken], как у `updateConnectionAt`.
   Future<UiMsg?> updateMemberAt(int index, int memberIndex, String newRaw,
       {String? nameHint, SourceDialect? dialect}) async {
     if (index < 0 || index >= _entries.length) {
@@ -816,48 +1223,22 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (memberIndex < 0 || memberIndex >= folder.members.length) {
       return const ErrMsg(ErrKey.serverNotFound);
     }
-    // §722 — источник члена в своём диалекте; Save другим диалектом меняет
-    // вид записи.
-    final trimmed = storedSourceOf(newRaw.trim());
-    final kind = dialect ?? sourceDialectOf(trimmed);
-    final previousMember = folder.members[memberIndex];
-    // §456 — имя записи: явное переименование, иначе новое имя из текста,
-    // иначе прежнее.
-    final hint = nameHint ??
-        nameWrittenByEdit(previousMember.raw, trimmed) ??
-        previousMember.node?.tag ??
-        previousMember.nameHint;
-    final probe = FolderMember(raw: trimmed, nameHint: hint, dialect: kind);
-    if (probe.node == null) {
-      return const ErrMsg(ErrKey.memberParseKeepCurrent);
+    final edited = _editedMember(folder.members[memberIndex], newRaw,
+        nameHint: nameHint, dialect: dialect);
+    if (edited == null) return const ErrMsg(ErrKey.memberParseKeepCurrent);
+    final self = folder.members[memberIndex].node;
+    final refused = await _nameTaken(folder, edited.node!,
+        except: (_, n) => identical(n, self));
+    if (refused != null) return refused;
+    // Пока читались занятые имена, папку могли изменить.
+    if (!identical(entry.list, folder) || !_entries.contains(entry)) {
+      return const ErrMsg(ErrKey.folderNotFound);
     }
     final before = _lists();
     final members = [...folder.members];
-    // §575 — секции из документа в запись не пишутся; прежние секции
-    // записи остаются как были.
     final previous = members[memberIndex].node;
-    members[memberIndex] = members[memberIndex].copyWith(
-      raw: trimmed,
-      dialect: kind,
-      nameHint: hint,
-    );
-    var current = members[memberIndex].node;
-    // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело в редакторе: вердикт
-    // ядра привязан к ТЕЛУ, и на изменённом теле он недействителен. Запись
-    // стирается И узел включается обратно — тем же составом полей, что у
-    // ручного включения (`toggleMemberAt`). Тело то же (правка имени, пробелы)
-    // → вердикт держится.
-    if (verdictDroppedByEdit(
-      warnings: members[memberIndex].warnings,
-      before: previous,
-      after: current,
-    )) {
-      members[memberIndex] = members[memberIndex].copyWith(
-        enabled: true,
-        warnings: dropVerdict(members[memberIndex].warnings),
-      );
-      current = members[memberIndex].node;
-    }
+    members[memberIndex] = edited;
+    final current = edited.node;
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
     // §439 (D-113) — правка тела могла сменить тег: ссылки идут за узлом.
@@ -869,18 +1250,74 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return null;
   }
 
+  /// Член [previous] с новым текстом [newRaw], без записи; `null` — текст не
+  /// дал узла. §575 — секции из документа в запись не пишутся; прежние секции
+  /// записи остаются как были.
+  FolderMember? _editedMember(FolderMember previous, String newRaw,
+      {String? nameHint, SourceDialect? dialect}) {
+    // §722 — источник члена в своём диалекте; Save другим диалектом меняет
+    // вид записи.
+    final trimmed = storedSourceOf(newRaw.trim());
+    // §456 — имя записи: явное переименование, иначе новое имя из текста,
+    // иначе прежнее.
+    final hint = nameHint ??
+        nameWrittenByEdit(previous.raw, trimmed) ??
+        previous.node?.tag ??
+        previous.nameHint;
+    final next = previous.copyWith(
+      raw: trimmed,
+      dialect: dialect ?? sourceDialectOf(trimmed),
+      nameHint: hint,
+    );
+    if (next.node == null) return null;
+    // Фича 478 / PARSING_PRINCIPLES §9.4 п. 1 — человек правил тело в редакторе: вердикт
+    // ядра привязан к ТЕЛУ, и на изменённом теле он недействителен. Запись
+    // стирается И узел включается обратно — тем же составом полей, что у
+    // ручного включения (`toggleMemberAt`). Тело то же (правка имени, пробелы)
+    // → вердикт держится.
+    if (verdictDroppedByEdit(
+        warnings: next.warnings, before: previous.node, after: next.node)) {
+      return next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
+    }
+    return next;
+  }
+
+  /// 031F — папка [folder] после правки текста и `enabled` члена
+  /// [memberIndex], без записи: по ней проверяется detour того же запроса
+  /// ([memberDetourRefusal]). Личные detour соседей на переименованный член
+  /// идут за ним, как при записи. `null` — текст не дал узла.
+  FolderServers? folderWithMemberEdit(FolderServers folder, int memberIndex,
+      {String? raw, bool? enabled}) {
+    final previous = folder.members[memberIndex];
+    var next = raw == null ? previous : _editedMember(previous, raw);
+    if (next == null) return null;
+    if (enabled != null) next = next.copyWith(enabled: enabled);
+    final was = folderMemberAddress(folder, memberIndex);
+    final members = [...folder.members]..[memberIndex] = next;
+    final edited = folder.copyWith(members: members);
+    final now = folderMemberAddress(edited, memberIndex);
+    if (was == null || now == null || was == now) return edited;
+    // Прежний тег носит ещё и тёзка — ссылки остаются за ним.
+    if (containerRawTagSet(edited).contains(was.tag)) return edited;
+    return edited.copyWith(members: [
+      for (final m in members) m.detour == was ? m.copyWith(detour: now) : m,
+    ]);
+  }
+
   /// Задача 804 — Find & replace папки: план [query] считается заново по
   /// папке на момент вызова и пишется одной записью: правка тела — как
   /// [updateMemberAt] (вердикт ядра снимается, ссылки идут за новым именем —
   /// один `_relink` на все переименования), Enable/Disable — как
   /// [toggleMemberAt]. Возвращает применённый план (`null` — не папка).
   Future<FolderEditPlan?> applyFolderEdit(
-      int index, FolderEditQuery query) async {
+      int index, List<ImportRule> rules) async {
     if (index < 0 || index >= _entries.length) return null;
     final entry = _entries[index];
-    final folder = entry.list;
-    if (folder is! FolderServers) return null;
-    final plan = planFolderEdit(folder, query);
+    if (entry.list is! FolderServers) return null;
+    final names = await folderEditNames();
+    // Папка — на момент записи, не до чтения имён.
+    final folder = entry.list as FolderServers;
+    final plan = planFolderEdit(folder, rules, names: names);
     if (plan.changes == 0) return plan;
     final before = _lists();
     final members = [...folder.members];
@@ -889,7 +1326,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
       if (item.status != FolderEditStatus.change) continue;
       final m = members[item.memberIndex];
       final on = item.enabledAfter;
-      if (on != null) {
+      if (item.newRaw == null) {
+        if (on == null) continue;
         members[item.memberIndex] = m.copyWith(
           enabled: on,
           warnings: on ? dropVerdict(m.warnings) : null,
@@ -901,6 +1339,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
       if (verdictDroppedByEdit(
           warnings: next.warnings, before: previous, after: next.node)) {
         next = next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
+      }
+      // Явное Enable / Disable в правилах сильнее автовключения после правки.
+      if (on != null) {
+        next = next.copyWith(
+          enabled: on,
+          warnings: on ? dropVerdict(next.warnings) : null,
+        );
       }
       members[item.memberIndex] = next;
       if (previous != null && next.node != null) {
@@ -961,11 +1406,41 @@ mixin _FolderOpsMixin on ChangeNotifier {
     await _relink(before, renamed: {?previous: group});
     await _persist();
     notifyListeners();
+    await _pendingPickAfterEdit(previous, group);
     return null;
   }
 
+  /// Задача 811 — «Selected server» ручной группы сменился в редакторе (с
+  /// VPN или без): ядро
+  /// на старте держит члена из `cache.db`, поэтому выбор ждёт старта ядра
+  /// парой «группа → член» ([PendingGroupPicks]). Группа ищется в карте
+  /// последней сборки (тот же тег и `id`); новой или переименованной группы
+  /// там нет — пары нет, ядро возьмёт `default` новой сборки.
+  Future<void> _pendingPickAfterEdit(
+      NodeSpec? previous, AutoSelectSpec group) async {
+    if (previous is! AutoSelectSpec || !group.isManual) return;
+    if (previous.isManual && previous.manualDefault == group.manualDefault) {
+      return;
+    }
+    String? groupTag;
+    for (final e in lastEmittedGroupMap.entries) {
+      if (e.value == group) groupTag = e.key;
+    }
+    if (groupTag == null) return;
+    final member = storedGroupMember(groupTag);
+    await (member == null
+        ? PendingGroupPicks.awaitBuild(groupTag)
+        : PendingGroupPicks.picked(groupTag, member));
+  }
+
   /// Удалить члена из папки (совсем).
-  Future<void> removeMemberAt(int index, int memberIndex) async {
+  /// Правила и DNS на удаляемых серверах переходят на цель замены [to]
+  /// (задача 790).
+  Future<void> removeMemberAt(int index, int memberIndex,
+      {String to = 'vpn-1'}) async {
+    // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final targets = await serverTargetTagsAt(index, members: {memberIndex});
+    await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final entry = _entries[index];
     final folder = entry.list;
@@ -976,8 +1451,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final members = [...folder.members]..removeAt(memberIndex);
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
+    await _retargetDeleted(targets, to);
     // §439 (D-114) — ссылки на удалённого члена гаснут; тёзка, чей сырой тег
-    // сдвинулся (`X-2` → `X`), уносит свои ссылки с собой.
+    // сдвинулся (`X #2` → `X`), уносит свои ссылки с собой.
     await _relink(before, subject: NodeLinkSubject.member(folder, gone));
     await _persist();
     notifyListeners();
@@ -996,7 +1472,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final m = members.removeAt(from);
     members.insert(to, m);
     entry._replaceList(folder.copyWith(members: members));
-    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X-2`).
+    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X #2`).
     await _relink(before);
     await _persist();
     notifyListeners();
@@ -1021,7 +1497,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     _entries.insert(
         index + 1, SubscriptionEntry(list: us, nodeCount: us.nodes.length));
     // §439 (D-113) — член стал корневым узлом: пара → корневой адрес.
-    await _relink(before);
+    await _relink(before, renamed: await _freeNewNames(before));
     await _persist();
     await _placeOnDiskAfter(folder.id, [us.id]);
     notifyListeners();
@@ -1043,6 +1519,21 @@ mixin _FolderOpsMixin on ChangeNotifier {
       return const ErrMsg(ErrKey.serverNotFound);
     }
 
+    final refusal = await memberDetourRefusal(folder, memberIndex, detour);
+    if (refusal != null) return refusal;
+    final members = [...folder.members];
+    members[memberIndex] = members[memberIndex].copyWith(detour: detour);
+    entry._replaceList(folder.copyWith(members: members));
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
+  /// Отказ личного detour [detour] члена [memberIndex] папки [folder] (как она
+  /// есть или после правки — [folderWithMemberEdit]): сам на себя, петля внутри
+  /// папки, главное Направление без серверов. `null` — сохранять можно.
+  Future<UiMsg?> memberDetourRefusal(
+      FolderServers folder, int memberIndex, NodeLink detour) async {
     if (detour.isNotEmpty) {
       // Интра-цикл: ребро member→target замыкает петлю, если из target по
       // существующим интра-рёбрам достижим сам member.
@@ -1076,10 +1567,28 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
     final members = [...folder.members];
     members[memberIndex] = members[memberIndex].copyWith(detour: detour);
-    entry._replaceList(folder.copyWith(members: members));
-    await _persist();
-    notifyListeners();
-    return null;
+    return mainDirectionDetourCheck(
+        folder.copyWith(members: members), [detour]);
+  }
+
+  /// Отказ сохранения detour'а на главное Направление: источник с id
+  /// [proposed] заменён на [proposed], одна из ссылок [targets] — главное
+  /// Направление, и оно осталось бы без серверов
+  /// (`mainDirectionDetourRefusal`). null — сохранять можно. Направления,
+  /// цепочки и группы из ссылок — из хранилища.
+  Future<UiMsg?> mainDirectionDetourCheck(
+      ServerList proposed, Iterable<NodeLink> targets) async {
+    if (!targets.any((l) => l.isRoot && l.isNotEmpty)) return null;
+    final after = [
+      for (final l in _lists()) l.id == proposed.id ? proposed : l,
+    ];
+    return mainDirectionDetourRefusal(
+      targets: targets,
+      lists: after,
+      directions: await SettingsStorage.getDirections(),
+      chains: await SettingsStorage.getChains(),
+      linkGroups: await SettingsStorage.getLinkGroups(),
+    );
   }
 
   /// §636 — узловая TLS-политика члена папки. Возвращает null при успехе,
@@ -1126,7 +1635,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
   }
 
   /// §236 — массовое удаление членов (Delete unreachable).
-  Future<void> removeMembersAt(int index, Set<int> memberIndexes) async {
+  /// Правила и DNS на удаляемых серверах переходят на цель замены [to]
+  /// (задача 790).
+  Future<void> removeMembersAt(int index, Set<int> memberIndexes,
+      {String to = 'vpn-1'}) async {
+    // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final targets = await serverTargetTagsAt(index, members: memberIndexes);
+    await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final entry = _entries[index];
     final folder = entry.list;
@@ -1143,6 +1658,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     ];
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
+    await _retargetDeleted(targets, to);
     // §439 (D-114) — как одиночное удаление члена, только пачкой.
     await _relink(
       before,
@@ -1167,7 +1683,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final before = _lists();
     entry._replaceList(folder.copyWith(
         members: [for (final i in order) folder.members[i]]));
-    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X-2`).
+    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X #2`).
     await _relink(before);
     await _persist();
     notifyListeners();
@@ -1204,10 +1720,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // §439 (D-113) — перенос: `folder_id` меняется, ссылки идут за узлом
     // (группа пересоздаётся с составом на новую папку — узел сопоставляется
     // явно).
-    await _relink(before, renamed: {
+    await _relink(before, renamed: _throughFreed({
       if (moved.node != null && member.node != null && moved.node != member.node)
         moved.node!: member.node!,
-    });
+    }, await _freeNewNames(before)));
     await _persist();
     notifyListeners();
     return null;
@@ -1285,10 +1801,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
     _entries.remove(serverEntry);
     // §439 (D-113) — узлы сервера стали членами папки: корневой адрес →
     // пара. Член разбирает свой текст заново, узел сопоставляется по месту.
-    await _relink(before, renamed: {
+    await _relink(before, renamed: _throughFreed({
       for (var k = 0; k < server.nodes.length && k < added.length; k++)
         server.nodes[k]: ?added[k].node,
-    });
+    }, await _freeNewNames(before)));
     await _persist();
     notifyListeners();
     AppLog.I.info(

@@ -220,10 +220,10 @@ void main() {
         final cfg = buildProbeBatches(nodesOf(folder(members: [
           FolderMember(raw: uriA), // 'Alpha', не naive
           FolderMember(raw: naive('n1')),
-          FolderMember(raw: uriA), // тоже 'Alpha' → 'Alpha-2' в своём батче
+          FolderMember(raw: uriA), // тоже 'Alpha' → 'Alpha #2' в своём батче
         ])));
         expect(cfg.length, 1, reason: '1 naive при лимите 1 → один батч');
-        expect(cfg.single.tagByIndex, {0: 'Alpha', 1: 'n1', 2: 'Alpha-2'});
+        expect(cfg.single.tagByIndex, {0: 'Alpha', 1: 'n1', 2: 'Alpha #2'});
       });
 
       test('битые и группы попадают в вердикты первого батча один раз', () {

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+
+import '../copy_names.dart';
 import '../../models/direction.dart';
 import '../../models/mixin.dart';
 import '../../models/custom_rule.dart';
@@ -22,15 +24,20 @@ import '../json_clone.dart';
 import '../node_hash.dart';
 import '../safe_regex.dart';
 import '../rule_set_downloader.dart';
+import '../storage_migration/ip_version_not_forced.dart'
+    show kTrafficProcessingPresetId;
 import '../storage_migration/rule_set_cache_ids.dart';
 import '../tailscale_state/state_keys.dart';
 import '../settings_storage.dart';
 import '../template_loader.dart';
+import '../tun_stack.dart';
 import 'chain_nodes.dart';
 import 'core_chain_capability.dart';
+import 'fast_fail.dart';
 import 'if_engine.dart';
 import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
+import '../rule_target_servers.dart' show folderTargetTags;
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
@@ -111,8 +118,9 @@ class BuildResult {
   final List<RegistryWarning> buildCodes;
 
   /// §615 — коды отчёта сборки, адресованные источнику целиком, по `id`
-  /// источника (сейчас — `node_detour_through_group`, одна запись на пару
-  /// источник × группа). Счётчик предупреждений строки подписки/папки.
+  /// источника (`node_detour_through_group` и его замены у опустевшего
+  /// Направления, `detour_unavailable`; одна запись на пару источник ×
+  /// группа). Счётчик предупреждений строки подписки/папки.
   final Map<String, List<RegistryWarning>> sourceBuildCodes;
 
   /// §675 — итоговый тег узла автовыбора (§322) → его spec. Отдельно от
@@ -358,6 +366,15 @@ Future<BuildResult?> _buildConfig({
     final raw = vars[e.key];
     if (v == null || raw == null) continue;
     if (!varIntInBounds(e.key, raw)) vars[e.key] = v.defaultValue;
+  }
+  // 815 — `go` получает только ядро, которое его знает (1.15+).
+  final tunStack = vars[kTunStackVar];
+  if (tunStack != null) {
+    vars[kTunStackVar] = tunStackForCore(
+      tunStack,
+      coreVersion: settings.coreVersion,
+      stored: (settings.userVars[kTunStackVar] ?? '').isNotEmpty,
+    );
   }
   // Также пропускаем user-override'ы, которые могут прийти вне template.vars
   // (например, clash_api/secret, сохранённые раньше).
@@ -950,6 +967,22 @@ Future<BuildResult?> _buildConfig({
   // §729 — `lx.sniff_guard` ядро знает с lx.34; ниже блок снимается.
   applySniffGuardGate(config, coreVersion: settings.coreVersion);
   if (config['lx'] is Map && (config['lx'] as Map).isEmpty) config.remove('lx');
+  // 814 — быстрый отказ туннеля: пара ключей, только ядру, которое их знает.
+  // Выключатель — переменная пресета Traffic Processing.
+  final trafficPreset = template.selectableRules
+      .where((sr) => sr.presetId == kTrafficProcessingPresetId)
+      .firstOrNull;
+  final trafficRule = customRules
+      .where((cr) => cr.presetId == kTrafficProcessingPresetId)
+      .firstOrNull;
+  applyFastFail(
+    config,
+    coreVersion: settings.coreVersion,
+    sniffOwner: trafficRule?.id,
+    enabled: trafficPreset == null ||
+        trafficRule == null ||
+        presetBoolVar(trafficRule, trafficPreset, kFastFailVar) != false,
+  );
 
   // §125 — деградация dangling route_final → vpn-1. Ссылка на удалённое Направление
   // или legacy ✨auto (которого больше нет, Решение 2/3) схлопывается в vpn-1
@@ -1031,6 +1064,8 @@ Future<BuildResult?> _buildConfig({
       name: byName[name]?.defaultValue ?? '',
   };
 
+  // §695 итерация 4 — группы без единого включённого члена: не в конфиге.
+  final emptyDnsGroups = <String>{};
   await applyCustomDns(
     config,
     template.dnsOptions,
@@ -1042,6 +1077,7 @@ Future<BuildResult?> _buildConfig({
     dnsMirrors: unifiedApply.dnsMirrors,
     warningsOut: emitWarnings, // §312 — дропы членов DNS-групп
     droppedDnsDetoursOut: droppedDnsDetours, // §784 — SnackBar на Home
+    emptyDnsGroupsOut: emptyDnsGroups, // §695 итерация 4
     resolverDefaults: resolverDefaults, // §441 — Н10
     globalVars: vars, // §555/§570 — тела шаблонных серверов видят весь шаблон
     // §695 правило 5 — выбранное в пикерах включается в списке.
@@ -1102,13 +1138,28 @@ Future<BuildResult?> _buildConfig({
   final healedResolvers = healDanglingDnsResolvers(
     config,
     defaults: resolverDefaults,
+    // §695 итерация 4 — замена только из списка DNS пользователя.
+    presetTags: unifiedApply.dnsServerPresetIdByTag.keys.toSet(),
   );
   for (final h in healedResolvers) {
+    // §695 итерация 4 — группа выпала оттого, что все её члены выключены:
+    // выбор пользователя цел, замена только в этом конфиге (как у лаунчера,
+    // SPEC 212) — включит члена, и ссылка вернётся к группе.
+    if (emptyDnsGroups.contains(h.from)) {
+      emitWarnings.add('${h.field} switched to "${h.to}" in this config: '
+          'DNS group "${h.from}" has no enabled servers.');
+      continue;
+    }
     generatedVars[h.varName] = h.to;
     emitWarnings.add(
         '${h.field} reset to "${h.to}": DNS server "${h.from}" '
         'is not in the list.');
   }
+
+  // §695 итерация 4 — `domain_resolver` узла на сервер вне конфига
+  // (выключен, удалён, опустевшая группа) → резолвер по умолчанию этого
+  // конфига, без записи в настройки.
+  emitWarnings.addAll(healDanglingNodeDomainResolvers(config));
 
   // §246 hotfix — легаси `strategy` в dns.rules × query_type/ip_version
   // (FakeIP §228, Force IPv4 §253) = fatal у ядра 1.14 на старте. Снимаем
@@ -1121,6 +1172,20 @@ Future<BuildResult?> _buildConfig({
         'incompatible with query_type/ip_version DNS rules (e.g. FakeIP or '
         'Force IPv4) — kernel would reject the config. Resolution falls back '
         'to the global DNS strategy.');
+  }
+
+  // 817 — строгий разбор правил ядром.
+  emitWarnings.addAll(healCoreStrictRules(
+    config,
+    coreVersion: settings.coreVersion,
+    ruleNames: {for (final r in customRules) r.id: r.name},
+  ));
+  final pairHealed =
+      healTlsFragmentPair(config, coreVersion: settings.coreVersion);
+  if (pairHealed.isNotEmpty) {
+    emitWarnings.add('TLS Fragment and TLS Record Fragment are both on for '
+        '${pairHealed.length} server(s). The core takes only one of them, '
+        'TLS Record Fragment is used.');
   }
 
   // §281 — неизвестный uTLS fingerprint = fatal у ядра при создании outbound
@@ -1167,6 +1232,9 @@ Future<BuildResult?> _buildConfig({
   final graphCodes = <RegistryWarning>[];
   final detourThroughGroup = <(String, String)>[];
   final detourUnavailable = <(String, String)>[...detourReport.unavailable];
+  // Служебные строки санитайзера о Направлении в block: в журнал идут ниже,
+  // если о нём нет записи реестра (контракт 1.1.222).
+  final blockedDirectionLines = <(String, String)>[];
   emitWarnings.addAll(sanitizeOutboundGraph(
     config,
     directionTags: {for (final c in directions) c.tag},
@@ -1175,6 +1243,8 @@ Future<BuildResult?> _buildConfig({
         detourThroughGroup.add((node, group)),
     onDetourUnavailable: (node, target) =>
         detourUnavailable.add((node, target)),
+    onBlockedDirectionLine: (dir, line) =>
+        blockedDirectionLines.add((dir, line)),
   ));
   // Фича 033 — группа из ссылок, снятая санитайзером уже после сборки
   // (её единственный член — двойник `-auto`, который не написан, и т. п.):
@@ -1231,12 +1301,17 @@ Future<BuildResult?> _buildConfig({
     }
     // Задача 790 — цель-сервер, чей тег забрал узел подписки или папки:
     // правило снимается, DNS-сервер выпадает (узлы подписок под запретом).
+    final folderTargets =
+        folderTargetTags(lists, (n) => ctx.emittedTagByNode[n]);
     capturedTargets.addAll(findCapturedTargets(
       config,
       nodeSourceByTag: {
         for (final list in lists)
           if (list is! UserServer)
-            for (final n in list.nodes) ?ctx.emittedTagByNode[n]: list.name,
+            for (final n in list.nodes)
+              if (ctx.emittedTagByNode[n] case final tag?
+                  when !folderTargets.contains(tag))
+                tag: list.name,
       },
       storedRuleTargetById: {
         for (final cr in customRules)
@@ -1288,16 +1363,75 @@ Future<BuildResult?> _buildConfig({
     for (final list in lists)
       for (final n in list.nodes) ?ctx.emittedTagByNode[n]: list,
   };
+  // Контракт 1.1.221 — Направление, из которого правило 4 вынуло все
+  // серверы, заблокировано или ведёт напрямую: его узлам вместо
+  // `node_detour_through_group` — код этого исхода, одна запись на пару
+  // (источник, Направление); пара по двойнику `-auto` идёт туда же.
+  final emptiedDirections = emptiedDirectionCodes(config, directions);
+  final entriesByTag = configEntriesByTag(config);
+  final detourRemovedNodes = {for (final (node, _) in detourUnavailable) node};
+  final throughGroup = <(String, String)>[];
+  final throughEmptied = <String, List<(String, String)>>{};
+  final merged = mergeDirectionTwinGroups(detourThroughGroup, directions);
+  String? emptiedOf(String group) => emptiedDirections.containsKey(group)
+      ? group
+      : directionOfTwin(group, directions);
+  // Контракт 1.1.222/1.1.224 — Направление без серверов по любой причине
+  // (фильтр никого не отобрал, отобранные вынуты, то и другое): запись
+  // получают все узлы, чей detour ведёт в него (сама цель или группа без
+  // живых участников, кроме таких Направлений). Никто не ходит — записей нет.
+  final riders =
+      emptiedDirectionRiders(entriesByTag, emptiedDirections.keys.toSet());
+  final riderSet = riders.toSet();
+  for (final (node, group) in merged) {
+    final dir = emptiedOf(group);
+    final code = dir == null ? null : emptiedDirections[dir];
+    if (code != null && riderSet.contains((node, dir!))) {
+      throughEmptied.putIfAbsent(code, () => []).add((node, dir));
+    } else if (!detourLeadsTo(entriesByTag, node, group) &&
+        detourRemovedNodes.contains(node)) {
+      // detour узла сборка сняла (цель снята каскадом), узел идёт напрямую
+      // и уже назван в `detour_unavailable`: «по-прежнему ходят через
+      // группу» про него было бы ложью.
+      continue;
+    } else {
+      throughGroup.add((node, group));
+    }
+  }
+  // Узлы, что в состав не входили: после вынутых, в порядке конфига.
+  for (final (node, dir) in riders) {
+    throughEmptied
+        .putIfAbsent(emptiedDirections[dir]!, () => [])
+        .add((node, dir));
+  }
+  // Служебная строка санитайзера о том же Направлении — только если записи
+  // реестра о нём нет: событие называется в журнале ровно один раз.
+  final reportedDirections = {
+    for (final list in throughEmptied.values)
+      for (final (_, dir) in list) dir,
+  };
+  for (final (dir, line) in blockedDirectionLines) {
+    if (!reportedDirections.contains(dir)) emitWarnings.add(line);
+  }
   // §739 (контракт 1.1.171) — `detour_unavailable`: цель detour недоступна,
   // detour снят, узел остался и ходит напрямую. Та же адресация: одна запись
   // на пару (источник, цель), бейдж источника и карточка каждого узла.
   final detourCodes = [
-    ..._sourceNodeCodes(
-      detourThroughGroup,
+    for (final (w, tags) in _sourceNodeCodes(
+      throughGroup,
       code: kNodeDetourThroughGroupCode,
       subjectParam: 'group',
       sourceOfTag: sourceOfTag,
-    ),
+    ))
+      (withDirectionGroupLabel(w, directions), tags),
+    for (final e in throughEmptied.entries)
+      for (final (w, tags) in _sourceNodeCodes(
+        e.value,
+        code: e.key,
+        subjectParam: 'direction',
+        sourceOfTag: sourceOfTag,
+      ))
+        (withDirectionName(w, directions), tags),
     ..._sourceNodeCodes(
       detourUnavailable,
       code: kDetourUnavailableCode,
@@ -1447,6 +1581,15 @@ List<PresetNode> _collectPresetNodes(List<ServerList> lists, _BuildCtx ctx) {
 /// которые своим detour ходят через неё же (правило 4 граф-санитайзера).
 const kNodeDetourThroughGroupCode = 'node_detour_through_group';
 
+/// Контракт 1.1.221 — вместо [kNodeDetourThroughGroupCode]: Направление
+/// осталось без серверов и заблокировано, узлы через него — тоже.
+const kNodeDetourThroughBlockedDirectionCode =
+    'node_detour_through_blocked_direction';
+
+/// Контракт 1.1.221 — вместо [kNodeDetourThroughGroupCode]: в Направлении
+/// остался только direct, узлы через него подключаются напрямую.
+const kNodeDetourDirectionNowDirectCode = 'node_detour_direction_now_direct';
+
 /// §739 (контракт 1.1.171) — код записи: цель detour источника или узла в
 /// собранном конфиге недоступна (правило 1 граф-санитайзера), detour снят,
 /// узлы остались в конфиге и ходят напрямую.
@@ -1487,6 +1630,8 @@ RegistryWarning ruleTargetMissingWarning(DroppedRuleTarget d) =>
 /// запись ищется в логе (как у `group_member_dropped`).
 String _buildCodeLine(RegistryWarning w) {
   var tags = w.code == kNodeDetourThroughGroupCode ||
+          w.code == kNodeDetourThroughBlockedDirectionCode ||
+          w.code == kNodeDetourDirectionNowDirectCode ||
           w.code == kDetourUnavailableCode
       ? w.params['tags']
       : null;
@@ -1500,6 +1645,189 @@ String _buildCodeLine(RegistryWarning w) {
     }
   }
   return '${w.renderEn()}${tags == null ? '' : ': $tags'} [${w.code}]';
+}
+
+/// Пары «узел, группа» правила 4: запись по двойнику `<tag>-auto` у узла,
+/// вынутого и из самого Направления, сливается с ней (одна запись на пару
+/// «узел, Направление»). Группа остаётся ТЕГОМ — параметр `group` контракта
+/// машинный (лаунчер читает тег); подпись ставит [withDirectionGroupLabel].
+List<(String, String)> mergeDirectionTwinGroups(
+    List<(String, String)> pairs, List<Direction> directions) {
+  final byTwin = {for (final d in directions) d.autoTag: d.tag};
+  final direct = {for (final p in pairs) p};
+  return [
+    for (final (node, group) in pairs)
+      if (byTwin[group] case final parent?
+          when direct.contains((node, parent)))
+        (node, parent)
+      else
+        (node, group),
+  ];
+}
+
+/// Подпись Направления для показа человеку поверх тега в `group`
+/// ([RegistryWarning.displayParams]): Направление — [Direction.displayLabel],
+/// двойник — она же с `(auto)`; прочие группы — без подписи (тег и есть имя).
+RegistryWarning withDirectionGroupLabel(
+    RegistryWarning w, List<Direction> directions) {
+  final group = w.params['group'];
+  String? label;
+  for (final d in directions) {
+    if (group == d.tag) label = d.displayLabel;
+    if (group == d.autoTag) label = '${d.displayLabel} (auto)';
+  }
+  if (label == null) return w;
+  return RegistryWarning(
+    code: w.code,
+    path: w.path,
+    value: w.value,
+    params: w.params,
+    ownerTag: w.ownerTag,
+    applied: w.applied,
+    displayParams: {'group': label},
+  );
+}
+
+/// Контракт 1.1.221 — Направления собранного [config] без серверов: в
+/// составе селектора только `block` / `direct-out`. Значение — код записи
+/// для их узлов по тому, куда идёт трафик (`default`, а без него первая
+/// опция, как у ядра): `block` — [kNodeDetourThroughBlockedDirectionCode],
+/// `direct-out` — [kNodeDetourDirectionNowDirectCode]. Прочие Направления
+/// (есть сервер, группа или другое Направление) в карту не попадают.
+Map<String, String> emptiedDirectionCodes(
+    Map<String, dynamic> config, List<Direction> directions) {
+  final byTag = configEntriesByTag(config);
+  final out = <String, String>{};
+  for (final d in directions) {
+    final e = byTag[d.tag];
+    if (e == null || e['type'] != 'selector') continue;
+    final members = [
+      for (final m in (e['outbounds'] as List<dynamic>? ?? const []))
+        if (m is String) m,
+    ];
+    if (members.isEmpty ||
+        members.any(
+            (m) => m != kBlockOutboundTag && m != kDirectOutboundTag)) {
+      continue;
+    }
+    final def = e['default'];
+    final effective =
+        def is String && members.contains(def) ? def : members.first;
+    out[d.tag] = effective == kBlockOutboundTag
+        ? kNodeDetourThroughBlockedDirectionCode
+        : kNodeDetourDirectionNowDirectCode;
+  }
+  return out;
+}
+
+/// Контракт 1.1.222 — все узлы собранного конфига (записи по тегу —
+/// [configEntriesByTag]), чей `detour` ведёт в Направление из [emptied]:
+/// пары «узел, Направление» в порядке конфига. Не только вынутые из
+/// состава: трафик узла, что в Направление и не входил, блокируется или идёт
+/// напрямую точно так же. Узел со снятым detour сюда не попадает.
+List<(String, String)> emptiedDirectionRiders(
+    Map<String, Map<String, dynamic>> byTag, Set<String> emptied) {
+  if (emptied.isEmpty) return const [];
+  return [
+    for (final e in byTag.entries)
+      if (e.value['detour'] case final String d when d.isNotEmpty)
+        for (final dir
+            in leadsOnlyIntoEmptied(d, emptied, byTag, <String>{}) ?? const [])
+          (e.key, dir),
+  ];
+}
+
+/// Опустевшие Направления, в которые ведёт тег [t], если других путей нет:
+/// [t] — само такое Направление либо группа, в составе которой (вглубь)
+/// только они. Группа, где есть хоть что-то живое (сервер, `block`,
+/// `direct-out`, другое Направление), — `null`: трафик узла может идти туда,
+/// и «blocked too» / «goes directly» про него было бы ложью. Зеркало
+/// `leadsOnlyIntoEmptied` лаунчера.
+List<String>? leadsOnlyIntoEmptied(String t, Set<String> emptied,
+    Map<String, Map<String, dynamic>> byTag, Set<String> visiting) {
+  if (emptied.contains(t)) return [t];
+  final e = byTag[t];
+  final type = e?['type'];
+  if (type != 'selector' && type != 'urltest') return null;
+  final members = [
+    for (final m in (e!['outbounds'] as List<dynamic>? ?? const []))
+      if (m is String) m,
+  ];
+  if (members.isEmpty || !visiting.add(t)) return null;
+  try {
+    final out = <String>[];
+    for (final m in members) {
+      final r = leadsOnlyIntoEmptied(m, emptied, byTag, visiting);
+      if (r == null) return null;
+      for (final dir in r) {
+        if (!out.contains(dir)) out.add(dir);
+      }
+    }
+    return out;
+  } finally {
+    visiting.remove(t);
+  }
+}
+
+/// Тег Направления, чей двойник `-auto` — [tag]; `null` — не двойник.
+String? directionOfTwin(String tag, List<Direction> directions) {
+  for (final d in directions) {
+    if (d.autoTag == tag) return d.tag;
+  }
+  return null;
+}
+
+/// Ведёт ли `detour` узла [node] собранного конфига (записи по тегу —
+/// [configEntriesByTag]) в [target]: сама цель или состав групп вглубь.
+/// Узел, чей detour сборка сняла, — нет: он идёт напрямую, и текст «идёт
+/// через Направление» про него был бы ложью.
+bool detourLeadsTo(
+    Map<String, Map<String, dynamic>> byTag, String node, String target) {
+  final d = byTag[node]?['detour'];
+  if (d is! String || d.isEmpty) return false;
+  final seen = <String>{};
+  final queue = <String>[d];
+  while (queue.isNotEmpty) {
+    final tag = queue.removeLast();
+    if (tag == target) return true;
+    if (!seen.add(tag)) continue;
+    final e = byTag[tag];
+    final type = e?['type'];
+    if (type != 'selector' && type != 'urltest') continue;
+    for (final m in (e!['outbounds'] as List<dynamic>? ?? const [])) {
+      if (m is String) queue.add(m);
+    }
+  }
+  return false;
+}
+
+/// Записи `outbounds` и `endpoints` конфига по тегу.
+Map<String, Map<String, dynamic>> configEntriesByTag(
+        Map<String, dynamic> config) =>
+    {
+      for (final key in const ['outbounds', 'endpoints'])
+        for (final o in (config[key] as List<dynamic>? ?? const []))
+          if (o is Map<String, dynamic> && o['tag'] is String)
+            o['tag'] as String: o,
+    };
+
+/// Контракт 1.1.221 — параметр `direction` несёт название Направления, как
+/// его видит человек (`desc` реестра: «у LxBox — его название»), а не тег.
+RegistryWarning withDirectionName(
+    RegistryWarning w, List<Direction> directions) {
+  final tag = w.params['direction'];
+  for (final d in directions) {
+    if (d.tag != tag) continue;
+    return RegistryWarning(
+      code: w.code,
+      path: w.path,
+      value: w.value,
+      params: {...w.params, 'direction': d.displayLabel},
+      ownerTag: w.ownerTag,
+      applied: w.applied,
+    );
+  }
+  return w;
 }
 
 /// §612 / §739 — пары «узел, предмет» (группа правила 4 либо недоступная цель
@@ -1696,14 +2024,11 @@ class _BuildCtx implements EmitContext {
       _taken.add(baseTag);
       return baseTag;
     }
-    for (var i = 1; i < 100000; i++) {
-      final c = '$baseTag-$i';
-      if (!_taken.contains(c)) {
-        _taken.add(c);
-        return c;
-      }
-    }
-    return baseTag;
+    // «X #2», «X #4» → «X #5» — одно правило с копиями (решение владельца
+    // 21.12.2026, контракт 1.1.244).
+    final c = nextCopyLabel(baseTag, _taken.contains);
+    _taken.add(c);
+    return c;
   }
 
   @override

@@ -606,6 +606,47 @@ void main() {
       ]);
     });
 
+    testWidgets('§807 — Accept routes: вкл пишет accept_routes = true',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final saved = <Map<String, Object?>>[];
+      await pump(tester,
+          data: [_status()],
+          onSaveFields: (f) async {
+            saved.add(f);
+            return true;
+          });
+      expect(tile(tester, 'tailscale-accept-routes').value, isFalse);
+      expect(find.text('Accept routes'), findsOneWidget);
+      expect(find.text('Use subnet routes advertised by other tailnet devices'),
+          findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tailscale-accept-routes')));
+      await tester.pump();
+      expect(saved, [
+        {'accept_routes': true},
+      ]);
+    });
+
+    testWidgets('§807 — Accept routes: выкл снимает поле', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final saved = <Map<String, Object?>>[];
+      await pump(tester,
+          data: [_status()],
+          body: const {'accept_routes': true},
+          onSaveFields: (f) async {
+            saved.add(f);
+            return true;
+          });
+      expect(tile(tester, 'tailscale-accept-routes').value, isTrue);
+      await tester.tap(find.byKey(const ValueKey('tailscale-accept-routes')));
+      await tester.pump();
+      expect(saved, [
+        {'accept_routes': null},
+      ]);
+    });
+
     testWidgets('Settings с записанным выходом: advertise заблокирован',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(800, 2400));
@@ -620,6 +661,8 @@ void main() {
 
     testWidgets('узел подписки — блока Settings нет', (tester) async {
       await pump(tester, data: [_status()]);
+      expect(
+          find.byKey(const ValueKey('tailscale-accept-routes')), findsNothing);
       expect(
           find.byKey(const ValueKey('tailscale-advertise-exit')), findsNothing);
       expect(find.byKey(const ValueKey('tailscale-taildrop-autosave')),
@@ -673,6 +716,15 @@ void main() {
           (tester) async {
         await pumpSettings(tester, body: _dropOn, running: const {});
         expect(find.text(hint), findsNothing);
+      });
+
+      testWidgets('§807 — Accept routes записан, ядро работает без него — '
+          'подпись', (tester) async {
+        await pumpSettings(tester,
+            body: const {'accept_routes': true},
+            running: const {'disable_taildrop': true});
+        expect(tile(tester, 'tailscale-accept-routes').value, isTrue);
+        expect(find.text(hint), findsOneWidget);
       });
 
       testWidgets('Advertise записан, ядро работает без него — подпись',

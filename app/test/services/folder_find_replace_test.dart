@@ -9,6 +9,7 @@ import 'package:lxbox/services/parser/source_classify.dart';
 import 'package:lxbox/services/folder_find_replace.dart';
 
 import '../parser/engine_test_setup.dart';
+import 'folder_rule_helper.dart';
 
 const _ini = '''[Interface]
 PrivateKey = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=
@@ -72,7 +73,7 @@ void main() {
   test('servers counted, unreadable member left out', () {
     final f = _folder();
     expect(f.members.last.node, isNull);
-    final plan = planFolderEdit(f, const FolderEditQuery());
+    final plan = planFolderEdit(f, oneRule());
     expect(plan.total, 4);
     // Пустое значение — все серверы; Enable — все уже включены.
     expect(plan.matched, 4);
@@ -83,9 +84,9 @@ void main() {
     final f = _folder();
     final plan = planFolderEdit(
         f,
-        const FolderEditQuery(
+        oneRule(
           value: 'tribukvy.ltd',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           find: 'tribukvy.ltd',
           replaceWith: 'limonix.pw',
         ));
@@ -111,9 +112,9 @@ void main() {
   test('empty Replace with: an address left broken stays as is', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           value: 'tribukvy.ltd',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           find: 'tribukvy.ltd',
         ));
     expect(plan.matched, 3);
@@ -127,10 +128,10 @@ void main() {
   test('empty Replace with removes a piece of the name', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'tag',
           value: 'RU-',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'tag',
           find: 'RU-',
         ));
@@ -141,10 +142,10 @@ void main() {
   test('port outside 1..65535 stays as is', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'tag',
           value: 'RU-',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'server_port',
           replaceWith: '70000',
         ));
@@ -155,11 +156,11 @@ void main() {
   test('set jc by field path, other values unchanged', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'type',
           op: ImportRuleOperator.equals,
           value: 'wireguard',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'jc',
           replaceWith: '6',
         ));
@@ -175,10 +176,10 @@ void main() {
   test('list index path writes peers.0.address', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'peers.0.address',
           value: 'a3.',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'peers.0.address',
           replaceWith: 'x.limonix.pw',
         ));
@@ -187,32 +188,33 @@ void main() {
     expect((json['peers'] as List).first['address'], 'x.limonix.pw');
   });
 
-  test('AWG MTU above 1280 in a .conf / link stays as is', () {
+  test('§473 — an MTU change is kept by an AWG .conf / link', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'type',
           op: ImportRuleOperator.equals,
           value: 'wireguard',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'mtu',
           replaceWith: '1400',
         ));
     final byIndex = {for (final i in plan.items) i.memberIndex: i};
-    expect(byIndex[0]!.status, FolderEditStatus.stays);
-    expect(byIndex[1]!.status, FolderEditStatus.stays);
-    // sing-box объект пишется как есть.
+    expect(byIndex[0]!.status, FolderEditStatus.change);
+    expect(byIndex[0]!.newRaw, contains('MTU = 1400'));
+    expect(byIndex[1]!.status, FolderEditStatus.change);
+    expect(byIndex[1]!.newRaw, contains('mtu=1400'));
     expect(byIndex[2]!.status, FolderEditStatus.change, reason: byIndex[2]!.reason + byIndex[2]!.lines.join());
   });
 
   test('disable with Not hits every server whose name lacks WARP', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'tag',
           value: 'WARP',
           negate: true,
-          action: FolderEditAction.disable,
+          action: ImportRuleAction.disable,
         ));
     expect(plan.items.map((i) => i.memberIndex), [3]);
     expect(plan.items.single.enabledAfter, isFalse);
@@ -221,11 +223,11 @@ void main() {
   test('tag rename returns the new name', () {
     final plan = planFolderEdit(
         _folder(),
-        const FolderEditQuery(
+        oneRule(
           field: 'tag',
           op: ImportRuleOperator.equals,
           value: 'RU-Moscow',
-          action: FolderEditAction.replace,
+          action: ImportRuleAction.replace,
           targetField: 'tag',
           replaceWith: 'RU-Moscow-1',
         ));
@@ -235,21 +237,21 @@ void main() {
 
   test('empty new name: the server stays, preview does not promise a change',
       () {
-    for (final q in const [
+    for (final q in [
       // Field tag, Find empty, Replace with empty: the whole name set to "".
-      FolderEditQuery(
+      oneRule(
         field: 'tag',
         op: ImportRuleOperator.equals,
         value: 'RU-Moscow',
-        action: FolderEditAction.replace,
+        action: ImportRuleAction.replace,
         targetField: 'tag',
       ),
       // Find the whole name, Replace with empty.
-      FolderEditQuery(
+      oneRule(
         field: 'tag',
         op: ImportRuleOperator.equals,
         value: 'RU-Moscow',
-        action: FolderEditAction.replace,
+        action: ImportRuleAction.replace,
         targetField: 'tag',
         find: 'RU-Moscow',
       ),
@@ -259,6 +261,78 @@ void main() {
       expect(plan.items.single.status, FolderEditStatus.stays);
       expect(plan.items.single.reason, "A server name can't be empty");
     }
+  });
+
+  test('two rules in one plan: the second sees the edit of the first', () {
+    final plan = planFolderEdit(_folder(), [
+      ...oneRule(
+          action: ImportRuleAction.replace, targetField: 'jc', replaceWith: '6'),
+      ...oneRule(
+          field: 'jc',
+          op: ImportRuleOperator.equals,
+          value: '6',
+          action: ImportRuleAction.replace,
+          targetField: 'jmin',
+          replaceWith: '50'),
+    ]);
+    // Каждый сервер (значение пусто): jc пишется всем, у vless его не было.
+    final json = jsonDecode(
+        plan.items.firstWhere((i) => i.memberIndex == 2).newRaw!) as Map;
+    expect(json['jc'], 6);
+    expect(json['jmin'], 50);
+    final ini = plan.items.firstWhere((i) => i.memberIndex == 0).newRaw!;
+    expect(ini, contains('Jc = 6'));
+    expect(ini, contains('Jmin = 50'));
+  });
+
+  test('conditions joined by OR hit the servers matching either', () {
+    final plan = planFolderEdit(_folder(), const [
+      ImportRule(
+        conditions: [
+          ImportRuleCondition(path: 'tag', pattern: 'WARP-1'),
+          ImportRuleCondition(path: 'tag', pattern: 'RU-'),
+        ],
+        matchMode: ImportRuleMatchMode.any,
+        action: ImportRuleAction.disable,
+      ),
+    ]);
+    expect(plan.items.map((i) => i.memberIndex), [0, 3]);
+    expect(plan.changes, 2);
+  });
+
+  test('Replace and Disable on one server: both applied, Disable wins', () {
+    final plan = planFolderEdit(_folder(), [
+      ...oneRule(
+          field: 'tag',
+          value: 'RU-',
+          action: ImportRuleAction.replace,
+          targetField: 'tag',
+          find: 'RU-',
+          replaceWith: 'MSK-'),
+      ...oneRule(
+          field: 'tag', value: 'MSK-', action: ImportRuleAction.disable),
+    ]);
+    final it = plan.items.single;
+    expect(it.status, FolderEditStatus.change);
+    expect(it.newName, 'MSK-Moscow');
+    expect(it.enabledAfter, isFalse);
+  });
+
+  test('a switched-off or unfinished rule is skipped', () {
+    final off = oneRule(action: ImportRuleAction.disable)
+        .map((r) => r.copyWith(enabled: false))
+        .toList();
+    expect(planFolderEdit(_folder(), off).matched, 0);
+    // «Каждый сервер» + частичная замена без искомого: выполнять нечего.
+    const noNeedle = [
+      ImportRule(
+        conditions: [ImportRuleCondition()],
+        targetPath: 'tag',
+        replacement: 'x',
+        replaceMode: ImportRuleReplaceMode.substitute,
+      ),
+    ];
+    expect(planFolderEdit(_folder(), noNeedle).matched, 0);
   });
 
   test('field suggestions come from the folder servers', () {
