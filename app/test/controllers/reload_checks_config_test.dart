@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/models/home_state.dart';
+import 'package:lxbox/services/core_reject/core_reject_guard.dart';
+import 'package:lxbox/services/core_reject/core_reject_state.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -191,13 +193,32 @@ void main() {
   test('работающий конфиг ядру не показывают', () async {
     final same = HomeController()
       ..debugSeedNodeState(group: 'vpn-1', activeNode: 'n1')
-      ..debugSetConfigRaw('{"old":1}');
+      ..debugSetConfigRaw('{"old":1}')
+      ..debugSetRunningConfigRaw('{"old":1}');
     addTearDown(same.dispose);
 
     expect(await same.reloadVpn(), isTrue);
 
     expect(checked, isEmpty);
     expect(reloads, 1);
+  });
+
+  // Эмулятор 21.12: снимок после прошлого перезапуска ещё не пришёл, повторная
+  // запись того же конфига погасила флаг — Reload шёл без проверки, и узел,
+  // который ядро не принимает, гасил VPN.
+  test('флаг погашен, а снимка работающего нет — конфиг проверяется',
+      () async {
+    final pending = HomeController()
+      ..debugSeedNodeState(group: 'vpn-1', activeNode: 'n1')
+      ..debugSetConfigRaw('{"new":1}');
+    addTearDown(pending.dispose);
+    answer = (_) => {'ok': false, 'error': 'bad key length'};
+
+    expect(await pending.reloadVpn(), isFalse);
+
+    expect(checked, ['{"new":1}']);
+    expect(reloads, 0);
+    expect(pending.state.tunnel, TunnelStatus.connected);
   });
 
   // Решение владельца 21.12.2026: мешающие узлы выключаются, как при Start.
@@ -221,6 +242,38 @@ void main() {
       expect(checked, ['{"new":1}', '{"healed":1}']);
       expect(reloads, 1);
       expect(controller.reloadRefusal, isNull);
+    });
+
+    test('туннель моргнул в ходе перезапуска — плашка выключенных узлов на месте',
+        () async {
+      CoreRejectState.I.resetForTest();
+      addTearDown(CoreRejectState.I.resetForTest);
+      answer = (config) => config == '{"new":1}'
+          ? {'ok': false, 'error': 'bad key length'}
+          : {'ok': true};
+      controller.bindReloadRefusalHealer((error) async {
+        CoreRejectState.I.finish(
+            const CoreRejectRun(
+                outcome: CoreRejectOutcome.startedWithDisabled,
+                disabled: [DisabledNode(tag: 'QA-BAD', reason: 'bad key')]),
+            restart: true);
+        controller.debugSetConfigRaw('{"healed":1}');
+        return (clean: true, error: '');
+      });
+
+      expect(await controller.reloadVpn(), isTrue);
+      controller.debugHandleStatusEvent(const TunnelStatusEvent(
+          status: TunnelStatus.disconnected, raw: 'Stopped'));
+
+      expect(CoreRejectState.I.bannerVisible, isTrue);
+      expect(CoreRejectState.I.bannerOnRestart, isTrue);
+
+      // Следующее падение туннеля — уже обычное: плашка уходит.
+      controller.debugHandleStatusEvent(const TunnelStatusEvent(
+          status: TunnelStatus.connected, raw: 'Started'));
+      controller.debugHandleStatusEvent(const TunnelStatusEvent(
+          status: TunnelStatus.disconnected, raw: 'Stopped'));
+      expect(CoreRejectState.I.bannerVisible, isFalse);
     });
 
     test('вылечить не вышло — как раньше, причина последнего отказа',

@@ -748,8 +748,17 @@ class HomeController extends ChangeNotifier
       }
       _stopHeartbeat();
       // §498 — плашка страховки сообщает о прошедшем старте; при Stop/Disconnected
-      // уходит сама. Вердикты на узлах не снимаются.
-      CoreRejectState.I.dismissBanner();
+      // уходит сама. Вердикты на узлах не снимаются. Исключение — плашка
+      // перезапуска (818): туннель может моргнуть в ходе того же перезапуска,
+      // ради которого узлы выключены, и плашка ушла бы, не показавшись.
+      final holdUntil = _restartBannerHoldUntil;
+      _restartBannerHoldUntil = null;
+      if (holdUntil != null && DateTime.now().isBefore(holdUntil)) {
+        _addDebug(DebugSource.app,
+            '[vpn] tunnel down during the restart: the banner of the nodes turned off stays');
+      } else {
+        CoreRejectState.I.dismissBanner();
+      }
       // §141 P1.2b / §286 — единый контракт «tunnel down»: гасим ВСЁ пробирование
       // (mass-ping + auto-ping-таймер + folder-probe sweep'ы) ПЕРЕД гашением
       // Направления, симметрично `_onTunnelDead`. Иначе воркеры/пробы дописывают
@@ -1371,6 +1380,11 @@ class HomeController extends ChangeNotifier
   String? get reloadRefusal => _reloadRefusal;
   String? _reloadRefusal;
 
+  /// До какого момента падение туннеля не снимает плашку узлов, выключенных
+  /// перед перезапуском (818): перезапуск может пройти с кратким обрывом.
+  DateTime? _restartBannerHoldUntil;
+  static const _restartBannerHold = Duration(seconds: 60);
+
   /// Задача 818, решение владельца 21.12.2026 — что делать с отказом ядра
   /// перед перезапуском: выключить названные узлы, как при Start
   /// (`healReloadRefusal`). Привязывает экран, у которого есть контроллер
@@ -1494,7 +1508,13 @@ class HomeController extends ChangeNotifier
   /// native, таймаут) — reload идёт как прежде.
   Future<bool> _savedConfigAccepted() async {
     _reloadRefusal = null;
-    if (!_state.configChangedNeedRestart) return true;
+    // Флаг «нужен перезапуск» без снимка работающего конфига не доказывает,
+    // что ядро уже на сохранённом: после прошлого перезапуска снимок ещё не
+    // пришёл, а повторная запись того же конфига флаг гасит (дифф с прошлой
+    // записью). Тогда проверяем, как при поднятом флаге.
+    if (!_state.configChangedNeedRestart && _state.runningConfigRaw != null) {
+      return true;
+    }
     _checkingBeforeReload = true;
     var healed = false;
     try {
@@ -1517,7 +1537,11 @@ class HomeController extends ChangeNotifier
           if (_disposed || _state.tunnel != TunnelStatus.connected) {
             return false;
           }
-          if (r.clean) continue;
+          if (r.clean) {
+            _restartBannerHoldUntil =
+                DateTime.now().add(_restartBannerHold);
+            continue;
+          }
           if (r.error.isEmpty) return false; // отменил человек
           refusal = r.error;
         }

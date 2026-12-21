@@ -57,3 +57,11 @@ fails to start, for example a port in use.
 - Switching nodes off on restart: `app/test/services/core_reject_guard_test.dart`
   (group 818), `app/test/controllers/reload_checks_config_test.dart`; the
   emulator check goes with the core `v1.15.0-lx.1-rc.7` acceptance.
+- Emulator, 21.12, two defects found and fixed:
+  - Reload went without a check, and a node the core refuses stopped the VPN
+    (1 of 25 taps). Right after a restart the app had no copy of the running
+    config yet, and saving the same config again cleared the "restart needed"
+    flag. Now Reload checks the config whenever that copy is missing.
+  - The banner of the nodes turned off on restart did not show: the tunnel
+    dropped for a moment during that restart, and a dropped tunnel takes the
+    banner away. Now the first drop within 60 s after such a restart keeps it.
