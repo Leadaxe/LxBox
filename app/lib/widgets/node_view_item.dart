@@ -27,6 +27,7 @@ class NodeViewItem {
     required this.tunnelUp,
     required this.busy,
     required this.urltestNow,
+    this.selectedLabel,
     required this.hasDetour,
     required this.protocolLabel,
     this.outboundType,
@@ -88,6 +89,11 @@ class NodeViewItem {
   /// строкой `→ <tag>` ниже имени группы). `null` если это не group или
   /// urltest не выбрал ничего.
   final String? urltestNow;
+
+  /// Обращение 262 — у Направления внутри Направления: что выбрано в нём,
+  /// уже готовым именем (сервер, Направление, «Direct»). Показывается после
+  /// тега строкой `→ <имя>`. `null` — не вложенное Направление или выбора нет.
+  final String? selectedLabel;
 
   /// True если у ноды есть chained detour outbound. Влияет на context menu
   /// (показываем «Copy detour» / «Copy server + detour»).
