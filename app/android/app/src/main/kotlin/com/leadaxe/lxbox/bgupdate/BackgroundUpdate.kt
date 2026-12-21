@@ -5,6 +5,8 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -61,6 +63,12 @@ object BackgroundUpdate {
     private const val KEY_RULE_SETS_ATTEMPT = "rule_sets_attempt_ms"
     private const val KEY_USAGE_DUE = "usage_due_at_ms"
     private const val KEY_USAGE_TUNNEL = "usage_needs_tunnel"
+
+    /** «Don't send while roaming»: `false` — слать и в роуминге; нет — не слать. */
+    private const val KEY_USAGE_NOT_ROAMING = "usage_not_roaming"
+
+    /** Отметка [KEY_USAGE_JOB_DUE]: задание ждёт сети не в роуминге. */
+    private const val ROAMING_WAIT = "roaming"
 
     /** Срок, на который поставлено разовое задание [DUE_JOB_ID]. */
     private const val KEY_USAGE_JOB_DUE = "usage_job_due_at_ms"
@@ -127,11 +135,44 @@ object BackgroundUpdate {
         val p = load(ctx)
         val due = p.long(KEY_USAGE_DUE, Long.MAX_VALUE)
         if (due >= NEVER_MS || System.currentTimeMillis() < due) return false
+        if (notRoamingOnly(p) && isRoaming(ctx)) return false
         if (p.getProperty(KEY_USAGE_TUNNEL) == "true" &&
             !(com.leadaxe.lxbox.vpn.UsageJournal.tunnelLikelyUp(ctx) && serviceProcessAlive(ctx))
         ) return false
         return true
     }
+
+    private fun notRoamingOnly(p: Properties) = p.getProperty(KEY_USAGE_NOT_ROAMING) != "false"
+
+    private fun usageNetworkType(p: Properties) =
+        if (notRoamingOnly(p)) JobInfo.NETWORK_TYPE_NOT_ROAMING else JobInfo.NETWORK_TYPE_ANY
+
+    /**
+     * Сеть в роуминге. При поднятом VPN сеть по умолчанию — туннель: смотрится
+     * нижележащая — любая не-VPN сеть с интернетом без роуминга (Wi-Fi) значит
+     * «не в роуминге», как и выбор системы (Wi-Fi впереди сотовой). Сети нет —
+     * не роуминг: запрос просто не дойдёт.
+     */
+    fun isRoaming(ctx: Context): Boolean = runCatching {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return false
+        val active = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(active) ?: return false
+        if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+            return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+        }
+        var underlying = false
+        @Suppress("DEPRECATION")
+        val all = cm.allNetworks
+        for (n in all) {
+            val c = runCatching { cm.getNetworkCapabilities(n) }.getOrNull() ?: continue
+            if (c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+                !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            ) continue
+            if (c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)) return false
+            underlying = true
+        }
+        underlying
+    }.getOrDefault(false)
 
     /**
      * Процесс сервиса VPN (`:bg`) запущен. Список процессов своего приложения
@@ -156,11 +197,15 @@ object BackgroundUpdate {
         ensureJob(ctx)
     }
 
-    /** Срок статистики от Dart; [needsTunnel] — слать только при туннеле. */
-    fun scheduleUsage(ctx: Context, dueAtMs: Long, needsTunnel: Boolean) {
+    /**
+     * Срок статистики от Dart; [needsTunnel] — слать только при туннеле;
+     * [notRoaming] — не слать в роуминге.
+     */
+    fun scheduleUsage(ctx: Context, dueAtMs: Long, needsTunnel: Boolean, notRoaming: Boolean) {
         edit(ctx) {
             it.setProperty(KEY_USAGE_DUE, dueAtMs.toString())
             it.setProperty(KEY_USAGE_TUNNEL, needsTunnel.toString())
+            it.setProperty(KEY_USAGE_NOT_ROAMING, notRoaming.toString())
         }
         ensureJob(ctx)
     }
@@ -200,7 +245,8 @@ object BackgroundUpdate {
             val marker = File(File(ctx.noBackupFilesDir, com.leadaxe.lxbox.vpn.UsageJournal.DIR),
                 com.leadaxe.lxbox.vpn.UsageJournal.WINDOW)
             if (!marker.exists()) return
-            if (System.currentTimeMillis() < load(ctx).long(KEY_USAGE_DUE, Long.MAX_VALUE)) return
+            val p = load(ctx)
+            if (System.currentTimeMillis() < p.long(KEY_USAGE_DUE, Long.MAX_VALUE)) return
             val js = ctx.getSystemService(JobScheduler::class.java) ?: return
             if (js.getPendingJob(KICK_JOB_ID) != null) return
             val info = JobInfo.Builder(
@@ -212,7 +258,7 @@ object BackgroundUpdate {
                 // условиях (эмулятор, Android 16, экран включён); со сроком —
                 // 18 секунд. Почему система его держала, не установлено.
                 .setOverrideDeadline(KICK_DEADLINE_MS)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setRequiredNetworkType(usageNetworkType(p))
                 .build()
             val r = js.schedule(info)
             Log.i(TAG, "usage kick scheduled: ${if (r == JobScheduler.RESULT_SUCCESS) "ok" else "failed"}")
@@ -236,6 +282,23 @@ object BackgroundUpdate {
             val due = p.long(KEY_USAGE_DUE, Long.MAX_VALUE)
             val now = System.currentTimeMillis()
             val pending = js.getPendingJob(DUE_JOB_ID) != null
+            // Срок прошёл, а сеть в роуминге при «не слать в роуминге»: то же
+            // задание ждёт сети не в роуминге — без задержки и крайнего срока.
+            if (due < NEVER_MS && due <= now && notRoamingOnly(p) && isRoaming(ctx)) {
+                if (pending && p.getProperty(KEY_USAGE_JOB_DUE) == ROAMING_WAIT) return
+                val info = JobInfo.Builder(
+                    DUE_JOB_ID, ComponentName(ctx, BackgroundUpdateJobService::class.java),
+                )
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_NOT_ROAMING)
+                    .setPersisted(true)
+                    .build()
+                val r = js.schedule(info)
+                if (r == JobScheduler.RESULT_SUCCESS) {
+                    edit(ctx) { it.setProperty(KEY_USAGE_JOB_DUE, ROAMING_WAIT) }
+                }
+                Log.i(TAG, "usage job waits for a network not in roaming: ${if (r == JobScheduler.RESULT_SUCCESS) "ok" else "failed"}")
+                return
+            }
             if (due >= NEVER_MS || due <= now) {
                 if (pending) {
                     js.cancel(DUE_JOB_ID)
@@ -251,7 +314,7 @@ object BackgroundUpdate {
             )
                 .setMinimumLatency(latency)
                 .setOverrideDeadline(latency + DUE_JOB_SLACK_MS)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setRequiredNetworkType(usageNetworkType(p))
                 .setPersisted(true)
                 .build()
             val r = js.schedule(info)
@@ -328,9 +391,11 @@ object BackgroundUpdate {
                     ctx,
                     call.argument<Number>("dueAtMs")?.toLong() ?: Long.MAX_VALUE,
                     call.argument<Boolean>("needsTunnel") ?: true,
+                    call.argument<Boolean>("notRoaming") ?: true,
                 )
                 result.success(null)
             }
+            "usageRoaming" -> result.success(isRoaming(ctx))
             "usageClaim" -> result.success(
                 claimUsage(call.argument<String>("token") ?: "", pass = !window),
             )

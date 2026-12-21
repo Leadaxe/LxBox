@@ -8228,6 +8228,9 @@
   "Send only through the VPN or proxy": {
     "value": "仅通过 VPN 或代理发送"
   },
+  "Don't send while roaming": {
+    "value": "漫游时不发送"
+  },
   "See what is sent": {
     "value": "查看发送内容"
   },

@@ -1242,3 +1242,44 @@ a path and the report leaves at it; the delay expires while the tunnel is down
 — the report leaves at the first check with the tunnel; a far-future delay is
 rolled again; the due time handed to Android keeps the stored delay. Kotlin is
 built by CI; the device path is not run in this revision.
+
+## Revision: Don't send while roaming, 2026-12-22
+
+**Owner's decision (verbatim, 2026-12-22):** «лучше с галкой по умолчанию
+включенной — не отправлять в роуминге».
+
+**What the person sees.**
+- A new switch **Don't send while roaming** (RU «Не отправлять в роуминге»):
+  in the one-time question under the main box (greyed out while the main box
+  is unticked) and in App Settings → General right after **Send only through
+  the VPN or proxy** (greyed out while sharing is off). No subtitle.
+- On by default, also for people who had statistics on before it appeared: a
+  missing value counts as on.
+
+**Behaviour.**
+- Stored next to **Send only through the VPN or proxy** in the statistics file
+  (`no_roaming`), not in the settings; the Debug API state shows it.
+- With the switch on, a check on a roaming network sends nothing and writes
+  nothing: collected days, the random delay, the next-attempt time and the
+  registration stay as they were; the next check on a network that is not
+  roaming sends as usual.
+- Roaming is Android's view of the active network (no "not roaming"
+  capability). With the VPN on, the network under the VPN counts: the phone is
+  roaming only if every underlying network with internet is roaming.
+- The background job: the one-off job at the due time and the tunnel kick ask
+  Android for a network that is not roaming; the due-time job also checks
+  roaming itself when it wakes (Android starts it at the deadline without the
+  network condition) and, while roaming, is reposted to wait for a network
+  that is not roaming, without a deadline. The hourly job shared with
+  subscriptions is unchanged.
+- With the switch off nothing changes against the earlier behaviour.
+- The usage feature flags are not extended: the neighbouring statistics
+  switches are not reported there either.
+
+**Verification.** `usage_sender_test.dart`: roaming with the switch on — no
+send, delay and next-attempt time kept, the background gets "not roaming";
+off roaming — sent; switch off — sent while roaming; a file without the key
+reads as on. `usage_stats_prompt_test.dart`: the box is ticked by default,
+greyed out with the main box unticked, its state is saved on OK. Kotlin is
+built by CI; the device path (emulator `gsm data roaming`) is handed to the
+emulator session.

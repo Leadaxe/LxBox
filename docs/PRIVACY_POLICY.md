@@ -99,7 +99,9 @@ the summary leaves only while the VPN is on — in proxy-only mode, through the
 app's local proxy — so the server sees the address of your VPN server, not
 yours. The app does not check which way the request actually goes: your own
 routing rules can send it past the VPN. With that switch off, it can leave any
-time there is a network.
+time there is a network. With **Don't send while roaming** on (the default),
+nothing leaves while the phone is roaming: the summary waits for a network
+that is not roaming.
 
 **Where it goes.** To the developer's statistics server
 `stats.lxbox-bot.workers.dev`, run on Cloudflare Workers, over HTTPS. The

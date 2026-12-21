@@ -52,6 +52,11 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
     if (mounted) setState(() => _s = s);
   }
 
+  Future<void> _setNoRoaming(bool on) async {
+    final s = await UsageSender.I.setNoRoaming(on);
+    if (mounted) setState(() => _s = s);
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -115,6 +120,12 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
           secondary: const Icon(Icons.vpn_lock_outlined),
           value: s?.onlyTunnel ?? true,
           onChanged: share ? _setOnlyTunnel : null,
+        ),
+        SwitchListTile(
+          title: Text(getLocalText.s("Don't send while roaming")),
+          secondary: const Icon(Icons.public_off_outlined),
+          value: s?.noRoaming ?? true,
+          onChanged: share ? _setNoRoaming : null,
         ),
         ListTile(
           leading: const Icon(Icons.data_object),

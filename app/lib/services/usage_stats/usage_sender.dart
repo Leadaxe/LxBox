@@ -207,6 +207,10 @@ enum UsageCheck {
   /// Нет пути: туннель (локальный прокси) не поднят.
   noPath,
 
+  /// «Don't send while roaming» включена, а сеть в роуминге: отправка ждёт
+  /// сети не в роуминге, срок и задержка не трогаются.
+  roaming,
+
   /// Условия выполнены, идёт случайная задержка.
   delay,
 
@@ -250,14 +254,27 @@ Future<void> usageRelease(String token) async {
   } catch (_) {}
 }
 
-/// Срок следующей проверки — будильнику прохода без окна.
-Future<void> usageScheduleBackground(DateTime? due, bool needsTunnel) async {
+/// Срок следующей проверки — будильнику прохода без окна; [notRoaming] —
+/// в роуминге не слать (задание ждёт сети не в роуминге).
+Future<void> usageScheduleBackground(
+    DateTime? due, bool needsTunnel, bool notRoaming) async {
   try {
     await _bgChannel.invokeMethod<void>('scheduleUsage', {
       'dueAtMs': due?.millisecondsSinceEpoch ?? (1 << 62),
       'needsTunnel': needsTunnel,
+      'notRoaming': notRoaming,
     });
   } catch (_) {}
+}
+
+/// Сеть сейчас в роуминге (Kotlin; при поднятом VPN — нижележащая сеть, не
+/// туннель). Без канала (тесты) или при ошибке — не в роуминге.
+Future<bool> usageRoaming() async {
+  try {
+    return await _bgChannel.invokeMethod<bool>('usageRoaming') ?? false;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Отметка «один раз ушёл» (958, 959) — через единственного писателя
@@ -442,15 +459,18 @@ class UsageSender with WidgetsBindingObserver {
     Random? random,
     Future<bool> Function(String token)? claim,
     Future<void> Function(String token)? release,
-    Future<void> Function(DateTime? due, bool needsTunnel)? schedule,
+    Future<void> Function(DateTime? due, bool needsTunnel, bool notRoaming)?
+        schedule,
     Future<void> Function()? markOnceSent,
     Future<bool> Function(bool onlyTunnel)? modeHasPath,
+    Future<bool> Function()? roaming,
     this.checkOnChange = true,
   })  : _claim = claim ?? usageClaim,
         _release = release ?? usageRelease,
         _schedule = schedule ?? usageScheduleBackground,
         _markOnceSent = markOnceSent ?? usageMarkOnceSent,
         _modeHasPath = modeHasPath ?? usageModeHasPath,
+        _roaming = roaming ?? usageRoaming,
         _store = store ?? UsageStatsStore.locate,
         _resolvePath = resolvePath ?? resolveUsagePath,
         _period = period ?? _readPeriod,
@@ -472,9 +492,11 @@ class UsageSender with WidgetsBindingObserver {
   final Random _random;
   final Future<bool> Function(String token) _claim;
   final Future<void> Function(String token) _release;
-  final Future<void> Function(DateTime? due, bool needsTunnel) _schedule;
+  final Future<void> Function(DateTime? due, bool needsTunnel, bool notRoaming)
+      _schedule;
   final Future<void> Function() _markOnceSent;
   final Future<bool> Function(bool onlyTunnel) _modeHasPath;
+  final Future<bool> Function() _roaming;
 
   /// Метка захвата этого изолята.
   late final String _token = newUsageId(_random);
@@ -558,6 +580,9 @@ class UsageSender with WidgetsBindingObserver {
         nb.difference(now) <= const Duration(days: 7, hours: 1)) {
       return UsageCheck.wait;
     }
+    // Роуминг — до пути и задержки: ничего не пишется, накопленное и срок
+    // остаются; фон ждёт сети не в роуминге (Kotlin).
+    if (s.noRoaming && await _roaming()) return UsageCheck.roaming;
     final path = await _resolvePath(s.onlyTunnel);
     // Нет пути — срок задержки не трогаем: он разыгран один раз на отправку
     // и ждёт следующего подъёма туннеля (короткие включения VPN его не
@@ -638,7 +663,7 @@ class UsageSender with WidgetsBindingObserver {
     // срок иначе был бы: у выключенной ничего не читается.
     var bg = usageDueAt(s, now, hasDays: hasDays);
     if (bg != null && s.onlyTunnel && !await _modeHasPath(true)) bg = null;
-    await _schedule(bg, s.onlyTunnel);
+    await _schedule(bg, s.onlyTunnel, s.noRoaming);
     if (!s.share || s.stopped) return;
     DateTime? due;
     for (final t in [s.notBefore, usageDelayValid(s.delayUntil, now)]) {
@@ -669,6 +694,16 @@ class UsageSender with WidgetsBindingObserver {
     final store = await _store();
     if (store == null) return const UsageStatsState();
     final next = (await store.read()).copyWith(onlyTunnel: on);
+    await store.write(next);
+    if (checkOnChange) unawaited(check());
+    return next;
+  }
+
+  /// «Don't send while roaming».
+  Future<UsageStatsState> setNoRoaming(bool on) async {
+    final store = await _store();
+    if (store == null) return const UsageStatsState();
+    final next = (await store.read()).copyWith(noRoaming: on);
     await store.write(next);
     if (checkOnChange) unawaited(check());
     return next;

@@ -26,24 +26,34 @@ Future<void> maybeShowUsageStatsPrompt(BuildContext context,
   // экране, задаст его при следующем запуске.
   _usagePromptOpen = true;
   bool? share;
+  final noRoaming = ValueNotifier<bool>(true);
   try {
     share = await showDialog<bool>(
       context: context,
-      builder: (_) => const UsageStatsPromptDialog(),
+      builder: (_) => UsageStatsPromptDialog(noRoaming: noRoaming),
     );
   } finally {
     _usagePromptOpen = false;
   }
   if (!await u.markAsked()) return;
-  if (share == true) await u.setShare(true);
+  if (share == true) {
+    // Галочка роуминга — до включения: первая проверка уже видит её.
+    await u.setNoRoaming(noRoaming.value);
+    await u.setShare(true);
+  }
+  noRoaming.dispose();
 }
 
 bool _usagePromptOpen = false;
 
 /// Окно вопроса. Возвращает `true` по OK и «OK, send», `false` по
-/// «No, thanks»; «назад» и тап мимо окна — `null`.
+/// «No, thanks»; «назад» и тап мимо окна — `null`. Галочка «Don't send while
+/// roaming» — в [noRoaming] (по умолчанию поставлена, активна только при
+/// поставленной главной).
 class UsageStatsPromptDialog extends StatefulWidget {
-  const UsageStatsPromptDialog({super.key});
+  const UsageStatsPromptDialog({super.key, this.noRoaming});
+
+  final ValueNotifier<bool>? noRoaming;
 
   @override
   State<UsageStatsPromptDialog> createState() => _UsageStatsPromptDialogState();
@@ -52,6 +62,7 @@ class UsageStatsPromptDialog extends StatefulWidget {
 class _UsageStatsPromptDialogState extends State<UsageStatsPromptDialog> {
   final bool _fdroid = InstallSourceResolver.current == InstallSource.fdroid;
   late bool _share = !_fdroid;
+  late bool _noRoaming = widget.noRoaming?.value ?? true;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +83,19 @@ class _UsageStatsPromptDialogState extends State<UsageStatsPromptDialog> {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
             title: Text(getLocalText.s("Share anonymous usage statistics")),
+          ),
+          CheckboxListTile(
+            key: const ValueKey('usage-prompt-roaming'),
+            value: _noRoaming,
+            onChanged: _share
+                ? (v) {
+                    setState(() => _noRoaming = v ?? true);
+                    widget.noRoaming?.value = _noRoaming;
+                  }
+                : null,
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: Text(getLocalText.s("Don't send while roaming")),
           ),
           if (!_share)
             Container(

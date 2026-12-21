@@ -27,6 +27,7 @@ Map<String, Object?> usageStateForDebug(UsageStatsState s) {
   return {
     'share': s.share,
     'only_tunnel': s.onlyTunnel,
+    'no_roaming': s.noRoaming,
     'has_id': s.id != null,
     'id_created': t(s.idCreated),
     're': s.re,

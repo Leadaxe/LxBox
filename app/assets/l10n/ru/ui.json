@@ -8573,6 +8573,9 @@
   "Send only through the VPN or proxy": {
     "value": "Отправлять только через VPN или прокси"
   },
+  "Don't send while roaming": {
+    "value": "Не отправлять в роуминге"
+  },
   "See what is sent": {
     "value": "Посмотреть, что отправляется"
   },

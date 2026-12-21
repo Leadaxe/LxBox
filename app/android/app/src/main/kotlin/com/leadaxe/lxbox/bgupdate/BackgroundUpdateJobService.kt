@@ -54,6 +54,10 @@ class BackgroundUpdateJobService : JobService() {
         val usage = BackgroundUpdate.usageDueNow(this)
         if (!subs && !usage) {
             Log.d(TAG, "nothing due")
+            // Статистика могла не пойти из-за роуминга: задание к сроку
+            // переставляется ждать сети не в роуминге (иначе — как было).
+            // После возврата: перепостановка идущего задания его остановила бы.
+            main.post { BackgroundUpdate.ensureUsageJob(applicationContext) }
             MainActivity.exitIfWindowless()
             return false
         }
