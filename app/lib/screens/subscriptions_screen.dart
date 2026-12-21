@@ -35,6 +35,7 @@ import 'chain_edit/new_chain_dialog.dart';
 import 'link_group/link_group_edit_flow.dart';
 import 'link_group/new_link_group_dialog.dart';
 import 'subscriptions_screen/widgets/add_icon_button.dart';
+import '../widgets/new_entry_highlight.dart';
 import 'subscriptions_screen/widgets/parse_input_error_banner.dart';
 import 'subscriptions_screen/widgets/chains_section.dart';
 import 'subscriptions_screen/widgets/link_group_tile.dart';
@@ -191,7 +192,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
     if (!mounted) return;
     setState(() => _highlightOpacity = 0);
-    _highlightFadeTimer = Timer(const Duration(milliseconds: 400), () {
+    _highlightFadeTimer = Timer(kNewEntryHighlightFade, () {
       if (!mounted) return;
       setState(() {
         _highlightedEntryId = null;
@@ -258,7 +259,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     if (!mounted) return;
     _highlightScrollBaseline =
         _scrollController.hasClients ? _scrollController.offset : 0;
-    _highlightTimer = Timer(const Duration(seconds: 7), () {
+    _highlightTimer = Timer(kNewEntryHighlightHold, () {
       _dismissHighlight(animated: true);
     });
   }
@@ -1323,16 +1324,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           child: AnimatedContainer(
             key: _tileKey(entry.id),
             duration: const Duration(milliseconds: 400),
-            decoration: highlighted
-                ? BoxDecoration(
-                    color: cs.primaryContainer
-                        .withValues(alpha: 0.5 * _highlightOpacity),
-                    border: _highlightMode == _HighlightMode.focus
-                        ? Border(
-                            left: BorderSide(color: cs.primary, width: 3))
-                        : null,
-                  )
-                : null,
+            decoration: !highlighted
+                ? null
+                : _highlightMode == _HighlightMode.focus
+                    ? BoxDecoration(
+                        color: cs.primaryContainer
+                            .withValues(alpha: 0.5 * _highlightOpacity),
+                        border: Border(
+                            left: BorderSide(color: cs.primary, width: 3)),
+                      )
+                    : newEntryHighlightDecoration(cs, _highlightOpacity),
             // Фон подсветки — DecoratedBox над ближайшим Material: без своего
             // прозрачного Material ink строки рисовался бы под ним (невидим),
             // а debug-сборка ловила assert ListTile.

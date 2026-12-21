@@ -34,6 +34,7 @@ import 'subscription_detail_screen/widgets/subscription_settings_tab.dart';
 import 'subscriptions_screen/folder_picker.dart';
 import 'target_delete_confirm.dart';
 import '../widgets/detour_path_line.dart';
+import '../widgets/new_entry_highlight.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/probe_badge.dart';
@@ -138,6 +139,92 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   GlobalKey _memberKey(int i) => _memberKeys.putIfAbsent(i, GlobalKey.new);
 
+  // Копия после Duplicate — новая строка: вид «новой записи» со Servers
+  // (§504, общий [newEntryHighlightDecoration] / [NewEntryBadge]). Строка
+  // задана индексом при числе членов [_newMemberCount]: состав сменился —
+  // подсветка не показывается (индекс указывал бы на чужую строку).
+  int? _newMember;
+  int _newMemberCount = 0;
+  double _newMemberOpacity = 0;
+  double? _newMemberScrollBaseline;
+  Timer? _newMemberTimer;
+  Timer? _newMemberFadeTimer;
+  bool _programmaticScroll = false;
+
+  /// Запас под SnackBar в конце списка: копия последнего члена не уходит под
+  /// уведомление; держится до ухода с экрана, чтобы список не дёргался.
+  double _snackBarClearance = 0;
+
+  bool _isNewMember(int i) =>
+      _newMember == i && _folder.members.length == _newMemberCount;
+
+  Future<void> _beginNewMemberHighlight(int i) async {
+    if (!mounted) return;
+    _newMemberTimer?.cancel();
+    _newMemberFadeTimer?.cancel();
+    setState(() {
+      _newMember = i;
+      _newMemberCount = _folder.members.length;
+      _newMemberOpacity = 1;
+      _snackBarClearance = 80;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _programmaticScroll = true;
+    await _scrollToMember(i);
+    _programmaticScroll = false;
+    if (!mounted) return;
+    _newMemberScrollBaseline =
+        _scrollController.hasClients ? _scrollController.offset : 0;
+    _newMemberTimer = Timer(kNewEntryHighlightHold, _dismissNewMember);
+  }
+
+  /// Как прокрутка к новой записи на Servers: ~300 мс, ближе к центру.
+  Future<void> _scrollToMember(int i, {int attempt = 0}) async {
+    if (!mounted) return;
+    final ctx = _memberKeys[i]?.currentContext;
+    if (ctx != null) {
+      unawaited(Scrollable.ensureVisible(ctx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          alignment: 0.45));
+      await Future<void>.delayed(const Duration(milliseconds: 320));
+      return;
+    }
+    if (attempt < 6 && _scrollController.hasClients) {
+      _scrollController.jumpTo(
+          (i * 64.0).clamp(0.0, _scrollController.position.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+      return _scrollToMember(i, attempt: attempt + 1);
+    }
+  }
+
+  /// Плавное угасание; касание строки, переключатель, меню, перестановка и
+  /// прокрутка дальше экрана снимают подсветку раньше срока.
+  void _dismissNewMember() {
+    _newMemberTimer?.cancel();
+    _newMemberFadeTimer?.cancel();
+    if (_newMember == null || !mounted) return;
+    setState(() => _newMemberOpacity = 0);
+    _newMemberFadeTimer = Timer(kNewEntryHighlightFade, () {
+      if (!mounted) return;
+      setState(() {
+        _newMember = null;
+        _newMemberScrollBaseline = null;
+      });
+    });
+  }
+
+  void _onScrollForNewMember() {
+    if (_programmaticScroll || _newMember == null) return;
+    final baseline = _newMemberScrollBaseline;
+    if (baseline == null || !_scrollController.hasClients) return;
+    if ((_scrollController.offset - baseline).abs() >
+        MediaQuery.sizeOf(context).height) {
+      _dismissNewMember();
+    }
+  }
+
   /// §239 — голые теги членов, служащих интра-целью detour другого члена
   /// (⚙-бейдж; в билдере такие регистрируются по register-тогглам). Интра-
   /// цель — пара с `id` этой папки (§439).
@@ -199,6 +286,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     _nameCtrl = TextEditingController(text: widget.entry.name);
     _committedTagPrefix = widget.entry.tagPrefix; // §393 A6
     widget.controller.addListener(_onEntriesChanged); // §278
+    _scrollController.addListener(_onScrollForNewMember);
     unawaited(_loadThresholds());
     unawaited(_loadDirections());
     final focus = widget.focusMemberIndex;
@@ -286,8 +374,11 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     _tabCtrl.dispose();
     _nameCtrl.dispose();
     _filterRegexCtl.dispose();
+    _scrollController.removeListener(_onScrollForNewMember);
     _scrollController.dispose();
     _highlightTimer?.cancel();
+    _newMemberTimer?.cancel();
+    _newMemberFadeTimer?.cancel();
     super.dispose();
   }
 
@@ -1047,6 +1138,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     if (idx < 0) return;
     final name = await widget.controller.duplicateMemberAt(idx, memberIndex);
     if (name == null || !mounted) return;
+    // Копия — следующая строка: прокрутка и подсветка до уведомления, как
+    // у новой записи на Servers.
+    await _beginNewMemberHighlight(memberIndex + 1);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(getLocalText.s(
             "Copy added below, turned off. Turn it on when it's ready."))));
@@ -1349,7 +1444,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       list = ListView.builder(
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(
-            12, 4, 12, MediaQuery.of(context).padding.bottom + 24),
+            12,
+            4,
+            12,
+            MediaQuery.of(context).padding.bottom + 24 + _snackBarClearance),
         itemCount: visible.length,
         itemBuilder: (context, vi) {
           final (i, m) = visible[vi];
@@ -1360,7 +1458,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       list = ReorderableListView.builder(
         scrollController: _scrollController,
         padding: EdgeInsets.fromLTRB(
-            12, 4, 12, MediaQuery.of(context).padding.bottom + 24),
+            12,
+            4,
+            12,
+            MediaQuery.of(context).padding.bottom + 24 + _snackBarClearance),
         buildDefaultDragHandles: false,
         itemCount: members.length + chains.length,
         onReorderItem: (oldIndex, newIndex) {
@@ -1372,6 +1473,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
           // ниже них, встаёт последним сервером.
           if (oldIndex >= members.length || members.isEmpty) return;
           if (newIndex >= members.length) newIndex = members.length - 1;
+          _dismissNewMember();
           unawaited(widget.controller.reorderMember(idx, oldIndex, newIndex));
           // §326 — сдвиг ключей больше не нужен: результат привязан к узлу,
           // а не к позиции, и едет вместе со строкой.
@@ -1417,6 +1519,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   Widget _memberTile(int i, FolderMember m, {required bool reorderable}) {
     final cs = Theme.of(context).colorScheme;
     final highlighted = _highlightedMember == i;
+    final isNew = !highlighted && _isNewMember(i);
     final keys = _memberProbeKeys();
     final probe = i < keys.length ? _probe[keys[i]] : null; // §326
     // §255 — reorder-key top-level (KeyedSubtree); GlobalKey + вспышка на
@@ -1425,14 +1528,18 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       key: ValueKey('member-$i-${m.raw.hashCode}'),
       child: AnimatedContainer(
         key: _memberKey(i),
-        duration: const Duration(milliseconds: 200),
+        duration: isNew
+            ? kNewEntryHighlightFade
+            : const Duration(milliseconds: 200),
         decoration: highlighted
             ? BoxDecoration(
                 color: cs.primaryContainer.withValues(alpha: 0.5),
                 border: Border(
                     left: BorderSide(color: cs.primary, width: 3)),
               )
-            : null,
+            : isNew
+                ? newEntryHighlightDecoration(cs, _newMemberOpacity)
+                : null,
         // §739 итер. 3 — ⚠ сборки (недоступный detour и др.) у строки члена;
         // ListenableBuilder — строка обновляется после пересборки.
         // Задача 791 ч. 7 — фон подсветки лежит над ближайшей Material: без
@@ -1452,19 +1559,25 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       folderEnabled: widget.entry.enabled,
       probe: probe,
       thresholds: _thresholds,
+      showNewBadge: isNew && _newMemberOpacity > 0,
       onToggle: () {
+        _dismissNewMember();
         final idx = _index;
         if (idx < 0) return;
         unawaited(widget.controller
             .toggleMemberAt(idx, i)
             .then((_) => mounted ? setState(() {}) : null));
       },
-      onLongPress: () => _showMemberMenu(i),
+      onLongPress: () {
+        _dismissNewMember();
+        _showMemberMenu(i);
+      },
       // §237 — тап открывает полный Node Settings (как у одиночного сервера);
       // битый член (ноды нет) — прежнее меню (Edit raw / Delete).
       onTap: m.node == null
           ? () => _showMemberMenu(i)
           : () {
+              _dismissNewMember();
               final idx = _index;
               if (idx < 0) return;
               Navigator.push(
@@ -1894,9 +2007,13 @@ class _MemberTile extends StatelessWidget {
     this.probe,
     this.thresholds = const ProbeThresholds(),
     this.buildWarnings = const [],
+    this.showNewBadge = false,
   });
 
   final FolderMember member;
+
+  /// Метка «New» у копии после Duplicate (вид «новой записи», §504).
+  final bool showNewBadge;
 
   /// §739 итер. 3 — предупреждения последней сборки по этому члену
   /// (`detour_unavailable` и др.); сливаются с разбором без дублей.
@@ -1970,16 +2087,23 @@ class _MemberTile extends StatelessWidget {
           onChanged: (_) => onToggle(),
         ),
       ),
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: active ? null : muted,
-          fontStyle: node == null ? FontStyle.italic : null,
-        ),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: active ? null : muted,
+                fontStyle: node == null ? FontStyle.italic : null,
+              ),
+            ),
+          ),
+          if (showNewBadge) const NewEntryBadge(),
+        ],
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

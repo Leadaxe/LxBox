@@ -95,6 +95,49 @@ void main() {
     await closeMenu();
   });
 
+  // Копия после Duplicate — новая строка: подсветка и «New», как у новой
+  // записи на Servers (правило владельца 21.12.2026), потом гаснет.
+  testWidgets('Duplicate члена: копия подсвечена с New, через 7 с гаснет',
+      (tester) async {
+    final c = SubscriptionController();
+    await tester.runAsync(() async {
+      await c.init();
+      await c.addFolder('F');
+      await c.addMembersToFolder(
+          0, 'vless://u1@h1.example:443?type=ws&security=tls#Alpha');
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: FolderDetailScreen(entry: c.entries.single, controller: c),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('New'), findsNothing);
+
+    await tester.longPress(find.text('Alpha').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Duplicate'));
+    // Запись на диск — вне fake-async зоны; кадры — для прокрутки (~320 мс).
+    for (var i = 0; i < 20 && find.byType(SnackBar).evaluate().isEmpty; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect((c.entries.single.list as FolderServers).members.length, 2);
+    expect(find.text('Alpha #2'), findsOneWidget);
+    expect(find.text('New'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+        tester.widget(find.ancestor(
+            of: find.text('New'), matching: find.byType(ListTile))),
+        same(tester.widget(find.ancestor(
+            of: find.text('Alpha #2'), matching: find.byType(ListTile)))));
+
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(find.text('New'), findsNothing);
+  });
+
   // §615 — «Edit server» члена папки: поле на LxCodeEditor (как §614),
   // подсветка JSON по `{` на лету, сохранение — прежним путём. §686 — пункт
   // есть только у битого члена (узла нет).

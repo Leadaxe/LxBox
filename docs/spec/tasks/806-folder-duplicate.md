@@ -92,7 +92,9 @@ the same.
   дубликацией и он не подсвечен!»): the list scrolls to it and highlights it
   the way it does an entry added from the input field, then the snackbar; a
   node copied to servers from a subscription is highlighted on the way back
-  to Servers.
+  to Servers. On the folder screen a duplicated member gets the same look
+  (same background, "New" badge and timing, shared widget); the short blue
+  flash for the detour-cycle jump stays as it was.
 
 Verification: `test/subscription/node_duplicate_test.dart` — the three server
 copies, names and order, off, persisted across a restart, folder copy with a
