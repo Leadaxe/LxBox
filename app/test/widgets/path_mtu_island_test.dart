@@ -209,7 +209,7 @@ void main() {
     testWidgets('§774 — у готовой записи уходят её заголовки', (tester) async {
       await pumpTab(tester);
       final yandex = DiagnosticTargets.cached!.urlChecks
-          .firstWhere((c) => c.headers.isNotEmpty);
+          .firstWhere((c) => c.value.contains('yandex'));
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('diag-endpoint')),
           matching: find.byIcon(Icons.arrow_drop_down)));
@@ -230,7 +230,7 @@ void main() {
         (tester) async {
       await pumpTab(tester);
       final yandex = DiagnosticTargets.cached!.urlChecks
-          .firstWhere((c) => c.headers.isNotEmpty);
+          .firstWhere((c) => c.value.contains('yandex'));
       await tester.tap(find.descendant(
           of: find.byKey(const ValueKey('diag-endpoint')),
           matching: find.byIcon(Icons.arrow_drop_down)));
