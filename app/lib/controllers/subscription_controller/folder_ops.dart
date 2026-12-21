@@ -33,9 +33,17 @@ mixin _FolderOpsMixin on ChangeNotifier {
   // ──────────────── Имя своего сервера одно на всех (NODE_LINK §3) ────────
 
   /// Занятые имена. [except] — узлы, которые имени не занимают.
-  Future<ServerNames> _serverNames(
-          {bool Function(ServerList list, NodeSpec node)? except}) async =>
-      (await _serverNamesNow())(except);
+  /// [subscriptions] — для автоматического выбора имени: заняты ещё и
+  /// итоговые теги узлов подписок (контракт 1.1.246), посчитанные по
+  /// [subscriptionsOf] (по умолчанию — текущие источники).
+  Future<ServerNames> _serverNames({
+    bool Function(ServerList list, NodeSpec node)? except,
+    bool subscriptions = false,
+    List<ServerList>? subscriptionsOf,
+  }) async => (await _serverNamesNow(
+    subscriptions: subscriptions,
+    subscriptionsOf: subscriptionsOf,
+  ))(except);
 
   /// Занятые имена для Find & replace папки: предпросмотр пересчитывается на
   /// каждую правку правила, корневые имена читаются один раз.
@@ -45,18 +53,38 @@ mixin _FolderOpsMixin on ChangeNotifier {
   }
 
   Future<ServerNames Function(bool Function(ServerList, NodeSpec)? except)>
-      _serverNamesNow() async {
+  _serverNamesNow({
+    bool subscriptions = false,
+    List<ServerList>? subscriptionsOf,
+  }) async {
     final directions = await SettingsStorage.getDirections();
+    final groups = await SettingsStorage.getLinkGroups();
     final tags = [
       for (final c in await SettingsStorage.getChains()) c.tag,
-      for (final g in await SettingsStorage.getLinkGroups()) g.tag,
+      for (final g in groups) g.tag,
     ];
     return (except) {
       final lists = _lists();
-      return ServerNames.of(lists,
-          rootNames: ServerNames.rootNamesOf(
-              directions: directions, tags: tags, lists: lists),
-          except: except);
+      final names = ServerNames.of(
+        lists,
+        rootNames: ServerNames.rootNamesOf(
+          directions: directions,
+          tags: tags,
+          lists: lists,
+        ),
+        except: except,
+      );
+      if (!subscriptions) return names;
+      return names.withSubscriptionTags(
+        subscriptionFinalTags(
+          subscriptionsOf ?? lists,
+          directions: directions,
+          linkGroupTags: [
+            for (final g in groups)
+              if (g.enabled) g.tag,
+          ],
+        ),
+      );
     };
   }
 
@@ -89,7 +117,12 @@ mixin _FolderOpsMixin on ChangeNotifier {
         l is! SubscriptionServers && containerNodes(l).any((n) => isNew(l, n)))) {
       return renamed;
     }
-    final names = await _serverNames(except: isNew);
+    // Узлы подписок — по состоянию до операции: новые не сдвигают их теги.
+    final names = await _serverNames(
+      except: isNew,
+      subscriptions: true,
+      subscriptionsOf: before,
+    );
     // Имена самих новых: суффикс не должен попасть в чужое.
     final wanted = {
       for (final l in _lists())
@@ -174,7 +207,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     for (final (i, m) in folder.members.indexed) {
       final n = m.node;
       if (n == null || n.isGroup || n.tag.isEmpty) continue;
-      if (names.holder(folder, n.tag) == null) continue;
+      // Узлы подписок повода менять имя не дают, но новое имя их итоговых
+      // тегов не берёт (контракт 1.1.246).
+      if (names.withoutSubscriptions.holder(folder, n.tag) == null) continue;
       final next =
           m.copyWith(nameHint: names.claim(folder, n.tag, avoid: own));
       if (next.node == null) continue;
@@ -738,7 +773,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (index < 0 || index >= _entries.length) return null;
     final src = _entries[index].list;
     if (src is! UserServer || src.nodes.isEmpty) return null;
-    final names = await _serverNames();
+    final names = await _serverNames(subscriptions: true);
     final name = copyNodeName(
         src.nodes.first.tag, (n) => names.holder(src, n) != null);
     // Через запись хранения: копия несёт все поля сервера, имя — полем `tag`.
@@ -772,7 +807,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final m = folder.members[memberIndex];
     final node = m.node;
     if (node == null || node.isGroup) return null;
-    final names = await _serverNames();
+    final names = await _serverNames(subscriptions: true);
     if (!identical(entry.list, folder) || !_entries.contains(entry)) return null;
     final name =
         copyNodeName(node.tag, (n) => names.holder(folder, n) != null);
@@ -810,7 +845,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       dialect: sourceDialectOf(stored),
       nodes: nodes,
     );
-    final names = await _serverNames();
+    final names = await _serverNames(subscriptions: true);
     final name =
         copyNodeName(node.tag, (n) => names.holder(server, n) != null);
     nodes.first.applyRecordName(name);

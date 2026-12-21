@@ -68,6 +68,7 @@ import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_target_servers.dart';
+import '../services/builder/node_link_pool.dart' show subscriptionFinalTags;
 import '../services/server_names.dart';
 import '../services/settings_storage.dart';
 import '../services/main_direction_guard.dart';
@@ -3429,7 +3430,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<void> relinkServerTagPrefix(
       SubscriptionEntry entry, String oldPrefix) async {
     if (entry.list.tagPrefix == oldPrefix) return;
-    final names = entry.list is FolderServers ? await _serverNamesNow() : null;
+    final names = entry.list is FolderServers
+        ? await _serverNamesNow(subscriptions: true)
+        : null;
     // Пока читались корневые имена, запись могла сдвинуться или смениться.
     final index = _entries.indexOf(entry);
     if (index < 0) return;

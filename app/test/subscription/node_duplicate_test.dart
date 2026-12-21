@@ -11,6 +11,9 @@ import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/copy_names.dart';
 import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
+import 'package:lxbox/services/builder/node_link_pool.dart'
+    show subscriptionFinalTags;
+import 'package:lxbox/services/server_names.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
@@ -155,4 +158,39 @@ void main() {
     expect(cp.nodes.first.tag, 'nl #2');
     expect(ctrl.entries[2].list.nodes.first.tag, 'fr');
   });
+
+  // Контракт 1.1.246 (решение владельца 21.12.2026): автоматический выбор
+  // имени считает занятыми итоговые теги узлов подписок. Второй «QX» подписки
+  // в конфиге — «QX #2», поэтому его копия — «QX #3», одно имя в списке и в
+  // конфиге. Окно «Имя уже занято» узлы подписок по-прежнему не считает.
+  test(
+    'subscription node: copy skips the config tags of subscription nodes',
+    () async {
+      final ctrl = await boot([server('fr')]);
+      String raw(int i) =>
+          'vless://11111111-1111-1111-1111-11111111111$i@h$i.com:443'
+          '?type=ws&security=tls#QX';
+      final nodes = [
+        for (final i in [1, 2]) parseAll(decode(raw(i)), own: true).first,
+      ];
+      final sub = SubscriptionServers(
+        id: 's1',
+        name: 'Sub',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example.com/sub',
+        nodes: nodes,
+      );
+      final lists = <ServerList>[sub, ctrl.entries.first.list];
+      expect(subscriptionFinalTags(lists), {'QX', 'QX #2'});
+      expect(ServerNames.of(lists).holder(sub, 'QX #2'), isNull);
+      ctrl.debugSetEntries([
+        SubscriptionEntry(list: sub, nodeCount: nodes.length),
+        ...ctrl.entries,
+      ]);
+      expect(await ctrl.duplicateSubscriptionNode(0, nodes[1]), 'QX #3');
+      expect(ctrl.entries[1].list.nodes.first.tag, 'QX #3');
+    },
+  );
 }

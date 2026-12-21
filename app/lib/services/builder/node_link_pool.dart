@@ -70,6 +70,32 @@ NodeLinkTargets computeNodeLinkPool(
   return targets;
 }
 
+/// Итоговые теги узлов подписок [lists], которые попадают в сборку
+/// (включённые узлы включённых подписок, после уникализации): тот же
+/// [computeNodeLinkPool], что у экранов групп и цепочек. Автоматический выбор
+/// имени своего сервера их обходит (NODE_LINK §3, контракт 1.1.246).
+Set<String> subscriptionFinalTags(
+  List<ServerList> lists, {
+  List<Direction> directions = const [],
+  Iterable<String> linkGroupTags = const [],
+}) {
+  final subNodes = Set<NodeSpec>.identity();
+  for (final l in lists) {
+    if (l is SubscriptionServers) subNodes.addAll(l.nodes);
+  }
+  final out = <String>{};
+  if (subNodes.isEmpty) return out;
+  computeNodeLinkPool(
+    lists,
+    directions: directions,
+    linkGroupTags: linkGroupTags,
+    onNodeEmitted: (node, finalTag) {
+      if (subNodes.contains(node)) out.add(finalTag);
+    },
+  );
+  return out;
+}
+
 /// Пулы «при включении» (§439, миграция ссылок D-112): для каждого источника
 /// [lists] с выключенным содержимым — сам источник, член папки, узел
 /// подписки — отдельный пул с финальными тегами его узлов, как их назвала бы

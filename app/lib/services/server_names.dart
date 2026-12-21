@@ -34,12 +34,28 @@ typedef ServerNamesWithout = ServerNames Function(Set<NodeSpec> edited);
 
 /// Занятые финальные имена (NODE_LINK §3, контракт 1.1.234): имя своего
 /// сервера — корневого или в папке, выключенного тоже — одно на всех.
-/// Сверяется тег с префиксом контейнера, без суффикса сборки. Узлы подписок не
-/// считаются: их состав меняется сам.
+/// Сверяется тег с префиксом контейнера, без суффикса сборки. Узлы подписок
+/// окно «Имя уже занято» не считает: их состав меняется сам. Автоматический
+/// выбор имени (копия, добавление, перенос) берёт [withSubscriptionTags] —
+/// с итоговыми тегами узлов подписок (контракт 1.1.246).
 class ServerNames {
-  ServerNames._(this._taken);
+  ServerNames._(this._taken, [this._subs = const {}]);
 
   final Map<String, ServerNameHolder> _taken;
+
+  /// Итоговые теги узлов подписок, попадающих в сборку
+  /// ([subscriptionFinalTags]); пусто — не считаются.
+  final Set<String> _subs;
+
+  /// Тот же набор, где заняты ещё и итоговые теги узлов подписок [tags]
+  /// (решение владельца 21.12.2026, контракт 1.1.246): копия второго узла
+  /// «QX» подписки — в конфиге «QX #2» — получает «QX #3», одно имя в списке и
+  /// в конфиге. Занятое через [claim] видят оба набора.
+  ServerNames withSubscriptionTags(Iterable<String> tags) =>
+      ServerNames._(_taken, {...tags});
+
+  /// Тот же набор без узлов подписок: повод переименовать, как у окна.
+  ServerNames get withoutSubscriptions => ServerNames._(_taken);
 
   /// [rootNames] — Направления, цепочки, группы и свёртки ([rootNamesOf]).
   /// [except] — узел, который имени не занимает: сам сохраняемый или ещё не
@@ -88,8 +104,13 @@ class ServerNames {
 
   /// Кто носит имя, которое дал бы сырой тег [raw] в контейнере [at]; `null` —
   /// свободно.
-  ServerNameHolder? holder(ServerList at, String raw) =>
-      _taken[containerFinalForm(at, raw.trim())];
+  ServerNameHolder? holder(ServerList at, String raw) {
+    final name = containerFinalForm(at, raw.trim());
+    return _taken[name] ??
+        (_subs.contains(name)
+            ? ServerNameHolder(name, ServerNameHolderKind.root)
+            : null);
+  }
 
   /// [raw] или первое свободное `raw #2`, `raw #3`… (`raw #4` → `raw #5`;
   /// решение владельца 21.12.2026 — одно правило с копиями). [avoid] —
