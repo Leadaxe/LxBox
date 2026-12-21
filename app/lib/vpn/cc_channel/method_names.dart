@@ -69,6 +69,7 @@ class _CcMethods {
   static const ccTailscaleLogin = 'ccTailscaleLogin';
   static const ccTailscaleLogout = 'ccTailscaleLogout';
   static const ccTakeOpenConnectOpenRequest = 'ccTakeOpenConnectOpenRequest';
+  static const ccTakeRulesLinkRequest = 'ccTakeRulesLinkRequest';
   static const ccTakeTaildropOpenRequest = 'ccTakeTaildropOpenRequest';
   static const ccUrlTestGroup = 'ccUrlTestGroup';
   static const ccUrlTestOutbound = 'ccUrlTestOutbound';

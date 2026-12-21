@@ -1,4 +1,64 @@
 {
+  "No target — set to %s, rule disabled": {
+    "value": "Нет цели — задано %s, правило выключено"
+  },
+  "Copy as link": {
+    "value": "Скопировать как ссылку"
+  },
+  "Opens L×Box with these rules to review": {
+    "value": "Откроет L×Box с этими правилами для просмотра"
+  },
+  "Too long for a link (%1$d of %2$d characters) — save a file instead": {
+    "value": "Слишком длинно для ссылки (%1$d из %2$d знаков) — сохраните файл"
+  },
+  "Link copied": {
+    "value": "Ссылка скопирована"
+  },
+  "From file": {
+    "value": "Из файла"
+  },
+  "Pick a rules file on this device": {
+    "value": "Выбрать файл правил на устройстве"
+  },
+  "From link": {
+    "value": "По ссылке"
+  },
+  "A rules link or an https address of a rules file": {
+    "value": "Ссылка с правилами или https-адрес файла правил"
+  },
+  "Import from link": {
+    "value": "Импорт по ссылке"
+  },
+  "Downloading rules…": {
+    "value": "Скачивание правил…"
+  },
+  "%d KB": {
+    "value": "%d КБ"
+  },
+  "Opened from a link. Check the rules before importing.": {
+    "value": "Открыто по ссылке. Проверьте правила перед импортом."
+  },
+  "Downloaded from %s": {
+    "value": "Скачано с %s"
+  },
+  "Could not download rules: %s": {
+    "value": "Не удалось скачать правила: %s"
+  },
+  "This link has no rules or is damaged": {
+    "value": "В ссылке нет правил, или она повреждена"
+  },
+  "Only https addresses are allowed": {
+    "value": "Допускаются только адреса https"
+  },
+  "This link is not supported by this app version": {
+    "value": "Эта версия приложения не поддерживает такую ссылку"
+  },
+  "The file is too large": {
+    "value": "Файл слишком большой"
+  },
+  "timed out": {
+    "value": "истекло время ожидания"
+  },
   "%1$d +%2$d⚙ nodes": {
     "value": {
       "one": "%1$d узел +%2$d⚙",

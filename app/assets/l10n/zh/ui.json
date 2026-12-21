@@ -1,4 +1,64 @@
 {
+  "No target — set to %s, rule disabled": {
+    "value": "无目标 — 已设为 %s，规则已停用"
+  },
+  "Copy as link": {
+    "value": "复制为链接"
+  },
+  "Opens L×Box with these rules to review": {
+    "value": "在 L×Box 中打开这些规则以供查看"
+  },
+  "Too long for a link (%1$d of %2$d characters) — save a file instead": {
+    "value": "链接过长（%1$d / %2$d 个字符）— 请改为保存文件"
+  },
+  "Link copied": {
+    "value": "链接已复制"
+  },
+  "From file": {
+    "value": "从文件"
+  },
+  "Pick a rules file on this device": {
+    "value": "选择本设备上的规则文件"
+  },
+  "From link": {
+    "value": "从链接"
+  },
+  "A rules link or an https address of a rules file": {
+    "value": "规则链接或规则文件的 https 地址"
+  },
+  "Import from link": {
+    "value": "从链接导入"
+  },
+  "Downloading rules…": {
+    "value": "正在下载规则…"
+  },
+  "%d KB": {
+    "value": "%d KB"
+  },
+  "Opened from a link. Check the rules before importing.": {
+    "value": "通过链接打开。导入前请检查规则。"
+  },
+  "Downloaded from %s": {
+    "value": "下载自 %s"
+  },
+  "Could not download rules: %s": {
+    "value": "无法下载规则：%s"
+  },
+  "This link has no rules or is damaged": {
+    "value": "此链接不含规则或已损坏"
+  },
+  "Only https addresses are allowed": {
+    "value": "仅允许 https 地址"
+  },
+  "This link is not supported by this app version": {
+    "value": "此应用版本不支持该链接"
+  },
+  "The file is too large": {
+    "value": "文件过大"
+  },
+  "timed out": {
+    "value": "超时"
+  },
   "%1$d +%2$d⚙ nodes": {
     "value": {
       "other": "%1$d 个节点 +%2$d⚙"

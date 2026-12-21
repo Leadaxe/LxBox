@@ -88,6 +88,14 @@ void main() {
           throwsA(isA<FormatException>()));
     });
 
+    test('пустой rules[] с DNS-секцией принимается (контракт §12)', () {
+      final c = parseRulesImport('{"app":"lxbox","kind":"rules","format":2,'
+          '"rules":[],"dns_servers":[{"kind":"user","tag":"d","enabled":true,'
+          '"body":{"type":"udp","server":"1.1.1.1"}}]}');
+      expect(c.rawRules, isEmpty);
+      expect(c.rawDnsServers, hasLength(1));
+    });
+
     test('parse отличает бэкап-файл понятной ошибкой', () {
       expect(
         () => parseRulesImport('{"app":"lxbox","kind":"backup","format":1}'),
@@ -184,6 +192,31 @@ void main() {
       expect(s.warnings, hasLength(1));
       expect(s.warnings.single.kind, ImportRuleWarningKind.outboundMissing);
       expect(s.warnings.single.missingTag, 'vpn-9');
+    });
+
+    test('без цели → vpn-1 + выключение + warning (задача 819)', () {
+      final s = sanitize(_fileEntry(CustomRuleTree.flat(
+        name: 'R',
+        domains: ['a.com'],
+        outbound: '',
+      )));
+      expect(s.rule!.outbound, kImportOutboundFallback);
+      expect(s.rule!.enabled, isFalse);
+      expect(s.warnings.single.kind, ImportRuleWarningKind.outboundEmpty);
+    });
+
+    test('без ключа outbound в теле → тоже vpn-1 + выключение (задача 819)',
+        () {
+      final e = _fileEntry(CustomRuleTree.flat(
+        name: 'R',
+        domains: ['a.com'],
+        outbound: 'vpn-2',
+      ));
+      (e['body'] as Map).remove('outbound');
+      final s = sanitize(e);
+      expect(s.rule!.outbound, kImportOutboundFallback);
+      expect(s.rule!.enabled, isFalse);
+      expect(s.warnings.single.kind, ImportRuleWarningKind.outboundEmpty);
     });
 
     test('спец-теги и существующее Направление — без лечения', () {

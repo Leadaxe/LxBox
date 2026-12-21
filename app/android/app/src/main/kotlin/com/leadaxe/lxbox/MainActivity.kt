@@ -459,6 +459,14 @@ class MainActivity : FlutterActivity() {
             UiLaunchRequests.taildropOpenRequest = tag
             intent.removeExtra(BgEvents.EXTRA_LAUNCH_TAILDROP_TAG)
         }
+        // Задача 819 — ссылка `lxbox://…` снаружи: Dart заберёт её и откроет
+        // предпросмотр импорта. Данные снимаем с интента, иначе поворот
+        // экрана или возврат открыли бы её снова.
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme.equals("lxbox", ignoreCase = true)) {
+            UiLaunchRequests.rulesLinkRequest = intent.dataString
+            intent.data = null
+            return
+        }
         val action = intent?.getStringExtra(EXTRA_ACTION) ?: return
         Log.d(TAG, "handleQuickAction action=$action")
         // `extras.action` ставится только из tile или shortcut'а — поэтому

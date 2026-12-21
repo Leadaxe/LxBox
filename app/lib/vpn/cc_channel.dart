@@ -703,6 +703,18 @@ class CcChannel {
     }
   }
 
+  /// Задача 819 — ссылка `lxbox://…`, которой открыли приложение снаружи;
+  /// забирается один раз.
+  Future<String?> takeRulesLinkRequest() async {
+    try {
+      return await _methods.invokeMethod<String>(_CcMethods.ccTakeRulesLinkRequest);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// §707 — тег узла из тапа по уведомлению Taildrop; забирается один раз.
   Future<String?> takeTaildropOpenRequest() async {
     try {

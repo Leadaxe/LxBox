@@ -57,12 +57,39 @@ String buildRulesExport(
   String? appVersion,
   List<DnsServerRef> dnsServers = const [],
   List<DnsRuleRef> dnsRules = const [],
+}) =>
+    const JsonEncoder.withIndent('  ').convert(_rulesExportMap(rules,
+        appVersion: appVersion,
+        dnsServers: dnsServers,
+        dnsRules: dnsRules,
+        createdAt: true));
+
+/// Задача 819 — тот же конверт для ссылки: компактный, без `created_at`
+/// (длина ссылки ограничена, дата создания в ней ничего не даёт).
+String buildRulesLinkJson(
+  List<CustomRule> rules, {
+  String? appVersion,
+  List<DnsServerRef> dnsServers = const [],
+  List<DnsRuleRef> dnsRules = const [],
+}) =>
+    jsonEncode(_rulesExportMap(rules,
+        appVersion: appVersion,
+        dnsServers: dnsServers,
+        dnsRules: dnsRules,
+        createdAt: false));
+
+Map<String, dynamic> _rulesExportMap(
+  List<CustomRule> rules, {
+  required String? appVersion,
+  required List<DnsServerRef> dnsServers,
+  required List<DnsRuleRef> dnsRules,
+  required bool createdAt,
 }) {
-  final out = <String, dynamic>{
+  return <String, dynamic>{
     'app': 'lxbox',
     'kind': 'rules',
     'format': kRulesExportFormatVersion,
-    'created_at': DateTime.now().toUtc().toIso8601String(),
+    if (createdAt) 'created_at': DateTime.now().toUtc().toIso8601String(),
     if (appVersion != null && appVersion.isNotEmpty)
       'source_app_version': appVersion,
     'rules': [for (final r in rules) ruleToRecord(r)],
@@ -71,7 +98,6 @@ String buildRulesExport(
     if (dnsRules.isNotEmpty)
       'dns_rules': [for (final r in dnsRules) dnsRuleToRecord(r)],
   };
-  return const JsonEncoder.withIndent('  ').convert(out);
 }
 
 /// Suggested filename экспорта: `lxbox-rules-{YYYYMMDD-HHMM}.json`
@@ -146,8 +172,14 @@ RulesImportContents parseRulesImport(String raw) {
         'Rules file is from a newer app version. Update LxBox and retry.');
   }
 
-  final rules = decoded['rules'];
-  if (rules is! List || rules.isEmpty) {
+  final rules = decoded['rules'] ?? const <dynamic>[];
+  // Контракт (BACKUP.md §12): пустой `rules[]` законен, если в файле есть
+  // DNS-секции, — так выглядит экспорт одного DNS (§398).
+  bool nonEmptyList(Object? v) => v is List && v.isNotEmpty;
+  if (rules is! List ||
+      (rules.isEmpty &&
+          !nonEmptyList(decoded['dns_servers']) &&
+          !nonEmptyList(decoded['dns_rules']))) {
     throw const FormatException('Rules file contains no rules.');
   }
 
@@ -189,6 +221,10 @@ enum ImportRuleWarningKind {
   /// `outbound` (или preset-override) ссылался на несуществующее Направление —
   /// заменён на [kImportOutboundFallback], правило выключено.
   outboundMissing,
+
+  /// Задача 819, контракт (файл обмена правил): у правила-дерева нет цели —
+  /// ставится [kImportOutboundFallback], правило выключено.
+  outboundEmpty,
 
   /// `dns.serverTag` ссылался на несуществующий DNS-сервер — DNS-опция
   /// выключена, тег очищен (`forceIpv4` сохранён — глушилке §256 сервер
@@ -327,7 +363,14 @@ SanitizedImportRule sanitizeImportedRule(
     ...directionTags,
   };
   final outbound = rule.outbound;
-  if (!validOutbounds.contains(outbound)) {
+  if (rule is CustomRuleTree &&
+      (outbound.isEmpty || _entryHasNoTarget(rawEntry, format))) {
+    // Задача 819 (норма контракта): правило без цели приходит выключенным,
+    // цель подставляет сторона — основное Направление.
+    warnings.add(const ImportRuleWarning(ImportRuleWarningKind.outboundEmpty, ''));
+    rule = rule.withOutbound(kImportOutboundFallback);
+    forceDisable = true;
+  } else if (!validOutbounds.contains(outbound)) {
     warnings.add(
         ImportRuleWarning(ImportRuleWarningKind.outboundMissing, outbound));
     rule = rule.withOutbound(kImportOutboundFallback);
@@ -380,6 +423,16 @@ SanitizedImportRule sanitizeImportedRule(
 /// замороженный читатель 2.23.2 (поле неверного типа бросает — элемент
 /// отвергается), `format: 2` — кодек записей путём хранения: inline-тело,
 /// которое модель не выражает, остаётся сырым правилом.
+/// Задача 819 — у записи формата 2 нет цели: в теле-объекте нет ни
+/// `outbound`, ни `action`. Чтение записи такую цель молча делает direct
+/// (норма хранилища), поэтому при импорте смотрим на исходную запись.
+bool _entryHasNoTarget(Map<String, dynamic> entry, int format) {
+  if (format == kRulesFormatLegacy) return false;
+  final body = entry['body'];
+  if (body is! Map) return false;
+  return !body.containsKey('outbound') && !body.containsKey('action');
+}
+
 CustomRule? _ruleOfEntry(Map<String, dynamic> entry, int format) {
   final withoutId = {...entry}..remove('id');
   if (format == kRulesFormatLegacy) {
