@@ -8231,6 +8231,9 @@
   "Don't send while roaming": {
     "value": "漫游时不发送"
   },
+  "Wait for a network that is not roaming.": {
+    "value": "等待非漫游网络。"
+  },
   "See what is sent": {
     "value": "查看发送内容"
   },

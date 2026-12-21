@@ -1252,7 +1252,8 @@ built by CI; the device path is not run in this revision.
 - A new switch **Don't send while roaming** (RU «Не отправлять в роуминге»):
   in the one-time question under the main box (greyed out while the main box
   is unticked) and in App Settings → General right after **Send only through
-  the VPN or proxy** (greyed out while sharing is off). No subtitle.
+  the VPN or proxy** (greyed out while sharing is off), with the subtitle
+  **Wait for a network that is not roaming.** (RU «Ждать сеть не в роуминге.»)
 - On by default, also for people who had statistics on before it appeared: a
   missing value counts as on.
 

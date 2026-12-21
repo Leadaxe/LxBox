@@ -8576,6 +8576,9 @@
   "Don't send while roaming": {
     "value": "Не отправлять в роуминге"
   },
+  "Wait for a network that is not roaming.": {
+    "value": "Ждать сеть не в роуминге."
+  },
   "See what is sent": {
     "value": "Посмотреть, что отправляется"
   },

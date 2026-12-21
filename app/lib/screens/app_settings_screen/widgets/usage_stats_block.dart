@@ -123,6 +123,7 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
         ),
         SwitchListTile(
           title: Text(getLocalText.s("Don't send while roaming")),
+          subtitle: Text(getLocalText.s("Wait for a network that is not roaming.")),
           secondary: const Icon(Icons.public_off_outlined),
           value: s?.noRoaming ?? true,
           onChanged: share ? _setNoRoaming : null,

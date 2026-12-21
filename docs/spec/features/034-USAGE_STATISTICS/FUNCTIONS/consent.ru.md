@@ -30,6 +30,7 @@ Usage statistics
     Never send from your real address.
 
 [✓] Don't send while roaming
+    Wait for a network that is not roaming.
 
     See what is sent
     Last sent: 14 Dec, 09:12
