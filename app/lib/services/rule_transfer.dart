@@ -363,7 +363,8 @@ SanitizedImportRule sanitizeImportedRule(
     ...directionTags,
   };
   final outbound = rule.outbound;
-  if (rule is CustomRuleTree && outbound.isEmpty) {
+  if (rule is CustomRuleTree &&
+      (outbound.isEmpty || _entryHasNoTarget(rawEntry, format))) {
     // Задача 819 (норма контракта): правило без цели приходит выключенным,
     // цель подставляет сторона — основное Направление.
     warnings.add(const ImportRuleWarning(ImportRuleWarningKind.outboundEmpty, ''));
@@ -422,6 +423,16 @@ SanitizedImportRule sanitizeImportedRule(
 /// замороженный читатель 2.23.2 (поле неверного типа бросает — элемент
 /// отвергается), `format: 2` — кодек записей путём хранения: inline-тело,
 /// которое модель не выражает, остаётся сырым правилом.
+/// Задача 819 — у записи формата 2 нет цели: в теле-объекте нет ни
+/// `outbound`, ни `action`. Чтение записи такую цель молча делает direct
+/// (норма хранилища), поэтому при импорте смотрим на исходную запись.
+bool _entryHasNoTarget(Map<String, dynamic> entry, int format) {
+  if (format == kRulesFormatLegacy) return false;
+  final body = entry['body'];
+  if (body is! Map) return false;
+  return !body.containsKey('outbound') && !body.containsKey('action');
+}
+
 CustomRule? _ruleOfEntry(Map<String, dynamic> entry, int format) {
   final withoutId = {...entry}..remove('id');
   if (format == kRulesFormatLegacy) {
