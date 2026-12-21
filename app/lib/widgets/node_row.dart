@@ -287,6 +287,21 @@ class NodeRow extends StatelessWidget {
           )
         : null;
 
+    final selectedLabel = item.selectedLabel;
+    final Widget? selected = selectedLabel != null && selectedLabel.isNotEmpty
+        ? Text(
+            '→ $selectedLabel',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              fontStyle: FontStyle.italic,
+              color: cs.onSurfaceVariant,
+            ),
+          )
+        : null;
+
     // §557 — выключенный узел: «off» оранжевым (тот же оранжевый, что у
     // пинга 200–500 мс), курсивом, как соседние up/sleep/down.
     // §654 C — openconnect: ждёт входа оранжевым (тап — диалог челленджа),
@@ -384,10 +399,21 @@ class NodeRow extends StatelessWidget {
                     fit: FlexFit.loose,
                     child: proto,
                   ),
+                // Обращение 262 — выбор вложенного Направления после его тега:
+                // «vpn-3 → Direct», тем же видом, что стрелка автогруппы.
+                if (selected != null)
+                  Flexible(
+                    flex: 3,
+                    fit: FlexFit.loose,
+                    child: Padding(
+                      padding: EdgeInsets.only(left: proto != null ? 4 : 0),
+                      child: selected,
+                    ),
+                  ),
                 // §535 — состояние endpoint'а идёт последним в левой части:
                 // при нехватке ширины уступает протоколу и выбранному серверу.
                 if (endpointStateText != null) ...[
-                  if (proto != null || arrow != null)
+                  if (proto != null || arrow != null || selected != null)
                     const SizedBox(width: 6),
                   endpointStateText,
                 ],

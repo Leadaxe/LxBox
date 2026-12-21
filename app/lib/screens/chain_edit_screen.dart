@@ -531,6 +531,16 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
     );
   }
 
+  static String _hopTitle(String tag, ChainHopCandidate cand) {
+    final label = cand.displayLabel;
+    if (cand.kind != ChainHopKind.direction ||
+        label.isEmpty ||
+        label == tag) {
+      return tag;
+    }
+    return '$label · $tag';
+  }
+
   Widget _hopTile(int index, ColorScheme cs) {
     final tag = _shown(_hops[index]);
     final cand = describeChainHop(tag, _lookup,
@@ -547,10 +557,10 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
                 fontSize: 12,
                 color: lost ? cs.onErrorContainer : cs.onSecondaryContainer)),
       ),
-      // Строка позиции — ТОЛЬКО тег. Позиция это ссылка на тег, и именно его
-      // пользователь увидит в конфиге и в логе ядра; имя рядом удваивало бы
-      // строку почти дословно.
-      title: Text(tag,
+      // Строка позиции — тег: именно его пользователь увидит в конфиге и в
+      // логе ядра. Обращение 259 — у Направления с названием оно идёт
+      // первым («VPN masque · vpn-5»): по тегу не понять, что за маршрут.
+      title: Text(_hopTitle(tag, cand),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
