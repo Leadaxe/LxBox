@@ -222,7 +222,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   }
 
   /// Копия узла подписки одиночным сервером под подпиской, выключенная,
-  /// «Copy X» (решение владельца 21.12.2026).
+  /// «X #2» (решение владельца 21.12.2026).
   Future<void> _duplicateNode(NodeSpec node) async {
     final idx = widget.controller.entries.indexOf(widget.entry);
     if (idx < 0) return;

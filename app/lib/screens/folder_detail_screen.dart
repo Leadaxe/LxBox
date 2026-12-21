@@ -1040,7 +1040,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     setState(() {});
   }
 
-  /// Копия члена следующей строкой, выключенная, «Copy X» (решение
+  /// Копия члена следующей строкой, выключенная, «X #2» (решение
   /// владельца 21.12.2026).
   Future<void> _duplicateMember(int memberIndex) async {
     final idx = _index;

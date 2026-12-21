@@ -16,8 +16,8 @@ import 'package:lxbox/services/settings_storage.dart';
 import '../parser/engine_test_setup.dart';
 
 /// «Duplicate» у сервера и префикс копии папки (решение владельца
-/// 21.12.2026): копия под оригиналом, выключена, «Copy X»; копия папки с
-/// префиксом «X#2» сохраняет имена серверов.
+/// 21.12.2026): копия под оригиналом, выключена, «X #2»; копия папки с
+/// префиксом «X #2» сохраняет имена серверов.
 void main() {
   setUpAll(loadEngineSections);
 
@@ -72,30 +72,31 @@ void main() {
       rawBody: nodeRaw(name));
 
   test('copy names', () {
-    final taken = {'Copy de'};
-    expect(copyNodeName('de', taken.contains), 'Copy2 de');
-    expect(copyNodeName('Copy de', taken.contains), 'Copy2 de');
-    expect(copyNodeName('nl', taken.contains), 'Copy nl');
+    final taken = {'de #2'};
+    expect(copyNodeName('de', taken.contains), 'de #3');
+    expect(copyNodeName('de #4', taken.contains), 'de #5');
+    expect(copyNodeName('nl', taken.contains), 'nl #2');
     expect(nextFolderCopyPrefix('', const []), '#2');
-    expect(nextFolderCopyPrefix('🇩🇪', const []), '🇩🇪#2');
-    expect(nextFolderCopyPrefix('w#4', const []), 'w#5');
-    expect(nextFolderCopyPrefix('w', const ['w#2', 'x']), 'w#3');
+    expect(nextFolderCopyPrefix('🇩🇪', const []), '🇩🇪 #2');
+    expect(nextFolderCopyPrefix('w #4', const []), 'w #5');
+    expect(nextFolderCopyPrefix('w#4', const []), 'w #5');
+    expect(nextFolderCopyPrefix('w', const ['w #2', 'x']), 'w #3');
   });
 
-  test('server: copy below, off, Copy X, persisted', () async {
+  test('server: copy below, off, X #2, persisted', () async {
     final ctrl = await boot([server('de'), server('nl')]);
-    expect(await ctrl.duplicateServerAt(0), 'Copy de');
-    expect(await ctrl.duplicateServerAt(0), 'Copy2 de');
+    expect(await ctrl.duplicateServerAt(0), 'de #2');
+    expect(await ctrl.duplicateServerAt(0), 'de #3');
     List<String> tags(SubscriptionController c) =>
         [for (final e in c.entries) e.list.nodes.first.tag];
-    expect(tags(ctrl), ['de', 'Copy2 de', 'Copy de', 'nl']);
+    expect(tags(ctrl), ['de', 'de #3', 'de #2', 'nl']);
     expect(ctrl.entries[1].list.enabled, isFalse);
     expect(ctrl.entries[0].list.enabled, isTrue);
     SettingsStorage.resetCacheForTesting();
     final again = SubscriptionController();
     await again.init();
     await again.rehydrationDone;
-    expect(tags(again), ['de', 'Copy2 de', 'Copy de', 'nl']);
+    expect(tags(again), ['de', 'de #3', 'de #2', 'nl']);
   });
 
   test('folder member: copy next row, off', () async {
@@ -111,9 +112,9 @@ void main() {
             FolderMember(raw: nodeRaw('nl')),
           ]),
     ]);
-    expect(await ctrl.duplicateMemberAt(0, 0), 'Copy de');
+    expect(await ctrl.duplicateMemberAt(0, 0), 'de #2');
     final f = ctrl.entries[0].list as FolderServers;
-    expect([for (final m in f.members) m.node!.tag], ['de', 'Copy de', 'nl']);
+    expect([for (final m in f.members) m.node!.tag], ['de', 'de #2', 'nl']);
     expect(f.members[1].enabled, isFalse);
     expect(f.members[1].stateDirId, '');
   });
@@ -128,9 +129,9 @@ void main() {
           detourPolicy: DetourPolicy.defaults,
           members: [FolderMember(raw: nodeRaw('de'))]),
     ]);
-    final at = await ctrl.duplicateFolderAt(0, 'Wi-Fi copy', tagPrefix: 'w#2');
+    final at = await ctrl.duplicateFolderAt(0, 'Wi-Fi copy', tagPrefix: 'w #2');
     final cp = ctrl.entries[at!].list as FolderServers;
-    expect(cp.tagPrefix, 'w#2');
+    expect(cp.tagPrefix, 'w #2');
     expect(cp.members.single.node!.tag, 'de');
     expect((ctrl.entries[0].list as FolderServers).tagPrefix, 'w');
   });
@@ -147,11 +148,11 @@ void main() {
       server('fr'),
     ]);
     final node = parseAll(decode(nodeRaw('nl')), own: true).first;
-    expect(await ctrl.duplicateSubscriptionNode(0, node), 'Copy nl');
+    expect(await ctrl.duplicateSubscriptionNode(0, node), 'nl #2');
     final cp = ctrl.entries[1].list;
     expect(cp, isA<UserServer>());
     expect(cp.enabled, isFalse);
-    expect(cp.nodes.first.tag, 'Copy nl');
+    expect(cp.nodes.first.tag, 'nl #2');
     expect(ctrl.entries[2].list.nodes.first.tag, 'fr');
   });
 }

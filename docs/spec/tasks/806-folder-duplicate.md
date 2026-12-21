@@ -66,12 +66,14 @@ the same.
 |---|---|---|
 | Standalone server, long-press on Servers | **Duplicate** (after Move to folder…) | Right below the original |
 | Server in a folder, long-press on the folder screen | **Duplicate** (first) | Next row of the same folder; not offered for an auto node or a broken member |
-| Subscription node, long-press on the subscription screen | **Duplicate** | A standalone server right below the subscription, built from the node's source text: a snapshot, a subscription update does not touch it |
+| Subscription node, long-press on the subscription screen | **Duplicate to servers** | A standalone server right below the subscription, built from the node's source text: a snapshot, a subscription update does not touch it |
 | Folder, long-press on Servers | **Duplicate…** (unchanged) | The dialog gains **Tag prefix** |
 
-- **Name of a server copy:** "Copy X"; taken → "Copy2 X", "Copy3 X". A copy of
-  a copy counts from the original name (no "Copy Copy X").
-- **Prefix of a folder copy:** prefilled "X#2"; "X#N" → "X#N+1"; a number held
+- **One naming rule for a server copy and a folder copy's prefix** (owner,
+  21.12: «X или X #NN => X #NN+1»): "X" → "X #2", "X #4" → "X #5"; a taken
+  number is skipped. An old prefix without the space ("X#4") still counts.
+- **Name of a server copy:** "X #2"; taken → "X #3".
+- **Prefix of a folder copy:** prefilled "X #2"; a number held
   by another source's prefix is skipped; no prefix → "#2". Editable. With its
   own prefix the copy's servers keep their names (no "-2").
 - **Every copy is off**, as the folder copy: turned on it would join every
@@ -83,4 +85,4 @@ Verification: `test/subscription/node_duplicate_test.dart` — the three server
 copies, names and order, off, persisted across a restart, folder copy with a
 "#2" prefix keeps member names.
 
-The item is called **Duplicate** everywhere, in both clients; the launcher has no separate «Copy to…» (owner, 21.12: «пункты в обоих системах должны быть одинаковые»; «copy to — нафига если есть Duplicate?»).
+Items are the same in both clients: **Duplicate**, and **Duplicate to servers** on a subscription node, because its copy appears one level up, not in the subscription (owner, 21.12). The launcher has no separate «Copy to…» (owner, 21.12: «copy to — нафига если есть Duplicate?»).

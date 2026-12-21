@@ -138,7 +138,7 @@ void showEntryContextMenu(
                 }
               },
             ),
-          // Копия на месте, выключенная, «Copy X» (решение владельца 21.12.2026).
+          // Копия на месте, выключенная, «X #2» (решение владельца 21.12.2026).
           if (entry.list is UserServer)
             ListTile(
               leading: const Icon(Icons.copy_all_outlined),
@@ -208,7 +208,7 @@ void _showFolderContextMenu(
             onTap: () async {
               Navigator.pop(ctx);
               if (!context.mounted) return;
-              // Префикс копии сам: «X» → «X#2», «X#4» → «X#5» (решение
+              // Префикс копии сам: «X» → «X #2», «X #4» → «X #5» (решение
               // владельца 21.12.2026).
               final r = await showDuplicateFolderDialog(context,
                   initialName: getLocalText.s("%s copy", entry.name),

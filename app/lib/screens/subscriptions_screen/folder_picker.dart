@@ -118,7 +118,7 @@ Future<String?> showFolderNameDialog(BuildContext context,
 }
 
 /// Окно «Duplicate folder»: имя копии и префикс тегов её серверов. Префикс
-/// подставлен сам («X» → «X#2», решение владельца 21.12.2026), его можно
+/// подставлен сам («X» → «X #2», решение владельца 21.12.2026), его можно
 /// поправить. `null` — отмена.
 Future<({String name, String prefix})?> showDuplicateFolderDialog(
     BuildContext context,
