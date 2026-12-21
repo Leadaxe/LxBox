@@ -31,15 +31,19 @@ touched and are not opened from outside.
    `dns_servers`, `dns_rules`; no `created_at`, no indentation) in UTF-8,
    compressed with raw deflate per RFC 1951 without the zlib header (Dart
    `ZLibEncoder(raw: true)`) and written as base64url (RFC 4648 §5) without `=`.
-   Reading is lenient: standard base64, `=` padding, zlib-wrapped data and
-   uncompressed JSON are accepted too.
+   Reading is lenient, in this order: drop spaces and line breaks, turn `+/`
+   into `-_`, cut `=`; then try raw deflate, zlib, uncompressed JSON. The
+   unpacked data is limited to 5 MB, like a file. A link is read at any length.
+   `format: 1` (the old L×Box form) is read only by L×Box; links are written
+   with `format: 2`.
 2. **Rules by address:** `lxbox://rules:https://host/path.json`. The app
    downloads the file (same format as the export file) and shows the same
    preview. `https` only; `http` is refused. Up to 5 MB, 30 s.
 
 ### Length limit
 
-A generated link is at most **4000 characters**, one Telegram message.
+A generated link is at most **4000 characters**, one Telegram message. The
+limit is for writing only.
 Longer: "Copy as link" is disabled with the note "Too long for a link (%d of
 4000 characters) — save a file instead". Long lists go as a file or as a file
 on a site plus a link with its address.
@@ -64,7 +68,9 @@ clipboard: "Link copied".
 ### Confirmation
 
 Always the existing import preview: rules with checkboxes, warnings, Cancel
-and "Import (N)". Nothing changes before "Import". On top of it:
+and "Import (N)". A rule with no target at all comes disabled, sent to `vpn-1`,
+with "No target — set to vpn-1, rule disabled" (contract rule: the side puts
+its main direction; in the launcher it is the first main direction). Nothing changes before "Import". On top of it:
 - from outside: "Opened from a link. Check the rules before importing.";
 - by address: "Downloaded from %s" (the host).
 
@@ -89,7 +95,10 @@ Agreed with the launcher on 2026-12-21.
   into the contract (`BACKUP.md`, a schema, corpus cases): every record gets a
   new id; a foreign `num` is dropped; a target the recipient does not have
   sends the rule to the side's main direction, disabled with a warning. The
-  contract names no literal tag for the main direction. The launcher writes
+  contract names no literal tag for the main direction. A rule with no target
+  comes disabled too. The unpacked data is limited to 5 MB; the 4000 limit is
+  for writing only; lenient reading has a fixed order (above); `format: 1` is
+  not in the contract (BACKUP.md §12). The launcher writes
   the contract; L×Box takes it by the usual sync. Draft passed through the
   project lead.
 - Of the keys under `lxbox://` the launcher accepts only `rules:`; L×Box from
