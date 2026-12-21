@@ -66,6 +66,16 @@ the home screen — "… · fetching subscriptions…".
   file. A file record whose tag is taken by a chain or a Direction of the
   receiver is skipped. The preview shows "new: N, already here: M" under each
   category; the summary — "Merged: N added, M already here".
+- **Merge onto unchanged routing:** when the receiver's routing equals a new
+  install of this version (Directions, rules and presets ignoring their `id`,
+  DNS servers absent or as seeded, Tunnel apps, default outbound, VPN mode,
+  mixins), the Routing keys of the file replace the receiver's whole, as in
+  Replace all; a file Direction whose tag is a receiver's chain is still
+  skipped. The preview shows "Not changed on this phone: taken from the file"
+  under Routing; the summary counts the Routing records as added. Any
+  difference (a user edit, a set from an older version) means the ordinary
+  merge. The Debug API merge does the same and lists the keys in
+  `applied.merge.taken_from_file`.
 - **Default-deny allowlist** in both modes: top level — a closed list of
   keys, vars — app flags ∪ template vars of this build. Dropped items go to
   the log and the counter. Keys the app itself retired and that change nothing

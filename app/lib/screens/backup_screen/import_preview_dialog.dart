@@ -31,6 +31,9 @@ Future<ImportDialogResult?> showImportPreview(
   String? mergeLine(BackupCategory cat) {
     final m = preview?[cat];
     if (!merge || m == null) return null;
+    if (m.takenFromFile) {
+      return getLocalText.s("Not changed on this phone: taken from the file");
+    }
     return getLocalText.s(
         "new: %1\$d, already here: %2\$d", m.added, m.kept);
   }

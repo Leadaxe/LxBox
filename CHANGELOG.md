@@ -406,6 +406,15 @@
 
 ### Fixed
 
+- **Importing settings onto a new phone with Merge kept the factory VPN ① and
+  VPN ②.** The filter of VPN ① from the file was lost, a VPN ② removed on the old
+  phone appeared, presets turned off or removed there came back. Routing never
+  changed on this phone is now taken from the file whole, and the import window
+  says `Not changed on this phone: taken from the file` under Routing. (RU:
+  Импорт настроек на новый телефон в режиме Merge оставлял заводские VPN ① и
+  VPN ②: фильтр VPN ① из файла терялся, удалённый на старом телефоне VPN ②
+  появлялся, выключенные и удалённые там пресеты возвращались. Маршрутизация,
+  которую на этом телефоне не меняли, теперь берётся из файла целиком.)
 - **A config the core refuses no longer turns the VPN off on reload
   ([task 818](docs/spec/tasks/818-check-config-before-reload.md)).** The core
   checks changed settings before the VPN restarts. If it refuses them, the VPN

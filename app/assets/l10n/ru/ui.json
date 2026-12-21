@@ -3676,6 +3676,9 @@
   "Never updated": {
     "value": "Ещё не обновлялась"
   },
+  "Not changed on this phone: taken from the file": {
+    "value": "На этом телефоне не менялось: взято из файла"
+  },
   "new: %1$d, already here: %2$d": {
     "value": "новое: %1$d, уже есть: %2$d"
   },

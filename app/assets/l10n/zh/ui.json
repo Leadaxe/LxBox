@@ -3415,6 +3415,9 @@
   "Never updated": {
     "value": "从未更新"
   },
+  "Not changed on this phone: taken from the file": {
+    "value": "此手机上未更改：从文件中获取"
+  },
   "new: %1$d, already here: %2$d": {
     "value": "新增：%1$d，已有：%2$d"
   },
