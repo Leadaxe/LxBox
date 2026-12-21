@@ -59,6 +59,7 @@ import '../services/haptic_service.dart';
 import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
 import '../services/rule_links.dart';
+import 'routing_screen/rule_transfer_dialogs.dart' show rulesLinkErrorText;
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/startup_timing.dart';
@@ -831,7 +832,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (link == null || link.isEmpty || !mounted) return;
     if (!link.startsWith(kRulesLinkPrefix)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(getLocalText.s(kRulesLinkNotSupported))));
+          content: Text(rulesLinkErrorText(kRulesLinkNotSupported))));
       return;
     }
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(

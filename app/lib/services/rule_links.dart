@@ -67,6 +67,7 @@ const String kRulesLinkHttpsOnly = 'Only https addresses are allowed';
 const String kRulesLinkNotSupported =
     'This link is not supported by this app version';
 const String kRulesLinkTooLarge = 'The file is too large';
+const String kRulesLinkTimedOut = 'timed out';
 
 /// Похоже ли на то, что поле «From link» примет: ссылка `lxbox://rules:`
 /// или адрес `https://`.
@@ -252,9 +253,8 @@ class RulesDownload {
       _client.close();
       _done.completeError(e is RulesLinkException
           ? e
-          : RulesLinkException(e is TimeoutException
-              ? 'timed out'
-              : e.toString()));
+          : RulesLinkException(
+              e is TimeoutException ? kRulesLinkTimedOut : e.toString()));
     }
   }
 }

@@ -764,3 +764,17 @@ Future<String?> downloadRulesWithProgress(BuildContext context, Uri uri,
     // держит слушателя; уберёт сборщик мусора.
   }
 }
+
+/// Задача 819 — текст ошибки ссылки на языке приложения. Литералы здесь, а
+/// не в `rule_links.dart`: сервис UI-перевода не знает, гейт словаря ищет
+/// ключи по вызовам `getLocalText`.
+String rulesLinkErrorText(String message) => switch (message) {
+      kRulesLinkDamaged =>
+        getLocalText.s("This link has no rules or is damaged"),
+      kRulesLinkHttpsOnly => getLocalText.s("Only https addresses are allowed"),
+      kRulesLinkNotSupported =>
+        getLocalText.s("This link is not supported by this app version"),
+      kRulesLinkTooLarge => getLocalText.s("The file is too large"),
+      kRulesLinkTimedOut => getLocalText.s("timed out"),
+      _ => message,
+    };

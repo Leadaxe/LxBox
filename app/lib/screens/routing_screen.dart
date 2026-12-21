@@ -1034,7 +1034,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     try {
       payload = parseRulesLink(link);
     } on RulesLinkException catch (e) {
-      showSnack(getLocalText.s(e.message));
+      showSnack(rulesLinkErrorText(e.message));
       return;
     }
     final notes = <String>[
@@ -1051,7 +1051,7 @@ class _RoutingScreenState extends State<RoutingScreen>
           text = await downloadRulesWithProgress(context, uri);
         } on RulesLinkException catch (e) {
           showSnack(getLocalText.s(
-              "Could not download rules: %s", getLocalText.s(e.message)));
+              "Could not download rules: %s", rulesLinkErrorText(e.message)));
           return;
         }
         if (text == null || !mounted) return; // отменено
