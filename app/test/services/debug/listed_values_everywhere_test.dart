@@ -392,7 +392,7 @@ void main() {
           ['vars.hijack_dns_enabled']);
     });
 
-    test('gvisor и mixed читаются как go и отброшенными не считаются',
+    test('gvisor и mixed читаются как есть и отброшенными не считаются',
         () async {
       for (final name in ['gvisor', 'mixed']) {
         await import(mine());
@@ -401,7 +401,7 @@ void main() {
           'vars': {'tun_stack': name},
         });
         expect(dropped(answer), isEmpty, reason: name);
-        expect((await SettingsStorage.getAllVars())['tun_stack'], 'go',
+        expect((await SettingsStorage.getAllVars())['tun_stack'], name,
             reason: name);
       }
     });

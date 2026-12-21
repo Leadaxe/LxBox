@@ -125,12 +125,12 @@ void main() {
     expect(await dnsVars(), {'dns_ip': '8.8.4.4', 'outbound': 'direct-out'});
   });
 
-  test('gvisor и mixed из файла — go, без предупреждения', () async {
+  test('gvisor и mixed из файла — как есть, без предупреждения', () async {
     for (final name in ['gvisor', 'mixed']) {
       await SettingsStorage.setVar('tun_stack', 'system');
       final r = await import(file(vars: {'tun_stack': name}));
       expect(refused(r), isEmpty, reason: name);
-      expect((await vars())['tun_stack'], 'go', reason: name);
+      expect((await vars())['tun_stack'], name, reason: name);
     }
   });
 
