@@ -1150,23 +1150,16 @@ class _RoutingScreenState extends State<RoutingScreen>
           if (it.item case final server?) server.tag,
       };
 
-      // §398 — дедуп по видимому имени (§279): имена получателя плюс имена
-      // уже принятых элементов этого же файла (два одноимённых правила в
-      // одном файле не пройдут оба).
-      final takenNames = visibleRuleNames(_customRules, template);
-      final items = <SanitizedImportRule>[];
-      for (final entry in contents.rawRules) {
-        final item = sanitizeImportedRule(
-          entry,
-          directionTags: directionTags,
-          dnsServerTags: dnsServerTags,
-          template: template,
-          existingNames: takenNames,
-          format: contents.format,
-        );
-        if (item.importable) takenNames.add(item.rule!.name);
-        items.add(item);
-      }
+      // Занятое видимое имя (§279) — правило приезжает как «X #2»; имена
+      // уже принятых элементов файла тоже заняты (решение владельца 21.12).
+      final items = sanitizeImportedRules(
+        contents.rawRules,
+        directionTags: directionTags,
+        dnsServerTags: dnsServerTags,
+        template: template,
+        takenNames: visibleRuleNames(_customRules, template),
+        format: contents.format,
+      );
       if (!mounted) return;
       final picked = await showRuleImportPreview(
         context,

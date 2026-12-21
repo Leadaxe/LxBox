@@ -3433,6 +3433,9 @@
   "Name": {
     "value": "名称"
   },
+  "Name in use — will be added as \"%s\"": {
+    "value": "名称已被占用——将添加为「%s」"
+  },
   "Name in use — renamed to \"%s\"": {
     "value": "名称已被占用——已重命名为「%s」"
   },

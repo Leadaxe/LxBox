@@ -559,12 +559,15 @@ Widget _importRow(
   required ValueChanged<bool?>? onChanged,
 }) {
   final notes = <String>[
+    if (item.renamedFrom != null)
+      getLocalText.s(
+          "Name in use — will be added as \"%s\"", item.displayLabel),
     for (final w in item.warnings) _warningText(w),
     if (item.rejectReason != null) _rejectText(item.rejectReason!),
   ];
-  final title = item.displayLabel.isNotEmpty
-      ? item.displayLabel
-      : getLocalText.s("Unsupported entry");
+  final label = item.renamedFrom ?? item.displayLabel;
+  final title =
+      label.isNotEmpty ? label : getLocalText.s("Unsupported entry");
   return CheckboxListTile(
     dense: true,
     contentPadding: EdgeInsets.zero,
@@ -608,8 +611,6 @@ String _rejectText(ImportRuleRejectReason r) => switch (r) {
       // §398 — пресеты вне обмена.
       ImportRuleRejectReason.presetNotTransferable =>
         getLocalText.s("Presets are not transferable — this app has its own"),
-      ImportRuleRejectReason.nameExists =>
-        getLocalText.s("Already on this device"),
     };
 
 

@@ -166,16 +166,74 @@ void main() {
       }
     });
 
-    test('§398 — правило с занятым именем неимпортируемо', () {
-      final s = sanitizeImportedRule(
-        _fileEntry(CustomRuleTree.flat(name: 'My Rule', domains: ['a.com'])),
+    SanitizedImportRule named(String name, Set<String> taken) =>
+        sanitizeImportedRule(
+          _fileEntry(CustomRuleTree.flat(name: name, domains: ['a.com'])),
+          directionTags: directionTags,
+          dnsServerTags: dnsTags,
+          template: template,
+          existingNames: taken,
+        );
+
+    test('занятое имя → «X #2», строка импортируема', () {
+      final s = named('My Rule', {'My Rule'});
+      expect(s.importable, isTrue);
+      expect(s.rejectReason, isNull);
+      expect(s.rule!.name, 'My Rule #2');
+      expect(s.displayLabel, 'My Rule #2');
+      expect(s.renamedFrom, 'My Rule');
+    });
+
+    test('свободное имя не трогается', () {
+      final s = named('My Rule', {'Other'});
+      expect(s.rule!.name, 'My Rule');
+      expect(s.renamedFrom, isNull);
+    });
+
+    test('занято и «X #2» → «X #3»', () {
+      expect(named('Steam', {'Steam', 'Steam #2'}).rule!.name, 'Steam #3');
+    });
+
+    test('«X #4» при занятом → «X #5»', () {
+      expect(named('Steam #4', {'Steam #4'}).rule!.name, 'Steam #5');
+    });
+
+    test('две одинаковые записи в файле → «X» и «X #2»', () {
+      final file = buildRulesExport([
+        CustomRuleTree.flat(name: 'Steam', domains: ['a.com']),
+        CustomRuleTree.flat(name: 'Steam', domains: ['b.com']),
+      ]);
+      final contents = parseRulesImport(file);
+      final taken = <String>{};
+      final items = sanitizeImportedRules(
+        contents.rawRules,
         directionTags: directionTags,
         dnsServerTags: dnsTags,
         template: template,
-        existingNames: {'My Rule'},
+        takenNames: taken,
+        format: contents.format,
       );
-      expect(s.importable, isFalse);
-      expect(s.rejectReason, ImportRuleRejectReason.nameExists);
+      expect(items.map((i) => i.rule!.name), ['Steam', 'Steam #2']);
+      expect(items[0].renamedFrom, isNull);
+      expect(items[1].renamedFrom, 'Steam');
+      expect(taken, containsAll(['Steam', 'Steam #2']));
+    });
+
+    test('занятое у получателя + две записи в файле → «X #2» и «X #3»', () {
+      final file = buildRulesExport([
+        CustomRuleTree.flat(name: 'Steam', domains: ['a.com']),
+        CustomRuleTree.flat(name: 'Steam', domains: ['b.com']),
+      ]);
+      final contents = parseRulesImport(file);
+      final items = sanitizeImportedRules(
+        contents.rawRules,
+        directionTags: directionTags,
+        dnsServerTags: dnsTags,
+        template: template,
+        takenNames: {'Steam'},
+        format: contents.format,
+      );
+      expect(items.map((i) => i.rule!.name), ['Steam #2', 'Steam #3']);
     });
   });
 

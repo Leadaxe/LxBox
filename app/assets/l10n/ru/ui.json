@@ -3694,6 +3694,9 @@
   "Name": {
     "value": "Имя"
   },
+  "Name in use — will be added as \"%s\"": {
+    "value": "Имя занято — будет добавлено как «%s»"
+  },
   "Name in use — renamed to \"%s\"": {
     "value": "Имя занято — переименовано в «%s»"
   },

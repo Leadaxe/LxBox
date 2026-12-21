@@ -7,6 +7,7 @@ import '../models/dns_ref.dart';
 import '../models/parser_config.dart';
 import '../models/record_codec.dart';
 import 'builder/rule_order.dart' show nextUserRuleNum;
+import 'copy_names.dart' show nextCopyLabel;
 import 'parser/uri_utils.dart' show newUuidV4;
 import 'storage_migration/legacy_form_v0.dart'
     show readLegacyCustomRule, readLegacyDnsRule, readLegacyDnsServer;
@@ -256,10 +257,6 @@ enum ImportRuleRejectReason {
   /// пресет в `rules[]` — отвергаем на импорте.
   presetNotTransferable,
 
-  /// §398 — правило с таким видимым именем у получателя уже есть. Дублей не
-  /// создаём: неотличимые по имени правила невозможно осмысленно удалять.
-  nameExists,
-
   /// preset: `presetId` отсутствует в шаблоне получателя.
   unknownPreset,
 }
@@ -272,6 +269,7 @@ class SanitizedImportRule {
     this.warnings = const [],
     this.rejectReason,
     this.needsSrsDownload = false,
+    this.renamedFrom,
   });
 
   /// Готовое к вставке правило (id уже перегенерирован). null → см.
@@ -290,6 +288,10 @@ class SanitizedImportRule {
   /// `_copyPreset`).
   final bool needsSrsDownload;
 
+  /// Имя из файла, если оно было занято и правило приезжает под новым
+  /// именем ([displayLabel], решение владельца 21.12.2026); иначе null.
+  final String? renamedFrom;
+
   bool get importable => rule != null;
 }
 
@@ -298,11 +300,11 @@ class SanitizedImportRule {
 /// [directionTags] — теги ВСЕХ Направлений получателя (включая выключенные: ссылку
 /// на выключенное Направление лечит существующая механика варнингов §274/§277).
 /// [dnsServerTags] — union storage-refs ∪ template (источник дропдауна §117).
-/// [existingNames] — §398: видимые имена правил получателя
-/// (`visibleRuleNames`, §279). Совпадение → элемент неимпортируем: дублей по
-/// имени не создаём, иначе их невозможно осмысленно различать и удалять.
-/// Вызывающий добавляет в набор имена уже вставленных элементов файла, чтобы
-/// два одноимённых правила в одном файле не прошли оба.
+/// [existingNames] — видимые имена правил получателя (`visibleRuleNames`,
+/// §279). Совпадение → правило приезжает под следующим свободным именем
+/// «X → X #2, X #N → X #N+1» ([nextCopyLabel], решение владельца 21.12.2026;
+/// раньше §398 такой элемент пропускал). Вызывающий добавляет в набор имена
+/// уже выбранных элементов файла — см. [sanitizeImportedRules].
 ///
 /// [format] — `format` конверта ([RulesImportContents.format]).
 ///
@@ -342,16 +344,16 @@ SanitizedImportRule sanitizeImportedRule(
     );
   }
 
-  // §398 — дубль по видимому имени не создаём.
-  if (existingNames.contains(parsed.name)) {
-    return SanitizedImportRule(
-      displayLabel: parsed.name,
-      rejectReason: ImportRuleRejectReason.nameExists,
-    );
-  }
-
   final warnings = <ImportRuleWarning>[];
   var rule = parsed;
+
+  // Занятое видимое имя — не пропуск, а следующее свободное имя копии
+  // (решение владельца 21.12.2026: «X или X #NN => X #NN+1»).
+  String? renamedFrom;
+  if (existingNames.contains(parsed.name)) {
+    renamedFrom = parsed.name;
+    rule = rule.withName(nextCopyLabel(parsed.name, existingNames.contains));
+  }
   var forceDisable = false;
 
   // ── outbound: тег Направления получателя, спец-теги или пусто («как в шаблоне»).
@@ -412,7 +414,36 @@ SanitizedImportRule sanitizeImportedRule(
     displayLabel: rule.name,
     warnings: warnings,
     needsSrsDownload: needsSrs,
+    renamedFrom: renamedFrom,
   );
+}
+
+/// Санация всех элементов `rules[]` файла по порядку. [takenNames] — видимые
+/// имена правил получателя; имя каждого принятого элемента добавляется в
+/// набор, так что одноимённые записи одного файла приезжают как «X» и
+/// «X #2». Набор мутируется.
+List<SanitizedImportRule> sanitizeImportedRules(
+  List<dynamic> rawRules, {
+  required Set<String> directionTags,
+  required Set<String> dnsServerTags,
+  required WizardTemplate template,
+  required Set<String> takenNames,
+  int format = kRulesExportFormatVersion,
+}) {
+  final items = <SanitizedImportRule>[];
+  for (final entry in rawRules) {
+    final item = sanitizeImportedRule(
+      entry,
+      directionTags: directionTags,
+      dnsServerTags: dnsServerTags,
+      template: template,
+      existingNames: takenNames,
+      format: format,
+    );
+    if (item.importable) takenNames.add(item.rule!.name);
+    items.add(item);
+  }
+  return items;
 }
 
 /// Элемент `rules[]` → правило с новым `id`; `null` — элемент неимпортируем.
