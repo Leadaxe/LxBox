@@ -73,9 +73,12 @@ the same.
   21.12: «X или X #NN => X #NN+1»): "X" → "X #2", "X #4" → "X #5"; a taken
   number is skipped. An old prefix without the space ("X#4") still counts.
 - **Name of a server copy:** "X #2"; taken → "X #3".
+- **Same rule for any taken name** (owner, 21.12: «сделай и повторы X #2
+  чтобы все было единообразно»): saving, adding, pasting, moving, a backup
+  import and a folder prefix change give "X #2", not "X-2" (contract 1.1.243).
 - **Prefix of a folder copy:** prefilled "X #2"; a number held
   by another source's prefix is skipped; no prefix → "#2". Editable. With its
-  own prefix the copy's servers keep their names (no "-2").
+  own prefix the copy's servers keep their names (no "#2").
 - **Every copy is off**, as the folder copy: turned on it would join every
   Direction and group next to the original. The snackbar is the folder copy's.
 - Not copied: the Tailscale state directory (`state_dir_id`). Links to the

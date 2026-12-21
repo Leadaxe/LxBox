@@ -128,14 +128,14 @@ void main() {
           (err! as ServerNameTaken).holder,
           const ServerNameHolder('NL', ServerNameHolderKind.folder,
               folder: 'Work'));
-      expect((err as ServerNameTaken).suggested, 'NL-2');
+      expect((err as ServerNameTaken).suggested, 'NL #2');
       expect(err.holderOf(' NL '), isNotNull);
-      expect(err.holderOf('NL-2'), isNull);
+      expect(err.holderOf('NL #2'), isNull);
       expect(names(c), ['NL', 'DE'], reason: 'запись не сохранилась');
 
-      expect(await c.updateConnectionAt(1, [raw('NL')], nameHint: 'NL-2'),
+      expect(await c.updateConnectionAt(1, [raw('NL')], nameHint: 'NL #2'),
           isNull);
-      expect(await stored(), ['NL', 'NL-2']);
+      expect(await stored(), ['NL', 'NL #2']);
     });
 
     test('сверяется имя с префиксом папки', () async {
@@ -146,7 +146,7 @@ void main() {
       final err = await c.updateMemberAt(0, 0, raw('NL'));
       expect((err! as ServerNameTaken).holder,
           const ServerNameHolder('W NL', ServerNameHolderKind.server));
-      expect((err as ServerNameTaken).suggested, 'NL-2');
+      expect((err as ServerNameTaken).suggested, 'NL #2');
       // Без префикса то же имя свободно.
       expect(await c.updateMemberAt(0, 0, raw('W NL')), isNull);
       expect(names(c), ['W W NL', 'W NL']);
@@ -194,7 +194,7 @@ void main() {
         ],
       }));
       const want = [
-        '🇳🇱 NL', '🇳🇱 NL-2', '🇳🇱 NL-3', '🇩🇪 DE', '🇩🇪 DE-2', '🇫🇷 FR', '🇩🇪 DE-3', //
+        '🇳🇱 NL', '🇳🇱 NL #2', '🇳🇱 NL #3', '🇩🇪 DE', '🇩🇪 DE #2', '🇫🇷 FR', '🇩🇪 DE #3', //
       ];
       expect(names(c), want);
       expect(await stored(), want);
@@ -204,9 +204,9 @@ void main() {
       final c = await boot([server('s1', 'NL'), folder('f1', 'Work', [])]);
       expect(
           await c.addMembersToFolder(
-              1, '${raw('NL')}\n${raw('NL-2', host: 'b.example')}'),
+              1, '${raw('NL')}\n${raw('NL #2', host: 'b.example')}'),
           isNull);
-      expect(names(c), ['NL', 'NL-3', 'NL-2']);
+      expect(names(c), ['NL', 'NL #3', 'NL #2']);
     });
 
     test('копия папки: свои имена, ссылки внутри неё идут за ними', () async {
@@ -217,9 +217,9 @@ void main() {
         ]),
       ]);
       await c.duplicateFolderAt(0, 'Copy');
-      expect(names(c), ['A', 'B', 'A-2', 'B-2']);
+      expect(names(c), ['A', 'B', 'A #2', 'B #2']);
       final copy = c.entries[1].list as FolderServers;
-      expect(copy.members[1].detour, NodeLink(folderId: copy.id, tag: 'A-2'));
+      expect(copy.members[1].detour, NodeLink(folderId: copy.id, tag: 'A #2'));
       expect((c.entries[0].list as FolderServers).members[1].detour,
           const NodeLink(folderId: 'f1', tag: 'A'));
     });
@@ -235,9 +235,9 @@ void main() {
         CustomRuleTree.flat(name: 'r', domains: const ['x.example'], outbound: 'W NL'),
       ]);
       await c.ungroupMemberAt(0, 0);
-      expect(names(c), ['NL-2', 'NL']);
+      expect(names(c), ['NL #2', 'NL']);
       final rule = (await SettingsStorage.getCustomRules()).single;
-      expect(rule.outbound, 'NL-2');
+      expect(rule.outbound, 'NL #2');
     });
 
     test('сервер в папку и роспуск папки', () async {
@@ -247,9 +247,9 @@ void main() {
         server('s2', 'NL'),
       ]);
       expect(await c.moveServerToFolder(2, 0), isNull);
-      expect(names(c), ['W NL', 'W NL-2', 'W NL']);
+      expect(names(c), ['W NL', 'W NL #2', 'W NL']);
       await c.deleteFolderAt(0, keepServers: true);
-      expect(names(c), ['NL', 'NL-2', 'W NL']);
+      expect(names(c), ['NL', 'NL #2', 'W NL']);
     });
 
     test('Find & replace даёт свободные имена без окна', () async {
@@ -267,7 +267,7 @@ void main() {
               find: 'old-'));
       expect(plan!.changes, 2,
           reason: [for (final i in plan.items) '${i.status} ${i.reason}'].join('\n'));
-      expect(names(c), ['NL', 'NL-2']);
+      expect(names(c), ['NL', 'NL #2']);
     });
 
     // Ссылка, которую замена умеет переписать.
@@ -283,10 +283,10 @@ void main() {
         folder('f1', 'Work', [
           m('N3'),
           m('N4'),
-          // Прежний ROOT2-2 не правится и держит своё имя и свои ссылки.
-          m('ROOT2-2'),
+          // Прежний ROOT2 #2 не правится и держит своё имя и свои ссылки.
+          m('ROOT2 #2'),
           m('Entry')
-              .copyWith(detour: const NodeLink(folderId: 'f1', tag: 'ROOT2-2')),
+              .copyWith(detour: const NodeLink(folderId: 'f1', tag: 'ROOT2 #2')),
           m('N5').copyWith(detour: const NodeLink(folderId: 'f1', tag: 'N4')),
         ]),
       ]);
@@ -302,16 +302,16 @@ void main() {
           c.entries[at].list as FolderServers, rules,
           names: await c.folderEditNames());
       expect([for (final i in shown.items) i.lines.single], [
-        'tag: N3 → ROOT2-3',
-        'tag: N4 → ROOT2-4',
-        'tag: N5 → ROOT2-5',
+        'tag: N3 → ROOT2 #3',
+        'tag: N4 → ROOT2 #4',
+        'tag: N5 → ROOT2 #5',
       ]);
       await c.applyFolderEdit(at, rules);
       final f = c.entries[at].list as FolderServers;
       expect([for (final m in f.members) m.node!.tag],
-          ['ROOT2-3', 'ROOT2-4', 'ROOT2-2', 'Entry', 'ROOT2-5']);
-      expect(f.members[3].detour, const NodeLink(folderId: 'f1', tag: 'ROOT2-2'));
-      expect(f.members[4].detour, const NodeLink(folderId: 'f1', tag: 'ROOT2-4'));
+          ['ROOT2 #3', 'ROOT2 #4', 'ROOT2 #2', 'Entry', 'ROOT2 #5']);
+      expect(f.members[3].detour, const NodeLink(folderId: 'f1', tag: 'ROOT2 #2'));
+      expect(f.members[4].detour, const NodeLink(folderId: 'f1', tag: 'ROOT2 #4'));
     });
 
     test('Find & replace: старый тёзка при правке порта — имя видно в плане',
@@ -328,10 +328,10 @@ void main() {
       final plan = planFolderEdit(c.entries[at].list as FolderServers, rules,
           names: await c.folderEditNames());
       expect(plan.items.single.lines,
-          ['server_port: 443 → 8443', 'tag: NL → NL-2']);
+          ['server_port: 443 → 8443', 'tag: NL → NL #2']);
       await c.applyFolderEdit(at, rules);
       expect((c.entries[at].list as FolderServers).members.single.node!.tag,
-          'NL-2');
+          'NL #2');
     });
   });
 
@@ -350,7 +350,7 @@ void main() {
         folder('f0', 'Off', [member('X DE', enabled: false)]),
         folder('f1', 'Work', [
           member('DE'),
-          member('DE-2'),
+          member('DE #2'),
           member('NL'),
           member('Dep', detour: const NodeLink(folderId: 'f1', tag: 'DE')),
         ], prefix: 'W'),
@@ -371,16 +371,16 @@ void main() {
 
       await setPrefix(c, 1, 'X');
 
-      const want = ['X DE', 'X DE-3', 'X DE-2', 'X NL', 'X Dep', 'Root'];
+      const want = ['X DE', 'X DE #3', 'X DE #2', 'X NL', 'X Dep', 'Root'];
       expect(names(c), want);
-      const link = NodeLink(folderId: 'f1', tag: 'DE-3');
+      const link = NodeLink(folderId: 'f1', tag: 'DE #3');
       expect((c.entries[1].list as FolderServers).members[3].detour, link);
       expect(c.entries[2].list.detourPolicy.overrideDetour, link);
       expect([
         for (final r in await SettingsStorage.getCustomRules()) r.outbound,
-      ], ['X DE-3', 'X NL']);
+      ], ['X DE #3', 'X NL']);
       final dns = (await SettingsStorage.getDnsServers()).single;
-      expect((dns as DnsServerInline).body['detour'], 'X DE-3');
+      expect((dns as DnsServerInline).body['detour'], 'X DE #3');
       expect(await stored(), want);
     });
 
@@ -395,8 +395,8 @@ void main() {
             name: 'r', domains: const ['x.example'], outbound: 'W DE'),
       ]);
       await setPrefix(c, 1, '');
-      expect(await stored(), ['DE', 'DE-2']);
-      expect((await SettingsStorage.getCustomRules()).single.outbound, 'DE-2');
+      expect(await stored(), ['DE', 'DE #2']);
+      expect((await SettingsStorage.getCustomRules()).single.outbound, 'DE #2');
     });
 
     test('тёзки внутри папки, чьё имя вне её свободно, остаются; '

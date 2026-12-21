@@ -1067,12 +1067,12 @@ List<BackupNodeRef> _uniqueAddedNames(
       final l = merged[at.list];
       final raw = rawOf(at);
       if (raw.isEmpty || taken.add(containerFinalForm(l, raw))) continue;
-      var name = raw;
-      for (var n = 2;; n++) {
-        name = '${raw.trim()}-$n';
+      // «X #2», «X #4» → «X #5» — одно правило с копиями (решение
+      // владельца 21.12.2026).
+      final name = nextCopyLabel(raw, (name) {
         final tag = containerFinalForm(l, name);
-        if (!original.contains(tag) && taken.add(tag)) break;
-      }
+        return original.contains(tag) || !taken.add(tag);
+      });
       merged[at.list] = switch (l) {
         FolderServers f => f.copyWith(
             members: f.members.toList()

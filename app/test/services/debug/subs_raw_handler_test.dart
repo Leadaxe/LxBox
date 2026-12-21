@@ -442,10 +442,10 @@ void main() {
     for (final force in [false, true]) {
       final e = await refused<Conflict>(
           id, {'raw': named, 'enabled': false, 'force': force});
-      expect(e.toJson()['suggested'], '$busy-2');
+      expect(e.toJson()['suggested'], '$busy #2');
     }
-    await patch(id, {'raw': '$raw#${Uri.encodeComponent('$busy-2')}'});
-    expect((await stored()).last.nodes.single.tag, '$busy-2');
+    await patch(id, {'raw': '$raw#${Uri.encodeComponent('$busy #2')}'});
+    expect((await stored()).last.nodes.single.tag, '$busy #2');
   });
 
   test('ядро не ответило → узел сохраняется', () async {

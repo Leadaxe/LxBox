@@ -567,14 +567,14 @@ void main() {
                       .lists));
       UserServer last(LxImportPlan p) => p.lists.last as UserServer;
 
-      // Имя занято здесь: файл лёг как DE-2.
+      // Имя занято здесь: файл лёг как DE #2.
       final taken = onto('DE', 'other', [
         root('DE', 'p1'),
         root('NL', 'p2', {'tag': 'DE'}),
       ]);
-      expectTarget(taken, 'DE-2');
+      expectTarget(taken, 'DE #2');
       expect(last(taken).detourPolicy.overrideDetour,
-          const NodeLink(tag: 'DE-2'));
+          const NodeLink(tag: 'DE #2'));
       // Узнан по телу под другим именем.
       expectTarget(onto('Home', 'p1', [root('DE', 'p1')]), 'Home');
       // Два под одним тегом — первый.
@@ -597,8 +597,8 @@ void main() {
       // Корневой сервер файла против сервера здешней папки.
       final plan = planLxBackupImport(
           file([root], 'DE'), LxImportReceiver(lists: here));
-      expect(names(plan), ['DE', 'DE-2']);
-      expectTarget(plan, 'DE-2');
+      expect(names(plan), ['DE', 'DE #2']);
+      expectTarget(plan, 'DE #2');
 
       // Узел подписки: имена приходят отдельно, в хранении узлов нет.
       final sub = SubscriptionServers(
@@ -613,9 +613,9 @@ void main() {
           planLxBackupImport(
               file([folder('F2', '', 'p1')], 'DE'),
               LxImportReceiver(lists: [sub], subscriptionTags: const {
-                'https://example-1.com/sub': {'DE', 'DE-2'},
+                'https://example-1.com/sub': {'DE', 'DE #2'},
               })),
-          'DE-3');
+          'DE #3');
 
       // Между собой: корневой, включённый в папке, выключенный.
       final off = folder('F3', '', 'p3');
@@ -623,7 +623,7 @@ void main() {
       final all = planLxBackupImport(
           file([off, folder('F4', '', 'p4'), root], 'DE'),
           const LxImportReceiver());
-      expect(names(all), unorderedEquals(['DE', 'DE-2', 'DE-3']));
+      expect(names(all), unorderedEquals(['DE', 'DE #2', 'DE #3']));
       expect((all.lists.last as UserServer).name, 'DE');
       expect(
           all.lists
@@ -633,7 +633,7 @@ void main() {
               .single
               .node!
               .tag,
-          'DE-3');
+          'DE #3');
     });
 
     test('части json-правила: имя переводится, неясное выключает', () {
@@ -663,7 +663,7 @@ void main() {
           file([folder('F1', 'W', 'other')], 'W DE'), const LxImportReceiver());
       final plan = planLxBackupImport(file([folder('F1', 'W', 'p1')], 'W DE'),
           LxImportReceiver(lists: here.lists));
-      expectTarget(plan, 'W DE-2');
+      expectTarget(plan, 'W DE #2');
     });
 
     test('подходят два сервера файла — строка остаётся', () {

@@ -42,6 +42,7 @@ import 'parser/body_decoder.dart';
 import 'parser/json_comments.dart';
 import 'parser/parse_all.dart';
 import 'parser/uri_utils.dart' show newUuidV4;
+import 'copy_names.dart';
 import 'record_vars.dart';
 import 'storage_migration/ip_version_not_forced.dart'
     show liftBackupRootResolveStrategy;

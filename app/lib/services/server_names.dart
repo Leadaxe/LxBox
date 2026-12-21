@@ -1,6 +1,7 @@
 import '../models/direction.dart';
 import '../models/node_spec.dart';
 import '../models/server_list.dart';
+import 'copy_names.dart';
 import 'node_link_address.dart';
 
 /// Кто носит имя: сервер вне папок, узел папки или корневое имя
@@ -90,18 +91,17 @@ class ServerNames {
   ServerNameHolder? holder(ServerList at, String raw) =>
       _taken[containerFinalForm(at, raw.trim())];
 
-  /// [raw] или первое свободное `raw-2`, `raw-3`…. [avoid] — финальные имена,
-  /// которые вот-вот займут.
+  /// [raw] или первое свободное `raw #2`, `raw #3`… (`raw #4` → `raw #5`;
+  /// решение владельца 21.12.2026 — одно правило с копиями). [avoid] —
+  /// финальные имена, которые вот-вот займут.
   String suggest(ServerList at, String raw, {Set<String> avoid = const {}}) {
     final base = raw.trim();
     if (holder(at, base) == null) return raw;
-    for (var i = 2;; i++) {
-      final name = '$base-$i';
-      if (holder(at, name) == null &&
-          !avoid.contains(containerFinalForm(at, name))) {
-        return name;
-      }
-    }
+    return nextCopyLabel(
+        base,
+        (name) =>
+            holder(at, name) != null ||
+            avoid.contains(containerFinalForm(at, name)));
   }
 
   /// То же, что [suggest], и имя сразу занимается: для пачки серверов.
