@@ -23,6 +23,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../config/consts.dart' show kDetourTagPrefix;
 import '../models/config_node.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
@@ -533,11 +534,12 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
 
   static String _hopTitle(String tag, ChainHopCandidate cand) {
     final label = cand.displayLabel;
-    if (cand.kind != ChainHopKind.direction ||
-        label.isEmpty ||
-        label == tag) {
-      return tag;
-    }
+    if (cand.kind != ChainHopKind.direction || label.isEmpty) return tag;
+    // Без своего названия displayLabel = тег (у detour с ⚙): тег дважды не пишем.
+    final bare = label.startsWith(kDetourTagPrefix)
+        ? label.substring(kDetourTagPrefix.length)
+        : label;
+    if (bare == tag) return label;
     return '$label · $tag';
   }
 
