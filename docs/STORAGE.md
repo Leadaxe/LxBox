@@ -1691,8 +1691,10 @@ After the migration the set of directions lives in `directions[]` and is edited 
   interrupt_exist_connections, mode, balancer:{pool, pool_tolerance,
   sticky_hash[]}}`. The §208 fields — `mode` (`least_test` by default, or
   `round_robin`) and `balancer` (`pool` ≥ 1, default 3; `pool_tolerance`, a uint16,
-  default 0; `sticky_hash[]` drawn from `process` / `domain` / `source_ip` / `dest_ip` /
-  `dest_port`, default `[process,domain]`, with `[]` meaning stickiness off) — are
+  default 0; `sticky_hash[]` drawn from `process` / `domain` / `base_domain` /
+  `base_domain|process|dest_ip` / `source_ip` / `dest_ip` / `dest_port` (other elements
+  and chains are kept as written), default `[process,base_domain|process|dest_ip]`
+  (`[process,domain]` before 21.12.2026), with `[]` meaning stickiness off) — are
   **always** serialized into storage, but the builder emits `mode` and `balancer` into
   the core's config **only** for `round_robin` (a `balancer` without round-robin kills
   the core's startup). An empty `sticky_hash` reaches the config as the sentinel

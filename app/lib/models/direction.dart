@@ -180,9 +180,17 @@ String urltestModeEmoji(UrltestMode m) => switch (m) {
 const UrltestMode kNewAutoMode = UrltestMode.hold;
 
 /// §208 — компонент ключа sticky-сессии (round_robin, `balancer.sticky_hash`).
+///
+/// Чип «domain» в форме — один на три значения: [baseDomain] (по сайту),
+/// [siteChain] (по сайту, без домена — программа, без неё — адрес; галочка
+/// «+» под чипами) и прежний [domain] (полное имя хоста), который форма
+/// показывает как чип без «+» и при сохранении пишет [baseDomain]. Решение
+/// владельца 21.12.2026.
 enum StickyHashKey {
   process('process'),
   domain('domain'),
+  baseDomain('base_domain'),
+  siteChain('base_domain|process|dest_ip'),
   sourceIp('source_ip'),
   destIp('dest_ip'),
   destPort('dest_port');
@@ -200,12 +208,79 @@ enum StickyHashKey {
   }
 }
 
-/// §208 — дефолтный sticky-набор для нового round_robin-пула (липкость по
-/// процессу+домену — на практике сессии почти всегда нужны, как дефолт ядра).
+/// §208 — дефолтный sticky-набор для нового round_robin-пула: программа и
+/// чип «domain+» (по сайту, без домена — программа, без неё — адрес). С
+/// 21.12.2026, было `process` + `domain`.
 const List<StickyHashKey> kDefaultStickyHash = [
   StickyHashKey.process,
-  StickyHashKey.domain,
+  StickyHashKey.siteChain,
 ];
+
+/// Значения, которые показывает один чип «domain» (см. [StickyHashKey]).
+const Set<StickyHashKey> kStickySiteKeys = {
+  StickyHashKey.domain,
+  StickyHashKey.baseDomain,
+  StickyHashKey.siteChain,
+};
+
+/// Чипы формы по порядку: чип «domain» представлен [StickyHashKey.baseDomain].
+const List<StickyHashKey> kStickyChips = [
+  StickyHashKey.process,
+  StickyHashKey.baseDomain,
+  StickyHashKey.sourceIp,
+  StickyHashKey.destIp,
+  StickyHashKey.destPort,
+];
+
+/// Набор ключей для формы: прежний `domain` становится чипом «domain» без
+/// «+» и при сохранении записывается `base_domain`.
+Set<StickyHashKey> stickyKeysForForm(Iterable<StickyHashKey> keys) => {
+      for (final k in keys)
+        k == StickyHashKey.domain ? StickyHashKey.baseDomain : k,
+    };
+
+/// `sticky_hash` как он записан, если в нём есть элементы, которых нет среди
+/// [StickyHashKey]: компоненты новых ядер (`base_domain`) и цепочки через `|`
+/// (контракт 1.1.240). Чипов у них нет, но выбрасывать их нельзя — это
+/// настройка пользователя из другого клиента: список хранится и уходит ядру
+/// как есть, в том же порядке. Список из одних знакомых элементов не
+/// хранится (пусто) — его целиком описывают чипы. `none` — выключение, не
+/// элемент.
+List<String> stickyHashAsRead(Object? raw) {
+  if (raw is! List) return const <String>[];
+  final read = [
+    for (final e in raw)
+      if (e is String && e != 'none') e,
+  ];
+  return read.any((e) => StickyHashKey.fromWire(e) == null)
+      ? List.unmodifiable(read)
+      : const <String>[];
+}
+
+/// Элементы `sticky_hash` без `none`: чипы [known] поверх записанного
+/// [asRead]. Записанный список сохраняет порядок и элементы без чипа; из
+/// знакомых в нём остаются только те, чьи чипы включены, а включённые заново
+/// дописываются в конец.
+List<String> stickyHashElements(
+    List<StickyHashKey> known, List<String> asRead) {
+  if (asRead.isEmpty) return [for (final k in known) k.wire];
+  final on = {for (final k in known) k.wire};
+  final out = [
+    for (final e in asRead)
+      if (StickyHashKey.fromWire(e) == null || on.contains(e)) e,
+  ];
+  for (final k in known) {
+    if (!out.contains(k.wire)) out.add(k.wire);
+  }
+  return out;
+}
+
+/// `sticky_hash` для ядра и для канона: [stickyHashElements]; пустой набор —
+/// `["none"]` (ядро схлопывает `[]` в умолчание, §210).
+List<String> stickyHashWire(List<StickyHashKey> known, List<String> asRead) {
+  final out = stickyHashElements(known, asRead);
+  return out.isEmpty ? const ['none'] : out;
+}
 
 /// §208 — нижняя граница размера пула. Ядро `0`→дефолт 3, отриц.→ошибка; из UI
 /// шлём всегда осмысленное (min 1), кламп на клиенте безопаснее. §219 —
@@ -236,6 +311,7 @@ class DirectionAuto {
     this.pool = 3,
     this.poolTolerance = 0,
     this.stickyHash = kDefaultStickyHash,
+    this.stickyAsRead = const [],
   });
 
   final String url; // urltest test endpoint
@@ -259,6 +335,10 @@ class DirectionAuto {
   /// → `sticky_hash: []` (липкость выключена, чистая ротация).
   final List<StickyHashKey> stickyHash;
 
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа
+  /// ([stickyHashAsRead]); иначе пусто.
+  final List<String> stickyAsRead;
+
   DirectionAuto copyWith({
     String? url,
     String? interval,
@@ -269,6 +349,7 @@ class DirectionAuto {
     int? pool,
     int? poolTolerance,
     List<StickyHashKey>? stickyHash,
+    List<String>? stickyAsRead,
   }) =>
       DirectionAuto(
         url: url ?? this.url,
@@ -282,6 +363,7 @@ class DirectionAuto {
         poolTolerance:
             poolTolerance == null ? this.poolTolerance : clampDirectionPoolTolerance(poolTolerance),
         stickyHash: stickyHash ?? this.stickyHash,
+        stickyAsRead: stickyAsRead ?? this.stickyAsRead,
       );
 
   factory DirectionAuto.fromJson(Map<String, dynamic> json) {
@@ -311,6 +393,7 @@ class DirectionAuto {
       stickyHash: rawSticky is List
           ? sticky // (включая пустой [] = выкл)
           : kDefaultStickyHash,
+      stickyAsRead: stickyHashAsRead(rawSticky),
     );
   }
 
@@ -326,7 +409,7 @@ class DirectionAuto {
         'balancer': {
           'pool': clampDirectionPool(pool),
           'pool_tolerance': clampDirectionPoolTolerance(poolTolerance),
-          'sticky_hash': stickyHash.map((k) => k.wire).toList(),
+          'sticky_hash': stickyHashElements(stickyHash, stickyAsRead),
         },
       };
 }

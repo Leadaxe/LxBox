@@ -308,29 +308,50 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     }
   }
 
-  Future<void> _runProbe() async {
+  /// «Test enabled only» (обращение 256) — тот же прогон без выключенных
+  /// узлов: у них вердикта нет, прошлый стирается, как при обычном тесте.
+  Future<void> _testEnabledOnly() async {
+    if (_testing || _stopping || !_hasEnabledNodes) return;
+    if (await ensureVpnStoppedForProbe()) {
+      await _runProbe(enabledOnly: true);
+    }
+  }
+
+  /// Есть ли включённый узел для «Test enabled only».
+  bool get _hasEnabledNodes =>
+      _togglableNodes.isNotEmpty &&
+      _disabledNodes.length < _togglableNodes.length;
+
+  Future<void> _runProbe({bool enabledOnly = false}) async {
     // §296 — top-level ноды как есть; выключенные (§283) тестируются тоже
     // (probe отвечает «жив ли сервер», не «в конфиге ли он»), группы §322
     // получают вердикт group (§336). Ping-опции — глобальные: per-list
-    // override'а у подписки нет.
+    // override'а у подписки нет. [enabledOnly] — выключенные пропускаются.
     final nodes = ProbeController.probeNodesOf(widget.entry.list);
     if (nodes.isEmpty) return;
     final (:url, :timeoutMs) = await ProbeController.resolvePingOptions();
     if (!mounted) return;
     final probeKeys = _nodeProbeKeys(nodes);
+    final skip = <int>{
+      if (enabledOnly)
+        for (var i = 0; i < nodes.length; i++)
+          if (nodes[i] != null && _disabledNodes.contains(nodes[i])) i,
+    };
     setState(() {
       _testing = true;
       _probe
         ..clear()
         ..addEntries([
-          for (final k in probeKeys)
-            MapEntry(k, const ProbeResult(ProbeStatus.pending)),
+          for (var i = 0; i < probeKeys.length; i++)
+            if (!skip.contains(i))
+              MapEntry(probeKeys[i], const ProbeResult(ProbeStatus.pending)),
         ]);
     });
     final runner = ProbeRunner();
     _probeRunner = runner;
     final err = await runner.run(
       nodes,
+      skip: skip,
       // §636 — проба фрагментирует так же, как туннель.
       tlsByIndex: ProbeController.probeTlsOf(widget.entry.list),
       // §730 — статический detour источника и в пробе.
@@ -356,7 +377,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     });
     // §236-гонка — VPN стартовал между гейтом и probeStart: тот же попап.
     if (err == kProbeVpnRunning) {
-      if (mounted && await onProbeVpnRaceGate()) await _runProbe();
+      if (mounted && await onProbeVpnRaceGate()) {
+        await _runProbe(enabledOnly: enabledOnly);
+      }
       return;
     }
     if (err.isNotEmpty) {
@@ -651,12 +674,22 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
             tooltip: getLocalText.s("Test actions"),
             icon: const Icon(Icons.more_vert, size: 20),
             onSelected: (v) {
+              if (v == 'test_enabled') unawaited(_testEnabledOnly());
               if (v == 'disable_slow') unawaited(_disableSlowerThan());
               if (v == 'disable_dead') unawaited(_disableUnreachable());
             },
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
               return [
+                // Обращение 256 — не ждёт прошлого теста, в отличие от
+                // пунктов ниже. Только у подписки: выключать узлы можно в ней.
+                if (canToggleAll) ...[
+                  PopupMenuItem(
+                      value: 'test_enabled',
+                      enabled: !_testing && !_stopping && _hasEnabledNodes,
+                      child: Text(getLocalText.s("Test enabled only"))),
+                  const PopupMenuDivider(),
+                ],
                 PopupMenuItem(
                     value: 'disable_slow',
                     enabled: ready,

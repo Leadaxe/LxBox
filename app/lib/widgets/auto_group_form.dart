@@ -13,6 +13,7 @@ import '../services/safe_regex.dart';
 import 'urltest_idle_hint.dart';
 import 'urltest_mode_picker.dart';
 import 'dpad_radio_group.dart';
+import 'sticky_hash_chips.dart';
 
 /// §322/§686 — кандидат в пул узла автовыбора: ссылка на члена папки
 /// `{id папки, сырой тег}` (§439), имя и флаг «член включён в папке».
@@ -115,6 +116,8 @@ class AutoGroupFormState extends State<AutoGroupForm> {
   Set<NodeLink> _picked = {}; // ссылки для режима «список»
   UrltestMode _urlMode = kNewAutoMode;
   Set<StickyHashKey> _sticky = {};
+  /// `sticky_hash` как записан, если в нём есть элементы без чипа.
+  List<String> _stickyAsRead = const [];
   bool _interrupt = false; // §208 — рвать соединения при смене узла
   bool _manual = false; // §565 — род selector: член выбирается вручную
   String _default = ''; // §565 — сырой тег выбранного члена
@@ -189,7 +192,8 @@ class AutoGroupFormState extends State<AutoGroupForm> {
     _picked = m is ExplicitMembers ? m.members.toSet() : <NodeLink>{};
     // §612 — новая группа предлагается в режиме failover.
     _urlMode = s == null ? kNewAutoMode : p.mode;
-    _sticky = p.stickyHash.toSet();
+    _sticky = stickyKeysForForm(p.stickyHash);
+    _stickyAsRead = p.stickyAsRead;
     _interrupt = p.interruptExistConnections;
     _manual = s?.isManual ?? false;
     _default = s?.manualDefault ?? '';
@@ -254,6 +258,7 @@ class AutoGroupFormState extends State<AutoGroupForm> {
           for (final k in StickyHashKey.values)
             if (_sticky.contains(k)) k,
         ],
+        stickyAsRead: _stickyAsRead,
         interruptExistConnections: _interrupt,
       ),
       // Синонимы — производное от подписки; у папочной группы их нет, у
@@ -667,37 +672,19 @@ class AutoGroupFormState extends State<AutoGroupForm> {
       Text(getLocalText.s("Sticky session by"),
           style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
       const SizedBox(height: 4),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final k in StickyHashKey.values)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: FilterChip(
-                  label: Text(_stickyLabel(k),
-                      style: const TextStyle(fontSize: 12)),
-                  selected: _sticky.contains(k),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onSelected: (sel) => _update(() {
-                    if (sel) {
-                      _sticky.add(k);
-                    } else {
-                      _sticky.remove(k);
-                    }
-                  }),
-                ),
-              ),
-          ],
+      StickyHashChips(
+        keys: _sticky,
+        onChanged: (v) => _update(() => _sticky = v),
+        below: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: _previewLine(
+            cs,
+            _sticky.isEmpty
+                ? getLocalText.s("no stickiness — every connection re-picks")
+                : getLocalText
+                    .s("connections with the same key keep one server"),
+          ),
         ),
-      ),
-      const SizedBox(height: 4),
-      _previewLine(
-        cs,
-        _sticky.isEmpty
-            ? getLocalText.s("no stickiness — every connection re-picks")
-            : getLocalText.s("connections with the same key keep one server"),
       ),
     ];
   }
@@ -810,14 +797,4 @@ class AutoGroupFormState extends State<AutoGroupForm> {
           ),
         ],
       ];
-
-  // Названия ключей — как в §208-редакторе Направления: технические термины
-  // config'а, не переводим (l10n-exempt по тому же основанию).
-  String _stickyLabel(StickyHashKey k) => switch (k) {
-        StickyHashKey.process => 'process',
-        StickyHashKey.domain => 'domain',
-        StickyHashKey.sourceIp => 'source ip',
-        StickyHashKey.destIp => 'dest ip',
-        StickyHashKey.destPort => 'dest port',
-      };
 }
