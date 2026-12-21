@@ -186,7 +186,7 @@ planned check named.
 | Group | Enabled | on/off | on | — (a disabled group is not emitted) |
 | Group | Members | ordered list of links, ≥1 to get into the config | empty | `outbounds` |
 | Group | Mode | fastest node · load balance pool · hold until failure · priority failover | priority failover | `mode` (`hold` → `fastest` + `tolerance: false`) |
-| Group | Pool size / Pool tolerance / Sticky session by | as in auto-select | 3 / 0 / process+domain | `balancer{…}` — load balance pool only |
+| Group | Pool size / Pool tolerance / Sticky session by | as in auto-select | 3 / 0 / process + domain+ | `balancer{…}` — load balance pool only |
 | Group | Test URL / Interval / Tolerance / Idle timeout / Interrupt | as in auto-select; Tolerance is shown only in fastest node | shared auto-select defaults | `url`, `interval`, `tolerance`, `idle_timeout`, `interrupt_exist_connections` |
 
 Stored form of a member (contract 1.1.191):

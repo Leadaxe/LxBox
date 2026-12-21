@@ -294,7 +294,7 @@ internal object BgCcMethods {
             if (cc == null) PendingGroupPicks.NOT_READY
             else PendingGroupPicks.applyIn(ctx.filesDir, PendingGroupPicks.coreOf(cc), fresh = false) {
                 Log.i(TAG, it)
-                BgEventPipe.logLine("INFO [vpn] $it")
+                BgEventPipe.appLine("INFO [vpn] $it")
             }
         }
         // §762 — impair: null = клиента нет (Dart → 409, не код `error`),

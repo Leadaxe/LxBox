@@ -10,16 +10,30 @@
 
 ### Changed
 
-- **Core sing-box-lx `v1.15.0-lx.1-rc.6`
+- **Core sing-box-lx `v1.15.0-lx.1-rc.8`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that
   uses IPv6 through a server without IPv6 gets a refusal at once and goes to
   IPv4 ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)); the switch
-  is in Traffic Processing. (RU: Ядро
-  sing-box-lx `v1.15.0-lx.1-rc.6`. Сайт, запрещённый по домену, больше не
+  is in Traffic Processing. WARP no longer stays silent for 15–20 seconds after
+  a return to Wi-Fi. Hysteria 2, TUIC and Hysteria keep the order of incoming UDP
+  packets. A delay check trusts a root certificate set in the config. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.8`. Сайт, запрещённый по домену, больше не
   открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
   IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
-  выключатель — в правиле Traffic Processing.)
+  выключатель — в правиле Traffic Processing. WARP больше не молчит 15–20 секунд
+  после возврата на Wi-Fi. Hysteria 2, TUIC и Hysteria не переставляют входящие
+  UDP-пакеты. Проверка задержки доверяет корневому сертификату из конфига.)
+
+- **A node the core refuses no longer blocks a restart of the VPN**
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an
+  updated subscription or a changed setting brings a node the core does not
+  accept, Reload, the automatic restart and the button tap switch that node off
+  the same way Start does, while the VPN keeps working, and then apply the new
+  config; the banner names the nodes. (RU: Узел, который не принимает ядро,
+  больше не мешает перезапуску VPN: Reload, автоперезапуск и нажатие кнопки
+  выключают такой узел так же, как Start, пока VPN продолжает работать, и
+  применяют новый конфиг; плашка называет выключенные узлы.)
 
 ### Added
 
@@ -406,6 +420,22 @@
 
 ### Fixed
 
+- **Log: the app's own lines from the VPN service are no longer marked as core
+  lines.** Lines such as `[bg] bg exit vetoed…` and `[vpn] …` are written by the
+  app, not by the core; the log showed them under the core source. (RU: Журнал:
+  строки самого приложения из службы VPN, например `[bg] bg exit vetoed…` и
+  `[vpn] …`, больше не подписаны как строки ядра.)
+- **The running config snapshot no longer stays old after a slow Reload.**
+  When the core took longer than about six seconds to restart, the app kept the
+  previous config as the running one, though the core then ran the new one.
+  `GET /config/running` and the "Config changed" banner went by that old copy.
+  Now the app waits up to about thirty seconds while the answer still differs
+  from the saved config. (RU: Снимок работающего конфига больше не остаётся
+  старым после долгого Reload. Если ядро перезапускалось дольше примерно шести
+  секунд, приложение принимало прежний конфиг за работающий, хотя ядро потом
+  запускало новый; по этой копии отвечали `GET /config/running` и плашка
+  «Config changed». Теперь приложение ждёт до примерно тридцати секунд, пока
+  ответ ядра отличается от сохранённого конфига.)
 - **A config the core refuses no longer turns the VPN off on reload
   ([task 818](docs/spec/tasks/818-check-config-before-reload.md)).** The core
   checks changed settings before the VPN restarts. If it refuses them, the VPN

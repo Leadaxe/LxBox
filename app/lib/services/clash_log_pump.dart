@@ -16,7 +16,8 @@ import '../vpn/platform_channels.dart';
 /// 1. Парсим уровень substring search'ем (sing-box формат включает
 ///    ` INFO `/` WARN `/` ERROR ` между timestamp и tag — robust к
 ///    минор-изменениям в форматтере).
-/// 2. Пушим в [AppLog] как `DebugSource.core` с парсенным уровнем.
+/// 2. Пушим в [AppLog] как `DebugSource.core` с парсенным уровнем; строки
+/// самого приложения (метка [ClashLogPump.appLineMark]) — как `DebugSource.app`.
 ///
 /// **Volume reduction в Kotlin:** TRACE/DEBUG отфильтровываются ещё на
 /// нативной стороне в `BoxVpnService.writeDebugMessage` — здесь они
@@ -51,21 +52,48 @@ class ClashLogPump {
   }
 
   void _onEvent(dynamic event) {
+    final lines = <String>[];
     if (event is String) {
-      if (event.isEmpty) return;
-      AppLog.I.log(parseLevel(event), event, source: DebugSource.core);
-      return;
-    }
-    if (event is List) {
+      if (event.isNotEmpty) lines.add(event);
+    } else if (event is List) {
       // Batch mode (F22 part 2): native шлёт List<String> от 1 до 200 строк.
-      // Один notifyListeners на весь batch вместо N (см. AppLog.logBatch).
-      final lines = <String>[];
+      // Один notifyListeners на источник вместо N (см. AppLog.logBatch).
       for (final item in event) {
         if (item is String && item.isNotEmpty) lines.add(item);
       }
-      if (lines.isEmpty) return;
-      AppLog.I.logBatch(lines, parseLevel, source: DebugSource.core);
     }
+    if (lines.isEmpty) return;
+    final split = splitSources(lines);
+    if (split.core.isNotEmpty) {
+      AppLog.I.logBatch(split.core, parseLevel, source: DebugSource.core);
+    }
+    if (split.app.isNotEmpty) {
+      AppLog.I.logBatch(split.app, parseLevel, source: DebugSource.app);
+    }
+  }
+
+  /// Начало строки самого приложения (фоновый процесс) в потоке лога ядра:
+  /// `BgEventPipe.APP_LINE_MARK`. Такая строка идёт в журнал с источником
+  /// app, метка снимается.
+  static const appLineMark = '\u0001app\u0001';
+
+  /// Делит строки потока на строки ядра и строки приложения (с меткой
+  /// [appLineMark], уже без неё). Порядок внутри каждой части сохраняется.
+  ///
+  /// Visible for testing.
+  static ({List<String> core, List<String> app}) splitSources(
+      List<String> lines) {
+    final core = <String>[];
+    final app = <String>[];
+    for (final l in lines) {
+      if (l.startsWith(appLineMark)) {
+        final rest = l.substring(appLineMark.length);
+        if (rest.isNotEmpty) app.add(rest);
+      } else {
+        core.add(l);
+      }
+    }
+    return (core: core, app: app);
   }
 
   /// Отписаться. Опционально на shutdown.

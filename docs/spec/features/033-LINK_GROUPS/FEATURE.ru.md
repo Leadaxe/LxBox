@@ -179,7 +179,7 @@ failover: свой список запасных маршрутов, первы�
 | Группа | Enabled | вкл/выкл | вкл | — (выключенная не эмитится) |
 | Группа | Members | упорядоченный список ссылок, ≥1 для попадания в конфиг | пусто | `outbounds` |
 | Группа | Mode | fastest node · load balance pool · hold until failure · priority failover | priority failover | `mode` (`hold` → `fastest` + `tolerance: false`) |
-| Группа | Pool size / Pool tolerance / Sticky session by | как у автовыбора | 3 / 0 / process+domain | `balancer{…}` — только load balance pool |
+| Группа | Pool size / Pool tolerance / Sticky session by | как у автовыбора | 3 / 0 / process + domain+ | `balancer{…}` — только load balance pool |
 | Группа | Test URL / Interval / Tolerance / Idle timeout / Interrupt | как у автовыбора; Tolerance виден только в fastest node | общие умолчания автовыбора | `url`, `interval`, `tolerance`, `idle_timeout`, `interrupt_exist_connections` |
 
 Хранимая форма члена (контракт 1.1.191):

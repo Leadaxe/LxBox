@@ -116,6 +116,7 @@ class FakeCore implements CoreRejectHost {
 }
 
 void main() {
+  group('818 — перезапуск', reloadRefusalTests);
   group('§653 — отказ на декодировании, индекс → тег', () {
     test(
       'сигнальный старт: outbounds[1] → выключен узел [1], reason по §9.4',
@@ -537,4 +538,51 @@ class _StubbornCore implements CoreRejectHost {
     int round, {
     List<DisabledNode> disabledNodes = const [],
   }) {}
+}
+
+/// Задача 818, решение владельца 21.12.2026 — перезапуск живого VPN: тот же
+/// цикл без реальных стартов (работающий VPN не трогается).
+void reloadRefusalTests() {
+  String refusalOf(FakeCore core) =>
+      'initialize outbound[1] vless[B]: ${core.bad['B']}';
+
+  test('перезапуск: названные узлы выключены, конфиг чист, стартов нет',
+      () async {
+    final core = FakeCore(
+      tags: ['A', 'B', 'C', 'D'],
+      bad: {'B': 'bad key', 'D': 'bad sni'},
+    );
+    final run = await CoreRejectGuard(core).runAfterRefusal(refusalOf(core));
+
+    expect(run.outcome, CoreRejectOutcome.startedWithDisabled);
+    expect(core.disabledTags, ['B', 'D']);
+    expect(core.realStarts, 0);
+    expect(core.checks, 2);
+  });
+
+  test('перезапуск: ошибка не про узел — failed с тем же текстом', () async {
+    final core = FakeCore(tags: ['A']);
+    final run = await CoreRejectGuard(core).runAfterRefusal('port in use');
+
+    expect(run.outcome, CoreRejectOutcome.failed);
+    expect(run.error, 'port in use');
+    expect(core.disabledTags, isEmpty);
+    expect(core.realStarts, 0);
+  });
+
+  test('перезапуск: Stop на пределе кругов — выключенные остаются', () async {
+    final core = FakeCore(
+      tags: [for (var i = 0; i < 6; i++) 'N$i'],
+      bad: {for (var i = 0; i < 6; i++) 'N$i': 'bad $i'},
+      prompt: CoreRejectPrompt.stop,
+    );
+    final run = await CoreRejectGuard(core, roundLimit: 2).runAfterRefusal(
+        'initialize outbound[0] vless[N0]: bad 0');
+
+    expect(run.outcome, CoreRejectOutcome.stoppedByUser);
+    expect(run.error, isNotEmpty);
+    expect(core.prompts, 1);
+    expect(core.disabledTags, ['N0', 'N1', 'N2']);
+    expect(core.realStarts, 0);
+  });
 }

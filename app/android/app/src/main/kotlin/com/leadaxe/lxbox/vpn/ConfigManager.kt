@@ -19,19 +19,35 @@ object ConfigManager {
     var notificationText: String = ""
         private set
 
+    /// Кэш вместе с поколением файла, при котором он прочитан.
+    private class Cached(val generation: Long, val text: String)
+
     @Volatile
-    private var cachedConfig: String? = null
+    private var cached: Cached? = null
+
+    /// Растёт на каждое «конфиг сохранён». Чтение, начатое до записи, кладёт
+    /// в кэш только своё поколение: иначе прочитанный до записи старый текст
+    /// ложился в кэш после [invalidate] и жил до следующего сохранения —
+    /// старт ядра брал конфиг с уже выключенным узлом (задача 818, эмулятор
+    /// 21.12: при параллельном чтении во время массовой проверки узлов).
+    private val generation = java.util.concurrent.atomic.AtomicLong()
 
     fun load(): String {
-        cachedConfig?.let { return it }
+        val gen = generation.get()
+        cached?.let { if (it.generation == gen) return it.text }
         val content = ConfigFile.read(BoxApplication.application) ?: return "{}"
-        cachedConfig = content
+        synchronized(this) {
+            if (generation.get() == gen) cached = Cached(gen, content)
+        }
         return content
     }
 
     /// Файл переписан стороной окна — следующий [load] читает с диска.
     fun invalidate() {
-        cachedConfig = null
+        synchronized(this) {
+            generation.incrementAndGet()
+            cached = null
+        }
     }
 
     fun setNotificationTitle(title: String) {
