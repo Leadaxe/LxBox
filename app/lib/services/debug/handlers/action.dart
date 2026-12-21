@@ -279,6 +279,24 @@ Future<DebugResponse> _urltestAll(DebugContext ctx) async {
 
 Future<DebugResponse> _switchNode(DebugRequest req, DebugContext ctx) async {
   final tag = req.requiredQuery('tag');
+  final group = req.query['group'];
+  // Без group (или group = выбранная) — выбор в группе главного экрана, как у
+  // Intent API. С group — выбор внутри любого селектора, например вложенного
+  // Направления, как на экране узла; группа главного экрана не меняется.
+  if (group != null && group.isNotEmpty) {
+    final home = ctx.requireHome();
+    if (group != home.state.selectedGroup) {
+      if (tag.isEmpty) throw const BadRequest('"tag" empty');
+      if (!home.state.groups.contains(group)) {
+        throw NotFound('group not found: "$group"');
+      }
+      if (!home.state.tunnelUp) throw const Conflict('tunnel not connected');
+      if (!await home.selectInGroup(group, tag)) {
+        throw Conflict('node switch failed: "$tag" in "$group"');
+      }
+      return _ok('switch-node', {'tag': tag, 'group': group});
+    }
+  }
   await automation.actionSwitchNode(tag, ctx);
   return _ok('switch-node', {'tag': tag});
 }
