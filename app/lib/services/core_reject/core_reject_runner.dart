@@ -154,7 +154,7 @@ Future<({bool clean, String error})> healReloadRefusal({
   final automaton = CoreRejectGuard(host);
   CoreRejectState.I.bindCancel(automaton.cancel);
   final run = await automaton.runAfterRefusal(error);
-  CoreRejectState.I.finish(run);
+  CoreRejectState.I.finish(run, restart: true);
   final clean = run.outcome == CoreRejectOutcome.startedWithDisabled;
   if (clean) {
     AppLog.I.info(

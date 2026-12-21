@@ -5434,11 +5434,17 @@
   "The core rejected it, so it was turned off to let the VPN start: %s": {
     "value": "Ядро его не приняло — он выключен, чтобы VPN смог запуститься: %s"
   },
+  "The core rejected it, so it was turned off to apply the new settings: %s": {
+    "value": "Ядро его не приняло — он выключен, чтобы применить новые настройки: %s"
+  },
   "The core rejected the node: %s": {
     "value": "Ядро отвергло узел: %s"
   },
   "The core rejected them, so they were turned off to let the VPN start: %s": {
     "value": "Ядро их не приняло — они выключены, чтобы VPN смог запуститься: %s"
+  },
+  "The core rejected them, so they were turned off to apply the new settings: %s": {
+    "value": "Ядро их не приняло — они выключены, чтобы применить новые настройки: %s"
   },
   "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
     "value": "Страна, в которой вы пользуетесь приложением. Определяет региональные дефолты: сегодня SNI-пул WARP, дальше пресеты правил маршрутизации. Auto = страна мобильной сети, затем локали устройства."

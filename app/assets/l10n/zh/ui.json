@@ -5146,11 +5146,17 @@
   "The core rejected it, so it was turned off to let the VPN start: %s": {
     "value": "内核未接受该服务器，已将其关闭以便 VPN 能够启动：%s"
   },
+  "The core rejected it, so it was turned off to apply the new settings: %s": {
+    "value": "内核未接受该服务器，已将其关闭以便应用新设置：%s"
+  },
   "The core rejected the node: %s": {
     "value": "内核拒绝了该节点：%s"
   },
   "The core rejected them, so they were turned off to let the VPN start: %s": {
     "value": "内核未接受这些服务器，已将它们关闭以便 VPN 能够启动：%s"
+  },
+  "The core rejected them, so they were turned off to apply the new settings: %s": {
+    "value": "内核未接受这些服务器，已将它们关闭以便应用新设置：%s"
   },
   "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
     "value": "你使用本应用所在的国家。决定区域相关的默认值：目前是 WARP SNI 池，之后会用于路由规则预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"

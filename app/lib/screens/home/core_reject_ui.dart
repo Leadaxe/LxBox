@@ -27,12 +27,23 @@ String coreRejectBannerTitle(int n) =>
         ? getLocalText.s('1 server disabled')
         : getLocalText.plural('%d servers disabled', n);
 
-/// Текст плашки: перечень имён с хвостом.
-String coreRejectBannerText(List<DisabledNode> nodes) {
+/// Текст плашки: перечень имён с хвостом. [restart] — узлы выключены перед
+/// перезапуском работающего VPN (задача 818): VPN уже шёл, выключили их ради
+/// новых настроек, а не ради запуска.
+String coreRejectBannerText(List<DisabledNode> nodes, {bool restart = false}) {
   final names = nodes.take(_kNamesInBanner).map((d) => d.tag).join(', ');
   final rest = nodes.length - _kNamesInBanner;
   final list =
       rest > 0 ? '$names ${getLocalText.plural("+%d more", rest)}' : names;
+  if (restart) {
+    return nodes.length == 1
+        ? getLocalText.s(
+            "The core rejected it, so it was turned off to apply the new settings: %s",
+            list)
+        : getLocalText.s(
+            "The core rejected them, so they were turned off to apply the new settings: %s",
+            list);
+  }
   return nodes.length == 1
       ? getLocalText.s(
           "The core rejected it, so it was turned off to let the VPN start: %s",

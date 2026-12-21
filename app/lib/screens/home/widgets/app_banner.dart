@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../services/core_reject/core_reject_guard.dart';
+import '../../../services/core_reject/core_reject_state.dart';
 import '../core_reject_ui.dart';
 
 import '../../../models/home_state.dart';
@@ -155,7 +156,8 @@ List<AppBanner> activeBanners(
     out.add(AppBanner(
       key: 'core_rejected',
       title: coreRejectBannerTitle(coreRejected.length),
-      message: coreRejectBannerText(coreRejected),
+      message: coreRejectBannerText(coreRejected,
+          restart: CoreRejectState.I.bannerOnRestart),
       icon: Icons.warning_amber_outlined,
       palette: BannerPalette.warning,
       actionLabel: coreRejectShowLabel(),
