@@ -28,8 +28,9 @@ touched and are not opened from outside.
 
 1. **Rules inside the link:** `lxbox://rules:<data>`. `<data>` is the same JSON
    as the export file (`app`, `kind`, `format`, `source_app_version`, `rules`,
-   `dns_servers`, `dns_rules`; no `created_at`, no indentation), compressed with
-   raw DEFLATE and written as base64url without `=`.
+   `dns_servers`, `dns_rules`; no `created_at`, no indentation) in UTF-8,
+   compressed with raw deflate per RFC 1951 without the zlib header (Dart
+   `ZLibEncoder(raw: true)`) and written as base64url (RFC 4648 §5) without `=`.
    Reading is lenient: standard base64, `=` padding, zlib-wrapped data and
    uncompressed JSON are accepted too.
 2. **Rules by address:** `lxbox://rules:https://host/path.json`. The app
@@ -82,9 +83,19 @@ is not touched.
 
 ### The launcher
 
-The launcher has no rule links, no scheme and no rule export. The format is
-passed to it by the project lead with the proposal to read such a link when
-it is pasted.
+Agreed with the launcher on 2026-12-21.
+
+- The wrapper `{app, kind: "rules", format: 2, …}` and its reading rules go
+  into the contract (`BACKUP.md`, a schema, corpus cases): every record gets a
+  new id; a foreign `num` is dropped; a target the recipient does not have
+  sends the rule to the side's main direction, disabled with a warning. The
+  contract names no literal tag for the main direction. The launcher writes
+  the contract; L×Box takes it by the usual sync. Draft passed through the
+  project lead.
+- Of the keys under `lxbox://` the launcher accepts only `rules:`; L×Box from
+  outside accepts only `rules:` too.
+- The launcher's entry is different: a button on its Rules tab with its own
+  preview window. The reading rules are the same.
 
 ## Not covered
 
