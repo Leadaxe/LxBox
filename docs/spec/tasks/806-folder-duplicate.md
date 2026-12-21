@@ -76,6 +76,11 @@ the same.
 - **Same rule for any taken name** (owner, 21.12: «сделай и повторы X #2
   чтобы все было единообразно»): saving, adding, pasting, moving, a backup
   import and a folder prefix change give "X #2", not "X-2" (contract 1.1.243).
+- **Subscriptions and the build too** (owner, 21.12: «конечно хочу… зачем
+  перенос старых?»): repeated names inside one subscription and the
+  build-wide uniquification give "X #2", "X #3"; "X #4" → "X #5"
+  (contract 1.1.244). No migration: a node that was "X-2" becomes "X #2"
+  on the next subscription update, like a rename by the provider.
 - **Prefix of a folder copy:** prefilled "X #2"; a number held
   by another source's prefix is skipped; no prefix → "#2". Editable. With its
   own prefix the copy's servers keep their names (no "#2").

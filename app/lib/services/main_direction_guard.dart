@@ -14,6 +14,7 @@
 /// сервера, папки, подписки, цепочки и обработчики Debug API.
 library;
 
+import 'copy_names.dart';
 import '../config/consts.dart';
 import '../models/direction.dart';
 import '../models/emit_context.dart';
@@ -359,11 +360,9 @@ class _GraphCtx implements EmitContext {
   @override
   String allocateTag(String baseTag) {
     if (_taken.add(baseTag)) return baseTag;
-    for (var i = 1; i < 100000; i++) {
-      final c = '$baseTag-$i';
-      if (_taken.add(c)) return c;
-    }
-    return baseTag;
+    final c = nextCopyLabel(baseTag, _taken.contains);
+    _taken.add(c);
+    return c;
   }
 
   @override

@@ -148,7 +148,7 @@ void copyNodeJson(
 
 /// Lookup исходного `NodeSpec` по display-тэгу (с префиксом подписки).
 /// Возвращает `null` если не нашли (control-узлы direct/auto, чужой
-/// конфиг, или collision-suffix от `allocateTag`). Используется для
+/// конфиг, или номер коллизии ` #N` от `allocateTag`). Используется для
 /// "Copy URI" в long-press меню.
 NodeSpec? _findNodeByDisplayTag(
     String displayTag, SubscriptionController subController) {

@@ -77,7 +77,7 @@ ExitNodeTarget? exitNodeTargetForTag(
           node: own);
     }
     final candidates = <String>{tag};
-    final m = RegExp(r'^(.*)-\d+$').firstMatch(tag);
+    final m = RegExp(r'^(.*?)\s*#\d+$').firstMatch(tag);
     if (m != null) candidates.add(m.group(1)!);
     for (final n in list.nodes) {
       if (n is TailscaleSpec &&

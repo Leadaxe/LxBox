@@ -73,7 +73,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
   }
 
   /// Серверы, которых на их месте в [before] не было (добавлены, перенесены,
-  /// правлены пачкой), получают свободные имена: `X-2`, `X-3`…. Здешние держат
+  /// правлены пачкой), получают свободные имена: `X #2`, `X #3`…. Здешние держат
   /// своё. Ссылки внутри добавленного идут за именем; на прежних местах их
   /// переводит `_relink` по возвращённой карте «узел → переименованный».
   Future<Map<NodeSpec, NodeSpec>> _freeNewNames(List<ServerList> before) async {
@@ -1057,7 +1057,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final list = entry.list;
     if (list is! SubscriptionServers) return;
     // §400 — идентичность берём из карты источника: она зависит от соседей
-    // (тёзки нумеруются `X`, `X-2`). Группа из тела (§322) — по сырому тегу
+    // (тёзки нумеруются `X`, `X #2`). Группа из тела (§322) — по сырому тегу
     // (sourceDisableKeys); безымянного узла выключить нельзя.
     final hash = sourceDisableKeys(list.nodes)[node];
     if (hash == null) return;
@@ -1418,7 +1418,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     entry.nodeCount = entry.list.nodes.length;
     await _retargetDeleted(targets, to);
     // §439 (D-114) — ссылки на удалённого члена гаснут; тёзка, чей сырой тег
-    // сдвинулся (`X-2` → `X`), уносит свои ссылки с собой.
+    // сдвинулся (`X #2` → `X`), уносит свои ссылки с собой.
     await _relink(before, subject: NodeLinkSubject.member(folder, gone));
     await _persist();
     notifyListeners();
@@ -1437,7 +1437,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final m = members.removeAt(from);
     members.insert(to, m);
     entry._replaceList(folder.copyWith(members: members));
-    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X-2`).
+    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X #2`).
     await _relink(before);
     await _persist();
     notifyListeners();
@@ -1648,7 +1648,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final before = _lists();
     entry._replaceList(folder.copyWith(
         members: [for (final i in order) folder.members[i]]));
-    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X-2`).
+    // §439 — перестановка тёзок меняет их сырые теги (`X`/`X #2`).
     await _relink(before);
     await _persist();
     notifyListeners();

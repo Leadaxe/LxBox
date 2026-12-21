@@ -274,31 +274,31 @@ void main() {
   // ══════════════════════════════════════════════════════════════════════════
 
   group('§439 sourceNodeRawTags — группы на общем счётчике, после узлов', () {
-    test('узел и группа-тёзка: узел X, группа X-2', () {
+    test('узел и группа-тёзка: узел X, группа X #2', () {
       final node = _node('X');
       final group = _group('X');
       final raw = sourceNodeRawTags([node, group]);
-      expect([raw[node], raw[group]], ['X', 'X-2']);
+      expect([raw[node], raw[group]], ['X', 'X #2']);
     });
 
-    test('группа выше узла в теле — всё равно узел X, группа X-2', () {
+    test('группа выше узла в теле — всё равно узел X, группа X #2', () {
       final group = _group('X');
       final node = _node('X');
       final raw = sourceNodeRawTags([group, node]);
-      expect([raw[node], raw[group]], ['X', 'X-2']);
+      expect([raw[node], raw[group]], ['X', 'X #2']);
       // Отметка disabled_hashes ключуется идентичностью узла — от группы она
       // не сдвигается.
       expect(sourceNodeIdentities([group, node])[node], 'X');
     });
 
-    test('тёзки-узлы занимают имена первыми: X, X-2, группа X-3', () {
+    test('тёзки-узлы занимают имена первыми: X, X #2, группа X #3', () {
       final a = _node('X');
       final group = _group('X');
       final b = _node('X');
       final raw = sourceNodeRawTags([a, group, b]);
-      expect([raw[a], raw[b], raw[group]], ['X', 'X-2', 'X-3']);
+      expect([raw[a], raw[b], raw[group]], ['X', 'X #2', 'X #3']);
       final ids = sourceNodeIdentities([a, group, b]);
-      expect([ids[a], ids[b]], ['X', 'X-2'],
+      expect([ids[a], ids[b]], ['X', 'X #2'],
           reason: 'идентичности узлов те же, что без группы');
     });
 
@@ -309,24 +309,24 @@ void main() {
   });
 
   group('§400 sourceNodeIdentities', () {
-    test('уникализация внутри источника: X, X-2, X-3 в порядке разбора', () {
+    test('уникализация внутри источника: X, X #2, X #3 в порядке разбора', () {
       final a = _node('X');
       final b = _node('X');
       final c = _node('X');
       final map = sourceNodeIdentities([a, b, c]);
-      expect([map[a], map[b], map[c]], ['X', 'X-2', 'X-3'],
+      expect([map[a], map[b], map[c]], ['X', 'X #2', 'X #3'],
           reason: 'нумерация тёзок идёт порядком разбора, а не сортировкой');
     });
 
-    test('кандидат проверяется на ЗАНЯТОСТЬ: X, X-2, X → X, X-2, X-3', () {
+    test('кандидат проверяется на ЗАНЯТОСТЬ: X, X #2, X → X, X #2, X #3', () {
       // Находка аудита M2 (SPEC 113-A §5): без проверки третий узел получил бы
-      // сгенерированное `X-2`, уже принадлежащее настоящему имени из подписки.
+      // сгенерированное `X #2`, уже принадлежащее настоящему имени из подписки.
       // Две идентичности с одним ключом — и одна отметка гасила бы ОБА узла.
       final first = _node('X');
-      final real = _node('X-2');
+      final real = _node('X #2');
       final third = _node('X');
       final map = sourceNodeIdentities([first, real, third]);
-      expect([map[first], map[real], map[third]], ['X', 'X-2', 'X-3']);
+      expect([map[first], map[real], map[third]], ['X', 'X #2', 'X #3']);
       expect(map.values.toSet(), hasLength(3),
           reason: 'коллизия ключей: одна отметка погасила бы два узла');
     });

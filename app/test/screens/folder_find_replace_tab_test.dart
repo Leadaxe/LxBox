@@ -134,13 +134,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('→ NL'), findsNWidgets(2));
     expect(find.textContaining(RegExp(r'^tag: A.* → NL$')), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^tag: B.* → NL-2$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^tag: B.* → NL #2$')), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('Change 2 servers'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
     final f = c.entries.single.list as FolderServers;
-    expect([for (final m in f.members) m.node!.tag], ['NL', 'NL-2']);
+    expect([for (final m in f.members) m.node!.tag], ['NL', 'NL #2']);
   });
 }

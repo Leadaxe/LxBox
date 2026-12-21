@@ -297,17 +297,17 @@ void main() {
       // Раньше здесь был ОДИН ключ `proxy` с предупреждениями последнего узла.
       expect(map.length, 3);
       // Первый тёзка держит дословный тег, следующие — уникализация источника
-      // (`X`, `X-2`, `X-3`), ровно как в `nodes[]` и у `switch-node`.
-      expect(map.keys.toList(), ['proxy', 'proxy-2', 'proxy-3']);
+      // (`X`, `X #2`, `X #3`), ровно как в `nodes[]` и у `switch-node`.
+      expect(map.keys.toList(), ['proxy', 'proxy #2', 'proxy #3']);
 
       List<Map<String, Object?>> at(String key) =>
           (map[key] as List).cast<Map<String, Object?>>();
 
       expect(at('proxy').single['code'], 'reality_fp_not_chrome');
-      expect(at('proxy-2').single['code'], 'awg_header_invalid');
+      expect(at('proxy #2').single['code'], 'awg_header_invalid');
       // Класс приложения: кода нет, текст есть.
-      expect(at('proxy-3').single['code'], isNull);
-      expect(at('proxy-3').single['text_en'], contains('Unknown node type'));
+      expect(at('proxy #3').single['code'], isNull);
+      expect(at('proxy #3').single['text_en'], contains('Unknown node type'));
     });
 
     test('nodes_count == warnings.length при тёзках (вход с 2 тёзками)', () {
@@ -345,7 +345,7 @@ void main() {
       expect(body['nodes_count'], 4);
       expect(map.length, 4);
       expect(map.keys.toList(),
-          ['Frankfurt', 'Tokyo', 'Tokyo-2', 'Amsterdam']);
+          ['Frankfurt', 'Tokyo', 'Tokyo #2', 'Amsterdam']);
       // Узел без предупреждений всё ещё присутствует пустым списком.
       expect(map['Frankfurt'], isEmpty);
       expect(map['Amsterdam'], isEmpty);
@@ -353,7 +353,7 @@ void main() {
       expect((map['Tokyo'] as List).single, isA<Map<String, Object?>>());
       expect(((map['Tokyo'] as List).single as Map)['code'],
           'awg_header_invalid');
-      expect(((map['Tokyo-2'] as List).single as Map)['code'], isNull);
+      expect(((map['Tokyo #2'] as List).single as Map)['code'], isNull);
     });
 
     test('запись без тёзок: ключи дословно равны сырым тегам', () {

@@ -153,8 +153,8 @@ void main() {
     Map<String, dynamic> byTag(String t) =>
         out.firstWhere((o) => o['tag'] == t);
     expect(byTag('A')['detour'], 'Proxy');
-    expect(byTag('B')['detour'], 'Proxy-2');
-    expect(byTag('Proxy-2')['type'], 'vless');
+    expect(byTag('B')['detour'], 'Proxy #2');
+    expect(byTag('Proxy #2')['type'], 'vless');
     await _until(tester, () => fake.live == null, what: 'прогон завершён');
     // Пометка остаётся и после прогона.
     expect(find.text('Tested through Proxy.'), findsOneWidget);

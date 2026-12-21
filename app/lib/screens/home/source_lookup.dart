@@ -84,8 +84,8 @@ class TagOwner {
 /// (тег без владельца — custom JSON).
 ///
 /// Тег в конфиге = `TagResolver.displayTag(prefix, bare)`, плюс возможный
-/// `allocateTag`-суффикс дедупликации `-<digits>`. Пробуем сперва тег как есть
-/// (bare-тег, легитимно кончающийся на `-2`, выигрывает), затем со снятым
+/// `allocateTag`-номер дедупликации ` #<digits>`. Пробуем сперва тег как есть
+/// (bare-тег, легитимно кончающийся на ` #2`, выигрывает), затем со снятым
 /// суффиксом.
 ///
 /// Задача 791 ч. 4 — сперва [emittedTagMap] (обратная карта последней
@@ -107,7 +107,7 @@ TagOwner? ownerOfTag(
     if (byNode != null) return byNode;
   }
   final candidates = <String>[culpritTag];
-  final m = RegExp(r'^(.*)-\d+$').firstMatch(culpritTag);
+  final m = RegExp(r'^(.*?)\s*#\d+$').firstMatch(culpritTag);
   if (m != null) candidates.add(m.group(1)!);
 
   for (final cand in candidates) {
@@ -173,7 +173,7 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
       return (node: n, stored: m.warnings);
     case SubscriptionServers sub:
       final candidates = <String>[emittedTag];
-      final dedup = RegExp(r'^(.*)-\d+$').firstMatch(emittedTag);
+      final dedup = RegExp(r'^(.*?)\s*#\d+$').firstMatch(emittedTag);
       if (dedup != null) candidates.add(dedup.group(1)!);
       for (final cand in candidates) {
         final bare = TagResolver.stripPrefix(cand, sub.tagPrefix);
@@ -249,7 +249,7 @@ bool _nodeOrHop(NodeSpec owner, NodeSpec node) {
 /// строятся один раз на запись.
 ///
 /// Результат тот же, что у одиночных функций: кандидаты тега в том же
-/// порядке (как есть, затем без суффикса `-<digits>`), записи по порядку,
+/// порядке (как есть, затем без номера ` #<digits>`), записи по порядку,
 /// внутри записи — первый узел, у которого голый тег совпал со своим тегом
 /// или с тегом звена цепочки (у папки — только тег члена). Записи и узлы
 /// внутри прохода не меняются: объект живёт один проход.
@@ -306,7 +306,7 @@ final class EmittedTagLookup {
   final _byTag = <int, Map<String, int>>{};
   final _ids = <int, Map<NodeSpec, String>>{};
 
-  static final _dedupSuffix = RegExp(r'^(.*)-\d+$');
+  static final _dedupSuffix = RegExp(r'^(.*?)\s*#\d+$');
 
   /// Голый тег → индекс первого узла (члена папки) записи [ei].
   Map<String, int> _index(int ei) => _byTag[ei] ??= () {

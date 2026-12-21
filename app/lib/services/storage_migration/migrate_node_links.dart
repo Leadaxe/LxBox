@@ -76,8 +76,10 @@ List<Map<String, dynamic>> migrateNodeLinks(
       for (final d in directions)
         if (d is Map) ?_direction(d.cast<String, dynamic>()),
   ];
-  final pool = computeNodeLinkPool(lists, directions: dirs);
-  final disabledPools = computeDisabledNodeLinkPools(lists, directions: dirs);
+  // Строки 2.23.2 записаны старой сборкой: номер дедупа `X-1`, а не `X #2`.
+  final pool = computeNodeLinkPool(lists, directions: dirs, legacyDedup: true);
+  final disabledPools =
+      computeDisabledNodeLinkPools(lists, directions: dirs, legacyDedup: true);
   final rootNames = <String>{
     kDirectOutboundTag,
     kBlockOutboundTag,

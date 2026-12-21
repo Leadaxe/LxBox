@@ -238,7 +238,7 @@ void main() {
     expect(was.first, tags(a).single);
     await subsHandler(
         req('PATCH', '/subs/$b', body: {'tag_prefix': 'F'}), ctx());
-    expect(tags(b), ['${was.first}-2', was.last]);
+    expect(tags(b), ['${was.first} #2', was.last]);
     expect(tags(a), [was.first]);
   });
 

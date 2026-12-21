@@ -816,8 +816,8 @@ void main() {
       expect(r.validation.isOk, true, reason: r.validation.issues.join('\n'));
       final outs = (r.config['outbounds'] as List).cast<Map<String, dynamic>>();
       final tags = outs.map((o) => o['tag']).toList();
-      expect(tags, contains('vpn-2-1'),
-          reason: 'узел-тёзка выключенного Направления переехал на суффикс');
+      expect(tags, contains('vpn-2 #2'),
+          reason: 'узел-тёзка выключенного Направления переехал на номер « #2»');
       expect(outs.any((o) => o['tag'] == 'vpn-2'), false,
           reason: 'выключенное Направление не эмитится, и тег никем не занят');
       final members = byTag(outs, 'vpn-3')['outbounds'] as List;
@@ -852,7 +852,7 @@ void main() {
           .cast<Map<String, dynamic>>()
           .map((o) => o['tag'])
           .toList();
-      expect(tags, contains('vpn-2-auto-1'));
+      expect(tags, contains('vpn-2-auto #2'));
     });
   });
 
@@ -956,9 +956,9 @@ void main() {
           reason: 'дубль тега = отказ ядра на старте: $tags');
       expect(byTag(outs, 'vpn-1')['type'], 'selector',
           reason: 'vpn-1 — Направление, не узел');
-      expect(tags, contains('vpn-1-1'),
-          reason: 'узел-тёзка селектора переехал на суффикс');
-      expect(tags, contains('vpn-1-auto-1'),
+      expect(tags, contains('vpn-1 #2'),
+          reason: 'узел-тёзка селектора переехал на номер « #2»');
+      expect(tags, contains('vpn-1-auto #2'),
           reason: 'autoTag зарезервирован даже без эмита двойника');
     });
   });

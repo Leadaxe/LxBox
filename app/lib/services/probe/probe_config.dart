@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../copy_names.dart';
 import '../../config/consts.dart' show kDirectOutboundTag;
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -412,10 +413,9 @@ ProbeConfig _assemble(
   String allocate(String base) {
     final b = base.isEmpty ? 'node' : base;
     if (usedTags.add(b)) return b;
-    for (var i = 2;; i++) {
-      final candidate = '$b-$i';
-      if (usedTags.add(candidate)) return candidate;
-    }
+    final candidate = nextCopyLabel(b, usedTags.contains);
+    usedTags.add(candidate);
+    return candidate;
   }
 
   for (final i in indexes) {

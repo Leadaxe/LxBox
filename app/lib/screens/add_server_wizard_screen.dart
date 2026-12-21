@@ -399,7 +399,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   /// После successful add: regenerate config через callback, snack, pop.
   ///
   /// Snackbar показывает tag, который **юзер ввёл**, не финальный после
-  /// builder'а. `EmitContext.allocateTag` может суффиксовать `-1`/`-2` при
+  /// builder'а. `EmitContext.allocateTag` может нумеровать ` #2` при
   /// коллизии — но это происходит в build pipeline уже после add'а,
   /// controller'у не возвращается. Если потребуется показать final tag —
   /// нужно plumbing'ть addUserServer чтобы возвращал диагностику от

@@ -47,7 +47,7 @@ void main() {
         await cachedSubscriptionNodeTags(
             [sub(url), sub('https://example-2.com/sub')]),
         {
-          url: {'DE', 'DE-2'},
+          url: {'DE', 'DE #2'},
         });
   });
 }

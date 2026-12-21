@@ -208,10 +208,15 @@ void _showFolderContextMenu(
             onTap: () async {
               Navigator.pop(ctx);
               if (!context.mounted) return;
-              // Префикс копии сам: «X» → «X #2», «X #4» → «X #5» (решение
+              // Имя и префикс копии сами: «X» → «X #2», «X #4» → «X #5» (решение
               // владельца 21.12.2026).
               final r = await showDuplicateFolderDialog(context,
-                  initialName: getLocalText.s("%s copy", entry.name),
+                  initialName: nextCopyLabel(
+                      entry.name.trim(),
+                      subController.entries
+                          .map((e) => e.name.trim())
+                          .toSet()
+                          .contains),
                   initialPrefix: nextFolderCopyPrefix(
                       folder.tagPrefix,
                       subController.entries.map((e) => e.list.tagPrefix)));
