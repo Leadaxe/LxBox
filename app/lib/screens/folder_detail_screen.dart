@@ -329,7 +329,18 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   /// §236 — сам прогон пробы (VPN уже выключен). Вынесен из [_toggleTest],
   /// чтобы гейт-попап мог перезапустить его после Stop VPN.
-  Future<void> _runProbe() async {
+  /// «Test enabled only» (обращение 256) — тот же прогон без выключенных
+  /// членов: у них вердикта нет, прошлый стирается, как при обычном тесте.
+  Future<void> _testEnabledOnly() async {
+    if (_testing || _stopping || !_hasEnabledMembers) return;
+    if (await ensureVpnStoppedForProbe()) {
+      await _runProbe(enabledOnly: true);
+    }
+  }
+
+  bool get _hasEnabledMembers => _folder.members.any((m) => m.enabled);
+
+  Future<void> _runProbe({bool enabledOnly = false}) async {
     if (_folder.members.isEmpty) return;
     // §284 — опции теста самой папки (ping_url/ping_timeout_ms в объекте папки)
     // перекрывают глобальные. Папка «WARP GENERATOR» так тестируется по IP без DNS.
@@ -342,13 +353,20 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     // работает над плоским списком нод и о папках не знает, §296), переводим
     // её в ключ по этому снимку.
     final probeKeys = _memberProbeKeys();
+    // [enabledOnly] — выключенные члены не тестируются и вердикта не получают.
+    final skip = <int>{
+      if (enabledOnly)
+        for (var i = 0; i < _folder.members.length; i++)
+          if (!_folder.members[i].enabled) i,
+    };
     setState(() {
       _testing = true;
       _probe
         ..clear()
         ..addEntries([
-          for (final k in probeKeys)
-            MapEntry(k, const ProbeResult(ProbeStatus.pending)),
+          for (var i = 0; i < probeKeys.length; i++)
+            if (!skip.contains(i))
+              MapEntry(probeKeys[i], const ProbeResult(ProbeStatus.pending)),
         ]);
     });
     final runner = ProbeRunner();
@@ -358,6 +376,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     // отфильтрован до enabled+parsed).
     final err = await runner.run(
       [for (final m in _folder.members) m.node],
+      skip: skip,
       // §636 — проба фрагментирует так же, как туннель.
       tlsByIndex: ProbeController.probeTlsOf(_folder),
       // §730 — статический detour папки и личные detour членов.
@@ -388,7 +407,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     // §236 — VPN стартовал между гейтом и probeStart (гонка): runner вернул
     // маркер → тот же гейт-попап, не текст ошибки.
     if (err == kProbeVpnRunning) {
-      if (mounted && await onProbeVpnRaceGate()) await _runProbe();
+      if (mounted && await onProbeVpnRaceGate()) {
+        await _runProbe(enabledOnly: enabledOnly);
+      }
       return;
     }
     if (err.isNotEmpty) {
@@ -1558,6 +1579,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             tooltip: getLocalText.s("Test actions"),
             icon: const Icon(Icons.more_vert, size: 20),
             onSelected: (v) {
+              if (v == 'test_enabled') unawaited(_testEnabledOnly());
               if (v == 'disable_slow') unawaited(_disableSlowerThan());
               if (v == 'disable_dead') unawaited(_disableUnreachable());
               if (v == 'delete_dead') unawaited(_deleteUnreachable());
@@ -1567,6 +1589,13 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
             itemBuilder: (menuCtx) {
               final ready = _hasProbeVerdict;
               return [
+                // Обращение 256 — не ждёт прошлого теста, в отличие от
+                // пунктов ниже.
+                PopupMenuItem(
+                    value: 'test_enabled',
+                    enabled: !_testing && !_stopping && _hasEnabledMembers,
+                    child: Text(getLocalText.s("Test enabled only"))),
+                const PopupMenuDivider(),
                 PopupMenuItem(
                     value: 'disable_slow',
                     enabled: ready,

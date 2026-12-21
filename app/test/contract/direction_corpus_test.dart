@@ -377,6 +377,7 @@ DirectionAuto _toAuto(Map<String, dynamic> a) {
             for (final s in sticky.cast<String>())
               if (StickyHashKey.fromWire(s) != null) StickyHashKey.fromWire(s)!,
           ],
+    stickyAsRead: stickyHashAsRead(sticky),
   );
 }
 

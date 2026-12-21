@@ -138,7 +138,7 @@ class BoxService(
                 val line = "[automation] emit ACTIVE_NODE_CHANGED old_tag=${s.from} " +
                     "new_tag=${s.to} group=${s.group} reason=urltest → ok"
                 Log.i(TAG, line)
-                BgEventPipe.logLine("INFO $line")
+                BgEventPipe.appLine("INFO $line")
             }
         }
 
@@ -1687,7 +1687,7 @@ class BoxService(
     /// но без ANSI-strip и без фильтра TRACE/DEBUG: в стеках горутин эти
     /// слова не должны глушить запись.
     private fun appLogLine(text: String) {
-        BgEventPipe.logLine(text)
+        BgEventPipe.appLine(text)
     }
 
     private val ansiEscapeRe = Regex("\\u001B\\[[0-9;]*[A-Za-z]|\\u001B")
