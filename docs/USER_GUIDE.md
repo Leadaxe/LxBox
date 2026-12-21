@@ -33,6 +33,7 @@ code — about the logic and the order in which to set things up.
   - [Interrupt connections on switch — two checkboxes for two events](#interrupt-connections-on-switch--two-checkboxes-for-two-events)
 - [3. Rules sets exceptions and the default exit](#3-rules-sets-exceptions-and-the-default-exit)
   - [A rule fires when all its conditions match](#a-rule-fires-when-all-its-conditions-match)
+  - [Rules move to another device as a file or a link](#rules-move-to-another-device-as-a-file-or-a-link)
   - [Presets — a catalog of ready-made rules to copy into Rules](#presets--a-catalog-of-ready-made-rules-to-copy-into-rules)
   - [DNS & Resolve decides how a rule's domains resolve](#dns--resolve-decides-how-a-rules-domains-resolve)
   - [Raw JSON and the View tab cover fields the form lacks](ADVANCED_USER_GUIDE.md#raw-json-and-the-view-tab-cover-fields-the-form-lacks)
@@ -431,14 +432,29 @@ hand.
 
 Every server has its own name, in all folders and outside them, even when it
 is off. If you save a server under a taken name, a window shows who has it and
-offers a free one, such as `NL-2`. A server you add or move gets a free name
-by itself, and the rules that use it follow. The same happens when a new
-folder prefix gives a server a name that is already taken.
+offers a free one, such as `NL #2`. A server you add, paste, move or bring in
+from a backup gets a free name by itself, and the rules that use it follow. The
+same happens when a new folder prefix gives a server a name that is already
+taken. A free name is the next number: `NL` becomes `NL #2`, `NL #4` becomes
+`NL #5` (older versions wrote `NL-2`). Repeated names inside one subscription
+get the same numbers on its next update, and the subscription screen shows each
+such node under that name.
+
+To copy one server, long-press it and choose **Duplicate**: on the Servers
+screen for a standalone server, on the folder screen for a server in a folder.
+The copy appears right below the original, turned off, named `NL #2` (`NL #3`
+if that is taken). On the subscription screen the item is **Duplicate to
+servers**: the copy becomes a standalone server right below the subscription,
+made from the node's link; later updates of the subscription do not change it.
+Turn a copy on when it is ready: turned on, it joins every direction and group
+next to the original.
 
 To make a second folder like the first one (for example one for Wi-Fi and
 one for mobile data), long-press the folder on the Servers screen and choose
-**Duplicate…**. The copy appears right below, turned off, with the same
-servers, auto nodes and settings; the servers get their own names (`NL-2`).
+**Duplicate…**. The window asks for the copy's name and **Tag prefix**, both
+filled in by the same rule (`Home` → `Home #2`, `Home #4` → `Home #5`) and both
+editable. The copy appears right below, turned off, with the same servers,
+auto nodes and settings; with its own prefix the servers keep their names.
 Turn the copy on when it is ready. A detour or
 auto node that points at a server of the folder points at the same server of
 the copy. Replace with a group and hop chains are not copied, and a Tailscale
@@ -1050,6 +1066,22 @@ Three more facts decide whether a rule catches the traffic you expect:
   segment.
 - Domain conditions need the domain. Traffic Processing detects it from the
   first packets; an app that connects by bare IP matches only IP rules.
+
+### Rules move to another device as a file or a link
+
+Routing → Rules → ⋮ → **Export rules...** saves the rules you pick to a file;
+the sheet of ways also has **Copy as link**, which puts them into one
+`lxbox://rules:…` link of up to 4000 characters, short enough for a chat
+message. The DNS servers the rules use go with them. **Import rules...** asks
+**From file** or **From link**; a link field also takes the `https://` address
+of a rules file. A tap on such a link in a browser or a messenger opens L×Box
+with the same check. The launcher reads the same files and links.
+
+Nothing changes before you confirm: the preview lists the rules with
+checkboxes, what does not come in and why, and what is adjusted. A rule whose
+name you already have comes in as `X #2` (`X #3` if that is taken) instead of
+being skipped. A rule whose target does not exist here is sent to `vpn-1` and
+comes turned off. Presets are not transferred.
 
 ### Presets — a catalog of ready-made rules to copy into Rules
 
