@@ -18,6 +18,7 @@ import '../widgets/ui_helpers.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
+import '../widgets/sticky_hash_chips.dart';
 
 /// Итог редактора: `null` у [replace] — свёртка снята.
 typedef SourceReplaceResult = ({SourceReplace? replace});
@@ -105,6 +106,11 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
   /// `sticky_hash` как записан, если в нём есть элементы без чипа.
   late List<String> _stickyAsRead;
 
+  /// С чем сравнивать правки: записанная свёртка в том виде, в каком её
+  /// пишет форма (прежний `domain` → `base_domain`), чтобы открыть и закрыть
+  /// её не было правкой; новой свёртки нет.
+  SourceReplace? _baseline;
+
   @override
   void initState() {
     super.initState();
@@ -123,11 +129,12 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
     // §612 — автовыбор, которого у свёртки ещё нет, предлагается failover.
     _autoMode = r?.auto?.mode ?? kNewAutoMode;
     _interrupt = a.interruptExistConnections;
-    _sticky = a.stickyHash.toSet();
+    _sticky = stickyKeysForForm(a.stickyHash);
     _stickyAsRead = a.stickyAsRead;
     for (final c in _ctrls) {
       c.addListener(_changed);
     }
+    _baseline = r == null ? null : _snapshot();
   }
 
   List<TextEditingController> get _ctrls => [
@@ -201,7 +208,7 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
   /// диалог Discard / Keep / Save (§219). Save — как кнопка экрана.
   Future<void> _handleBack() async {
     final snap = _snapshot();
-    if (snap == widget.initial) {
+    if (snap == _baseline) {
       Navigator.pop<SourceReplaceResult>(context);
       return;
     }
@@ -220,7 +227,7 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final snap = _snapshot();
-    final dirty = snap != widget.initial;
+    final dirty = snap != _baseline;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -403,19 +410,10 @@ class _SourceReplaceScreenState extends State<SourceReplaceScreen> {
         Text(getLocalText.s("Sticky session by"),
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
         const SizedBox(height: 4),
-        Wrap(
-          spacing: 6,
-          children: [
-            for (final k in StickyHashKey.values)
-              FilterChip(
-                // l10n-exempt: core key names
-                label: Text(k.wire.replaceAll('_', ' '),
-                    style: const TextStyle(fontSize: 12)),
-                selected: _sticky.contains(k),
-                onSelected: (sel) => setState(
-                    () => sel ? _sticky.add(k) : _sticky.remove(k)),
-              ),
-          ],
+        StickyHashChips(
+          keys: _sticky,
+          wrap: true,
+          onChanged: (v) => setState(() => _sticky = v),
         ),
       ],
       CheckboxListTile(

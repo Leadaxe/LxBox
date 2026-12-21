@@ -366,7 +366,8 @@ void main() {
           'sticky_hash': ['process|source_ip', 'base_domain|process|dest_ip']
         }
       });
-      expect(a.stickyHash, isEmpty);
+      // Цепочка чипа «domain+» — знакомый элемент, process|source_ip — нет.
+      expect(a.stickyHash, [StickyHashKey.siteChain]);
       expect(
           (buildAutoGroup(tag: 'f-auto', outbounds: const ['a'], a: a)[
               'balancer'] as Map)['sticky_hash'],
@@ -376,6 +377,45 @@ void main() {
       }).stickyAsRead, isEmpty);
       expect(a.stickyAsRead,
           ['process|source_ip', 'base_domain|process|dest_ip']);
+    });
+  });
+
+  group('чип «domain» и галочка «+» (21.12.2026)', () {
+    test('значения чипа на проводе', () {
+      expect(StickyHashKey.baseDomain.wire, 'base_domain');
+      expect(StickyHashKey.siteChain.wire, 'base_domain|process|dest_ip');
+      expect(StickyHashKey.fromWire('base_domain|process|dest_ip'),
+          StickyHashKey.siteChain);
+      expect(stickyHashAsRead(['process', 'base_domain|process|dest_ip']),
+          isEmpty);
+    });
+
+    test('новая группа: process и domain+', () {
+      expect(kDefaultStickyHash,
+          [StickyHashKey.process, StickyHashKey.siteChain]);
+      expect(
+          stickyHashWire(kDefaultStickyHash, const []),
+          ['process', 'base_domain|process|dest_ip']);
+    });
+
+    test('прежний domain в форме — domain без «+», пишется base_domain', () {
+      final keys = stickyKeysForForm(
+          [StickyHashKey.process, StickyHashKey.domain]);
+      expect(keys, {StickyHashKey.process, StickyHashKey.baseDomain});
+      final out = StickyHashKey.values.where(keys.contains).toList();
+      expect(stickyHashWire(out, const []), ['process', 'base_domain']);
+      // Рядом с элементом без чипа: прежний domain уходит, base_domain — в конец.
+      expect(stickyHashWire(out, const ['domain', 'process|source_ip', 'process']),
+          ['process|source_ip', 'process', 'base_domain']);
+    });
+
+    test('прежний domain без открытия формы уходит ядру как был', () {
+      final a = DirectionAuto.fromJson({
+        'balancer': {
+          'sticky_hash': ['process', 'domain']
+        }
+      });
+      expect(a.toJson()['balancer']['sticky_hash'], ['process', 'domain']);
     });
   });
 

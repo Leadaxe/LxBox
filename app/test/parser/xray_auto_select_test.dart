@@ -559,7 +559,7 @@ void main() {
       expect(m['balancer'], {
         'pool': 7,
         'pool_tolerance': 1500,
-        'sticky_hash': ['process', 'domain'],
+        'sticky_hash': ['process', 'base_domain|process|dest_ip'],
       });
     });
 

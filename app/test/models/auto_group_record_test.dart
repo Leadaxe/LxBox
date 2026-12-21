@@ -120,23 +120,23 @@ void main() {
     test('sticky-элемент без чипа переживает круг записи и уходит ядру', () {
       final p = autoSelectParamsFromStrategy({
         'mode': 'round_robin',
-        'sticky_hash': ['base_domain', 'process'],
+        'sticky_hash': ['base_domain|dest_ip', 'process'],
       });
       expect(p.stickyHash, [StickyHashKey.process]);
-      expect(p.stickyAsRead, ['base_domain', 'process']);
+      expect(p.stickyAsRead, ['base_domain|dest_ip', 'process']);
       final g = _spec(const RuleMembers(),
           params: p.copyWith(mode: UrltestMode.fastest));
       final strategy = (_write(g)['group'] as Map)['strategy'] as Map;
-      expect(strategy['sticky_hash'], ['base_domain', 'process'],
+      expect(strategy['sticky_hash'], ['base_domain|dest_ip', 'process'],
           reason: 'не умолчание — пишется и у least_test');
       final back = _read(_write(g));
-      expect(back.group.params.stickyAsRead, ['base_domain', 'process']);
+      expect(back.group.params.stickyAsRead, ['base_domain|dest_ip', 'process']);
       expect((p.toJson()['balancer'] as Map)['sticky_hash'],
-          ['base_domain', 'process']);
+          ['base_domain|dest_ip', 'process']);
       expect(
           (p.copyWith(mode: UrltestMode.balancer, stickyHash: const [])
               .toJson()['balancer'] as Map)['sticky_hash'],
-          ['base_domain']);
+          ['base_domain|dest_ip']);
     });
   });
 
