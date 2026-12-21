@@ -230,9 +230,9 @@ AmneziaWG больше не зависает.
   HTTP, Tailscale and OpenConnect forms open with the default name and its
   emoji already in the Tag field. Servers added before keep their names.
 
-- **The app no longer forces the IP version.** Enable IPv6 is on by
-  default and only gives the tunnel an IPv6 address, so IPv6 traffic can go
-  through WARP even when your own network has no IPv6. The DNS strategy and
+- **The app no longer forces the IP version.** Enable IPv6 stays off by
+  default; turned on, it only gives the tunnel an IPv6 address, so IPv6 traffic
+  can go through WARP even when your own network has no IPv6. The DNS strategy and
   the Resolve strategy of Traffic Processing are «Not set» by default: an app
   gets the address type it asked for. «IPv4 only» moved into the presets
   that send traffic direct (Russian domains & IPs, Russia-only services,
@@ -643,9 +643,9 @@ AmneziaWG больше не зависает.
   по умолчанию и значком уже в поле Tag. Уже добавленные серверы сохраняют
   свои имена.
 
-- **Приложение больше не навязывает версию IP.** Enable IPv6 включён по
-  умолчанию и только даёт туннелю IPv6-адрес, поэтому IPv6-трафик может идти
-  через WARP, даже если у вашей сети IPv6 нет. Стратегия DNS и Resolve
+- **Приложение больше не навязывает версию IP.** Enable IPv6 по-прежнему
+  выключен по умолчанию; включённый, он только даёт туннелю IPv6-адрес, поэтому
+  IPv6-трафик может идти через WARP, даже если у вашей сети IPv6 нет. Стратегия DNS и Resolve
   strategy у Traffic Processing по умолчанию «Not set»: приложение получает
   тот тип адреса, который запросило. «IPv4 only» переехал в пресеты, которые
   ведут трафик напрямую (Russian domains & IPs, Russia-only services,
