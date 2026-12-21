@@ -1881,6 +1881,15 @@ global IPv6 half-works, the device gets an address, but connections over it
 hang: sites with an IPv6 address stop opening while the VPN is on. If you are
 not sure IPv6 works on your network, leave the switch off.
 
+Turn it on only if you need IPv6. Even on a network with working IPv6, the
+connection may break because of a proxy protocol on the way: the server, or a
+node between you and it, may not let IPv6 through. The app cannot tell such a
+refusal from an address that is unreachable over the network, so the
+connection drops or a download stops halfway. One such case: WARP over MASQUE
+on HTTP/3 with Enable IPv6 on, where sites hang but open over HTTP/2 or IPv4.
+If sites hang or downloads break with the VPN on, turn **Enable IPv6** off and
+restart the VPN.
+
 IPv6 settings sit on several screens:
 
 | Setting | Where | Default | What it does |
