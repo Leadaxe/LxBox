@@ -66,7 +66,7 @@ the same.
 |---|---|---|
 | Standalone server, long-press on Servers | **Duplicate** (after Move to folder…) | Right below the original |
 | Server in a folder, long-press on the folder screen | **Duplicate** (first) | Next row of the same folder; not offered for an auto node or a broken member |
-| Subscription node, long-press on the subscription screen | **Duplicate to servers** | A standalone server right below the subscription, built from the node's source text: a snapshot, a subscription update does not touch it |
+| Subscription node, long-press on the subscription screen | **Duplicate** | A standalone server right below the subscription, built from the node's source text: a snapshot, a subscription update does not touch it |
 | Folder, long-press on Servers | **Duplicate…** (unchanged) | The dialog gains **Tag prefix** |
 
 - **Name of a server copy:** "Copy X"; taken → "Copy2 X", "Copy3 X". A copy of
@@ -82,3 +82,5 @@ the same.
 Verification: `test/subscription/node_duplicate_test.dart` — the three server
 copies, names and order, off, persisted across a restart, folder copy with a
 "#2" prefix keeps member names.
+
+The item is called **Duplicate** everywhere, in both clients; the launcher has no separate «Copy to…» (owner, 21.12: «пункты в обоих системах должны быть одинаковые»; «copy to — нафига если есть Duplicate?»).

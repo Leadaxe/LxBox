@@ -384,7 +384,7 @@ class SubscriptionNodeList extends StatelessWidget {
             if (onDuplicateNode != null && node.rawSource.trim().isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.copy_all_outlined),
-                title: Text(getLocalText.s("Duplicate to servers")),
+                title: Text(getLocalText.s("Duplicate")),
                 onTap: () {
                   Navigator.pop(ctx);
                   onDuplicateNode!(node);
