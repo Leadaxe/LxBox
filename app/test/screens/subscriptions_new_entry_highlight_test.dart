@@ -55,6 +55,24 @@ class _FakeSubController extends SubscriptionController {
     notifyListeners();
   }
 
+  /// Duplicate сервера в памяти: копия следующей строкой, как настоящий.
+  @override
+  Future<String?> duplicateServerAt(int index) async {
+    final copy = _entry('copy-${_seq++}', _newUri);
+    debugSetEntries([...entries]..insert(index + 1, copy));
+    notifyListeners();
+    return 'BrandNew';
+  }
+
+  /// Duplicate… папки в памяти: копия следующей строкой, индекс копии.
+  @override
+  Future<int?> duplicateFolderAt(int index, String name,
+      {String? tagPrefix}) async {
+    debugSetEntries([...entries]..insert(index + 1, _folder('fold-copy', name)));
+    notifyListeners();
+    return index + 1;
+  }
+
   /// Удаление записи в памяти — как `removeAt`, без `_persist`.
   void dropEntry(String id) {
     debugSetEntries([
@@ -76,6 +94,17 @@ SubscriptionEntry _entry(String id, String uri) => SubscriptionEntry(
         nodes: [parseUri(uri)!],
       ),
       nodeCount: 1,
+    );
+
+SubscriptionEntry _folder(String id, String name) => SubscriptionEntry(
+      list: FolderServers(
+        id: id,
+        name: name,
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+      ),
+      nodeCount: 0,
     );
 
 const _seedUri = 'vless://u@h.example:443?type=ws&security=tls#SeedEntry';
@@ -224,6 +253,55 @@ void main() {
       expect(entryRect.bottom, lessThanOrEqualTo(scrollable.bottom));
       expect(entryRect.bottom, lessThan(snackRect.top),
           reason: 'новая строка не под SnackBar');
+    });
+
+    // Duplicate из меню долгого нажатия — копия новая в списке: прокрутка
+    // к ней, подсветка и New, как у записи из поля ввода (правило владельца
+    // 21.12.2026 «всё новое в списке подсвечивать»).
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 20 && find.byType(SnackBar).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('Duplicate сервера: копия подсвечена, видима, New',
+        (tester) async {
+      await openScreen(tester, [
+        for (var i = 0; i < 12; i++) _entry('seed-$i', _seedEntryUri(i)),
+      ]);
+      await tester.longPress(find.text('Seed0'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Duplicate'));
+      await settle(tester);
+
+      final screen =
+          tester.state(find.byType(SubscriptionsScreen)) as dynamic;
+      expect(screen.debugHighlightedEntryId, 'copy-0');
+      expect(find.text('New'), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
+      final entryRect = _entryTileRect(tester, 'BrandNew');
+      expect(entryRect.bottom,
+          lessThan(tester.getRect(find.byType(SnackBar)).top));
+    });
+
+    testWidgets('Duplicate… папки: копия подсвечена', (tester) async {
+      await openScreen(tester, [
+        _folder('fold', 'Wi-Fi'),
+        for (var i = 0; i < 12; i++) _entry('seed-$i', _seedEntryUri(i)),
+      ]);
+      await tester.longPress(find.text('Wi-Fi'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Duplicate…'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Save'));
+      await settle(tester);
+
+      final screen =
+          tester.state(find.byType(SubscriptionsScreen)) as dynamic;
+      expect(screen.debugHighlightedEntryId, 'fold-copy');
+      expect(find.text('New'), findsOneWidget);
+      expect(find.byType(SnackBar), findsOneWidget);
     });
 
     // §511 m1 — подсвеченная запись ушла: подсветка снимается сразу, ключ

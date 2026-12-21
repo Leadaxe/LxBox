@@ -88,6 +88,11 @@ the same.
   Direction and group next to the original. The snackbar is the folder copy's.
 - Not copied: the Tailscale state directory (`state_dir_id`). Links to the
   original stay on it.
+- **The copy is highlighted as new** (owner, 22.12: «вот я добавл сервер
+  дубликацией и он не подсвечен!»): the list scrolls to it and highlights it
+  the way it does an entry added from the input field, then the snackbar; a
+  node copied to servers from a subscription is highlighted on the way back
+  to Servers.
 
 Verification: `test/subscription/node_duplicate_test.dart` — the three server
 copies, names and order, off, persisted across a restart, folder copy with a

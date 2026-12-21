@@ -1185,6 +1185,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       entry,
       subController: widget.subController,
       autoUpdater: widget.autoUpdater,
+      onCopyAdded: _beginNewEntryHighlight,
     );
   }
 
@@ -1369,7 +1370,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                   }
                   final isDirectServer =
                       entry.url.isEmpty && entry.connections.isNotEmpty;
-                  Navigator.push(
+                  // «Duplicate to servers» на экране подписки кладёт копию в
+                  // этот список: по возврату она подсвечивается, как новая.
+                  final baseline = _entryIds(widget.subController);
+                  unawaited(Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) => isDirectServer
@@ -1383,7 +1387,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                               controller: widget.subController,
                             ),
                     ),
-                  );
+                  ).then((_) {
+                    if (!mounted) return;
+                    final newId =
+                        _firstNewEntryId(baseline, widget.subController);
+                    if (newId != null) {
+                      unawaited(_beginNewEntryHighlight(newId));
+                    }
+                  }));
                 },
               ),
             ),

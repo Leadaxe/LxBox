@@ -28,9 +28,11 @@ void showEntryContextMenu(
   SubscriptionEntry entry, {
   required SubscriptionController subController,
   required AutoUpdater autoUpdater,
+  Future<void> Function(String entryId)? onCopyAdded,
 }) {
   if (entry.list is FolderServers) {
-    _showFolderContextMenu(context, index, entry, subController);
+    _showFolderContextMenu(context, index, entry, subController,
+        onCopyAdded: onCopyAdded);
     return;
   }
   final isServer = entry.list is UserServer;
@@ -149,6 +151,14 @@ void showEntryContextMenu(
                 if (i < 0) return;
                 final name = await subController.duplicateServerAt(i);
                 if (name == null || !context.mounted) return;
+                // Новое в списке подсвечивается и прокручивается в вид, как
+                // запись из поля ввода; уведомление — после прокрутки.
+                final src = subController.entries.indexOf(entry);
+                final copy = src < 0
+                    ? null
+                    : subController.entries.elementAtOrNull(src + 1);
+                if (copy != null) await onCopyAdded?.call(copy.id);
+                if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text(getLocalText.s(
                         "Copy added below, turned off. Turn it on when it's ready."))));
@@ -180,8 +190,9 @@ void _showFolderContextMenu(
   BuildContext context,
   int index,
   SubscriptionEntry entry,
-  SubscriptionController subController,
-) {
+  SubscriptionController subController, {
+  Future<void> Function(String entryId)? onCopyAdded,
+}) {
   final folder = entry.list as FolderServers;
   showAppBottomSheet<void>(
     context: context,
@@ -221,8 +232,11 @@ void _showFolderContextMenu(
                       folder.tagPrefix,
                       subController.entries.map((e) => e.list.tagPrefix)));
               if (r == null) return;
-              await subController.duplicateFolderAt(index, r.name,
+              final at = await subController.duplicateFolderAt(index, r.name,
                   tagPrefix: r.prefix);
+              if (at == null || !context.mounted) return;
+              final copy = subController.entries.elementAtOrNull(at);
+              if (copy != null) await onCopyAdded?.call(copy.id);
               if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                   content: Text(getLocalText.s(
