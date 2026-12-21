@@ -57,6 +57,32 @@ void main() {
       }
     });
 
+    test('распакованные данные больше 5 МБ — отказ, а не трата памяти', () {
+      final bomb = ZLibCodec(raw: true, level: 9)
+          .encode(List<int>.filled(kRulesLinkMaxDownloadBytes + 1024, 0x20));
+      final link = '$kRulesLinkPrefix${base64Url.encode(bomb)}';
+      expect(link.length, lessThan(kRulesLinkMaxLength * 4));
+      expect(
+          () => parseRulesLink(link),
+          throwsA(isA<RulesLinkException>()
+              .having((e) => e.message, 'message', kRulesLinkTooLarge)));
+    });
+
+    test('читается ссылка любой длины: предел — только при создании', () {
+      final long = jsonEncode({
+        'app': 'lxbox',
+        'kind': 'rules',
+        'format': 2,
+        'rules': [
+          for (var i = 0; i < 1500; i++)
+            {'name': 'r$i', 'v': ((i * 2654435761) & 0xffffffff).toRadixString(36)}
+        ],
+      });
+      final link = encodeRulesLink(long);
+      expect(link.length, greaterThan(kRulesLinkMaxLength));
+      expect((parseRulesLink(link) as RulesLinkInline).json, long);
+    });
+
     test('ссылка с одним правилом заметно короче предела', () {
       final rule = jsonEncode({
         'app': 'lxbox',

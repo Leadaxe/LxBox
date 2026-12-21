@@ -1,4 +1,7 @@
 {
+  "No target — set to %s, rule disabled": {
+    "value": "无目标 — 已设为 %s，规则已停用"
+  },
   "Copy as link": {
     "value": "复制为链接"
   },

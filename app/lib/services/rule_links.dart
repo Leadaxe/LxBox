@@ -10,7 +10,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show ZLibCodec;
+import 'dart:io' show ZLibCodec, ZLibDecoder;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -22,7 +22,7 @@ const String kRulesLinkPrefix = 'lxbox://rules:';
 /// Telegram (4096) с запасом.
 const int kRulesLinkMaxLength = 4000;
 
-/// Предел скачиваемого файла правил.
+/// Предел файла правил: скачанного и распакованного из ссылки.
 const int kRulesLinkMaxDownloadBytes = 5 * 1024 * 1024;
 
 /// Тайм-аут скачивания файла правил.
@@ -110,37 +110,79 @@ RulesLinkPayload parseRulesLink(String text) {
 }
 
 String _decodeInline(String payload) {
-  // base64url и обычный base64, с `=` и без; пробелы и переносы — мусор
-  // переноса строк в мессенджерах.
+  // Порядок — норма контракта: убрать пробелы и переносы (мусор мессенджеров),
+  // привести к алфавиту base64url, срезать `=`; затем raw deflate, zlib,
+  // несжатый JSON — что первым даст JSON-объект.
   var s = payload
       .replaceAll(RegExp(r'\s'), '')
-      .replaceAll('-', '+')
-      .replaceAll('_', '/')
+      .replaceAll('+', '-')
+      .replaceAll('/', '_')
       .replaceAll('=', '');
   final pad = (4 - s.length % 4) % 4;
   if (pad == 3) throw const RulesLinkException(kRulesLinkDamaged);
   s += '=' * pad;
   final Uint8List bytes;
   try {
-    bytes = base64.decode(s);
+    bytes = base64Url.decode(s);
   } on FormatException {
     throw const RulesLinkException(kRulesLinkDamaged);
   }
   if (bytes.isEmpty) throw const RulesLinkException(kRulesLinkDamaged);
   final candidates = <List<int> Function()>[
-    if (bytes.first == 0x7B) () => bytes, // `{` — несжатый JSON
-    () => ZLibCodec(raw: true).decode(bytes),
-    () => ZLibCodec().decode(bytes),
+    () => _inflateCapped(bytes, raw: true),
+    () => _inflateCapped(bytes, raw: false),
+    () => bytes,
   ];
+  var tooLarge = false;
   for (final c in candidates) {
+    final List<int> out;
     try {
-      final text = utf8.decode(c());
-      if (text.trimLeft().startsWith('{')) return text;
+      out = c();
+    } on RulesLinkException {
+      tooLarge = true; // больше предела; другой вариант ещё может подойти
+      continue;
     } catch (_) {
+      continue;
+    }
+    if (out.length > kRulesLinkMaxDownloadBytes) {
+      tooLarge = true;
+      continue;
+    }
+    try {
+      final text = utf8.decode(out);
+      if (text.trimLeft().startsWith('{')) return text;
+    } on FormatException {
       // следующий вариант
     }
   }
-  throw const RulesLinkException(kRulesLinkDamaged);
+  throw RulesLinkException(tooLarge ? kRulesLinkTooLarge : kRulesLinkDamaged);
+}
+
+/// Распаковка с пределом [kRulesLinkMaxDownloadBytes] (норма контракта:
+/// распакованные данные ограничены, как файл): поток режется, как только
+/// предел пройден, — короткая ссылка не раздует память.
+List<int> _inflateCapped(Uint8List bytes, {required bool raw}) {
+  final sink = _CappedSink(kRulesLinkMaxDownloadBytes);
+  final conv = ZLibDecoder(raw: raw).startChunkedConversion(sink);
+  conv
+    ..add(bytes)
+    ..close();
+  return sink.bytes.takeBytes();
+}
+
+class _CappedSink implements Sink<List<int>> {
+  _CappedSink(this.cap);
+  final int cap;
+  final bytes = BytesBuilder(copy: false);
+
+  @override
+  void add(List<int> data) {
+    bytes.add(data);
+    if (bytes.length > cap) throw const RulesLinkException(kRulesLinkTooLarge);
+  }
+
+  @override
+  void close() {}
 }
 
 /// Скачивание файла правил по адресу с ходом загрузки и отменой.

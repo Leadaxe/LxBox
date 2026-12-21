@@ -592,6 +592,8 @@ String _warningText(ImportRuleWarning w) => switch (w.kind) {
           "Direction \"%s\" not found — set to %s, rule disabled",
           w.missingTag,
           kImportOutboundFallback),
+      ImportRuleWarningKind.outboundEmpty => getLocalText.s(
+          "No target — set to %s, rule disabled", kImportOutboundFallback),
       ImportRuleWarningKind.dnsServerMissing => getLocalText.s(
           "DNS server \"%s\" not found — DNS option disabled", w.missingTag),
       ImportRuleWarningKind.resolveServerMissing => getLocalText.s(

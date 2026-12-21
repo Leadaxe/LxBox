@@ -216,6 +216,10 @@ enum ImportRuleWarningKind {
   /// заменён на [kImportOutboundFallback], правило выключено.
   outboundMissing,
 
+  /// Задача 819, контракт (файл обмена правил): у правила-дерева нет цели —
+  /// ставится [kImportOutboundFallback], правило выключено.
+  outboundEmpty,
+
   /// `dns.serverTag` ссылался на несуществующий DNS-сервер — DNS-опция
   /// выключена, тег очищен (`forceIpv4` сохранён — глушилке §256 сервер
   /// не нужен).
@@ -353,7 +357,13 @@ SanitizedImportRule sanitizeImportedRule(
     ...directionTags,
   };
   final outbound = rule.outbound;
-  if (!validOutbounds.contains(outbound)) {
+  if (rule is CustomRuleTree && outbound.isEmpty) {
+    // Задача 819 (норма контракта): правило без цели приходит выключенным,
+    // цель подставляет сторона — основное Направление.
+    warnings.add(const ImportRuleWarning(ImportRuleWarningKind.outboundEmpty, ''));
+    rule = rule.withOutbound(kImportOutboundFallback);
+    forceDisable = true;
+  } else if (!validOutbounds.contains(outbound)) {
     warnings.add(
         ImportRuleWarning(ImportRuleWarningKind.outboundMissing, outbound));
     rule = rule.withOutbound(kImportOutboundFallback);

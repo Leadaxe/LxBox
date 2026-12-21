@@ -1,4 +1,7 @@
 {
+  "No target — set to %s, rule disabled": {
+    "value": "Нет цели — задано %s, правило выключено"
+  },
   "Copy as link": {
     "value": "Скопировать как ссылку"
   },

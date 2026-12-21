@@ -186,6 +186,17 @@ void main() {
       expect(s.warnings.single.missingTag, 'vpn-9');
     });
 
+    test('без цели → vpn-1 + выключение + warning (задача 819)', () {
+      final s = sanitize(_fileEntry(CustomRuleTree.flat(
+        name: 'R',
+        domains: ['a.com'],
+        outbound: '',
+      )));
+      expect(s.rule!.outbound, kImportOutboundFallback);
+      expect(s.rule!.enabled, isFalse);
+      expect(s.warnings.single.kind, ImportRuleWarningKind.outboundEmpty);
+    });
+
     test('спец-теги и существующее Направление — без лечения', () {
       for (final ob in ['reject', 'block', 'direct-out', 'vpn-2']) {
         final s = sanitize(
