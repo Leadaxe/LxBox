@@ -120,6 +120,9 @@ class AiChatClient {
   /// Новый разговор снова пробует прямой путь.
   void preferDirect() => _viaRelay = false;
 
+  /// Прямой путь уже отвечал: долгий шаг — это работа модели, а не блокировка.
+  bool _directWorks = false;
+
   /// Модель думает долго, поток ответа протокол не предусматривает.
   static const _chatTimeout = Duration(minutes: 5);
 
@@ -127,6 +130,7 @@ class AiChatClient {
   /// повод идти через ретранслятор. Ответ не теряется: повтор того же шага
   /// вернёт его готовым.
   static const _directChatTimeout = Duration(seconds: 90);
+  static const _provenDirectChatTimeout = Duration(seconds: 150);
   static const _shortTimeout = Duration(seconds: 30);
 
   Future<AiChatReply?> activate(
@@ -147,7 +151,8 @@ class AiChatClient {
       _send(at, '/v1/chat', body,
           token: token,
           timeout: _chatTimeout,
-          directTimeout: _directChatTimeout);
+          directTimeout:
+              _directWorks ? _provenDirectChatTimeout : _directChatTimeout);
 
   /// Сначала напрямую; через ретранслятор — если не дошло или сервер не
   /// обслуживает страну, откуда пришёл запрос. Остальные ошибки сервера
@@ -167,6 +172,7 @@ class AiChatClient {
           ? await _relay(at.relay, path, body, token: token, timeout: timeout)
           : await _post(at.server, path, body,
               token: token, timeout: directTimeout ?? timeout);
+      if (!relay) _directWorks = r != null;
       if (r != null && r.errorCode != 'region_unsupported') {
         _viaRelay = relay;
         return r;

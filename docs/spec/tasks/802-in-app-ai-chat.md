@@ -469,7 +469,8 @@ The owner's words: «сделай ретранслятор на гугл для 
 «ну сделай так, или если CF ответил что ты из запрещенного региона».
 
 The direct way comes first. The relay on Google is used when a request did not
-get through (no connection, a cut, an answer that is not ours, 90 s of silence)
+get through (no connection, a cut, an answer that is not ours, 90 s of silence, or
+150 s when the direct way has already answered)
 or the server answered `region_unsupported`. Other server errors are final. A
 step that was cut on the direct way is repeated through the relay with the same
 `seq`. After an answer through the relay the conversation stays on it. The
