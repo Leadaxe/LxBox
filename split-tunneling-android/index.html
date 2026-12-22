@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split tunneling on Android: by app, domain and IP address</title>
+<meta name="description" content="How to choose what goes through the VPN on Android: app lists, rules by domain and IP address, the order of rules, and how to check the route.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/split-tunneling-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/split-tunneling-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/split-tunneling-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/split-tunneling-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Split tunneling on Android: by app, domain and IP address">
+<meta property="og:description" content="How to choose what goes through the VPN on Android: app lists, rules by domain and IP address, the order of rules, and how to check the route.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/split-tunneling-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I set up split tunneling on Android?",
+   "description": "How to choose what goes through the VPN on Android: app lists, rules by domain and IP address, the order of rules, and how to check the route.",
+   "url": "https://leadaxe.github.io/LxBox/split-tunneling-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/split-tunneling-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I set up split tunneling on Android?",
+     "item": "https://leadaxe.github.io/LxBox/split-tunneling-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../split-tunneling-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/split-tunneling-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I set up split tunneling on Android?</h1>
+<p class="route"><span>chosen apps and sites</span> <span>→ your server</span> <span>→ internet</span> <br><span>everything else</span> <span>→ direct</span> <span>→ internet</span></p>
+<p>Split tunneling sends one part of the traffic through the VPN and the rest through your ordinary connection. In L×Box there are two levels. <b>Tunnel apps</b> decides which apps enter the VPN. <b>Rules</b> decide where each connection goes: by app, domain, IP address, port or network.</p>
+<h2 id="which-level-you-need">Which level you need</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Task</th><th scope="col">Tool</th></tr></thead><tbody><tr><td>Only two or three apps use the VPN</td><td>Tunnel apps, <b>Allow-list</b></td></tr><tr><td>One app must not touch the VPN</td><td>Tunnel apps, <b>Deny-list</b></td></tr><tr><td>A site goes direct, the rest through the server</td><td>a rule by domain</td></tr><tr><td>An office subnet goes through the office server</td><td>a rule by IP address</td></tr><tr><td>Two apps go through two different servers</td><td>two rules by app</td></tr></tbody></table></div>
+<p>Android gives every VPN app the first level. Its lists are <a href="https://developer.android.com/develop/connectivity/vpn">either allowed or disallowed apps, not both</a>. Rules work inside L×Box, so there can be many of them.</p>
+<h2 id="by-app-tunnel-apps">By app: Tunnel apps</h2>
+<ol><li>Open <b>Routing → Tunnel apps</b>. The mode is <b>Off</b> by default: all apps use the VPN.</li><li>Choose <b>Allow-list</b> or <b>Deny-list</b>.</li><li>Tap <b>Add app</b> and tick the apps. <b>⋮ → Show system apps</b> adds system ones to the list.</li><li>Restart the VPN. Android accepts the list only when the tunnel starts.</li></ol>
+<p>An app outside the VPN does not appear in Statistics, and rules do not see it. Some apps share one Android user ID. L×Box marks them <code>routed together</code>, because Android cannot separate them. More on this is in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#1-tunnel-apps-decides-which-apps-enter-lbox">the guide's section on Tunnel apps</a>.</p>
+<h2 id="by-domain-a-rule">By domain: a rule</h2>
+<p>This example sends one site direct and leaves the rest on the server.</p>
+<ol><li>Open <b>Routing → Rules → Add rule</b>.</li><li>Set <b>Action</b> to <code>direct</code>.</li><li>Tap <b>+ Condition → Destination / Rule sets</b>. Enter <code>example.com</code> in <b>Domain suffixes</b>. A suffix covers the domain and all its subdomains, so do not add <code>*.</code>.</li><li>Save. The rule lands at the end of the list. Drag it above broader rules.</li><li>Check that <b>Default traffic (no rule matched)</b> is set to <code>VPN ①</code>.</li><li>Restart the VPN.</li></ol>
+<p>For the opposite scheme, set the default traffic to <code>direct</code> and give the rule the action <code>VPN ①</code>. Then only the listed sites use the server. For long lists there are <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#presets--a-catalog-of-ready-made-rules-to-copy-into-rules">ready-made presets</a> and <a href="https://sing-box.sagernet.org/configuration/rule-set/">rule sets in the <code>.srs</code> format</a>, which you add by link.</p>
+<h2 id="by-ip-address-a-rule">By IP address: a rule</h2>
+<p>The steps are the same, but fill in <b>IP addresses / CIDR</b>, for example <code>10.20.0.0/16</code>. For the router, a printer and a NAS on your own network, use the <b>Private IPs</b> preset with the direct exit. Without it, requests to local addresses may go to the server, which knows nothing about your home.</p>
+<h2 id="how-rules-are-read">How rules are read</h2>
+<ul><li>L×Box reads the list from top to bottom, and <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">the first match wins</a>.</li><li>Values inside one condition mean "any of". Two different conditions in one rule mean <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-rule-fires-when-all-its-conditions-match">"both together"</a>.</li><li>An app and a domain in one rule match only that app on that domain. For "this app or this site", make two rules or a <b>Rule group</b>.</li></ul>
+<p>The sing-box documentation has <a href="https://sing-box.sagernet.org/configuration/route/rule/">the full list of conditions</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>Open <b>Statistics → Conns</b> and find the app or the site. Each connection shows the rule that matched and <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">the servers it went through</a>.</li><li>Open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a> in a browser. The <code>ip</code> line shows the address other sites see.</li><li>Run <b>≡ → Diagnostics → URL Check</b> for the site. In the <b>App</b> field choose the app you want to test for. The result names the rule and the exit.</li><li>Look at <b>Never matched</b> in <b>Statistics → Stats → All rules</b>. A rule listed there is not needed or stands below a broader one.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>A domain rule does not match.</b> The app may connect to a bare IP address, or the site may hide its name with ECH. In the first case use a rule by app or IP address. In the second, turn on the <b>Block HTTPS/SVCB records</b> preset. The steps are in <a href="../site-not-opening-through-vpn-android/">one site does not open through a VPN</a>.</p>
+<p><b>An app from the Deny-list lost its connection.</b> Android's <b>Block connections without VPN</b> cuts off apps that are outside the tunnel. Take the app off the list and <a href="../banking-app-direct-rest-vpn-android/">write a rule with <code>direct</code></a>.</p>
+<p><b>The Allow-list is on, but the address did not change.</b> Look at the default traffic. If it is <code>direct</code>, the chosen apps enter L×Box and leave with your ordinary address.</p>
+<p><b>Android TV.</b> The app is the same there. You can <a href="../vpn-android-tv-setup-from-phone/">prepare the setup on a phone</a> and move it to the TV.</p>
+<p><b>The route should depend on the Wi-Fi network.</b> That is a separate condition, described in <a href="../vpn-off-home-wifi-on-public-wifi-android/">direct at home, VPN on public Wi-Fi</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../banking-app-direct-rest-vpn-android/">How do I exclude a banking app from the VPN on Android?</a></li><li><a href="../site-not-opening-through-vpn-android/">Why does a website not open through my VPN on Android?</a></li><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">How do I use a VPN only on public Wi-Fi and not at home?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPN отключается на Android: батарея, Always-on, второй VPN</title>
+<meta name="description" content="Почему Android останавливает VPN в фоне, какие настройки батареи и автозапуска поменять и как L×Box поднимает туннель после остановки.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/vpn-keeps-disconnecting-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vpn-keeps-disconnecting-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vpn-keeps-disconnecting-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vpn-keeps-disconnecting-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VPN отключается на Android: батарея, Always-on, второй VPN">
+<meta property="og:description" content="Почему Android останавливает VPN в фоне, какие настройки батареи и автозапуска поменять и как L×Box поднимает туннель после остановки.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/vpn-keeps-disconnecting-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Почему VPN постоянно отключается на Android?",
+   "description": "Почему Android останавливает VPN в фоне, какие настройки батареи и автозапуска поменять и как L×Box поднимает туннель после остановки.",
+   "url": "https://leadaxe.github.io/LxBox/ru/vpn-keeps-disconnecting-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/vpn-keeps-disconnecting-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Почему VPN постоянно отключается на Android?",
+     "item": "https://leadaxe.github.io/LxBox/ru/vpn-keeps-disconnecting-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../vpn-keeps-disconnecting-android/" hreflang="en" lang="en">English</a><a href="../../ru/vpn-keeps-disconnecting-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Почему VPN постоянно отключается на Android?</h1>
+<p class="route"><span>телефон</span> <span>→ L×Box работает</span> <span>→ ваш сервер</span> <span>→ сайт</span> <br><span>телефон</span> <span>→ прошивка остановила L×Box</span> <span>→ туннеля нет</span></p>
+<p>Обычно причина одна из трёх: приложение остановила экономия батареи, его место занял другой VPN или туннель включён, а сервер не отвечает. Посмотрите на состояние L×Box в момент сбоя. По нему видно, какая из трёх причин ваша.</p>
+<h2 id="найдите-свой-случай">Найдите свой случай</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Что вы видите</th><th scope="col">Что произошло</th><th scope="col">Куда смотреть</th></tr></thead><tbody><tr><td>VPN выключен, вы его не трогали</td><td>прошивка остановила процесс</td><td>четыре настройки ниже</td></tr><tr><td><code>Another VPN app took the system VPN slot</code></td><td>запустилось другое VPN-приложение</td><td>«Другое VPN-приложение»</td></tr><tr><td>VPN включён, сайты не открываются</td><td>дело в сервере или сети</td><td>«VPN включён, а интернета нет»</td></tr><tr><td>VPN включён, уведомления приходят только после разблокировки экрана</td><td>включён Tunnel sleep mode</td><td>«Паузы при выключенном экране»</td></tr></tbody></table></div>
+<h2 id="четыре-настройки-чтобы-vpn-не-отключался">Четыре настройки, чтобы VPN не отключался</h2>
+<p>Телефоны Xiaomi, Samsung, Oppo и Huawei добавляют к правилам Android свои правила экономии батареи. Инструкции по производителям собраны на сайте <a href="https://dontkillmyapp.com/">dontkillmyapp.com</a>. В L×Box проверьте четыре места:</p>
+<ol><li><b>App Settings → Diagnostics → Battery optimization</b>. Строка должна быть зелёной. Если она красная, нажмите на неё и согласитесь в системном окне.</li><li><b>App Settings → Diagnostics → App info (OEM power settings)</b>. Откройте там раздел батареи и снимите ограничения. На Xiaomi разрешите ещё и автозапуск.</li><li>Откройте список недавних приложений и закрепите L×Box, если телефон это умеет.</li><li><b>VPN Settings → Mode → Keep VPN on exit</b>. По умолчанию включено. Если выключить, VPN остановится, когда вы смахнёте приложение.</li></ol>
+<p>На той же вкладке есть строка <b>Notifications</b>. Без этого разрешения Android может ограничить службу VPN. В руководстве описана <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#diagnostics-показывает-разрешения-android-и-включает-отладку">каждая строка вкладки</a>.</p>
+<h2 id="что-делает-lbox-если-процесс-убит">Что делает L×Box, если процесс убит</h2>
+<p>С <a href="https://github.com/Leadaxe/LxBox/releases/tag/v2.23.1">версии 2.23.1</a> L×Box сам поднимает туннель, если система убила его процесс. Таймер каждые две минуты проверяет, должен ли VPN работать. Спящий телефон он не будит, поэтому проверка может дождаться, пока вы возьмёте телефон в руки. После двух автоматических запусков за пять минут L×Box прекращает попытки и показывает уведомление. Если вы нажали <b>Stop</b> сами, VPN останется выключенным.</p>
+<h2 id="включите-always-on-vpn">Включите Always-on VPN</h2>
+<p>Android умеет <a href="https://developer.android.com/develop/connectivity/vpn">запускать VPN при загрузке и держать его включённым</a>. Откройте в настройках телефона раздел VPN, нажмите шестерёнку рядом с L×Box и включите <b>Always-on VPN</b> («Постоянная VPN»). Соседний переключатель <b>Block connections without VPN</b> оставляет приложения без сети, пока туннеля нет. Прежде чем его включать, прочитайте, <a href="../vpn-drops-traffic-leak-android/">что происходит с трафиком без VPN</a>.</p>
+<p>Если VPN нужен только после перезагрузки телефона, хватит переключателя <b>Auto-start on boot</b> в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#general-управляет-запуском-vpn-и-проверкой-обновлений">разделе General</a>. По умолчанию он выключен.</p>
+<h2 id="другое-vpn-приложение">Другое VPN-приложение</h2>
+<p>Android держит одно VPN-приложение. Второе при запуске останавливает первое. Если у другого приложения включён Always-on, оно вернёт себе место без вашего участия. Выключите там Always-on. Если нужны обе сети, соберите их <a href="../two-vpns-at-once-android/">в одном приложении</a>.</p>
+<h2 id="vpn-включён-а-интернета-нет">VPN включён, а интернета нет</h2>
+<ul><li><b>Сервер перестал отвечать.</b> Пусть автогруппа <a href="../auto-switch-vpn-servers/">переходит на живой сервер</a>.</li><li><b>Одни страницы открываются, другие висят, чаще в мобильной сети.</b> <a href="../mtu-mobile-network/">Уменьшите MTU</a>.</li><li><b>Началось после включения IPv6.</b> Выключите <b>Enable IPv6</b> в VPN Settings → Core → TUN.</li><li><b>Соединения рвутся, когда вы выходите из дома.</b> Телефон переходит с Wi-Fi на мобильную сеть, и L×Box закрывает соединения старой сети. Приложения открывают новые. Звонок или загрузка в этот момент могут прерваться.</li></ul>
+<h2 id="паузы-при-выключенном-экране">Паузы при выключенном экране</h2>
+<p><b>Tunnel sleep mode</b> ставит на паузу весь туннель. В режиме <b>Aggressive battery saving</b> это происходит при каждом выключении экрана: сообщения, звонки и синхронизация ждут, пока вы включите телефон. Выберите <b>Never sleep (recommended)</b> и переподключитесь. Три режима <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#tunnel-sleep-mode-ставит-весь-туннель-на-паузу-по-событию-экрана">сравнивает руководство</a>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>Подключитесь, погасите экран и оставьте телефон на час.</li><li>Включите экран и откройте L×Box. VPN должен работать.</li><li>Если он выключен, откройте на экране Debug раздел <b>Crashes</b>. Пустой список значит, что ядро не падало. Тогда вернитесь к настройкам батареи.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Пропало уведомление — значит, VPN выключился.</b> На Android 14 и новее уведомление можно смахнуть. Туннель продолжает работать, а L×Box показывает уведомление снова.</p>
+<p><b>VPN перезапускается, когда я меняю настройки.</b> Посмотрите на <b>Auto-restart VPN on settings change</b>. Пока он включён, изменение настройки останавливает VPN на несколько секунд и закрывает все соединения.</p>
+<p><b>Четыре настройки верны, а VPN всё равно останавливается.</b> Сверьте причину остановки с <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#частые-проблемы-симптом-причина-действие">таблицей частых проблем</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-drops-traffic-leak-android/">Что будет с трафиком, если VPN на Android отключится?</a></li><li><a href="../mtu-mobile-network/">Какой MTU ставить WireGuard на Android в мобильной сети?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

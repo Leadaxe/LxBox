@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alternative to NekoRay for Windows, macOS and Linux</title>
+<meta name="description" content="NekoRay is archived on GitHub. How to move server links, subscriptions and JSON configs to Sing-Box Launcher, and which settings you have to enter again.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/nekoray-alternative/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/nekoray-alternative/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/nekoray-alternative/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/nekoray-alternative/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Alternative to NekoRay for Windows, macOS and Linux">
+<meta property="og:description" content="NekoRay is archived on GitHub. How to move server links, subscriptions and JSON configs to Sing-Box Launcher, and which settings you have to enter again.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/nekoray-alternative/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "What can I use instead of NekoRay, and how do I move my servers?",
+   "description": "NekoRay is archived on GitHub. How to move server links, subscriptions and JSON configs to Sing-Box Launcher, and which settings you have to enter again.",
+   "url": "https://leadaxe.github.io/LxBox/nekoray-alternative/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/nekoray-alternative/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "Sing-Box Launcher",
+    "operatingSystem": "Windows, macOS, Linux",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://github.com/Leadaxe/singbox-launcher"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "What can I use instead of NekoRay, and how do I move my servers?",
+     "item": "https://leadaxe.github.io/LxBox/nekoray-alternative/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../nekoray-alternative/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/nekoray-alternative/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>What can I use instead of NekoRay, and how do I move my servers?</h1>
+<p class="route"><span>NekoRay links and subscriptions</span> <span>→ Sing-Box Launcher</span> <span>→ internet</span></p>
+<p><a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a> is a free open-source desktop client for Windows and macOS; on Linux you build it from source. Like NekoRay, it runs on sing-box. Server links and subscriptions move by copy and paste. Routing rules have to be set up again.</p>
+<h2 id="what-happened-to-nekoray">What happened to NekoRay</h2>
+<p>The <a href="https://github.com/MatsuriDayo/nekoray">NekoRay repository</a> was archived by its owner on 17 March 2025 and is read-only. Its description says in Chinese that the project is no longer maintained and asks users to find a replacement. The program was also called NekoBox For PC. Copies that are already installed are not affected by the archive notice, but new fixes are not published there.</p>
+<h2 id="what-moves-and-what-does-not">What moves and what does not</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">In NekoRay</th><th scope="col">In Sing-Box Launcher</th></tr></thead><tbody><tr><td>Subscription address</td><td>Paste into <b>Sources</b>, press <b>Add</b></td></tr><tr><td>Links to SOCKS, HTTP, Shadowsocks, VMess, VLESS, Trojan, TUIC, Hysteria2, NaïveProxy servers</td><td>Paste into the same field, several at once, one per line</td></tr><tr><td>A server you have as sing-box JSON</td><td>Paste the JSON into the same field</td></tr><tr><td>WireGuard <code>.conf</code></td><td>Paste the text, or <b>⋮ → Add from file</b></td></tr><tr><td>Routing rules</td><td>Set up again in <b>Rules</b></td></tr><tr><td>Program settings and the profile database</td><td>Not imported</td></tr></tbody></table></div>
+<p>Every accepted protocol and format is in the <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/contract/docs/generated/index.md">protocol reference</a>.</p>
+<h2 id="move-your-servers">Move your servers</h2>
+<ol><li>Collect the subscription addresses and server links. Take them from NekoRay's own profiles or from your provider's page.</li><li>Install the launcher: <a href="../sing-box-gui-windows/">Windows 10, 11 and 7</a>, <a href="../sing-box-client-macos/">macOS</a> or <a href="../sing-box-gui-linux/">Linux, from source</a>.</li><li>Quit NekoRay, so that only one program controls the system proxy and the routes.</li><li>In the launcher, press <b>⚙️ Configurator</b>, open <b>Sources</b>, paste the addresses and links, and press <b>Add</b>.</li><li>Press <b>Save</b>, return to the <b>Local</b> tab and press <b>Start</b>.</li><li>Keep NekoRay's folder until every server you need answers in the launcher.</li></ol>
+<h2 id="set-up-the-rules-again">Set up the rules again</h2>
+<p>Open <b>⚙️ Configurator → Rules</b>.</p>
+<ul><li><b>📚 Add from library</b> has ready-made rules for the local network, ads, BitTorrent, messengers and games. They are listed <a href="https://github.com/Leadaxe/singbox-launcher#declarative-routing-with-preset-bundles">in the README</a>.</li><li><b>➕ Add Rule</b> makes your own rule by domain, address, port or program.</li><li><b>Default direction:</b> decides where the remaining traffic goes: <code>proxy-out</code> is the VPN, <code>direct-out</code> is the ordinary connection.</li></ul>
+<p>The steps with examples are in <a href="../split-tunneling-desktop/">split tunneling on the desktop</a>.</p>
+<p>If your traffic passes two servers in a row, create the route with <b>⋮ → Add hop chain</b> on <b>Sources</b>. To let the launcher choose among several servers, use <b>⋮ → Add auto group</b>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>The list on <b>Local</b> shows a ping for each server that answers.</li><li><b>Diagnostics → IP Check Services</b> opens sites that show your address. It should be the server's.</li><li><b>Traffic profiler</b> shows the program, the rule and the server for each connection. Go through the sites you had rules for.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<ul><li><b>The provider gives only a Clash file.</b> The launcher reads link lists, sing-box and Xray JSON, WireGuard <code>.conf</code> and Amnezia links. Clash YAML is not on this list. Ask the provider for a link in the v2rayN or sing-box format.</li><li><b>The subscription is empty.</b> Some panels count devices. Check that <b>Send device ID</b> is on.</li><li><b>A NaïveProxy server is missing.</b> This protocol needs a library next to the core. Press <b>Local → Download</b> to reinstall both, as described <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#naive-nodes-are-missing-from-the-config">in the troubleshooting guide</a>. The Windows 7 core and the core for Intel Macs with macOS older than 13 do not have this protocol.</li><li><b>Start asks about administrator rights on Windows.</b> The system VPN needs them. Choose <b>Restart as administrator</b>, or <b>Switch to proxy mode</b> to work without them.</li><li><b>No ready-made package for Linux.</b> Today you build the program yourself.</li></ul>
+<p>Something from your NekoRay setup has no place here? Describe it in <a href="https://github.com/Leadaxe/singbox-launcher/issues">GitHub issues</a>.</p>
+</article>
+<section class="end">
+<h2>Get Sing-Box Launcher</h2><p>Free and open source. Windows, macOS and Linux (built from source).</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/singbox-launcher/releases/latest">Download from GitHub Releases</a></li><li><a href="https://github.com/Leadaxe/singbox-launcher">Source and README</a></li><li><a href="../">L×Box for Android</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../vless-client-windows/">Which Windows client opens VLESS REALITY and Hysteria2 links?</a></li><li><a href="../split-tunneling-desktop/">How do I send only some sites or programs through a VPN on Windows or macOS?</a></li><li><a href="../sing-box-gui-linux/">Is there a sing-box GUI for Linux?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

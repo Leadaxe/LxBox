@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Замена NekoRay на компьютере: Windows, macOS и Linux</title>
+<meta name="description" content="Репозиторий NekoRay в архиве. Как перенести ссылки, подписки и JSON в Sing-Box Launcher на Windows, macOS и Linux и что придётся настроить заново.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/nekoray-alternative/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/nekoray-alternative/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/nekoray-alternative/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/nekoray-alternative/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Замена NekoRay на компьютере: Windows, macOS и Linux">
+<meta property="og:description" content="Репозиторий NekoRay в архиве. Как перенести ссылки, подписки и JSON в Sing-Box Launcher на Windows, macOS и Linux и что придётся настроить заново.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/nekoray-alternative/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Чем заменить NekoRay и как перенести серверы?",
+   "description": "Репозиторий NekoRay в архиве. Как перенести ссылки, подписки и JSON в Sing-Box Launcher на Windows, macOS и Linux и что придётся настроить заново.",
+   "url": "https://leadaxe.github.io/LxBox/ru/nekoray-alternative/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/nekoray-alternative/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "Sing-Box Launcher",
+    "operatingSystem": "Windows, macOS, Linux",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://github.com/Leadaxe/singbox-launcher"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Чем заменить NekoRay и как перенести серверы?",
+     "item": "https://leadaxe.github.io/LxBox/ru/nekoray-alternative/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../nekoray-alternative/" hreflang="en" lang="en">English</a><a href="../../ru/nekoray-alternative/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Чем заменить NekoRay и как перенести серверы?</h1>
+<p class="route"><span>Ссылки и подписки из NekoRay</span> <span>→ Sing-Box Launcher</span> <span>→ интернет</span></p>
+<p><a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md">Sing-Box Launcher</a> — бесплатный клиент с открытым кодом для Windows и macOS, а на Linux его собирают из исходников. Он работает на том же ядре, что и NekoRay, — sing-box. Ссылки и подписки переносятся копированием. Правила маршрутизации нужно задать заново.</p>
+<h2 id="что-случилось-с-nekoray">Что случилось с NekoRay</h2>
+<p>17 марта 2025 года владелец перевёл <a href="https://github.com/MatsuriDayo/nekoray">репозиторий NekoRay</a> в архив, теперь он доступен только для чтения. В описании по-китайски сказано, что проект больше не поддерживается, и предложено искать замену. Второе название программы — NekoBox For PC. Установленные копии архив не отключает, но новых исправлений в этом репозитории нет.</p>
+<h2 id="что-переносится">Что переносится</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">В NekoRay</th><th scope="col">В Sing-Box Launcher</th></tr></thead><tbody><tr><td>Адрес подписки</td><td>Вставить в <b>Sources</b>, нажать <b>Add</b></td></tr><tr><td>Ссылки на серверы SOCKS, HTTP, Shadowsocks, VMess, VLESS, Trojan, TUIC, Hysteria2, NaïveProxy</td><td>Вставить в то же поле, можно сразу несколько, по одной на строке</td></tr><tr><td>Сервер, который есть у вас в JSON sing-box</td><td>Вставить JSON в то же поле</td></tr><tr><td>Файл WireGuard <code>.conf</code></td><td>Вставить текст или выбрать <b>⋮ → Add from file</b></td></tr><tr><td>Правила маршрутизации</td><td>Задать заново в <b>Rules</b></td></tr><tr><td>Настройки программы и база профилей</td><td>Не импортируются</td></tr></tbody></table></div>
+<p>Все протоколы и форматы перечислены <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/contract/docs/generated/index.md">в справочнике</a> (на английском).</p>
+<h2 id="перенос-серверов">Перенос серверов</h2>
+<p>Названия кнопок — из английского интерфейса. Русский включается в <b>Settings → Language</b>.</p>
+<ol><li>Соберите адреса подписок и ссылки на серверы. Возьмите их из профилей NekoRay или на странице провайдера.</li><li>Установите лаунчер: <a href="../sing-box-gui-windows/">Windows 10, 11 и 7</a>, <a href="../sing-box-client-macos/">macOS</a>, <a href="../sing-box-gui-linux/">Linux — из исходников</a>.</li><li>Закройте NekoRay, чтобы системным прокси и маршрутами управляла одна программа.</li><li>В лаунчере нажмите <b>⚙️ Configurator</b>, откройте <b>Sources</b>, вставьте адреса и ссылки, нажмите <b>Add</b>.</li><li>Нажмите <b>Save</b>, вернитесь на вкладку <b>Local</b> и нажмите <b>Start</b>.</li><li>Папку NekoRay не удаляйте, пока все нужные серверы не ответят в лаунчере.</li></ol>
+<h2 id="правила--заново">Правила — заново</h2>
+<p>Откройте <b>⚙️ Configurator → Rules</b>.</p>
+<ul><li><b>📚 Add from library</b> — готовые правила для домашней сети, рекламы, BitTorrent, мессенджеров и игр. Список — <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md#декларативная-маршрутизация-через-preset-bundles">в описании программы</a>.</li><li><b>➕ Add Rule</b> — своё правило по домену, адресу, порту или программе.</li><li><b>Default direction:</b> — куда идёт остальной трафик: <code>proxy-out</code> ведёт в VPN, <code>direct-out</code> — напрямую.</li></ul>
+<p>Пошагово с примерами — в статье <a href="../split-tunneling-desktop/">про раздельное туннелирование</a>.</p>
+<p>Трафик шёл через два сервера подряд? Соберите такой путь на вкладке <b>Sources</b>: <b>⋮ → Add hop chain</b>. Чтобы лаунчер сам выбирал из нескольких серверов, создайте группу: <b>⋮ → Add auto group</b>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>В списке на <b>Local</b> у ответивших серверов виден пинг.</li><li><b>Diagnostics → IP Check Services</b> открывает сайты, которые показывают ваш адрес. Там должен быть адрес сервера.</li><li><b>Traffic profiler</b> показывает для каждого соединения программу, правило и сервер. Пройдитесь по сайтам, для которых у вас были правила.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<ul><li><b>Провайдер даёт только файл Clash.</b> Лаунчер читает списки ссылок, JSON sing-box и Xray, <code>.conf</code> WireGuard и ссылки Amnezia. YAML от Clash в этот список не входит. Попросите у провайдера ссылку в формате v2rayN или sing-box.</li><li><b>Подписка пустая.</b> Часть панелей считает устройства. Проверьте, что включён <b>Send device ID</b>.</li><li><b>Нет сервера NaïveProxy.</b> Этому протоколу нужна библиотека рядом с ядром. Нажмите <b>Local → Download</b>, ядро переустановится вместе с ней. Подробнее — <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#узлов-naive-нет-в-конфиге">в «Решении проблем»</a>. В ядрах для Windows 7 и для Mac на Intel с macOS старше 13 этого протокола нет.</li><li><b>На Windows Start спрашивает про права администратора.</b> Они нужны системному VPN. Выберите <b>Restart as administrator</b> или работайте без прав: <b>Switch to proxy mode</b>.</li><li><b>Готового пакета для Linux нет.</b> Сегодня программу собирают сами.</li></ul>
+<p>Чего-то из вашей настройки NekoRay здесь не хватает? Опишите это <a href="https://github.com/Leadaxe/singbox-launcher/issues">в issues на GitHub</a>.</p>
+</article>
+<section class="end">
+<h2>Скачать Sing-Box Launcher</h2><p>Бесплатно, код открыт. Windows, macOS и Linux (сборка из исходников).</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/singbox-launcher/releases/latest">Скачать с GitHub Releases</a></li><li><a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md">Исходный код и README</a></li><li><a href="../">L×Box для Android</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vless-client-windows/">Чем открыть ссылку VLESS REALITY или Hysteria2 на Windows?</a></li><li><a href="../split-tunneling-desktop/">Как пустить через VPN только часть сайтов или программ на компьютере?</a></li><li><a href="../sing-box-gui-linux/">Есть ли для sing-box графический интерфейс на Linux?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

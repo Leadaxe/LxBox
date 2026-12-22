@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Клиент для старого Android: с версии 7.0, APK и F-Droid</title>
+<meta name="description" content="L×Box ставится на Android 7.0 и новее. Какой APK взять для старого телефона, что настроить на Android 7 и что работает только на новых версиях.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/vpn-client-old-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vpn-client-old-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vpn-client-old-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vpn-client-old-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Клиент для старого Android: с версии 7.0, APK и F-Droid">
+<meta property="og:description" content="L×Box ставится на Android 7.0 и новее. Какой APK взять для старого телефона, что настроить на Android 7 и что работает только на новых версиях.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/vpn-client-old-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Есть ли VPN-клиент для старого телефона с Android 7?",
+   "description": "L×Box ставится на Android 7.0 и новее. Какой APK взять для старого телефона, что настроить на Android 7 и что работает только на новых версиях.",
+   "url": "https://leadaxe.github.io/LxBox/ru/vpn-client-old-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/vpn-client-old-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Есть ли VPN-клиент для старого телефона с Android 7?",
+     "item": "https://leadaxe.github.io/LxBox/ru/vpn-client-old-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../vpn-client-old-android/" hreflang="en" lang="en">English</a><a href="../../ru/vpn-client-old-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Есть ли VPN-клиент для старого телефона с Android 7?</h1>
+<p class="route"><span>старый телефон</span> <span>→ APK или F-Droid</span> <span>→ L×Box</span> <span>→ ваш сервер</span></p>
+<p>L×Box ставится на Android 7.0 и новее. Проверяем мы его на Android 11 и новее. На версиях от 7.0 до 10 приложение устанавливается, и основная работа VPN должна идти, но каждую версию мы не проверяем. На версии ниже 7.0 оно не установится.</p>
+<h2 id="какой-файл-взять">Какой файл взять</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Откуда</th><th scope="col">Что выбрать</th></tr></thead><tbody><tr><td><a href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></td><td>Магазин сам подберёт сборку</td></tr><tr><td><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></td><td>Для телефонов без сервисов Google</td></tr><tr><td><a href="https://github.com/Leadaxe/LxBox/releases">GitHub</a></td><td>APK под процессор телефона</td></tr></tbody></table></div>
+<p>На GitHub смотрите на конец имени файла:</p>
+<ul><li><code>armeabi-v7a</code> — 32-битные процессоры, то есть большинство старых и бюджетных телефонов. В версии 2.26.6 файл весит 47,7 МБ.</li><li><code>arm64-v8a</code> — 64-битные телефоны, 47,9 МБ.</li><li><code>universal</code> — подходит любому телефону, 135,8 МБ. Берите его, если не знаете процессор.</li></ul>
+<p>Что значат эти имена, написано в <a href="https://developer.android.com/ndk/guides/abis">документации Android</a>. У сборки из Google Play другая подпись, чем у сборок с GitHub и из F-Droid, поэтому одна поверх другой не ставится. Прежде чем менять источник, сохраните <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#backup-переносит-настройки-на-другое-устройство">резервную копию</a>.</p>
+<h2 id="настройка-на-старом-телефоне">Настройка на старом телефоне</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<ol><li>Установите приложение и добавьте сервер. Форматы перечислены в материале <a href="../sing-box-android-import-config/">Импорт конфига sing-box</a>.</li><li>На Android 7 откройте <b>VPN Settings → Core → General</b> и поставьте в <b>Certificate store</b> значение <code>mozilla</code> или <code>chrome</code>. Системный набор сертификатов там устарел, и серверы с TLS могут не подключаться. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#general-задаёт-журнал-ядра-и-корневые-сертификаты">Подробнее о настройке</a>.</li><li>Держите список серверов коротким: одна подписка занимает меньше памяти, чем пять. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#general-управляет-запуском-vpn-и-проверкой-обновлений"><b>Node budget</b></a> в <b>App Settings → General</b> ограничивает, сколько серверов держит приложение. По умолчанию 1000.</li><li>Если серверов WireGuard много, откройте <b>VPN Settings → Core → WireGuard</b>. Поставьте <b>Built tunnels limit</b> на 3, а <b>Datagrams per read</b> на 1 или 2. Открытые туннели <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#wireguard-усыпляет-простаивающие-wireguard-туннели">займут меньше памяти</a>.</li><li><b>Memory limit</b> в <b>VPN Settings → System</b> оставьте в положении <b>Auto</b>.</li><li>Разрешите работу в фоне: <b>App Settings → Diagnostics → Battery optimization</b>. Производители телефонов добавляют свои ограничения, по маркам они собраны на <a href="https://dontkillmyapp.com/">dontkillmyapp.com</a>.</li></ol>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>В списке у вашего сервера есть пинг. Ошибка TLS на Android 7 — вернитесь к шагу 2.</li><li>Нажмите <b>Start</b> и откройте страницу, которая показывает ваш IP. Там должен быть адрес сервера.</li><li>Погасите экран на десять минут и снова откройте сайт. Если VPN остановился, вернитесь к шагу 6.</li></ul>
+<h2 id="что-не-работает-на-старых-версиях">Что не работает на старых версиях</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Возможность</th><th scope="col">Нужен</th></tr></thead><tbody><tr><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#mode-выбирает-режим-работы-и-параметры-туннеля"><b>System HTTP proxy</b></a></td><td>Android 10</td></tr><tr><td>Автоматическое сохранение в Downloads файлов, полученных через Tailscale</td><td>Android 10</td></tr><tr><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#быстрое-подключение-vpn-включается-без-открытия-приложения">Ярлыки</a> Connect и Disconnect на значке приложения</td><td>Android 11</td></tr></tbody></table></div>
+<p>У серверов, подписок, правил и направлений отдельных требований к версии нет.</p>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>«Приложение не установлено».</b> Файл собран под другой процессор, или на телефоне уже стоит сборка с другой подписью. Чтобы исключить первую причину, возьмите <code>universal</code>.</p>
+<p><b>Приложение долго открывается.</b> Сократите список серверов: отключите подписки, которыми не пользуетесь.</p>
+<p><b>Нет какой-то возможности.</b> Сначала посмотрите в таблицу выше, затем в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#частые-проблемы-симптом-причина-действие">частые проблемы</a>.</p>
+<p><b>Обновления безопасности.</b> L×Box их не заменяет. Телефон, который больше не обновляют, остаётся с уязвимостями своей системы и с VPN, и без него.</p>
+<p><b>ТВ-приставка со старым Android.</b> Требование к версии то же. <a href="../vpn-android-tv-setup-from-phone/">Настройка с телефона</a> избавит от набора на пульте.</p>
+<h2 id="в-планах">В планах</h2>
+<p>Могут появиться проверки на Android 7–10 и исправления того, что вы там найдёте. Срока нет. Версии для Android 6 и старше не существует: инструменты, на которых собрано приложение, его не поддерживают. Если L×Box не работает на вашем старом телефоне, напишите в <a href="https://github.com/Leadaxe/LxBox/issues">L×Box issues</a>. Назовите модель, версию Android, файл, который ставили, и что произошло.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../sing-box-android-import-config/">Как пользоваться sing-box на Android, не редактируя JSON?</a></li><li><a href="../migrate-from-other-clients/">Как перейти на L×Box с v2rayNG, NekoBox, Hiddify или WireGuard?</a></li><li><a href="../vpn-android-tv-setup-from-phone/">Как настроить VPN на Android TV, не набирая ничего пультом?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

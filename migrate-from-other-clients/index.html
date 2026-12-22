@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Move to L×Box from v2rayNG, NekoBox, Hiddify or WireGuard</title>
+<meta name="description" content="What moves to L×Box from v2rayNG, NekoBox, Hiddify and WireGuard: subscriptions, links, .conf files. What to set up again and how to check the result.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/migrate-from-other-clients/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/migrate-from-other-clients/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/migrate-from-other-clients/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/migrate-from-other-clients/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Move to L×Box from v2rayNG, NekoBox, Hiddify or WireGuard">
+<meta property="og:description" content="What moves to L×Box from v2rayNG, NekoBox, Hiddify and WireGuard: subscriptions, links, .conf files. What to set up again and how to check the result.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/migrate-from-other-clients/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I move from v2rayNG, NekoBox, Hiddify or WireGuard to L×Box?",
+   "description": "What moves to L×Box from v2rayNG, NekoBox, Hiddify and WireGuard: subscriptions, links, .conf files. What to set up again and how to check the result.",
+   "url": "https://leadaxe.github.io/LxBox/migrate-from-other-clients/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/migrate-from-other-clients/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I move from v2rayNG, NekoBox, Hiddify or WireGuard to L×Box?",
+     "item": "https://leadaxe.github.io/LxBox/migrate-from-other-clients/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../migrate-from-other-clients/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/migrate-from-other-clients/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I move from v2rayNG, NekoBox, Hiddify or WireGuard to L×Box?</h1>
+<p class="route"><span>old app</span> <span>→ link or .conf</span> <span>→ L×Box</span> <span>→ your server</span></p>
+<p>Move the servers, not the app's settings. From v2rayNG, NekoBox and Hiddify take the subscription address or the server links. From the WireGuard app take the <code>.conf</code> files. Nothing changes on the server side: the same links and keys keep working. Routing rules have to be set up again.</p>
+<h2 id="what-moves">What moves</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">In the old app</th><th scope="col">In L×Box</th></tr></thead><tbody><tr><td>Subscription address</td><td>Moves; the server list is downloaded again</td></tr><tr><td>Server link: <code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hysteria2://</code>, <code>tuic://</code> and others</td><td>Moves</td></tr><tr><td>WireGuard or AmneziaWG <code>.conf</code></td><td>Moves with its keys</td></tr><tr><td>sing-box or Xray JSON</td><td>Servers move; the <code>route</code> and <code>dns</code> sections do not</td></tr><tr><td>Clash YAML</td><td>Not read</td></tr><tr><td>Routing rules, app lists, DNS settings</td><td>Set up again</td></tr><tr><td>The other app's backup file</td><td>Not read</td></tr></tbody></table></div>
+<h2 id="from-v2rayng-nekobox-or-hiddify">From v2rayNG, NekoBox or Hiddify</h2>
+<p>Menu names below come from the source code of each app and may differ in your version.</p>
+<ol><li><p>Copy the subscription address if you have one. It keeps the list up to date, while single links stay as they are.</p>
+<ul><li><a href="https://github.com/2dust/v2rayNG">v2rayNG</a>: share the subscription and choose <b>Export to clipboard</b>.</li><li><a href="https://github.com/MatsuriDayo/NekoBoxForAndroid">NekoBox</a>: open the settings of the group and copy the address. <b>Share Subscription</b> makes an <code>sn://</code> link, which L×Box does not read.</li><li><a href="https://github.com/hiddify/hiddify-app">Hiddify</a>: share the profile without the lock and without the disguise, then tap <b>Copy</b>.</li></ul></li><li>No subscription? Copy the server links. In v2rayNG it is <b>Export configs to clipboard</b> for the whole list or <b>Copy profile link</b> for one server. In NekoBox it is <b>Export to Clipboard</b>, and for a single server the <b>Standard</b> format.</li><li>In L×Box open <b>≡ → Subscriptions &amp; proxy</b>, then <b>⋮ → Paste from clipboard</b>. A list of links can be pasted in one go.</li><li>A QR code works too: <b>⋮ → Scan QR code</b>.</li></ol>
+<h2 id="from-the-wireguard-app">From the WireGuard app</h2>
+<ol><li>In WireGuard open <b>⋮ → Settings → Export tunnels to zip file</b>. The archive <code>wireguard-export.zip</code> lands in Download.</li><li>Extract the <code>.conf</code> files in the phone's file manager. L×Box does not open the archive itself.</li><li>In L×Box open <b>Servers → ⋮ → Import from file…</b> and pick the files. Several files can go into one folder. Each server takes its name from its file.</li></ol>
+<p>The <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/MIGRATION.md">migration guide</a> shows these steps with screenshots and covers AmneziaVPN as well.</p>
+<h2 id="set-up-again">Set up again</h2>
+<ul><li>Apps outside the VPN: <b>Routing → Tunnel apps</b>, see <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#1-tunnel-apps-decides-which-apps-enter-lbox">Tunnel apps</a>.</li><li>Sites with their own route: <b>Routing → Rules</b>. The <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#presets--a-catalog-of-ready-made-rules-to-copy-into-rules">catalog of presets</a> saves typing.</li><li>The server choice: servers carry traffic through <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#2-directions-sets-the-exits">directions</a>. A fresh install already has <code>VPN ①</code>.</li></ul>
+<p>Then switch the old app off. Android keeps <a href="https://developer.android.com/develop/connectivity/vpn">one active VPN per user or profile</a>, so starting L×Box stops the other one. If the old app has <b>Always-on VPN</b> turned on in Android settings, turn that off first.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>The server list shows as many servers as the old app did.</li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#ping-is-a-request-through-the-node-not-a-tcp-check">Ping</a> returns a number. In L×Box it is a request through the server, so the number may differ from what the old app showed.</li><li>Tap <b>Start</b> and open a page that shows your IP. It should be the server's address.</li></ul>
+<p>Keep the old app installed until all three are true.</p>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The subscription returns an empty or a strange list.</b> Some panels look at the client's name or count devices. Check <b>Send HWID</b> and <b>Custom User-Agent</b> in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#subscriptions-sets-when-subscriptions-download-and-which-client-fetches-them">App Settings → Subscriptions</a>. With a device limit the panel may count L×Box as one more device.</p>
+<p><b>A link is rejected.</b> L×Box says so when it does not know the scheme. Copy the server in its standard form instead of the app's own format.</p>
+<p><b>One WireGuard key on two phones.</b> If the old phone stays in use, ask for a second config. The server recognises a client by its key, and two devices with one key take the connection from each other.</p>
+<p><b>Moving to another phone with L×Box.</b> That needs no links: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#backup-moves-settings-to-another-device">Backup</a> carries servers, rules and settings.</p>
+<p>The full list of formats is in <a href="../sing-box-android-import-config/">Import a sing-box config on Android</a>. If a link from your old app is not accepted, report it in <a href="https://github.com/Leadaxe/LxBox/issues">L×Box issues</a> with the server address and the keys replaced.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../sing-box-android-import-config/">How do I use sing-box on Android without editing JSON?</a></li><li><a href="../openvpn-wireguard-vless-one-app-android/">Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?</a></li><li><a href="../two-vpns-at-once-android/">Can I run two VPNs at the same time on Android without root?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Как включать и отключать VPN через Tasker и MacroDroid</title>
+<meta name="description" content="Как отключать VPN на домашнем Wi-Fi и включать в других сетях через Tasker или MacroDroid: плагин L×Box, интенты, события и частые сбои.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/automate-vpn-tasker-wifi/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/automate-vpn-tasker-wifi/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/automate-vpn-tasker-wifi/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/automate-vpn-tasker-wifi/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Как включать и отключать VPN через Tasker и MacroDroid">
+<meta property="og:description" content="Как отключать VPN на домашнем Wi-Fi и включать в других сетях через Tasker или MacroDroid: плагин L×Box, интенты, события и частые сбои.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/automate-vpn-tasker-wifi/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как автоматически отключать VPN на домашнем Wi-Fi?",
+   "description": "Как отключать VPN на домашнем Wi-Fi и включать в других сетях через Tasker или MacroDroid: плагин L×Box, интенты, события и частые сбои.",
+   "url": "https://leadaxe.github.io/LxBox/ru/automate-vpn-tasker-wifi/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/automate-vpn-tasker-wifi/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как автоматически отключать VPN на домашнем Wi-Fi?",
+     "item": "https://leadaxe.github.io/LxBox/ru/automate-vpn-tasker-wifi/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../automate-vpn-tasker-wifi/" hreflang="en" lang="en">English</a><a href="../../ru/automate-vpn-tasker-wifi/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как автоматически отключать VPN на домашнем Wi-Fi?</h1>
+<p class="route"><span>подключён домашний Wi-Fi</span> <span>→ макрос</span> <span>→ L×Box: Stop VPN</span> <br><span>домашний Wi-Fi отключён</span> <span>→ макрос</span> <span>→ L×Box: Start VPN</span></p>
+<p>L×Box принимает команды от приложений автоматизации. Вы создаёте макрос, который срабатывает по Wi-Fi, и выбираете в нём действие <b>L×Box: Stop VPN</b> или <b>L×Box: Start VPN</b>. Плагин работает в Tasker и в MacroDroid. Если дома нужен только прямой маршрут, есть способ без автоматизации, и VPN при нём остаётся включённым.</p>
+<h2 id="макрос-или-правило-по-wi-fi">Макрос или правило по Wi-Fi</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col"></th><th scope="col">Макрос выключает VPN</th><th scope="col">Правило L×Box по Wi-Fi</th></tr></thead><tbody><tr><td>VPN дома</td><td>выключен</td><td>включён, сайты идут напрямую</td></tr><tr><td>Узлы Tailscale и другие частные сети в L×Box</td><td>дома недоступны</td><td>доступны</td></tr><tr><td>Список рекламы и другие правила</td><td>дома не работают</td><td>работают</td></tr><tr><td>Ещё одно приложение</td><td>Tasker или MacroDroid</td><td>не нужно</td></tr></tbody></table></div>
+<p>Правило описано в статье <a href="../vpn-off-home-wifi-on-public-wifi-android/">«дома напрямую, в чужом Wi-Fi через VPN»</a>. Макрос нужен, если дома место VPN занимает другое приложение или если событие — не сеть, а запуск приложения, время или устройство Bluetooth.</p>
+<h2 id="подготовьте-lbox">Подготовьте L×Box</h2>
+<ol><li>Один раз нажмите в L×Box <b>Start</b> и согласитесь с запросом Android. Автоматизация за вас этого сделать не может.</li><li>Откройте <b>App Settings → Automation</b> и включите <b>Accept automation commands</b>.</li><li>Прочитайте окно <b>Enable command receiver?</b> и подтвердите.</li></ol>
+<p>Пока переключатель включён, команды L×Box может отправить любое приложение на телефоне. Если автоматизация больше не нужна, выключите его. Вкладка описана <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/ADVANCED_USER_GUIDE.ru.md#automation-открывает-vpn-для-команд-других-приложений">в расширенном руководстве</a>.</p>
+<h2 id="macrodroid-дома-выключить-в-других-местах-включить">MacroDroid: дома выключить, в других местах включить</h2>
+<ol><li>Создайте макрос с триггером <a href="https://wiki.macrodroid.com/wiki/index.php?title=Trigger%3A_Wifi_State_Change">Wifi State Change</a>, вариант <b>Connected to network</b>, и выберите домашнюю сеть.</li><li>Добавьте действие: <b>Tasker/Locale plugin → L×Box: Stop VPN</b>.</li><li>Создайте второй макрос: вариант <b>Disconnected from network</b> для той же сети и действие <b>L×Box: Start VPN</b>.</li></ol>
+<h2 id="tasker-то-же-самое">Tasker: то же самое</h2>
+<ol><li>Создайте профиль с состоянием <b>Wifi Connected</b> и впишите имя домашней сети.</li><li>Добавьте задачу с действием <b>Plugin → L×Box: Stop VPN</b>.</li><li>Добавьте в профиль <a href="https://tasker.joaoapps.com/userguide/en/activity_main.html">задачу выхода</a> (exit task) с <b>L×Box: Start VPN</b>. Она выполнится, когда телефон отключится от сети.</li></ol>
+<p><b>L×Box: Toggle VPN</b> меняет состояние на противоположное. Для Wi-Fi берите отдельные Start и Stop: сколько бы раз они ни сработали, результат один.</p>
+<h2 id="команды-без-плагина">Команды без плагина</h2>
+<p>Управлять L×Box может и приложение, которое умеет отправлять broadcast Android. В Tasker это <a href="https://tasker.joaoapps.com/userguide/en/intents.html">Send Intent</a>. Выберите получателя <b>Broadcast Receiver</b> и впишите действие:</p>
+<pre tabindex="0"><code>com.leadaxe.lxbox.START_VPN
+com.leadaxe.lxbox.STOP_VPN
+com.leadaxe.lxbox.TOGGLE_VPN</code></pre>
+<p>Пункт <b>L×Box: Custom…</b> в списке плагина даёт больше: сменить сервер, выбрать группу, обновить подписки, проверить группу. Все команды и параметры собраны <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/AUTOMATION.ru.md">в справочнике по автоматизации</a>.</p>
+<h2 id="состояние-vpn-в-макросе">Состояние VPN в макросе</h2>
+<ul><li>У плагина есть условие <b>VPN is up</b>. Приложение автоматизации проверяет его время от времени, поэтому реакция не мгновенная.</li><li>L×Box сам отправляет события. Включите <b>Lifecycle</b> в разделе исходящих событий, и макрос получит <code>com.leadaxe.lxbox.event.VPN_CONNECTED</code>, <code>VPN_DISCONNECTED</code> и <code>VPN_ERROR</code>. По умолчанию все категории событий выключены.</li></ul>
+<p>Полезный макрос: по <code>VPN_ERROR</code> показать уведомление с текстом ошибки.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>Запустите макрос вручную. Состояние VPN в L×Box должно смениться.</li><li>Выключите и включите Wi-Fi и дождитесь, пока макрос сработает.</li><li>Если макрос сработал, а VPN не изменился, проверьте сначала <b>Accept automation commands</b>. Потом проверьте, что интент уходит в <b>Broadcast Receiver</b> и в действии нет опечатки.</li><li>Команды из <b>L×Box: Custom…</b> оставляют в журнале L×Box строку с <code>ok</code> или <code>ERROR</code>. Поставьте фильтр <code>automation</code>. Команд Start, Stop и Toggle там нет.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Макрос не видит сеть.</b> Android связывает данные о Wi-Fi с <a href="https://developer.android.com/develop/connectivity/wifi/wifi-permissions">разрешениями на геолокацию и устройства поблизости</a>. MacroDroid для этого триггера просит разрешение на геолокацию, и сама она должна быть включена.</p>
+<p><b>Start и Stop работают, остальные команды — нет.</b> При закрытом окне L×Box работают только Start, Stop и Toggle. Для остальных команд и для событий держите приложение открытым или сворачивайте его кнопкой «Домой», не смахивая.</p>
+<p><b>После Stop VPN пропал интернет.</b> В Android включён <b>Block connections without VPN</b>. Он держит трафик, пока VPN выключен: <a href="../vpn-drops-traffic-leak-android/">об этом отдельная статья</a>. Возьмите правило по Wi-Fi вместо макроса.</p>
+<p><b>Макрос для вас — это слишком.</b> У L×Box есть плитка в быстрых настройках и <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#быстрое-подключение-vpn-включается-без-открытия-приложения">другие способы подключиться, не открывая приложение</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">Как включать VPN только в чужом Wi-Fi, а дома ходить напрямую?</a></li><li><a href="../vpn-drops-traffic-leak-android/">Что будет с трафиком, если VPN на Android отключится?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

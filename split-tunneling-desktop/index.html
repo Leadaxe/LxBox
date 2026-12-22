@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split tunneling on Windows and macOS by domain and process</title>
+<meta name="description" content="Send chosen sites or programs through the VPN and the rest directly on Windows and macOS: rules by domain, IP and process, rule order and a way to check.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/split-tunneling-desktop/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/split-tunneling-desktop/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/split-tunneling-desktop/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/split-tunneling-desktop/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Split tunneling on Windows and macOS by domain and process">
+<meta property="og:description" content="Send chosen sites or programs through the VPN and the rest directly on Windows and macOS: rules by domain, IP and process, rule order and a way to check.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/split-tunneling-desktop/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I send only some sites or programs through a VPN on Windows or macOS?",
+   "description": "Send chosen sites or programs through the VPN and the rest directly on Windows and macOS: rules by domain, IP and process, rule order and a way to check.",
+   "url": "https://leadaxe.github.io/LxBox/split-tunneling-desktop/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/split-tunneling-desktop/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "Sing-Box Launcher",
+    "operatingSystem": "Windows, macOS, Linux",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://github.com/Leadaxe/singbox-launcher"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I send only some sites or programs through a VPN on Windows or macOS?",
+     "item": "https://leadaxe.github.io/LxBox/split-tunneling-desktop/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../split-tunneling-desktop/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/split-tunneling-desktop/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I send only some sites or programs through a VPN on Windows or macOS?</h1>
+<p class="route"><span>Browser</span> <span>→ VPN server</span> <br><span>Bank, LAN, games</span> <span>→ directly</span></p>
+<p>Use <a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a>, a free open-source VPN client for the desktop. In its <b>Rules</b> tab you say which domains, addresses or programs go through a server and which connect directly. One VPN stays on, and each connection takes the route you gave it.</p>
+<p>If the launcher is not installed yet, start with <a href="../sing-box-gui-windows/">Windows</a> or <a href="../sing-box-client-macos/">macOS</a>.</p>
+<h2 id="choose-what-happens-by-default">Choose what happens by default</h2>
+<p>Open <b>⚙️ Configurator → Rules</b>. <b>Default direction:</b> at the bottom decides where traffic goes when no rule matches it.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">You want</th><th scope="col">Default direction</th><th scope="col">Rules</th></tr></thead><tbody><tr><td>Everything through the VPN, with exceptions</td><td><code>proxy-out</code></td><td>Exceptions → <code>direct-out</code></td></tr><tr><td>Only chosen sites or programs through the VPN</td><td><code>direct-out</code></td><td>Chosen ones → <code>proxy-out</code></td></tr></tbody></table></div>
+<p><code>proxy-out</code> is the VPN, <code>direct-out</code> is your ordinary connection. Rules are checked from top to bottom. Drag a narrow rule above a broad one if both can match.</p>
+<h2 id="start-from-a-ready-made-rule">Start from a ready-made rule</h2>
+<p>Press <b>📚 Add from library</b>. A copy of the rule goes into your list with a checkbox and its own <b>Direction:</b>. The library includes:</p>
+<ul><li><b>Private IPs</b> and <b>Local/LAN domains</b> keep your printer, NAS and router reachable. Both are on in a new profile.</li><li><b>Messengers</b> covers Telegram, WhatsApp, Discord, Signal and Zoom by domain and by program.</li><li><b>AI services</b> covers Claude, ChatGPT, Perplexity and Gemini.</li><li><b>Games</b> and <b>Gaming ports</b> send game traffic directly.</li></ul>
+<p>The full table is <a href="https://github.com/Leadaxe/singbox-launcher#declarative-routing-with-preset-bundles">in the README</a>.</p>
+<h2 id="add-a-rule-by-domain">Add a rule by domain</h2>
+<ol><li>Press <b>➕ Add Rule</b>, then <b>+ Condition → Destination / Rule sets</b>.</li><li>Enter the site in <b>Domain suffixes</b>. <code>example.com</code> there also covers <code>www.example.com</code>. <b>Domains</b> matches only the exact name.</li><li>For an office network, use <b>IP addresses / CIDR</b>, for example <code>10.0.0.0/8</code>.</li><li>Choose the direction and save the rule.</li></ol>
+<h2 id="add-a-rule-by-program">Add a rule by program</h2>
+<ol><li>Press <b>➕ Add Rule</b>, then <b>+ Condition → Process</b>.</li><li>Press <b>Select Processes...</b> and pick a running program. This way you get its exact name.</li><li>For a program with several processes, use <b>Path regex</b> instead. <code>.*steam.*</code> matches every program with <code>steam</code> in its path.</li><li>Choose the direction and save the rule.</li></ol>
+<p>Several conditions in one rule are joined with AND: a process plus a domain means "this program, and only on this site". <b>Rule group</b> gives you "any of" and <b>Not</b>. The core's own list of conditions is in the <a href="https://sing-box.sagernet.org/configuration/route/rule/">sing-box rule reference</a>.</p>
+<p>When the rules are ready, press <b>Save</b>. Stop the VPN if it is running and press <b>Start</b>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>Press <b>Traffic profiler</b> on the <b>Local</b> tab.</li><li>Open the site or program you wrote the rule for.</li><li>On the <b>Live</b> tab, type the site or program name into the search box and click a row. The details show <b>Process</b>, <b>Rule</b> (the rule that matched) and <b>Outbound</b> (the route).</li></ol>
+<p>The <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TRAFFIC_PROFILER.md">profiler guide</a> explains the rest. You can also open <b>Diagnostics → IP Check Services</b> in a browser that has a rule and in one that has none, then compare the addresses.</p>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<ul><li><b>In proxy mode some programs skip the rules.</b> They ignore the system proxy, so the launcher never sees them. Keep the system VPN (TUN) on: it takes the traffic of every program. On Windows it <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#start-shows-tun-needs-administrator-rights">needs administrator rights</a>.</li><li><b>A domain rule does nothing.</b> Check that <b>Traffic Processing</b> is on and first in the list. Without it the launcher does not know the site name. In Chrome, <b>Block HTTPS/SVCB records</b> also helps: it stops the browser from encrypting the name.</li><li><b>A game ignores a domain rule.</b> Games often connect by IP address. Write the rule by program.</li><li><b>macOS sends its DNS queries past the tunnel.</b> Domain rules for connections still work, but DNS rules do not see those queries. The workaround is <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#tun-is-up-but-dns-queries-go-past-the-tunnel">in the troubleshooting guide</a>.</li><li><b>A site opens only in part.</b> Pages load pictures and scripts from other domains. Find them in the profiler and add them to the same rule.</li></ul>
+<p>On Android the same idea works per app: see <a href="../banking-app-direct-rest-vpn-android/">one app directly, the rest through the VPN</a>. Missing a condition? Write to <a href="https://github.com/Leadaxe/singbox-launcher/issues">GitHub issues</a>.</p>
+</article>
+<section class="end">
+<h2>Get Sing-Box Launcher</h2><p>Free and open source. Windows, macOS and Linux (built from source).</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/singbox-launcher/releases/latest">Download from GitHub Releases</a></li><li><a href="https://github.com/Leadaxe/singbox-launcher">Source and README</a></li><li><a href="../">L×Box for Android</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../sing-box-gui-windows/">How do I run sing-box on Windows with a normal window?</a></li><li><a href="../sing-box-client-macos/">Which sing-box client works on my Mac, including an old Intel one?</a></li><li><a href="../vless-client-windows/">Which Windows client opens VLESS REALITY and Hysteria2 links?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

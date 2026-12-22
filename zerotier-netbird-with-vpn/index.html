@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZeroTier or NetBird together with a VPN on Android</title>
+<meta name="description" content="L×Box has no ZeroTier or NetBird node. Three ways to reach your devices and keep a VPN on Android today, what each one costs, and where to ask for support.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/zerotier-netbird-with-vpn/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="ZeroTier or NetBird together with a VPN on Android">
+<meta property="og:description" content="L×Box has no ZeroTier or NetBird node. Three ways to reach your devices and keep a VPN on Android today, what each one costs, and where to ask for support.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Can I use ZeroTier or NetBird and a VPN at the same time on Android?",
+   "description": "L×Box has no ZeroTier or NetBird node. Three ways to reach your devices and keep a VPN on Android today, what each one costs, and where to ask for support.",
+   "url": "https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Can I use ZeroTier or NetBird and a VPN at the same time on Android?",
+     "item": "https://leadaxe.github.io/LxBox/zerotier-netbird-with-vpn/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../zerotier-netbird-with-vpn/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/zerotier-netbird-with-vpn/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>Can I use ZeroTier or NetBird and a VPN at the same time on Android?</h1>
+<p class="route"><span>phone</span> <span>→ ZeroTier or NetBird</span> <span>→ your devices</span> <br><span>phone</span> <span>→ L×Box</span> <span>→ internet</span></p>
+<p>Not as two ordinary VPN apps: Android keeps one of them connected. L×Box puts several networks into one app, but it has no ZeroTier or NetBird node. The sing-box core it is built on has no such protocols. Today there are three ways round. We have not tested any of them with ZeroTier or NetBird, so check each one with your own network.</p>
+<p>The limit is described in the <a href="https://developer.android.com/develop/connectivity/vpn">Android documentation</a>. ZeroTier says the same in <a href="https://docs.zerotier.com/faq/android-badtoggle/">its FAQ</a>: both apps can be installed, and starting one stops the other.</p>
+<h2 id="which-way-fits-you">Which way fits you</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Way</th><th scope="col">Suits you if</th><th scope="col">The cost</th></tr></thead><tbody><tr><td>L×Box as a local proxy</td><td>only a browser or a few apps need the VPN</td><td>each app needs its own proxy setting</td></tr><tr><td>WireGuard to a machine inside the network</td><td>you have a computer that is always on</td><td>you set up a server on it</td></tr><tr><td>Tailscale instead</td><td>you can change the network</td><td>every device has to be moved</td></tr></tbody></table></div>
+<h2 id="1-lbox-as-a-local-proxy">1. L×Box as a local proxy</h2>
+<p>ZeroTier or NetBird takes the VPN slot, and L×Box works without a tunnel.</p>
+<ol><li>In L×Box open <b>VPN Settings → Mode</b> and choose <b>Proxy</b>.</li><li>Tap <b>Start</b> on the home screen. L×Box opens a proxy at <code>127.0.0.1:2080</code> for HTTP and SOCKS5.</li><li>Turn on ZeroTier or NetBird.</li><li>Enter the proxy address in the apps that need the VPN.</li></ol>
+<p>Only those apps go through L×Box. Apps without a proxy setting use the plain network. More in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#operating-mode-tunnel-local-proxy-or-both">operating mode</a>.</p>
+<h2 id="2-wireguard-to-a-machine-inside-the-network">2. WireGuard to a machine inside the network</h2>
+<p>The phone connects by WireGuard to your home computer or server, and that machine is a member of the ZeroTier or NetBird network. L×Box keeps the VPN slot and holds this tunnel next to your other servers.</p>
+<ol><li>Set up a <a href="https://www.wireguard.com/quickstart/">WireGuard</a> server on that machine and make a config for the phone.</li><li>On the same machine allow forwarding from WireGuard into the ZeroTier or NetBird interface, with address translation. ZeroTier shows the principle in its article on <a href="https://docs.zerotier.com/route-between-phys-and-virt/">routing between networks</a>.</li><li>In the phone's config set <code>AllowedIPs</code> to the address range of your ZeroTier or NetBird network. The range is shown in the network's console.</li><li>Copy the config, and in L×Box tap <b>Servers → ⋮ → Paste from clipboard</b>.</li><li>On the server's <b>Node</b> tab turn on <b>Only its own networks</b>.</li><li>In <b>Routing → Rules</b> check that <b>Tunnel routes</b> is on. A fresh install has it on.</li><li>Restart the VPN.</li></ol>
+<p>The preset sends the range into this tunnel, and everything else goes by your usual rules. The same layout with an office network is in <a href="../tailscale-and-wireguard-android/">Tailscale and WireGuard</a>.</p>
+<h2 id="3-tailscale-instead">3. Tailscale instead</h2>
+<p>L×Box has a <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-tailscale-node-adds-the-phone-to-your-tailscale-network">Tailscale node</a>. It works next to VLESS, WireGuard and other servers, and the Tailscale app is not needed. Devices without Tailscale can be reached through a <a href="https://tailscale.com/docs/features/subnet-routers">subnet router</a>. If you want your own control server, the node accepts the address of a Headscale server: <a href="../tailscale-without-app-headscale/">how to connect it</a>. You can try it on two devices before you move the rest.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>Open a device of your network by its IP address, then any website.</li><li>With ways 2 and 3 open <b>Statistics</b> and tap the connection: it <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">names the server</a> that carried it.</li><li>With way 1 open an IP page in the app with the proxy and in one without. The addresses should differ.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>One of the apps does not start.</b> <b>Always-on VPN</b> in Android settings reserves the slot for one app. Turn it off for the app you are not using.</p>
+<p><b>The machine answers, the other devices do not.</b> With way 2 this points to forwarding or address translation on the machine. L×Box has done its part when Statistics shows the WireGuard server on the connection.</p>
+<p><b>Names do not open.</b> The preset routes addresses, not names. Use IP addresses or give the domain <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#dns-rules-assign-a-dns-server-to-a-domain">its own DNS server</a>.</p>
+<p><b>Device discovery does not work.</b> Broadcast traffic does not pass through a routed tunnel, so open devices by address.</p>
+<h2 id="planned">Planned</h2>
+<p>A ZeroTier or NetBird node is not in the current plan: it needs support in the core first. It may appear if enough people need it. There is no date. Write to <a href="https://github.com/Leadaxe/LxBox/issues">L×Box issues</a> which of the two networks you use, how many devices it has and why Tailscale or WireGuard does not fit.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../two-vpns-at-once-android/">Can I run two VPNs at the same time on Android without root?</a></li><li><a href="../home-nas-tailscale-and-vpn-android/">How do I reach my home NAS over Tailscale while another VPN is on?</a></li><li><a href="../tailscale-without-app-headscale/">How do I use Tailscale on Android without installing the Tailscale app?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

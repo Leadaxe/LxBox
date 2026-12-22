@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPN и Tailscale расходуют батарею: что настроить</title>
+<meta name="description" content="VPN или Tailscale на Android сажает батарею? Что отключить в L×Box сначала, чем вы платите за каждую настройку и как сравнить результат на телефоне.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/vpn-battery-drain-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vpn-battery-drain-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vpn-battery-drain-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vpn-battery-drain-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VPN и Tailscale расходуют батарею: что настроить">
+<meta property="og:description" content="VPN или Tailscale на Android сажает батарею? Что отключить в L×Box сначала, чем вы платите за каждую настройку и как сравнить результат на телефоне.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/vpn-battery-drain-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Почему VPN или Tailscale сажает батарею на Android и что настроить?",
+   "description": "VPN или Tailscale на Android сажает батарею? Что отключить в L×Box сначала, чем вы платите за каждую настройку и как сравнить результат на телефоне.",
+   "url": "https://leadaxe.github.io/LxBox/ru/vpn-battery-drain-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/vpn-battery-drain-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Почему VPN или Tailscale сажает батарею на Android и что настроить?",
+     "item": "https://leadaxe.github.io/LxBox/ru/vpn-battery-drain-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../vpn-battery-drain-android/" hreflang="en" lang="en">English</a><a href="../../ru/vpn-battery-drain-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Почему VPN или Tailscale сажает батарею на Android и что настроить?</h1>
+<p class="route"><span>экран погас</span> <span>→ меньше проверок</span> <span>→ туннели спят</span> <span>→ меньше работы</span></p>
+<p>Весь трафик идёт через приложение VPN, поэтому оно работает всегда, когда телефон пользуется сетью. К этому добавляются проверки серверов и открытые туннели. Лишние проверки в L×Box можно убрать без потерь для уведомлений. Остановка туннеля при погасшем экране убирает больше работы, но сообщения будут приходить с опозданием. Замеров расхода батареи у нас нет, поэтому процентов здесь не будет.</p>
+<h2 id="сначала-посмотрите-что-показывает-телефон">Сначала посмотрите, что показывает телефон</h2>
+<ol><li>Откройте в настройках Android список расхода батареи; у производителей он называется по-разному. Общие советы, не про VPN, собраны в <a href="https://support.google.com/android/answer/7664692">справке Google</a>.</li><li>Сравните две похожие ночи: с включённым VPN и с выключенным. Сеть должна быть той же: слабый мобильный сигнал тоже расходует батарею.</li><li>Меняйте по одной настройке, иначе не узнаете, какая помогла.</li></ol>
+<h2 id="настройки-которые-не-трогают-уведомления">Настройки, которые не трогают уведомления</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<p><b>Реже проверять серверы.</b> Направление с галкой <b>Include auto (urltest)</b> проверяет свои серверы каждые 15 минут, пока через него идёт трафик. Откройте <b>Routing → Directions</b>, нажмите на Направление и увеличьте <b>Interval</b>. Поможет и более узкий фильтр: десять серверов — это меньше запросов, чем двести. Как устроен выбор, описано в материале <a href="../auto-switch-vpn-servers/">Автопереключение серверов</a>.</p>
+<p><b>Не пинговать весь список при подключении.</b> Выключите <b>Auto-ping after connect</b> в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#general-управляет-запуском-vpn-и-проверкой-обновлений">App Settings → General</a>. По умолчанию он включён и проверяет каждый сервер текущего Направления.</p>
+<p><b>Усыплять простаивающие туннели WireGuard.</b> В <b>VPN Settings → Core → WireGuard</b> оставьте <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#wireguard-усыпляет-простаивающие-wireguard-туннели">значения по умолчанию</a>: <b>Suspend idle tunnels</b> — 30 секунд, <b>Suspend active-route tunnels</b> — 5 минут, <b>Lazy tunnel build</b> включён. Если вы их меняли, верните обратно.</p>
+<p><b>Закрывать простаивающий MASQUE.</b> В <b>VPN Settings → Core → QUIC</b> поставьте <b>MASQUE idle timeout</b> на 5 минут. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#quic-закрывает-простаивающие-masque-туннели">По умолчанию он выключен</a>.</p>
+<p><b>Не вести подробный журнал.</b> Он нужен, пока вы ищете неполадку. После этого верните <b>Log level</b> на <code>warn</code>.</p>
+<p><b>Memory limit в положении Auto.</b> Если лимит близок к тому, сколько памяти ядро занимает на деле, <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#memory-limit--порог-по-памяти-самого-ядра">оно постоянно её чистит</a>, и телефон греется.</p>
+<h2 id="настройка-за-которую-платят-сообщениями">Настройка, за которую платят сообщениями</h2>
+<p><b>Tunnel sleep mode</b> находится в <b>VPN Settings → System → Optimization</b> и действует со следующего подключения.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Режим</th><th scope="col">Когда туннель стоит</th><th scope="col">Что теряете</th></tr></thead><tbody><tr><td><b>Never sleep (recommended)</b></td><td>Никогда</td><td>Ничего, это значение по умолчанию</td></tr><tr><td><b>Lazy sleep</b></td><td>В глубоком <a href="https://developer.android.com/training/monitoring-device-state/doze-standby">Doze</a>, когда телефон долго лежит неподвижно</td><td>Сеть через VPN, пока телефон не выйдет из Doze</td></tr><tr><td><b>Aggressive battery saving</b></td><td>При каждом выключении экрана</td><td>Уведомления, звонки и синхронизацию, пока экран не включён</td></tr></tbody></table></div>
+<p>Начните с <b>Lazy sleep</b>. Все три режима описаны <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#tunnel-sleep-mode-ставит-весь-туннель-на-паузу-по-событию-экрана">в руководстве</a>.</p>
+<h2 id="если-батарею-расходует-tailscale">Если батарею расходует Tailscale</h2>
+<p>У Tailscale есть <a href="https://tailscale.com/docs/reference/troubleshooting/mobile/battery-drains">страница о расходе батареи</a>. Там это названо известной проблемой, а чаще всего её связывают с телефоном, который весь трафик отправляет через exit node. Для узла Tailscale в L×Box:</p>
+<ul><li>Оставьте <b>Exit node</b> пустым, если вам нужны только свои устройства. Когда он всё же нужен, читайте <a href="../tailscale-exit-node-android/">Exit node в Tailscale</a>.</li><li>Выключайте узел, когда он не нужен: <b>Node enabled</b> на его вкладке <b>Network</b>. Сам VPN продолжит работать, а <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#узел-tailscale-вводит-телефон-в-вашу-сеть-tailscale">узел останется выключенным</a>, пока вы его не включите или не остановите VPN.</li></ul>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>Повторите такую же ночь с одной изменённой настройкой и сравните цифры в Android.</li><li>Отправьте себе сообщение при погасшем экране. Пришло с опозданием — вернитесь к <b>Never sleep</b>.</li><li>Откройте сайт после получаса с погасшим экраном. Первая страница может открываться дольше: спящему туннелю нужно проснуться.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Снятие ограничений батареи её не бережёт.</b> Строка <b>Battery optimization</b> в <b>App Settings → Diagnostics</b> нужна, чтобы Android не останавливал VPN. Не возвращайте ограничение ради экономии, иначе VPN <a href="../vpn-drops-traffic-leak-android/">может отключаться</a>.</p>
+<p><b>Одна ночь мало что доказывает.</b> Результат меняют обновления приложений, слабый сигнал и выгрузка фотографий.</p>
+<p><b>Приложение, которому VPN не нужен,</b> можно пустить мимо него: внесите его в <b>Deny-list</b> в <b>Routing → Tunnel apps</b>. Тогда его трафик не проходит через L×Box.</p>
+<h2 id="в-планах">В планах</h2>
+<p>Могут появиться замеры расхода батареи с указанием условий, а настройки может стать проще выбирать. Сейчас этого нет, срока тоже нет. Если VPN сажает ваш телефон, напишите в <a href="https://github.com/Leadaxe/LxBox/issues">L×Box issues</a>. Назовите модель, версию Android, протоколы, число серверов и цифры с экрана батареи.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-drops-traffic-leak-android/">Что будет с трафиком, если VPN на Android отключится?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../tailscale-exit-node-android/">Как сделать домашний компьютер выходом в интернет для телефона на Android?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

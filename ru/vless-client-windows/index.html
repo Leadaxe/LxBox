@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VLESS и Hysteria2 на Windows, в том числе Windows 7</title>
+<meta name="description" content="Как подключить VLESS REALITY или Hysteria2 по ссылке на Windows 10, 11 и 7, проверить сервер и понять, почему REALITY-узел показывает ошибку.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/vless-client-windows/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vless-client-windows/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vless-client-windows/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vless-client-windows/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VLESS и Hysteria2 на Windows, в том числе Windows 7">
+<meta property="og:description" content="Как подключить VLESS REALITY или Hysteria2 по ссылке на Windows 10, 11 и 7, проверить сервер и понять, почему REALITY-узел показывает ошибку.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/vless-client-windows/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Чем открыть ссылку VLESS REALITY или Hysteria2 на Windows?",
+   "description": "Как подключить VLESS REALITY или Hysteria2 по ссылке на Windows 10, 11 и 7, проверить сервер и понять, почему REALITY-узел показывает ошибку.",
+   "url": "https://leadaxe.github.io/LxBox/ru/vless-client-windows/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/vless-client-windows/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "Sing-Box Launcher",
+    "operatingSystem": "Windows, macOS, Linux",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://github.com/Leadaxe/singbox-launcher"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Чем открыть ссылку VLESS REALITY или Hysteria2 на Windows?",
+     "item": "https://leadaxe.github.io/LxBox/ru/vless-client-windows/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../vless-client-windows/" hreflang="en" lang="en">English</a><a href="../../ru/vless-client-windows/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Чем открыть ссылку VLESS REALITY или Hysteria2 на Windows?</h1>
+<p class="route"><span>Windows</span> <span>→ Sing-Box Launcher</span> <span>→ VLESS / Hysteria2</span> <span>→ интернет</span></p>
+<p><a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md">Sing-Box Launcher</a> — бесплатная программа с открытым кодом. Она подключает компьютер к вашему серверу или к серверам провайдера. Вставляете ссылку <code>vless://</code> или <code>hysteria2://</code>, нажимаете <b>Start</b> и видите, какой сервер отвечает. Для Windows 7 есть отдельная сборка, оба протокола в ней работают.</p>
+<h2 id="что-можно-подключить">Что можно подключить</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Что у вас есть</th><th scope="col">Как добавить</th></tr></thead><tbody><tr><td>Ссылка <code>vless://</code>, <code>hysteria2://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>tuic://</code>, <code>anytls://</code></td><td>Вставить в <b>Sources</b>, нажать <b>Add</b></td></tr><tr><td>Адрес подписки</td><td>Вставить в то же поле</td></tr><tr><td>Файл <code>.conf</code> от WireGuard или AmneziaWG, ссылка Amnezia <code>vpn://</code></td><td>Вставить текст или выбрать <b>⋮ → Add from file</b></td></tr><tr><td>Адрес и ключи без ссылки</td><td><b>⋮ → Add server</b> и заполнить форму</td></tr><tr><td>Конфиг sing-box или Xray в JSON</td><td>Вставить JSON в то же поле</td></tr></tbody></table></div>
+<p>Все протоколы и параметры ссылок собраны <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/contract/docs/generated/index.md">в справочнике</a> (на английском). VLESS, VMess и Trojan работают и через транспорт XHTTP.</p>
+<h2 id="подключение">Подключение</h2>
+<p>Названия кнопок — из английского интерфейса. Русский включается в <b>Settings → Language</b>.</p>
+<ol><li>Установите лаунчер. Какой файл взять, что делать с SmartScreen и как сверить контрольную сумму, написано <a href="../sing-box-gui-windows/">в статье про установку на Windows</a>.</li><li>Нажмите <b>⚙️ Configurator</b> и откройте <b>Sources</b>.</li><li>Вставьте ссылку и нажмите <b>Add</b>. Если сервер даёт и VLESS, и Hysteria2, добавьте обе ссылки. VLESS REALITY работает по TCP, Hysteria2 — по UDP, и сеть может пропускать что-то одно.</li><li>Нажмите <b>Save</b>, вернитесь на вкладку <b>Local</b> и нажмите <b>Start</b>.</li><li>Выберите сервер в списке слева.</li></ol>
+<p>По умолчанию лаунчер забирает трафик всех программ. На Windows для этого нужны права администратора. Если их нет, <b>Start</b> предложит <b>Restart as administrator</b> или <b>Switch to proxy mode</b>.</p>
+<h2 id="что-должно-быть-в-ссылке">Что должно быть в ссылке</h2>
+<ul><li><b>VLESS REALITY.</b> <code>pbk</code> — открытый ключ сервера, <code>sid</code> — короткий идентификатор, <code>sni</code> — имя сайта, под который сервер маскируется, <code>fp</code> — отпечаток браузера. Поля самого ядра описаны <a href="https://sing-box.sagernet.org/configuration/outbound/vless/">в документации sing-box</a>.</li><li><b>Hysteria2.</b> В ссылке лежат адрес, UDP-порт и пароль. Ещё в ней бывают <code>sni</code> и настройки <code>obfs</code>. Протокол описан <a href="https://v2.hysteria.network/">на сайте Hysteria</a>.</li></ul>
+<h2 id="windows-7">Windows 7</h2>
+<p>Скачайте <code>singbox-launcher-&lt;version&gt;-win7-32.zip</code> со <a href="https://github.com/Leadaxe/singbox-launcher/releases/latest">страницы последнего выпуска</a>. Сборка подходит для 32- и 64-битной Windows 7. XHTTP и AmneziaWG в ней тоже работают.</p>
+<ol><li>Распакуйте архив в папку, где вам разрешена запись. Настройки хранятся рядом с программой.</li><li>Запустите программу и подтвердите запрос прав администратора. Эта сборка спрашивает их при каждом запуске.</li><li>На вкладке <b>Local</b> нажмите <b>Download</b> (это ядро), затем <b>Download wintun.dll</b> (сетевой драйвер).</li><li>Добавьте ссылку, как описано выше.</li></ol>
+<p>Установщика, автозапуска вместе с Windows и протокола NaïveProxy в этой сборке нет.</p>
+<p>Значок в трее появился, а окно пустое или не открылось? Видеодрайвер даёт только OpenGL 2.0, а окну нужна версия 2.1. Положите рядом с программой два файла Mesa3D: <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/WIN7_OPENGL.ru.md">инструкция для Windows 7</a>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>В списке на <b>Local</b> у ответивших серверов виден пинг.</li><li><b>Diagnostics → IP Check Services</b> открывает сайты, которые показывают ваш адрес. Там должен быть адрес сервера.</li><li><b>Traffic profiler</b> под Start/Stop показывает каждое соединение и сервер, через который оно прошло.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<ul><li><b>REALITY-узел показывает «Ошибка», в логе <code>reality verification failed</code>.</b> Сервер ответил, но не признал клиента своим. Сначала поставьте узлу отпечаток <code>chrome</code>. Потом сверьте <code>pbk</code> и <code>sid</code> с сервером и проверьте часы на компьютере. Весь порядок — <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#reality-узел-показывает-ошибка-в-логе-ядра-reality-verification-failed">в «Решении проблем»</a>.</li><li><b>VLESS отвечает, Hysteria2 нет.</b> Сеть может отбрасывать UDP. Попробуйте раздать интернет с телефона. Если там Hysteria2 заработал, в первой сети оставьте VLESS.</li><li><b>VPN останавливается сразу после Start.</b> Откройте <b>Diagnostics → Log window</b> и найдите <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#ядро-не-запускается-в-логе-fatal">строку с <code>FATAL</code></a>.</li><li><b>В подписке нет серверов.</b> Часть панелей считает устройства. Проверьте, что включён <b>Send device ID</b>.</li><li><b>Сервер нужен свой.</b> Лаунчер — это клиент, доступ он не продаёт. Если сервера нет, на пустой вкладке <b>Sources</b> есть кнопка <b>Get free WARP servers</b>.</li></ul>
+<p>Чтобы через сервер шли только выбранные сайты или программы, настройте <a href="../split-tunneling-desktop/">раздельное туннелирование</a>. Если что-то не работает, напишите <a href="https://github.com/Leadaxe/singbox-launcher/issues">в issues на GitHub</a>.</p>
+</article>
+<section class="end">
+<h2>Скачать Sing-Box Launcher</h2><p>Бесплатно, код открыт. Windows, macOS и Linux (сборка из исходников).</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/singbox-launcher/releases/latest">Скачать с GitHub Releases</a></li><li><a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md">Исходный код и README</a></li><li><a href="../">L×Box для Android</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../sing-box-gui-windows/">Как запустить sing-box на Windows через окно, а не через командную строку?</a></li><li><a href="../split-tunneling-desktop/">Как пустить через VPN только часть сайтов или программ на компьютере?</a></li><li><a href="../nekoray-alternative/">Чем заменить NekoRay и как перенести серверы?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
