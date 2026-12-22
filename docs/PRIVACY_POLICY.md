@@ -208,7 +208,9 @@ improve the assistant. The access code links your conversations with each other,
 and the developer knows whom the code was given to.
 
 **How long it is kept.** On the L×Box server — 30 days, then deleted. An answer
-you report is kept for 30 days as well. The AI service keeps requests and
+you report is kept for 30 days as well. The assistant keeps short notes about
+your past conversations, to help you better in a new one: for 30 days, and
+turning the AI chat off erases them at once. The AI service keeps requests and
 answers for up to 30 days, and longer if a request breaks its rules.
 
 **What you control.** The gear in the chat sets what the assistant does without

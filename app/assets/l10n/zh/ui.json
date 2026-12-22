@@ -8594,8 +8594,8 @@
   "The conversation is removed from this device, the code can be used again.": {
     "value": "对话将从此设备移除，访问码可再次使用。"
   },
-  "The conversation is removed from this device. On the server it is kept for up to 30 days. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
-    "value": "对话将从此设备移除，在服务器上最多保留 30 天。您的访问码可在任何设备上再次输入。之后您可以在应用设置中关闭使用统计。"
+  "The conversation is removed from this device. On the server it is kept for up to 30 days. The assistant's notes about past conversations are erased at once. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
+    "value": "对话将从此设备移除，在服务器上最多保留 30 天。助手关于以往对话的笔记会立即删除。您的访问码可在任何设备上再次输入。之后您可以在应用设置中关闭使用统计。"
   },
   "The limit of this access code is used up.": {
     "value": "此访问码的额度已用完。"
@@ -8675,8 +8675,8 @@
   "Start a new conversation?": {
     "value": "开始新对话？"
   },
-  "This one will be removed from the phone. The assistant will not remember it. The changes already made stay.": {
-    "value": "当前对话将从手机中移除，助手不会记住它。已做的更改会保留。"
+  "This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.": {
+    "value": "当前对话将从手机中移除，助手只会保留一条简短的笔记。已做的更改会保留。"
   },
   "The assistant asks before what is not allowed in the settings": {
     "value": "对于设置中未允许的操作，助手会先询问"

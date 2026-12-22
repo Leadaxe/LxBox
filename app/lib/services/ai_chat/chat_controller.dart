@@ -103,8 +103,14 @@ final class _Step {
   bool withHelp = false;
 
   bool get isStart => events.length == 1 && events.single['type'] == 'start';
-  bool get carriesPhoneAnswer => events
-      .any((e) => const {'results', 'data', 'run_cancelled'}.contains(e['type']));
+  bool get carriesPhoneAnswer => events.any((e) => const {
+        'results',
+        'data',
+        'run_cancelled',
+        'continue',
+      }.contains(e['type']));
+  bool get isContinue =>
+      events.length == 1 && events.single['type'] == 'continue';
 }
 
 /// AI-чат: активация, разговор, права бота. Живёт до смерти процесса —
@@ -179,7 +185,14 @@ class AiChatController extends ChangeNotifier {
   bool get closed => _closed;
   bool get busy => _busy;
   bool get locked => _lockedUntil?.isAfter(DateTime.now()) ?? false;
-  bool get canWrite => active && !_busy && !locked && !_working;
+  /// Писать можно и пока сервер работает по частям: сообщение прервёт работу.
+  bool get canWrite =>
+      active && (!_busy || _status != null) && !locked && !_working;
+
+  String? _status;
+
+  /// Чем занят помощник прямо сейчас — строка сервера, не часть переписки.
+  String? get status => _status;
 
   bool get _working => entries.any((e) =>
       e is AiDataEntry && e.state == AiCardState.running ||
@@ -227,6 +240,7 @@ class AiChatController extends ChangeNotifier {
     _step = null;
     _next.clear();
     _asks.clear();
+    _status = null;
     _client.preferDirect();
   }
 
@@ -445,6 +459,10 @@ class AiChatController extends ChangeNotifier {
         final step = _step ??= await _newStep();
         final reply = await _post(step, current);
         if (!current()) return false;
+        final last = reply?.items.lastOrNull;
+        _status = last?['type'] == 'status'
+            ? '${last!['text'] ?? ''}'.trim()
+            : null;
         final used = reply?.usedPct;
         if (used != null && used != _device.usedPct) {
           await _save(_device.copyWith(usedPct: used));
@@ -463,6 +481,10 @@ class AiChatController extends ChangeNotifier {
           step.body = await _encode([await _help(), ...step.events]);
           continue;
         }
+        if (error == 'bad_request' && step.isContinue) {
+          _step = null; // работа на сервере уже закончена, продолжать нечего
+          continue;
+        }
         if (error != null && error != 'refused') {
           if (!await _onError(error, reply, step, quiet: quiet)) return false;
           // Новый разговор вместо забытого сервером: сообщение уходит снова.
@@ -476,6 +498,10 @@ class AiChatController extends ChangeNotifier {
           continue;
         }
         await _onItems(reply.items, seq);
+        if (_status != null) {
+          _next.add({'type': 'continue'});
+          notifyListeners();
+        }
       }
       return current();
     } catch (e, st) {
@@ -485,6 +511,7 @@ class AiChatController extends ChangeNotifier {
     } finally {
       if (current()) {
         _busy = false;
+        _status = null;
         // Бот остановился: ответил, ждёт карточку или не смог.
         if (!quiet && !identical(entries.lastOrNull, before)) _unseen = true;
         notifyListeners();
@@ -498,6 +525,10 @@ class AiChatController extends ChangeNotifier {
   }
 
   Future<_Step> _newStep() async {
+    // Сообщение человека прерывает работу сервера: продолжать её незачем.
+    if (_next.any((e) => e['type'] == 'message')) {
+      _next.removeWhere((e) => e['type'] == 'continue');
+    }
     final events = List.of(_next);
     _next.clear();
     return _Step(events, await _encode(events));
@@ -513,6 +544,8 @@ class AiChatController extends ChangeNotifier {
       'delimiter': _labels.delimiter,
       // Ответ может нести несколько просьб `request` и `run`.
       'several_asks': true,
+      // Долгий шаг сервер отдаёт частями со строкой состояния.
+      'progress_steps': true,
       // Подсказка модели, о чём её всё равно спросят; решает приложение.
       'level': _device.level.name,
       'permissions': {

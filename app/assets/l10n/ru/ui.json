@@ -8939,8 +8939,8 @@
   "The conversation is removed from this device, the code can be used again.": {
     "value": "Разговор удаляется с этого устройства, код можно ввести снова."
   },
-  "The conversation is removed from this device. On the server it is kept for up to 30 days. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере он хранится до 30 дней. Код доступа можно будет ввести снова на любом устройстве. Статистику использования можно будет выключить в настройках приложения."
+  "The conversation is removed from this device. On the server it is kept for up to 30 days. The assistant's notes about past conversations are erased at once. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Разговор удалится с этого устройства. На сервере он хранится до 30 дней. Заметки помощника о прошлых разговорах стираются сразу. Код доступа можно будет ввести снова на любом устройстве. Статистику использования можно будет выключить в настройках приложения."
   },
   "The limit of this access code is used up.": {
     "value": "Лимит этого кода доступа исчерпан."
@@ -9020,8 +9020,8 @@
   "Start a new conversation?": {
     "value": "Начать новый разговор?"
   },
-  "This one will be removed from the phone. The assistant will not remember it. The changes already made stay.": {
-    "value": "Этот удалится с телефона, помощник его не вспомнит. Уже внесённые изменения останутся."
+  "This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.": {
+    "value": "Этот удалится с телефона, помощник запомнит о нём только краткую заметку. Уже внесённые изменения останутся."
   },
   "The assistant asks before what is not allowed in the settings": {
     "value": "Помощник спрашивает обо всём, что не разрешено в настройках"

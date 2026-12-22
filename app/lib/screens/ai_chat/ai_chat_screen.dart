@@ -12,6 +12,7 @@ import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_settings_screen.dart';
 import 'ai_chat_text.dart';
+import 'ai_chat_thinking.dart';
 
 /// AI-чат (802): ввод кода, затем разговор.
 class AiChatScreen extends StatefulWidget {
@@ -82,7 +83,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(getLocalText.s("Start a new conversation?")),
-          content: Text(getLocalText.s("This one will be removed from the phone. The assistant will not remember it. The changes already made stay.")),
+          content: Text(getLocalText.s("This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.")),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
@@ -248,16 +249,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final rows = [
       for (final e in _chat.entries) _entry(context, e),
       if (_chat.busy && !_working)
-        const Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Padding(
-            padding: EdgeInsets.all(6),
-            child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2)),
-          ),
-        ),
+        AiChatThinking(status: _chat.status),
     ];
     return Align(
       alignment: Alignment.topCenter,

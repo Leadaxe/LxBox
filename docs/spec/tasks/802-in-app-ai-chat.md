@@ -461,12 +461,21 @@ short:
 `conversation` is a random string made by the app per conversation. The hourly
 limit (100 messages, owner 2026-12-22) counts by the access code, not by the conversation.
 
+## Long steps (owner, 2026-12-22)
+
+The owner's words: «и давай в приложении будут точечки гореть как типа моделька
+думает». While the app waits for the server, three dots light up in turn. A
+long step comes in parts: the server says what it is doing, the line stands next
+to the dots and is not kept in the conversation, the app asks to continue by
+itself. The person may write at that time: the message stops the work.
+
 ## Retention (owner, 2026-12-22)
 
 The owner's words: «ничего не стирать 30 дней! все будем анализировать!».
 Conversations stay on the server for 30 days and the developer reads them in
 the admin page. Turning the chat off frees the code and removes the
-conversation from the phone only; the confirmation says so.
+conversation from the phone only; the confirmation says so. The assistant's
+notes about past conversations (up to five, 30 days) are erased at once.
 
 ## Relay (owner, 2026-12-22)
 

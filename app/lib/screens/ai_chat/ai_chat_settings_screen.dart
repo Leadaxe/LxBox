@@ -17,7 +17,7 @@ class AiChatSettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Turn off the AI chat?")),
-        content: Text(getLocalText.s("The conversation is removed from this device. On the server it is kept for up to 30 days. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.")),
+        content: Text(getLocalText.s("The conversation is removed from this device. On the server it is kept for up to 30 days. The assistant's notes about past conversations are erased at once. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),

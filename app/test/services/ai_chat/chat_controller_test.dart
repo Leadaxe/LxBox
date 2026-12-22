@@ -1,5 +1,6 @@
 // 802 — разговор AI-чата: активация, согласие, права, карточки, повторы и
 // ошибки сервера. Сервер подставной.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -276,6 +277,69 @@ void main() {
       replies = [runs([c('GET /state')]), says('ok')];
       await chat.send('y');
       expect(((event(3)['results'] as List).single as Map)['status'], 413);
+    });
+
+    group('долгий шаг по частям', () {
+      Map<String, Object?> works(String status, {String? text}) => {
+            'items': [
+              if (text != null) {'type': 'text', 'text': text},
+              {'type': 'status', 'text': status},
+            ],
+            'done': false,
+          };
+
+      test('status → continue → ответ', () async {
+        await activated();
+        final shown = <String?>{};
+        chat.addListener(() => shown.add(chat.status));
+        replies = [
+          works('Reading', text: 'Looking'),
+          null, // обрыв: продолжение повторяется само
+          works('Thinking'),
+          says('Done'),
+        ];
+        await chat.send('x');
+        expect(sent.first['progress_steps'], true);
+        expect([for (final s in sent) s['seq']], [1, 2, 2, 3]);
+        for (final i in [1, 2, 3]) {
+          expect(event(i), {'type': 'continue'});
+        }
+        expect(shown, contains('Reading'));
+        expect([chat.status, chat.busy], [null, false]);
+        // Строка состояния — не часть переписки.
+        expect([
+          for (final e in chat.entries.whereType<AiAnswerEntry>()) e.text,
+        ], ['Looking', 'Done']);
+      });
+
+      test('сообщение вместо continue', () async {
+        await activated();
+        replies = [works('Reading'), works('Thinking'), says('ok')];
+        var wrote = false;
+        chat.addListener(() {
+          if (chat.status == null || wrote) return;
+          wrote = true;
+          expect(chat.canWrite, isTrue);
+          unawaited(chat.send('stop'));
+        });
+        await chat.send('x');
+        await idle();
+        expect(wrote, isTrue);
+        // Второй шаг — сообщение, а не continue; его работа идёт дальше.
+        expect([event(1)['type'], event(1)['text']], ['message', 'stop']);
+        expect(event(2), {'type': 'continue'});
+        expect(chat.entries.last, isA<AiAnswerEntry>());
+      });
+
+      test('продолжать нечего: разговор цел', () async {
+        await activated();
+        replies = [works('Reading'), fails('bad_request')];
+        await chat.send('x');
+        expect([chat.entries.length, chat.canWrite], [1, true]);
+        replies = [says('ok')];
+        await chat.send('y');
+        expect(sent.last['seq'], 2);
+      });
     });
 
     test('удаление всё равно ждёт кнопки', () async {

@@ -102,6 +102,7 @@ Authorization: Bearer <token>
   "app": {"version": "2.27.0", "platform": "android", "locale": "en"},
   "delimiter": "⟦q7x⟧",
   "several_asks": true,
+  "progress_steps": true,
   "level": "high",
   "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true},
   "events": [ … ]
@@ -111,7 +112,7 @@ Authorization: Bearer <token>
 `conversation` is a random string the app makes for each conversation. `seq` numbers the steps; repeating a step
 returns the earlier answer and does not call the model again. `delimiter` is the marker of secret labels in this
 conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
-server gives them one by one. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
+server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
 tell the server what to expect, the app decides by itself.
 
 **Events — what happened on the phone since the last answer**
@@ -124,6 +125,7 @@ tell the server what to expect, the app decides by itself.
 | `data_declined` | `what[]` | the person pressed **Decline** |
 | `results` | `run`, `results[]` — one `{status, body}` per call, in order; `{status:0, skipped:true}` for calls not run | a batch was run |
 | `run_cancelled` | `run` | the person pressed **Cancel** on a card |
+| `continue` | — | the last item of the previous answer was `status` |
 | `report` | `seq` of the answer | the person reported an answer |
 | `help` | `routes[]` — the app's own API description with a class for every route | only when the server asks for it (`need_help`) |
 
@@ -149,6 +151,7 @@ tell the server what to expect, the app decides by itself.
 | `text` | `text` | shows the message |
 | `request` | `what[]`, `why` | sends the allowed kinds and says so in a line; otherwise shows a data card with **Send** and **Decline** |
 | `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`; `lost` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words |
+| `status` | `text` | shows what the assistant is doing now, in place of the previous such line, and sends `continue` at once; the line is not a part of the conversation. A message of the person goes instead of `continue` and stops the work |
 | `open` | `label`, `link` | shows a button that opens a screen of the app |
 
 An answer may carry several `request` and `run` items. The app does them in order; one that needs the person stops the
@@ -204,7 +207,8 @@ An error is the same envelope with `error` instead of `items`:
 ## What the server keeps
 
 - Conversations — messages, settings with labels in place of secrets, logs as they were sent: 30 days, then deleted. The
-  developer can read them to improve the assistant. Turning the AI chat off does not delete them earlier.
+  developer can read them to improve the assistant. A new conversation gets short notes about up to five past ones; the
+  notes are kept for 30 days and erased when the AI chat is turned off or the code is released or revoked. Turning the AI chat off does not delete them earlier.
 - Reported answers (the answer and the question): 30 days.
 - For each access code: when it was activated, when it was last used, how many messages and how much money it spent.
   The token is stored as a hash.
