@@ -102,6 +102,24 @@ class AiChatSettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               ListTile(
+                leading: const Icon(Icons.psychology_outlined),
+                title: Text(getLocalText.s("Intelligence")),
+                subtitle: Text(getLocalText.s("Higher is smarter and uses up the limit faster.")),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: SegmentedButton<AiLevel>(
+                  segments: [
+                    ButtonSegment(value: AiLevel.low, label: Text(getLocalText.s("Low"))),
+                    ButtonSegment(value: AiLevel.medium, label: Text(getLocalText.s("Medium"))),
+                    ButtonSegment(value: AiLevel.high, label: Text(getLocalText.s("High"))),
+                  ],
+                  selected: {chat.level},
+                  onSelectionChanged: (s) => chat.setLevel(s.single),
+                ),
+              ),
+              const Divider(),
+              ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),
                 subtitle: Text(getLocalText.s("The conversation is erased, the code can be used again.")),

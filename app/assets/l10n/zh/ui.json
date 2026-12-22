@@ -8656,5 +8656,20 @@
   },
   "uses key: %s": {
     "value": "使用密钥：%s"
+  },
+  "Intelligence": {
+    "value": "智能水平"
+  },
+  "Higher is smarter and uses up the limit faster.": {
+    "value": "级别越高越聪明，额度消耗也越快。"
+  },
+  "Low": {
+    "value": "低"
+  },
+  "Medium": {
+    "value": "中"
+  },
+  "High": {
+    "value": "高"
   }
 }

@@ -459,6 +459,32 @@ void main() {
     expect(a.reported, isTrue);
   });
 
+  test('жалоба уходит и тогда, когда сообщение ждёт повтора', () async {
+    await activated();
+    replies = [says('bad'), fails('upstream')];
+    await chat.send('a');
+    await chat.send('b');
+    replies = [
+      {'items': <Object?>[], 'done': true},
+      says('ok'),
+    ];
+    final a = chat.entries.whereType<AiAnswerEntry>().first;
+    expect(await chat.report(a), isTrue);
+    expect(event(2), {'type': 'report', 'seq': 1});
+    await chat.retry();
+    expect(event(3)['text'], 'b');
+  });
+
+  test('уровень бота: по умолчанию высший, уходит в каждом шаге', () async {
+    await activated();
+    replies = [says('1'), says('2')];
+    await chat.send('a');
+    await chat.setLevel(AiLevel.medium);
+    await chat.send('b');
+    expect([sent[0]['level'], sent[1]['level']], ['high', 'medium']);
+    expect((await store.read()).level, AiLevel.medium);
+  });
+
   test('права по умолчанию и чтение прежнего файла', () async {
     expect((await store.read()).permissions.bypass, isTrue);
     final p = AiPermissions.fromJson({'bypass': false, 'logs': false});

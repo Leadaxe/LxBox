@@ -158,6 +158,7 @@ class AiChatController extends ChangeNotifier {
   bool get active => _device.active;
   AiPermissions get permissions => _device.permissions;
   int? get usedPct => _device.usedPct;
+  AiLevel get level => _device.level;
 
   /// Код отозван, пока человек был в чате: переписка на экране остаётся.
   bool get closed => _closed;
@@ -270,7 +271,9 @@ class AiChatController extends ChangeNotifier {
       if (e != null && e != 'code_required' && e != 'code_revoked') return false;
     }
     await _save(AiChatDeviceState(
-        permissions: _device.permissions, server: _device.server));
+        permissions: _device.permissions,
+        server: _device.server,
+        level: _device.level));
     entries.clear();
     _unlockNow();
     _closed = false;
@@ -297,6 +300,12 @@ class AiChatController extends ChangeNotifier {
 
   Future<void> setPermissions(AiPermissions p) async {
     _device = _device.copyWith(permissions: p);
+    notifyListeners();
+    await _save(_device);
+  }
+
+  Future<void> setLevel(AiLevel l) async {
+    _device = _device.copyWith(level: l);
     notifyListeners();
     await _save(_device);
   }
@@ -355,8 +364,18 @@ class AiChatController extends ChangeNotifier {
   Future<bool> report(AiAnswerEntry e) async {
     if (e.reported) return true;
     if (_busy || _step != null || !identical(e.labels, _labels)) return false;
-    _next.add({'type': 'report', 'seq': e.seq});
+    // Сообщение, которое сервер не принял, ждёт своего повтора: жалоба уходит
+    // без него.
+    final waiting = List.of(_next);
+    _next
+      ..clear()
+      ..add({'type': 'report', 'seq': e.seq});
+    final epoch = _epoch;
     final ok = await _pump(quiet: true);
+    if (epoch == _epoch) {
+      _next.removeWhere((x) => x['type'] == 'report');
+      _next.insertAll(0, waiting);
+    }
     if (ok) e.reported = true;
     notifyListeners();
     return ok;
@@ -445,6 +464,7 @@ class AiChatController extends ChangeNotifier {
       'seq': _seq,
       'app': _app,
       'delimiter': _labels.delimiter,
+      'level': _device.level.name,
       'events': [
         for (final e in events)
           e['type'] == 'message'
@@ -514,7 +534,9 @@ class AiChatController extends ChangeNotifier {
     switch (code) {
       case 'code_revoked' || 'code_required':
         await _save(AiChatDeviceState(
-            permissions: _device.permissions, server: _device.server));
+            permissions: _device.permissions,
+        server: _device.server,
+        level: _device.level));
         _closed = true;
         entries.add(AiNoticeEntry(
             code == 'code_revoked'

@@ -9001,5 +9001,20 @@
   },
   "uses key: %s": {
     "value": "использует ключ: %s"
+  },
+  "Intelligence": {
+    "value": "Уровень ума"
+  },
+  "Higher is smarter and uses up the limit faster.": {
+    "value": "Чем выше, тем умнее ответы и тем быстрее расходуется лимит."
+  },
+  "Low": {
+    "value": "Низкий"
+  },
+  "Medium": {
+    "value": "Средний"
+  },
+  "High": {
+    "value": "Высокий"
   }
 }

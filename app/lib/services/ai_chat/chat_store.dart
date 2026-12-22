@@ -58,6 +58,18 @@ class AiPermissions {
   }
 }
 
+/// Уровень бота: какая модель отвечает. Выше — умнее и дороже для лимита.
+enum AiLevel {
+  low,
+  medium,
+  high;
+
+  static AiLevel parse(Object? name) => values.firstWhere(
+        (l) => l.name == name,
+        orElse: () => high,
+      );
+}
+
 /// Состояние чата на устройстве.
 class AiChatDeviceState {
   const AiChatDeviceState({
@@ -66,6 +78,7 @@ class AiChatDeviceState {
     this.permissions = const AiPermissions(),
     this.server,
     this.usedPct,
+    this.level = AiLevel.high,
   });
 
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
@@ -79,6 +92,7 @@ class AiChatDeviceState {
 
   /// Сколько процентов лимита кода израсходовано — из последнего ответа.
   final int? usedPct;
+  final AiLevel level;
 
   AiChatDeviceState copyWith({
     String? token,
@@ -86,6 +100,7 @@ class AiChatDeviceState {
     AiPermissions? permissions,
     String? server,
     int? usedPct,
+    AiLevel? level,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -93,6 +108,7 @@ class AiChatDeviceState {
         permissions: permissions ?? this.permissions,
         server: server ?? this.server,
         usedPct: usedPct ?? this.usedPct,
+        level: level ?? this.level,
       );
 
   Map<String, Object?> toJson() => {
@@ -101,6 +117,7 @@ class AiChatDeviceState {
         'permissions': permissions.toJson(),
         'server': ?server,
         'used_pct': ?usedPct,
+        'level': level.name,
       };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -111,6 +128,7 @@ class AiChatDeviceState {
       active: j['active'] == true && token is String && token.isNotEmpty,
       permissions: AiPermissions.fromJson(j['permissions']),
       server: server is String && server.isNotEmpty ? server : null,
+      level: AiLevel.parse(j['level']),
       usedPct: switch (j['used_pct']) { final int n => n, _ => null },
     );
   }
