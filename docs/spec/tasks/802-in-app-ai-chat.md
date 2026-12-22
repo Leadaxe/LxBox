@@ -1,0 +1,522 @@
+# 802 — In-app AI help chat
+
+| Field | Value |
+|---|---|
+| Status | In progress — mockups and texts approved by the owner 2026-12-22, implementation in `develop` (core 1.15) |
+| Date | 2026-12-10 |
+| Related specs | [750 AI assistant network control](750-ai-assistant-network-control.md), [592 Debug API help parity](592-debug-api-help-parity.md), [356 support message feed](356-support-message-feed.md), [422 feed gated by update consent](422-support-feed-gated-by-update-consent.md) |
+| Server side | lxbox-support-bot, task `002-app-chat-worker` (private repo) |
+
+## Problem
+
+L×Box already exposes everything an AI needs to diagnose and change the
+network setup: the Debug API and the §750 assistant gateway. Two entrances
+reach it today — the Android system assistant (AppFunctions: Android 16,
+early-access assistants only) and an agent on a computer over USB. Almost
+nobody can use either. A person who needs help ends up in the Telegram chat,
+describes the setup in words, and changes it by hand.
+
+## Goal
+
+An item in the left menu (owner, 2026-12-22) opens a chat. The chat is unlocked
+with an access code that the owner issues. The person writes what they want; a
+model (Claude) on our server reads the app's state and changes it
+through Debug API calls that the app runs on the phone. Every change is
+confirmed by the person.
+
+## Entrance and access code (owner, 2026-12-22)
+
+**Menu item.** `HomeDrawer`, second group, right under Diagnostics: icon
+`forum_outlined`, title «AI chat», subtitle «Ask for help with the setup». It
+is visible to everybody, with or without a code. It is a different thing from
+«AI assistants» in App Settings → Automation (§750), hence the other name.
+
+**Code.** The owner's words: «чтобы его активировать, надо получить специальный
+промокод, код делается на сервере, он для одного устройства только, мне нужен
+функционал выписывать и отзывать эти ключи».
+
+- Without a code the chat screen shows one field, **Access code**, and
+  **Activate**. Case, spaces and dashes do not matter. Nothing is sent before
+  Activate.
+- The first activation binds the code to this device: the server answers with
+  a random token, the app keeps it and sends it with every chat request. The
+  code itself is not needed again. No device identifier is read or sent.
+- The same code on another device is refused.
+- The token lives in `noBackupFilesDir`: Android backup or a phone transfer
+  must not produce a second device with the same token. It is not part of the
+  app's own backup, the Debug API does not return it, and it is one of the
+  secrets that are labelled.
+- Reinstalling the app, clearing its data or a new phone loses the token. The
+  owner unbinds the code, and the person enters it again.
+- A revoked code stops working from the next request. Text already on the
+  screen stays, the input is replaced by «Enter another code».
+- An activation whose answer was lost (connection cut) may be repeated: the
+  app makes the token itself before the request and repeats the same one; the
+  server treats the same code with the same token as success.
+
+| State | Text |
+|---|---|
+| intro | Describe a problem or what you want to set up. The assistant looks at the app settings and prepares the changes. Nothing changes until you confirm. |
+| under the field | One code works on one device. |
+| no such code | This code does not exist. Check the letters and numbers. |
+| used elsewhere | This code is already used on another device. |
+| revoked, on entry | This code was revoked. |
+| revoked, in the chat | Your access code was revoked. The chat is closed on this device. — Enter another code |
+| too many attempts | Too many attempts. Try again in an hour. |
+| hourly limit | You have sent 10 messages in an hour. You can write again at 17:40. |
+| daily budget spent | The assistant has reached its limit for today. It will be back tomorrow at 03:00. |
+| no network, server down | No connection to the chat server. Your message is not lost. — Try again |
+
+Times are shown in the phone's time zone; the budget day is a UTC day.
+
+## Usage statistics (owner, 2026-12-22)
+
+The owner's words: «ai чат автоматом включит статистику, галка включена и
+нельзя убрать».
+
+- The code screen shows a ticked box that cannot be unticked, «Share anonymous
+  usage statistics», with «Always on while the AI chat is active. See what is
+  sent». The person sees it before Activate.
+- A successful activation turns usage statistics (§809) on, whatever was chosen
+  before, on every install channel including F-Droid. A failed activation
+  changes nothing.
+- While the chat is active, **Share usage statistics** in App Settings →
+  General is on and locked: «Always on while the AI chat is active. To turn it
+  off, first turn off the AI chat.» The other two switches (only through the
+  VPN, not in roaming) stay the person's choice.
+- **Turn off AI chat** in the ⋮ menu of the chat asks: «Turn off the AI chat?
+  The conversation will be erased. Your access code can be entered again on any
+  device. You will be able to turn usage statistics off in App Settings.» It
+  unbinds the code on the server. Without a connection it is not done, the app
+  says so.
+- After that, and after the code is revoked, statistics stay on and the switch
+  is unlocked.
+- **Delete my data** keeps working while the chat is active: the server record
+  is deleted and the ID replaced, statistics stay on with a new ID. Today the
+  same button turns statistics off.
+- An unreachable statistics server or a remote stop of sending does not block
+  the chat.
+- The statistics ID is never sent to the chat server, and the access code is
+  never sent to the statistics server: the summary stays anonymous although
+  the owner knows whom the code was issued to.
+- An uninstalled or cleared app loses both the token and the ID, as now.
+
+## Flow
+
+1. The person opens the chat and writes a request. Only the text leaves the
+   phone. A permanent line above the input: «Messages are sent to L×Box servers
+   and AI services.»
+2. The model answers or says what data it needs (owner, 2026-12-10):
+   `request` with `what[]` — `config`, `logs`, `apps`, `device`, `network` —
+   and one sentence why. The app shows a **data card** that lists exactly
+   those kinds, with two buttons, **Send** and **Decline**.
+   - **Send** — the listed kinds leave. Consent is per kind and holds for
+     this conversation only; a new conversation asks again.
+   - **Decline** — nothing leaves; the model goes on with advice in words.
+   - API reads follow the same consent: the app maps each read route to a
+     kind and answers `consent_required` for a kind not yet approved. Until
+     the first consent no `run` is executed.
+
+   | Kind | What leaves |
+   |---|---|
+   | `config` | app config (see *App snapshot*), secrets labelled |
+   | `logs` | error log; it may hold addresses of sites that did not open |
+   | `apps` | installed apps: package and name |
+   | `device` | Android version, device model, app and core version, battery optimisation state |
+   | `network` | network type, Wi-Fi name, VPN on or off |
+3. The model replies with **batches of Debug API calls**. Independent calls
+   come in one batch; a later batch depends on the results of the earlier one.
+4. The app runs every batch locally and returns the results:
+   - a batch of reads runs at once, no button;
+   - a batch with any change is shown as a **change card** first (below), and
+     runs only after **Apply all**. What counts as a read — see *Reads and
+     changes*.
+5. The model writes the result for the person.
+
+## Navigation buttons (owner, 2026-12-10)
+
+An answer may carry buttons that open a screen of the app: item `open` with
+`label` and `link`. The link is the app's existing pseudo-protocol
+`lxbox://route:<screen>[/<tab>]` (§357, `kNudgeRouteScreens`: servers,
+routing, dns, vpn-settings, app-settings, speedtest, diagnostics, stats,
+config, debug, about, profiler). Only `route:` is accepted from the chat;
+`add:` and `share:` are not — adding goes through the change card. A link
+this version cannot resolve is not shown (`isResolvableNudgeAction`). The
+chat stays in the back stack: Back returns to the conversation.
+
+## What the model can call
+
+- **Every Debug API route.** The §750 allow-list (`assistantPolicy`) is the
+  Android assistant's filter and stays as it is for AppFunctions; the chat
+  does not use it.
+- Two rules replace it:
+  1. **No secret leaves the phone** — see *Secrets*. A route that returns
+     secrets (`reveal=true`, node link export, backup) runs, and its answer
+     is masked like everything else.
+  2. **Every change goes through the change card.**
+- The server knows the API of every released version (owner, 2026-12-10): the
+  app sends only its version. The help of each release
+  (`GET /help?format=json`, 181 entries on 2026-12-22, each with its class) is uploaded
+  to the server's database as a release step. A version the server does not
+  know (a dev build) gets `need_help`, and the app sends its help itself, for
+  that conversation only.
+
+## Reads and changes
+
+The method alone does not tell a read from a change: checks are `POST`
+(`/assistant/check-url`, `/action/check-config`, `/folders/{id}/probe`), and
+the model is not trusted to say which is which. The app classifies every call
+itself, from a table kept next to the router:
+
+| Class | Routes | Runs |
+|---|---|---|
+| Read | every `GET`; `POST` checks and probes that store nothing: `/assistant/check-url`, `/assistant/check-exit`, `/action/check-config`, `/action/urltest`, `/action/urltest-all`, `/action/pathmtu`, `/folders/{id}/probe` | at once |
+| Change | every other `POST`, `PATCH`, `PUT`, `DELETE` | after the change card |
+| Dangerous change | `DELETE` anything; whole-state writes (`PUT /config`, `POST /backup/import`, `PUT /settings/config_locked`); the Debug API's own settings; routes that send data off the phone (`POST /taildrop/send`, `POST /usage/send`); deletion by `POST` (`/taildrop/inbox/delete`, `/logs/clear`, `/action/clear-srs`); `/impair/*` | after a **red** card |
+
+Six help entries carry several methods (`GET|PUT /settings/node_sort`,
+`GET|PUT|DELETE /settings/ping_options/groups/{tag}` and others): the class is
+taken by the method of the call, not by the entry. Routes that only look like
+checks are changes: `/action/check-updates` goes to the network,
+`/action/refresh-subs` and `/action/download-srs` rewrite stored data,
+`/profiler/live/start`, `/nudges/preview` and `/action/toast` show or start
+something on the phone.
+
+A route missing from the table is a change. A unit test fails when the router
+has a non-`GET` route the table does not name.
+
+Reads never get secrets put back (see *Secrets*, step 5): a read runs without
+the person seeing it, and `check-url` requests an address the model chose.
+
+## Batches
+
+- Batch format, model → app:
+
+  ```json
+  [
+    {"method":"POST","api":"/assistant/check-url","body":{"url":"https://youtube.com"}},
+    {"method":"GET","api":"/assistant/app-route?app=com.google.android.youtube"},
+    {"method":"POST","api":"/assistant/check-exit","body":{"direction":"vpn-1"}}
+  ]
+  ```
+
+- Results, app → model: an array in the same order,
+  `[{"status":200,"body":…}, …]`.
+- Every answer goes back to the model as it is — status code and body, errors
+  included (secrets labelled); the model decides what to do next.
+- The app runs the calls of a batch **in order**. A change batch stops at the
+  first call that returns ≥ 400; the result array marks the calls after it as
+  `{"status":0,"skipped":true}`.
+- A batch goes through the same handlers as the Debug API server
+  (`buildDebugRouter`, `DebugContext`, `errorMapper`), without the HTTP server,
+  token and Host check — the way `assistantGatewayCall` does it today.
+
+## Change card
+
+```
+┌──────────────────────────────────────────────┐
+│ Changes                                      │
+│ 1  Create Direction "Germany"                │
+│    POST /directions                       ▸  │
+│ 2  Create rule YouTube → vpn-2               │
+│    POST /rules?rebuild=true               ▸  │
+│ 3  Restart VPN                               │
+│    POST /action/reload-vpn                ▸  │
+│                                              │
+│          [ Cancel ]   [ Apply all ]          │
+└──────────────────────────────────────────────┘
+```
+
+- Each line: a plain-language label (written by the model in the batch,
+  field `label`), and under it the call itself in small type — method and
+  path, written by the app from the call it will run, never by the model. ▸
+  unfolds the request body (JSON). A call that carries a secret label shows
+  «uses key: <where the key comes from>» (the server or subscription name),
+  and for a URL — the host the key will be sent to.
+- After the run each line gets its status code: ✓ 201, or ✗ 409 with the
+  error text.
+- **Red card** with an extra line «What will be lost» for the *Dangerous
+  change* class. The class is decided by the app's table, not by the model.
+- A change batch is written without `?rebuild=true`; the app does one rebuild
+  after the last call (Debug API tip «Batch mutation → single rebuild»).
+- A change may cut the phone off from the chat server (a rule, a Direction,
+  Stop VPN). The app keeps the results of the batch and sends them when the
+  server answers again; the card stays with its statuses meanwhile.
+- Mixins are changes like any other: the model is told to call
+  `GET /mixins/{id}/preview` first and to put what the mixin changes in the
+  label.
+
+## Report an answer
+
+Every answer of the model has a flag icon. It asks «Report this answer? The
+answer and your question will be sent to the L×Box developer.» — Cancel /
+Report. Google Play requires it: an app with a generative AI chat must let the
+person report offensive content without leaving the app (AI-Generated Content
+policy, checked 2026-12-22).
+
+## App snapshot
+
+What **Send** on the data card sends — the **app config**, not the sing-box
+config: subscriptions and folders, servers, Directions, rules, mixins, DNS,
+variables and settings (the storage as `GET /backup/export?include=storage`
+gives it), plus the error log (`GET /logs?level=error,warning`). The sing-box
+config is read on request through the API.
+
+Core log lines are in the log only while «Forward sing-box logs» is on
+(`core_logs_enabled`); with it off the log holds the app's lines alone. The
+model may turn it on — a change, through the card.
+
+Binary answers (`.srs`, `cache.db`, `heap.pb` and other profiles) are never
+sent: the model gets `{binary: true, size}`. Secrets cannot be found in them
+by text replacement.
+
+Size rule:
+
+- **≤ 50 servers** across all subscriptions — every server in full.
+- **> 50 servers** — servers as a short list: name, type, address,
+  subscription; at most **200** in the list, the rest found by the model with
+  a name search; the full record of a server on request.
+
+Group member lists (urltest, selector) are not part of the app config:
+Directions are a filter, not a list.
+
+## Secrets
+
+The app replaces every secret with a label before anything leaves the phone,
+and puts the secret back in the model's calls before running them.
+
+1. **Collect.** Before each send the app collects all secrets: credential and
+   private-key fields of every server (by the contract registry: `secret:
+   true`, roles `credential` / `private_key`), subscription URLs, `x-hwid`,
+   WARP and MASQUE accounts, the Debug API token, the local proxy password.
+2. **Label.** Each distinct value gets a number for the whole conversation:
+   `<D>KEY1<D>`, `<D>KEY2<D>`. `<D>` is a random string chosen once per
+   conversation so that it does not occur in the data being sent. Before each
+   later send the app checks the new data (the person's message, a new log, a
+   new subscription) for `<D>`; a match is itself replaced by a label.
+3. **Replace outgoing.** Plain string replacement in everything that leaves:
+   snapshot, API answers, error log, the person's messages. A link pasted in
+   the chat is labelled before sending, and the model adds it with
+   `POST /subs` and the label — no separate input field.
+   Plain replacement misses a secret that is **encoded**. So:
+   - fields that hold a source as text — `origin.raw`, `raw`, `uri`, a
+     subscription body — get one label for the whole value (a `vmess://` link
+     is base64: the key inside it is not found as a string);
+   - each secret is also searched for in its URL-encoded and JSON-escaped
+     forms;
+   - in every URL the user-info (`user:password@`) gets a label. The query
+     string stays as it is (owner, 2026-12-10): the model needs the
+     parameters to diagnose, and personal ids mostly sit in the path anyway.
+4. **Short values.** A secret shorter than 8 characters is replaced only
+   where it is the value of a config field, not across free text (logs,
+   ports, dates would break).
+5. **Replace incoming.** Only in a batch the person has approved on the
+   change card: the app replaces labels with the real values, then runs it.
+   In a read a label stays a label, and the call is refused with
+   `{error: "secret label in a read"}`. Otherwise a line planted in a server
+   name or in a log («check https://x.example/?k=<label>») would make the
+   model send a real key to a foreign address with no button pressed.
+   The same check runs **on the server first** (owner, 2026-12-10): it sees
+   the label in a read before the batch reaches the phone, drops the call and
+   tells the model why; its rules can be tightened without an app release.
+   For that the app sends the delimiter `<D>` in every request; the class of
+   every route the server has with the help of that version. The check in the app stays: the phone is where the
+   key is, and it must not depend on which server answered.
+6. **Where the table lives.** Only in the app's memory, for one conversation.
+   It never leaves the phone and is dropped when the conversation is closed.
+   The server keeps the conversation (7 days) with labels only. A
+   conversation ends when the person starts a new one or the app process
+   dies; a conversation whose table is gone cannot be continued.
+
+**What the replacement does not catch** (said in the privacy policy, not in
+the card): a secret the person typed in a form the app does not know — inside
+a mixin's free JSON value, in a custom header, in the text of a message when
+it is not a link. The model is told to ask the person to delete such a
+message, as the Telegram bot does.
+
+## Warning text
+
+Data card (owner, 2026-12-10, replaces the earlier long text): the model's
+`why`, the lines of the requested kinds, then
+
+> I agree that this data is sent to and processed on the servers of L×Box and
+> AI services. [Learn more]
+
+(Russian: «Даю согласие на передачу и обработку этих данных на серверах L×Box
+и AI-сервисов. Подробнее».) «Learn more» opens the *Help chat* section of the privacy policy. The policy
+does not name the AI provider (owner, 2026-12-10): it says the data is
+processed by an AI service provider on the developer's behalf. Google Play
+(User Data policy, checked 2026-12-10) asks for «any parties with which …
+data is shared» without requiring names, and does not count a service
+provider acting on the developer's instructions as sharing. It does require
+«the developer's data retention and deletion policy», so the policy states
+the retention: 7 days on our server, up to 30 days at the AI service (longer
+if a request is flagged as a violation of its rules) — see *Retention at the AI
+service*.
+
+Lines of the kinds:
+
+- `config` — «App settings. Servers with addresses, rules, subscriptions. Keys,
+  passwords and subscription links are cut out.»
+- `logs` — «Error log. May contain addresses of sites that did not open.»
+- `apps` — «Installed apps. Names and package names.»
+- `device` — «Device. Model, Android version, L×Box version, battery
+  optimization.»
+- `network` — «Network. Network type, Wi-Fi name, VPN on or off.»
+
+Translations go through the usual l10n.
+
+## Retention at the AI service (checked 2026-12-22, official documentation)
+
+Requests and answers are deleted within 30 days; content flagged as a violation
+of the usage policy is kept up to 2 years, its safety scores up to 7 years. It
+is not used for training without permission. The chosen model requires the
+30-day retention, so «7 days everywhere» cannot be promised.
+
+## Protocol with the server
+
+JSON, `POST /v1/activate` once and `POST /v1/chat` per step, the device token
+in the `Authorization` header, no streaming.
+The full protocol (envelope, event and item types, error codes, retry) is in
+the server spec, `002-app-chat-worker` § «Протокол приложение ↔ воркер». In
+short:
+
+- request: `{v, conversation, seq, app:{version, platform, locale}, delimiter,
+  events[]}`, events `help` (only after `need_help`), `message`, `data`, `data_declined`, `results`,
+  `run_cancelled`;
+- response: `{v, conversation, items[], done}`, items `text`, `open`
+  (`label`, `link`), `request`
+  (`what[]`, `why`),
+  `run` (`id`, `calls[]` with `label`, `method`, `api`, `body?`);
+- error: `{v, conversation, error:{code, message}}`; `message` is ready to
+  show.
+
+`conversation` is a random string made by the app per conversation. The hourly
+limit (10 messages) counts by the access code, not by the conversation.
+
+## Server address
+
+A built-in address in the app. When the person opens the chat, the app asks
+GitHub once per process for a newer address, without the update-check consent:
+the request follows an action of the person, exactly as the list of donation
+methods does (`donate_methods.dart`, §423). No background request is added, and
+the consent of §422 keeps its meaning. No answer from GitHub — the last known
+address, then the built-in one.
+
+One server, no second one with a copy of conversations. If it does not answer,
+the message stays on the screen with «Try again»; the repeat is safe by `seq`.
+If the address has changed, the old conversation is unknown there
+(`unknown_conversation`): the app starts a new one and says so. Codes and
+device tokens are moved to the new server, so nobody has to activate again.
+
+## Privacy policy
+
+[PRIVACY_POLICY](../../PRIVACY_POLICY.md) changes: «the developer has no
+servers», «the app sends nothing to the developer» and «no browsing history,
+domains» are no longer true while the chat is used. A new section *Help
+chat* lists what leaves, where (L×Box servers and AI services; the provider is not named), how long it is kept,
+that the access code ties the conversations of one device together, and that
+nothing leaves before the person activates a code or writes in the chat.
+
+## Owner decisions (2026-12-10)
+
+- Our chat is a separate assistant; it may call **every** route.
+- Everything leaves except secrets; secrets are labelled both ways.
+- App config, not sing-box config; 50-server rule.
+- Consent once per conversation; a new conversation asks again.
+- Batches of API calls; changes only through the change card.
+- Change card shows the API calls.
+- Model: Claude Opus. Chat budget: 5 $ a day, separate from the bot.
+- Separate Cloudflare worker; conversations kept there 7 days.
+
+## Owner decisions (2026-12-22)
+
+- The entrance is the left menu, under Diagnostics.
+- The mockups and their English texts are approved; the work goes to the 1.15
+  line (`develop`).
+- Without a code the server does not answer.
+- Codes are issued and revoked on an admin page of the chat server, not by
+  commands in the bot. The chat server is a separate worker.
+- The chat is activated with a code issued on the server, for one device only;
+  the owner can issue and revoke codes.
+- The chat turns usage statistics on; the box is ticked and cannot be unticked.
+
+## Out of scope
+
+- Voice input, images.
+- Running without the app window open.
+- Chat history across reinstalls.
+
+## Cost (prices of 2026-12-22)
+
+Claude Opus 5.6: input 4 $, 5-minute cache write 5 $, one-hour cache write 8 $,
+cache read 0.20 $, output 20 $ per million tokens. An estimate, not a
+measurement. Assumed: help and instructions 20 thousand tokens (the help is
+46 KB), 25 thousand tokens of phone data per conversation, 8 model calls,
+1 thousand output tokens per call.
+
+| Conversation | Cost | For 5 $ a day |
+|---|---|---|
+| advice only, 3 calls | 0.1–0.25 $ | 20–50 |
+| usual, as assumed | 0.35–0.5 $ | 10–14 |
+| large configuration, 60 thousand tokens more | 0.65–0.8 $ | 6–7 |
+
+One code at its hourly limit can spend the whole day's budget alone. The first
+real conversations on the test server replace this table.
+
+## Open
+
+1. F-Droid (Anti-Features and Inclusion Policy pages, checked 2026-12-10):
+   `NonFreeNet` likely applies; it is a label, not a ground for removal. Ask
+   the F-Droid maintainers whether we declare it before the release.
+2. Google Play review needs access to every restricted part of the app, so the
+   reviewers get a code. One device per code may not be enough for them: this
+   code needs a higher device limit — an exception to the owner's rule, his
+   word needed before the release.
+3. Crash reports and OOM snapshots hold `configuration.json` — the raw core
+   config; text replacement covers it, the test must include it.
+
+## Plan
+
+The owner's «go»: 2026-12-22. Everything in `develop` ships with the next
+release, so the menu item is added last, when the chat server is running; until
+then the code in `develop` is not reachable by a person.
+
+1. **Server, on the computer**: codes (issue, list, unbind, revoke), activation,
+   protocol, limits, budget, 7-day cleanup. Tests with a fake model.
+2. **App, without the network**: secret labels, route classes, batch runner.
+   Unit tests; the largest risk is here, so it goes before the screens.
+3. **App, screens**: menu item, code, chat, both cards, errors, report.
+4. **Emulator with the server on the computer and a fake model**: every screen
+   of the mockups, consent, cancel, red card, connection cut in the middle of a
+   batch, revocation, second device. Nothing is published.
+5. **Real model**: needs the owner's key and permission to create the server.
+   The three scenarios from *Checks*, measured cost of a conversation.
+6. **Before the release**: privacy policy (Summary, «None of it is transmitted
+   to the developer», automatic requests, browsing history, installed apps,
+   third parties, retention, «You can turn them off any time» and
+   «Delete my data … turns statistics off» in Usage statistics), Google Play Data safety form, reviewer code,
+   F-Droid label, help of the release uploaded to the server.
+
+From the owner: a separate API key with 5 $ a day, permission to create the
+server and its database, later permission to publish.
+
+## Checks
+
+- Unit: secret collection over configs of every server type — no secret value
+  is found in any outgoing text; a call with a label gives the same result as
+  the call with the real value; `<D>` collision is handled.
+- Unit: a `vmess://` source, a URL-encoded password and a URL with user-info
+  do not leak.
+- Unit: a read with a label is refused; the same call in an approved batch
+  runs with the real value.
+- Unit: every non-`GET` route of the router is named in the read/change table.
+- Unit: change batch stops at the first error; skipped calls marked.
+- Server: a code activates one device; the second is refused; unbind lets a new
+  one in; a revoked code is refused on the next request; a repeated activation
+  with the same token succeeds; code guessing is cut off.
+- Statistics: activation turns them on after an earlier «off»; the switch is
+  locked while the chat is active and unlocked after turning the chat off or a
+  revocation; Delete my data gives a new ID and keeps them on.
+- Emulator: three scenarios recorded for the owner — «YouTube does not open»,
+  «send app X through Germany», «add a mixin».
