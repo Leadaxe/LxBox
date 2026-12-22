@@ -462,6 +462,20 @@ short:
 `conversation` is a random string made by the app per conversation. The hourly
 limit (100 messages, owner 2026-12-22) counts by the access code, not by the conversation.
 
+## Copy and share (owner, 2026-12-22)
+
+The owner's words: «хочу чтобы ты код здесь писал и давал кнопку его
+скопировать и чат я хочу иметь возможность отправить, а любое сообщение
+скопировать».
+
+- The chat settings show the access code with a **Copy** button. It is kept next
+  to the device token and is masked in what goes to the server. A chat activated
+  by an earlier version has no code saved, the row says so.
+- **Share conversation** in the chat settings gives the conversation as a text
+  file to the system share sheet: the messages and a line for every action.
+- A **Copy** button stands under every message, of the person and of the
+  assistant.
+
 ## Long steps (owner, 2026-12-22)
 
 The owner's words: «и давай в приложении будут точечки гореть как типа моделька

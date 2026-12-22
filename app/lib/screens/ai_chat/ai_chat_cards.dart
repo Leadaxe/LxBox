@@ -69,6 +69,9 @@ Widget _buttons(List<Widget> children) => Padding(
       ),
     );
 
+/// Название вида данных для человека.
+String aiDataTitle(AiDataKind k) => AiDataCard._kind(k).$2;
+
 /// Карточка данных: что бот просит прислать.
 class AiDataCard extends StatelessWidget {
   const AiDataCard({super.key, required this.entry, required this.chat});

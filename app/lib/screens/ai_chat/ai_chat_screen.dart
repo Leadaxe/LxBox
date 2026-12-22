@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
@@ -281,26 +282,41 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiNoticeEntry() => AiNoticeCard(entry: e, chat: _chat),
       };
 
+  Widget _copyButton(String text) => IconButton(
+        visualDensity: VisualDensity.compact,
+        iconSize: 18,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        icon: const Icon(Icons.copy_outlined),
+        tooltip: getLocalText.s("Copy"),
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: text));
+          if (mounted) _tell(getLocalText.s("Copied"));
+        },
+      );
+
   Widget _user(BuildContext context, AiUserEntry e) {
     final cs = Theme.of(context).colorScheme;
     return Align(
       alignment: AlignmentDirectional.centerEnd,
-      child: Container(
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: cs.primaryContainer,
-          borderRadius: const BorderRadiusDirectional.only(
-            topStart: Radius.circular(18),
-            topEnd: Radius.circular(18),
-            bottomStart: Radius.circular(18),
-            bottomEnd: Radius.circular(4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Container(
+          constraints:
+              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: cs.primaryContainer,
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(18),
+              topEnd: Radius.circular(18),
+              bottomStart: Radius.circular(18),
+              bottomEnd: Radius.circular(4),
+            ),
           ),
+          child: SelectableText(e.text,
+              style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
         ),
-        child: SelectableText(e.text,
-            style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
-      ),
+        _copyButton(e.text),
+      ]),
     );
   }
 
@@ -331,9 +347,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ),
             ]),
           ),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: IconButton(
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          if (e.text.isNotEmpty) _copyButton(aiPresent(e.labels, e.text)),
+          IconButton(
             visualDensity: VisualDensity.compact,
             iconSize: 18,
             color: cs.onSurfaceVariant,
@@ -341,7 +357,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             tooltip: getLocalText.s("Report this answer"),
             onPressed: e.reported ? null : () => _report(e),
           ),
-        ),
+        ]),
       ]),
     );
   }

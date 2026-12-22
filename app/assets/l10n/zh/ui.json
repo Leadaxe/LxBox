@@ -8689,5 +8689,20 @@
   },
   "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
     "value": "AI 聊天仅在统计开启时可用。您将失去与助手的对话，在重新输入访问码之前无法使用助手。"
+  },
+  "You": {
+    "value": "您"
+  },
+  "Assistant": {
+    "value": "助手"
+  },
+  "Share conversation": {
+    "value": "分享对话"
+  },
+  "A text file: the messages and what the assistant did.": {
+    "value": "文本文件：消息以及助手执行的操作。"
+  },
+  "Not saved: it was entered in an earlier version.": {
+    "value": "未保存：在旧版本中输入。"
   }
 }

@@ -74,6 +74,7 @@ enum AiLevel {
 class AiChatDeviceState {
   const AiChatDeviceState({
     this.token,
+    this.code,
     this.active = false,
     this.permissions = const AiPermissions(),
     this.server,
@@ -85,6 +86,10 @@ class AiChatDeviceState {
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
   /// повторяется с тем же токеном.
   final String? token;
+
+  /// Код доступа — показать и скопировать в настройках чата. Нет у чата,
+  /// включённого прежней версией.
+  final String? code;
   final bool active;
   final AiPermissions permissions;
 
@@ -98,6 +103,7 @@ class AiChatDeviceState {
 
   AiChatDeviceState copyWith({
     String? token,
+    String? code,
     bool? active,
     AiPermissions? permissions,
     String? server,
@@ -107,6 +113,7 @@ class AiChatDeviceState {
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
+        code: code ?? this.code,
         active: active ?? this.active,
         permissions: permissions ?? this.permissions,
         server: server ?? this.server,
@@ -117,6 +124,7 @@ class AiChatDeviceState {
 
   Map<String, Object?> toJson() => {
         'token': ?token,
+        'code': ?code,
         'active': active,
         'permissions': permissions.toJson(),
         'server': ?server,
@@ -127,10 +135,12 @@ class AiChatDeviceState {
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
     final token = j['token'];
+    final code = j['code'];
     final server = j['server'];
     final relay = j['relay'];
     return AiChatDeviceState(
       token: token is String && token.isNotEmpty ? token : null,
+      code: code is String && code.isNotEmpty ? code : null,
       active: j['active'] == true && token is String && token.isNotEmpty,
       permissions: AiPermissions.fromJson(j['permissions']),
       server: server is String && server.isNotEmpty ? server : null,

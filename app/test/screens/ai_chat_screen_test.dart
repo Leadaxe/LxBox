@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Router;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -11,6 +12,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_icons.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_transcript.dart';
 import 'package:lxbox/screens/home/widgets/home_menu_button.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
@@ -234,6 +236,57 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('High'), findsOneWidget);
+  });
+
+  testWidgets('копирование сообщений, код в настройках, разговор текстом',
+      (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform, (c) async {
+      if (c.method == 'Clipboard.setData') {
+        copied.add((c.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    await start(tester);
+    replies = [
+      {'ok': true},
+      {'items': <Object?>[], 'done': true},
+      {
+        'items': [
+          {'type': 'run', 'id': 'b1', 'calls': [
+            {'label': 'State', 'method': 'GET', 'api': '/state'},
+          ]},
+        ],
+        'done': false,
+      },
+      {'items': [{'type': 'text', 'text': 'All **good**'}], 'done': true},
+    ];
+    await act(tester, () => chat.activate('ab2c 3d4e-5fgh'));
+    await act(tester, () => chat.send('one'));
+    await tester.pumpAndSettle();
+    for (final i in [0, 1]) {
+      await tester.tap(find.byIcon(Icons.copy_outlined).at(i));
+      await tester.pumpAndSettle();
+    }
+    expect(copied, unorderedEquals(['one', 'All **good**']));
+
+    copied.clear();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.copy_outlined).last);
+    await tester.pumpAndSettle();
+    expect(copied, ['AB2C-3D4E-5FGH']);
+
+    final text = aiChatTranscript(chat.entries);
+    expect(text, contains('You:\none'));
+    expect(text, contains('✓ State · 200'));
+    expect(text, contains('Assistant:\nAll **good**'));
+    // Код, присланный в чат, уходит меткой и в файл не попадает.
+    expect(text, isNot(contains('AB2C')));
   });
 
   testWidgets('новый разговор переспрашивает', (tester) async {

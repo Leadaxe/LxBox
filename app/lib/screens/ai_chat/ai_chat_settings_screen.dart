@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/safe_bottom.dart';
 import 'ai_chat_icons.dart';
+import 'ai_chat_transcript.dart';
 
 /// Шестерёнка AI-чата: что бот делает сам, а о чём спрашивает.
 class AiChatSettingsScreen extends StatelessWidget {
@@ -124,6 +126,32 @@ class AiChatSettingsScreen extends StatelessWidget {
                 ),
               ),
               const Divider(),
+              ListTile(
+                leading: const Icon(Icons.share_outlined),
+                title: Text(getLocalText.s("Share conversation")),
+                subtitle: Text(getLocalText.s("A text file: the messages and what the assistant did.")),
+                enabled: chat.entries.any((e) => e is AiUserEntry),
+                onTap: () => shareAiChat(chat.entries),
+              ),
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: Text(getLocalText.s("Access code")),
+                subtitle: Text(chat.accessCode ??
+                    getLocalText.s("Not saved: it was entered in an earlier version.")),
+                trailing: chat.accessCode == null
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.copy_outlined),
+                        tooltip: getLocalText.s("Copy"),
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await Clipboard.setData(
+                              ClipboardData(text: chat.accessCode ?? ''));
+                          messenger.showSnackBar(SnackBar(
+                              content: Text(getLocalText.s("Copied"))));
+                        },
+                      ),
+              ),
               ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),

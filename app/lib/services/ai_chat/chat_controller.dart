@@ -228,7 +228,9 @@ class AiChatController extends ChangeNotifier {
     const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
     _conversation =
         'c_${[for (var i = 0; i < 24; i++) abc[r.nextInt(abc.length)]].join()}';
-    _labels = AiSecretLabels()..collect({'token': _device.token});
+    _labels = AiSecretLabels()
+      ..collect({'token': _device.token})
+      ..collect({'token': _device.code});
     final collector = AiSecretCollector(_labels);
     _collect = collector.collect;
     _runner = _newRunner(_labels, _collect);
@@ -282,6 +284,15 @@ class AiChatController extends ChangeNotifier {
         'locale': LocaleController.I.effectiveTag,
       };
 
+  /// Код доступа, введённый на этом телефоне.
+  String? get accessCode => _device.code;
+
+  /// Как код пишет сервер: группы по четыре знака через дефис.
+  static String _formatted(String code) {
+    final c = code.toUpperCase().replaceAll(RegExp('[^A-Z0-9]'), '');
+    return RegExp('.{1,4}').allMatches(c).map((m) => m[0]).join('-');
+  }
+
   /// Активировать код. `null` — успех; иначе ответ с ошибкой, где
   /// `errorCode == null` — нет связи.
   Future<AiChatReply?> activate(String code) async {
@@ -292,7 +303,8 @@ class AiChatController extends ChangeNotifier {
         code: code, token: token, app: _app);
     if (r == null) return const AiChatReply();
     if (r.errorCode != null) return r;
-    await _save(_device.copyWith(active: true, usedPct: r.usedPct ?? 0));
+    await _save(_device.copyWith(
+        active: true, code: _formatted(code), usedPct: r.usedPct ?? 0));
     await _statisticsOn();
     _closed = false;
     _unseen = false;

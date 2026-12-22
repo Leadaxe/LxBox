@@ -9034,5 +9034,20 @@
   },
   "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
     "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с помощником и не сможете им пользоваться, пока снова не введёте код доступа."
+  },
+  "You": {
+    "value": "Вы"
+  },
+  "Assistant": {
+    "value": "Помощник"
+  },
+  "Share conversation": {
+    "value": "Отправить разговор"
+  },
+  "A text file: the messages and what the assistant did.": {
+    "value": "Текстовый файл: сообщения и что сделал помощник."
+  },
+  "Not saved: it was entered in an earlier version.": {
+    "value": "Не сохранён: введён в прежней версии."
   }
 }
