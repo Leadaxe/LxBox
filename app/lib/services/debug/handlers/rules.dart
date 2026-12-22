@@ -164,7 +164,8 @@ Future<DebugResponse> _update(
   return JsonResponse({...serialized, ...extras});
 }
 
-/// Переменные пресета с закрытым списком: чужое значение — 400 с перечнем.
+/// Переменные пресета: имя, которого у пресета нет, и значение не из закрытого
+/// списка — 400 с перечнем. Молча принятое имя ничего бы не меняло.
 /// Значение, которое у правила [was] уже стоит, не сверяется: ответ `GET` можно
 /// отправить обратно, а правило — переименовать и выключить.
 Future<void> _checkPresetVars(CustomRule rule, {CustomRule? was}) async {
@@ -173,7 +174,12 @@ Future<void> _checkPresetVars(CustomRule rule, {CustomRule? was}) async {
   final had = was is CustomRulePreset && was.presetId == rule.presetId
       ? was.varsValues
       : const <String, String>{};
+  final names = presetVarNames(template, rule.presetId);
   for (final MapEntry(:key, :value) in rule.varsValues.entries) {
+    if (names != null && !names.contains(key) && !had.containsKey(key)) {
+      throw BadRequest('vars_values.$key: preset "${rule.presetId}" has no such '
+          'variable; allowed: ${names.join(', ')}');
+    }
     final decl = presetVarDecl(template, rule.presetId, key);
     if (recordValueFits(decl, value) || had[key] == value) continue;
     throw BadRequest('vars_values.$key must be one of: '

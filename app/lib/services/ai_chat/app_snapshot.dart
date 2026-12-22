@@ -2,12 +2,14 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../../models/node_spec.dart';
 import '../../models/template_vars.dart';
+import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
 import '../debug/debug_registry.dart';
 import '../settings_storage.dart';
 import '../url_launcher.dart';
 import 'batch_runner.dart';
 import 'data_kinds.dart';
+import 'network_facts.dart';
 import 'secret_labels.dart';
 
 /// До этого числа серверы уходят целиком, больше — кратким списком.
@@ -141,6 +143,9 @@ class AiAppSnapshot {
       'type': types.isEmpty ? 'none' : types.join(','),
       if (wifi is WifiInfoSuccess) 'wifi': wifi.ssid,
       'vpn': _registry.home?.state.tunnelUp ?? false,
+      ...aiNetworkFacts(await BoxVpnClient()
+          .getNetworkFacts()
+          .catchError((_) => <Map<String, Object?>>[])),
     };
   }
 }

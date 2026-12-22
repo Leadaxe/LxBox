@@ -691,6 +691,20 @@ class BoxVpnClient {
     return r?.map((k, v) => MapEntry('$k', v));
   }
 
+  /// Сети телефона: адреса, маршруты по умолчанию, DNS. Пусто — канал не
+  /// ответил.
+  Future<List<Map<String, Object?>>> getNetworkFacts() async {
+    final r = await _invoke<List<dynamic>>(
+      _Methods.getNetworkFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return [
+      for (final n in r ?? const [])
+        if (n is Map) n.map((k, v) => MapEntry('$k', v)),
+    ];
+  }
+
   /// Open system dialog / settings page для whitelist'а от battery opt'а.
   Future<bool> openBatteryOptimizationSettings() async {
     final ok = await _invoke<bool>(

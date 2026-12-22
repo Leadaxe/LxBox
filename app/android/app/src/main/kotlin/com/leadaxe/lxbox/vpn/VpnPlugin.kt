@@ -734,6 +734,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 // система отдаёт приложению; чего нет — ключа нет.
                 result.success(UsageDeviceFacts.read(context))
             }
+            "getNetworkFacts" -> result.success(NetworkFacts.read(context))
             "openBatteryOptimizationSettings" -> {
                 // Primary — system one-tap prompt («Allow L×Box to ignore
                 // battery optimizations?»). It targets exactly our package via

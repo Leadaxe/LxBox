@@ -34,6 +34,17 @@ WizardVar? presetVarDecl(
   return null;
 }
 
+/// Имена, которые принимает пресет [presetId]: его переменные и `outbound` —
+/// выход заменяется у любого пресета. `null` — шаблон такого пресета не знает.
+Set<String>? presetVarNames(WizardTemplate template, String presetId) {
+  for (final p in template.selectableRules) {
+    if (p.presetId == presetId) {
+      return {for (final v in p.vars) v.name, 'outbound'};
+    }
+  }
+  return null;
+}
+
 /// То же у template-сервера DNS [tag].
 WizardVar? dnsServerVarDecl(WizardTemplate template, String tag, String name) {
   for (final s in template.dnsOptionsModel.servers) {

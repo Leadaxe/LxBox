@@ -172,7 +172,9 @@ then no message and none of your data is sent by the chat.
 * app settings: servers with their addresses, rules, subscriptions, DNS;
 * logs, as they are — they may contain addresses of sites and servers;
 * phone model, Android version, app version, battery optimisation state;
-* network type, Wi-Fi name, whether the VPN is on;
+* network type, Wi-Fi name, whether the VPN is on, network interfaces: addresses
+  in the local network, routes, DNS. Of the phone's public address only the
+  beginning is included;
 * the list of installed apps and the results of checks (a site, a server, your
   Tailscale devices) — only when the assistant asks for them;
 * the access code and a random number the app makes to recognise the device in

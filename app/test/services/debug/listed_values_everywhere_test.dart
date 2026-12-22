@@ -63,6 +63,16 @@ void main() {
           'vars_values': vars,
         };
 
+    test('имя, которого у пресета нет, — 400 с перечнем', () async {
+      TemplateLoader.invalidate();
+      await refused(rulesHandler, 'POST', '/rules', rule({'dns_udp': 'false'}),
+          ['vars_values.dns_udp', 'dns_enable', 'force_ipv4', 'outbound']);
+      final r = wire(await call(rulesHandler, 'POST', '/rules', rule({})));
+      await refused(rulesHandler, 'PATCH', '/rules/${r['id']}', {
+        'vars_values': {'dns_udp': 'false'},
+      }, ['vars_values.dns_udp', 'dns_enable']);
+    });
+
     test('POST: чужое — 400 со списком, годное и пустое — пишется', () async {
       TemplateLoader.invalidate();
       await refused(rulesHandler, 'POST', '/rules', rule({'dns_ip': '9.9.9.9'}),
