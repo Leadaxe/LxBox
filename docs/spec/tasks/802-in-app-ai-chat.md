@@ -47,7 +47,8 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
   the chat shows «Limit used: 25%».
 - The level and the lock (*Bypass permissions*) are also buttons at the top of
   the chat: a tap switches at once, without a warning about the cost (owner,
-  2026-12-22). The settings screen shows the same icons with captions.
+  2026-12-22). The settings screen shows the same icons with captions. The level
+  is a chess piece: a pawn, a knight, a queen (owner, 2026-12-22).
 - *Intelligence* — Low, Medium, High (default) — is in the same screen; the level
   and the permissions go in the envelope of every step (`level`, `permissions`)
   and work from the next step. They only tell the model what to expect, the app

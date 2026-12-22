@@ -34,6 +34,7 @@ import 'rule_origins.dart';
 import 'rule_set_registry.dart';
 import 'rule_tree_emit.dart';
 import 'rule_tree_tags.dart';
+import '../tun_route_exclude.dart';
 import 'server_list_build.dart' show groupDefaultDropped;
 
 // Barrel stitching the post-step part files into one library via `part`/`part of`.

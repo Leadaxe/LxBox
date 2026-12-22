@@ -12,6 +12,7 @@ import '../widgets/template_aware_state.dart';
 import '../services/settings_storage.dart';
 import '../services/template_loader.dart';
 import '../widgets/template_var_list.dart';
+import '../widgets/tun_exclude_notes.dart';
 import '../widgets/var_values_model.dart';
 import 'vpn_mode_tab.dart';
 import '../services/l10n/locale_controller.dart';
@@ -428,6 +429,9 @@ class _SettingsScreenState extends State<SettingsScreen>
             // §709 — секции островами; lx-переменные с (i)-подсказкой.
             islands: true,
             hints: _lxVarHints(),
+            footers: {
+              'tun_route_exclude': TunExcludeNotes(model: _model!),
+            },
           ),
       ],
     );
