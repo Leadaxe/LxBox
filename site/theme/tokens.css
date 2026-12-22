@@ -1,0 +1,5 @@
+/* L×Box, основа 1 из 2: цвета и шрифт. Светлая и тёмная тема; data-theme на <html> задаёт тему принудительно. */
+:root{color-scheme:light dark;--font:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--site-w:1080px;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--sunk:#e9ecf4;--link:#a84300;--hot:#f47b20;--hot-soft:#fde9d6;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--sunk:#080d1a;--link:#ff9d52;--hot-soft:#3a2413;--core:#f47b20;--coreink:#101a33}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--sunk:#e9ecf4;--link:#a84300;--hot:#f47b20;--hot-soft:#fde9d6;--core:#101a33;--coreink:#fff}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--sunk:#080d1a;--link:#ff9d52;--hot-soft:#3a2413;--core:#f47b20;--coreink:#101a33}
