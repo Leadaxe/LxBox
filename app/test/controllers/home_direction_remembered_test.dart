@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/vpn/cc_channel.dart';
@@ -136,6 +137,35 @@ void main() {
       await second.loadSavedDirection();
       second.debugApplyGroups(snapshot);
       expect(second.state.selectedGroup, 'vpn-2');
+    });
+
+    test('список сверху: сначала Направления в своём порядке, потом остальные',
+        () async {
+      // Порядок настроек обратный порядку ядра, свёртка папки в ядре первая.
+      await SettingsStorage.setDirections(const [
+        Direction(tag: 'vpn-2', label: 'Two'),
+        Direction(tag: 'vpn-1', label: 'One'),
+        Direction(tag: 'vpn-3', label: 'Off', enabled: false),
+      ]);
+      final c = HomeController();
+      addTearDown(c.dispose);
+      await c.refreshDirectionLabels();
+      c.debugApplyGroups([...snapshot, selector('links')]);
+      expect(c.state.groups, ['vpn-2', 'vpn-1', 'warp', 'links']);
+      expect(c.state.selectedGroup, 'vpn-2');
+    });
+
+    test('порядок Направлений пришёл после снимка — список переставляется',
+        () async {
+      await SettingsStorage.setDirections(const [
+        Direction(tag: 'vpn-2', label: 'Two'),
+        Direction(tag: 'vpn-1', label: 'One'),
+      ]);
+      final c = HomeController();
+      addTearDown(c.dispose);
+      c.debugApplyGroups(snapshot);
+      await c.refreshDirectionLabels();
+      expect(c.state.groups, ['vpn-2', 'vpn-1', 'warp']);
     });
 
     test('пустой снимок на старте туннеля не теряет выбор', () async {

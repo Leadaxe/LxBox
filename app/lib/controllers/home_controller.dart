@@ -372,6 +372,7 @@ class HomeController extends ChangeNotifier
       for (final c in directions) ...[c.tag, c.autoTag],
     ]);
     _emit(_state.copyWith(
+      groups: directionsFirst(_state.groups, _directionLabels.keys),
       groupLabels: _directionLabels,
       directionAutoTags: _directionAutoTags, // §322 — гейт пина в верхнюю секцию
     ));
@@ -2266,6 +2267,24 @@ class HomeController extends ChangeNotifier
     return groups.isNotEmpty ? groups.first : null;
   }
 
+  /// Порядок списка сверху (решение владельца 22.12.2026, как у лаунчера):
+  /// сначала Направления в порядке таба Directions ([directions]), затем
+  /// остальные группы (свёртки источников, группы ссылок) в порядке ядра.
+  @visibleForTesting
+  static List<String> directionsFirst(
+      List<String> groups, Iterable<String> directions) {
+    final present = groups.toSet();
+    final first = {
+      for (final t in directions)
+        if (present.contains(t)) t,
+    };
+    return [
+      ...first,
+      for (final g in groups)
+        if (!first.contains(g)) g,
+    ];
+  }
+
   /// Общее ядро: из свежего снапшота групп пересчитать список selector-групп,
   /// выбрать активную (текущая → сохранённая → первая, [pickDirection]) и
   /// применить её ноды.
@@ -2288,9 +2307,10 @@ class HomeController extends ChangeNotifier
     // (`selectorGroupTags`/`groupOf`) считали по новым данным.
     var next = _state.copyWith(ccGroups: ccGroups);
 
-    final groups = next.selectorGroupTags
-        .where((name) => name != 'GLOBAL')
-        .toList();
+    final groups = directionsFirst(
+      next.selectorGroupTags.where((name) => name != 'GLOBAL').toList(),
+      _directionLabels.keys,
+    );
 
     final initial = pickDirection(
       current: next.selectedGroup,

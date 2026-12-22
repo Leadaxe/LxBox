@@ -10,6 +10,15 @@
 
 ### Changed
 
+- **The list at the top of Home shows Directions first.** They go in the order of
+  the Directions tab, then come folders and subscriptions turned into a group and
+  other groups. Before, such groups stood above the Directions, and with nothing
+  picked yet Home opened on one of them. (RU: Список сверху на главном начинается
+  с Направлений. Они идут в порядке вкладки Directions, за ними — папки и
+  подписки, свёрнутые в группу, и остальные группы. Раньше такие группы стояли
+  выше Направлений, и пока ничего не выбрано, главный экран открывался на одной
+  из них.)
+
 - **One server the core refuses no longer stops VPN started from the Quick
   Settings tile, at boot or from automation.** Until now only the Start button
   in the app switched such servers off. Now every way to start VPN does: the
