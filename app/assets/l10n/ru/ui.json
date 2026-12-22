@@ -9047,8 +9047,8 @@
   "A text file: the messages and what the assistant did.": {
     "value": "Текстовый файл: сообщения и что сделал помощник."
   },
-  "Not saved: it was entered in an earlier version.": {
-    "value": "Не сохранён: введён в прежней версии."
+  "Conversation ID": {
+    "value": "Номер разговора"
   },
   "Not applied: it includes the tunnel's own address %s": {
     "value": "Не применяется: сюда входит адрес самого туннеля %s"

@@ -277,12 +277,16 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.copy_outlined).last);
-    await tester.pumpAndSettle();
-    expect(copied, ['AB2C-3D4E-5FGH']);
+    expect(find.text(chat.conversationId), findsOneWidget);
+    for (final i in [0, 1]) {
+      await tester.tap(find.byIcon(Icons.copy_outlined).at(i));
+      await tester.pumpAndSettle();
+    }
+    expect(copied, [chat.conversationId, 'AB2C-3D4E-5FGH']);
 
-    final text = aiChatTranscript(chat.entries);
+    final text = aiChatTranscript(chat);
     expect(text, contains('You:\none'));
+    expect(text, contains(chat.conversationId));
     expect(text, contains('✓ State · 200'));
     expect(text, contains('Assistant:\nAll **good**'));
     // Код, присланный в чат, уходит меткой и в файл не попадает.

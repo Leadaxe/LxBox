@@ -10,10 +10,10 @@ import 'ai_chat_text.dart';
 
 /// Разговор текстом: сообщения и строка на каждое действие помощника. Ответы
 /// приложения сюда не входят, ключи — именами, как на экране.
-String aiChatTranscript(List<AiChatEntry> entries, {DateTime? at}) {
+String aiChatTranscript(AiChatController chat, {DateTime? at}) {
   final when = (at ?? DateTime.now()).toString().substring(0, 16);
-  final out = ['L×Box ${VersionInfo.I.version} · AI chat · $when'];
-  for (final e in entries) {
+  final out = ['L×Box ${VersionInfo.I.version} · AI chat · $when\n${chat.conversationId}'];
+  for (final e in chat.entries) {
     switch (e) {
       case AiUserEntry():
         out.add('${getLocalText.s("You")}:\n${e.text}');
@@ -45,13 +45,13 @@ String aiChatTranscript(List<AiChatEntry> entries, {DateTime? at}) {
 }
 
 /// Файлом: длинный разговор мессенджер разбил бы на части.
-Future<void> shareAiChat(List<AiChatEntry> entries) async {
+Future<void> shareAiChat(AiChatController chat) async {
   final now = DateTime.now();
   final stamp = now.toString().substring(0, 16).replaceAll(RegExp(r'[ :]'), '-');
   final name = 'lxbox-ai-chat-$stamp.txt';
   await SharePlus.instance.share(ShareParams(
     files: [
-      XFile.fromData(utf8.encode(aiChatTranscript(entries, at: now)),
+      XFile.fromData(utf8.encode(aiChatTranscript(chat, at: now)),
           name: name, mimeType: 'text/plain'),
     ],
     fileNameOverrides: [name],

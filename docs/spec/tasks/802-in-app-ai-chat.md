@@ -471,11 +471,14 @@ The owner's words: «хочу чтобы ты код здесь писал и д
 
 - The chat settings show the access code with a **Copy** button. It is kept next
   to the device token and is masked in what goes to the server. A chat activated
-  by an earlier version has no code saved, the row says so.
+  by an earlier version has no code saved and no such row.
 - **Share conversation** in the chat settings gives the conversation as a text
   file to the system share sheet: the messages and a line for every action.
 - A **Copy** button stands under every message, of the person and of the
   assistant.
+- The chat settings show the **Conversation ID** with **Copy**, and the shared
+  file starts with it: the developer finds the conversation on the server by it.
+  It is not a secret; the device token is never shown.
 
 ## Long steps (owner, 2026-12-22)
 

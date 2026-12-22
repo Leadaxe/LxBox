@@ -284,6 +284,10 @@ class AiChatController extends ChangeNotifier {
         'locale': LocaleController.I.effectiveTag,
       };
 
+  /// Номер текущего разговора: по нему его находят на сервере. Не секрет —
+  /// без токена телефона с ним ничего не сделать.
+  String get conversationId => _conversation;
+
   /// Код доступа, введённый на этом телефоне.
   String? get accessCode => _device.code;
 

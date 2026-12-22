@@ -43,6 +43,24 @@ class AiChatSettingsScreen extends StatelessWidget {
         content: Text(getLocalText.s("No connection to the chat server. The AI chat stays on."))));
   }
 
+  Widget _copyRow(
+          BuildContext context, IconData icon, String title, String value) =>
+      ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(value),
+        trailing: IconButton(
+          icon: const Icon(Icons.copy_outlined),
+          tooltip: getLocalText.s("Copy"),
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            await Clipboard.setData(ClipboardData(text: value));
+            messenger.showSnackBar(
+                SnackBar(content: Text(getLocalText.s("Copied"))));
+          },
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -131,27 +149,13 @@ class AiChatSettingsScreen extends StatelessWidget {
                 title: Text(getLocalText.s("Share conversation")),
                 subtitle: Text(getLocalText.s("A text file: the messages and what the assistant did.")),
                 enabled: chat.entries.any((e) => e is AiUserEntry),
-                onTap: () => shareAiChat(chat.entries),
+                onTap: () => shareAiChat(chat),
               ),
-              ListTile(
-                leading: const Icon(Icons.key_outlined),
-                title: Text(getLocalText.s("Access code")),
-                subtitle: Text(chat.accessCode ??
-                    getLocalText.s("Not saved: it was entered in an earlier version.")),
-                trailing: chat.accessCode == null
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.copy_outlined),
-                        tooltip: getLocalText.s("Copy"),
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          await Clipboard.setData(
-                              ClipboardData(text: chat.accessCode ?? ''));
-                          messenger.showSnackBar(SnackBar(
-                              content: Text(getLocalText.s("Copied"))));
-                        },
-                      ),
-              ),
+              _copyRow(context, Icons.tag, getLocalText.s("Conversation ID"),
+                  chat.conversationId),
+              if (chat.accessCode case final code?)
+                _copyRow(context, Icons.key_outlined,
+                    getLocalText.s("Access code"), code),
               ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),
