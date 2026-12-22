@@ -242,6 +242,10 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  "vars_values": {"outbound": "vpn-1"}; a var with a closed
                                                  list takes only its values, else 400 that lists them.
                                                  (409 for a preset already in the rules: one rule per preset).
+                                                 kind=srs: {"name":"YouTube","kind":"srs","srs_urls":["https://….srs"],
+                                                 "outbound":"vpn-1"}. The files are NOT downloaded with the rule: call
+                                                 POST /action/download-srs?ruleId=<id>, then rebuild-config; until then
+                                                 the rule is left out of the config ("ready": false).
                                                  kind=json: "json" is the rule text — an object, or an array of
                                                  objects = ONE rule of several parts (they go to route.rules in a
                                                  row). Empty array, non-object element or "refs" in an element → 400.
@@ -965,7 +969,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
     {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false'}, 'description': 'Manual sub-refresh'},
-    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download SRS for a rule'},
+    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},
     {'method': 'POST', 'path': '/action/emulate-error', 'params': {'kind': 'socket|timeout|http-401|http-404|http-410|http-429|http-503|format|fs|plain|all'}, 'description': 'Demo humanizeError in /logs'},
@@ -978,7 +982,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
-    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"outbound"?:"vpn-1"}', 'description': 'Create → 201. Match fields and "outbound" go at the top level, not inside "body" (the storage form). An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
+    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. Match fields and "outbound" go at the top level, not inside "body" (the storage form). An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
     {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update, same checks as POST. The GET answer can be sent back: read-only fields are ignored, "body" is accepted only unchanged.'},
     {'method': 'DELETE', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'description': 'Delete'},
     {'method': 'POST', 'path': '/rules/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (all ids required). Renumbers the num axis so the order survives a reload.'},
