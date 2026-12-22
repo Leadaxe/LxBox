@@ -449,6 +449,20 @@ short:
 `conversation` is a random string made by the app per conversation. The hourly
 limit (100 messages, owner 2026-12-22) counts by the access code, not by the conversation.
 
+## Relay (owner, 2026-12-22)
+
+The owner's words: «сделай ретранслятор на гугл для всех! вот это правильно
+будет к ней сможет и чел из рф и чел из другого места дойти!»; the order:
+«ну сделай так, или если CF ответил что ты из запрещенного региона».
+
+The direct way comes first. The relay on Google is used when a request did not
+get through (no connection, a cut, an answer that is not ours, 90 s of silence)
+or the server answered `region_unsupported`. Other server errors are final. A
+step that was cut on the direct way is repeated through the relay with the same
+`seq`. After an answer through the relay the conversation stays on it. The
+address is built in next to the server address and is updated by the same file
+(`app/assets/ai_chat.json`: `server`, `relay`).
+
 ## Server address
 
 A built-in address in the app. When the person opens the chat, the app asks

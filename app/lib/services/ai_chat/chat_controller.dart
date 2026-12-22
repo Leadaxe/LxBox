@@ -203,6 +203,7 @@ class AiChatController extends ChangeNotifier {
     _epoch++;
     _step = null;
     _next.clear();
+    _client.preferDirect();
   }
 
   /// Прочитать состояние устройства; один раз за процесс — свежий адрес
@@ -217,9 +218,11 @@ class AiChatController extends ChangeNotifier {
     if (_addressAsked) return;
     _addressAsked = true;
     unawaited(() async {
-      final s = await _client.fetchAddress();
-      if (s != null && s != _device.server) {
-        await _save(_device.copyWith(server: s));
+      final a = await _client.fetchAddress();
+      if (a != null &&
+          (a.server ?? _device.server, a.relay ?? _device.relay) !=
+              (_device.server, _device.relay)) {
+        await _save(_device.copyWith(server: a.server, relay: a.relay));
       }
     }());
   }
@@ -229,7 +232,10 @@ class AiChatController extends ChangeNotifier {
     await (await _store()).write(s);
   }
 
-  String get _server => _device.server ?? kAiChatServer;
+  AiChatAddress get _address => (
+        server: _device.server ?? kAiChatServer,
+        relay: _device.relay ?? kAiChatRelay,
+      );
 
   Map<String, Object?> get _app => {
         'version':
@@ -244,7 +250,7 @@ class AiChatController extends ChangeNotifier {
     final token = _device.token ?? AiChatStore.newToken();
     // Токен — на диск до запроса: ответ мог потеряться, повтор идёт с ним же.
     if (_device.token == null) await _save(_device.copyWith(token: token));
-    final r = await _client.activate(_server,
+    final r = await _client.activate(_address,
         code: code, token: token, app: _app);
     if (r == null) return const AiChatReply();
     if (r.errorCode != null) return r;
@@ -265,7 +271,7 @@ class AiChatController extends ChangeNotifier {
   Future<bool> turnOff() async {
     final token = _device.token;
     if (token != null) {
-      final r = await _client.deactivate(_server, token);
+      final r = await _client.deactivate(_address, token);
       if (r == null) return false;
       final e = r.errorCode;
       if (e != null && e != 'code_required' && e != 'code_revoked') return false;
@@ -273,6 +279,7 @@ class AiChatController extends ChangeNotifier {
     await _save(AiChatDeviceState(
         permissions: _device.permissions,
         server: _device.server,
+        relay: _device.relay,
         level: _device.level));
     entries.clear();
     _unlockNow();
@@ -487,7 +494,7 @@ class AiChatController extends ChangeNotifier {
 
   Future<AiChatReply?> _post(_Step step, bool Function() current) async {
     for (var i = 0;; i++) {
-      final r = await _client.chat(_server, _device.token ?? '', step.body);
+      final r = await _client.chat(_address, _device.token ?? '', step.body);
       if (r != null ||
           !step.carriesPhoneAnswer ||
           i >= retryDelays.length ||
@@ -544,6 +551,7 @@ class AiChatController extends ChangeNotifier {
         await _save(AiChatDeviceState(
             permissions: _device.permissions,
         server: _device.server,
+        relay: _device.relay,
         level: _device.level));
         _closed = true;
         entries.add(AiNoticeEntry(

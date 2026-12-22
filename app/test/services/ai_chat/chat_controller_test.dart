@@ -46,6 +46,9 @@ void main() {
       client: AiChatClient(
         client: () => MockClient((req) async {
           if (req.method == 'GET') return http.Response('no', 404);
+          if (req.url.host == 'script.google.com') {
+            return http.Response('{"status":0,"error":"x"}', 200);
+          }
           final body = jsonDecode(req.body) as Map<String, dynamic>;
           sent.add({
             'path': req.url.path,

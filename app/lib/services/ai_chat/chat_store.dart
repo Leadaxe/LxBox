@@ -77,6 +77,7 @@ class AiChatDeviceState {
     this.active = false,
     this.permissions = const AiPermissions(),
     this.server,
+    this.relay,
     this.usedPct,
     this.level = AiLevel.high,
   });
@@ -89,6 +90,7 @@ class AiChatDeviceState {
 
   /// Последний адрес сервера, полученный с GitHub.
   final String? server;
+  final String? relay;
 
   /// Сколько процентов лимита кода израсходовано — из последнего ответа.
   final int? usedPct;
@@ -99,6 +101,7 @@ class AiChatDeviceState {
     bool? active,
     AiPermissions? permissions,
     String? server,
+    String? relay,
     int? usedPct,
     AiLevel? level,
   }) =>
@@ -107,6 +110,7 @@ class AiChatDeviceState {
         active: active ?? this.active,
         permissions: permissions ?? this.permissions,
         server: server ?? this.server,
+        relay: relay ?? this.relay,
         usedPct: usedPct ?? this.usedPct,
         level: level ?? this.level,
       );
@@ -116,6 +120,7 @@ class AiChatDeviceState {
         'active': active,
         'permissions': permissions.toJson(),
         'server': ?server,
+        'relay': ?relay,
         'used_pct': ?usedPct,
         'level': level.name,
       };
@@ -123,11 +128,13 @@ class AiChatDeviceState {
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
     final token = j['token'];
     final server = j['server'];
+    final relay = j['relay'];
     return AiChatDeviceState(
       token: token is String && token.isNotEmpty ? token : null,
       active: j['active'] == true && token is String && token.isNotEmpty,
       permissions: AiPermissions.fromJson(j['permissions']),
       server: server is String && server.isNotEmpty ? server : null,
+      relay: relay is String && relay.isNotEmpty ? relay : null,
       level: AiLevel.parse(j['level']),
       usedPct: switch (j['used_pct']) { final int n => n, _ => null },
     );

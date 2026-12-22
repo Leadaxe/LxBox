@@ -14,6 +14,17 @@ const kAiChatServer = String.fromEnvironment(
   defaultValue: 'https://chat.lxbox-bot.workers.dev',
 );
 
+/// Запасной путь к тому же серверу: ретранслятор на Google. Им идут, когда
+/// сервер напрямую не открывается.
+const kAiChatRelay = String.fromEnvironment(
+  'LXBOX_AI_CHAT_RELAY_URL',
+  defaultValue:
+      'https://script.google.com/macros/s/AKfycbx0jqB8PVI4izb3htv75MCLlki5M4roSrrJ4jzrtuCyR7h1P-V4CgnHljfgOPqkIIT-/exec',
+);
+
+/// Адреса сервера чата: прямой и ретранслятор.
+typedef AiChatAddress = ({String server, String relay});
+
 /// Файл с новым адресом: сервер переезжает без выпуска приложения.
 const _kAddressUrl = String.fromEnvironment(
   'LXBOX_AI_CHAT_ADDRESS_URL',
@@ -103,26 +114,115 @@ class AiChatClient {
 
   final http.Client Function() _newClient;
 
+  /// Напрямую не дошло, а ретранслятор ответил: до конца разговора идём им.
+  bool _viaRelay = false;
+
+  /// Новый разговор снова пробует прямой путь.
+  void preferDirect() => _viaRelay = false;
+
   /// Модель думает долго, поток ответа протокол не предусматривает.
   static const _chatTimeout = Duration(minutes: 5);
+
+  /// Напрямую ждём меньше: соединение, которое открылось и замолчало, —
+  /// повод идти через ретранслятор. Ответ не теряется: повтор того же шага
+  /// вернёт его готовым.
+  static const _directChatTimeout = Duration(seconds: 90);
   static const _shortTimeout = Duration(seconds: 30);
 
   Future<AiChatReply?> activate(
-    String server, {
+    AiChatAddress at, {
     required String code,
     required String token,
     required Map<String, Object?> app,
   }) =>
-      _post(server, '/v1/activate',
+      _send(at, '/v1/activate',
           jsonEncode({'v': kAiChatProtocol, 'code': code, 'token': token, 'app': app}),
           timeout: _shortTimeout);
 
-  Future<AiChatReply?> deactivate(String server, String token) =>
-      _post(server, '/v1/deactivate', '{}',
+  Future<AiChatReply?> deactivate(AiChatAddress at, String token) =>
+      _send(at, '/v1/deactivate', '{}',
           token: token, timeout: _shortTimeout);
 
-  Future<AiChatReply?> chat(String server, String token, String body) =>
-      _post(server, '/v1/chat', body, token: token, timeout: _chatTimeout);
+  Future<AiChatReply?> chat(AiChatAddress at, String token, String body) =>
+      _send(at, '/v1/chat', body,
+          token: token,
+          timeout: _chatTimeout,
+          directTimeout: _directChatTimeout);
+
+  /// Сначала напрямую; через ретранслятор — если не дошло или сервер не
+  /// обслуживает страну, откуда пришёл запрос. Остальные ошибки сервера
+  /// окончательны: другим путём ответ был бы тем же.
+  Future<AiChatReply?> _send(
+    AiChatAddress at,
+    String path,
+    String body, {
+    String? token,
+    required Duration timeout,
+    Duration? directTimeout,
+  }) async {
+    AiChatReply? last;
+    for (final relay in _viaRelay ? const [true, false] : const [false, true]) {
+      if (relay && at.relay.isEmpty) continue;
+      final r = relay
+          ? await _relay(at.relay, path, body, token: token, timeout: timeout)
+          : await _post(at.server, path, body,
+              token: token, timeout: directTimeout ?? timeout);
+      if (r != null && r.errorCode != 'region_unsupported') {
+        _viaRelay = relay;
+        return r;
+      }
+      last = r ?? last;
+    }
+    return last;
+  }
+
+  /// Тот же запрос через ретранслятор: токен едет в теле, код ответа сервера —
+  /// в `status`. Google отдаёт ответ перенаправлением, за которым клиент Dart
+  /// после POST сам не идёт.
+  Future<AiChatReply?> _relay(
+    String relay,
+    String path,
+    String body, {
+    String? token,
+    required Duration timeout,
+  }) async {
+    final client = _newClient();
+    try {
+      final text = await () async {
+        final post = http.Request('POST', Uri.parse(relay))
+          ..followRedirects = false
+          ..headers['content-type'] = 'application/json'
+          ..headers['user-agent'] = resolveAppUserAgent()
+          ..body = jsonEncode({
+            'path': path,
+            'token': ?token,
+            'body': jsonDecode(body),
+          });
+        final sent = await client.send(post);
+        final to = sent.headers['location'];
+        final answer = await http.Response.fromStream(sent);
+        if (sent.statusCode < 300 || sent.statusCode > 399 || to == null) {
+          return utf8.decode(answer.bodyBytes);
+        }
+        final next = Uri.parse(relay).resolve(to);
+        if (next.scheme != 'https') throw const FormatException('redirect');
+        return utf8.decode((await client.get(next)).bodyBytes);
+      }()
+          .timeout(timeout);
+      final j = jsonDecode(text);
+      final reply = j is Map && j['body'] is Map
+          ? AiChatReply.parse(jsonEncode(j['body']))
+          : null;
+      AppLog.I.info('[ai-chat] relay $path → ${j is Map ? j['status'] : '?'}'
+          '${reply?.errorCode == null ? '' : ' ${reply!.errorCode}'}');
+      return reply;
+    } catch (e) {
+      AppLog.I.warning('[ai-chat] relay $path: no answer (${e.runtimeType})');
+      return null;
+    } finally {
+      client.close();
+    }
+  }
 
   Future<AiChatReply?> _post(
     String server,
@@ -156,8 +256,8 @@ class AiChatClient {
     }
   }
 
-  /// Свежий адрес с GitHub; `null` — файла нет, он пуст или нет связи.
-  Future<String?> fetchAddress() async {
+  /// Свежие адреса с GitHub; `null` — файла нет, он пуст или нет связи.
+  Future<({String? server, String? relay})?> fetchAddress() async {
     final client = _newClient();
     try {
       final r = await client.get(Uri.parse(_kAddressUrl), headers: {
@@ -165,15 +265,19 @@ class AiChatClient {
       }).timeout(const Duration(seconds: 10));
       if (r.statusCode != 200) return null;
       final j = jsonDecode(r.body);
-      final s = j is Map ? j['server'] : null;
-      if (s is! String) return null;
-      final u = Uri.tryParse(s);
-      if (u == null || u.scheme != 'https' || u.host.isEmpty) return null;
-      return s.replaceFirst(RegExp(r'/+$'), '');
+      if (j is! Map) return null;
+      return (server: _https(j['server']), relay: _https(j['relay']));
     } catch (_) {
       return null;
     } finally {
       client.close();
     }
+  }
+
+  static String? _https(Object? s) {
+    if (s is! String) return null;
+    final u = Uri.tryParse(s);
+    if (u == null || u.scheme != 'https' || u.host.isEmpty) return null;
+    return s.replaceFirst(RegExp(r'/+$'), '');
   }
 }

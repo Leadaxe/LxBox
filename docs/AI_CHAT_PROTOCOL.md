@@ -35,6 +35,14 @@ The server does not read or store the sender's IP address, and its request logs 
 is sent: the token is a random number made by the app for this purpose only, and it is lost when the app is
 reinstalled.
 
+### The way to the server
+
+The app goes to the chat server directly. If the server does not open from the person's network, or answers that the
+country is not supported, the app sends the same request through a relay — a script on Google that passes it to the
+chat server and brings the answer back. In that case the messages, the settings with labels and the logs pass through
+Google. The relay works only with the chat server, talks to no AI service and stores nothing. After an answer through
+the relay the app keeps to it until the end of the conversation; a new conversation starts with the direct way.
+
 ### Kinds of data
 
 The person agrees to sending when the code is activated. The chat settings have a switch for each group of actions:
@@ -64,6 +72,10 @@ closes the path where a line planted in a server name or a log would make the mo
 ## The exchange
 
 Two requests, both JSON over HTTPS.
+
+Through the relay the same request travels inside an envelope, because the relay sees no headers and cannot choose the
+status code: `{"path":"/v1/chat", "token":"<token>", "body":{…}}` → `{"status":200, "body":{…}}`; `status: 0` means
+the relay did not reach the server.
 
 ### Activation
 
@@ -172,7 +184,7 @@ An error is the same envelope with `error` instead of `items`:
 | `code_limit` | 429 | the spending limit of this code is used up |
 | `budget_exhausted` | 429 | the server's daily limit is used up; `retry_at` |
 | `rate_limited` | 429 | more than 100 messages in an hour with one code; `retry_at`, `limit` |
-| `region_unsupported` | 403 | the AI service does not serve the country the request comes from |
+| `region_unsupported` | 403 | the AI service does not serve the country the request comes from; the app tries the relay once |
 | `too_large` | 413 | the request is over the size limit |
 | `bad_request` | 400 | malformed request or wrong order of events |
 | `unknown_conversation` | 404 | the conversation is older than 7 days or does not exist |
