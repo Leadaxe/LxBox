@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress — the app side is in `develop` (core 1.15), not checked on a device yet; mockups and texts approved by the owner 2026-12-22 |
+| Status | In progress — the app side is in `develop` (core 1.15) and passed on an emulator with the live server and the real model on 2026-12-22; mockups and texts approved by the owner 2026-12-22 |
 | Date | 2026-12-10 |
 | Related specs | [750 AI assistant network control](750-ai-assistant-network-control.md), [592 Debug API help parity](592-debug-api-help-parity.md), [356 support message feed](356-support-message-feed.md), [422 feed gated by update consent](422-support-feed-gated-by-update-consent.md) |
 | Server side | lxbox-support-bot, task `002-app-chat-worker` (private repo) |
