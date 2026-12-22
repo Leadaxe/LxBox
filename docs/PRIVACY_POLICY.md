@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 13 December 2026
+**Last updated:** 22 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -10,8 +10,9 @@
 L×Box is a VPN and proxy client. It does not have user accounts, does not
 contain third-party analytics or advertising SDKs, and does not send your
 browsing activity anywhere. Usage statistics are sent only after you answer a
-one-time question and can be turned off any time (see
-[Usage statistics](#usage-statistics)).
+one-time question or turn on the AI chat (see
+[Usage statistics](#usage-statistics)). The optional [AI chat](#ai-chat) sends
+your messages, app settings and logs to the developer's chat server.
 
 The developer operates no servers that carry your traffic. Every server L×Box
 connects to is one **you** added. Your traffic goes to those servers under
@@ -19,14 +20,15 @@ whatever terms their operator sets — the developer has no visibility into it.
 
 ## What the app stores on your device
 
-All application data stays on your device:
+All application data stays on your device, unless you use the
+[AI chat](#ai-chat):
 
 * Servers, subscriptions and their cached contents
 * Routing rules, DNS settings, per-app selections
 * Connection statistics and logs
 * WireGuard/WARP keys, when you use that feature
 
-None of it is transmitted to the developer. Uninstalling the app removes it. You
+Without the AI chat none of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
 
 The app also keeps usage counters for the last 2 days on the device: on which
@@ -63,7 +65,8 @@ usage statistics**. In the versions from Google Play and GitHub the box is
 already ticked and **OK** turns statistics on; in the version from F-Droid the
 box is unticked and statistics stay off until you turn them on yourself.
 Closing the question with Back leaves them off. Nothing below happens until
-statistics are on. You can turn them off any time with **Share usage
+statistics are on. Activating the [AI chat](#ai-chat) turns them on and keeps
+them on while the chat is active. Otherwise you can turn them off any time with **Share usage
 statistics** in App Settings → General. To remove what was already sent, see
 [How to delete your data](#how-to-delete-your-data).
 
@@ -132,7 +135,8 @@ backup history at Cloudflare for up to 7 days.
 2. Tap **Delete my data**. The app asks the server to delete everything stored
    under your ID. The server deletes it at once and answers; only then the app
    erases the ID on the device, cuts the counters down to the last 2 days and
-   turns statistics off. If the server cannot be reached (with **Send only through
+   turns statistics off (while the AI chat is active they stay on with a new ID).
+   If the server cannot be reached (with **Send only through
    the VPN or proxy** on, the VPN must be on), the app says so and nothing
    changes — try again.
 
@@ -155,6 +159,56 @@ can stay in the database's backup history at Cloudflare for up to 7 days.
 
 To only stop sending, turn **Share usage statistics** off: nothing more is
 sent. The server can stop the sending remotely; it can never turn it on.
+
+## AI chat
+
+The AI chat (menu → **AI chat**) is an optional assistant that helps to set up
+the app and find problems. It works only after you enter an access code. Until
+then no message and none of your data is sent by the chat.
+
+**What is sent while the chat is in use:**
+
+* your messages;
+* app settings: servers with their addresses, rules, subscriptions, DNS;
+* logs, as they are — they may contain addresses of sites and servers;
+* phone model, Android version, app version, battery optimisation state;
+* network type, Wi-Fi name, whether the VPN is on;
+* the list of installed apps and the results of checks (a site, a server, your
+  Tailscale devices) — only when the assistant asks for them;
+* the access code and a random number the app makes to recognise the device in
+  the chat. The app sends no phone identifier, name or e-mail.
+
+**What is cut out.** In settings and configs the app replaces keys, passwords
+and subscription links with labels before sending. Nothing is cut out of the
+logs. A secret typed as plain text in a message may not be recognised — do not
+write passwords in the chat.
+
+**Where it goes.** To the L×Box chat server, and from there to an AI service
+that prepares the answer on the developer's behalf. If the server does not open
+directly, the same request goes through a relay on Google. When you open the
+chat, the app also asks GitHub for the current address of the server.
+
+**Who reads it.** The developer can read the conversations to find faults and
+improve the assistant. The access code links your conversations with each other,
+and the developer knows whom the code was given to.
+
+**How long it is kept.** On the L×Box server — 30 days, then deleted. An answer
+you report is kept for 30 days as well. The AI service keeps requests and
+answers for up to 30 days, and longer if a request breaks its rules.
+
+**What you control.** The gear in the chat sets what the assistant does without
+asking; by default it reads and changes the settings by itself and asks before
+deleting data. **Turn off AI chat** in the same place stops the chat and removes
+the conversation from the phone; what was already sent stays on the server until
+its 30 days are over. To have it deleted earlier, write to the
+[contact](#contact) below.
+
+**Usage statistics** are on while the chat is active and can be turned off after
+the chat is turned off. The statistics ID is not sent to the chat server, and
+the access code is not sent to the statistics server.
+
+What exactly the app and the server send to each other is described in
+[AI_CHAT_PROTOCOL.md](AI_CHAT_PROTOCOL.md).
 
 ## Network requests you trigger
 
@@ -211,9 +265,9 @@ assistant does with it is governed by that assistant's privacy policy.
 | Permission | Why | Leaves the device? |
 |---|---|---|
 | Internet, network state | Connect to servers, detect network changes | — |
-| Location (incl. background) | Android only reveals the Wi-Fi network name (SSID) to apps holding a location permission. The SSID is used to match routing rules you write, such as "on my home network, bypass the tunnel". The tunnel runs as a foreground service and evaluates rules with the screen off, which is why the background variant is required. | **No.** Coordinates are never requested, stored or transmitted. |
+| Location (incl. background) | Android only reveals the Wi-Fi network name (SSID) to apps holding a location permission. The SSID is used to match routing rules you write, such as "on my home network, bypass the tunnel". The tunnel runs as a foreground service and evaluates rules with the screen off, which is why the background variant is required. | **No** for location: coordinates are never requested, stored or transmitted. The Wi-Fi name is sent in the [AI chat](#ai-chat). |
 | Camera | Scanning configuration QR codes | **No.** Decoding happens on device. |
-| Installed applications | Per-app routing: choosing which apps use the tunnel | **No.** The list stays on the device. With *AI assistant control* on, the names of apps matching an assistant's search are returned to that assistant. |
+| Installed applications | Per-app routing: choosing which apps use the tunnel | **No.** The list stays on the device. With *AI assistant control* on, the names of apps matching an assistant's search are returned to that assistant. The [AI chat](#ai-chat) receives the list if its assistant asks for it. |
 | Notifications | Showing tunnel status | — |
 | Run at startup, ignore battery optimisation | Optional auto-start and keeping the tunnel alive | — |
 
@@ -221,10 +275,11 @@ assistant does with it is governed by that assistant's privacy policy.
 
 * No account, registration or login
 * No third-party analytics, advertising or crash reporting SDKs. Usage
-  statistics are sent only after you answer the one-time question and can be
-  turned off any time
+  statistics are sent only after you answer the one-time question or activate
+  the AI chat
 * No advertising SDKs, and no use of the Advertising ID
-* No collection of browsing history, visited domains or traffic contents
+* No collection of browsing history, visited domains or traffic contents. Logs
+  sent in the [AI chat](#ai-chat) may contain addresses of sites
 * No sale or sharing of personal data
 
 Crash logs are written to local storage. They are shared only if you explicitly
@@ -233,12 +288,13 @@ choose to send them, using the system share dialog, to a destination you pick.
 ## Children
 
 L×Box is not directed at children. It collects no data from anyone, including
-children, unless usage statistics are turned on.
+children, unless usage statistics or the AI chat are turned on.
 
 ## Third parties
 
-The developer shares nothing: usage statistics, when turned on, stay with the
-developer and are not passed to anyone. Requests you or the
+Usage statistics, when turned on, stay with the developer and are not passed to
+anyone. What you send in the [AI chat](#ai-chat) is processed by an AI service on
+the developer's behalf and may pass through Google. Requests you or the
 app make reach the operators of those endpoints — GitHub, Cloudflare, and the
 subscription and rule-set providers you configured — each under its own terms.
 
