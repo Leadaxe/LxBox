@@ -112,18 +112,28 @@ Use of L×Box is allowed only in strict compliance with the laws of the country 
 
 <p align="center">
 <img src="docs/screenshots/home.jpg" width="240" alt="L×Box home screen — node list with ping and one-tap VPN connect"/>
+<img src="docs/screenshots/servers.jpg" width="240" alt="L×Box servers screen — subscriptions with traffic and expiry, folders, a hop chain and WARP"/>
+<img src="docs/screenshots/get_warp.jpg" width="240" alt="L×Box Get WARP — a free Cloudflare WARP tunnel over WireGuard or MASQUE set up inside the app"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/hop_chain.jpg" width="240" alt="L×Box hop chain — one server through another, set in the interface"/>
 <img src="docs/screenshots/routing.jpg" width="240" alt="L×Box routing rules and presets"/>
-<img src="docs/screenshots/statistics.jpg" width="240" alt="L×Box live statistics and connections"/>
+<img src="docs/screenshots/routing_rules.jpg" width="240" alt="L×Box routing rule editor — rule sets, domains, suffixes, IP ranges"/>
 </p>
 <p align="center">
-<img src="docs/screenshots/speed_test.jpg" width="240" alt="L×Box built-in speed test"/>
-<img src="docs/screenshots/dns_settings.jpg" width="240" alt="L×Box DNS server groups and rules"/>
-<img src="docs/screenshots/vpn_settings.jpg" width="240" alt="L×Box VPN service settings"/>
-</p>
-<p align="center">
-<img src="docs/screenshots/routing_rules.jpg" width="240" alt="L×Box routing rule editor"/>
 <img src="docs/screenshots/app_picker.jpg" width="240" alt="L×Box per-app split tunneling"/>
-<img src="docs/screenshots/app_settings.jpg" width="240" alt="L×Box application settings"/>
+<img src="docs/screenshots/dns_settings.jpg" width="240" alt="L×Box DNS servers over UDP, DoT and DoH"/>
+<img src="docs/screenshots/workspaces.jpg" width="240" alt="L×Box workspaces — separate sets of servers and rules"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/statistics.jpg" width="240" alt="L×Box live connections with the rule and exit of each"/>
+<img src="docs/screenshots/url_check.jpg" width="240" alt="L×Box URL check — every step of the route with its timing"/>
+<img src="docs/screenshots/speed_test.jpg" width="240" alt="L×Box built-in speed test"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/vpn_settings.jpg" width="240" alt="L×Box VPN service settings"/>
+<img src="docs/screenshots/config_editor.jpg" width="240" alt="L×Box config editor — the sing-box JSON as it runs"/>
+<img src="docs/screenshots/home_dark.jpg" width="240" alt="L×Box dark theme"/>
 </p>
 
 ---
