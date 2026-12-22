@@ -39,9 +39,23 @@
  "inLanguage": "zh-Hans",
  "image": "https://leadaxe.github.io/LxBox/assets/icon-180.png",
  "screenshot": [
-  "https://leadaxe.github.io/LxBox/assets/home.webp",
-  "https://leadaxe.github.io/LxBox/assets/profiler.webp",
-  "https://leadaxe.github.io/LxBox/assets/dns.webp"
+  "https://leadaxe.github.io/LxBox/assets/shots/home.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/servers.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/add.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/warp.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/chain.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/rules.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/rule.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/apps.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/dns.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/auto.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/spaces.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/profiler.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/check.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/speed.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/config.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/automation.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/dark.webp"
  ],
  "operatingSystem": "Android",
  "applicationCategory": "UtilitiesApplication",
@@ -171,6 +185,12 @@ table.cmp td[data-v="yes"] a{text-decoration-color:var(--line)}
 table.cmp tr.want th{font-weight:680}
 table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 #cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
+.shn{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom img{max-height:94vh;max-width:94vw;width:auto;height:auto;border-radius:24px}
+@media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}
 
 section{padding-block:44px}
 .hero{display:grid;gap:36px;padding-top:28px}
@@ -193,9 +213,11 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses .r span{white-space:nowrap}
 .uses .more{font-size:16px}
 .allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
-.shots{display:grid;gap:28px;margin-top:26px}
-.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
-.shots figcaption{max-width:300px}
+.shots{display:flex;gap:22px;margin-top:22px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0;scroll-snap-align:start}
+.shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
+.shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
+.shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}
 .proto{margin-top:18px;max-width:46em}
 .proto b{font-weight:650}
 table{border-collapse:collapse;width:100%;margin:22px 0 14px}
@@ -206,7 +228,7 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 .priv{background:var(--panel);border-block:1px solid var(--line)}
 .priv p{margin-top:12px;color:var(--soft);max-width:46em}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
-@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:700px){.two{grid-template-columns:1fr 1fr;gap:48px}}
 @media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 .easy{padding-block:44px}
 .easy .ep{color:var(--soft);margin-top:10px;font-size:18px}
@@ -249,10 +271,24 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 </section>
 <section class="w">
 <h2>界面</h2>
-<div class="shots">
-<figure><img src="../assets/home.webp" width="540" height="1160" loading="lazy" alt="节点列表：VLESS REALITY、MASQUE 方式的 WARP、AmneziaWG 方式的 WARP，各自显示延迟"><figcaption>节点列表：VLESS REALITY、MASQUE 方式的 WARP、AmneziaWG 方式的 WARP，各自显示延迟</figcaption></figure>
-<figure><img src="../assets/profiler.webp" width="540" height="1160" loading="lazy" alt="性能分析：哪个应用建立了连接，命中了哪条规则、走了哪个出口"><figcaption>性能分析：哪个应用建立了连接，命中了哪条规则、走了哪个出口</figcaption></figure>
-<figure><img src="../assets/dns.webp" width="540" height="1160" loading="lazy" alt="UDP、DoT、DoH 的 DNS 服务器，可直连或经过 VPN"><figcaption>UDP、DoT、DoH 的 DNS 服务器，可直连或经过 VPN</figcaption></figure>
+<div class="shots" id="shots" tabindex="0">
+<figure data-t="节点列表"><img src="../assets/shots/home.webp" width="540" height="1200" loading="lazy" alt="节点列表: 每个服务器都显示协议和延迟。Auto 选最快的一个，并显示选中了谁。"><figcaption><b>节点列表</b> 每个服务器都显示协议和延迟。Auto 选最快的一个，并显示选中了谁。</figcaption></figure>
+<figure data-t="服务器"><img src="../assets/shots/servers.webp" width="540" height="1200" loading="lazy" alt="服务器: 订阅显示已用流量和剩余天数，文件夹、链路、WARP 和单个服务器都在同一个列表里。"><figcaption><b>服务器</b> 订阅显示已用流量和剩余天数，文件夹、链路、WARP 和单个服务器都在同一个列表里。</figcaption></figure>
+<figure data-t="添加"><img src="../assets/shots/add.webp" width="540" height="1200" loading="lazy" alt="添加: 服务器、链路、自动组或文件夹；剪贴板里的链接、二维码或文件。"><figcaption><b>添加</b> 服务器、链路、自动组或文件夹；剪贴板里的链接、二维码或文件。</figcaption></figure>
+<figure data-t="Get WARP"><img src="../assets/shots/warp.webp" width="540" height="1200" loading="lazy" alt="Get WARP: 通过 WireGuard 或 MASQUE 的免费 Cloudflare WARP 隧道，私钥在设备上生成。"><figcaption><b>Get WARP</b> 通过 WireGuard 或 MASQUE 的免费 Cloudflare WARP 隧道，私钥在设备上生成。</figcaption></figure>
+<figure data-t="链路"><img src="../assets/shots/chain.webp" width="540" height="1200" loading="lazy" alt="链路: 一个服务器套另一个：按顺序排好各跳，链路就成为一个独立节点。"><figcaption><b>链路</b> 一个服务器套另一个：按顺序排好各跳，链路就成为一个独立节点。</figcaption></figure>
+<figure data-t="路由规则"><img src="../assets/shots/rules.webp" width="540" height="1200" loading="lazy" alt="路由规则: 规则自上而下执行，每条把流量送去直连、某个服务器组或拦截。"><figcaption><b>路由规则</b> 规则自上而下执行，每条把流量送去直连、某个服务器组或拦截。</figcaption></figure>
+<figure data-t="规则编辑"><img src="../assets/shots/rule.webp" width="540" height="1200" loading="lazy" alt="规则编辑: 规则可以按规则集、域名、后缀、关键字、正则和 IP 段匹配。"><figcaption><b>规则编辑</b> 规则可以按规则集、域名、后缀、关键字、正则和 IP 段匹配。</figcaption></figure>
+<figure data-t="应用"><img src="../assets/shots/apps.webp" width="540" height="1200" loading="lazy" alt="应用: 勾选规则适用的应用：例如邮件和地图直连，其余走 VPN。"><figcaption><b>应用</b> 勾选规则适用的应用：例如邮件和地图直连，其余走 VPN。</figcaption></figure>
+<figure data-t="DNS"><img src="../assets/shots/dns.webp" width="540" height="1200" loading="lazy" alt="DNS: UDP、DoT、DoH 的 DNS 服务器，各自可开关；规则决定哪些域名去哪里。"><figcaption><b>DNS</b> UDP、DoT、DoH 的 DNS 服务器，各自可开关；规则决定哪些域名去哪里。</figcaption></figure>
+<figure data-t="自动组"><img src="../assets/shots/auto.webp" width="540" height="1200" loading="lazy" alt="自动组: 四种模式：最快节点、负载均衡、保持到失效、按优先级切换。测试地址、间隔和容差都可以自己设。"><figcaption><b>自动组</b> 四种模式：最快节点、负载均衡、保持到失效、按优先级切换。测试地址、间隔和容差都可以自己设。</figcaption></figure>
+<figure data-t="工作区"><img src="../assets/shots/spaces.webp" width="540" height="1200" loading="lazy" alt="工作区: 各自独立的服务器和规则，例如家、办公室和旅行，一点即可切换。"><figcaption><b>工作区</b> 各自独立的服务器和规则，例如家、办公室和旅行，一点即可切换。</figcaption></figure>
+<figure data-t="连接记录"><img src="../assets/shots/profiler.webp" width="540" height="1200" loading="lazy" alt="连接记录: 哪个应用发起了连接、去了哪里、命中了哪条规则、走了哪个服务器。"><figcaption><b>连接记录</b> 哪个应用发起了连接、去了哪里、命中了哪条规则、走了哪个服务器。</figcaption></figure>
+<figure data-t="网址检查"><img src="../assets/shots/check.webp" width="540" height="1200" loading="lazy" alt="网址检查: 一个地址逐步检查：DNS、规则、服务器、TLS、首字节，每一步都有耗时。"><figcaption><b>网址检查</b> 一个地址逐步检查：DNS、规则、服务器、TLS、首字节，每一步都有耗时。</figcaption></figure>
+<figure data-t="测速"><img src="../assets/shots/speed.webp" width="540" height="1200" loading="lazy" alt="测速: 通过所选服务器测延迟、下载和上传，并保留历史记录。"><figcaption><b>测速</b> 通过所选服务器测延迟、下载和上传，并保留历史记录。</figcaption></figure>
+<figure data-t="配置"><img src="../assets/shots/config.webp" width="540" height="1200" loading="lazy" alt="配置: 核心实际运行的 sing-box JSON，可以查看、修改或载入自己的。"><figcaption><b>配置</b> 核心实际运行的 sing-box JSON，可以查看、修改或载入自己的。</figcaption></figure>
+<figure data-t="自动化"><img src="../assets/shots/automation.webp" width="540" height="1200" loading="lazy" alt="自动化: 用 Tasker 或 MacroDroid 启动、停止、切换；手机上的 AI 助手可以运行检查并修改规则。"><figcaption><b>自动化</b> 用 Tasker 或 MacroDroid 启动、停止、切换；手机上的 AI 助手可以运行检查并修改规则。</figcaption></figure>
+<figure data-t="深色主题"><img src="../assets/shots/dark.webp" width="540" height="1200" loading="lazy" alt="深色主题: 浅色、深色或跟随系统。"><figcaption><b>深色主题</b> 浅色、深色或跟随系统。</figcaption></figure>
 </div>
 </section>
 <section class="w">

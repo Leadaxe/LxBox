@@ -114,6 +114,32 @@ var UI={"en":{"search":"Search the site","searchAll":"All results: %1","searchNo
   }
 
   // ---------- страница кейсов: поиск и темы ----------
+  function gallery() {
+    var box = doc.getElementById('shots'); if (!box) return;
+    var figs = all('figure', box), nav = el('div', { 'class': 'shn' }), lock = 0;
+    var btns = figs.map(function (f, i) {
+      var b = el('button', { type: 'button' }, f.getAttribute('data-t'));
+      b.addEventListener('click', function () { mark(i); lock = Date.now(); var to = f.offsetLeft - figs[0].offsetLeft; box.scrollTo({ left: to, behavior: 'smooth' }); setTimeout(function () { if (btns[i].classList.contains('on') && Math.abs(box.scrollLeft - to) > 4 && to < box.scrollWidth - box.clientWidth) box.scrollTo({ left: to }); }, 650); });
+      nav.appendChild(b); return b;
+    });
+    function mark(i) { btns.forEach(function (b, n) { b.classList.toggle('on', n === i); }); }
+    box.parentNode.insertBefore(nav, box); mark(0);
+    box.addEventListener('scroll', function () {
+      if (Date.now() - lock < 700) return;
+      var x = box.scrollLeft + figs[0].offsetLeft, best = 0;
+      figs.forEach(function (f, i) { if (Math.abs(f.offsetLeft - x) < Math.abs(figs[best].offsetLeft - x)) best = i; });
+      if (box.scrollLeft + box.clientWidth >= box.scrollWidth - 4 && best < figs.length - 1 && x > figs[best].offsetLeft + 40) best = figs.length - 1;
+      mark(best);
+    });
+    box.addEventListener('click', function (e) {
+      if (e.target.tagName !== 'IMG') return;
+      var z = el('div', { 'class': 'zoom' }), im = el('img', { src: e.target.src, alt: e.target.alt });
+      z.appendChild(im); doc.body.appendChild(z);
+      function close() { z.remove(); doc.removeEventListener('keydown', key); }
+      function key(ev) { if (ev.key === 'Escape') close(); }
+      z.addEventListener('click', close); doc.addEventListener('keydown', key);
+    });
+  }
   function cases() {
     var box = doc.getElementById('find'); if (!box || box.firstChild) return;
     var groups = all('section.group').map(function (s) {
@@ -305,6 +331,6 @@ var UI={"en":{"search":"Search the site","searchAll":"All results: %1","searchNo
       .catch(function () { if (c) paint(c); });
   }
 
-  function init() { head(); cases(); article(); diagram(); picker(); compare(); live(); }
+  function init() { head(); cases(); article(); diagram(); picker(); compare(); gallery(); live(); }
   init(); rememberedLang();
 })();

@@ -39,9 +39,23 @@
  "inLanguage": "en",
  "image": "https://leadaxe.github.io/LxBox/assets/icon-180.png",
  "screenshot": [
-  "https://leadaxe.github.io/LxBox/assets/home.webp",
-  "https://leadaxe.github.io/LxBox/assets/profiler.webp",
-  "https://leadaxe.github.io/LxBox/assets/dns.webp"
+  "https://leadaxe.github.io/LxBox/assets/shots/home.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/servers.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/add.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/warp.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/chain.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/rules.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/rule.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/apps.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/dns.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/auto.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/spaces.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/profiler.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/check.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/speed.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/config.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/automation.webp",
+  "https://leadaxe.github.io/LxBox/assets/shots/dark.webp"
  ],
  "operatingSystem": "Android",
  "applicationCategory": "UtilitiesApplication",
@@ -171,6 +185,12 @@ table.cmp td[data-v="yes"] a{text-decoration-color:var(--line)}
 table.cmp tr.want th{font-weight:680}
 table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 #cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
+.shn{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom img{max-height:94vh;max-width:94vw;width:auto;height:auto;border-radius:24px}
+@media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}
 
 section{padding-block:44px}
 .hero{display:grid;gap:36px;padding-top:28px}
@@ -193,9 +213,11 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses .r span{white-space:nowrap}
 .uses .more{font-size:16px}
 .allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
-.shots{display:grid;gap:28px;margin-top:26px}
-.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
-.shots figcaption{max-width:300px}
+.shots{display:flex;gap:22px;margin-top:22px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0;scroll-snap-align:start}
+.shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
+.shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
+.shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}
 .proto{margin-top:18px;max-width:46em}
 .proto b{font-weight:650}
 table{border-collapse:collapse;width:100%;margin:22px 0 14px}
@@ -206,7 +228,7 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 .priv{background:var(--panel);border-block:1px solid var(--line)}
 .priv p{margin-top:12px;color:var(--soft);max-width:46em}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
-@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:700px){.two{grid-template-columns:1fr 1fr;gap:48px}}
 @media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 .easy{padding-block:44px}
 .easy .ep{color:var(--soft);margin-top:10px;font-size:18px}
@@ -329,10 +351,24 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 </section>
 <section class="w">
 <h2>Screens</h2>
-<div class="shots">
-<figure><img src="assets/home.webp" width="540" height="1160" loading="lazy" alt="Node list: VLESS REALITY, WARP over MASQUE and WARP over AmneziaWG, each with its ping"><figcaption>Node list: VLESS REALITY, WARP over MASQUE and WARP over AmneziaWG, each with its ping</figcaption></figure>
-<figure><img src="assets/profiler.webp" width="540" height="1160" loading="lazy" alt="Profiler: which app opened a connection, and which rule and exit it used"><figcaption>Profiler: which app opened a connection, and which rule and exit it used</figcaption></figure>
-<figure><img src="assets/dns.webp" width="540" height="1160" loading="lazy" alt="DNS servers over UDP, DoT and DoH, direct or through the VPN"><figcaption>DNS servers over UDP, DoT and DoH, direct or through the VPN</figcaption></figure>
+<div class="shots" id="shots" tabindex="0">
+<figure data-t="Node list"><img src="assets/shots/home.webp" width="540" height="1200" loading="lazy" alt="Node list: Every server with its protocol and ping. Auto picks the fastest one and shows which server it chose."><figcaption><b>Node list</b> Every server with its protocol and ping. Auto picks the fastest one and shows which server it chose.</figcaption></figure>
+<figure data-t="Servers"><img src="assets/shots/servers.webp" width="540" height="1200" loading="lazy" alt="Servers: Subscriptions with used traffic and days left, folders, a hop chain, WARP and a single server in one list."><figcaption><b>Servers</b> Subscriptions with used traffic and days left, folders, a hop chain, WARP and a single server in one list.</figcaption></figure>
+<figure data-t="Add anything"><img src="assets/shots/add.webp" width="540" height="1200" loading="lazy" alt="Add anything: A server, a hop chain, an auto group or a folder; a link from the clipboard, a QR code or a file."><figcaption><b>Add anything</b> A server, a hop chain, an auto group or a folder; a link from the clipboard, a QR code or a file.</figcaption></figure>
+<figure data-t="Get WARP"><img src="assets/shots/warp.webp" width="540" height="1200" loading="lazy" alt="Get WARP: A free Cloudflare WARP tunnel over WireGuard or MASQUE. The private key is created on the device."><figcaption><b>Get WARP</b> A free Cloudflare WARP tunnel over WireGuard or MASQUE. The private key is created on the device.</figcaption></figure>
+<figure data-t="Hop chain"><img src="assets/shots/chain.webp" width="540" height="1200" loading="lazy" alt="Hop chain: One server through another: put the hops in order and the chain becomes a node of its own."><figcaption><b>Hop chain</b> One server through another: put the hops in order and the chain becomes a node of its own.</figcaption></figure>
+<figure data-t="Routing rules"><img src="assets/shots/rules.webp" width="540" height="1200" loading="lazy" alt="Routing rules: Rules run from top to bottom. Each one sends its traffic direct, to a server group or to a block."><figcaption><b>Routing rules</b> Rules run from top to bottom. Each one sends its traffic direct, to a server group or to a block.</figcaption></figure>
+<figure data-t="Rule editor"><img src="assets/shots/rule.webp" width="540" height="1200" loading="lazy" alt="Rule editor: A rule matches rule sets, domains, suffixes, keywords, regular expressions and IP ranges."><figcaption><b>Rule editor</b> A rule matches rule sets, domains, suffixes, keywords, regular expressions and IP ranges.</figcaption></figure>
+<figure data-t="Apps"><img src="assets/shots/apps.webp" width="540" height="1200" loading="lazy" alt="Apps: Tick the apps a rule applies to: for example, the mail and maps go direct, the rest through the VPN."><figcaption><b>Apps</b> Tick the apps a rule applies to: for example, the mail and maps go direct, the rest through the VPN.</figcaption></figure>
+<figure data-t="DNS"><img src="assets/shots/dns.webp" width="540" height="1200" loading="lazy" alt="DNS: DNS servers over UDP, DoT and DoH, each switched on or off, with rules for which names go where."><figcaption><b>DNS</b> DNS servers over UDP, DoT and DoH, each switched on or off, with rules for which names go where.</figcaption></figure>
+<figure data-t="Auto group"><img src="assets/shots/auto.webp" width="540" height="1200" loading="lazy" alt="Auto group: Four modes: fastest node, load balancing, hold until failure and priority failover. Test address, interval and tolerance are yours to set."><figcaption><b>Auto group</b> Four modes: fastest node, load balancing, hold until failure and priority failover. Test address, interval and tolerance are yours to set.</figcaption></figure>
+<figure data-t="Workspaces"><img src="assets/shots/spaces.webp" width="540" height="1200" loading="lazy" alt="Workspaces: Separate sets of servers and rules, for example home, office and travel. Switching takes one tap."><figcaption><b>Workspaces</b> Separate sets of servers and rules, for example home, office and travel. Switching takes one tap.</figcaption></figure>
+<figure data-t="Profiler"><img src="assets/shots/profiler.webp" width="540" height="1200" loading="lazy" alt="Profiler: Which app opened a connection, where it went, which rule matched and which server carried it."><figcaption><b>Profiler</b> Which app opened a connection, where it went, which rule matched and which server carried it.</figcaption></figure>
+<figure data-t="URL check"><img src="assets/shots/check.webp" width="540" height="1200" loading="lazy" alt="URL check: One address step by step: DNS, the rule, the server, TLS and the first byte, each with its time."><figcaption><b>URL check</b> One address step by step: DNS, the rule, the server, TLS and the first byte, each with its time.</figcaption></figure>
+<figure data-t="Speed test"><img src="assets/shots/speed.webp" width="540" height="1200" loading="lazy" alt="Speed test: Ping, download and upload through the chosen server, with a history of earlier runs."><figcaption><b>Speed test</b> Ping, download and upload through the chosen server, with a history of earlier runs.</figcaption></figure>
+<figure data-t="Config"><img src="assets/shots/config.webp" width="540" height="1200" loading="lazy" alt="Config: The sing-box JSON the core runs. Read it, edit it or load your own."><figcaption><b>Config</b> The sing-box JSON the core runs. Read it, edit it or load your own.</figcaption></figure>
+<figure data-t="Automation"><img src="assets/shots/automation.webp" width="540" height="1200" loading="lazy" alt="Automation: Start, stop and switch from Tasker or MacroDroid, and let an AI assistant on the phone run checks and edit rules."><figcaption><b>Automation</b> Start, stop and switch from Tasker or MacroDroid, and let an AI assistant on the phone run checks and edit rules.</figcaption></figure>
+<figure data-t="Dark theme"><img src="assets/shots/dark.webp" width="540" height="1200" loading="lazy" alt="Dark theme: Light, dark or the system setting."><figcaption><b>Dark theme</b> Light, dark or the system setting.</figcaption></figure>
 </div>
 </section>
 <section class="w">
