@@ -68,6 +68,7 @@ ones.
 | Run URLTest | auto-select group |
 | Select server | the auto-select group has a selected member — highlight and scroll to it |
 | View pool | the Direction's auto-select twin in round-robin mode |
+| Open direction | the row is a nested Direction other than the selected one, tunnel up — switches the Direction list at the top to it, the same as picking it there |
 | Turn off / Turn on | WG/AWG node, the core returned its state, tunnel up |
 | View details | always — the node screen |
 | Copy URI | an ordinary node; service nodes and auto-select groups do not have the item |
@@ -110,3 +111,4 @@ ones.
 | 13 | [572](../../../tasks/572-notifications-group-by-code.md) | Released v2.25.7 | Node notifications grouped by code |
 | 14 | [715](../../../tasks/715-auto-twin-pool-label-core-delays.md) | Done | Load balance Auto twin shows the pool label; slot names when no badge |
 | 15 | [761](../../../tasks/761-core-rc2-chain-detour.md) | In progress (branch, waits for core rc2) | The JSON tab of View details shows the node from the core |
+| 16 | [issue 263](https://github.com/Leadaxe/LxBox/issues/263) | Done | Open direction in the menu of a nested Direction; a tap still only highlights, Back does not return |

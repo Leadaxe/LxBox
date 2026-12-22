@@ -784,6 +784,15 @@ class HomeNodeList extends StatelessWidget {
         onViewPool: (isUrltestGroup && controller.isRoundRobinAuto(tag))
             ? () => onViewPool(tag)
             : null,
+        // Обращение 263 — строка-Направление (вложенное, тег ∈ groups):
+        // «Open direction» = тот же путь, что выбор в списке сверху.
+        onOpenDirection: (state.groups.contains(tag) &&
+                tag != state.selectedGroup)
+            ? () {
+                controller.setSelectedGroup(tag);
+                unawaited(controller.applyGroup(tag));
+              }
+            : null,
         // §355 — ⚠-тап: View details сразу на вкладке Dependents
         // («кто сломан этой мёртвой нодой»).
         // §557 — выключатель WG/AWG-узла: только когда ядро отдало его

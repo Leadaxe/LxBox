@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/widgets/node_row.dart';
+import 'package:lxbox/widgets/node_view_item.dart';
+
+/// Обращение 263 — «Open direction» в меню долгого нажатия: пункт есть
+/// только у строки-Направления (передан колбэк), у обычного узла его нет.
+void main() {
+  NodeViewItem item({bool tunnelUp = true}) => NodeViewItem(
+    tag: 'vpn-2',
+    displayLabel: 'VPN warp',
+    active: false,
+    highlighted: false,
+    delay: null,
+    pingBusy: false,
+    tunnelUp: tunnelUp,
+    busy: false,
+    urltestNow: null,
+    hasDetour: false,
+    outboundType: 'selector',
+    protocolLabel: null,
+  );
+
+  Widget host(NodeViewItem i, {VoidCallback? onOpen}) => MaterialApp(
+    home: Scaffold(
+      body: NodeRow(
+        item: i,
+        onHighlight: () {},
+        onActivate: () {},
+        onPing: () {},
+        onOpenDirection: onOpen,
+      ),
+    ),
+  );
+
+  testWidgets('строка-Направление: пункт зовёт колбэк', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(host(item(), onOpen: () => taps++));
+    await tester.longPress(find.byType(NodeRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open direction'));
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  });
+
+  testWidgets('обычный узел: пункта нет', (tester) async {
+    await tester.pumpWidget(host(item()));
+    await tester.longPress(find.byType(NodeRow));
+    await tester.pumpAndSettle();
+    expect(find.text('Open direction'), findsNothing);
+    expect(find.text('Ping'), findsOneWidget);
+  });
+
+  testWidgets('без туннеля пункт неактивен', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(host(item(tunnelUp: false), onOpen: () => taps++));
+    await tester.longPress(find.byType(NodeRow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open direction'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(taps, 0);
+  });
+}

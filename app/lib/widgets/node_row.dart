@@ -30,6 +30,7 @@ class NodeRow extends StatelessWidget {
     this.onRunUrltest,
     this.onSelectServer,
     this.onViewPool,
+    this.onOpenDirection,
     this.onSickTap,
     this.onToggleEndpoint,
     this.onOpenConnectTap,
@@ -56,6 +57,11 @@ class NodeRow extends StatelessWidget {
   /// §208 — non-null только для auto-ноды round_robin-Направления: «View pool» в меню
   /// → попап с текущим составом пула (getPool). Иначе null → пункт скрыт.
   final VoidCallback? onViewPool;
+
+  /// Обращение 263 — non-null только у строки-Направления (тег ∈
+  /// `state.groups`, не выбранное сейчас): «Open direction» в меню
+  /// переключает выпадающий список сверху на это Направление. Иначе пункта нет.
+  final VoidCallback? onOpenDirection;
 
   /// §355 — тап по ⚠-метке корня беды ([NodeViewItem.isSickRoot]) — caller
   /// открывает sheet со списком пострадавших. null при isSickRoot=false.
@@ -546,6 +552,23 @@ class NodeRow extends StatelessWidget {
               title: Text(getLocalText.s("View pool")),
             ),
           ),
+        if (onOpenDirection != null)
+          PopupMenuItem<String>(
+            value: 'open_direction',
+            enabled: item.tunnelUp && !item.busy,
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                Icons.subdirectory_arrow_right,
+                size: 20,
+                color: (item.tunnelUp && !item.busy)
+                    ? null
+                    : Theme.of(context).disabledColor,
+              ),
+              title: Text(getLocalText.s("Open direction")),
+            ),
+          ),
         if (onToggleEndpoint != null)
           PopupMenuItem<String>(
             value: 'toggle_endpoint',
@@ -600,6 +623,8 @@ class NodeRow extends StatelessWidget {
         onSelectServer?.call();
       case 'view_pool':
         onViewPool?.call();
+      case 'open_direction':
+        onOpenDirection?.call();
       case 'activate':
         onActivate();
       case 'run_urltest':
