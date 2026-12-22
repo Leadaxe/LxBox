@@ -23,7 +23,7 @@ import 'secret_labels.dart';
 const int _kMaxRequestBytes = 1024 * 1024;
 
 /// Предел тела одного ответа модели.
-const int kAiMaxResultBytes = 128 * 1024;
+const int kAiMaxResultBytes = 1024 * 1024;
 
 const Set<String> _kMethods = {'GET', 'POST', 'PUT', 'PATCH', 'DELETE'};
 

@@ -142,7 +142,7 @@ class AiChatController extends ChangeNotifier {
   final List<Duration> retryDelays;
 
   /// Предел ответов телефона в одном шаге: у сервера потолок всего запроса.
-  static const _maxStepBytes = 450 * 1024;
+  static const _maxStepBytes = 1536 * 1024;
 
   AiChatDeviceState _device = const AiChatDeviceState();
   bool _loaded = false;

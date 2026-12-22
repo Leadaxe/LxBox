@@ -27,6 +27,7 @@ void main() {
   late List<Object?> replies; // Map — ответ, null — обрыв
   late List<String> calls;
   late int statistics;
+  late String big; // тело ответа GET /state
   late AiChatController chat;
 
   setUpAll(loadTestRegistry);
@@ -39,6 +40,7 @@ void main() {
     sent = [];
     replies = [];
     calls = [];
+    big = '';
     statistics = 0;
     DebugRegistry.I.home = HomeController();
     DebugRegistry.I.sub = SubscriptionController();
@@ -78,7 +80,9 @@ void main() {
                       {'method': 'GET|PUT', 'path': '/rules', 'auth': true},
                     ],
                   }
-                : {'ok': true});
+                : req.path == '/state' && big.isNotEmpty
+                    ? {'big': big}
+                    : {'ok': true});
           });
         }
         return AiBatchRunner(
@@ -252,6 +256,26 @@ void main() {
       await chat.send('stop');
       expect([event(3)['type'], event(3)['text']], ['message', 'stop']);
       expect(calls, isNot(contains('GET /rules')));
+    });
+
+    test('ответы шага делят 1,5 МБ: что не влезло — с пометкой', () async {
+      await activated();
+      big = 'x' * (900 * 1024);
+      replies = [
+        runs([c('GET /state'), c('GET /state'), c('GET /rules')]),
+        says('ok'),
+      ];
+      await chat.send('x');
+      final r = event(1)['results'] as List;
+      expect([for (final x in r) (x as Map)['status']], [200, 200, 200]);
+      expect((r[0] as Map)['body'], {'big': big});
+      expect((r[1] as Map)['body'], containsPair('size', greaterThan(900 * 1024)));
+      expect((r[2] as Map)['body'], {'ok': true});
+
+      big = 'x' * (1024 * 1024);
+      replies = [runs([c('GET /state')]), says('ok')];
+      await chat.send('y');
+      expect(((event(3)['results'] as List).single as Map)['status'], 413);
     });
 
     test('удаление всё равно ждёт кнопки', () async {

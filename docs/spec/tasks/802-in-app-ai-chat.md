@@ -59,7 +59,8 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
   decision and the chat is not on the screen, the menu item «AI chat» and
   the ≡ button of the home screen get an orange dot until the chat is opened (owner, 2026-12-22). A message that was
   not sent stays in the input when the chat is closed.
-- A read answer is at most 128 KiB, the answers of one step 450 KiB; a larger
+- A read answer is at most 1 MiB, the answers of one step 1.5 MiB (the
+  server takes a request of 2 MiB; owner, 2026-12-22); a larger
   one is replaced by its size, the model narrows the request.
 - After a change batch the app adds `rebuild {status, body}` to the result next
   to which it rebuilt the config. A failed rebuild cancels the VPN restart.
