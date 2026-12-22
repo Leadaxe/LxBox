@@ -83,6 +83,7 @@ code — about the logic and the order in which to set things up.
   - [A service closed in your country goes through its own direction](#a-service-closed-in-your-country-goes-through-its-own-direction)
 - [Get WARP adds a server without a subscription](#get-warp-adds-a-server-without-a-subscription)
 - [A Tailscale node adds the phone to your Tailscale network](#a-tailscale-node-adds-the-phone-to-your-tailscale-network)
+  - [Devices shows how the phone is connected to each device](#devices-shows-how-the-phone-is-connected-to-each-device)
 - [The server list filters, labels and copies servers as links](#the-server-list-filters-labels-and-copies-servers-as-links)
   - [Ping is a request through the node, not a TCP check](#ping-is-a-request-through-the-node-not-a-tcp-check)
 - [Regular expressions (regex)](#regular-expressions-regex)
@@ -3360,6 +3361,44 @@ traffic; without it the port is chosen automatically. `relay_server_port` is
 the port on which the node accepts relay connections from other Tailscale
 nodes. A Tailscale node with either port cannot stand at position 2 or
 further of a hop chain.
+
+### Devices shows how the phone is connected to each device
+
+The **Devices** list shows the path from the phone to each device of your
+Tailscale network: direct or through a relay. Where it is: long press on the
+Tailscale node → View details → Network → Devices. With the VPN off the tab
+says `Start VPN to see the network.`
+
+The path is the third line of a device:
+
+| Line | Meaning |
+|---|---|
+| Green bolt, `direct 1.2.3.4:41641` | Packets go straight between the devices over UDP, to the address shown. |
+| Orange cloud, `relay ams` | Packets go through a Tailscale relay server (DERP). The letters are the code of the region where this device's home relay is: `ams` is Amsterdam. |
+| `relay` | Packets go through a relay; the app does not know its region. |
+| `peer relay` | Packets go through another device of your Tailscale network. |
+| No line | The phone has sent nothing to this device: Tailscale opens the tunnel with the first packet. |
+| `last seen 33h ago` | The device is offline; the number is how long ago it was online. |
+
+`key expired` is added to the line when the device's key has expired.
+
+The exit in use in the **Exit node** block has the same path and the age of
+the last WireGuard handshake: `relay ams · handshake 5 min ago`.
+
+A tap on a device opens its page with the **Ping** button. Ping sends up to
+five requests and writes a line for each: `12 ms, direct, 1.2.3.4:41641`,
+`48 ms, relay ams`, or `No reply:` with the reason.
+
+The online dot of a device means that the control server sees it. Whether
+packets reach the device is what Ping shows. To talk to a device through a
+relay, the phone connects to that device's home relay. If the phone's network
+does not let it reach that relay, Ping answers `No reply:` and an exit through
+that device opens no sites, although the device is online. The check: the
+same Ping from another network.
+
+L×Box has no `tailscale status`, `tailscale netcheck` or `tailscale ping`
+commands: the Tailscale node runs inside the core, and no separate Tailscale
+program is installed. The Devices list and Ping give the same information.
 
 ---
 
