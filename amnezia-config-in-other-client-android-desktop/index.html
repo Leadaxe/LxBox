@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amnezia config in another client: Windows, macOS, Android</title>
+<meta name="description" content="Use an Amnezia vpn:// key or AmneziaWG .conf outside AmneziaVPN: where to paste it in Sing-Box Launcher and L×Box, what is read and what stays behind.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/amnezia-config-in-other-client-android-desktop/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Amnezia config in another client: Windows, macOS, Android">
+<meta property="og:description" content="Use an Amnezia vpn:// key or AmneziaWG .conf outside AmneziaVPN: where to paste it in Sing-Box Launcher and L×Box, what is read and what stays behind.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I use an Amnezia config in another VPN client?",
+   "description": "Use an Amnezia vpn:// key or AmneziaWG .conf outside AmneziaVPN: where to paste it in Sing-Box Launcher and L×Box, what is read and what stays behind.",
+   "url": "https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "Sing-Box Launcher",
+    "operatingSystem": "Windows, macOS, Linux",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://github.com/Leadaxe/singbox-launcher"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I use an Amnezia config in another VPN client?",
+     "item": "https://leadaxe.github.io/LxBox/amnezia-config-in-other-client-android-desktop/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../amnezia-config-in-other-client-android-desktop/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/amnezia-config-in-other-client-android-desktop/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I use an Amnezia config in another VPN client?</h1>
+<p class="route"><span>vpn:// key or .conf</span> <span>→ Sing-Box Launcher or L×Box</span> <span>→ AmneziaWG server</span> <span>→ internet</span></p>
+<p>Paste the <code>vpn://</code> key into <a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a> on Windows and macOS or into L×Box on Android. Both read the key without conversion, and both open an AmneziaWG <code>.conf</code> file. They take WireGuard and AmneziaWG servers from the key. OpenVPN, Cloak and XRay parts are skipped.</p>
+<h2 id="which-file-you-have">Which file you have</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">What you have</th><th scope="col">Sing-Box Launcher</th><th scope="col">L×Box</th></tr></thead><tbody><tr><td>a <code>vpn://…</code> key as text</td><td>paste</td><td>paste</td></tr><tr><td>a <code>.vpn</code> file: the same key in a file</td><td><b>Add from file</b></td><td><b>Import from file…</b></td></tr><tr><td>a <code>.conf</code> file, AmneziaWG or WireGuard</td><td><b>Add from file</b> or paste the text</td><td><b>Import from file…</b> or paste the text</td></tr><tr><td>a <code>.backup</code> file of AmneziaVPN</td><td>no</td><td>no</td></tr></tbody></table></div>
+<p>If the server is yours, AmneziaVPN makes both kinds. In its <a href="https://docs.amnezia.org/documentation/instructions/share-connection">sharing screen</a> the format “For the AmneziaVPN app” gives a <code>vpn://</code> key, and “AmneziaWG native format” gives a <code>.conf</code>. The same page says that each guest connection is for one device, so create one for the computer and another for the phone.</p>
+<h2 id="windows-and-macos">Windows and macOS</h2>
+<ol><li>Install the launcher. The <a href="../sing-box-gui-windows/">Windows</a> and <a href="../sing-box-client-macos/">macOS</a> pages show which file to download.</li><li>Press <b>⚙️ Configurator</b> and open the <b>Sources</b> tab.</li><li>Paste the <code>vpn://</code> key or the text of the <code>.conf</code> into the field and press <b>Add</b>. For a file use <b>⋮ → Add from file</b>: it accepts <code>.conf</code>, <code>.vpn</code> and <code>.txt</code>.</li><li>Look at the list. If the key holds several WireGuard or AmneziaWG configs, each becomes a server of its own.</li><li>Press <b>Save</b>, return to <b>Local</b> and press <b>Start</b>.</li></ol>
+<p>The <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/Protocols.md">protocol page of the launcher</a> describes how the key is unpacked. The format itself is open: Amnezia publishes a <a href="https://github.com/amnezia-vpn/config-decoder">decoder</a>.</p>
+<h2 id="android">Android</h2>
+<ol><li>In L×Box open <b>≡ → Subscriptions &amp; proxy</b>.</li><li>Copy the key and tap <b>⋮ → Paste from clipboard</b>, or choose <b>⋮ → Import from file…</b> for a <code>.conf</code> or <code>.vpn</code> file.</li><li>Go back to the home screen, choose the server and tap <b>Start</b>.</li></ol>
+<p>The obfuscation fields and QR codes are described in <a href="../amneziawg-wireguard-obfuscation-android/">AmneziaWG on Android</a>. Other ways to bring servers in are in the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/MIGRATION.md#from-amneziavpn">migration guide</a>.</p>
+<h2 id="what-is-read-and-what-is-not">What is read and what is not</h2>
+<p><b>Read:</b> the keys, the addresses, the server, <code>AllowedIPs</code>, the MTU and the <a href="https://docs.amnezia.org/documentation/amnezia-wg/">AmneziaWG fields</a>: <code>Jc</code>, <code>Jmin</code>, <code>Jmax</code>, <code>S1</code>–<code>S4</code>, <code>H1</code>–<code>H4</code>, <code>I1</code>–<code>I5</code>.</p>
+<p><b>Not used in the launcher:</b> the <code>DNS</code> line of the config. The launcher shows a note about it and resolves names through its own <b>DNS</b> tab. If you need that address, add it there.</p>
+<p><b>Set up again by hand:</b> the lists of sites and apps from AmneziaVPN. In the launcher this is done on the <b>Rules</b> tab, in L×Box in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">Routing → Rules</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>In the launcher open a site from <b>Diagnostics → IP Check Services</b>. In L×Box open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a> in the browser. The address must be the address of your server.</li><li>Open a page with many pictures. If small pages load and this one hangs, look at the MTU below.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b><code>vpn:// profile has no WireGuard/AmneziaWG config</code>.</b> The key was made for another protocol, and the message lists what is inside. Create the connection again and choose AmneziaWG as the protocol. The steps are in the <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#a-wireguard--warp-conf-or-an-amnezia-vpn-link-adds-nothing">troubleshooting guide</a>.</p>
+<p><b>The key was added to AmneziaVPN long ago, and you do not have it.</b> For a server added by key the app shows neither the key nor the config, and its <code>.backup</code> file is encrypted. Look for the original message with the key, or ask the owner of the server for a new one.</p>
+<p><b>Connected, but pages hang or do not load.</b> Configs often say <code>MTU = 1420</code>. The launcher keeps this number and warns when it is above 1360, because AmneziaWG adds bytes to packets. Change the line in the <code>.conf</code> to 1360, or to 1280 if that does not help, and add the file again. If there is no MTU in the file, 1360 is used.</p>
+<p><b>The phone and the computer push each other out.</b> They use one config. A WireGuard server remembers <a href="https://www.wireguard.com/#built-in-roaming">the last address of each key</a>, so two devices with one key take the connection from each other. Make a config for each device.</p>
+<p><b>AmneziaVPN is still connected.</b> Turn it off before <b>Start</b>. Android keeps <a href="https://developer.android.com/develop/connectivity/vpn">one VPN active at a time</a>. On a computer both programs would change the routes.</p>
+<p><b>The key is a password.</b> Whoever has it can use your server. Do not post it in a public chat when you ask for help.</p>
+</article>
+<section class="end">
+<h2>Get Sing-Box Launcher</h2><p>Free and open source. Windows, macOS and Linux (built from source).</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/singbox-launcher/releases/latest">Download from GitHub Releases</a></li><li><a href="https://github.com/Leadaxe/singbox-launcher">Source and README</a></li><li><a href="../">L×Box for Android</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../amneziawg-wireguard-obfuscation-android/">How do I set up AmneziaWG and WireGuard obfuscation on Android?</a></li><li><a href="../sing-box-gui-windows/">How do I run sing-box on Windows with a normal window?</a></li><li><a href="../transfer-vpn-settings-new-phone-desktop/">How do I transfer VPN settings to a new phone or a computer?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

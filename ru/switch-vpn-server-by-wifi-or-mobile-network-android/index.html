@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPN на Android: свой сервер для Wi-Fi и для мобильной сети</title>
+<meta name="description" content="Один сервер для Wi-Fi, другой для мобильного интернета в одном приложении: правило по типу сети в L×Box без доступа к геолокации и проверка маршрута.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/switch-vpn-server-by-wifi-or-mobile-network-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/switch-vpn-server-by-wifi-or-mobile-network-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/switch-vpn-server-by-wifi-or-mobile-network-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/switch-vpn-server-by-wifi-or-mobile-network-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VPN на Android: свой сервер для Wi-Fi и для мобильной сети">
+<meta property="og:description" content="Один сервер для Wi-Fi, другой для мобильного интернета в одном приложении: правило по типу сети в L×Box без доступа к геолокации и проверка маршрута.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/switch-vpn-server-by-wifi-or-mobile-network-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как сделать, чтобы в Wi-Fi работал один VPN-сервер, а в мобильной сети другой?",
+   "description": "Один сервер для Wi-Fi, другой для мобильного интернета в одном приложении: правило по типу сети в L×Box без доступа к геолокации и проверка маршрута.",
+   "url": "https://leadaxe.github.io/LxBox/ru/switch-vpn-server-by-wifi-or-mobile-network-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/switch-vpn-server-by-wifi-or-mobile-network-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как сделать, чтобы в Wi-Fi работал один VPN-сервер, а в мобильной сети другой?",
+     "item": "https://leadaxe.github.io/LxBox/ru/switch-vpn-server-by-wifi-or-mobile-network-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../switch-vpn-server-by-wifi-or-mobile-network-android/" hreflang="en" lang="en">English</a><a href="../../ru/switch-vpn-server-by-wifi-or-mobile-network-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как сделать, чтобы в Wi-Fi работал один VPN-сервер, а в мобильной сети другой?</h1>
+<p class="route"><span>телефон в Wi-Fi</span> <span>→ сервер А</span> <span>→ сайт</span> <br><span>телефон в мобильной сети</span> <span>→ сервер Б</span> <span>→ сайт</span></p>
+<p>Добавьте в L×Box одно правило: если сеть мобильная, трафик идёт через сервер Б. Всё остальное по-прежнему идёт через сервер А. VPN остаётся включённым, маршрут меняется вместе с сетью. Доступ к геолокации не нужен: правило смотрит на тип сети, а не на её имя.</p>
+<h2 id="правило-или-автогруппа">Правило или автогруппа?</h2>
+<p>Сервер, который отвечает в домашнем Wi-Fi, может молчать в сети оператора. Решений два, и задачи у них разные.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Что нужно</th><th scope="col">Что настроить</th></tr></thead><tbody><tr><td>В мобильной сети всегда сервер Б</td><td>правило по <b>Network type</b>, оно описано ниже</td></tr><tr><td>Тот сервер, который отвечает, в любой сети</td><td><a href="../auto-switch-vpn-servers/">автогруппа</a></td></tr><tr><td>Определённый сервер в одной определённой сети Wi-Fi</td><td>правило по имени Wi-Fi, оно тоже ниже</td></tr><tr><td>Дома без сервера, в остальных местах через сервер</td><td><a href="../vpn-off-home-wifi-on-public-wifi-android/">дома напрямую</a></td></tr></tbody></table></div>
+<p>Автогруппа при смене сети проверяет свои серверы заново. Что она выберет, зависит от проверки и от режима группы. Правило ничего не проверяет: мобильная сеть — значит, сервер Б.</p>
+<h2 id="сервер-а-для-всего">Сервер А для всего</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<ol><li>Откройте <b>≡ → Subscriptions &amp; proxy</b> и добавьте оба сервера.</li><li>На главном экране выберите <code>VPN ①</code> и нажмите на сервер А.</li><li>В <b>Routing → Rules</b> посмотрите на последнюю строку, <b>Default traffic (no rule matched)</b>. В ней должно стоять <code>VPN ①</code>.</li></ol>
+<h2 id="сервер-б-для-мобильной-сети">Сервер Б для мобильной сети</h2>
+<ol><li>В <b>Routing → Rules</b> нажмите <b>Add rule</b>.</li><li>Нажмите <b>+ Condition → Network type</b> и выберите сотовую сеть.</li><li>Откройте список <b>Action</b>, разверните <b>Servers</b> и выберите сервер Б.</li><li>Сохраните правило и перезапустите VPN.</li></ol>
+<p>Новое правило встаёт в конец списка, сразу над <b>Default traffic</b>. Правила <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#3-rules-задаёт-исключения-и-выход-по-умолчанию">читаются сверху вниз</a>, срабатывает первое подходящее. Если у приложения или сайта есть своё правило выше, оно действует в обеих сетях. Чтобы мобильная сеть была важнее, перетащите новое правило выше.</p>
+<h2 id="если-сервер-б-пришёл-с-подпиской">Если сервер Б пришёл с подпиской</h2>
+<p>Серверов из подписки в списке <b>Action</b> нет: после обновления подписки их имена могут стать другими. Создайте <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">направление</a> и укажите в правиле его.</p>
+<ol><li>В <b>Routing → Directions</b> нажмите <b>Add direction</b> и задайте тег <code>mobile</code>.</li><li>В поле <b>Node filter (regex)</b> впишите часть имени серверов, например <code>Germany</code>. Редактор покажет, сколько серверов подошло.</li><li>Включите <b>Include auto (urltest)</b>, если выбирать среди них должен L×Box. Иначе сервер для <code>mobile</code> выбираете вы на главном экране.</li><li>В правиле поставьте <code>mobile</code> в поле <b>Action</b>.</li></ol>
+<p>С направлением мобильный сервер меняется прямо на главном экране, правило открывать не нужно.</p>
+<h2 id="свой-сервер-для-одной-сети-wi-fi">Свой сервер для одной сети Wi-Fi</h2>
+<p>Для определённой сети возьмите <b>+ Condition → Wi-Fi → Add current</b>. Это условие читает имя сети, поэтому Android требует доступ к местоположению, а с Android 13 ещё и к устройствам поблизости. Оба разрешения включаются в <b>App Settings → Diagnostics → System setup</b>. Почему так, объясняет страница Android <a href="https://developer.android.com/develop/connectivity/wifi/wifi-permissions">о разрешениях Wi-Fi</a>.</p>
+<p>Для Wi-Fi и для мобильной сети заведите два правила. Внутри одного правила <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#правило-срабатывает-когда-совпали-все-его-условия">должны совпасть все условия</a>, поэтому правило, где стоят и сотовая сеть, и имя Wi-Fi, не сработает.</p>
+<p>В условии <b>Network type</b> есть и переключатель <b>Metered network</b>. Под него подходят сети, которые Android считает <a href="https://developer.android.com/reference/android/net/NetworkCapabilities#NET_CAPABILITY_NOT_METERED">лимитными</a>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>В Wi-Fi откройте <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. В строке <code>ip</code> будет адрес сервера А.</li><li>Выключите Wi-Fi, подождите несколько секунд и обновите страницу. В строке будет сервер Б.</li><li>Откройте <b>Statistics → Conns</b>. У каждого соединения видны <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#statistics-показывает-через-какие-серверы-прошло-соединение">правило и сервер</a>.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Звонок или загрузка обрываются при переходе.</b> Когда телефон переходит между Wi-Fi и мобильной сетью, L×Box закрывает старые соединения, и приложения открывают новые уже по новому правилу. При переходе из одного Wi-Fi в другой этого не происходит: открытое соединение может остаться на прежнем маршруте, пока не закроется.</p>
+<p><b>В мобильной сети сайты не открываются, хотя сервер жив.</b> Загляните в <b>Routing → DNS</b>. DNS-сервер, у которого в <b>Outbound (detour)</b> стоит <code>vpn-1</code>, и здесь идёт через сервер А. Группа Shield DNS, которая стоит по умолчанию, ходит напрямую и <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#group-и-shield-dns-собирают-несколько-серверов-под-одним-тегом">от туннеля не зависит</a>.</p>
+<p><b>Сервер Б упал.</b> Замену правило не ищет. Поставьте в <b>Action</b> не одиночный сервер, а автогруппу, и добавьте в неё запасной.</p>
+<p><b>Wi-Fi раздаёт другой телефон.</b> Для вашего телефона это Wi-Fi, хотя дальше трафик идёт через мобильную сеть. Правило для сотовой сети там не сработает. Может помочь <b>Metered network</b>, если Android отметил эту точку доступа как лимитную.</p>
+<p><b>Нужен другой набор настроек, а не другой сервер.</b> Целые наборы хранят <a href="../vpn-profiles-home-work-android/">рабочие пространства</a>, они переключаются вручную.</p>
+<p>В <a href="https://sing-box.sagernet.org/configuration/route/rule/">документации sing-box</a> поля этих условий называются <code>network_type</code>, <code>network_is_expensive</code> и <code>wifi_ssid</code>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">Как включать VPN только в чужом Wi-Fi, а дома ходить напрямую?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../automate-vpn-tasker-wifi/">Как автоматически отключать VPN на домашнем Wi-Fi?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPN on the home router: how to cover the phone when away</title>
+<meta name="description" content="The router&#x27;s VPN covers the phone only at home. Set up L×Box for other networks, avoid a double tunnel on home Wi-Fi and keep access to the home network.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/home-router-vpn-phone-away-from-home/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VPN on the home router: how to cover the phone when away">
+<meta property="og:description" content="The router&#x27;s VPN covers the phone only at home. Set up L×Box for other networks, avoid a double tunnel on home Wi-Fi and keep access to the home network.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "My router runs the VPN. What do I do with the phone outside the house?",
+   "description": "The router's VPN covers the phone only at home. Set up L×Box for other networks, avoid a double tunnel on home Wi-Fi and keep access to the home network.",
+   "url": "https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "My router runs the VPN. What do I do with the phone outside the house?",
+     "item": "https://leadaxe.github.io/LxBox/home-router-vpn-phone-away-from-home/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../home-router-vpn-phone-away-from-home/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/home-router-vpn-phone-away-from-home/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>My router runs the VPN. What do I do with the phone outside the house?</h1>
+<p class="route"><span>phone at home</span> <span>→ router with VPN</span> <span>→ internet</span> <br><span>phone outside</span> <span>→ L×Box</span> <span>→ your server</span> <span>→ internet</span></p>
+<p>The router's VPN covers the devices connected to the router. Once the phone is on mobile data, it does not pass through the router, so it needs a VPN of its own. Put L×Box on it, add a server and one rule: on home Wi-Fi the traffic goes <code>direct</code>, that is, to the router. The app stays on all the time, and there is no second tunnel inside the first one at home.</p>
+<h2 id="what-you-get">What you get</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Where the phone is</th><th scope="col">What L×Box does</th><th scope="col">Address that sites see</th></tr></thead><tbody><tr><td>home Wi-Fi</td><td>sends traffic to the router as is</td><td>the VPN of the router</td></tr><tr><td>mobile data</td><td>sends traffic through your server</td><td>your server</td></tr><tr><td>any other Wi-Fi</td><td>sends traffic through your server</td><td>your server</td></tr></tbody></table></div>
+<p><code>direct</code> in L×Box means “without a server of this app”. At home the packets still reach the router, and the router handles them by its own settings, like the packets of a TV or a laptop.</p>
+<h2 id="which-server-to-give-the-phone">Which server to give the phone</h2>
+<ul><li><b>The same one as on the router.</b> Get a separate key or config for the phone. With WireGuard this is required: the server keeps <a href="https://www.wireguard.com/#built-in-roaming">one current address per key</a>, so the phone and the router would take the connection from each other.</li><li><b>The home itself.</b> If a computer at home is always on, it can become a <a href="../tailscale-exit-node-android/">Tailscale exit node</a>, and the phone goes to the internet through your home.</li><li><b>Nothing yet.</b> You can start with <a href="../free-vpn-android-without-server/">free servers</a>.</li></ul>
+<h2 id="set-up-the-phone">Set up the phone</h2>
+<ol><li>Open <b>≡ → Subscriptions &amp; proxy</b> and add the server: <b>⋮ → Paste from clipboard</b> for a link, <b>⋮ → Import from file…</b> for a <code>.conf</code>.</li><li>On the home screen choose <code>VPN ①</code>, tap the server and then <b>Start</b>.</li><li>In <b>Routing → Rules</b> the last row, <b>Default traffic (no rule matched)</b>, should say <code>VPN ①</code>.</li></ol>
+<p>The phone is now covered outside. At home, until you add the rule below, the traffic goes through a tunnel inside the router's tunnel.</p>
+<h2 id="remove-the-double-tunnel-at-home">Remove the double tunnel at home</h2>
+<ol><li>Connect to your home Wi-Fi.</li><li>In <b>Routing → Rules</b> tap <b>Add rule</b> and set <b>Action</b> to <code>direct</code>.</li><li>Tap <b>+ Condition → Wi-Fi → Add current</b> and save.</li><li>Drag the rule up. Everything above it keeps <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">its own exit</a> at home as well.</li><li>Restart the VPN.</li></ol>
+<p>To read the name of a Wi-Fi network, the app needs two Android permissions. They and the case of several access points are described in <a href="../vpn-off-home-wifi-on-public-wifi-android/">direct at home, VPN on public Wi-Fi</a>.</p>
+<h2 id="reach-the-home-network-from-outside">Reach the home network from outside</h2>
+<p>The VPN server on the internet does not lead to your NAS or printer. For that, add a <b>Tailscale</b> server to the same app, next to the first one. The steps are in <a href="../home-nas-tailscale-and-vpn-android/">Tailscale for a home NAS plus your own VPN</a>. For devices that cannot run Tailscale you need a <a href="https://tailscale.com/docs/features/subnet-routers">subnet router</a> at home. The router can take this role if Tailscale runs on it.</p>
+<p>The order of rules matters here. Keep the preset <b>Tailscale networks</b> above the home rule. Then the devices of your tailnet open by the same addresses at home and outside.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>At home open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. The <code>ip</code> line shows the VPN address of the router, the same as on a laptop at home.</li><li>Turn Wi-Fi off, wait a few seconds and reload the page. The line shows the phone's server.</li><li>At home open <b>Statistics → Conns</b>. The connections show <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">the home rule and <code>direct</code></a>.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>At home the page shows the phone's server.</b> The home rule did not fire. Check the permissions and the place of the rule in the list.</p>
+<p><b>At home the page shows the address of your provider.</b> L×Box handed the traffic to the router, and the router sent it without a VPN. Look at the router: L×Box does not see whether its tunnel is up. If the router has a list of devices for the VPN, the phone may be missing from it.</p>
+<p><b>The guest network.</b> It has another name, and on some routers other VPN settings. For L×Box it is one more foreign network, so traffic goes through the server until you add this name to the rule.</p>
+<p><b>The VPN icon stays on at home.</b> The app is running and applies its rules. If another program needs the VPN slot at home, <a href="../automate-vpn-tasker-wifi/">Tasker or MacroDroid</a> can turn L×Box off by the Wi-Fi name.</p>
+<p><b>Traffic must not leave without a VPN outside.</b> Android has <a href="https://developer.android.com/develop/connectivity/vpn#always-on">Always-on VPN</a> and a switch that blocks connections without it. See <a href="../vpn-drops-traffic-leak-android/">what happens when the VPN drops</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">How do I use a VPN only on public Wi-Fi and not at home?</a></li><li><a href="../home-nas-tailscale-and-vpn-android/">How do I reach my home NAS over Tailscale while another VPN is on?</a></li><li><a href="../tailscale-exit-node-android/">How do I use my home computer as a VPN exit for an Android phone or TV?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>
