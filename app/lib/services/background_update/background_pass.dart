@@ -4,7 +4,11 @@ import '../../controllers/subscription_controller.dart';
 import '../app_log.dart';
 import '../build_records_store.dart' show BuildRecordsStore;
 import '../pending_group_picks.dart';
+import '../../vpn/box_vpn_client.dart' show CoreCheck;
 import '../contract/registry.dart';
+import '../core_reject/core_reject_guard.dart';
+import '../core_reject/core_reject_runner.dart';
+import '../core_reject/core_reject_state.dart';
 import '../debug/debug_registry.dart';
 import '../install_source.dart';
 import '../l10n/locale_controller.dart';
@@ -126,13 +130,37 @@ Future<void> runBackgroundUpdatePass() async {
       if (await SettingsStorage.getAutoReloadOnChange()) wantReload = true;
     }
 
-    // Запись конфига — как у окна, без проверки ядром (решение владельца
-    // 11.12: «если не поднялось — остановить и всё»). Ядро, не принявшее
-    // конфиг при перезапуске или старте с плитки, закрывает туннель с
-    // причиной в уведомлении и плашкой при открытии окна.
+    // Запись конфига — как у окна. Перед перезапуском живого VPN — проба
+    // ядром (задача 818, решение владельца 22.12.2026): узлы, которые ядро
+    // отвергает, выключаются тем же циклом, что у перезапуска из окна; отказ
+    // не про узел или молчание ядра — конфиг не пишется и не применяется, VPN
+    // остаётся на прежнем, причину покажет окно при открытии.
     var reloaded = false;
+    var disabled = const <DisabledNode>[];
+    String? refusal;
+    var withheld = false;
     if (rebuild && !halted) {
-      final config = await sub.generateConfig();
+      var config = await sub.generateConfig();
+      var reloadNow = config != null &&
+          wantReload &&
+          !halted &&
+          await BackgroundUpdateBridge.tunnelUp();
+      if (config != null && reloadNow) {
+        final verdict = await checkBeforeBackgroundReload(
+          sub: sub,
+          config: config,
+          check: BackgroundUpdateBridge.checkConfig,
+        );
+        disabled = verdict.disabled;
+        refusal = verdict.refusal;
+        config = verdict.config;
+        if (config == null) {
+          reloadNow = false;
+          withheld = true;
+          AppLog.I.warning('background update: restart skipped, '
+              '${refusal != null ? 'the core refused the config: $refusal' : 'no answer from the core'}');
+        }
+      }
       if (config != null) {
         // Пары выбора групп без VPN — под этот текст до его записи.
         await PendingGroupPicks.configSaving(config,
@@ -140,13 +168,12 @@ Future<void> runBackgroundUpdatePass() async {
         final saved = await BackgroundUpdateBridge.saveConfig(config);
         // Записи сборки — рядом с конфигом, как у окна.
         if (saved.ok) await BuildRecordsStore.configSaved(config);
-        if (saved.ok &&
-            saved.changed &&
-            wantReload &&
-            !halted &&
-            await BackgroundUpdateBridge.tunnelUp()) {
+        if (saved.ok && saved.changed && reloadNow && !halted) {
           reloaded = await BackgroundUpdateBridge.reloadVpn();
         }
+      } else if (withheld) {
+        // Проба ядром не пустила конфиг: настройки новее конфига, окно
+        // пересоберёт при открытии.
       } else {
         // Сборка не удалась или конфиг закреплён (Debug API): настройки
         // новее конфига, окно пересоберёт при открытии и покажет причину.
@@ -157,19 +184,24 @@ Future<void> runBackgroundUpdatePass() async {
     // Перезапущенный VPN уже на новом составе: плашка «применится при
     // старте» была бы неправдой (у окна в этом случае — короткая
     // всплывашка, которую без окна показать некому).
-    if ((subsChanged || rs.changed) && !reloaded) {
+    final notice = (subsChanged || rs.changed) && !reloaded;
+    if (notice || disabled.isNotEmpty || refusal != null) {
       await BackgroundUpdateBridge.setNotice(
-        servers: subsChanged
+        servers: notice && subsChanged
             ? sub.entries
                 .where((e) => e.enabled)
                 .fold<int>(0, (n, e) => n + e.nodeCount)
             : null,
-        ruleSets: rs.changed,
+        ruleSets: notice && rs.changed,
+        disabled: disabled,
+        refusal: refusal,
       );
     }
     summary = 'pass done — subscriptions changed: '
         '${u.lastPass.changed}, failed: ${u.lastPass.failed}; '
         'rule sets changed: ${rs.changed}; reloaded: $reloaded'
+        '${disabled.isNotEmpty ? '; nodes disabled by the core: ${disabled.length}' : ''}'
+        '${refusal != null ? '; core refused: $refusal' : ''}'
         '${halted ? ' (halted)' : ''}'
         '${usageLine != null ? '; $usageLine' : ''}';
     AppLog.I.info('background update: $summary');
@@ -179,5 +211,64 @@ Future<void> runBackgroundUpdatePass() async {
   } finally {
     await BackgroundUpdateBridge.reschedule();
     await BackgroundUpdateBridge.passDone(summary);
+  }
+}
+
+/// Задача 818 — проба ядром перед перезапуском из прохода без окна. Тот же
+/// прогон, что у перезапуска из окна ([healReloadRefusal]): узел, названный
+/// ядром, выключается с причиной, конфиг пересобирается и проверяется снова,
+/// предел кругов тот же. Вопроса человеку нет (окна нет): на его месте Stop.
+///
+/// `config` итога — чистый конфиг для записи и перезапуска; `null` — не
+/// применять: [refusal] — за что ядро отказало, `null` при нём — ядро не
+/// ответило. [disabled] — узлы для плашки «N disabled» (только у чистого).
+@visibleForTesting
+Future<({String? config, List<DisabledNode> disabled, String? refusal})>
+    checkBeforeBackgroundReload({
+  required SubscriptionController sub,
+  required String config,
+  required Future<CoreCheck?> Function(String config) check,
+  Future<({bool clean, String error})> Function(
+    String error,
+    Future<String?> Function() rebuild,
+  )? heal,
+}) async {
+  final doHeal = heal ??
+      (error, rebuild) => healReloadRefusal(
+            home: null,
+            sub: sub,
+            error: error,
+            rebuildAndSave: rebuild,
+            askPrompt: (_) async => CoreRejectPrompt.stop,
+            checkConfig: check,
+          );
+  var current = config;
+  var healed = false;
+  var disabled = const <DisabledNode>[];
+  while (true) {
+    final r = await check(current);
+    if (r == null) return (config: null, disabled: disabled, refusal: null);
+    if (r.ok) return (config: current, disabled: disabled, refusal: null);
+    if (healed) {
+      return (config: null, disabled: const <DisabledNode>[], refusal: r.error);
+    }
+    healed = true;
+    AppLog.I.warning(
+        'background update: the core refused the config before restart: ${r.error}');
+    String? rebuilt;
+    final h = await doHeal(r.error, () async => rebuilt = await sub.generateConfig());
+    if (!h.clean) {
+      return (
+        config: null,
+        disabled: const <DisabledNode>[],
+        refusal: h.error.isNotEmpty ? h.error : r.error,
+      );
+    }
+    disabled = CoreRejectState.I.bannerNodes;
+    final next = rebuilt;
+    if (next == null) {
+      return (config: null, disabled: const <DisabledNode>[], refusal: r.error);
+    }
+    current = next;
   }
 }

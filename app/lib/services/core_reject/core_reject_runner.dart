@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../controllers/home_controller.dart';
 import '../../controllers/subscription_controller.dart';
 import '../../models/stop_reason.dart';
+import '../../vpn/box_vpn_client.dart' show CoreCheck;
 import '../app_log.dart';
 import 'core_reject_guard.dart';
 import 'core_reject_host.dart';
@@ -136,20 +137,29 @@ Future<CoreRejectRun?> runCoreRejectGuard({
 /// можно продолжать; иначе `error` — что показать человеку (пусто — отмена).
 ///
 /// Параметры — как у [runCoreRejectGuard]: экран передаёт свою тихую
-/// пересборку и диалог предела кругов.
+/// пересборку и диалог предела кругов. Проход обновления без окна передаёт
+/// `home: null`, свою пересборку (без записи), свою пробу ядром
+/// ([checkConfig]) и ответ Stop на месте вопроса.
 Future<({bool clean, String error})> healReloadRefusal({
-  required HomeController home,
+  required HomeController? home,
   required SubscriptionController sub,
   required String error,
   Future<String?> Function()? rebuildAndSave,
   Future<CoreRejectPrompt> Function(int limit)? askPrompt,
+  Future<CoreCheck?> Function(String configJson)? checkConfig,
 }) async {
+  final rebuild = rebuildAndSave ??
+      (home != null ? () => rebuildConfigSilently(home, sub) : null);
+  if (rebuild == null) {
+    throw ArgumentError('healReloadRefusal: no home and no rebuildAndSave');
+  }
   CoreRejectState.I.beginRun();
   final host = AppCoreRejectHost(
     home: home,
     sub: sub,
-    rebuildAndSave: rebuildAndSave ?? () => rebuildConfigSilently(home, sub),
+    rebuildAndSave: rebuild,
     askPrompt: askPrompt,
+    checkConfig: checkConfig,
   );
   final automaton = CoreRejectGuard(host);
   CoreRejectState.I.bindCancel(automaton.cancel);

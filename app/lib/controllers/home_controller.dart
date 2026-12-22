@@ -2427,6 +2427,16 @@ class HomeController extends ChangeNotifier
     ));
   }
 
+  /// Задача 818 — проход обновления при закрытом окне не перезапустил VPN:
+  /// ядро не приняло новый конфиг. Окно при открытии показывает причину тем
+  /// же «Reload failed: …», что и отказ перед перезапуском из окна.
+  void showReloadRefusal(String refusal) {
+    if (_disposed) return;
+    _reloadRefusal = refusal;
+    _emit(_state.copyWith(
+        lastError: PrefixedMsg(ErrPrefix.reloadFailed, RawMsg(refusal))));
+  }
+
   /// §775 — окно в фоне: поток групп ядра погашен (§164), [state] держит
   /// выбор групп на момент сворачивания.
   bool _inBackground = false;

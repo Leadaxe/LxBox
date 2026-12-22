@@ -770,7 +770,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // 027F — итог обновления при закрытом окне — плашкой. После бутстрапа:
       // первое «подключено» при открытии окна на работающем VPN гасит
       // плашку, а обновление этим подключением не применено.
-      if (mounted) BackgroundUpdateBridge.applyPendingNotice();
+      if (mounted) {
+        BackgroundUpdateBridge.applyPendingNotice(
+            onRefusal: _controller.showReloadRefusal);
+      }
       StartupTiming.I.bootstrapDone(
           note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }

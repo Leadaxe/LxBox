@@ -10,6 +10,21 @@
 
 ### Changed
 
+- **A subscription update with the app closed no longer turns the VPN off
+  because of one server the core refuses.** Before restarting the VPN on the
+  updated subscription, the app asks the core first. Servers it refuses are
+  turned off with the core's reason and the VPN restarts without them; on
+  opening the app the "N disabled" banner lists them. If the core refuses the
+  config for another reason, the VPN stays on the previous config and the app
+  shows the reason when opened
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). (RU:
+  Обновление подписки при закрытом приложении больше не выключает VPN из-за
+  одного сервера, который ядро не принимает. Перед перезапуском VPN приложение
+  спрашивает ядро; отвергнутые серверы выключаются с причиной ядра, VPN
+  перезапускается без них, при открытии приложения плашка «N disabled»
+  перечисляет их. Если ядро отказало по другой причине, VPN остаётся на прежнем
+  конфиге, причину приложение покажет при открытии.)
+
 - **An XHTTP node whose session id settings the core rejects is dropped with a
   warning.** A subscription node with, for example, `Base62` and length 4 used
   to reach the core, which refused the whole config, so autostart stopped. Now

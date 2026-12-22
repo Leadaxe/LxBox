@@ -60,6 +60,9 @@ object BackgroundUpdate {
     private const val KEY_NEXT_DUE = "next_due_at_ms"
     private const val KEY_NOTICE_SUBS = "notice_servers"
     private const val KEY_NOTICE_RULE_SETS = "notice_rule_sets"
+
+    /** Задача 818: итог пробы ядром прохода без окна (JSON от Dart). */
+    private const val KEY_NOTICE_CORE_REJECT = "notice_core_reject"
     private const val KEY_RULE_SETS_ATTEMPT = "rule_sets_attempt_ms"
     private const val KEY_USAGE_DUE = "usage_due_at_ms"
     private const val KEY_USAGE_TUNNEL = "usage_needs_tunnel"
@@ -422,19 +425,27 @@ object BackgroundUpdate {
                     if (call.argument<Boolean>("ruleSets") == true) {
                         p.setProperty(KEY_NOTICE_RULE_SETS, "true")
                     }
+                    call.argument<String>("coreReject")?.let {
+                        p.setProperty(KEY_NOTICE_CORE_REJECT, it)
+                    }
                 }
                 result.success(null)
             }
             "takeNotice" -> {
                 var servers: Int? = null
                 var ruleSets = false
+                var coreReject: String? = null
                 edit(ctx) { p ->
                     servers = p.getProperty(KEY_NOTICE_SUBS)?.toIntOrNull()
                     ruleSets = p.getProperty(KEY_NOTICE_RULE_SETS) == "true"
+                    coreReject = p.getProperty(KEY_NOTICE_CORE_REJECT)
                     p.remove(KEY_NOTICE_SUBS)
                     p.remove(KEY_NOTICE_RULE_SETS)
+                    p.remove(KEY_NOTICE_CORE_REJECT)
                 }
-                result.success(mapOf("servers" to servers, "ruleSets" to ruleSets))
+                result.success(
+                    mapOf("servers" to servers, "ruleSets" to ruleSets, "coreReject" to coreReject),
+                )
             }
             // Проход без окна: запись конфига тем же путём, что `saveConfig`
             // окна (`VpnPlugin`), плюс ответ «текст изменился».
@@ -461,6 +472,18 @@ object BackgroundUpdate {
             "reloadVpn" -> BgClient.onLane {
                 val ok = BgClient.callOr(ctx, "reloadVPN", null, false) == true
                 BgClient.onMain { result.success(ok) }
+            }
+            // Задача 818: проба ядром перед перезапуском (`Libbox.checkConfig`
+            // в `:bg`, как у окна). Большой конфиг уходит файлом (BgClient).
+            // `null` — `:bg` не ответил: вызывающий не перезапускает.
+            "checkConfig" -> {
+                val config = call.argument<String>("config") ?: ""
+                BgClient.onLane {
+                    val r = runCatching {
+                        BgClient.call(ctx, "checkConfig", mapOf("config" to config)) as? Map<*, *>
+                    }.getOrNull()
+                    BgClient.onMain { result.success(r) }
+                }
             }
             "ruleSetsAttemptMs" -> result.success(load(ctx).long(KEY_RULE_SETS_ATTEMPT, 0L))
             "markRuleSetsAttempt" -> {

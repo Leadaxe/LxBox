@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../models/core_reject_verdict.dart';
 import '../../models/server_list.dart';
+import '../../vpn/box_vpn_client.dart' show CoreCheck;
+import '../core_reject/core_reject_guard.dart';
+import '../core_reject/core_reject_state.dart';
 import '../app_log.dart';
 import '../rule_set_auto_updater.dart';
 import '../settings_storage.dart';
@@ -122,10 +127,29 @@ class BackgroundUpdateBridge {
 
   /// Проход без окна сменил подписки ([servers] — серверов в включённых
   /// подписках) и/или наборы правил: отметка для плашки при открытии окна.
-  static Future<void> setNotice({int? servers, bool ruleSets = false}) async {
+  ///
+  /// Задача 818 — итог пробы ядром: [disabled] — узлы, выключенные перед
+  /// перезапуском (плашка «N disabled» при открытии окна), [refusal] — за что
+  /// ядро не приняло конфиг (перезапуска не было; окно покажет «Reload
+  /// failed: …»).
+  static Future<void> setNotice({
+    int? servers,
+    bool ruleSets = false,
+    List<DisabledNode> disabled = const [],
+    String? refusal,
+  }) async {
+    final coreReject = disabled.isEmpty && (refusal == null || refusal.isEmpty)
+        ? null
+        : jsonEncode({
+            'disabled': [for (final d in disabled) d.toJson()],
+            'refusal': ?refusal,
+          });
     try {
-      await _ch.invokeMethod<void>(
-          'setNotice', {'servers': servers, 'ruleSets': ruleSets});
+      await _ch.invokeMethod<void>('setNotice', {
+        'servers': servers,
+        'ruleSets': ruleSets,
+        'coreReject': ?coreReject,
+      });
     } catch (e) {
       AppLog.I.warning('background update: notice not saved: $e');
     }
@@ -142,6 +166,7 @@ class BackgroundUpdateBridge {
       final ruleSets = m['ruleSets'] == true;
       _pendingServers = servers is int ? servers : null;
       _pendingRuleSets = ruleSets;
+      _takeCoreReject(m['coreReject']);
       if (ruleSets) {
         // Тихо, как у загрузки набора в окне (801): без плашки «Settings
         // changed», пересборка на старте окна.
@@ -153,16 +178,60 @@ class BackgroundUpdateBridge {
 
   static int? _pendingServers;
   static bool _pendingRuleSets = false;
+  static List<DisabledNode> _pendingDisabled = const [];
+  static String? _pendingRefusal;
+
+  static void _takeCoreReject(Object? raw) {
+    _pendingDisabled = const [];
+    _pendingRefusal = null;
+    if (raw is! String || raw.isEmpty) return;
+    try {
+      final m = jsonDecode(raw);
+      if (m is! Map) return;
+      final list = m['disabled'];
+      if (list is List) {
+        _pendingDisabled = [
+          for (final d in list)
+            if (d is Map && d['tag'] is String)
+              DisabledNode(
+                tag: d['tag'] as String,
+                reason: d['reason']?.toString() ?? '',
+                ref: CoreRejectNodeRef.fromParams({
+                  for (final e in d.entries)
+                    if (e.value is String) e.key.toString(): e.value as String,
+                }),
+              ),
+        ];
+      }
+      final refusal = m['refusal'];
+      if (refusal is String && refusal.isNotEmpty) _pendingRefusal = refusal;
+    } catch (_) {}
+  }
 
   /// Главный экран после бутстрапа: отметка, снятая [restoreNotice], —
-  /// синяя плашка.
-  static void applyPendingNotice() {
+  /// синяя плашка; узлы, выключенные проходом перед перезапуском, — та же
+  /// плашка, что у перезапуска из окна (818); отказ ядра — [onRefusal].
+  static void applyPendingNotice({void Function(String refusal)? onRefusal}) {
     final servers = _pendingServers;
     final ruleSets = _pendingRuleSets;
+    final disabled = _pendingDisabled;
+    final refusal = _pendingRefusal;
     _pendingServers = null;
     _pendingRuleSets = false;
+    _pendingDisabled = const [];
+    _pendingRefusal = null;
     if (servers != null) SourceUpdateNotice.I.reportSubscriptions(servers);
     if (ruleSets) SourceUpdateNotice.I.reportRuleSets();
+    if (disabled.isNotEmpty) {
+      CoreRejectState.I.finish(
+        CoreRejectRun(
+          outcome: CoreRejectOutcome.startedWithDisabled,
+          disabled: disabled,
+        ),
+        restart: true,
+      );
+    }
+    if (refusal != null) onRefusal?.call(refusal);
   }
 
   /// Наборы правил: фоновый проход (окна по просьбе будильника или без
@@ -205,6 +274,22 @@ class BackgroundUpdateBridge {
     } catch (e) {
       AppLog.I.warning('background update: config not saved: $e');
       return (ok: false, changed: false);
+    }
+  }
+
+  /// Проход без окна (задача 818): примет ли ядро конфиг — `Libbox.checkConfig`
+  /// в `:bg`, как у окна. `null` — ответа нет (канал, `:bg`, 10 с).
+  static Future<CoreCheck?> checkConfig(String config) async {
+    try {
+      final m = await _ch
+          .invokeMapMethod<String, Object?>('checkConfig', {'config': config})
+          .timeout(const Duration(seconds: 10));
+      if (m == null) return null;
+      return CoreCheck(
+          ok: m['ok'] == true, error: m['error']?.toString() ?? '');
+    } catch (e) {
+      AppLog.I.warning('background update: core check failed: $e');
+      return null;
     }
   }
 
