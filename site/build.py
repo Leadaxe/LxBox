@@ -151,8 +151,8 @@ def compare(k):
     t = CMP['text'][k]; i = 1 if k == 'en' else 2
     head = '<th scope="col"></th>' + ''.join(f'<th scope="col" data-c="{n}">{e(c["name"])}</th>' for n, c in enumerate(CMP['clients']))
     def cell(n, c, fid):
-        f = c['f'].get(fid, {}); v = f.get('v', 'unknown'); s = e(t[v])
-        if v == 'yes' and f.get('url'): s = f'<a href="{e(f["url"])}" rel="noopener">{s}</a>'
+        f = c['f'].get(fid, {}); v = f.get('v', 'none'); s = e(f[k] if v == 'part' else t[v])
+        if f.get('url'): s = f'<a href="{e(f["url"])}" rel="noopener">{s}</a>'
         return f'<td data-c="{n}" data-v="{v}">{s}</td>'
     rows = ''.join(f'<tr><th scope="row">{e(f[i])}</th>' + ''.join(cell(n, c, f[0]) for n, c in enumerate(CMP['clients'])) + '</tr>\n' for f in CMP['features'])
     return f'''<section class="w" id="compare">
