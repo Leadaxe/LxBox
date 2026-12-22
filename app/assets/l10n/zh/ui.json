@@ -8609,8 +8609,8 @@
   "This code does not exist. Check the letters and numbers.": {
     "value": "该访问码不存在，请检查字母和数字。"
   },
-  "This code is already used on another device.": {
-    "value": "该访问码已在其他设备上使用。"
+  "This code is already taken by another device. Look for another one.": {
+    "value": "该访问码已绑定到其他设备，请换一个。"
   },
   "This code was revoked.": {
     "value": "该访问码已被撤销。"

@@ -10,6 +10,7 @@ import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
+import 'package:lxbox/screens/home/widgets/home_menu_button.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
@@ -182,6 +183,20 @@ void main() {
     await act(tester, () => chat.send('two'));
     await tester.pump();
     expect(chat.unseen, isTrue);
+    // Точка на ≡ главного экрана.
+    nav.push(MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+            appBar: AppBar(leading: HomeMenuButton(chat: chat)),
+            drawer: const Drawer(child: Text('MENU')))));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Badge>(find.byType(Badge)).isLabelVisible, isTrue);
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.text('MENU'), findsOneWidget);
+    nav.pop();
+    await tester.pumpAndSettle();
+    nav.pop();
+    await tester.pumpAndSettle();
     nav.pop();
     await tester.pumpAndSettle();
     expect(chat.unseen, isFalse);

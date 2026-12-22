@@ -38,6 +38,7 @@ import 'subscriptions_screen.dart';
 import 'home/widgets/progress_banner.dart';
 import 'home/widgets/nodes_header.dart';
 import 'home/widgets/home_drawer.dart';
+import 'home/widgets/home_menu_button.dart';
 import 'home/widgets/home_controls.dart';
 import 'home/widgets/node_list.dart';
 import 'home/widgets/status_chip.dart';
@@ -1264,6 +1265,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           // Задача 780 — в компактном режиме заголовок стоит в прокрутке под
           // полосой статус-бара (её даёт SafeArea тела).
           primary: !compact,
+          leading: const HomeMenuButton(),
           // l10n-exempt: brand name, идентичен во всех локалях
           title: const Text('L×Box'),
           // §417 — имя текущего workspace + попап Load / Save as.

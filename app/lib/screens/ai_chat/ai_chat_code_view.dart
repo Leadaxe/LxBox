@@ -43,7 +43,7 @@ class _AiChatCodeViewState extends State<AiChatCodeView> {
           : switch (r.errorCode) {
               null => getLocalText.s("No connection to the chat server."),
               'code_invalid' => getLocalText.s("This code does not exist. Check the letters and numbers."),
-              'code_used' => getLocalText.s("This code is already used on another device."),
+              'code_used' => getLocalText.s("This code is already taken by another device. Look for another one."),
               'code_revoked' => getLocalText.s("This code was revoked."),
               'too_many_attempts' => getLocalText.s("Too many attempts. Try again in an hour."),
               _ => r.errorMessage,

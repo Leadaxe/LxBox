@@ -8954,8 +8954,8 @@
   "This code does not exist. Check the letters and numbers.": {
     "value": "Такого кода нет. Проверьте буквы и цифры."
   },
-  "This code is already used on another device.": {
-    "value": "Этот код уже используется на другом устройстве."
+  "This code is already taken by another device. Look for another one.": {
+    "value": "Этот код уже привязан к другому устройству. Ищите другой."
   },
   "This code was revoked.": {
     "value": "Этот код отозван."

@@ -53,8 +53,8 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
 - *Turn off AI chat* is in the chat settings, not in a ⋮ menu.
 - The conversation lives in the app process, not on the screen: the person may
   leave the chat, the assistant goes on. When it has answered or waits for a
-  decision and the chat is not on the screen, the menu item «AI chat» gets an
-  orange dot until the chat is opened (owner, 2026-12-22). A message that was
+  decision and the chat is not on the screen, the menu item «AI chat» and
+  the ≡ button of the home screen get an orange dot until the chat is opened (owner, 2026-12-22). A message that was
   not sent stays in the input when the chat is closed.
 - A read answer is at most 128 KiB, the answers of one step 450 KiB; a larger
   one is replaced by its size, the model narrows the request.
@@ -104,7 +104,7 @@ is visible to everybody, with or without a code. It is a different thing from
 | intro | Describe a problem or what you want to set up. The assistant looks at the app settings and prepares the changes. Nothing changes until you confirm. |
 | under the field | One code works on one device. |
 | no such code | This code does not exist. Check the letters and numbers. |
-| used elsewhere | This code is already used on another device. |
+| used elsewhere | This code is already taken by another device. Look for another one. |
 | revoked, on entry | This code was revoked. |
 | revoked, in the chat | Your access code was revoked. The chat is closed on this device. — Enter another code |
 | too many attempts | Too many attempts. Try again in an hour. |
