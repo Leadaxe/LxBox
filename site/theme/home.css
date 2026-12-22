@@ -20,9 +20,11 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses .r span{white-space:nowrap}
 .uses .more{font-size:16px}
 .allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
-.shots{display:grid;gap:28px;margin-top:26px}
-.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
-.shots figcaption{max-width:300px}
+.shots{display:flex;gap:22px;margin-top:22px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0;scroll-snap-align:start}
+.shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
+.shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
+.shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}
 .proto{margin-top:18px;max-width:46em}
 .proto b{font-weight:650}
 table{border-collapse:collapse;width:100%;margin:22px 0 14px}
@@ -33,7 +35,7 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 .priv{background:var(--panel);border-block:1px solid var(--line)}
 .priv p{margin-top:12px;color:var(--soft);max-width:46em}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
-@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:700px){.two{grid-template-columns:1fr 1fr;gap:48px}}
 @media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 .easy{padding-block:44px}
 .easy .ep{color:var(--soft);margin-top:10px;font-size:18px}

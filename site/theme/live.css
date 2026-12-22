@@ -71,3 +71,9 @@ table.cmp td[data-v="yes"] a{text-decoration-color:var(--line)}
 table.cmp tr.want th{font-weight:680}
 table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 #cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
+.shn{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom img{max-height:94vh;max-width:94vw;width:auto;height:auto;border-radius:24px}
+@media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}

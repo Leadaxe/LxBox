@@ -156,6 +156,7 @@ BASE_CSS = SITE_CSS + _css('base.css') + _css('live.css')
 CSS = BASE_CSS + _css('home.css')
 e = html.escape
 UI = json.loads((pathlib.Path(__file__).parent / 'content/ui.json').read_text(encoding='utf-8'))
+SHOTS = json.loads((pathlib.Path(__file__).parent / 'content/shots.json').read_text(encoding='utf-8'))
 PICK = json.loads((pathlib.Path(__file__).parent / 'content/picker.json').read_text(encoding='utf-8'))
 ART = articles.load()
 # В <head> каждой страницы: тема до первой отрисовки и общий скрипт
@@ -247,7 +248,7 @@ def page(k):
     url = BASE + t['path']
     ld = {'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'L×Box', 'alternateName': 'LxBox',
           'description': t['desc'], 'url': url, 'inLanguage': t['lang'], 'image': BASE + 'assets/icon-180.png',
-          'screenshot': [f'{BASE}assets/{s}.webp' for s, _ in t['shots']],
+          'screenshot': [f'{BASE}assets/shots/{h["f"]}.webp' for h in SHOTS],
           'operatingSystem': 'Android', 'applicationCategory': 'UtilitiesApplication',
           'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
           'license': 'https://www.gnu.org/licenses/gpl-3.0.html', 'downloadUrl': REL,
@@ -257,7 +258,8 @@ def page(k):
     x = articles.T[k]; cup = up if k == 'zh' else ''
     more = lambda s: f'<p class="more"><a href="{cup}{s}/">{x["read"]}</a></p>' if s else ''
     uses = ''.join(f'<li><h3>{e(h)}</h3><p>{e(p)}</p><p class="r">' + ' '.join(f'<span>{e(v)}</span>' for v in r) + f'</p>{more(s)}</li>\n' for (h, p, r), s in zip(t['uses'], USE_CASE))
-    shots = ''.join(f'<figure><img src="{up}assets/{s}.webp" width="540" height="1160" loading="lazy" alt="{e(c)}"><figcaption>{e(c)}</figcaption></figure>\n' for s, c in t['shots'])
+    li = {'en': 0, 'ru': 1, 'zh': 2}[k]
+    shots = ''.join(f'<figure data-t="{e(h["t"][li])}"><img src="{up}assets/shots/{h["f"]}.webp" width="540" height="1200" loading="lazy" alt="{e(h["t"][li])}: {e(h["c"][li])}"><figcaption><b>{e(h["t"][li])}</b> {e(h["c"][li])}</figcaption></figure>\n' for h in SHOTS)
     num = ''.join(f'<tr><th scope="row">{e(a)}</th><td>{e(b)}</td></tr>\n' for a, b in t['num'])
     eco = ''.join(f'<div><h3><a href="{u}">{e(n)}</a></h3><p>{e(d)}</p></div>\n' for n, u, d in t['eco'])
     links = ''.join(f'<li><a href="{u}">{e(n)}</a></li>' for n, u in t['links'])
@@ -314,7 +316,7 @@ def page(k):
 </section>
 {compare(k)}<section class="w">
 <h2>{e(t['shots_h'])}</h2>
-<div class="shots">
+<div class="shots" id="shots" tabindex="0">
 {shots}</div>
 </section>
 <section class="w">
@@ -372,6 +374,9 @@ print('статей:', len(A), '(en и ru)')
 (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n')
 # Общая основа оформления отдельным файлом: её подключают страницы вне сборщика (статистика)
 (OUT / 'assets').mkdir(exist_ok=True)
+import shutil
+(OUT / 'assets/shots').mkdir(parents=True, exist_ok=True)
+for _f in sorted((pathlib.Path(__file__).parent / 'shots').glob('*.webp')): shutil.copyfile(_f, OUT / 'assets/shots' / _f.name)
 (OUT / 'assets/site.js').write_text('var UI=' + json.dumps(UI, ensure_ascii=False, separators=(',', ':')) + ';\n' + (_T / 'site.js').read_text(encoding='utf-8'), encoding='utf-8')
 (OUT / 'assets/site.css').write_text('/* L×Box: цвета, шрифт, шапка и подвал сайта. Собирается из темы, руками не править. */' + SITE_CSS, encoding='utf-8')
 
