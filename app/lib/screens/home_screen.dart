@@ -1311,6 +1311,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               controller: _controller,
               subController: _subController,
               autoUpdater: _autoUpdater,
+              buildRouteScreen: _buildNudgeScreen,
             ),
             body: SafeArea(
               top: compact,

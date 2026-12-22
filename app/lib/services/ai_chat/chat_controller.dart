@@ -49,7 +49,7 @@ final class AiDataEntry extends AiChatEntry {
   AiCardState state;
 }
 
-/// Карточка изменений.
+/// Пачка вызовов: изменения — карточкой, чтения — служебными строками.
 final class AiRunEntry extends AiChatEntry {
   AiRunEntry(this.id, this.calls, this.lost, this.labels, this.state)
       : results = List.filled(calls.length, null);
@@ -63,6 +63,7 @@ final class AiRunEntry extends AiChatEntry {
   final List<AiCallResult?> results;
   AiCardState state;
 
+  bool get changes => AiBatchRunner.needsCard(calls);
   bool get dangerous => AiBatchRunner.isDangerous(calls);
 
   /// Все вызовы — удаления: тогда так и написано на кнопке.
@@ -156,6 +157,7 @@ class AiChatController extends ChangeNotifier {
   bool get loaded => _loaded;
   bool get active => _device.active;
   AiPermissions get permissions => _device.permissions;
+  int? get usedPct => _device.usedPct;
 
   /// Код отозван, пока человек был в чате: переписка на экране остаётся.
   bool get closed => _closed;
@@ -245,7 +247,7 @@ class AiChatController extends ChangeNotifier {
         code: code, token: token, app: _app);
     if (r == null) return const AiChatReply();
     if (r.errorCode != null) return r;
-    await _save(_device.copyWith(active: true));
+    await _save(_device.copyWith(active: true, usedPct: r.usedPct ?? 0));
     await _statisticsOn();
     _closed = false;
     entries.clear();
@@ -379,6 +381,10 @@ class AiChatController extends ChangeNotifier {
         final step = _step ??= await _newStep();
         final reply = await _post(step, current);
         if (!current()) return false;
+        final used = reply?.usedPct;
+        if (used != null && used != _device.usedPct) {
+          await _save(_device.copyWith(usedPct: used));
+        }
         if (reply == null) {
           if (step.isStart) {
             _step = null; // приветствие не важно: человек просто пишет сам
@@ -405,7 +411,7 @@ class AiChatController extends ChangeNotifier {
               message: reply.errorMessage));
           continue;
         }
-        await _onItems(reply.items, seq, current);
+        await _onItems(reply.items, seq);
       }
       return current();
     } catch (e, st) {
@@ -575,7 +581,6 @@ class AiChatController extends ChangeNotifier {
   Future<void> _onItems(
     List<Map<String, dynamic>> items,
     int seq,
-    bool Function() current,
   ) async {
     final texts = <String>[];
     final opens = <({String label, NudgeLinkAction action})>[];
@@ -608,18 +613,23 @@ class AiChatController extends ChangeNotifier {
     if (phone['type'] == 'request') {
       await _onRequest(phone);
     } else {
-      await _onRun(phone, current);
+      await _onRun(phone);
     }
   }
 
-  /// Виды данных, закрытые в настройках чата.
-  Set<AiDataKind> get _forbidden {
+  /// Виды данных, которые уходят без вопроса, вместе с уже разрешёнными.
+  Set<AiDataKind> get _granted {
     final p = permissions;
-    if (p.bypass) return const {};
     return {
-      if (!p.logs) AiDataKind.logs,
-      if (!p.config) AiDataKind.config,
-      if (!p.api) ...{AiDataKind.apps, AiDataKind.device, AiDataKind.network},
+      ..._consent,
+      for (final k in AiDataKind.values)
+        if (p.bypass ||
+            switch (k) {
+              AiDataKind.logs => p.logs,
+              AiDataKind.config => p.config,
+              _ => p.api,
+            })
+          k,
     };
   }
 
@@ -633,13 +643,12 @@ class AiChatController extends ChangeNotifier {
       if (item['what'] case final List l)
         for (final x in l) ?AiDataKind.parse(x),
     };
-    final open = what.difference(_forbidden);
-    if (open.isEmpty) {
+    if (what.isEmpty) {
       _next.add(_declined(what));
       return;
     }
-    final free = permissions.bypass || _consent.containsAll(open);
-    final entry = AiDataEntry(open, _labels.maskText('${item['why'] ?? ''}'),
+    final free = _granted.containsAll(what);
+    final entry = AiDataEntry(what, _labels.maskText('${item['why'] ?? ''}'),
         free ? AiCardState.running : AiCardState.waiting);
     entries.add(entry);
     if (free) await _sendData(entry);
@@ -665,13 +674,7 @@ class AiChatController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Set<AiDataKind> get _granted =>
-      permissions.bypass ? AiDataKind.values.toSet() : _consent;
-
-  Future<void> _onRun(
-    Map<String, dynamic> item,
-    bool Function() current,
-  ) async {
+  Future<void> _onRun(Map<String, dynamic> item) async {
     final id = '${item['id']}';
     final calls = [
       if (item['calls'] case final List l)
@@ -679,40 +682,20 @@ class AiChatController extends ChangeNotifier {
           AiCall.fromJson(c) ?? AiCall(method: '?', api: '/'),
     ];
     if (calls.isEmpty) return;
-    final p = permissions;
-    final changes = AiBatchRunner.needsCard(calls);
-    final denied = p.bypass
-        ? null
-        : !p.api
-            ? 'api'
-            : changes && !p.change
-                ? 'change'
-                : null;
-    if (denied != null) {
-      _results(id, [
-        for (final _ in calls)
-          AiCallResult(403, {'error': 'not_allowed', 'what': denied}),
-      ]);
-      return;
-    }
-    final refused = _runner.refuse(calls, _granted, forbidden: _forbidden);
+    final refused = _runner.refuse(calls, _granted);
     if (refused != null) {
       _results(id, refused);
-      return;
-    }
-    if (!changes) {
-      final r = await _runner.run(calls,
-          consent: _granted, forbidden: _forbidden, approved: false);
-      if (current()) _results(id, r);
       return;
     }
     final lost = item['lost'];
     final entry = AiRunEntry(id, calls, lost is String ? lost.trim() : '',
         _labels, AiCardState.waiting);
     entries.add(entry);
-    if (p.bypass && !entry.dangerous && !_usesKeys(calls)) {
-      await _execute(entry);
-    }
+    final p = permissions;
+    final free = entry.changes
+        ? (p.bypass || p.change) && !entry.dangerous && !_usesKeys(calls)
+        : p.bypass || p.api;
+    if (free) await _execute(entry);
   }
 
   /// Пачка подставит ключ, которого человек сам в чат не присылал, или
@@ -735,8 +718,7 @@ class AiChatController extends ChangeNotifier {
     final r = await _runner.run(
       e.calls,
       consent: _granted,
-      forbidden: _forbidden,
-      approved: true,
+      approved: e.changes,
       onResult: (i, x) {
         e.results[i] = x;
         notifyListeners();

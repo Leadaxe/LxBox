@@ -132,7 +132,14 @@ void main() {
     await store.write(AiChatDeviceState(
         token: 't' * 43,
         active: true,
-        permissions: AiPermissions(bypass: bypass)));
+        permissions: bypass
+            ? const AiPermissions()
+            : const AiPermissions(
+                bypass: false,
+                logs: false,
+                config: false,
+                change: false,
+                api: false)));
     await chat.open();
   }
 
@@ -197,7 +204,8 @@ void main() {
       expect(event(1)['results'], [
         {'status': 200, 'body': {'ok': true}},
       ]);
-      final card = chat.entries.whereType<AiRunEntry>().single;
+      final [read, card] = chat.entries.whereType<AiRunEntry>().toList();
+      expect([read.changes, read.state], [false, AiCardState.done]);
       expect([card.state, card.results.single!.status], [AiCardState.done, 200]);
       expect([for (final s in sent) s['seq']], [1, 2, 3]);
     });
@@ -277,27 +285,32 @@ void main() {
       expect(calls, isEmpty);
     });
 
-    test('закрытое в настройках не спрашивается и не выполняется', () async {
+    test('чтение ждёт кнопки, отмена уходит серверу', () async {
+      await activated(bypass: false);
+      await chat.setPermissions(const AiPermissions(bypass: false, api: false));
+      replies = [runs([c('GET /state')]), says('ok')];
+      await chat.send('a');
+      final e = chat.entries.whereType<AiRunEntry>().single;
+      expect([e.changes, e.state], [false, AiCardState.waiting]);
+      await chat.cancelRun(e);
+      expect(event(1), {'type': 'run_cancelled', 'run': 'b1'});
+      expect(calls, isEmpty);
+    });
+
+    test('включённое делается само, выключенное — с вопросом', () async {
       await activated(bypass: false);
       await chat.setPermissions(
           const AiPermissions(bypass: false, logs: false, change: false));
       replies = [
-        asks(['logs']),
+        asks(['config']),
+        runs([c('GET /state')]),
         runs([c('POST /rules')]),
-        runs([c('GET /logs')]),
-        says('ok'),
       ];
       await chat.send('a');
-      expect(event(1)['type'], 'data_declined');
-      expect(event(2)['results'], [
-        {
-          'status': 403,
-          'body': {'error': 'not_allowed', 'what': 'change'},
-        },
-      ]);
-      expect(((event(3)['results'] as List).single as Map)['body'],
-          {'error': 'not_allowed', 'what': 'logs'});
-      expect(calls, isEmpty);
+      expect(event(1)['type'], 'data');
+      expect(calls, ['GET /state']);
+      expect(chat.entries.whereType<AiRunEntry>().last.state,
+          AiCardState.waiting);
       expect((await store.read()).permissions.logs, isFalse);
     });
 
@@ -345,6 +358,21 @@ void main() {
       final n = chat.entries.last as AiNoticeEntry;
       expect([n.kind, n.retryAt!.difference(at).inSeconds.abs() < 2],
           [AiNoticeKind.hourLimit, true]);
+    });
+
+    test('расход кода: из любого ответа, переживает перезапуск', () async {
+      await activated();
+      replies = [
+        {...says('ok'), 'usage': {'used_pct': 25}},
+      ];
+      await chat.send('a');
+      expect(chat.usedPct, 25);
+      expect((await store.read()).usedPct, 25);
+      replies = [
+        {...fails('code_limit'), 'usage': {'used_pct': 100}},
+      ];
+      await chat.send('b');
+      expect(chat.usedPct, 100);
     });
 
     test('лимит кода: повтор отправляет то же сообщение под тем же номером',

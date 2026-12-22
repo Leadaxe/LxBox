@@ -183,6 +183,15 @@ void main() {
     });
   });
 
+  test('журнал уходит как есть', () async {
+    await SettingsStorage.setVar('debug_token', 'tok-0123456789abcdef');
+    answers['GET /logs'] =
+        (_) => const JsonResponse([{'message': 'tok-0123456789abcdef'}]);
+    final r = await fake()
+        .run([call('GET /logs')], consent: all, approved: false);
+    expect('${r.single.body}', contains('tok-0123456789abcdef'));
+  });
+
   test('двоичный ответ — только размер', () async {
     answers['GET /files/srs'] = (_) => BytesResponse([0, 255, 254, 1]);
     final r = await fake().run([call('GET /files/srs?ruleId=a')],

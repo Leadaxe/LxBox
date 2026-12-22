@@ -721,7 +721,9 @@ class UsageSender with WidgetsBindingObserver {
   /// «Delete my data»: запрос серверу по тем же правилам пути, что и отчёт;
   /// только после принятого запроса стираются ID и период и выключается
   /// галочка. Нет пути или ответа — локально ничего не меняется.
-  Future<UsageDeleteResult> deleteMyData() async {
+  ///
+  /// [keepOn] — статистика остаётся включённой с новым ID (активен AI-чат).
+  Future<UsageDeleteResult> deleteMyData({bool keepOn = false}) async {
     final store = await _store();
     if (store == null) return UsageDeleteResult.noId;
     final s = await store.read();
@@ -735,7 +737,9 @@ class UsageSender with WidgetsBindingObserver {
     if (!a.accepted) return UsageDeleteResult.refused;
     final now = _clock();
     final cur = await store.read();
-    await store.write(cur.turnedOff(now).copyWith(asked: true));
+    final off = cur.turnedOff(now);
+    await store.write(
+        (keepOn ? off.turnedOn(now, _random) : off).copyWith(asked: true));
     await _arm();
     return UsageDeleteResult.deleted;
   }

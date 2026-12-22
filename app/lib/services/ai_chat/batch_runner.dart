@@ -154,14 +154,10 @@ class AiBatchRunner {
 
   /// Отказ до исполнения и до карточки; `null` — пачку можно выполнять.
   /// Пачка чтений отказывается по вызовам — внутри [run].
-  List<AiCallResult>? refuse(
-    List<AiCall> calls,
-    Set<AiDataKind> consent, {
-    Set<AiDataKind> forbidden = const {},
-  }) {
+  List<AiCallResult>? refuse(List<AiCall> calls, Set<AiDataKind> consent) {
     if (!needsCard(calls)) return null;
     for (var i = 0; i < calls.length; i++) {
-      final r = _refusal(calls[i], consent, forbidden, approved: true);
+      final r = _refusal(calls[i], consent, approved: true);
       if (r == null) continue;
       return [
         for (var k = 0; k < calls.length; k++)
@@ -173,16 +169,12 @@ class AiBatchRunner {
 
   AiCallResult? _refusal(
     AiCall c,
-    Set<AiDataKind> consent,
-    Set<AiDataKind> forbidden, {
+    Set<AiDataKind> consent, {
     required bool approved,
   }) {
     final problem = c.problem;
     if (problem != null) return AiCallResult(400, {'error': problem});
     for (final k in aiDataKindsOf(c.method, c.path)) {
-      if (forbidden.contains(k)) {
-        return AiCallResult(403, {'error': 'not_allowed', 'what': k.name});
-      }
       if (!consent.contains(k)) {
         return AiCallResult(
             403, {'error': 'consent_required', 'what': k.name});
@@ -203,13 +195,11 @@ class AiBatchRunner {
 
   /// Выполнить пачку по порядку. Изменения выполняются только с [approved]
   /// — человек нажал кнопку на карточке; такая пачка останавливается на
-  /// первой ошибке. [forbidden] — виды данных, которые человек закрыл в
-  /// настройках чата. [onResult] — для статусов на карточке.
+  /// первой ошибке. [onResult] — для статусов на карточке.
   Future<List<AiCallResult>> run(
     List<AiCall> calls, {
     required Set<AiDataKind> consent,
     required bool approved,
-    Set<AiDataKind> forbidden = const {},
     void Function(int index, AiCallResult result)? onResult,
   }) async {
     if (needsCard(calls) && !approved) {
@@ -233,7 +223,7 @@ class AiBatchRunner {
         put(const AiCallResult.skipped());
         continue;
       }
-      final refusal = _refusal(c, consent, forbidden, approved: approved);
+      final refusal = _refusal(c, consent, approved: approved);
       if (refusal != null) {
         put(refusal);
         stopped = approved;
@@ -344,7 +334,9 @@ class AiBatchRunner {
     }
     AppLog.I.info('[ai-chat] ${c.method} ${c.path} → ${r.status}');
     await collectSecrets();
-    final body = _maskBody(r.body);
+    // Журнал уходит как есть (решение владельца): чистым его держит тот, кто
+    // пишет.
+    final body = aiIsLog(c.path) ? r.body : _maskBody(r.body);
     final size = utf8.encode(jsonEncode(body)).length;
     if (size > maxResultBytes) {
       // Изменение уже выполнено — его статус не меняется.

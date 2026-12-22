@@ -32,6 +32,7 @@ final class AiChatReply {
     this.errorCode,
     this.errorMessage = '',
     this.error = const {},
+    this.usedPct,
   });
 
   final List<Map<String, dynamic>> items;
@@ -43,6 +44,9 @@ final class AiChatReply {
 
   /// Объект ошибки целиком: `retry_at`, `limit`.
   final Map<String, dynamic> error;
+
+  /// Израсходовано лимита кода, %.
+  final int? usedPct;
 
   DateTime? get retryAt {
     final v = error['retry_at'];
@@ -60,6 +64,9 @@ final class AiChatReply {
       return null;
     }
     if (j is! Map<String, dynamic> || j['v'] == null) return null;
+    final u = j['usage'];
+    final pct = u is Map ? u['used_pct'] : null;
+    final used = pct is num ? pct.toInt().clamp(0, 100) : null;
     final e = j['error'];
     if (e is Map<String, dynamic>) {
       final m = e['message'];
@@ -67,6 +74,7 @@ final class AiChatReply {
         errorCode: '${e['code']}',
         errorMessage: m is String ? m : '',
         error: e,
+        usedPct: used,
       );
     }
     final items = j['items'];
@@ -77,6 +85,7 @@ final class AiChatReply {
             if (i is Map<String, dynamic>) i,
       ],
       done: j['done'] != false,
+      usedPct: used,
     );
   }
 }

@@ -20,8 +20,8 @@ const int kAiListedServers = 200;
 /// (она относится к виду `network`).
 const Set<String> _kSkippedVars = {'donate_cache_json', 'wifi_history'};
 
-/// Данные телефона для события `data` — по ключу на вид, ключи уже заменены
-/// метками.
+/// Данные телефона для события `data` — по ключу на вид. Секреты заменены
+/// метками везде, кроме журнала: он уходит как есть.
 class AiAppSnapshot {
   AiAppSnapshot({
     required this.labels,
@@ -40,9 +40,13 @@ class AiAppSnapshot {
     final out = <String, Object?>{};
     for (final k in AiDataKind.values) {
       if (!kinds.contains(k)) continue;
+      if (k == AiDataKind.logs) {
+        out[k.name] = await runner.read('/logs?level=error,warning');
+        continue;
+      }
       out[k.name] = labels.mask(switch (k) {
         AiDataKind.config => await _config(),
-        AiDataKind.logs => await runner.read('/logs?level=error,warning'),
+        AiDataKind.logs => null,
         AiDataKind.apps => await _apps(),
         AiDataKind.device => await _device(),
         AiDataKind.network => await _network(),

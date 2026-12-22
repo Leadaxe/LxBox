@@ -1,0 +1,195 @@
+// 802 — экраны AI-чата: код, разговор с карточками, настройки прав.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart' hide Router;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lxbox/controllers/home_controller.dart';
+import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
+import 'package:lxbox/services/ai_chat/batch_runner.dart';
+import 'package:lxbox/services/ai_chat/chat_client.dart';
+import 'package:lxbox/services/ai_chat/chat_controller.dart';
+import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/debug/transport/router.dart';
+
+import '../contract_paths.dart';
+import '../services/assistant/assistant_fixtures.dart';
+
+void main() {
+  late List<Map<String, Object?>> replies;
+  late AiChatController chat;
+  late Directory dir;
+
+  setUpAll(loadTestRegistry);
+
+  Future<void> start(WidgetTester tester, {AiPermissions? permissions}) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await setUpTempStorage();
+      dir = await Directory.systemTemp.createTemp('ai_chat_ui_');
+      final store = AiChatStore(dir);
+      if (permissions != null) {
+        await store.write(AiChatDeviceState(
+            token: 't' * 43, active: true, permissions: permissions));
+      }
+      replies = [];
+      DebugRegistry.I.home = HomeController();
+      DebugRegistry.I.sub = SubscriptionController();
+      chat = AiChatController(
+        client: AiChatClient(
+          client: () => MockClient((req) async => req.method == 'GET'
+              ? http.Response('', 404)
+              : http.Response.bytes(
+                  utf8.encode(jsonEncode({'v': 1, ...replies.removeAt(0)})),
+                  200)),
+        ),
+        store: () async => store,
+        turnStatisticsOn: () async {},
+        runner: (labels, collect) => AiBatchRunner(
+          labels: labels,
+          collectSecrets: collect,
+          router: Router()
+            ..mount('/state', (_, _) async => const JsonResponse({}))
+            ..mount('/subs', (_, _) async => const JsonResponse({}))
+            ..mount('/rules', (_, _) async => const JsonResponse({})),
+        ),
+      );
+      await chat.open();
+    });
+    addTearDown(() {
+      chat.dispose();
+      DebugRegistry.I.home?.dispose();
+      DebugRegistry.I.sub?.dispose();
+      DebugRegistry.I.home = null;
+      DebugRegistry.I.sub = null;
+      dir.deleteSync(recursive: true);
+    });
+    await tester.pumpWidget(MaterialApp(
+        home: AiChatScreen(chat: chat, buildScreen: (_) => const Text('SCREEN'))));
+    await tester.pump();
+  }
+
+  Future<void> act(WidgetTester tester, Future<void> Function() f) async {
+    await tester.runAsync(() async {
+      await f();
+      for (var i = 0; i < 200 && chat.busy; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    });
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  }
+
+  testWidgets('код: ошибка под полем, успех — приветствие и 0 %',
+      (tester) async {
+    await start(tester);
+    expect(find.text('Access code'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'LX7K-90QP-MMA2');
+    await tester.pump();
+    replies = [
+      {'error': {'code': 'code_invalid', 'message': ''}},
+    ];
+    await act(tester, () async => tester.tap(find.text('Activate')));
+    await act(tester,
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    expect(find.text('This code does not exist. Check the letters and numbers.'),
+        findsOneWidget);
+    replies = [
+      {'ok': true, 'usage': {'used_pct': 0}},
+      {'items': [{'type': 'text', 'text': 'Hello **you**'}], 'done': true},
+    ];
+    await act(tester, () async => tester.tap(find.text('Activate')));
+    await act(tester,
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    expect(find.textContaining('Hello you', findRichText: true), findsWidgets);
+    expect(find.text('Limit used: 0%'), findsOneWidget);
+  });
+
+  testWidgets('служебная строка чтения, красная карточка, кнопка экрана',
+      (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    replies = [
+      {
+        'items': [
+          {'type': 'run', 'id': 'b1', 'calls': [
+            {'label': 'Read the state', 'method': 'GET', 'api': '/state'},
+          ]},
+        ],
+        'done': false,
+      },
+      {
+        'items': [
+          {'type': 'text', 'text': 'No rule uses it.'},
+          {'type': 'open', 'label': 'Open Routing', 'link': 'lxbox://route:routing'},
+          {'type': 'run', 'id': 'b2', 'lost': 'The link and 14 servers.', 'calls': [
+            {'label': 'Delete subscription', 'method': 'DELETE', 'api': '/subs/old'},
+          ]},
+        ],
+        'done': false,
+        'usage': {'used_pct': 25},
+      },
+    ];
+    await act(tester, () => chat.send('Remove it'));
+    expect(find.text('Read the state · 200'), findsOneWidget);
+    expect(find.text('Changes that delete data'), findsOneWidget);
+    expect(find.text('The link and 14 servers.'), findsOneWidget);
+    expect(find.text('DELETE /subs/old'), findsOneWidget);
+    expect(find.text('Open Routing'), findsOneWidget);
+    expect(find.text('Limit used: 25%'), findsOneWidget);
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Done'}], 'done': true},
+    ];
+    await act(tester,
+        () => chat.approveRun(chat.entries.whereType<AiRunEntry>().last));
+    expect(find.text('DELETE /subs/old · 200'), findsOneWidget);
+    expect(find.text('Delete'), findsNothing);
+  });
+
+  testWidgets('без разрешений: карточки данных, проверок и изменений',
+      (tester) async {
+    await start(tester,
+        permissions: const AiPermissions(
+            bypass: false, logs: false, config: false, change: false, api: false));
+    replies = [
+      {
+        'items': [
+          {'type': 'request', 'what': ['config', 'logs'], 'why': 'To look.'},
+        ],
+        'done': false,
+      },
+    ];
+    await act(tester, () => chat.send('Help'));
+    expect(find.text('Data request'), findsOneWidget);
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Ok'}], 'done': true},
+    ];
+    await act(tester,
+        () => chat.declineData(chat.entries.whereType<AiDataEntry>().single));
+    expect(find.text('Not sent: App settings, Error log'), findsOneWidget);
+  });
+
+  testWidgets('настройки: выключение общего права открывает остальные',
+      (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    SwitchListTile tile(String t) =>
+        tester.widget(find.widgetWithText(SwitchListTile, t));
+    expect(tile('Read logs').onChanged, isNull);
+    await tester.tap(find.text('Bypass permissions'));
+    await act(tester,
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    expect(tile('Read logs').onChanged, isNotNull);
+    await tester.tap(find.text('Read logs'));
+    await act(tester,
+        () => Future<void>.delayed(const Duration(milliseconds: 50)));
+    expect([chat.permissions.logs, chat.permissions.config], [false, true]);
+  });
+}

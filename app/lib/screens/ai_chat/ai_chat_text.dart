@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+
+import '../../services/ai_chat/secret_labels.dart';
+import '../../services/l10n/locale_controller.dart';
+
+/// Имя ключа для человека: чей он.
+String aiSecretName(AiSecret s) => switch (s.origin) {
+      AiSecretOrigin.named => s.ownerName,
+      AiSecretOrigin.warp => 'WARP',
+      AiSecretOrigin.debugApi => 'Debug API',
+      AiSecretOrigin.localProxy => getLocalText.s("local proxy"),
+      AiSecretOrigin.message => getLocalText.s("from your message"),
+      AiSecretOrigin.other => getLocalText.s("saved in the app"),
+    };
+
+/// Текст с метками → текст для экрана.
+String aiPresent(AiSecretLabels labels, String text) => labels.present(
+    text, (s) => getLocalText.s("[key: %s]", aiSecretName(s)));
+
+final _inlineRe = RegExp(r'\*\*(.+?)\*\*|`([^`\n]+)`');
+
+/// Лёгкий Markdown ответа: жирный, код, заголовки, списки.
+class AiChatText extends StatelessWidget {
+  const AiChatText(this.text, {super.key});
+
+  final String text;
+
+  static const _mono = TextStyle(fontFamily: 'monospace', fontSize: 13);
+
+  static List<InlineSpan> _inline(String line) {
+    final out = <InlineSpan>[];
+    var at = 0;
+    for (final m in _inlineRe.allMatches(line)) {
+      if (m.start > at) out.add(TextSpan(text: line.substring(at, m.start)));
+      out.add(m[1] != null
+          ? TextSpan(
+              text: m[1], style: const TextStyle(fontWeight: FontWeight.w600))
+          : TextSpan(text: m[2], style: _mono));
+      at = m.end;
+    }
+    if (at < line.length) out.add(TextSpan(text: line.substring(at)));
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spans = <InlineSpan>[];
+    var code = false;
+    for (final raw in text.split('\n')) {
+      if (raw.trimLeft().startsWith('```')) {
+        code = !code;
+        continue;
+      }
+      if (spans.isNotEmpty) spans.add(const TextSpan(text: '\n'));
+      if (code) {
+        spans.add(TextSpan(text: raw, style: _mono));
+        continue;
+      }
+      final head = RegExp(r'^#{1,4}\s+(.*)$').firstMatch(raw);
+      if (head != null) {
+        spans.add(TextSpan(
+            children: _inline(head[1]!),
+            style: const TextStyle(fontWeight: FontWeight.w600)));
+        continue;
+      }
+      spans.addAll(_inline(
+          raw.replaceFirstMapped(RegExp(r'^(\s*)[-*]\s+'), (m) => '${m[1]}•  ')));
+    }
+    return SelectableText.rich(
+      TextSpan(children: spans),
+      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.45),
+    );
+  }
+}

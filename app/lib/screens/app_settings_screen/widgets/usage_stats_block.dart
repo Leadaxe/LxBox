@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/ai_chat/chat_store.dart';
 import '../../../services/format_utils.dart' show formatDayMonthTime;
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/project_links.dart';
@@ -22,6 +23,9 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   UsageStatsState? _s;
   bool _busy = false;
 
+  /// AI-чат активен: статистику не выключить.
+  bool _chat = false;
+
   @override
   void initState() {
     super.initState();
@@ -30,7 +34,12 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
 
   Future<void> _reload() async {
     final s = await UsageSender.I.state();
-    if (mounted) setState(() => _s = s);
+    final chat = await (await AiChatStore.locate()).read();
+    if (!mounted) return;
+    setState(() {
+      _s = s;
+      _chat = chat.active;
+    });
   }
 
   void _snack(String text) {
@@ -76,7 +85,7 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    final r = await UsageSender.I.deleteMyData();
+    final r = await UsageSender.I.deleteMyData(keepOn: _chat);
     if (!mounted) return;
     setState(() => _busy = false);
     await _reload();
@@ -102,10 +111,12 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
       children: [
         SwitchListTile(
           title: Text(getLocalText.s("Share usage statistics")),
-          subtitle: Text(getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.")),
+          subtitle: Text(_chat && share
+              ? getLocalText.s("Always on while the AI chat is active. To turn it off, first turn off the AI chat.")
+              : getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.")),
           secondary: const Icon(Icons.insights_outlined),
           value: share,
-          onChanged: s == null ? null : _setShare,
+          onChanged: s == null || (_chat && share) ? null : _setShare,
         ),
         ListTile(
           leading: const Icon(Icons.policy_outlined),

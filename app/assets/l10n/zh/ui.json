@@ -8410,5 +8410,251 @@
   },
   "route-nopull in .ovpn": {
     "value": ".ovpn 中的 route-nopull"
+  },
+  "AI chat": {
+    "value": "AI 聊天"
+  },
+  "Ask for help with the setup": {
+    "value": "获取设置帮助"
+  },
+  "AI chat settings": {
+    "value": "AI 聊天设置"
+  },
+  "A site or an app does not open": {
+    "value": "网站或应用打不开"
+  },
+  "Access code": {
+    "value": "访问码"
+  },
+  "Activate": {
+    "value": "激活"
+  },
+  "Always on while the AI chat is active.": {
+    "value": "AI 聊天启用期间始终开启。"
+  },
+  "Always on while the AI chat is active. To turn it off, first turn off the AI chat.": {
+    "value": "AI 聊天启用期间始终开启。如需关闭，请先关闭 AI 聊天。"
+  },
+  "Apply all": {
+    "value": "全部应用"
+  },
+  "By activating I agree that this data is sent to and processed on the servers of L×Box and AI services.": {
+    "value": "激活即表示我同意将这些数据发送到 L×Box 和 AI 服务的服务器并在其上处理。"
+  },
+  "Bypass permissions": {
+    "value": "跳过权限询问"
+  },
+  "Cancelled": {
+    "value": "已取消"
+  },
+  "Change configuration": {
+    "value": "更改配置"
+  },
+  "Changes": {
+    "value": "更改"
+  },
+  "Changes that delete data": {
+    "value": "会删除数据的更改"
+  },
+  "Changes that need attention": {
+    "value": "需要注意的更改"
+  },
+  "Checks": {
+    "value": "检查"
+  },
+  "Checks, information about apps, device and network.": {
+    "value": "检查，以及应用、设备和网络信息。"
+  },
+  "Data request": {
+    "value": "数据请求"
+  },
+  "Decline": {
+    "value": "拒绝"
+  },
+  "Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and subscription links are cut out of the settings. What it does without asking is set in the chat settings.": {
+    "value": "描述问题或您想设置的内容。助手会自行读取应用设置和日志并进行更改。设置中的密钥、密码和订阅链接会被移除。无需询问即可执行的操作可在聊天设置中指定。"
+  },
+  "Device": {
+    "value": "设备"
+  },
+  "Enter another code": {
+    "value": "输入其他访问码"
+  },
+  "Error log": {
+    "value": "错误日志"
+  },
+  "Explain what my rules do": {
+    "value": "解释我的规则的作用"
+  },
+  "I agree that this data is sent to and processed on the servers of L×Box and AI services.": {
+    "value": "我同意将这些数据发送到 L×Box 和 AI 服务的服务器并在其上处理。"
+  },
+  "Installed apps": {
+    "value": "已安装的应用"
+  },
+  "Learn more": {
+    "value": "了解更多"
+  },
+  "Limit used: %d%%": {
+    "value": "已用额度：%d%%"
+  },
+  "May contain addresses of sites and servers.": {
+    "value": "可能包含网站和服务器地址。"
+  },
+  "Message": {
+    "value": "消息"
+  },
+  "Messages are sent to L×Box servers and AI services.": {
+    "value": "消息会发送到 L×Box 服务器和 AI 服务。"
+  },
+  "Model, Android version, L×Box version, battery optimization.": {
+    "value": "型号、Android 版本、L×Box 版本、电池优化。"
+  },
+  "Names and package names.": {
+    "value": "名称和包名。"
+  },
+  "Network type, Wi-Fi name, VPN on or off.": {
+    "value": "网络类型、Wi-Fi 名称、VPN 是否开启。"
+  },
+  "New conversation": {
+    "value": "新对话"
+  },
+  "No connection to the chat server.": {
+    "value": "无法连接聊天服务器。"
+  },
+  "No connection to the chat server. The AI chat stays on.": {
+    "value": "无法连接聊天服务器。AI 聊天保持开启。"
+  },
+  "No connection to the chat server. Your message is not lost.": {
+    "value": "无法连接聊天服务器。您的消息没有丢失。"
+  },
+  "Not sent: %s": {
+    "value": "未发送：%s"
+  },
+  "One code works on one device.": {
+    "value": "一个访问码只能用于一台设备。"
+  },
+  "Read configs": {
+    "value": "读取配置"
+  },
+  "Read logs": {
+    "value": "读取日志"
+  },
+  "Report": {
+    "value": "举报"
+  },
+  "Report sent": {
+    "value": "举报已发送"
+  },
+  "Report this answer": {
+    "value": "举报此回答"
+  },
+  "Report this answer?": {
+    "value": "举报此回答？"
+  },
+  "Send one app through a certain country": {
+    "value": "让某个应用走指定国家"
+  },
+  "Sent: %s": {
+    "value": "已发送：%s"
+  },
+  "Servers with addresses, rules, subscriptions. Keys, passwords and subscription links are cut out.": {
+    "value": "带地址的服务器、规则、订阅。密钥、密码和订阅链接已移除。"
+  },
+  "Servers, rules, Directions, DNS, settings and VPN restart.": {
+    "value": "服务器、规则、出口方向、DNS、设置以及重启 VPN。"
+  },
+  "Servers, rules, subscriptions. Keys, passwords and subscription links are cut out.": {
+    "value": "服务器、规则、订阅。密钥、密码和订阅链接已移除。"
+  },
+  "The answer and your question will be sent to the L×Box developer.": {
+    "value": "该回答和您的问题将发送给 L×Box 开发者。"
+  },
+  "The assistant asks before what you have not allowed in the chat settings.": {
+    "value": "对于您未在聊天设置中允许的操作，助手会先询问。"
+  },
+  "The assistant did not answer. Your message is not lost.": {
+    "value": "助手没有回答。您的消息没有丢失。"
+  },
+  "The assistant does everything below without asking. It still asks before deleting data or using your keys.": {
+    "value": "助手无需询问即可执行以下所有操作。删除数据或使用您的密钥前仍会询问。"
+  },
+  "The assistant does what is on below without asking. It asks in the chat about the rest.": {
+    "value": "助手会直接执行下方已开启的操作，其余操作会在聊天中询问。"
+  },
+  "The assistant has reached its limit for today. It will be back at %s.": {
+    "value": "助手今天的额度已用完，将于 %s 恢复。"
+  },
+  "The assistant has reached its limit for today. It will be back tomorrow at %s.": {
+    "value": "助手今天的额度已用完，将于明天 %s 恢复。"
+  },
+  "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
+    "value": "助手会自行读取您的设置并进行更改，删除数据前会询问。"
+  },
+  "The conversation is erased, the code can be used again.": {
+    "value": "对话将被清除，访问码可再次使用。"
+  },
+  "The conversation will be erased. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
+    "value": "对话将被清除。您的访问码可在任何设备上再次输入。之后您可以在应用设置中关闭使用统计。"
+  },
+  "The limit of this access code is used up.": {
+    "value": "此访问码的额度已用完。"
+  },
+  "The report was not sent. Try again later.": {
+    "value": "举报未发送，请稍后重试。"
+  },
+  "This cannot be undone.": {
+    "value": "此操作无法撤销。"
+  },
+  "This code does not exist. Check the letters and numbers.": {
+    "value": "该访问码不存在，请检查字母和数字。"
+  },
+  "This code is already used on another device.": {
+    "value": "该访问码已在其他设备上使用。"
+  },
+  "This code was revoked.": {
+    "value": "该访问码已被撤销。"
+  },
+  "Too many attempts. Try again in an hour.": {
+    "value": "尝试次数过多，请一小时后再试。"
+  },
+  "Turn off AI chat": {
+    "value": "关闭 AI 聊天"
+  },
+  "Turn off the AI chat?": {
+    "value": "关闭 AI 聊天？"
+  },
+  "Use the app API": {
+    "value": "使用应用 API"
+  },
+  "What do you need help with?": {
+    "value": "您需要什么帮助？"
+  },
+  "What will be lost": {
+    "value": "将会丢失的内容"
+  },
+  "You have sent %1$d messages in an hour. You can write again at %2$s.": {
+    "value": "您在一小时内已发送 %1$d 条消息，可于 %2$s 再次发送。"
+  },
+  "Your access code was revoked. The chat is closed on this device.": {
+    "value": "您的访问码已被撤销，此设备上的聊天已关闭。"
+  },
+  "[key: %s]": {
+    "value": "[密钥：%s]"
+  },
+  "from your message": {
+    "value": "来自您的消息"
+  },
+  "local proxy": {
+    "value": "本地代理"
+  },
+  "saved in the app": {
+    "value": "保存在应用中"
+  },
+  "uses key: %1$s → %2$s": {
+    "value": "使用密钥：%1$s → %2$s"
+  },
+  "uses key: %s": {
+    "value": "使用密钥：%s"
   }
 }

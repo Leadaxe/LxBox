@@ -38,3 +38,9 @@ Set<AiDataKind> aiDataKindsOf(String method, String path) {
     _ => const {AiDataKind.config},
   };
 }
+
+/// Журналы приложения и ядра — уходят без замены ключей метками.
+bool aiIsLog(String path) =>
+    path == '/logs' ||
+    path.startsWith('/logs/') ||
+    const {'/diag/applog', '/diag/logcat', '/diag/stderr'}.contains(path);

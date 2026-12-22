@@ -8755,5 +8755,251 @@
   },
   "route-nopull in .ovpn": {
     "value": "route-nopull в .ovpn"
+  },
+  "AI chat": {
+    "value": "AI-чат"
+  },
+  "Ask for help with the setup": {
+    "value": "Помощь с настройкой"
+  },
+  "AI chat settings": {
+    "value": "Настройки AI-чата"
+  },
+  "A site or an app does not open": {
+    "value": "Не открывается сайт или приложение"
+  },
+  "Access code": {
+    "value": "Код доступа"
+  },
+  "Activate": {
+    "value": "Активировать"
+  },
+  "Always on while the AI chat is active.": {
+    "value": "Всегда включена, пока активен AI-чат."
+  },
+  "Always on while the AI chat is active. To turn it off, first turn off the AI chat.": {
+    "value": "Всегда включена, пока активен AI-чат. Чтобы выключить её, сначала выключите AI-чат."
+  },
+  "Apply all": {
+    "value": "Применить всё"
+  },
+  "By activating I agree that this data is sent to and processed on the servers of L×Box and AI services.": {
+    "value": "Активируя, даю согласие на передачу и обработку этих данных на серверах L×Box и AI-сервисов."
+  },
+  "Bypass permissions": {
+    "value": "Не спрашивать разрешений"
+  },
+  "Cancelled": {
+    "value": "Отменено"
+  },
+  "Change configuration": {
+    "value": "Менять конфигурацию"
+  },
+  "Changes": {
+    "value": "Изменения"
+  },
+  "Changes that delete data": {
+    "value": "Изменения с удалением данных"
+  },
+  "Changes that need attention": {
+    "value": "Изменения, требующие внимания"
+  },
+  "Checks": {
+    "value": "Проверки"
+  },
+  "Checks, information about apps, device and network.": {
+    "value": "Проверки, сведения о приложениях, устройстве и сети."
+  },
+  "Data request": {
+    "value": "Запрос данных"
+  },
+  "Decline": {
+    "value": "Отклонить"
+  },
+  "Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and subscription links are cut out of the settings. What it does without asking is set in the chat settings.": {
+    "value": "Опишите проблему или что хотите настроить. Помощник сам читает настройки и журнал приложения и вносит изменения. Ключи, пароли и ссылки подписок из настроек вырезаются. Что он делает без вопросов, задаётся в настройках чата."
+  },
+  "Device": {
+    "value": "Устройство"
+  },
+  "Enter another code": {
+    "value": "Ввести другой код"
+  },
+  "Error log": {
+    "value": "Журнал ошибок"
+  },
+  "Explain what my rules do": {
+    "value": "Объясни, что делают мои правила"
+  },
+  "I agree that this data is sent to and processed on the servers of L×Box and AI services.": {
+    "value": "Даю согласие на передачу и обработку этих данных на серверах L×Box и AI-сервисов."
+  },
+  "Installed apps": {
+    "value": "Установленные приложения"
+  },
+  "Learn more": {
+    "value": "Подробнее"
+  },
+  "Limit used: %d%%": {
+    "value": "Израсходовано лимита: %d%%"
+  },
+  "May contain addresses of sites and servers.": {
+    "value": "Может содержать адреса сайтов и серверов."
+  },
+  "Message": {
+    "value": "Сообщение"
+  },
+  "Messages are sent to L×Box servers and AI services.": {
+    "value": "Сообщения уходят на серверы L×Box и AI-сервисов."
+  },
+  "Model, Android version, L×Box version, battery optimization.": {
+    "value": "Модель, версия Android, версия L×Box, оптимизация батареи."
+  },
+  "Names and package names.": {
+    "value": "Названия и имена пакетов."
+  },
+  "Network type, Wi-Fi name, VPN on or off.": {
+    "value": "Тип сети, имя Wi-Fi, включён ли VPN."
+  },
+  "New conversation": {
+    "value": "Новый разговор"
+  },
+  "No connection to the chat server.": {
+    "value": "Нет связи с сервером чата."
+  },
+  "No connection to the chat server. The AI chat stays on.": {
+    "value": "Нет связи с сервером чата. AI-чат остаётся включённым."
+  },
+  "No connection to the chat server. Your message is not lost.": {
+    "value": "Нет связи с сервером чата. Сообщение не потеряно."
+  },
+  "Not sent: %s": {
+    "value": "Не отправлено: %s"
+  },
+  "One code works on one device.": {
+    "value": "Один код работает на одном устройстве."
+  },
+  "Read configs": {
+    "value": "Читать настройки"
+  },
+  "Read logs": {
+    "value": "Читать журнал"
+  },
+  "Report": {
+    "value": "Пожаловаться"
+  },
+  "Report sent": {
+    "value": "Жалоба отправлена"
+  },
+  "Report this answer": {
+    "value": "Пожаловаться на ответ"
+  },
+  "Report this answer?": {
+    "value": "Пожаловаться на ответ?"
+  },
+  "Send one app through a certain country": {
+    "value": "Пустить одно приложение через нужную страну"
+  },
+  "Sent: %s": {
+    "value": "Отправлено: %s"
+  },
+  "Servers with addresses, rules, subscriptions. Keys, passwords and subscription links are cut out.": {
+    "value": "Серверы с адресами, правила, подписки. Ключи, пароли и ссылки подписок вырезаны."
+  },
+  "Servers, rules, Directions, DNS, settings and VPN restart.": {
+    "value": "Серверы, правила, направления, DNS, настройки и перезапуск VPN."
+  },
+  "Servers, rules, subscriptions. Keys, passwords and subscription links are cut out.": {
+    "value": "Серверы, правила, подписки. Ключи, пароли и ссылки подписок вырезаны."
+  },
+  "The answer and your question will be sent to the L×Box developer.": {
+    "value": "Ответ и ваш вопрос уйдут разработчику L×Box."
+  },
+  "The assistant asks before what you have not allowed in the chat settings.": {
+    "value": "Помощник спрашивает о том, что вы не разрешили в настройках чата."
+  },
+  "The assistant did not answer. Your message is not lost.": {
+    "value": "Помощник не ответил. Сообщение не потеряно."
+  },
+  "The assistant does everything below without asking. It still asks before deleting data or using your keys.": {
+    "value": "Помощник делает всё перечисленное ниже без вопросов. Перед удалением данных и использованием ваших ключей он всё же спросит."
+  },
+  "The assistant does what is on below without asking. It asks in the chat about the rest.": {
+    "value": "Включённое ниже помощник делает без вопросов. Об остальном спрашивает в чате."
+  },
+  "The assistant has reached its limit for today. It will be back at %s.": {
+    "value": "На сегодня лимит помощника исчерпан. Он вернётся в %s."
+  },
+  "The assistant has reached its limit for today. It will be back tomorrow at %s.": {
+    "value": "На сегодня лимит помощника исчерпан. Он вернётся завтра в %s."
+  },
+  "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
+    "value": "Помощник сам читает настройки и вносит изменения. Перед удалением данных спросит."
+  },
+  "The conversation is erased, the code can be used again.": {
+    "value": "Разговор стирается, код можно ввести снова."
+  },
+  "The conversation will be erased. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Разговор будет стёрт. Код доступа можно будет ввести снова на любом устройстве. Статистику использования можно будет выключить в настройках приложения."
+  },
+  "The limit of this access code is used up.": {
+    "value": "Лимит этого кода доступа исчерпан."
+  },
+  "The report was not sent. Try again later.": {
+    "value": "Жалоба не отправлена. Попробуйте позже."
+  },
+  "This cannot be undone.": {
+    "value": "Это нельзя отменить."
+  },
+  "This code does not exist. Check the letters and numbers.": {
+    "value": "Такого кода нет. Проверьте буквы и цифры."
+  },
+  "This code is already used on another device.": {
+    "value": "Этот код уже используется на другом устройстве."
+  },
+  "This code was revoked.": {
+    "value": "Этот код отозван."
+  },
+  "Too many attempts. Try again in an hour.": {
+    "value": "Слишком много попыток. Попробуйте через час."
+  },
+  "Turn off AI chat": {
+    "value": "Выключить AI-чат"
+  },
+  "Turn off the AI chat?": {
+    "value": "Выключить AI-чат?"
+  },
+  "Use the app API": {
+    "value": "Пользоваться API приложения"
+  },
+  "What do you need help with?": {
+    "value": "С чем нужна помощь?"
+  },
+  "What will be lost": {
+    "value": "Что будет потеряно"
+  },
+  "You have sent %1$d messages in an hour. You can write again at %2$s.": {
+    "value": "Вы отправили %1$d сообщений за час. Написать снова можно в %2$s."
+  },
+  "Your access code was revoked. The chat is closed on this device.": {
+    "value": "Ваш код доступа отозван. Чат на этом устройстве закрыт."
+  },
+  "[key: %s]": {
+    "value": "[ключ: %s]"
+  },
+  "from your message": {
+    "value": "из вашего сообщения"
+  },
+  "local proxy": {
+    "value": "локальный прокси"
+  },
+  "saved in the app": {
+    "value": "сохранён в приложении"
+  },
+  "uses key: %1$s → %2$s": {
+    "value": "использует ключ: %1$s → %2$s"
+  },
+  "uses key: %s": {
+    "value": "использует ключ: %s"
   }
 }

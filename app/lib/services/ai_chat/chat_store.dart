@@ -4,8 +4,8 @@ import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Что боту можно. [bypass] — всё без вопросов; иначе действуют остальные
-/// четыре, и разрешённое он спрашивает карточкой.
+/// Что бот делает без вопросов. [bypass] — всё; иначе включённое делает сам,
+/// а о выключенном спрашивает карточкой.
 class AiPermissions {
   const AiPermissions({
     this.bypass = true,
@@ -20,7 +20,7 @@ class AiPermissions {
   final bool config;
   final bool change;
 
-  /// Вызовы API вообще: без них бот только советует словами.
+  /// Проверки и чтения через API; сведения о приложениях, устройстве и сети.
   final bool api;
 
   AiPermissions copyWith({
@@ -65,6 +65,7 @@ class AiChatDeviceState {
     this.active = false,
     this.permissions = const AiPermissions(),
     this.server,
+    this.usedPct,
   });
 
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
@@ -76,17 +77,22 @@ class AiChatDeviceState {
   /// Последний адрес сервера, полученный с GitHub.
   final String? server;
 
+  /// Сколько процентов лимита кода израсходовано — из последнего ответа.
+  final int? usedPct;
+
   AiChatDeviceState copyWith({
     String? token,
     bool? active,
     AiPermissions? permissions,
     String? server,
+    int? usedPct,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
         active: active ?? this.active,
         permissions: permissions ?? this.permissions,
         server: server ?? this.server,
+        usedPct: usedPct ?? this.usedPct,
       );
 
   Map<String, Object?> toJson() => {
@@ -94,6 +100,7 @@ class AiChatDeviceState {
         'active': active,
         'permissions': permissions.toJson(),
         'server': ?server,
+        'used_pct': ?usedPct,
       };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -104,6 +111,7 @@ class AiChatDeviceState {
       active: j['active'] == true && token is String && token.isNotEmpty,
       permissions: AiPermissions.fromJson(j['permissions']),
       server: server is String && server.isNotEmpty ? server : null,
+      usedPct: switch (j['used_pct']) { final int n => n, _ => null },
     );
   }
 }
