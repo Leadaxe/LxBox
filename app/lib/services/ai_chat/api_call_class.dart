@@ -14,6 +14,7 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'POST /action/urltest-all': AiCallClass.read,
   'POST /action/pathmtu': AiCallClass.read,
   'POST /folders/{id}/probe': AiCallClass.read,
+  'POST /tailscale/ping': AiCallClass.read,
 
   // Теряют данные, отправляют их наружу или меняют доступ к самому API.
   'PUT /config': AiCallClass.dangerous,

@@ -96,6 +96,7 @@ auth), а не факт, что за границей всё открыто.
 - [Backup — `/backup/*`](#backup--backup)
 - [Diagnostics — `/diag/*`](#diagnostics--diag)
 - [Nudges feed — `/nudges/*`](#nudges-feed--nudges)
+- [Сеть Tailscale — `/tailscale`](#сеть-tailscale--tailscale)
 - [Taildrop — `/taildrop/*`](#taildrop--taildrop)
 - [Profiler — `/profiler/*`](#profiler--profiler)
 - [Assistant — `/assistant/*`](#assistant--assistant)
@@ -1974,6 +1975,17 @@ curl -X POST -H "$HDR" "$BASE/nudges/reset"
 ```
 
 ---
+
+## Сеть Tailscale — `/tailscale`
+
+То же, что показывает вкладка Network узла Tailscale. Ничего не меняет.
+
+| Endpoint | Method | Что |
+|---|---|---|
+| `/tailscale?tag=` | GET | `backend_state`, `network`, `magic_dns_suffix`, `health`, `self`, `exit_node`, `devices[]`: `id`, `name`, `dns_name`, `ips`, `os`, `online`, `exit_node_option`, `expired`, `path` (прямой, через устройство, через DERP), `endpoint`, `peer_relay`, `derp_region`, `last_handshake`, `last_seen` |
+| `/tailscale/ping?tag=&peer=&seconds=` | POST | проверка устройства (`peer` — id, имя, имя MagicDNS или адрес; 1–20 с, по умолчанию 5) → `answers[]`: `latency_ms`, `direct`, `endpoint`, `relay` либо `error`; пусто — ответа не было |
+
+VPN выключен или узел не запущен → 409, неизвестный узел или устройство → 404.
 
 ## Taildrop — `/taildrop/*`
 

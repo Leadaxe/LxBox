@@ -367,6 +367,7 @@ Router buildDebugRouter() {
     ..mount('/profiler', profilerHandler)
     ..mount('/nudges', nudgesHandler) // §357 — тест nudges-ленты
     ..mount('/usage', usageHandler) // статистика использования
+    ..mount('/tailscale', tailscaleHandler) // сеть узла и проверка устройства
     ..mount('/taildrop', taildropHandler) // §707 итер. 5 — Taildrop узлов
     // §750 — функции ИИ-ассистента: проверка адреса, выходы, подключения.
     ..mount('/assistant', assistantHandler);
