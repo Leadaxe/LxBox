@@ -27,6 +27,7 @@ All application data stays on your device, unless you use the
 * Routing rules, DNS settings, per-app selections
 * Connection statistics and logs
 * WireGuard/WARP keys, when you use that feature
+* The current AI chat conversation, when you use the chat
 
 Without the AI chat none of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
@@ -199,16 +200,21 @@ logs. A secret typed as plain text in a message may not be recognised — do not
 write passwords in the chat.
 
 **Where it goes.** To the L×Box chat server, and from there to an AI service
-that prepares the answer on the developer's behalf. If the server does not open
-directly, the same request goes through a relay on Google. When you open the
+that prepares the answer on the developer's behalf. When the server does not open
+directly or cannot take a request from this connection, the same request goes
+through a relay on Google. When you open the
 chat, the app also asks GitHub for the current address of the server.
 
 **Who reads it.** The developer can read the conversations to find faults and
 improve the assistant. The access code links your conversations with each other,
 and the developer knows whom the code was given to.
 
-**How long it is kept.** On the L×Box server — 30 days, then deleted. An answer
-you report is kept for 30 days as well. The assistant keeps short notes about
+**How long it is kept.** On the L×Box server — 30 days after the last message
+of the conversation, then deleted. An answer you report and your rating of the
+conversation with its note are kept for the same time. The phone keeps the
+current conversation so that it is not lost when the app is closed: it is
+erased when you start a new one, turn off the chat or uninstall the app, and by
+itself after 30 days. The assistant keeps short notes about
 your past conversations, to help you better in a new one: as long as the
 conversations themselves, 30 days. It remembers only the conversations of this
 phone: after a reinstall, on a new phone or after the chat is turned off it does

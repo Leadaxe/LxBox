@@ -85,7 +85,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(getLocalText.s("Start a new conversation?")),
-          content: Text(getLocalText.s("This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.")),
+          content: Text(getLocalText.s("This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.")),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),

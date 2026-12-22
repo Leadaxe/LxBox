@@ -9020,8 +9020,8 @@
   "Start a new conversation?": {
     "value": "Начать новый разговор?"
   },
-  "This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.": {
-    "value": "Этот удалится с телефона, AI-помощь запомнит о нём только краткую заметку. Уже внесённые изменения останутся."
+  "This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.": {
+    "value": "Этот удалится с телефона. На сервере он останется до 30 дней вместе с краткой заметкой AI-помощи о нём. Уже внесённые изменения останутся."
   },
   "The assistant asks before what is not allowed in the settings": {
     "value": "AI-помощь спрашивает обо всём, что не разрешено в настройках"

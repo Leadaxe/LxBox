@@ -8675,8 +8675,8 @@
   "Start a new conversation?": {
     "value": "开始新对话？"
   },
-  "This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.": {
-    "value": "当前对话将从手机中移除，助手只会保留一条简短的笔记。已做的更改会保留。"
+  "This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.": {
+    "value": "此对话将从手机中删除。它与助手的简短笔记会在服务器上保留最多 30 天。已完成的更改会保留。"
   },
   "The assistant asks before what is not allowed in the settings": {
     "value": "对于设置中未允许的操作，助手会先询问"
