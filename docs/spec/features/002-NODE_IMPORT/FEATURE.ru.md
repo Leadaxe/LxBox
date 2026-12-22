@@ -21,7 +21,8 @@ Hysteria2, TUIC, AnyTLS, SOCKS, HTTP, SSH, NaiveProxy, WireGuard и MASQUE. Ка
 
 Узлы приходят в L×Box десятком форм: share-ссылка любого протокола, тело
 подписки (список ссылок, base64, JSON), конфиг Xray или sing-box целиком,
-файл `.conf` WireGuard/AmneziaWG, ссылка-профиль Amnezia `vpn://`. Фича
+файл `.conf` WireGuard/AmneziaWG, профиль OpenVPN `.ovpn`, ссылка-профиль Amnezia
+`vpn://`. Фича
 превращает любую из них в **один** вид узла — тело в форме ядра sing-box
 (outbound или endpoint) с именем, источником и списком предупреждений — и
 умеет обратно: собрать из узла share-ссылку.
@@ -142,8 +143,8 @@ Hysteria2, TUIC, AnyTLS, SOCKS, HTTP, SSH, NaiveProxy, WireGuard и MASQUE. Ка
 ## Входы / Выходы
 
 **Входы:** текст одной ссылки; тело подписки или файла (список ссылок, base64
-от него, JSON Xray/sing-box в любой из форм, `.conf`); ссылка-профиль
-`vpn://`; подсказка имени (имя файла `.conf`); признак «свой источник»
+от него, JSON Xray/sing-box в любой из форм, `.conf`, `.ovpn`); ссылка-профиль
+`vpn://`; подсказка имени (имя файла `.conf` или `.ovpn`); признак «свой источник»
 (свой сервер или член папки — от этого зависит, авторское ли тело).
 
 **Выходы:** список узлов — у каждого тело в форме ядра, имя (тег), исходный
@@ -201,7 +202,7 @@ Hysteria2, TUIC, AnyTLS, SOCKS, HTTP, SSH, NaiveProxy, WireGuard и MASQUE. Ка
 - Сам реестр, санитайзер, гейт сборки и словарь кодов предупреждений —
   [025-CONTRACT_REGISTRY](../025-CONTRACT_REGISTRY/FEATURE.ru.md); пин ядра —
   [021-CORE_CONTRACT](../021-CORE_CONTRACT/FEATURE.ru.md).
-- Не делает: `.ovpn`, Clash YAML (опознаётся, узлов не даёт), hysteria v1
+- Не делает: Clash YAML (опознаётся, узлов не даёт), hysteria v1
   узлом (`hysteria://`/`hy://` и `type: hysteria` — в реестре помечены
   `extension: desktop`, узел не создаётся, отказ назван кодом
   `protocol_extension_unsupported` с подсказкой `hysteria2`; схемы живут в

@@ -295,7 +295,7 @@ traffic, изменённый одновременно.
 QR-кодом или из файла. Обновлять в нём нечего: это статичная запись.
 
 Ссылки, которые читает приложение: `vless`, `vmess`, `trojan`, `ss`,
-`hysteria`/`hy`, `hysteria2`/`hy2`, `tuic`, `anytls`, `ssh`, `masque`,
+`hysteria2`/`hy2`, `tuic`, `anytls`, `ssh`, `masque`,
 `socks`/`socks5`, `proxy-http`/`proxy-https`, `naive+https`/`naive+quic`,
 `wireguard`/`wg`, `awg`/`amneziawg`, TrustTunnel `tt://` и Amnezia `vpn://`.
 Файлы WireGuard `.conf`, профили OpenVPN `.ovpn` и JSON sing-box или Xray

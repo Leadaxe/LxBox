@@ -295,7 +295,7 @@ directions carry the traffic (section below).
 You add a standalone server by link (`vless://…`, `vmess://…`, `wg://…`),
 QR code or file. It has nothing to update: the entry is static.
 
-Links the app reads: `vless`, `vmess`, `trojan`, `ss`, `hysteria`/`hy`,
+Links the app reads: `vless`, `vmess`, `trojan`, `ss`,
 `hysteria2`/`hy2`, `tuic`, `anytls`, `ssh`, `masque`, `socks`/`socks5`,
 `proxy-http`/`proxy-https`, `naive+https`/`naive+quic`, `wireguard`/`wg`,
 `awg`/`amneziawg`, TrustTunnel `tt://` and Amnezia `vpn://`. WireGuard

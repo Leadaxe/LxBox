@@ -21,7 +21,8 @@ both apps turn the same input into the same node.
 
 Nodes reach L×Box in a dozen forms: a share link of any protocol, a subscription
 body (a list of links, base64, JSON), a whole Xray or sing-box config,
-a WireGuard/AmneziaWG `.conf` file, an Amnezia profile link `vpn://`. The feature
+a WireGuard/AmneziaWG `.conf` file, an OpenVPN `.ovpn` profile, an Amnezia profile
+link `vpn://`. The feature
 turns any of them into **one** node form — a body in the sing-box core form
 (outbound or endpoint) with a name, a source and a list of warnings — and
 can do the reverse: build a share link from a node.
@@ -141,8 +142,8 @@ Core keys the feature emits: the node body `outbounds[]` (types `vless`,
 ## Inputs / Outputs
 
 **Inputs:** the text of one link; a subscription or file body (a list of links, base64
-of it, Xray/sing-box JSON in any of its forms, `.conf`); a `vpn://` profile
-link; a name hint (the `.conf` file name); an "own source" flag
+of it, Xray/sing-box JSON in any of its forms, `.conf`, `.ovpn`); a `vpn://` profile
+link; a name hint (the `.conf` or `.ovpn` file name); an "own source" flag
 (own server or folder member — this decides whether the body is authored).
 
 **Outputs:** a list of nodes — each with a body in core form, a name (tag), the source
@@ -200,7 +201,7 @@ node ─► emit by the registry emit section ─► share link (or rejection)
 - The registry itself, the sanitizer, the build gate and the warning-code dictionary —
   [025-CONTRACT_REGISTRY](../025-CONTRACT_REGISTRY/FEATURE.md); the core pin —
   [021-CORE_CONTRACT](../021-CORE_CONTRACT/FEATURE.md).
-- Does not do: `.ovpn`, Clash YAML (recognized, yields no nodes), hysteria v1
+- Does not do: Clash YAML (recognized, yields no nodes), hysteria v1
   as a node (`hysteria://`/`hy://` and `type: hysteria` — the registry marks
   them `extension: desktop`, no node is created, the reject is named by
   `protocol_extension_unsupported` with the hint `hysteria2`; the schemes live
