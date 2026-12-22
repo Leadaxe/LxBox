@@ -173,7 +173,7 @@ settings are replaced with labels, see below. You give the permission when you a
 chat narrow it at any time: what is not allowed there, the assistant asks for on
 a card, and you can refuse.
 
-This information includes:
+What the assistant usually takes to answer people's questions:
 
 * app settings: servers with their addresses, rules, subscriptions, DNS;
 * logs, as they are — they may contain addresses of sites and servers;
