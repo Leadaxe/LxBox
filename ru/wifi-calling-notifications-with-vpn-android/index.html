@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Звонки по Wi-Fi и уведомления при включённом VPN на Android</title>
+<meta name="description" content="С VPN не работают звонки по Wi-Fi или опаздывают уведомления. Какие два набора правил L×Box пускают их напрямую и какой режим сна останавливает push.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/wifi-calling-notifications-with-vpn-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/wifi-calling-notifications-with-vpn-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/wifi-calling-notifications-with-vpn-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/wifi-calling-notifications-with-vpn-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Звонки по Wi-Fi и уведомления при включённом VPN на Android">
+<meta property="og:description" content="С VPN не работают звонки по Wi-Fi или опаздывают уведомления. Какие два набора правил L×Box пускают их напрямую и какой режим сна останавливает push.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/wifi-calling-notifications-with-vpn-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Почему с включённым VPN не работают звонки по Wi-Fi и опаздывают уведомления?",
+   "description": "С VPN не работают звонки по Wi-Fi или опаздывают уведомления. Какие два набора правил L×Box пускают их напрямую и какой режим сна останавливает push.",
+   "url": "https://leadaxe.github.io/LxBox/ru/wifi-calling-notifications-with-vpn-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/wifi-calling-notifications-with-vpn-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Почему с включённым VPN не работают звонки по Wi-Fi и опаздывают уведомления?",
+     "item": "https://leadaxe.github.io/LxBox/ru/wifi-calling-notifications-with-vpn-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../wifi-calling-notifications-with-vpn-android/" hreflang="en" lang="en">English</a><a href="../../ru/wifi-calling-notifications-with-vpn-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Почему с включённым VPN не работают звонки по Wi-Fi и опаздывают уведомления?</h1>
+<p class="route"><span>звонки оператора</span> <span>+ push</span> <span>→ L×Box</span> <span>→ напрямую</span> <br><span>всё остальное</span> <span>→ L×Box</span> <span>→ ваш сервер</span></p>
+<p>Звонок по Wi-Fi — это соединение телефона со шлюзом оператора, а push — одно долгое соединение с Google. При включённом VPN оба могут оказаться внутри туннеля. В L×Box для каждого есть готовый набор правил: <b>VoWiFi (carrier calling)</b> и <b>Google push (FCM)</b> выпускают этот трафик напрямую. Первый после новой установки уже включён, второй вы добавляете сами. Если уведомления пропадают только при погашенном экране, начните с режима сна туннеля.</p>
+<p>Названия кнопок — из английского интерфейса.</p>
+<h2 id="что-происходит-со-звонками-и-push">Что происходит со звонками и push</h2>
+<p>Звонок по Wi-Fi идёт к оператору по IPsec через <a href="https://datatracker.ietf.org/doc/html/rfc7296">UDP-порты 500 и 4500</a>. Через VPN-сервер у голоса растёт задержка, а оператор видит регистрацию с чужого адреса. Google в справке по Fi советует при сбое звонка <a href="https://support.google.com/fi/answer/6195552">выключить VPN</a>. О том же пишут <a href="https://discuss.grapheneos.org/d/694-wifi-calling-isnt-working-anymore-since-android-13">на форуме GrapheneOS</a>.</p>
+<p>Push приходит через Firebase Cloud Messaging. Телефон держит одно соединение с Google на <a href="https://firebase.google.com/docs/cloud-messaging/network-configuration?hl=ru">TCP-портах 5228–5230 или 443</a>. Google просит сети не закрывать его в простое хотя бы 30 минут. Если по дороге его оборвали раньше, сообщения ждут, пока телефон подключится заново.</p>
+<h2 id="как-вернуть-звонки-по-wi-fi">Как вернуть звонки по Wi-Fi</h2>
+<ol><li>Откройте <b>Routing → Rules</b> и найдите <b>VoWiFi (carrier calling)</b>. Он должен быть включён, а выход в его строке — <code>direct</code>.</li><li>Если вы его удалили, откройте <b>Routing → Presets</b> и нажмите <b>Add to Rules</b>. Сам L×Box удалённый набор не возвращает.</li><li>Нажмите на набор и откройте <b>Params</b>. <b>Match IKE ports (500/4500)</b> оставьте включённым. Модем может узнать адрес шлюза без DNS-запроса, и тогда звонок виден только по порту.</li><li>Перезапустите VPN, затем выключите и включите звонки по Wi-Fi в настройках телефона.</li></ol>
+<p>Набор ловит домены операторов <code>pub.3gppnetwork.org</code> и два UDP-порта. Остальной трафик идёт своим маршрутом.</p>
+<h2 id="как-вернуть-уведомления">Как вернуть уведомления</h2>
+<ol><li><p>Откройте <b>VPN Settings → System → Optimization → Tunnel sleep mode</b>. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#tunnel-sleep-mode-ставит-весь-туннель-на-паузу-по-событию-экрана">От режима зависит, когда туннель встаёт на паузу</a>:</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Режим</th><th scope="col">Когда туннель стоит</th><th scope="col">Push при погашенном экране</th></tr></thead><tbody><tr><td><b>Never sleep (recommended)</b>, по умолчанию</td><td>никогда</td><td>приходит</td></tr><tr><td><b>Lazy sleep</b></td><td>в глубоком Doze</td><td>ждёт, пока телефон в Doze</td></tr><tr><td><b>Aggressive battery saving</b></td><td>каждый раз, когда гаснет экран</td><td>не приходит</td></tr></tbody></table></div></li><li>Откройте <b>Routing → Presets</b>, найдите <b>Google push (FCM)</b> и нажмите <b>Add to Rules</b>. На кнопке появится <b>In Rules</b>. Выход — <code>direct</code>.</li><li>Перезапустите VPN.</li></ol>
+<p>Набор берёт только push: порты 5228–5230 и серверы FCM. Регион Google Play не меняется. В руководстве есть <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#presets--каталог-готовых-правил-для-копирования-в-rules">список всех наборов</a> и <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#параметры-пресета-меняются-в-его-копии-на-вкладке-rules">их параметры</a>.</p>
+<h2 id="если-dns-идёт-через-туннель">Если DNS идёт через туннель</h2>
+<p>После новой установки DNS идёт напрямую, и добавлять ничего не нужно. Если вы перевели <b>DNS Final</b> в туннель, имена серверов push получают адреса чужого региона, и уведомления не приходят. Дайте этим именам прямой DNS-сервер:</p>
+<ol><li><b>Routing → Rules → Add rule</b>, Action = <code>direct</code>.</li><li><b>+ Condition → Destination / Rule sets</b>: суффикс домена <code>mtalk.google.com</code> и точный домен <code>android.apis.google.com</code>.</li><li>На вкладке <b>DNS</b> в поле <b>Answer</b> выберите <b>Dedicated server</b> и сервер <code>dns_shield</code>: его серверы работают напрямую. Парное DNS-правило <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#dns--resolve-решает-как-резолвятся-домены-правила">создаст раздел DNS &amp; Resolve</a>.</li><li>Если в <b>Statistics → Conns</b> видны другие имена из <a href="https://firebase.google.com/docs/cloud-messaging/network-configuration?hl=ru">списка Google</a>, добавьте и их.</li></ol>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>Откройте <b>Statistics → Stats</b>, карточку <b>All rules</b>. После звонка или уведомления счётчик у набора растёт. Набор в списке <b>Never matched</b> с запуска VPN ни разу не сработал.</li><li>Погасите экран и попросите кого-нибудь написать вам. Сравните с выключенным VPN.</li><li>Позвоните в авиарежиме с включённым Wi-Fi: в этом случае звонок пойдёт только по Wi-Fi.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Оператор может не давать звонки по Wi-Fi там, где вы находитесь.</b> Если они не работают и без VPN, правило не поможет.</p>
+<p><b>Приложения задерживает сам Android.</b> В режиме <a href="https://developer.android.com/training/monitoring-device-state/doze-standby">Doze</a> система приостанавливает сеть для приложений. FCM рассчитан на Doze, а приложение со своим фоновым соединением ждёт окна обслуживания.</p>
+<p><b>Приложение не пользуется push от Google.</b> Часть мессенджеров держит собственное соединение. Набор его не ловит. Выпустите такое приложение отдельным правилом, как в материале о <a href="../split-tunneling-android/">раздельном туннелировании</a>.</p>
+<p><b>Экономия батареи включена намеренно.</b> Есть другие способы <a href="../vpn-battery-drain-android/">снизить расход батареи с VPN</a>, которые push не трогают.</p>
+<p><b>Уведомления пропадают вместе с интернетом.</b> Значит, рвётся сам туннель: <a href="../vpn-keeps-disconnecting-android/">почему VPN постоянно отключается</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-battery-drain-android/">Почему VPN или Tailscale сажает батарею на Android и что настроить?</a></li><li><a href="../vpn-keeps-disconnecting-android/">Почему VPN постоянно отключается на Android?</a></li><li><a href="../split-tunneling-android/">Как настроить раздельное туннелирование на Android?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

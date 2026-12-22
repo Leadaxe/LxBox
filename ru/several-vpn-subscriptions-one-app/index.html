@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Несколько подписок VPN в одном приложении на Android</title>
+<meta name="description" content="Несколько подписок VPN в одном списке на Android: как различать провайдеров, убрать мёртвые серверы, фильтровать при обновлении и свернуть подписку.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/several-vpn-subscriptions-one-app/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/several-vpn-subscriptions-one-app/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/several-vpn-subscriptions-one-app/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/several-vpn-subscriptions-one-app/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Несколько подписок VPN в одном приложении на Android">
+<meta property="og:description" content="Несколько подписок VPN в одном списке на Android: как различать провайдеров, убрать мёртвые серверы, фильтровать при обновлении и свернуть подписку.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/several-vpn-subscriptions-one-app/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как объединить несколько подписок VPN в одном приложении?",
+   "description": "Несколько подписок VPN в одном списке на Android: как различать провайдеров, убрать мёртвые серверы, фильтровать при обновлении и свернуть подписку.",
+   "url": "https://leadaxe.github.io/LxBox/ru/several-vpn-subscriptions-one-app/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/several-vpn-subscriptions-one-app/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как объединить несколько подписок VPN в одном приложении?",
+     "item": "https://leadaxe.github.io/LxBox/ru/several-vpn-subscriptions-one-app/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../several-vpn-subscriptions-one-app/" hreflang="en" lang="en">English</a><a href="../../ru/several-vpn-subscriptions-one-app/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как объединить несколько подписок VPN в одном приложении?</h1>
+<p class="route"><span>провайдер А</span> <span>→ один список серверов</span> <span>→ интернет</span> <br><span>провайдер Б</span> <span>→ один список серверов</span> <span>→ интернет</span></p>
+<p>Добавьте ссылки всех подписок в L×Box. Серверы попадут в один список, и провайдера вы меняете, не меняя приложение. Чтобы в списке не запутаться, дайте каждому провайдеру префикс, выключите лишнее, а длинную подписку сверните в одну строку.</p>
+<p>Названия кнопок — из английского интерфейса.</p>
+<h2 id="добавить-и-подписать">Добавить и подписать</h2>
+<ol><li>Скопируйте первую ссылку, откройте <b>≡ → Subscriptions &amp; proxy</b> и нажмите <b>⋮ → Paste from clipboard</b>. Повторите для остальных. <b>Scan QR code</b> в том же меню читает ссылку с картинки.</li><li>Откройте подписку, <b>Settings → Tag prefix</b>, и впишите короткую метку, например <code>work-</code>. Эмодзи из имени подписки становится префиксом само.</li><li>На главном экране откройте фильтр над списком. Вкладка <b>Subscribes</b> оставляет выбранные подписки, <b>Regex</b> ищет по имени.</li></ol>
+<p>Префикс пригодится и дальше. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">Направление</a> с фильтром <code>^work-</code> содержит серверы только этого провайдера, и правило может отправить туда одно приложение. Язык шаблонов описан в разделе <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#регулярные-выражения-regex">«Регулярные выражения»</a>.</p>
+<h2 id="убрать-лишнее">Убрать лишнее</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Что мешает</th><th scope="col">Что сделать</th></tr></thead><tbody><tr><td>Один сервер, которым вы не пользуетесь</td><td>Выключить его переключатель на вкладке <b>Nodes</b></td></tr><tr><td>Серверы, которые не отвечают</td><td>Проверить, затем <b>Test actions → Disable unreachable</b></td></tr><tr><td>Медленные серверы</td><td>Проверить, затем <b>Test actions → Disable slower than…</b></td></tr><tr><td>Целые страны, при каждом обновлении</td><td>Правило импорта на вкладке <b>Filters</b></td></tr><tr><td>Двести строк от одного провайдера</td><td><b>Settings → Replace with a group</b></td></tr></tbody></table></div>
+<p>Сервер, выключенный вручную, остаётся выключенным после обновлений, даже если провайдер его переименует.</p>
+<p><b>Проверка</b> — это спидометр над списком серверов подписки. Она работает при выключенном VPN. Если VPN включён, L×Box предложит его остановить: внутри работающего туннеля замер был бы неверным. Число показывает время <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#пинг--это-запрос-через-узел-а-не-tcp-проверка">запроса через сервер</a>, а не открытый порт.</p>
+<p><b>Правило импорта</b> состоит из условия и действия: выключить, включить или заменить значение. Правила идут по порядку, решает последнее совпавшее. Пара «выключить всё» и «включить имена с NL» оставит только Нидерланды. Вкладка <b>Matches</b> показывает результат до сохранения. Синтаксис — в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/ADVANCED_USER_GUIDE.ru.md#правила-импорта-на-вкладке-filters-подписки">руководстве для опытных</a>.</p>
+<p><b>Replace with a group</b> превращает провайдера в одну строку на главном экране. <b>Auto</b> выбирает сервер сам, в <b>Manual</b> выбираете вы, <b>Both</b> даёт обе строки. Подробнее — в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#replace-with-a-group-сворачивает-подписку-или-папку-в-одну-группу">руководстве</a>.</p>
+<h2 id="обновления">Обновления</h2>
+<p>L×Box проверяет подписки при открытии, при возврате в приложение и раз в час. У каждой свой интервал: тот, что прислал провайдер, или 24 часа. Кнопка ⟳ обновляет все сразу. Если скачать не вышло, прежние серверы остаются в списке.</p>
+<p>Остаток трафика и срок провайдер передаёт в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PROTOCOLS.md#0-subscription-http-headers">заголовках подписки</a>. L×Box показывает их у каждой подписки, и видно, какая закончится первой.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>Откройте <b>≡ → Subscriptions &amp; proxy</b>: у каждой подписки своя строка и число серверов.</li><li>На главном экране выберите сервер провайдера А и откройте <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. В строке <code>ip=</code> адрес выхода.</li><li>Выберите сервер провайдера Б и обновите страницу. Адрес сменится.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Один сервер из двух подписок виден дважды.</b> L×Box объединяет повторы внутри одной подписки, а между подписками — нет. Строка <code>N duplicates merged into K nodes</code> относится к одной подписке. Выключите одну из копий.</p>
+<p><b>Провайдер считает устройства.</b> Каждое приложение, куда вы добавили ссылку, может занять место в лимите. Если вместо списка пришла одна заглушка, читайте <a href="../subscription-app-not-supported-empty-list/">«App not supported»</a>.</p>
+<p><b>Серверы включились после обновления.</b> Правило <b>Enable</b> на вкладке <b>Filters</b> включает подходящие узлы, в том числе выключенные вручную или после проверки.</p>
+<p><b>VPN работает по старому списку.</b> При стандартном значении <b>On update</b> новый список применяется при следующем запуске. Чтобы он применялся сразу, выберите <b>Rebuild and reload core</b>; соединение при этом прервётся на несколько секунд.</p>
+<p><b>Запасной провайдер должен включаться сам.</b> Соберите обе подписки в <a href="../auto-switch-vpn-servers/">автогруппу</a>. Про очень длинные списки — статья <a href="../flutter-6000-servers/">как L×Box держит 6000 серверов</a>.</p>
+<p><b>На компьютере</b> те же ссылки принимает <a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../flutter-6000-servers/">Производительность Flutter на 6000 элементов: что делает с Android-приложением огромная VPN-подписка</a></li><li><a href="../subscription-app-not-supported-empty-list/">Почему в подписке VPN «App not supported» или пустой список серверов?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

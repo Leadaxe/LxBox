@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control a VPN from a script or an AI agent: local HTTP API</title>
+<meta name="description" content="Start and stop the VPN, read its state and find out why a site does not open from a script or an AI agent: local HTTP API with a token, phone and computer.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/control-vpn-with-scripts-ai-agent/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Control a VPN from a script or an AI agent: local HTTP API">
+<meta property="og:description" content="Start and stop the VPN, read its state and find out why a site does not open from a script or an AI agent: local HTTP API with a token, phone and computer.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Can I control my VPN from a script or let an AI agent do it?",
+   "description": "Start and stop the VPN, read its state and find out why a site does not open from a script or an AI agent: local HTTP API with a token, phone and computer.",
+   "url": "https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Can I control my VPN from a script or let an AI agent do it?",
+     "item": "https://leadaxe.github.io/LxBox/control-vpn-with-scripts-ai-agent/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../control-vpn-with-scripts-ai-agent/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/control-vpn-with-scripts-ai-agent/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>Can I control my VPN from a script or let an AI agent do it?</h1>
+<p class="route"><span>Script or AI agent</span> <span>→ 127.0.0.1 with a token</span> <span>→ VPN client</span></p>
+<p>Yes. <a href="https://github.com/Leadaxe/LxBox">L×Box</a> on Android and <a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a> on a computer both have a local HTTP API. It is off by default, listens only on <code>127.0.0.1</code> and wants a token with each request. A script calls it with <code>curl</code>, and an AI agent that can run commands uses the same requests.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col"></th><th scope="col">L×Box on the phone</th><th scope="col">Sing-Box Launcher on the computer</th></tr></thead><tbody><tr><td>Where to turn it on</td><td><b>App Settings → Diagnostics → Developer → Debug API</b></td><td><b>Settings → Debug API (localhost)</b></td></tr><tr><td>Default port</td><td>9269</td><td>9263</td></tr><tr><td>How a computer reaches it</td><td>through <code>adb forward</code></td><td>directly on the same computer</td></tr><tr><td>Full list of requests</td><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/api/debug-api-reference.md">L×Box reference</a></td><td><a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/API.md">launcher reference</a></td></tr></tbody></table></div>
+<h2 id="on-a-computer">On a computer</h2>
+<ol><li>Open <b>Settings</b>, turn on <b>Debug API (localhost)</b> and press <b>Copy token</b>.</li><li>Put the token into the environment and check the connection:</li></ol>
+<pre tabindex="0"><code>export TOKEN=&quot;&lt;paste-here&gt;&quot;
+export API=&quot;http://127.0.0.1:9263&quot;
+curl -s &quot;$API/ping&quot;
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; &quot;$API/state&quot; | jq</code></pre>
+<ol start="3"><li>Call what you need. These requests refresh the subscriptions, stop and start the VPN, and count the connections of the last 30 seconds:</li></ol>
+<pre tabindex="0"><code>curl -s -X POST -H &quot;Authorization: Bearer $TOKEN&quot; &quot;$API/action/update-subs&quot;
+curl -s -X POST -H &quot;Authorization: Bearer $TOKEN&quot; &quot;$API/action/stop&quot;
+curl -s -X POST -H &quot;Authorization: Bearer $TOKEN&quot; &quot;$API/action/start&quot;
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; &quot;$API/traffic/live?last=30s&quot; | jq &#x27;.events | length&#x27;</code></pre>
+<p><code>jq</code> formats the reply; it is <a href="https://jqlang.org/">a separate program</a>.</p>
+<p>For an AI agent press <b>Copy API info</b>. The launcher copies the address, the token and a link to the documentation as one block. The API describes itself: <code>GET /help</code> returns every request with a short explanation, so the agent does not have to guess.</p>
+<h2 id="on-the-phone">On the phone</h2>
+<ol><li>In L×Box open <b>App Settings → Diagnostics → Developer</b>, turn on <b>Debug API</b> and copy the token.</li><li>Turn on USB debugging on the phone and connect it to the computer. <a href="https://developer.android.com/tools/adb">Android's adb page</a> explains both.</li><li>Forward the port and send requests from the computer:</li></ol>
+<pre tabindex="0"><code>adb forward tcp:9269 tcp:9269
+TOK=&quot;&lt;token&gt;&quot;
+BASE=&quot;http://127.0.0.1:9269&quot;
+HDR=&quot;Authorization: Bearer $TOK&quot;
+
+# why doesn&#x27;t the site open through this app
+curl -s -X POST -H &quot;$HDR&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;url&quot;:&quot;https://example.com&quot;,&quot;app&quot;:&quot;org.example.chat&quot;}&#x27; &quot;$BASE/assistant/check-url&quot;
+
+# state of the phone in one answer
+curl -s -H &quot;$HDR&quot; &quot;$BASE/assistant/overview&quot;
+
+# rebuild the config and restart the VPN
+curl -s -X POST -H &quot;$HDR&quot; &quot;$BASE/action/reload-vpn&quot;</code></pre>
+<p>The first request goes through the stages of a connection: DNS, route, tunnel, TLS and HTTP. The answer names the stage where it stopped. That is useful for an agent looking into <a href="../site-not-opening-through-vpn-android/">a site that does not open</a>.</p>
+<h2 id="an-assistant-on-the-phone-itself">An assistant on the phone itself</h2>
+<p>L×Box also offers functions to assistants through Android <a href="https://developer.android.com/ai/appfunctions">AppFunctions</a>. They need Android 16 or newer, and the part is experimental: on most devices a voice request does not reach L×Box yet. Two switches in <b>App Settings → Automation → AI assistants</b> control it, <b>AI assistant control</b> and <b>Let assistants change settings</b>. Both are off by default.</p>
+<p>The assistant does not receive the config, keys, subscription links or logs, and it cannot add or delete servers. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/AI_ASSISTANT.md">The assistant document</a> lists every function.</p>
+<p>For switching the VPN by Wi-Fi or by time you need neither the API nor a computer: see <a href="../automate-vpn-tasker-wifi/">automation with Tasker</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li><code>curl -s &quot;$API/ping&quot;</code> on the computer answers <code>{&quot;ok&quot;:true}</code>.</li><li><code>GET /state</code> changes after you start or stop the VPN.</li><li>A request with a wrong token gets <code>401</code>. If it does, copy the token again.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<ul><li><b>The token opens the whole client.</b> Anyone who has it can change the settings. In the launcher <code>/state/full</code> returns the whole configuration, server keys included. Give an agent the token only if you are ready to show it that data.</li><li><b>The token leaked.</b> Press <b>Regenerate</b>. The old one stops working.</li><li><b>Connection refused on the phone.</b> Repeat <code>adb forward</code> after reconnecting the cable, and check that Debug API is on.</li><li><b>You want to call the launcher from another computer.</b> It does not listen on the network. Use an <a href="https://man.openbsd.org/ssh">SSH tunnel</a>: <code>ssh -L 9263:127.0.0.1:9263 user@host</code>.</li><li><b>The launcher API has no request to change the server on this computer.</b> Choose the server in the window or in the tray.</li><li><b>An MCP server is not included.</b> The API is plain HTTP; you can wrap it into an <a href="https://modelcontextprotocol.io/">MCP</a> tool yourself.</li><li><b>Finished?</b> Turn Debug API off. The assistant switches on the phone are separate from it.</li></ul>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../automate-vpn-tasker-wifi/">How do I disable my VPN on home Wi-Fi with Tasker or MacroDroid?</a></li><li><a href="../vpn-quick-toggle-tile-autostart-android/">How do I turn the VPN on and off without opening the app on Android?</a></li><li><a href="../custom-sing-box-options-android-mixins/">How do I add a custom sing-box option that the Android app has no setting for?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

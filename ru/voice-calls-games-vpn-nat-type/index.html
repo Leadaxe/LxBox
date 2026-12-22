@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Звонки и игры плохо работают через VPN: проверяем тип NAT</title>
+<meta name="description" content="Через VPN рвутся звонки или лагают игры на Android. Как проверить тип NAT у сервера по STUN, отклик под нагрузкой и скорость, а потом сменить путь.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/voice-calls-games-vpn-nat-type/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/voice-calls-games-vpn-nat-type/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/voice-calls-games-vpn-nat-type/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/voice-calls-games-vpn-nat-type/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Звонки и игры плохо работают через VPN: проверяем тип NAT">
+<meta property="og:description" content="Через VPN рвутся звонки или лагают игры на Android. Как проверить тип NAT у сервера по STUN, отклик под нагрузкой и скорость, а потом сменить путь.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/voice-calls-games-vpn-nat-type/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Почему через VPN лагают игры и рвутся звонки и как проверить тип NAT?",
+   "description": "Через VPN рвутся звонки или лагают игры на Android. Как проверить тип NAT у сервера по STUN, отклик под нагрузкой и скорость, а потом сменить путь.",
+   "url": "https://leadaxe.github.io/LxBox/ru/voice-calls-games-vpn-nat-type/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/voice-calls-games-vpn-nat-type/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Почему через VPN лагают игры и рвутся звонки и как проверить тип NAT?",
+     "item": "https://leadaxe.github.io/LxBox/ru/voice-calls-games-vpn-nat-type/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../voice-calls-games-vpn-nat-type/" hreflang="en" lang="en">English</a><a href="../../ru/voice-calls-games-vpn-nat-type/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Почему через VPN лагают игры и рвутся звонки и как проверить тип NAT?</h1>
+<p class="route"><span>STUN</span> <span>→ ваш сервер</span> <span>→ тип NAT</span> <br><span>звонки</span> <span>+ игры</span> <span>→ L×Box</span> <span>→ напрямую или другой сервер</span></p>
+<p>Частых причин две. Либо VPN-сервер подменяет адрес и порт так, что собеседник или другой игрок не может до вас достучаться, либо пакеты застревают под нагрузкой. L×Box проверяет и то и другое через выбранный сервер: <b>STUN [UDP]</b> показывает тип NAT, <b>Network Quality</b> — отклик под нагрузкой. Если дело в сервере, возьмите другой или пустите звонки и игры напрямую.</p>
+<p>Названия кнопок — из английского интерфейса.</p>
+<h2 id="на-что-влияет-тип-nat">На что влияет тип NAT</h2>
+<p>Звонки и многие игры пробуют соединить два устройства напрямую по UDP. Этот способ называется <a href="https://datatracker.ietf.org/doc/html/rfc8445">ICE</a>. Каждая сторона спрашивает у <a href="https://datatracker.ietf.org/doc/html/rfc8489">STUN-сервера</a>, какой у неё адрес и порт снаружи. При включённом VPN это адрес VPN-сервера.</p>
+<p>Если сервер выдаёт новый порт для каждого получателя, порт из ответа STUN второй стороне не пригодится. Такой NAT называют симметричным или строгим. Звонок тогда идёт <a href="https://datatracker.ietf.org/doc/html/rfc8656">через ретранслятор</a>, то есть длинным путём, или не соединяется совсем. Поведение NAT описано в <a href="https://datatracker.ietf.org/doc/html/rfc4787">RFC 4787</a>, способ проверки — в <a href="https://datatracker.ietf.org/doc/html/rfc5780">RFC 5780</a>.</p>
+<h2 id="шаг-1-проверить-тип-nat">Шаг 1. Проверить тип NAT</h2>
+<ol><li>Подключите VPN и откройте <b>≡ → Diagnostics → STUN [UDP]</b>.</li><li>В <b>Through</b> выберите сервер. <code>Core: routing rules</code> проверяет путь, которым трафик идёт сейчас.</li><li>Выберите STUN-сервер с пометкой <b>(NAT type)</b>. Остальные показывают только внешний адрес и задержку.</li><li>Нажмите <b>Run</b> и прочитайте ответ:</li></ol>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Что пишет L×Box</th><th scope="col">Что это значит</th><th scope="col">Что делать</th></tr></thead><tbody><tr><td>Open NAT</td><td>прямые звонки и игры работают</td><td>перейти к шагу 2</td></tr><tr><td>Restricted NAT</td><td>звонки и игры обычно работают</td><td>перейти к шагу 2</td></tr><tr><td>Symmetric NAT</td><td>прямые звонки и игры могут не соединиться или пойти через ретранслятор</td><td>взять другой сервер или прямой путь</td></tr><tr><td>No answer from the STUN server</td><td>ответа нет, возможно, не проходит UDP</td><td>повторить со вторым сервером</td></tr></tbody></table></div>
+<p>Такая же проверка есть у каждого узла <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#вкладка-diagnostics-отправляет-проверочный-запрос-через-один-узел">на вкладке Diagnostics</a>, поэтому серверы легко сравнить.</p>
+<h2 id="шаг-2-проверить-отклик-под-нагрузкой">Шаг 2. Проверить отклик под нагрузкой</h2>
+<p>По одной скорости не понять, как будет звучать звонок. Откройте <b>≡ → Diagnostics → Network Quality</b> и нажмите <b>Run</b>. Тест нагружает соединение и считает обмены в минуту, RPM: <a href="https://support.apple.com/en-us/101942">чем больше, тем лучше</a>. На экране будут Download RPM, Upload RPM и Idle latency. Метод описан <a href="https://datatracker.ietf.org/doc/draft-ietf-ippm-responsiveness/">в черновике IETF</a>.</p>
+<ul><li>Большая Idle latency говорит, что сервер далеко. Выберите ближе.</li><li>Низкий RPM при обычной Idle latency говорит об очереди пакетов под нагрузкой. Приостановите загрузки на время звонка или возьмите менее занятый сервер.</li><li>RPM по правилам маршрутизации ниже, чем через узел. Сравнивайте проверки с одинаковым <b>Through</b>.</li></ul>
+<p>Тест идёт до 20 секунд и всё это время качает и отдаёт данные. На мобильном интернете это заметно.</p>
+<h2 id="шаг-3-проверить-скорость">Шаг 3. Проверить скорость</h2>
+<p>В том же меню Diagnostics откройте <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#speed-test-меряет-скорость-до-тестового-сервера-по-текущему-маршруту">Speed Test</a>. Строка над результатом показывает маршрут, например <code>Via: vpn-1</code> или <code>Direct (no VPN)</code>. Сравните замеры с VPN и без него. С сервером Cloudflare и 4 потоками один замер берёт до 100 МБ, поэтому на мобильном интернете поставьте <b>Streams</b> = 1.</p>
+<h2 id="шаг-4-сменить-путь">Шаг 4. Сменить путь</h2>
+<p><b>Другой сервер.</b> Выберите его на главном экране и повторите шаг 1.</p>
+<p><b>Через другой сервер только это приложение.</b> Создайте направление и <a href="../route-one-service-through-another-server/">правило для приложения</a>.</p>
+<p><b>Игра или звонок напрямую.</b> Откройте <b>Routing → Rules → Add rule</b>, поставьте Action = <code>direct</code> и добавьте условие <b>Apps</b> с приложением. Чтобы вход и чат остались в туннеле, добавьте <b>Network</b> = UDP: напрямую пойдут только голос и игровые пакеты. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#правило-срабатывает-когда-совпали-все-его-условия">Условия соединяются через «и»</a>. Ваш обычный адрес при этом видит сервер игры, а в прямом звонке и собеседник.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<p>Повторите звонок или матч и в это время откройте <b>Statistics → Conns</b>. У UDP-соединений приложения должны стоять ваше правило и ваш выход. Строки, где трафик идёт только в одну сторону, подсвечены: ответы теряются по дороге.</p>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>L×Box не меняет NAT на сервере.</b> Это свойство сервера и его сети. L×Box показывает его и даёт выбрать другой путь.</p>
+<p><b>NAT открытый, а голос прерывается.</b> Проверьте размер пакета: <a href="../mtu-mobile-network/">MTU в мобильной сети</a> — отдельная причина.</p>
+<p><b>Тип NAT плохой и без VPN.</b> Тогда дело в роутере или сети оператора, и сервер с открытым NAT может помочь.</p>
+<p><b>Тест пишет «NAT type was not determined».</b> Сервер или путь не поддерживает такую проверку. Возьмите второй сервер с пометкой <b>(NAT type)</b>.</p>
+<p><b>Сервер сменился посреди игры.</b> Его выбрала автогруппа. Для игр поставьте постоянный сервер или прочитайте, <a href="../auto-switch-vpn-servers/">как работает автоматическое переключение</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../mtu-mobile-network/">Какой MTU ставить WireGuard на Android в мобильной сети?</a></li><li><a href="../route-one-service-through-another-server/">Как пустить один сайт или приложение через другой VPN-сервер на Android?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split DNS on Android: a separate DNS server for a domain</title>
+<meta name="description" content="Send company domains to the corporate DNS, point nas.home at a fixed address and leave other names as they are, with a VPN on Android in L×Box.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/split-dns-android-vpn/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/split-dns-android-vpn/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/split-dns-android-vpn/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/split-dns-android-vpn/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Split DNS on Android: a separate DNS server for a domain">
+<meta property="og:description" content="Send company domains to the corporate DNS, point nas.home at a fixed address and leave other names as they are, with a VPN on Android in L×Box.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/split-dns-android-vpn/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I use a different DNS server for one domain with a VPN on Android?",
+   "description": "Send company domains to the corporate DNS, point nas.home at a fixed address and leave other names as they are, with a VPN on Android in L×Box.",
+   "url": "https://leadaxe.github.io/LxBox/split-dns-android-vpn/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/split-dns-android-vpn/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I use a different DNS server for one domain with a VPN on Android?",
+     "item": "https://leadaxe.github.io/LxBox/split-dns-android-vpn/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../split-dns-android-vpn/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/split-dns-android-vpn/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I use a different DNS server for one domain with a VPN on Android?</h1>
+<p class="route"><span>corp.example.com</span> <span>→ company DNS</span> <br><span>nas.home</span> <span>→ 192.168.1.10</span> <br><span>other names</span> <span>→ dns_shield</span></p>
+<p>In L×Box you add the DNS server, then create a routing rule for the domain and pick that server on the rule's <b>DNS</b> tab. The rest of the names go to the default DNS. A home name such as <code>nas.home</code> needs no DNS server at all: the same tab can answer with a fixed address. This is what people call split DNS. Users run into its absence in other setups, for example <a href="https://discuss.zerotier.com/t/dns-search-domain-ignored-on-android/23696">when a search domain is ignored on Android</a>.</p>
+<h2 id="company-domains-go-to-the-company-dns">Company domains go to the company DNS</h2>
+<p>You need the address of the company's DNS server, for example <code>10.0.0.53</code>, and a tunnel to the company network in L×Box.</p>
+<ol><li>Open <b>Routing → DNS</b>, tap <b>+</b> next to DNS Servers and choose <b>Custom server</b>.</li><li>Set the type to UDP and enter the address. The other types are DoT, DoH, DoQ, DoH3, Tailscale, Group and Hosts.</li><li>Set <b>Outbound (detour)</b> to the tunnel that leads to the company. The server <code>10.0.0.53</code> answers only inside that network.</li><li>Open <b>Routing → Rules → Add rule</b> and set <b>Action</b> to the same tunnel.</li><li>Tap <b>+ Condition → Destination / Rule sets</b> and add the domain suffix <code>corp.example.com</code>. It covers the subdomains too.</li><li>Open the <b>DNS</b> tab, set <b>Answer</b> to <b>Dedicated server</b> and choose the server from step 1.</li><li>Drag the rule above the broad ones and restart the VPN.</li></ol>
+<p>L×Box <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#dns--resolve-decides-how-a-rules-domains-resolve">builds the paired DNS rule itself</a>. You will see it on <b>Routing → DNS</b> in the <b>From routing rules</b> group.</p>
+<p>If the tunnel gives its own DNS, this may already work. The <b>Tailscale networks</b> and <b>Tunnel routes</b> <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#presets--a-catalog-of-ready-made-rules-to-copy-into-rules">presets</a> resolve the names a tunnel announces through that tunnel's DNS. Tunnel routes needs <b>Only its own networks</b> turned on in the settings of the server. Setting up the tunnel itself is in <a href="../work-vpn-anyconnect-and-personal-vpn-android/">work and personal VPN together</a>.</p>
+<h2 id="a-home-name-points-at-a-fixed-address">A home name points at a fixed address</h2>
+<ol><li><b>Routing → Rules → Add rule</b>, <b>Action</b> = <code>direct</code>.</li><li><b>+ Condition → Destination / Rule sets</b>, domain <code>nas.home</code>.</li><li><b>DNS</b> tab → <b>Answer</b> → <b>Fixed IP</b> → <code>192.168.1.10</code>. The <b>+</b> button turns the field into a list.</li></ol>
+<p>This works like a line in a hosts file. With only an IPv4 address given, an IPv6 query gets an empty answer. For many names, add a DNS server of the <b>Hosts</b> type instead and tap <b>Add host</b> for each; the core documentation describes <a href="https://sing-box.sagernet.org/configuration/dns/server/hosts/">the hosts server</a>.</p>
+<p>For names of your own, <code>home.arpa</code> is <a href="https://datatracker.ietf.org/doc/html/rfc8375">reserved for home networks</a>. Avoid <code>.local</code>: it belongs to <a href="https://datatracker.ietf.org/doc/html/rfc6762">multicast DNS</a>. To reach the NAS from outside, you also need a way into the home network, as in <a href="../home-nas-tailscale-and-vpn-android/">NAS, Tailscale and VPN</a>.</p>
+<h2 id="several-servers-under-one-name">Several servers under one name</h2>
+<p>If one DNS server fails from time to time, choose the <b>Group</b> type and tick several servers. <b>Selection mode</b> sets who answers:</p>
+<ul><li><b>Stable</b> stays with a working server until it fails;</li><li><b>Fastest</b> races the servers and stays with the winner;</li><li><b>Parallel</b> asks all of them on every query.</li></ul>
+<p>The default <code>dns_shield</code> is <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#group-and-shield-dns-combine-several-servers-under-one-tag">a ready-made group</a> of six encrypted servers. Do not mix company and public servers in one group: a public server answers that the company name does not exist.</p>
+<h2 id="only-ipv4-for-one-domain">Only IPv4 for one domain</h2>
+<p>If a site hangs on a network with broken IPv6, open its rule, go to the <b>DNS</b> tab and set <b>IP version</b> to <b>IPv4 only</b>. A separate DNS server is not needed. The other domains keep both versions.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>Tap <b>Clear DNS cache</b> on <b>Routing → DNS</b>.</li><li>Open <b>Statistics → Conns</b> and tap <b>DNS</b> above the list.</li><li>Open the company site. The row shows the name, the answer and the server that was asked.</li><li>In <b>Statistics → Stats → All rules</b>, <code>DNS N</code> next to the rule counts its queries.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The rule is by IP only.</b> A DNS query has no destination address yet, so such a rule has no DNS section. Add a domain.</p>
+<p><b>The rule has a port or a network condition.</b> The DNS part ignores them and works for the domain on every port.</p>
+<p><b>The app has its own DNS.</b> A browser with its own secure DNS or <a href="https://support.google.com/android/answer/9654714">Private DNS in Android</a> skips the L×Box DNS. Turn it off for company names to work.</p>
+<p><b>Hijack DNS is off.</b> Without it in <b>Traffic Processing</b>, apps ask their own DNS, and DNS rules do not apply.</p>
+<p><b>The name resolves, but the site does not open.</b> The address belongs to the company network, and the traffic must go there too. Check the <b>Action</b> of the rule.</p>
+<p><b>You want to write the rule by hand.</b> Use <b>Add user rule</b> in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#dns-rules-assign-a-dns-server-to-a-domain">DNS Rules</a>; the fields are in <a href="https://sing-box.sagernet.org/configuration/dns/rule/">the sing-box documentation</a>.</p>
+<p>Who sees your DNS queries is a separate question: <a href="../dns-leak-android-vpn/">how to check for a DNS leak</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../dns-leak-android-vpn/">How do I check for a DNS leak on Android and fix it?</a></li><li><a href="../work-vpn-anyconnect-and-personal-vpn-android/">Can I use a work AnyConnect VPN and my own VPN at the same time on Android?</a></li><li><a href="../home-nas-tailscale-and-vpn-android/">How do I reach my home NAS over Tailscale while another VPN is on?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

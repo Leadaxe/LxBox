@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transfer VPN settings to a new phone or computer in one file</title>
+<meta name="description" content="Move VPN subscriptions, servers and routing rules to a new Android phone, or between the phone and a computer. What the file holds and what it does not.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/transfer-vpn-settings-new-phone-desktop/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Transfer VPN settings to a new phone or computer in one file">
+<meta property="og:description" content="Move VPN subscriptions, servers and routing rules to a new Android phone, or between the phone and a computer. What the file holds and what it does not.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I transfer VPN settings to a new phone or a computer?",
+   "description": "Move VPN subscriptions, servers and routing rules to a new Android phone, or between the phone and a computer. What the file holds and what it does not.",
+   "url": "https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I transfer VPN settings to a new phone or a computer?",
+     "item": "https://leadaxe.github.io/LxBox/transfer-vpn-settings-new-phone-desktop/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../transfer-vpn-settings-new-phone-desktop/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/transfer-vpn-settings-new-phone-desktop/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I transfer VPN settings to a new phone or a computer?</h1>
+<p class="route"><span>old phone</span> <span>→ backup file</span> <span>→ new phone</span> <br><span>phone</span> <span>→ shared file</span> <span>→ computer</span></p>
+<p>In L×Box open <b>App Settings → General → Backup &amp; restore</b>, tap <b>Export...</b> and open the file on the new phone. For a computer use the <b>Transfer to desktop</b> card on the same screen: it writes a file that the desktop client reads.</p>
+<h2 id="which-button-for-which-move">Which button for which move</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Move</th><th scope="col">On the source</th><th scope="col">On the target</th></tr></thead><tbody><tr><td>Phone → new phone</td><td><b>Export...</b></td><td><b>Restore from backup</b> or <b>Pick file...</b></td></tr><tr><td>Phone → computer</td><td><b>Transfer to desktop → Export</b></td><td>Sing-Box Launcher: <b>Import…</b></td></tr><tr><td>Computer → phone</td><td>Sing-Box Launcher: <b>Export…</b></td><td><b>Transfer to desktop → Import</b></td></tr><tr><td>Phone → TV</td><td><b>Send to TV</b></td><td><b>Receive from phone</b></td></tr></tbody></table></div>
+<p>The two kinds of file do not replace each other. An <b>Export...</b> file is a full copy for L×Box itself. A <b>Transfer to desktop</b> file holds the part both programs understand. The TV has its <a href="../vpn-android-tv-setup-from-phone/">own article</a>.</p>
+<h2 id="to-a-new-phone">To a new phone</h2>
+<ol><li>On the old phone tap <b>Export...</b>. The boxes <b>Server lists</b>, <b>Routing</b>, <b>App settings</b> and <b>VPN system toggles</b> are already ticked.</li><li>Choose <b>Save to file</b>, <b>Save to Downloads</b> or <b>Share</b>. The file is called <code>lxbox-backup-v&lt;version&gt;-&lt;date&gt;.json</code>.</li><li>Move the file to the new phone by cable, cloud drive or a private message to yourself.</li><li>Install L×Box there. On the empty home screen tap <b>Restore from backup</b> and choose the file. Subscriptions update at once.</li><li>Tap <b>Start</b>. Android asks for permission to create a VPN connection, as on any first start.</li></ol>
+<p><a href="https://support.google.com/android/answer/6193424">Google's own phone-to-phone transfer</a> is a separate thing. For L×Box use this file: you see what is in it, and it works between any two Android phones.</p>
+<h2 id="if-the-new-phone-already-has-settings">If the new phone already has settings</h2>
+<p>Tap <b>Pick file...</b>. The <b>Import backup</b> window shows the creation date, the app version and the contents with counters. Untick what you do not want, then choose the mode:</p>
+<ul><li><b>Merge with existing</b> is the default. It adds what is missing and keeps yours. New rules go below your own, so yours have priority.</li><li><b>Replace all</b> swaps the ticked parts for the contents of the file. This cannot be undone.</li></ul>
+<p>All categories are described in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#export-saves-the-chosen-categories-to-a-file">Export</a> and <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#import-shows-the-files-contents-before-applying">Import</a>.</p>
+<h2 id="between-the-phone-and-a-computer">Between the phone and a computer</h2>
+<p><a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a> is our client for Windows, macOS and Linux. The shared file carries subscriptions, servers, rules, DNS and the settings both sides have.</p>
+<ol><li>On the phone tap <b>Transfer to desktop → Export</b>. The <b>Not included in the file</b> window lists what has no place in the shared format.</li><li>On the computer open <b>Configurator → Final → Backup</b> and click <b>Import…</b>.</li><li>For the way back click <b>Export…</b> there, and on the phone use <b>Transfer to desktop → Import</b>.</li></ol>
+<p>Before it applies anything, the phone shows what came and a <b>Not applied as-is</b> list. Details: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#transfer-to-desktop-moves-the-shared-part-of-settings-to-the-desktop-launcher">Transfer to desktop</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>The summary after an import names the numbers: <code>Imported: 2 server lists, routing (18 rules), 40 app settings</code>.</li><li>In <b>≡ → Subscriptions &amp; proxy</b> every subscription has a server count. If it is zero, tap ⟳.</li><li>Turn on the VPN and open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. The <code>ip=</code> line shows the address of your server.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The file is a key to your servers.</b> Subscription links and server passwords are in it as plain text. Do not post it in a chat, and delete it after the move. Leave <b>Debug API config</b> unticked: it contains an access token.</p>
+<p><b>Import from the computer replaces your rules.</b> The window says <code>Importing replaces the current rules</code>. Run an ordinary <b>Export...</b> first if the phone has rules you need.</p>
+<p><b>The old phone has an old version.</b> Files made by L×Box 2.26.0 or newer are not read by earlier versions. Update the app on the receiving side: <a href="https://github.com/Leadaxe/LxBox/releases">releases</a>.</p>
+<p><b>The new phone gets a stub instead of servers.</b> The provider may count devices. Remove the old phone in the provider's panel, as in <a href="../subscription-app-not-supported-empty-list/">“App not supported”</a>.</p>
+<p><b>A subscription from a file is empty.</b> The backup does not store its servers. Open <b>Edit source</b> and choose the file again.</p>
+<p><b>Only one workspace was saved.</b> The backup contains the current <a href="../vpn-profiles-home-work-android/">workspace</a>. Load the next one and repeat <b>Export...</b>.</p>
+<p><b>You come from another app.</b> Its backup is a different format. See <a href="../migrate-from-other-clients/">moving from other clients</a>. To pass on a few rules, not everything, <a href="../share-vpn-rules-and-servers-link-qr/">send them as a link</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../vpn-android-tv-setup-from-phone/">How do I set up a VPN on Android TV without typing with the remote?</a></li><li><a href="../migrate-from-other-clients/">How do I move from v2rayNG, NekoBox, Hiddify or WireGuard to L×Box?</a></li><li><a href="../share-vpn-rules-and-servers-link-qr/">How do I share my VPN config and rules by link or QR code?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

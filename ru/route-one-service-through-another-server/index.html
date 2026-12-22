@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Один сайт или приложение через другой VPN-сервер на Android</title>
+<meta name="description" content="Как на Android пустить один сервис или сайт через сервер в нужном месте, а остальное оставить как было: направление, правило по домену, проверка.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/route-one-service-through-another-server/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/route-one-service-through-another-server/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/route-one-service-through-another-server/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/route-one-service-through-another-server/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Один сайт или приложение через другой VPN-сервер на Android">
+<meta property="og:description" content="Как на Android пустить один сервис или сайт через сервер в нужном месте, а остальное оставить как было: направление, правило по домену, проверка.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/route-one-service-through-another-server/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как пустить один сайт или приложение через другой VPN-сервер на Android?",
+   "description": "Как на Android пустить один сервис или сайт через сервер в нужном месте, а остальное оставить как было: направление, правило по домену, проверка.",
+   "url": "https://leadaxe.github.io/LxBox/ru/route-one-service-through-another-server/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/route-one-service-through-another-server/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как пустить один сайт или приложение через другой VPN-сервер на Android?",
+     "item": "https://leadaxe.github.io/LxBox/ru/route-one-service-through-another-server/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../route-one-service-through-another-server/" hreflang="en" lang="en">English</a><a href="../../ru/route-one-service-through-another-server/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как пустить один сайт или приложение через другой VPN-сервер на Android?</h1>
+<p class="route"><span>один сервис</span> <span>→ L×Box</span> <span>→ направление ai</span> <span>→ сервер в нужном месте</span> <br><span>остальное</span> <span>→ обычный маршрут</span></p>
+<p>В L×Box вы создаёте второе направление со своим сервером, а затем правило, которое отправляет туда домены сервиса или его приложение. Остальной трафик идёт прежним маршрутом. VPN включён один, переключать серверы вручную не нужно. Android держит <a href="https://developer.android.com/develop/connectivity/vpn">один активный VPN на пользователя</a>, поэтому два сервера должны работать внутри одной программы.</p>
+<p>Названия кнопок — из английского интерфейса.</p>
+<h2 id="что-понадобится">Что понадобится</h2>
+<ul><li>L×Box с серверами хотя бы в двух местах: из подписки или добавленными по одному.</li><li>Домены сервиса. Если вы их не знаете, L×Box <a href="../which-servers-android-app-connects-to/">покажет, к каким серверам обращается приложение</a>.</li></ul>
+<h2 id="шаг-1-создать-направление">Шаг 1. Создать направление</h2>
+<p><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">Направление</a> — это выход со своим выбором сервера. После новой установки включено <code>vpn-1</code>, оно и ведёт трафик.</p>
+<ol><li>Откройте <b>Routing → Directions → Add direction</b> и дайте имя, например <code>ai</code>.</li><li>В <b>Node filter (regex)</b> впишите часть имён нужных серверов, например <code>🇩🇪</code>. Пустое поле берёт все серверы. Редактор показывает, сколько совпало.</li><li>Сохраните, вернитесь на главный экран и выберите сервер для этого направления.</li></ol>
+<p>Правило может вести и на один сервер, без нового направления. Подойдут сервер, добавленный вручную, сервер из папки, узел Tailscale, автогруппа и цепочка хопов. Серверов из подписки в этом списке нет: их имена меняются при обновлении. Для них нужно направление.</p>
+<h2 id="шаг-2-создать-правило-для-сайта">Шаг 2. Создать правило для сайта</h2>
+<ol><li>Откройте <b>Routing → Rules → Add rule</b>.</li><li>В <b>Action</b> выберите своё направление.</li><li>Нажмите <b>+ Condition → Destination / Rule sets</b> и впишите суффиксы доменов по одному в строке. Суффикс покрывает все поддомены, <code>*.</code> не нужен.</li><li>Перетащите правило выше общих. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#3-rules-задаёт-исключения-и-выход-по-умолчанию">Срабатывает первое совпавшее</a>.</li></ol>
+<p>Домены известных ИИ-сервисов из руководства:</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Сервис</th><th scope="col">Суффиксы доменов</th></tr></thead><tbody><tr><td>ChatGPT</td><td><code>chatgpt.com</code>, <code>openai.com</code></td></tr><tr><td>Claude</td><td><code>claude.ai</code>, <code>anthropic.com</code></td></tr><tr><td>Gemini и AI Studio</td><td><code>gemini.google.com</code>, <code>aistudio.google.com</code>, <code>generativelanguage.googleapis.com</code></td></tr></tbody></table></div>
+<p>Где работает сервис, решает он сам. Прочитайте его условия до выбора сервера.</p>
+<h2 id="шаг-3-создать-второе-правило-для-приложения">Шаг 3. Создать второе правило для приложения</h2>
+<p>Приложение может обращаться к адресам, которых в вашем списке нет. Добавьте ещё одно правило с тем же <b>Action</b> и условием <b>Apps</b>. Не складывайте приложение и домены в одно правило: его условия <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#правило-срабатывает-когда-совпали-все-его-условия">соединяются через «и»</a>, и поймает оно только соединения этого приложения с этими доменами. Для мессенджера обычно хватает правила по приложению.</p>
+<h2 id="шаг-4-решить-куда-идёт-остальное">Шаг 4. Решить, куда идёт остальное</h2>
+<p>Последняя строка вкладки Rules — <b>Default traffic (no rule matched)</b>.</p>
+<ul><li><code>vpn-1</code>: остальное идёт через основной сервер. Так стоит по умолчанию.</li><li><code>direct</code>: остальное идёт без VPN, сервером пользуется только выбранный сервис.</li></ul>
+<p>После этого перезапустите VPN.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>Откройте сервис, затем <b>Statistics → Conns</b>. В его строках должны стоять ваше правило и ваш сервер.</li><li>В <b>Statistics → Stats → All rules</b> растёт счётчик правила. Если правило оказалось в списке <b>Never matched</b>, трафик забрало правило выше. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#statistics-показывает-через-какие-серверы-прошло-соединение">Карточка описана в руководстве</a>.</li><li>Чтобы узнать, какой адрес увидит сайт, откройте у узла вкладку <b>Diagnostics</b> и запустите <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#вкладка-diagnostics-отправляет-проверочный-запрос-через-один-узел">IP &amp; location</a>.</li><li><b>≡ → Diagnostics → URL Check</b> открывает адрес по текущим правилам и называет шаг, на котором случился сбой. В поле <b>App</b> выберите приложение, от имени которого идёт запрос.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Страница загружается частично.</b> Доменов у сервиса больше, чем в правиле. Найдите недостающие в <b>Conns</b> и добавьте.</p>
+<p><b>Сервис всё равно не принимает адрес.</b> Он может отказывать адресам отдельных хостингов. Попробуйте сервер другого провайдера в том же месте.</p>
+<p><b>Сайт работал, а потом пошёл старым путём.</b> Браузер умеет скрывать имя сайта с помощью ECH. Галочка <b>Block HTTPS/SVCB records</b> на вкладке <b>DNS</b> правила оставляет имя видимым для правила. Она ставится сама, когда вы вписали домены. Проверьте, что она на месте.</p>
+<p><b>Правило по приложению не действует.</b> Возможно, приложение не входит в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#1-tunnel-apps-решает-какие-приложения-попадают-в-lbox">Tunnel apps</a>, и его трафик до L×Box не доходит.</p>
+<p>Держать вместе рабочую сеть и личный сервер — другая задача: <a href="../two-vpns-at-once-android/">два VPN одновременно на Android</a>. Как оставить часть приложений без VPN, рассказано в материале о <a href="../split-tunneling-android/">раздельном туннелировании</a>. Правила ядра описаны <a href="https://sing-box.sagernet.org/configuration/route/rule/">в документации sing-box</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../split-tunneling-android/">Как настроить раздельное туннелирование на Android?</a></li><li><a href="../two-vpns-at-once-android/">Можно ли включить два VPN одновременно на Android без root?</a></li><li><a href="../site-not-opening-through-vpn-android/">Почему сайт не открывается через VPN на Android?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

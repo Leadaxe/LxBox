@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>See which servers an Android app connects to, without root</title>
+<meta name="description" content="How to see the domains and IP addresses an Android app uses without root, with the Conns list and the Profiler in L×Box, and turn them into a rule.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/which-servers-android-app-connects-to/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="See which servers an Android app connects to, without root">
+<meta property="og:description" content="How to see the domains and IP addresses an Android app uses without root, with the Conns list and the Profiler in L×Box, and turn them into a rule.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How can I see which servers and domains an Android app connects to without root?",
+   "description": "How to see the domains and IP addresses an Android app uses without root, with the Conns list and the Profiler in L×Box, and turn them into a rule.",
+   "url": "https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How can I see which servers and domains an Android app connects to without root?",
+     "item": "https://leadaxe.github.io/LxBox/which-servers-android-app-connects-to/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../which-servers-android-app-connects-to/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/which-servers-android-app-connects-to/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How can I see which servers and domains an Android app connects to without root?</h1>
+<p class="route"><span>app</span> <span>→ L×Box</span> <span>→ your server</span> <br><span>L×Box</span> <span>→ list of domains, addresses and rules</span></p>
+<p>Turn on the VPN in L×Box and open <b>Statistics</b>. The <b>Conns</b> tab shows live connections with the app and the address. The <b>Profiler</b> tab records connections and DNS queries over time. Root is not needed: Android hands app traffic to a VPN app through <a href="https://developer.android.com/develop/connectivity/vpn">the VpnService interface</a>. You can then send the domains you found out directly, through another server, or reject them.</p>
+<h2 id="quick-look-the-conns-tab">Quick look: the Conns tab</h2>
+<ol><li>Connect the VPN and open <b>≡ → Statistics → Conns</b>.</li><li>Open the app you are interested in and do what you want to examine.</li><li>Look at the rows. Each has the app, the host, the rule that matched and the chain of exits.</li><li>Tap a row for details. The <b>Detour</b> and <b>Chain</b> lines <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">name the servers the connection went through</a>.</li></ol>
+<p>A closed connection stays in the list for 30 seconds. For short requests, turn on keeping all of them, or use the Profiler.</p>
+<p>Two buttons sit above the list, <b>Connections</b> and <b>DNS</b>. Tap <b>DNS</b> to add the queries: the app, the name, the answer or the reason of the failure, such as <code>NXDOMAIN</code>, and the server that was asked. DNS is off when the tab opens, and recording starts at your tap.</p>
+<h2 id="full-record-the-profiler">Full record: the Profiler</h2>
+<ol><li>Close the app you are examining. An app that already holds a connection does not open it again, and the record will miss it.</li><li>Open <b>Statistics → Profiler</b> and tap <b>START</b>.</li><li>Launch the app and use it for a minute or two.</li><li>Tap <b>STOP</b>. The list freezes.</li><li>Tap <b>Filter</b> and pick your app under App. You can also filter by protocol, rule and outbound, or search by domain and IP.</li><li>Switch the grouping to <b>by Domain</b>. You get a list of names instead of a stream of events. <b>by IP</b> helps with connections that have no name.</li></ol>
+<p>The Profiler keeps the last 10 minutes by default; you can choose 1 minute or 1 hour. The record lives in memory: the next <b>START</b> clears it, and an app restart erases it. To keep it, export it as JSON before that.</p>
+<h2 id="how-to-turn-the-result-into-a-rule">How to turn the result into a rule</h2>
+<ol><li>Write down the domains you need. In <code>api.eu.example.com</code> the useful part is usually <code>example.com</code>: a domain suffix covers the name and all its subdomains.</li><li>Open <b>Routing → Rules → Add rule</b>.</li><li>Choose <b>Action</b>: <code>direct</code>, a direction, or <b>Reject</b>.</li><li>Tap <b>+ Condition → Destination / Rule sets</b> and enter the domain suffixes, one per line, without <code>*.</code>.</li><li>To limit the rule to one app, add the <b>Apps</b> condition as well. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-rule-fires-when-all-its-conditions-match">The conditions join with "and"</a>, so the rule then catches only that app's connections to those domains.</li><li>Drag the rule above the broad ones. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">The first match wins</a>.</li><li>Restart the VPN and look at <b>Conns</b> again: the rule's name should be in the row.</li></ol>
+<p>If the app connects to a bare IP address, a domain rule will not catch it. Use an IP subnet, or a rule by app.</p>
+<h2 id="how-to-check-that-you-saw-everything">How to check that you saw everything</h2>
+<ul><li>Compare <b>Conns</b> and the Profiler with the VPN's app list. An app outside <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#1-tunnel-apps-decides-which-apps-enter-lbox">Tunnel apps</a> does not enter L×Box and is not in either list.</li><li>Look at the <b>Unattributed (no owner)</b> item in the filter. It holds traffic for which L×Box could not find an app.</li><li>Repeat the record on another network and after signing in. Apps ask different servers at different steps.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>You see where, not what.</b> The lists hold names, addresses, ports and volume. They do not show the text of requests. Most apps use <a href="https://developer.android.com/privacy-and-security/security-config">encrypted connections</a>.</p>
+<p><b>A DNS name is missing.</b> The app may use its own <a href="https://datatracker.ietf.org/doc/html/rfc8484">DNS over HTTPS</a> or the phone may have <a href="https://support.google.com/android/answer/9654714">Private DNS</a> set. Such queries do not reach the L×Box DNS, but the connections themselves are still in the list.</p>
+<p><b>The domain says little.</b> One content network serves many apps, so its name in the list does not prove whose data it is. Rejecting it can break unrelated apps.</p>
+<p><b>Something stopped working after Reject.</b> Turn the rule off and add domains one at a time. The order of steps is in <a href="../site-not-opening-through-vpn-android/">why one site does not open</a>.</p>
+<p><b>You only wanted to remove ads.</b> There is <a href="../ad-blocking-with-vpn-android/">a ready-made list for that</a>, so you do not need to collect domains by hand.</p>
+<p><b>You need packets rather than a list.</b> That is a job for a capture tool such as <a href="https://github.com/emanuele-f/PCAPdroid">PCAPdroid</a>. It also uses VpnService, and Android runs one VPN app at a time, so turn L×Box off first.</p>
+<p>For the reverse task, choosing which apps go through the VPN at all, see <a href="../split-tunneling-android/">split tunneling on Android</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../split-tunneling-android/">How do I set up split tunneling on Android?</a></li><li><a href="../site-not-opening-through-vpn-android/">Why does a website not open through my VPN on Android?</a></li><li><a href="../ad-blocking-with-vpn-android/">Can I use an ad blocker and a VPN at the same time on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>
