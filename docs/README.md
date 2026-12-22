@@ -75,7 +75,7 @@ hand”. Both describe the same operations from opposite sides.
 |---|---|
 | [Why Android can't run three VPN apps at once](posts/android-one-vpn-three-networks.md) · [RU](posts/android-one-vpn-three-networks.ru.md) | Where the one-VPN limit comes from, and a step-by-step setup where VLESS, Cloudflare WARP and Tailscale work together |
 | [What a subscription with 6,000 servers costs](posts/flutter-6000-servers.md) · [RU](posts/flutter-6000-servers.ru.md) | Measurements before and after the rework for large subscriptions, with the conditions and what is still slow |
-| [FakeIP explained](posts/fakeip-explained.md) | What FakeIP is and when it helps |
+| [How FakeIP works](posts/fakeip-explained.md) (in Russian) | Step by step: instant DNS answers, no DNS leak before the tunnel, address translation |
 
 ## API references
 
