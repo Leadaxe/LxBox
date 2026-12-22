@@ -29,7 +29,12 @@ different country. The node is a sing-box-lx core `masque` outbound with the
 | SNI | `tls.server_name` | domain; MASQUE SNI pool; 🎲 | random from the pool |
 | Idle timeout (min) | `idle_timeout` | minutes → `Nm`; empty/0 — not written | empty |
 | Keep-alive (sec) | `keep_alive_period` | seconds → `Ns`; unavailable with HTTP/2 | empty |
-| Fixed | `profile: cloudflare`, `mtu: 1280`, `ip`/`ipv6` from the registration | — | — |
+| Fixed | `profile: cloudflare`, `mtu: 1300`, `ip`/`ipv6` from the registration | — | — |
+
+WARP MASQUE: MTU 1300 by default for new nodes (owner's call 22.12.2026; at 1280
+QUIC over IPv6 through WARP does not come up — the browser's first packet is 1298
+bytes). A node you already have keeps the `mtu` of its link (1280); a link
+without `mtu` still parses to 1280.
 
 ## Inputs / Outputs
 
@@ -37,7 +42,7 @@ different country. The node is a sing-box-lx core `masque` outbound with the
 MASQUE section.
 
 **Outputs:** a single server with the link `masque://<key>@<server>:<port>?
-publickey=…&address=…&profile=cloudflare&vhttp=…&mtu=1280[&sni=…]
+publickey=…&address=…&profile=cloudflare&vhttp=…&mtu=1300[&sni=…]
 [&idle_timeout=…][&keep_alive=…]#…`; in the config — a `masque` outbound in
 the new schema. Tag `🔥🎭 WARP (MASQUE)`, a taken one — the suffix ` 2`…; the
 snack "Added MASQUE node"; on a build failure — "Invalid MASQUE config".

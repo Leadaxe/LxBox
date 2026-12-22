@@ -10,6 +10,11 @@
 
 ### Changed
 
+- **WARP MASQUE: a new node gets MTU 1300 instead of 1280.** At 1280 QUIC over
+  IPv6 through WARP did not come up. Nodes you already have keep their MTU.
+  (RU: WARP MASQUE: mtu 1300 по умолчанию для новых узлов вместо 1280 — при 1280
+  QUIC по IPv6 через WARP не поднимался. Уже добавленные узлы сохраняют свой mtu.)
+
 - **Core sing-box-lx `v1.15.0-lx.1-rc.8`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that

@@ -38,6 +38,9 @@ void main() {
     expect(uri, contains('vhttp=h3'));
     expect(uri, contains('profile=cloudflare'));
     expect(uri, contains('162.159.198.1:443'));
+    // Контракт 1.1.247: новый узел WARP MASQUE — mtu 1300.
+    expect(uri, contains('mtu=1300'));
+    expect(uri, isNot(contains('mtu=1280')));
   });
 
   test('§393 — версия HTTP задаётся при сборке URI, а не хранится в аккаунте',

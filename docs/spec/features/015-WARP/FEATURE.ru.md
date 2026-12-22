@@ -165,7 +165,7 @@ experiment»: папка случайных WARP-узлов по пулу изв
   при обфускации в корне — `jc`, `jmin`, `jmax`, `s1`, `s2`, `h1`–`h4`, `ip`,
   `id`, `ib`;
 - outbound `masque`: `server`, `server_port`, `profile: cloudflare`, `vhttp`,
-  `private_key`, `public_key`, `ip`, `ipv6`, `mtu: 1280`, `tls.server_name`,
+  `private_key`, `public_key`, `ip`, `ipv6`, `mtu: 1300`, `tls.server_name`,
   `tls.disable_sni`, `idle_timeout`, `keep_alive_period`.
 
 ## Входы / Выходы
