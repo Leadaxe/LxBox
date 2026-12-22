@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/config_node.dart';
@@ -257,6 +259,49 @@ void main() {
     expect(bad.nodes, isEmpty);
     expect((bad.dropped.first as RegistryWarning).code, 'ovpn_tap_unsupported');
   });
+
+  // Короткий профиль без `:`, `=`, `<` в начале похож на фразу сервера.
+  for (final (name, body, code) in [
+    (
+      'dev tap',
+      'client\ndev tap\nproto udp\nremote vpn.example.com 1194\n',
+      'ovpn_tap_unsupported',
+    ),
+    (
+      'ca отдельным файлом',
+      'client\ndev tun\nproto udp\nremote vpn.example.com 1194\nca ca.crt\n',
+      'ovpn_external_file',
+    ),
+  ]) {
+    test('подписка, короткий негодный профиль ($name): статус без текста '
+        'профиля, причина в сводке', () async {
+      await SettingsStorage.saveServerLists([
+        SubscriptionServers(
+          id: 's1',
+          name: 's1',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          url: 'http://x/a',
+        ),
+      ]);
+      final sub = SubscriptionController();
+      await sub.init();
+      await sub.rehydrationDone;
+      sub.httpClientForTesting = MockClient(
+        (req) async => http.Response(body, 200),
+      );
+      final entry = sub.entries.single;
+      await sub.refreshEntry(entry);
+      final list = entry.list as SubscriptionServers;
+      expect(list.lastUpdateStatus, UpdateStatus.failed);
+      expect(list.consecutiveFails, 1);
+      expect([
+        for (final w in list.dropped) (w as RegistryWarning).code,
+      ], contains(code));
+      expect(entry.status?.renderEn(), '0 nodes');
+    });
+  }
 
   test('бэкап: профиль возвращается тем же узлом и не двоится', () async {
     await c.addFromInput(_profile('tls_crypt'), nameHint: 'office');

@@ -135,7 +135,7 @@ CacheParseResult parseCachedBody(CacheParseInput input,
       nodes: nodes,
       migrated: null,
       dropped: summaryDropped(dropped),
-      emptyHint: diagnoseEmptyParse(input.body),
+      emptyHint: diagnoseEmptyParse(input.body, decoded: decoded),
     );
   }
   // §400 (IDENTITY.md §5.1) — регидрация кэша это тоже первый разбор

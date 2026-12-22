@@ -3182,7 +3182,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         // Статистика использования — ответ Clash запоминается и без серверов
         // (не ждётся, не бросает; обновление остаётся неуспешным).
         rememberEmptySubscriptionFormat(list.id, result.decoded, result.rawBody);
-        final hint = diagnoseEmptyParse(result.rawBody);
+        final hint =
+            diagnoseEmptyParse(result.rawBody, decoded: result.decoded);
         if (hint != null) AppLog.I.warning('Parse hint: $hint');
         AppLog.I.warning(
             'Fetch returned 0 nodes for $shortUrl — keeping previous state');
