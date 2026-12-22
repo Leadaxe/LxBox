@@ -195,6 +195,7 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 <p>Then you see a <b>Detour servers</b> block instead of a single row. Choose <b>Add detour</b>, set your server in <b>Outbound</b> and decide what happens to the provider's intermediate servers:</p>
 <div class="tw" tabindex="0"><table><thead><tr><th scope="col">Mode</th><th scope="col">What happens</th></tr></thead><tbody><tr><td><b>Replace all</b></td><td>the provider's intermediate servers are dropped, and everything goes through yours</td></tr><tr><td><b>Fill missing</b></td><td>the provider's intermediate servers stay</td></tr></tbody></table></div>
 <p>Take <b>Replace all</b> if every server should follow the same path.</p>
+<p>In a folder <b>Fill missing</b> works differently: a server with its own <b>Detour server</b> keeps it and does not get the folder's server. The others connect through the folder's server.</p>
 <h2 id="a-first-hop-you-can-switch">A first hop you can switch</h2>
 <p>If you have two or three servers of your own, point the subscription at a Direction instead of one of them:</p>
 <ol><li>In <b>Routing → Directions</b> create a Direction that contains only your first-hop servers. A <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#regular-expressions-regex">name pattern</a> selects them.</li><li>Under <b>Behavior</b> turn on <b>Use as detour</b> and save. The name gets a ⚙ mark.</li><li>In the subscription settings open <b>Detour server</b> and choose this Direction under <b>Directions</b>.</li></ol>
