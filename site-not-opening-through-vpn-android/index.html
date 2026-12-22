@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site not opening through VPN on Android: find out why</title>
+<meta name="description" content="A website does not load with the VPN on. Check it step by step in L×Box: DNS, rule, server, answer. Then fix the route with one rule and test it again.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/site-not-opening-through-vpn-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Site not opening through VPN on Android: find out why">
+<meta property="og:description" content="A website does not load with the VPN on. Check it step by step in L×Box: DNS, rule, server, answer. Then fix the route with one rule and test it again.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Why does a website not open through my VPN on Android?",
+   "description": "A website does not load with the VPN on. Check it step by step in L×Box: DNS, rule, server, answer. Then fix the route with one rule and test it again.",
+   "url": "https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Why does a website not open through my VPN on Android?",
+     "item": "https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../site-not-opening-through-vpn-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/site-not-opening-through-vpn-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>Why does a website not open through my VPN on Android?</h1>
+<p class="route"><span>site</span> <span>→ URL Check</span> <span>→ failed step</span> <span>→ rule</span> <span>→ repeat the check</span></p>
+<p>Other sites work, and one does not. The cause can be in DNS, in a routing rule, in the server or in the site itself, which may refuse addresses of data centres. Changing settings at random takes long. L×Box has a check that makes one request and shows the step where it stopped.</p>
+<h2 id="step-1-run-url-check">Step 1: run URL Check</h2>
+<ol><li>With the VPN on open <b>≡ → Diagnostics → URL Check</b>.</li><li>Type the address of the site into <b>URL</b>.</li><li>If the problem is in one app, choose it in the <b>App</b> field. The check then follows the rules for that app.</li><li>Turn on <b>From scratch</b>: the check skips the DNS cache and connections that are already open.</li><li>Leave the depth on <b>Full</b> and tap <b>Run</b>.</li></ol>
+<p>The result is a list of steps in the order they happen: DNS, the rule, the connection to the server, the answer of the site. The step that failed is marked, and a tap opens its details. <b>Copy</b> puts the whole trace on the clipboard, which helps when you <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#if-something-goes-wrong--where-to-look">ask for support</a>.</p>
+<h2 id="step-2-read-the-result">Step 2: read the result</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Where it stopped</th><th scope="col">What it means</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>DNS</td><td>the name did not turn into an address</td><td>try another <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#4-dns-decides-which-server-resolves-each-name">DNS server</a> for this site</td></tr><tr><td>The rule is not the one you expected</td><td>the site goes the wrong way</td><td>step 3</td></tr><tr><td>Connection to the server</td><td>the server does not answer</td><td>choose another server and repeat</td></tr><tr><td>The site answers <code>HTTP 403</code> or a similar code</td><td>the route works; the site refuses this address</td><td>another exit for the site, step 3</td></tr><tr><td>All steps passed, the browser still fails</td><td>the browser uses its cache or its own DNS</td><td>a new tab; check the browser's secure DNS setting</td></tr></tbody></table></div>
+<p>To test one server apart from the rules, tap it on the <b>Servers</b> screen and open its <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-sends-a-test-request-through-one-node"><b>Diagnostics</b> tab</a>. It sends a request through this server even if another one is selected.</p>
+<h2 id="step-3-give-the-site-its-own-route">Step 3: give the site its own route</h2>
+<ol><li>Open <b>Routing → Rules → Add rule</b>.</li><li>Set <b>Action</b>: <code>direct</code> if the site should see your ordinary address, or another <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#2-directions-sets-the-exits">direction</a> if it needs a different server.</li><li>Tap <b>+ Condition → Destination / Rule sets</b> and enter the domain into <b>Domain suffixes</b>, for example <code>example.com</code>. The suffix covers all subdomains; do not write <code>*.</code> before it.</li><li>Save. The new rule is at the end of the list, so drag it above the broader rules: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">the first match wins</a>.</li><li>Restart the VPN if the banner <code>Config changed — restart VPN to apply</code> appears.</li><li>Run <b>URL Check</b> again with <b>From scratch</b>.</li></ol>
+<p>A site often loads pictures and scripts from other domains. If the page opens without them, start the <b>Profiler</b> in <b>Statistics</b> and reload the page: it lists the domains the app asks for. Add the missing ones to the same rule. In sing-box this is the <code>domain_suffix</code> field of a <a href="https://sing-box.sagernet.org/configuration/route/rule/">route rule</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li><b>Statistics → Conns</b> shows the host, the rule and the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">exit of each connection</a>.</li><li><b>Statistics → Stats → All rules</b> counts how many times each rule matched. A rule under <b>Never matched</b> is not needed or stands below a broader one.</li><li><a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a> shows the address that sites see on the default route.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The rule by domain does not fire.</b> L×Box may not see the name. An app that connects to a bare IP address matches only rules by IP. A browser can also hide the site name with ECH, whose keys arrive in <a href="https://www.rfc-editor.org/rfc/rfc9460">HTTPS records of DNS</a>. For that case the DNS part of the rule has <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#dns--resolve-decides-how-a-rules-domains-resolve"><b>Block HTTPS/SVCB records</b></a>. It has no effect on an app that uses its own encrypted DNS.</p>
+<p><b>A ready-made rule set takes the site.</b> A regional preset can match by the address of the hosting and not only by the domain. Put your rule with the site's domain above the preset.</p>
+<p><b>The old page keeps coming.</b> Connections opened before the change stay on the old server until they close. Open the site in a new tab.</p>
+<p><b>The server connects, but pages hang.</b> With WireGuard, AmneziaWG and MASQUE the cause can be the packet size: the network drops large packets. The guide shows how to pick the value with <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#path-mtu-on-the-direct-node-tells-which-mtu-to-set-on-a-tunnel">Path MTU</a>.</p>
+<p><b>Trouble began after turning IPv6 on.</b> <b>Enable IPv6</b> is off by default. Leave it off if your network or server <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#ipv6-in-the-tunnel-is-off-turn-it-on-only-if-your-network-supports-it">does not support it</a>.</p>
+<p><b>Nothing opens at all.</b> Then the cause is not in one site. Start with <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#common-problems-symptom-cause-action">Common problems</a>.</p>
+<p>If a whole app refuses to work through the server, exclude it by app and not by domain: <a href="../banking-app-direct-rest-vpn-android/">banking app direct</a>. For private networks next to the VPN see <a href="../android-one-vpn-three-networks/">one VPN for three networks</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../banking-app-direct-rest-vpn-android/">How do I exclude a banking app from the VPN on Android?</a></li><li><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></li><li><a href="../vpn-drops-traffic-leak-android/">What happens to my traffic if the VPN drops on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

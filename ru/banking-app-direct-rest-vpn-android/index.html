@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Банк напрямую, остальное через VPN на Android</title>
+<meta name="description" content="Раздельный туннель по приложениям в L×Box: как вывести банк из VPN списком Deny-list или правилом direct и проверить, каким путём идёт приложение.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/banking-app-direct-rest-vpn-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/banking-app-direct-rest-vpn-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/banking-app-direct-rest-vpn-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/banking-app-direct-rest-vpn-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Банк напрямую, остальное через VPN на Android">
+<meta property="og:description" content="Раздельный туннель по приложениям в L×Box: как вывести банк из VPN списком Deny-list или правилом direct и проверить, каким путём идёт приложение.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/banking-app-direct-rest-vpn-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как исключить приложение банка из VPN на Android?",
+   "description": "Раздельный туннель по приложениям в L×Box: как вывести банк из VPN списком Deny-list или правилом direct и проверить, каким путём идёт приложение.",
+   "url": "https://leadaxe.github.io/LxBox/ru/banking-app-direct-rest-vpn-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/banking-app-direct-rest-vpn-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как исключить приложение банка из VPN на Android?",
+     "item": "https://leadaxe.github.io/LxBox/ru/banking-app-direct-rest-vpn-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../banking-app-direct-rest-vpn-android/" hreflang="en" lang="en">English</a><a href="../../ru/banking-app-direct-rest-vpn-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как исключить приложение банка из VPN на Android?</h1>
+<p class="route"><span>приложение банка</span> <span>→ обычная сеть</span> <span>→ банк</span> <br><span>остальные приложения</span> <span>→ L×Box</span> <span>→ ваш сервер</span> <span>→ сайт</span></p>
+<p>Приложение банка может попросить лишнее подтверждение или не пустить, когда запрос приходит с адреса вашего VPN-сервера. Каждый раз выключать VPN неудобно, а включить обратно легко забыть. L×Box выпускает выбранные приложения через обычную сеть, а для остальных VPN остаётся включённым.</p>
+<h2 id="какой-из-двух-способов-вам-нужен">Какой из двух способов вам нужен</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col"></th><th scope="col">Deny-list в Tunnel apps</th><th scope="col">Правило с действием direct</th></tr></thead><tbody><tr><td>Куда идёт трафик приложения</td><td>мимо L×Box</td><td>через L×Box и дальше в обычную сеть</td></tr><tr><td>Статистика и правила</td><td>приложение не видят</td><td>приложение видят</td></tr><tr><td>В Android включено «Block connections without VPN»</td><td>у приложения нет интернета</td><td>приложение работает</td></tr><tr><td>Когда применяется</td><td>после перезапуска VPN</td><td>после перезапуска VPN</td></tr></tbody></table></div>
+<p>Берите Deny-list, если приложение не должно касаться VPN совсем. Берите правило, если пользуетесь запретом Android или хотите видеть соединения приложения.</p>
+<h2 id="способ-1-deny-list">Способ 1: Deny-list</h2>
+<ol><li>Откройте <b>Routing → Tunnel apps</b>.</li><li>Выберите <b>Deny-list</b>: через L×Box идут все приложения, кроме перечисленных.</li><li>Нажмите <b>Add app</b> и отметьте приложение банка. Системные приложения скрыты, их показывает <b>⋮ → Show system apps</b>.</li><li>Перезапустите VPN.</li></ol>
+<p>Режимы описаны в руководстве, в разделе <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#1-tunnel-apps-решает-какие-приложения-попадают-в-lbox">Tunnel apps</a>. Android даёт такие списки любому VPN-приложению: программа из <a href="https://developer.android.com/develop/connectivity/vpn">списка исключённых</a> работает с системной сетью так, будто VPN не запущен.</p>
+<h2 id="способ-2-правило">Способ 2: правило</h2>
+<ol><li>Откройте <b>Routing → Rules → Add rule</b>.</li><li>В поле <b>Action</b> выберите <code>direct</code>.</li><li>Нажмите <b>+ Condition</b>, выберите <b>Apps</b> и отметьте приложение банка. Сохраните.</li><li>Новое правило встаёт в конец списка. Перетащите его выше более широких правил: L×Box читает список сверху вниз, и <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#3-rules-задаёт-исключения-и-выход-по-умолчанию">срабатывает первое совпавшее</a>.</li><li>Проверьте, что в <b>Default traffic (no rule matched)</b> стоит <code>VPN ①</code>, и перезапустите VPN.</li></ol>
+<p>То же условие подходит не только для <code>direct</code>. Рабочее приложение можно отправить в своё <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">направление</a>, а <b>Package regex</b> одной строкой накрывает все приложения одного разработчика. В sing-box это поля <code>package_name</code> и <code>package_name_regex</code> <a href="https://sing-box.sagernet.org/configuration/route/rule/">правила маршрутизации</a>.</p>
+<h2 id="наоборот-через-vpn-только-несколько-приложений">Наоборот: через VPN только несколько приложений</h2>
+<p>Выберите в <b>Tunnel apps</b> режим <b>Allow-list</b> и добавьте приложения, которым нужен сервер. Остальной телефон VPN не заметит. В <b>Default traffic (no rule matched)</b> оставьте <code>VPN ①</code>: если там <code>direct</code>, выбранные приложения войдут в L×Box и выйдут с вашим обычным адресом, как будто VPN не работает. Сам L×Box добавлять в список не нужно.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>Откройте <b>Statistics → Conns</b> и зайдите в приложение банка. При способе с правилом видны его соединения с выходом <code>direct</code>. При Deny-list приложения в списке нет.</li><li>Откройте <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a> в браузере, которого нет в списке. В строке <code>ip</code> будет адрес сервера.</li><li>При способе с правилом запустите <b>≡ → Diagnostics → URL Check</b> и выберите банк в поле <b>App</b>. Проверка пройдёт по правилам для этого приложения и <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#если-что-то-пошло-не-так--где-смотреть">отметит шаг, на котором случилась ошибка</a>.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>После добавления в Deny-list у приложения пропал интернет.</b> Посмотрите настройки VPN в Android. <b>Block connections without VPN</b> отключает сеть всем, кто идёт мимо туннеля, и <a href="https://developer.android.com/develop/connectivity/vpn">документация Android</a> предупреждает об этом для обоих списков. Уберите приложение из списка и сделайте правило с <code>direct</code>.</p>
+<p><b>Приложение всё равно знает, что VPN включён.</b> Оба способа не рассчитаны на то, чтобы это скрыть. Меняется адрес, который видит банк. Если банк отказывается работать всегда, когда Android сообщает об активном VPN, раздельный туннель не поможет.</p>
+<p><b>Вместе с одним приложением переехало другое.</b> Android различает приложения по UID, а у части пакетов он <a href="https://developer.android.com/guide/topics/manifest/manifest-element">общий</a>. L×Box показывает <code>Shared with N other apps — they are routed together</code>.</p>
+<p><b>Банк открывает браузер для подтверждения платежа.</b> Страница принадлежит браузеру и идёт его путём. Добавьте правило с доменами банка и действием <code>direct</code>.</p>
+<p><b>В режиме Proxy списки не действуют.</b> Без туннеля L×Box не знает, от какого приложения пришло соединение. Подробнее — <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#режим-работы-туннель-локальный-прокси-или-оба">режимы работы</a>.</p>
+<p><b>Приложение может само обратиться к туннелю.</b> Исключённая программа способна привязаться к интерфейсу VPN. Набор <b>Unknown traffic</b>, включённый по умолчанию, отправляет такие соединения в <code>direct</code>, и адреса сервера программа не узнаёт. Механизм описан в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/SECURITY.ru.md">SECURITY.ru.md</a>.</p>
+<p>Соседние задачи: маршрут <a href="../vpn-off-home-wifi-on-public-wifi-android/">по сети Wi-Fi</a> и <a href="../android-one-vpn-three-networks/">несколько сетей в одном VPN</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">Как включать VPN только в чужом Wi-Fi, а дома ходить напрямую?</a></li><li><a href="../site-not-opening-through-vpn-android/">Почему сайт не открывается через VPN на Android?</a></li><li><a href="../android-one-vpn-three-networks/">Почему на Android нельзя включить три VPN-приложения сразу и как VLESS, Cloudflare WARP и Tailscale делят один туннель</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

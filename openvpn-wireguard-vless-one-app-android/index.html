@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenVPN, WireGuard, VLESS and Tailscale in one Android app</title>
+<meta name="description" content="How to add an OpenVPN server to L×Box next to WireGuard, VLESS and Tailscale: an .ovpn file rewritten as sing-box JSON, with an example, checks and limits.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/openvpn-wireguard-vless-one-app-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="OpenVPN, WireGuard, VLESS and Tailscale in one Android app">
+<meta property="og:description" content="How to add an OpenVPN server to L×Box next to WireGuard, VLESS and Tailscale: an .ovpn file rewritten as sing-box JSON, with an example, checks and limits.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?",
+   "description": "How to add an OpenVPN server to L×Box next to WireGuard, VLESS and Tailscale: an .ovpn file rewritten as sing-box JSON, with an example, checks and limits.",
+   "url": "https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?",
+     "item": "https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../openvpn-wireguard-vless-one-app-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/openvpn-wireguard-vless-one-app-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?</h1>
+<p class="route"><span>phone</span> <span>→ OpenVPN</span> <span>→ router or office</span> <br><span>phone</span> <span>→ WireGuard or VLESS</span> <span>→ internet</span> <br><span>phone</span> <span>→ tailnet</span></p>
+<p>Yes, with one inconvenience: L×Box does not open <code>.ovpn</code> files. An OpenVPN server is added as JSON in the format of its core, sing-box. You write it once from the lines of your <code>.ovpn</code>, and after that the server is an entry in the list like any other.</p>
+<p>It is worth the trouble when the old router or the office speaks only OpenVPN, while the rest of your servers are WireGuard or VLESS. Android keeps <a href="https://developer.android.com/develop/connectivity/vpn">one VPN service active</a>, so separate apps would push each other out.</p>
+<h2 id="what-works">What works</h2>
+<p>The core has an <a href="https://sing-box.sagernet.org/configuration/endpoint/openvpn-client/">OpenVPN client</a> with:</p>
+<ul><li>UDP and TCP, and several server addresses tried in order;</li><li><code>tls-auth</code>, <code>tls-crypt</code> and <code>tls-crypt-v2</code>;</li><li>sign-in with certificates, with a username and password, or with both;</li><li>compression;</li><li>routes and DNS pushed by the server.</li></ul>
+<h2 id="an-ovpn-file-and-the-same-server-in-json">An .ovpn file and the same server in JSON</h2>
+<p>The file:</p>
+<pre tabindex="0"><code>client
+dev tun
+proto udp
+remote vpn.example.com 1194
+remote-cert-tls server
+data-ciphers AES-256-GCM:AES-128-GCM
+cipher AES-256-CBC
+auth SHA256
+auth-user-pass
+key-direction 1
+&lt;ca&gt; … &lt;/ca&gt;
+&lt;cert&gt; … &lt;/cert&gt;
+&lt;key&gt; … &lt;/key&gt;
+&lt;tls-auth&gt; … &lt;/tls-auth&gt;</code></pre>
+<p>The JSON:</p>
+<pre tabindex="0"><code>{
+  &quot;type&quot;: &quot;openvpn-client&quot;,
+  &quot;tag&quot;: &quot;office-openvpn&quot;,
+  &quot;server&quot;: &quot;vpn.example.com&quot;,
+  &quot;server_port&quot;: 1194,
+  &quot;network&quot;: &quot;udp&quot;,
+  &quot;username&quot;: &quot;user&quot;,
+  &quot;password&quot;: &quot;password&quot;,
+  &quot;tls&quot;: {
+    &quot;certificate&quot;: [&quot;-----BEGIN CERTIFICATE-----&quot;, &quot;…&quot;, &quot;-----END CERTIFICATE-----&quot;],
+    &quot;client_certificate&quot;: [&quot;-----BEGIN CERTIFICATE-----&quot;, &quot;…&quot;, &quot;-----END CERTIFICATE-----&quot;],
+    &quot;client_key&quot;: [&quot;-----BEGIN PRIVATE KEY-----&quot;, &quot;…&quot;, &quot;-----END PRIVATE KEY-----&quot;],
+    &quot;control_wrap&quot;: {
+      &quot;type&quot;: &quot;tls_auth&quot;,
+      &quot;key&quot;: [&quot;-----BEGIN OpenVPN Static key V1-----&quot;, &quot;…&quot;, &quot;-----END OpenVPN Static key V1-----&quot;],
+      &quot;direction&quot;: &quot;client&quot;
+    }
+  },
+  &quot;data_ciphers&quot;: [&quot;AES-256-GCM&quot;, &quot;AES-128-GCM&quot;],
+  &quot;data_ciphers_fallback&quot;: &quot;AES-256-CBC&quot;,
+  &quot;auth&quot;: &quot;SHA256&quot;
+}</code></pre>
+<p>Each line of a certificate or key is a separate string in the list.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">In <code>.ovpn</code></th><th scope="col">In JSON</th></tr></thead><tbody><tr><td><code>remote host port</code></td><td><code>server</code>, <code>server_port</code></td></tr><tr><td>several <code>remote</code> lines</td><td><code>servers</code>, a list of <code>server</code>, <code>server_port</code>, <code>network</code></td></tr><tr><td><code>proto udp</code>, <code>proto tcp</code></td><td><code>network</code>: <code>udp</code> or <code>tcp</code></td></tr><tr><td><code>&lt;ca&gt;</code>, <code>&lt;cert&gt;</code>, <code>&lt;key&gt;</code></td><td><code>tls.certificate</code>, <code>tls.client_certificate</code>, <code>tls.client_key</code></td></tr><tr><td><code>&lt;tls-auth&gt;</code> and <code>key-direction 1</code></td><td><code>tls.control_wrap</code>, type <code>tls_auth</code>, direction <code>client</code></td></tr><tr><td><code>&lt;tls-crypt&gt;</code></td><td><code>tls.control_wrap</code>, type <code>tls_crypt</code>, no direction</td></tr><tr><td><code>cipher</code></td><td><code>data_ciphers_fallback</code></td></tr></tbody></table></div>
+<p><code>remote-cert-tls server</code> is the core's default and needs no field. The meaning of each <code>.ovpn</code> line is in the <a href="https://openvpn.net/community-docs/community-articles/openvpn-2-6-manual/">OpenVPN manual</a>.</p>
+<h2 id="steps-in-lbox">Steps in L×Box</h2>
+<ol><li>Open <b>≡ → Subscriptions &amp; proxy</b>, tap <b>⋮ → Add server…</b> and go to the <b>Paste JSON</b> tab.</li><li>Paste the JSON and tap <b>Add</b>.</li><li>To send all traffic through OpenVPN, pick this server on the home screen.</li><li>To reach only the network behind it, open the server and turn on <b>Only its own networks</b> on the <b>Node</b> tab. Then check that <b>Tunnel routes</b> is on in <b>Routing → Rules</b>. Everything else keeps going to the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#servers-carry-traffic-only-through-directions">server chosen in the Direction</a>.</li><li>Tap <b>Start</b>.</li></ol>
+<p>WireGuard configs and VLESS links are added with <b>⋮ → Paste from clipboard</b>, and Tailscale has its own tab in <b>Add server…</b>.</p>
+<h2 id="how-to-check">How to check</h2>
+<p>Open an address behind the OpenVPN server, then tap the connection in <b>Statistics</b>: the server is named there. If the server is your general exit, its <b>Diagnostics</b> tab <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-sends-a-test-request-through-one-node">sends a test request</a> through it. With <b>Only its own networks</b> on, the row shows <code>no route</code> in place of a ping, which is normal.</p>
+<h2 id="ovpn-import-is-planned">.ovpn import is planned</h2>
+<p>Opening an <code>.ovpn</code> file directly is planned as a distant task, with no date. To vote or describe your case, write in <a href="https://github.com/Leadaxe/LxBox/issues/217">the OpenVPN request on GitHub</a>: it is closed for now, but comments are open. The most useful detail is where your file comes from and how you sign in.</p>
+<p>Even when import appears, it will not take:</p>
+<ul><li>a file without the username and password inside, if the server asks for them;</li><li>sign-in with a one-time code or through a browser;</li><li>a private key protected by a password.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b><code>cipher</code> copied as it is.</b> In JSON the field with that name belongs to the static-key mode. With certificates, use <code>data_ciphers_fallback</code>.</p>
+<p><b>File paths.</b> A line like <code>ca ca.crt</code> points to a file next to the config. The phone has no such file: paste its contents.</p>
+<p><b><code>dev tap</code> does not work.</b> The core supports <code>tun</code> only. PKCS#12 containers and <code>scramble</code> obfuscation are not supported either.</p>
+<p><b>The JSON holds your key and password.</b> Write it on your own device and do not paste it into online services.</p>
+<p>For an AnyConnect or FortiGate office there is a form instead of JSON: see <a href="../work-vpn-anyconnect-and-personal-vpn-android/">Work VPN and personal VPN at once</a>. Splitting two tunnels is shown step by step in <a href="../tailscale-and-wireguard-android/">Tailscale and WireGuard together</a>. The guide describes <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#standalone-server--one-entry-added-by-hand">adding one server</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../work-vpn-anyconnect-and-personal-vpn-android/">Can I use a work AnyConnect VPN and my own VPN at the same time on Android?</a></li><li><a href="../tailscale-and-wireguard-android/">Can I use Tailscale and WireGuard at the same time on Android?</a></li><li><a href="../vless-over-warp-android/">How do I chain VLESS and WARP on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

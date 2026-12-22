@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Double hop VPN on Android through two servers</title>
+<meta name="description" content="Build a two-server route on Android with L×Box so that the last server does not see your address. When it helps, the setup steps and how to check the route.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/double-hop-vpn-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/double-hop-vpn-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/double-hop-vpn-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/double-hop-vpn-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Double hop VPN on Android through two servers">
+<meta property="og:description" content="Build a two-server route on Android with L×Box so that the last server does not see your address. When it helps, the setup steps and how to check the route.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/double-hop-vpn-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I set up a double hop VPN on Android?",
+   "description": "Build a two-server route on Android with L×Box so that the last server does not see your address. When it helps, the setup steps and how to check the route.",
+   "url": "https://leadaxe.github.io/LxBox/double-hop-vpn-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/double-hop-vpn-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I set up a double hop VPN on Android?",
+     "item": "https://leadaxe.github.io/LxBox/double-hop-vpn-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../double-hop-vpn-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/double-hop-vpn-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I set up a double hop VPN on Android?</h1>
+<p class="route"><span>phone</span> <span>→ server A</span> <span>→ server B</span> <span>→ site</span></p>
+<p>With one server, its operator sees both ends: your address and the sites you connect to. A double hop splits this knowledge between two servers. In L×Box you do it with one setting on the last server, and both servers can use different protocols.</p>
+<h2 id="who-sees-what">Who sees what</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col"></th><th scope="col">Your address</th><th scope="col">Address of the site</th></tr></thead><tbody><tr><td>Your ISP or mobile operator</td><td>yes</td><td>no, it sees server A</td></tr><tr><td>Server A</td><td>yes</td><td>no, it sees server B</td></tr><tr><td>Server B</td><td>no, it sees server A</td><td>yes</td></tr><tr><td>The site</td><td>no, it sees server B</td><td>—</td></tr></tbody></table></div>
+<p>No single server holds both your address and the final site.</p>
+<h2 id="when-do-you-need-it">When do you need it?</h2>
+<p>A second hop is useful when:</p>
+<ul><li>you do not fully trust the owner of the exit server, for example a VPN provider, and have a server of your own to put in front;</li><li>the exit server should not record your home or mobile address in its logs;</li><li>server B is reachable from A and not from your network.</li></ul>
+<p>It is not useful when both servers belong to one operator: that operator can match the two records. It does not hide you from a site where you log in. If you only want sites to see a different address, one server is enough.</p>
+<h2 id="steps">Steps</h2>
+<p>Below, A is the first server and B is the exit.</p>
+<ol><li>Add both servers on the <b>Servers</b> screen. Add them by their own links: servers from a subscription are not offered as a detour.</li><li>Tap B, open the <b>Node</b> tab, tap <b>Detour server</b> and choose A. Save. The <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#detour-sends-a-server-to-the-internet-through-another-server">detour</a> says which server B connects through.</li><li>Open <b>Routing → Directions → VPN ①</b>. In <b>Node filter (regex)</b> enter an expression that matches only the name of B, for example <code>^MyExit$</code>.</li><li>In the same window turn <b>Include auto (urltest)</b> off, and save.</li><li>In <b>Routing → Rules</b> check that <b>Default traffic (no rule matched)</b> says <code>VPN ①</code>. Presets and rules with the exit <code>direct</code> go past both servers, so look through the list.</li><li>Tap <b>Start</b>.</li></ol>
+<p>Step 3 matters. Without the filter A is in the direction too, and if it gets selected, traffic leaves from A with one hop. The guide has the same recipe in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#double-hop-the-last-server-does-not-see-your-ip">Double hop</a>. In the sing-box core the setting is the <a href="https://sing-box.sagernet.org/configuration/shared/dial/"><code>detour</code> dial field</a>.</p>
+<h2 id="another-way-a-hop-chain">Another way: a hop chain</h2>
+<p>On the <b>Servers</b> screen tap <b>⋮ → Add hop chain…</b> and list the servers in the order packets pass them: A, then B. The chain appears as one more row. It is easier to read when there are three hops. Its <b>Diagnostics</b> tab has <b>Probe by position</b>, which shows <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-shows-which-hop-breaks-the-chain">the hop where the route breaks</a>. Use a detour or a chain, not both for the same pair. The guide <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-chain-builds-a-route-a-detour-adds-an-intermediate-server-in-front-of-one-server">compares them</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>Open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. The <code>ip</code> line must show the address of B.</li><li>Open <b>Statistics</b> and tap any connection. The <b>Detour</b> line lists <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">both servers</a>.</li><li>If B is your own server, look at its log: the incoming address must be the address of A.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>A is turned off, and the route gets shorter.</b> This is the main thing to watch. If the server chosen as a detour is off or unavailable in the config, B connects directly and sees your address. L×Box marks B with ⚠ and <code>Hop … unavailable: hop removed</code>, and the settings of B say <code>Not applied: the detour is unavailable, traffic goes directly to this server.</code> If you delete A, the detour is cleared and the app says so. Repeat the check after every change in the server list.</p>
+<p><b>DNS can take another path.</b> A site name is resolved by a separate request. By default the encrypted resolvers of L×Box are reached directly, so they see your address. To send the requests through both hops, set <b>Outbound</b> of the DNS server to <code>vpn-1</code>. See <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#4-dns-decides-which-server-resolves-each-name">DNS</a>.</p>
+<p><b>Not every pair works.</b> <a href="https://www.wireguard.com/">WireGuard</a> runs over UDP, so as server B it needs a server A that forwards UDP. The guide lists the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-chain-needs-a-recent-core-and-compatible-hops">compatible hops</a>.</p>
+<p><b>"Routing loop — VPN not started".</b> A goes through B and B goes through A. Clear one of the two detours: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#detours-form-a-chain-but-not-a-loop">servers can form a chain but not a loop</a>.</p>
+<p><b>The connection is slower.</b> Traffic passes two servers and is encrypted twice. The ping of B in the list covers the whole route.</p>
+<p>If you have one server and no second one, Cloudflare WARP can take either place: <a href="../vless-over-warp-android/">VLESS and WARP in both orders</a>. What happens when the whole VPN stops is a separate question: <a href="../vpn-drops-traffic-leak-android/">traffic when the VPN drops</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../vless-over-warp-android/">How do I chain VLESS and WARP on Android?</a></li><li><a href="../vpn-drops-traffic-leak-android/">What happens to my traffic if the VPN drops on Android?</a></li><li><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

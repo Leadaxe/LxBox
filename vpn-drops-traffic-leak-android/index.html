@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VPN drops on Android: how to stop traffic leaks</title>
+<meta name="description" content="What happens to app traffic when a VPN stops on Android, which system switch blocks it, and which L×Box settings to turn on against leaks and restarts.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vpn-drops-traffic-leak-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VPN drops on Android: how to stop traffic leaks">
+<meta property="og:description" content="What happens to app traffic when a VPN stops on Android, which system switch blocks it, and which L×Box settings to turn on against leaks and restarts.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "What happens to my traffic if the VPN drops on Android?",
+   "description": "What happens to app traffic when a VPN stops on Android, which system switch blocks it, and which L×Box settings to turn on against leaks and restarts.",
+   "url": "https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "What happens to my traffic if the VPN drops on Android?",
+     "item": "https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../vpn-drops-traffic-leak-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/vpn-drops-traffic-leak-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>What happens to my traffic if the VPN drops on Android?</h1>
+<p class="route"><span>VPN is running</span> <span>→ your server</span> <span>→ site</span> <br><span>VPN stopped, Android block is on</span> <span>→ no connection</span></p>
+<p>When a VPN app stops, Android gives the network back to the apps. They go on working, now with your ordinary address. L×Box cannot hold this traffic by itself, because at that moment it is not running. The block belongs to Android, and you turn it on once.</p>
+<h2 id="three-different-events">Three different events</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">What happened</th><th scope="col">Where the traffic goes</th><th scope="col">What closes the gap</th></tr></thead><tbody><tr><td>The VPN stopped: Stop, a crash, the system killed the app</td><td>over the ordinary network</td><td>Android's <b>Block connections without VPN</b></td></tr><tr><td>L×Box restarts the tunnel to apply settings</td><td>open connections close; the system VPN is not handed back to Android</td><td>nothing to turn on</td></tr><tr><td>The VPN is on, and a rule sends the traffic <code>direct</code></td><td>over the ordinary network, by your rule</td><td>the rules in L×Box</td></tr></tbody></table></div>
+<h2 id="step-1-turn-on-the-android-block">Step 1: turn on the Android block</h2>
+<ol><li>Open the VPN list in the Android settings. The path differs between phones; Google's <a href="https://support.google.com/android/answer/9089766">help page</a> describes the usual one.</li><li>Tap the gear next to L×Box.</li><li>Turn on <b>Always-on VPN</b>. Android then starts the VPN by itself.</li><li>Turn on <b>Block connections without VPN</b>. While there is no tunnel, apps have no network.</li></ol>
+<p>Android describes both switches in <a href="https://developer.android.com/develop/connectivity/vpn">its VPN documentation</a>. In L×Box they work together with the <b>VPN</b> <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#operating-mode-tunnel-local-proxy-or-both">operating mode</a>. In <b>Proxy</b> mode there is no tunnel, and L×Box covers only the apps you point at the proxy.</p>
+<h2 id="step-2-move-the-excluded-apps-to-a-rule">Step 2: move the excluded apps to a rule</h2>
+<p>With the block on, apps from the Deny-list lose the internet, because they go around the tunnel. Take them off the list and add a rule with <b>Action</b> = <code>direct</code>: the traffic enters L×Box and leaves over the ordinary network. The steps are in <a href="../banking-app-direct-rest-vpn-android/">Banking app direct, the rest through VPN</a>.</p>
+<h2 id="step-3-make-unwanted-stops-rare">Step 3: make unwanted stops rare</h2>
+<ul><li><b>VPN Settings → Mode → Tunnel options → Keep VPN on exit</b> is on by default. Without it a swipe from the recent apps stops the VPN.</li><li><b>App Settings → General → Auto-start on boot</b> is off by default. It starts the VPN <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#general-controls-vpn-startup-and-update-checks">after the phone boots</a>.</li><li><b>App Settings → Diagnostics</b> shows whether Android limits L×Box in the background. Allow it to ignore <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#diagnostics-shows-android-permissions-and-turns-on-debugging">battery optimization</a>. Some phones also have their own autostart permission.</li></ul>
+<h2 id="step-4-decide-what-may-go-direct-while-the-vpn-is-on">Step 4: decide what may go direct while the VPN is on</h2>
+<ul><li><b>Default traffic (no rule matched)</b> is the exit for everything your rules do not mention. For a strict setup it must not be <code>direct</code>. It can also be a <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">block</a>.</li><li>Rules and <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#presets--a-catalog-of-ready-made-rules-to-copy-into-rules">presets</a> above it can have the exit <code>direct</code> too. Some presets are on after installation: look through the list.</li><li>The <b>Unknown traffic</b> preset handles connections with no known owner, for example from an app that attaches itself to the tunnel interface. By default they go <code>direct</code>, so that such an app does not learn the address of your server. The strict option is <b>Reject</b>.</li><li>DNS: the default resolvers are encrypted and are reached directly, not through the VPN. To hide your address from them, set <b>Outbound</b> of the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#4-dns-decides-which-server-resolves-each-name">DNS server</a> to your VPN direction.</li></ul>
+<p>These settings act inside L×Box. When the VPN is off, they do nothing, and only step 1 protects you.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>With the VPN on, open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. The <code>ip</code> line shows the server's address.</li><li>Tap <b>Stop</b> in L×Box and reload the page. With the block on it must not open. If it opens and shows your ordinary address, <b>Block connections without VPN</b> is off.</li><li>Tap <b>Start</b> and check that the page opens again.</li></ol>
+<p>The check of the <b>Unknown traffic</b> preset with one <code>curl</code> command is in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/SECURITY.md">SECURITY.md</a>.</p>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The VPN is off, and L×Box did not crash.</b> The stop reason <code>Another VPN app took the system VPN slot</code> means that another VPN app started. Android keeps one active VPN. Turn off Always-on in the other app. Other reasons are in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#common-problems-symptom-cause-action">Common problems</a>.</p>
+<p><b>A leak test shows <code>172.16.0.1</code>.</b> It is the address of the tunnel interface on the phone and not your public address. A browser reports it over WebRTC. To stop WebRTC from reaching STUN servers, add a rule with the protocol <code>stun</code> and <b>Action</b> = Reject.</p>
+<p><b>Settings change, and downloads break off.</b> <b>Auto-restart VPN on settings change</b> stops the tunnel for about 3 seconds each time and closes open connections. It is off by default; without it you choose the moment of the restart.</p>
+<p><b>A two-server route became a one-server route.</b> The VPN stays on, but the exit server now sees your address. It happens when the first server is turned off; see <a href="../double-hop-vpn-android/">double hop</a>.</p>
+<p>On networks you do not control the block matters most. For a route that depends on the network, see <a href="../vpn-off-home-wifi-on-public-wifi-android/">home Wi-Fi direct, public Wi-Fi through VPN</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../double-hop-vpn-android/">How do I set up a double hop VPN on Android?</a></li><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">How do I use a VPN only on public Wi-Fi and not at home?</a></li><li><a href="../banking-app-direct-rest-vpn-android/">How do I exclude a banking app from the VPN on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

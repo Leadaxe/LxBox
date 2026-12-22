@@ -64,12 +64,72 @@
     {
      "@type": "ListItem",
      "position": 5,
+     "url": "https://leadaxe.github.io/LxBox/work-vpn-anyconnect-and-personal-vpn-android/",
+     "name": "Can I use a work AnyConnect VPN and my own VPN at the same time on Android?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 6,
+     "url": "https://leadaxe.github.io/LxBox/home-nas-tailscale-and-vpn-android/",
+     "name": "How do I reach my home NAS over Tailscale while another VPN is on?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 7,
      "url": "https://leadaxe.github.io/LxBox/vless-over-warp-android/",
      "name": "How do I chain VLESS and WARP on Android?"
     },
     {
      "@type": "ListItem",
-     "position": 6,
+     "position": 8,
+     "url": "https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/",
+     "name": "Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 9,
+     "url": "https://leadaxe.github.io/LxBox/double-hop-vpn-android/",
+     "name": "How do I set up a double hop VPN on Android?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 10,
+     "url": "https://leadaxe.github.io/LxBox/vpn-drops-traffic-leak-android/",
+     "name": "What happens to my traffic if the VPN drops on Android?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 11,
+     "url": "https://leadaxe.github.io/LxBox/vpn-android-tv-setup-from-phone/",
+     "name": "How do I set up a VPN on Android TV without typing with the remote?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 12,
+     "url": "https://leadaxe.github.io/LxBox/banking-app-direct-rest-vpn-android/",
+     "name": "How do I exclude a banking app from the VPN on Android?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 13,
+     "url": "https://leadaxe.github.io/LxBox/vpn-off-home-wifi-on-public-wifi-android/",
+     "name": "How do I use a VPN only on public Wi-Fi and not at home?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 14,
+     "url": "https://leadaxe.github.io/LxBox/site-not-opening-through-vpn-android/",
+     "name": "Why does a website not open through my VPN on Android?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 15,
+     "url": "https://leadaxe.github.io/LxBox/free-vpn-android-without-server/",
+     "name": "How do I get a free VPN on Android without my own server?"
+    },
+    {
+     "@type": "ListItem",
+     "position": 16,
      "url": "https://leadaxe.github.io/LxBox/flutter-6000-servers/",
      "name": "Flutter performance with 6000 list items: what a huge VPN subscription does to an Android app"
     }
@@ -199,8 +259,13 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 <main class="w">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › Cases</nav>
 <div class="art" style="padding-bottom:12px"><h1>How do I do this on Android?</h1><p class="lead">Each case answers one question: what goes where, which buttons to press in L×Box and how to check the result.</p></div>
-<section class="group"><h2>Several networks at once</h2><ul class="cards"><li><h3><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></h3><p>Your own server for general traffic, WARP for chosen apps, tailnet machines by name.</p><p class="route"><span>phone</span> <span>→ VLESS server</span> <br><span>phone</span> <span>→ WARP</span> <br><span>phone</span> <span>→ tailnet</span></p></li><li><h3><a href="../two-tailscale-networks-android/">How do I connect to two Tailscale networks at the same time on Android?</a></h3><p>A home tailnet and a work tailnet, both reachable by machine name, with no account switching.</p><p class="route"><span>phone</span> <span>→ home tailnet</span> <br><span>phone</span> <span>→ work tailnet</span> <br><span>phone</span> <span>→ internet</span></p></li><li><h3><a href="../tailscale-and-wireguard-android/">Can I use Tailscale and WireGuard at the same time on Android?</a></h3><p>The office over WireGuard, your own machines over Tailscale, everything else on its usual route.</p><p class="route"><span>phone</span> <span>→ WireGuard</span> <span>→ office</span> <br><span>phone</span> <span>→ tailnet</span> <br><span>phone</span> <span>→ internet</span></p></li><li><h3><a href="../wireguard-and-warp-android/">How do I run WireGuard and Cloudflare WARP at the same time on Android?</a></h3><p>The home network over your own WireGuard server, the rest of the internet over free WARP.</p><p class="route"><span>phone</span> <span>→ WireGuard</span> <span>→ home</span> <br><span>phone</span> <span>→ WARP</span> <span>→ internet</span></p></li></ul></section>
-<section class="group"><h2>Chains and complex protocols</h2><ul class="cards"><li><h3><a href="../vless-over-warp-android/">How do I chain VLESS and WARP on Android?</a></h3><p>Pass through your VLESS server and leave through WARP, or enter through WARP and leave through the server.</p><p class="route"><span>phone</span> <span>→ VLESS server</span> <span>→ WARP</span> <span>→ site</span> <br><span>phone</span> <span>→ WARP</span> <span>→ VLESS server</span> <span>→ site</span></p></li></ul></section>
+<section class="group"><h2>Several networks at once</h2><ul class="cards"><li><h3><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></h3><p>Your own server for general traffic, WARP for chosen apps, tailnet machines by name.</p><p class="route"><span>phone</span> <span>→ VLESS server</span> <br><span>phone</span> <span>→ WARP</span> <br><span>phone</span> <span>→ tailnet</span></p></li><li><h3><a href="../two-tailscale-networks-android/">How do I connect to two Tailscale networks at the same time on Android?</a></h3><p>A home tailnet and a work tailnet, both reachable by machine name, with no account switching.</p><p class="route"><span>phone</span> <span>→ home tailnet</span> <br><span>phone</span> <span>→ work tailnet</span> <br><span>phone</span> <span>→ internet</span></p></li><li><h3><a href="../tailscale-and-wireguard-android/">Can I use Tailscale and WireGuard at the same time on Android?</a></h3><p>The office over WireGuard, your own machines over Tailscale, everything else on its usual route.</p><p class="route"><span>phone</span> <span>→ WireGuard</span> <span>→ office</span> <br><span>phone</span> <span>→ tailnet</span> <br><span>phone</span> <span>→ internet</span></p></li><li><h3><a href="../wireguard-and-warp-android/">How do I run WireGuard and Cloudflare WARP at the same time on Android?</a></h3><p>The home network over your own WireGuard server, the rest of the internet over free WARP.</p><p class="route"><span>phone</span> <span>→ WireGuard</span> <span>→ home</span> <br><span>phone</span> <span>→ WARP</span> <span>→ internet</span></p></li><li><h3><a href="../work-vpn-anyconnect-and-personal-vpn-android/">Can I use a work AnyConnect VPN and my own VPN at the same time on Android?</a></h3><p>Office networks go to the company gateway, everything else goes to your own server.</p><p class="route"><span>phone</span> <span>→ company gateway</span> <span>→ office</span> <br><span>phone</span> <span>→ your server</span> <span>→ internet</span></p></li><li><h3><a href="../home-nas-tailscale-and-vpn-android/">How do I reach my home NAS over Tailscale while another VPN is on?</a></h3><p>The NAS opens over Tailscale from any network, and the internet still goes through your server.</p><p class="route"><span>phone</span> <span>→ tailnet</span> <span>→ NAS and home computers</span> <br><span>phone</span> <span>→ your VPN server</span> <span>→ internet</span></p></li></ul></section>
+<section class="group"><h2>Chains and complex protocols</h2><ul class="cards"><li><h3><a href="../vless-over-warp-android/">How do I chain VLESS and WARP on Android?</a></h3><p>Pass through your VLESS server and leave through WARP, or enter through WARP and leave through the server.</p><p class="route"><span>phone</span> <span>→ VLESS server</span> <span>→ WARP</span> <span>→ site</span> <br><span>phone</span> <span>→ WARP</span> <span>→ VLESS server</span> <span>→ site</span></p></li><li><h3><a href="../openvpn-wireguard-vless-one-app-android/">Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?</a></h3><p>An OpenVPN server is added as JSON and runs in the same app as WireGuard, VLESS and Tailscale.</p><p class="route"><span>phone</span> <span>→ OpenVPN</span> <span>→ router or office</span> <br><span>phone</span> <span>→ WireGuard or VLESS</span> <span>→ internet</span> <br><span>phone</span> <span>→ tailnet</span></p></li></ul></section>
+<section class="group"><h2>Security</h2><ul class="cards"><li><h3><a href="../double-hop-vpn-android/">How do I set up a double hop VPN on Android?</a></h3><p>Two servers in a row: the first sees your address, the second sees only the first.</p><p class="route"><span>phone</span> <span>→ server A</span> <span>→ server B</span> <span>→ site</span></p></li><li><h3><a href="../vpn-drops-traffic-leak-android/">What happens to my traffic if the VPN drops on Android?</a></h3><p>What goes past the tunnel when the VPN stops, and which switches close the gap.</p><p class="route"><span>VPN is running</span> <span>→ your server</span> <span>→ site</span> <br><span>VPN stopped, Android block is on</span> <span>→ no connection</span></p></li></ul></section>
+<section class="group"><h2>Setup</h2><ul class="cards"><li><h3><a href="../vpn-android-tv-setup-from-phone/">How do I set up a VPN on Android TV without typing with the remote?</a></h3><p>The TV shows a QR code, the phone scans it and sends servers and rules. Nothing is typed with the remote.</p><p class="route"><span>phone</span> <span>→ home Wi-Fi</span> <span>→ Android TV</span> <br><span>Android TV</span> <span>→ your servers</span> <span>→ internet</span></p></li></ul></section>
+<section class="group"><h2>Flexible routes</h2><ul class="cards"><li><h3><a href="../banking-app-direct-rest-vpn-android/">How do I exclude a banking app from the VPN on Android?</a></h3><p>Chosen apps use the ordinary network, and the rest of the phone goes through your server.</p><p class="route"><span>bank app</span> <span>→ ordinary network</span> <span>→ bank</span> <br><span>other apps</span> <span>→ L×Box</span> <span>→ your server</span> <span>→ site</span></p></li><li><h3><a href="../vpn-off-home-wifi-on-public-wifi-android/">How do I use a VPN only on public Wi-Fi and not at home?</a></h3><p>One rule by Wi-Fi name: direct at home, through the server on any other network.</p><p class="route"><span>phone on home Wi-Fi</span> <span>→ direct</span> <span>→ site</span> <br><span>phone on any other network</span> <span>→ your server</span> <span>→ site</span></p></li></ul></section>
+<section class="group"><h2>Stability</h2><ul class="cards"><li><h3><a href="../site-not-opening-through-vpn-android/">Why does a website not open through my VPN on Android?</a></h3><p>The app shows which step fails, and one rule changes the route of the site.</p><p class="route"><span>site</span> <span>→ URL Check</span> <span>→ failed step</span> <span>→ rule</span> <span>→ repeat the check</span></p></li></ul></section>
+<section class="group"><h2>Reachability</h2><ul class="cards"><li><h3><a href="../free-vpn-android-without-server/">How do I get a free VPN on Android without my own server?</a></h3><p>One button registers Cloudflare WARP, tests addresses on your network and keeps the ones that answer.</p><p class="route"><span>phone</span> <span>→ Cloudflare WARP</span> <span>→ internet</span></p></li></ul></section>
 <section class="group"><h2>Articles</h2><ul class="cards"><li><h3><a href="../flutter-6000-servers/">Flutter performance with 6000 list items: what a huge VPN subscription does to an Android app</a></h3><p>What a huge VPN subscription does to a Flutter app, what was fixed and what is still slow.</p><p class="route"><span>subscription</span> <span>→ parsing</span> <span>→ config</span> <span>→ window</span></p></li></ul></section>
 <section class="end"><h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul></section>
 </main>
