@@ -1,17 +1,19 @@
 :root{
-  --bg:#f5f3ee;--surface:#fffdf8;--sunk:#ebe7de;--ink:#1c2226;--muted:#5d666c;--line:#cfc8ba;
-  --accent:#0b6c76;--accent-soft:#d8ecec;--ok:#2f6b3a;--ok-soft:#e1efdf;--chg:#8a5a00;--chg-soft:#f8ecd2;
+  /* цвета, шрифт, шапка и подвал — из общей основы сайта ../assets/site.css */
+  --site-w:1280px;--surface:var(--panel);--muted:var(--soft);--accent:var(--link);--accent-soft:var(--hot-soft);
+  
+  --ok:#2f6b3a;--ok-soft:#e1efdf;--chg:#8a5a00;--chg-soft:#f8ecd2;
   --hash:#5a3fa0;--hash-soft:#ebe4f7;--gone:#a23a2c;--gone-soft:#f6e1dc;--fade:#7a6f5c;--raw:#3c5a78;--raw-soft:#e2eaf2;
-  --f-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-sans:var(--font);
   --f-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#101417;--surface:#171d21;--sunk:#0c1013;--ink:#e3e8ea;--muted:#9aa4aa;--line:#2f383e;
-  --accent:#4cb6c0;--accent-soft:#16343a;--ok:#7cc387;--ok-soft:#18301c;--chg:#e5b25a;--chg-soft:#3a2d12;
+  
+  --ok:#7cc387;--ok-soft:#18301c;--chg:#e5b25a;--chg-soft:#3a2d12;
   --hash:#b59cf0;--hash-soft:#2b2343;--gone:#ef8c7c;--gone-soft:#3d1f1a;--fade:#a69a84;--raw:#8fb4d8;--raw-soft:#1b2a38;}}
 :root[data-theme="dark"]{
-  --bg:#101417;--surface:#171d21;--sunk:#0c1013;--ink:#e3e8ea;--muted:#9aa4aa;--line:#2f383e;
-  --accent:#4cb6c0;--accent-soft:#16343a;--ok:#7cc387;--ok-soft:#18301c;--chg:#e5b25a;--chg-soft:#3a2d12;
+  
+  --ok:#7cc387;--ok-soft:#18301c;--chg:#e5b25a;--chg-soft:#3a2d12;
   --hash:#b59cf0;--hash-soft:#2b2343;--gone:#ef8c7c;--gone-soft:#3d1f1a;--fade:#a69a84;--raw:#8fb4d8;--raw-soft:#1b2a38;}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}

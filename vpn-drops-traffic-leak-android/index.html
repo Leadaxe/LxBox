@@ -78,20 +78,31 @@
 }
 </script>
 <style>
-:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+:root{color-scheme:light dark;--font:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--site-w:1080px;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--sunk:#e9ecf4;--link:#a84300;--hot:#f47b20;--hot-soft:#fde9d6;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--sunk:#080d1a;--link:#ff9d52;--hot-soft:#3a2413;--core:#f47b20;--coreink:#101a33}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--sunk:#e9ecf4;--link:#a84300;--hot:#f47b20;--hot-soft:#fde9d6;--core:#101a33;--coreink:#fff}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--sunk:#080d1a;--link:#ff9d52;--hot-soft:#3a2413;--core:#f47b20;--coreink:#101a33}
+
+.site-head .w,.site-foot .w{max-width:var(--site-w);margin-inline:auto;padding-inline:20px;box-sizing:border-box}
+.site-head a,.site-foot a{color:var(--link);text-underline-offset:3px}
+.site-head a:focus-visible,.site-foot a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+.site-head{font:17px/1.55 var(--font);color:var(--ink)}
+.site-head .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.site-head .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.site-head .brand img{display:block;width:36px;height:36px}
+.site-head nav{display:flex;gap:16px;font-size:15px}
+.site-head nav a{padding:6px 0}
+.site-head nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+.site-foot{font:17px/1.55 var(--font);color:var(--ink);padding:32px 0 48px}
+.site-foot ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+.site-foot p{margin:0;font-size:15px;color:var(--soft)}
+
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
-.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--font)}
+.w{max-width:var(--site-w);margin-inline:auto;padding-inline:20px}
 a{color:var(--link);text-underline-offset:3px}
 a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
-header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
-.brand img{display:block;width:36px;height:36px}
-nav{display:flex;gap:16px;font-size:15px}
-nav a{padding:6px 0}
-nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
 h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
 h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
 h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
@@ -99,6 +110,8 @@ h3{font-size:20px;font-weight:700}
 :lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
 p{margin:0}
 .n{white-space:nowrap}
+.s{font-size:15px;color:var(--soft)}
+
 section{padding-block:44px}
 .hero{display:grid;gap:36px;padding-top:28px}
 .hero>*{min-width:0}
@@ -108,11 +121,10 @@ section{padding-block:44px}
 .get a:hover{background:var(--ink);color:var(--bg)}
 .get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
 .get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
-.s{font-size:15px;color:var(--soft)}
 figure{margin:0}
 figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .dg svg{display:block;width:100%;height:auto}
-.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg text{font:600 14px var(--font);fill:var(--ink)}
 .dg .c{fill:var(--coreink)}
 .uses{list-style:none;margin:26px 0 0;padding:0}
 .uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
@@ -133,8 +145,6 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 .two p{color:var(--soft);margin-top:8px}
 .priv{background:var(--panel);border-block:1px solid var(--line)}
 .priv p{margin-top:12px;color:var(--soft);max-width:46em}
-footer{padding:32px 0 48px}
-footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
 @media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
 @media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
@@ -177,7 +187,7 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 </style>
 </head>
 <body>
-<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../vpn-drops-traffic-leak-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/vpn-drops-traffic-leak-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<header class="site-head"><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../vpn-drops-traffic-leak-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/vpn-drops-traffic-leak-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
 <main class="w">
 <nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
 <article class="art">
@@ -212,6 +222,6 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 <ul class="rel"><li><a href="../double-hop-vpn-android/">How do I set up a double hop VPN on Android?</a></li><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">How do I use a VPN only on public Wi-Fi and not at home?</a></li><li><a href="../banking-app-direct-rest-vpn-android/">How do I exclude a banking app from the VPN on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
 </section>
 </main>
-<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+<footer class="site-foot"><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://leadaxe.github.io/LxBox/stats/#lang=en">How usage statistics work</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
 </body>
 </html>

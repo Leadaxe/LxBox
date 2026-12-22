@@ -74,6 +74,12 @@
     $("t-lede").textContent = tx(U.lede);
     $("lang").textContent = tx(U.langBtn);
     $("lang").title = tx(U.langTitle);
+    // шапка и подвал сайта: тексты и адреса под выбранный язык
+    document.querySelectorAll("[data-en]").forEach(function (el) {
+      el.textContent = el.dataset[state.lang] || el.dataset.en;
+      var hr = el.getAttribute("data-href-" + state.lang); if (hr) el.href = hr;
+    });
+    $("home").href = state.lang === "ru" ? "../ru/" : "../";
     $("theme").title = tx(U.theme);
     $("theme").setAttribute("aria-label", tx(U.theme));
     $("prev").title = tx(U.prev); $("prev").setAttribute("aria-label", tx(U.prev));
