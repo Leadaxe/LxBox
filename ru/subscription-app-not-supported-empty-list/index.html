@@ -177,7 +177,10 @@ table.cmp tbody th{text-align:left;padding-left:0}
 table.cmp label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 table.cmp input{width:18px;height:18px;accent-color:var(--hot);margin:3px 0 0;flex:none}
 table.cmp td[data-v="yes"]{color:var(--ink);font-weight:700}
-table.cmp td[data-v="unknown"],table.cmp td[data-v="no"]{color:var(--soft)}
+table.cmp td[data-v="none"]{color:var(--soft)}
+table.cmp td[data-v="part"]{font-size:13px;line-height:1.3}
+table.cmp td a{color:inherit;text-underline-offset:3px}
+table.cmp td[data-v="yes"] a{text-decoration-color:var(--line)}
 table.cmp tr.want th{font-weight:680}
 table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 #cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
