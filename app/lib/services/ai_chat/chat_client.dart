@@ -118,10 +118,18 @@ class AiChatClient {
   bool _viaRelay = false;
 
   /// Новый разговор снова пробует прямой путь.
-  void preferDirect() => _viaRelay = false;
+  void preferDirect() {
+    _viaRelay = _directWorks = false;
+    _directCuts = 0;
+  }
 
-  /// Прямой путь уже отвечал: долгий шаг — это работа модели, а не блокировка.
+  /// В этом разговоре прямой путь уже отвечал: долгий шаг — это работа модели,
+  /// а не блокировка.
   bool _directWorks = false;
+
+  /// Обрывов прямого пути подряд. Один бывает и от перезапуска VPN: если путь
+  /// раньше работал, на ретранслятор насовсем уходим со второго.
+  int _directCuts = 0;
 
   /// Модель думает долго, поток ответа протокол не предусматривает.
   static const _chatTimeout = Duration(minutes: 5);
@@ -172,9 +180,14 @@ class AiChatClient {
           ? await _relay(at.relay, path, body, token: token, timeout: timeout)
           : await _post(at.server, path, body,
               token: token, timeout: directTimeout ?? timeout);
-      if (!relay) _directWorks = r != null;
+      if (!relay) {
+        _directCuts = r == null ? _directCuts + 1 : 0;
+        if (r != null) _directWorks = true;
+      }
       if (r != null && r.errorCode != 'region_unsupported') {
-        _viaRelay = relay;
+        // last — ответ «страна не обслуживается»: напрямую незачем и пробовать.
+        _viaRelay =
+            relay && (!_directWorks || _directCuts != 1 || last != null);
         return r;
       }
       last = r ?? last;

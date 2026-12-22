@@ -41,7 +41,8 @@ The app goes to the chat server directly. If the server does not open from the p
 country is not supported, the app sends the same request through a relay — a script on Google that passes it to the
 chat server and brings the answer back. In that case the messages, the settings with labels and the logs pass through
 Google. The relay works only with the chat server, talks to no AI service and stores nothing. After an answer through
-the relay the app keeps to it until the end of the conversation; a new conversation starts with the direct way.
+the relay the app keeps to it until the end of the conversation; if the direct way has worked in this conversation, only
+after two cuts in a row. A new conversation starts with the direct way.
 
 ### Kinds of data
 

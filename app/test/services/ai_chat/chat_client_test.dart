@@ -91,6 +91,25 @@ void main() {
     });
   }
 
+  test('путь работал и оборвался раз — следующий шаг снова напрямую', () async {
+    final c = client();
+    await c.chat(at, token, '{}');
+    direct = null;
+    await c.chat(at, token, '{}');
+    path.clear();
+    direct = ok;
+    await c.chat(at, token, '{}');
+    expect(path, ['POST chat.example']);
+
+    // Два обрыва подряд — дальше сразу ретранслятором.
+    direct = null;
+    await c.chat(at, token, '{}');
+    await c.chat(at, token, '{}');
+    path.clear();
+    await c.chat(at, token, '{}');
+    expect(path, ['POST relay.example', 'GET content.example']);
+  });
+
   test('код ответа сервера приходит внутри конверта', () async {
     direct = null;
     relay = {
