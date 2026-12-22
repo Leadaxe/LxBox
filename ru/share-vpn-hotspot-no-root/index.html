@@ -184,6 +184,16 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 .end h2:not(:first-child){margin-top:44px}
 @media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
 @media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+.find{padding-block:8px 6px;display:grid;gap:12px}
+.find input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%;max-width:34rem}
+.find input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chips button:hover{border-color:var(--ink)}
+.chips button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.chips [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#101a33;font-weight:650}
+.find .s{min-height:1.5em}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
