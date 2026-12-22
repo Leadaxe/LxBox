@@ -130,8 +130,10 @@ The owner's words: «ai чат автоматом включит статист�
   before, on every install channel including F-Droid. A failed activation
   changes nothing.
 - While the chat is active, **Share usage statistics** in App Settings →
-  General is on and locked: «Always on while the AI chat is active. To turn it
-  off, first turn off the AI chat.» The other two switches (only through the
+  General is on: «On while the AI chat is active. Turning it off also turns off
+  the AI chat.» Switching it off asks first (owner, 2026-12-22): the
+  conversation is lost and the assistant is not available until a code is
+  entered again. Without a connection to the chat server both stay on. The other two switches (only through the
   VPN, not in roaming) stay the person's choice.
 - **Turn off AI chat** in the ⋮ menu of the chat asks: «Turn off the AI chat?
   The conversation is removed from this device. On the server it is kept for

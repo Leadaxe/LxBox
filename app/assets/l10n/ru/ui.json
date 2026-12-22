@@ -8777,8 +8777,8 @@
   "Always on while the AI chat is active.": {
     "value": "Всегда включена, пока активен AI-чат."
   },
-  "Always on while the AI chat is active. To turn it off, first turn off the AI chat.": {
-    "value": "Всегда включена, пока активен AI-чат. Чтобы выключить её, сначала выключите AI-чат."
+  "On while the AI chat is active. Turning it off also turns off the AI chat.": {
+    "value": "Включена, пока активен AI-чат. Если выключить, выключится и AI-чат."
   },
   "Apply all": {
     "value": "Применить всё"
@@ -9028,5 +9028,11 @@
   },
   "The assistant acts without asking": {
     "value": "Помощник действует без вопросов"
+  },
+  "Turn off statistics and the AI chat?": {
+    "value": "Выключить статистику и AI-чат?"
+  },
+  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
+    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с помощником и не сможете им пользоваться, пока снова не введёте код доступа."
   }
 }

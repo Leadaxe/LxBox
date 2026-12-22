@@ -218,8 +218,8 @@ the conversation from the phone; what was already sent stays on the server until
 its 30 days are over. To have it deleted earlier, write to the
 [contact](#contact) below.
 
-**Usage statistics** are on while the chat is active and can be turned off after
-the chat is turned off. The statistics ID is not sent to the chat server, and
+**Usage statistics** are on while the chat is active; turning them off also turns
+off the chat. The statistics ID is not sent to the chat server, and
 the access code is not sent to the statistics server.
 
 What exactly the app and the server send to each other is described in

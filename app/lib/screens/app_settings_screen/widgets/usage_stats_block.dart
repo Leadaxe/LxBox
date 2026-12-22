@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/ai_chat/chat_controller.dart';
 import '../../../services/ai_chat/chat_store.dart';
 import '../../../services/format_utils.dart' show formatDayMonthTime;
 import '../../../services/l10n/locale_controller.dart';
@@ -13,17 +14,21 @@ import '../../usage_stats_screen.dart';
 /// Статистика использования — блок вкладки General. Своё состояние: обе
 /// галочки и ID живут в файле статистики, не в настройках.
 class UsageStatsBlock extends StatefulWidget {
-  const UsageStatsBlock({super.key});
+  const UsageStatsBlock({super.key, this.chat, this.sender});
+
+  final AiChatController? chat;
+  final UsageSender? sender;
 
   @override
   State<UsageStatsBlock> createState() => _UsageStatsBlockState();
 }
 
 class _UsageStatsBlockState extends State<UsageStatsBlock> {
+  UsageSender get _sender => widget.sender ?? UsageSender.I;
   UsageStatsState? _s;
   bool _busy = false;
 
-  /// AI-чат активен: статистику не выключить.
+  /// AI-чат активен: без статистики он не работает, выключаются вместе.
   bool _chat = false;
 
   @override
@@ -33,7 +38,7 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   }
 
   Future<void> _reload() async {
-    final s = await UsageSender.I.state();
+    final s = await _sender.state();
     final chat = await (await AiChatStore.locate()).read();
     if (!mounted) return;
     setState(() {
@@ -47,8 +52,44 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// Человек согласился потерять чат, и сервер его отвязал.
+  Future<bool> _chatTurnedOff() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getLocalText.s("Turn off statistics and the AI chat?")),
+        content: Text(getLocalText.s("The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.")),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(getLocalText.s("Cancel")),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(getLocalText.s("Turn off")),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return false;
+    final chat = widget.chat ?? AiChatController.I;
+    setState(() => _busy = true);
+    await chat.open();
+    final off = await chat.turnOff();
+    if (!mounted) return off;
+    setState(() {
+      _busy = false;
+      if (off) _chat = false;
+    });
+    if (!off) {
+      _snack(getLocalText.s("No connection to the chat server. The AI chat stays on."));
+    }
+    return off;
+  }
+
   Future<void> _setShare(bool on) async {
-    final s = await UsageSender.I.setShare(on);
+    if (!on && _chat && !await _chatTurnedOff()) return;
+    final s = await _sender.setShare(on);
     if (!mounted) return;
     setState(() => _s = s);
     if (!on) {
@@ -57,12 +98,12 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   }
 
   Future<void> _setOnlyTunnel(bool on) async {
-    final s = await UsageSender.I.setOnlyTunnel(on);
+    final s = await _sender.setOnlyTunnel(on);
     if (mounted) setState(() => _s = s);
   }
 
   Future<void> _setNoRoaming(bool on) async {
-    final s = await UsageSender.I.setNoRoaming(on);
+    final s = await _sender.setNoRoaming(on);
     if (mounted) setState(() => _s = s);
   }
 
@@ -85,7 +126,7 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    final r = await UsageSender.I.deleteMyData(keepOn: _chat);
+    final r = await _sender.deleteMyData(keepOn: _chat);
     if (!mounted) return;
     setState(() => _busy = false);
     await _reload();
@@ -112,11 +153,11 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
         SwitchListTile(
           title: Text(getLocalText.s("Share usage statistics")),
           subtitle: Text(_chat && share
-              ? getLocalText.s("Always on while the AI chat is active. To turn it off, first turn off the AI chat.")
+              ? getLocalText.s("On while the AI chat is active. Turning it off also turns off the AI chat.")
               : getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.")),
           secondary: const Icon(Icons.insights_outlined),
           value: share,
-          onChanged: s == null || (_chat && share) ? null : _setShare,
+          onChanged: s == null || _busy ? null : _setShare,
         ),
         ListTile(
           leading: const Icon(Icons.policy_outlined),

@@ -8432,8 +8432,8 @@
   "Always on while the AI chat is active.": {
     "value": "AI 聊天启用期间始终开启。"
   },
-  "Always on while the AI chat is active. To turn it off, first turn off the AI chat.": {
-    "value": "AI 聊天启用期间始终开启。如需关闭，请先关闭 AI 聊天。"
+  "On while the AI chat is active. Turning it off also turns off the AI chat.": {
+    "value": "AI 聊天启用期间保持开启。关闭统计也会关闭 AI 聊天。"
   },
   "Apply all": {
     "value": "全部应用"
@@ -8683,5 +8683,11 @@
   },
   "The assistant acts without asking": {
     "value": "助手无需询问即可操作"
+  },
+  "Turn off statistics and the AI chat?": {
+    "value": "关闭统计和 AI 聊天？"
+  },
+  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
+    "value": "AI 聊天仅在统计开启时可用。您将失去与助手的对话，在重新输入访问码之前无法使用助手。"
   }
 }
