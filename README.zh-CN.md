@@ -17,7 +17,7 @@
 
 有经验的用户可以完全控制自己的网络流量：
 
-- 12 种以上的协议可以任意组合、同时运行，包括 WireGuard · AmneziaWG · Tailscale ·
+- 17 种协议可以任意组合、同时运行，包括 WireGuard · AmneziaWG · Tailscale ·
   VLESS（Reality、XHTTP）· Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN；
 - 服务器自由搭配，支持多跳隧道链、负载均衡和自动选择服务器；
 - 按应用、域名、IP 地址等条件分流；
@@ -66,8 +66,8 @@
 
 ## 功能一览
 
-- **协议：** VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC v5、NaïveProxy、AnyTLS、SSH、SOCKS、
-  WireGuard / AmneziaWG、MASQUE（Cloudflare WARP）、TrustTunnel、OpenVPN、Tailscale。
+- **协议：** VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC v5、NaïveProxy、AnyTLS、SSH、SOCKS、HTTP、
+  WireGuard / AmneziaWG、MASQUE（Cloudflare WARP）、TrustTunnel、OpenVPN、OpenConnect、Tailscale。
 - **导入：** 订阅 URL、分享链接、WireGuard 与 AmneziaWG `.conf`、OpenVPN 配置文件（`.ovpn`）、Amnezia `vpn://` 链接、Xray JSON、
   sing-box JSON（单个 outbound 或整份配置）。
 - **路由：** 按应用、域名、IP、端口、协议和 Wi-Fi 网络设置规则。规则指向“方向”，即一组命名的服务器；

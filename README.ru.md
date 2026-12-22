@@ -15,7 +15,7 @@ L×Box — бесплатный VPN- и прокси-клиент для Android
 
 Опытным пользователям L×Box даёт полный контроль над сетевым трафиком:
 
-- 15 протоколов, работающих одновременно в любых комбинациях, включая WireGuard · AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN;
+- 17 протоколов, работающих одновременно в любых комбинациях, включая WireGuard · AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN;
 - любые сочетания серверов, многоступенчатые цепочки туннелей, балансировка трафика и автовыбор соединения;
 - маршрутизация по приложениям, доменам, IP-адресам и другим признакам;
 - тонкая настройка DNS;
@@ -132,7 +132,7 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 
 Добавляйте серверы по URL подписки, прямой ссылке, WireGuard URI/INI, профилю OpenVPN `.ovpn`, Amnezia `vpn://`-ссылке, raw sing-box JSON — отдельным outbound'ом или **конфигом целиком**, из которого приезжают узлы, группы автовыбора и цепочки detour — или через **Import from file…** (локальный `.txt`/`.json`/`.conf`/`.ovpn`; файл более чем с одной нодой становится файловой подпиской). Умный диалог вставки определяет формат автоматически и показывает превью. Включение/отключение подписок без удаления. Офлайн-rehydrate — ноды восстанавливаются из кеша тела при старте приложения.
 
-- **15 протоколов**: VLESS (вкл. постквантовое шифрование ML-KEM-768), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (вкл. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://`-ссылки**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (профили `.ovpn`), **Tailscale** (endpoint sing-box, который сам входит в ваш tailnet; пресет Tailscale даёт каждому узлу его MagicDNS-сервер и ведёт трафик tailnet к нему через `preferred_by`, без жёстких правил `.ts.net` и маршрутов `100.64.0.0/10`)
+- **17 протоколов**: VLESS (вкл. постквантовое шифрование ML-KEM-768), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, HTTP, WireGuard (вкл. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://`-ссылки**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (профили `.ovpn`), **OpenConnect** (FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper), **Tailscale** (endpoint sing-box, который сам входит в ваш tailnet; пресет Tailscale даёт каждому узлу его MagicDNS-сервер и ведёт трафик tailnet к нему через `preferred_by`, без жёстких правил `.ts.net` и маршрутов `100.64.0.0/10`)
 - Форматы: Base64, Xray JSON Array (вкл. цепочки dialerProxy и все протоколы массива), plain text, sing-box JSON — outbound, массив, конфиг целиком или массив конфигов, с группами и цепочками `detour`
 - **Дедупликация узлов** — один сервер, перечисленный в подписке несколько раз, становится одним узлом
 - **Авто-узлы** — провайдерский пункт «Авто | Лучший сервер» приезжает одним узлом с пулом внутри: в строке виден режим и состав (`🔀 [15/7]` — балансировка, `🎯 [3]` — один быстрейший). Свой авто-узел можно собрать в папке: «Add auto node…» — членство по regex-правилу, списку галочками или «все серверы папки»
@@ -409,10 +409,12 @@ Auto-группа Направления умеет не только выбир
 | **AnyTLS**  | `anytls://`                 | TLS (вкл. REALITY, uTLS, ALPN), idle-сессии    |
 | SSH         | `ssh://`                           | TCP, host key / password / private key         |
 | SOCKS       | `socks://` / `socks5://`           | TCP, auth                                      |
+| HTTP        | `proxy-http://` / `proxy-https://`  | TCP (CONNECT), auth; TLS у `proxy-https://`     |
 | WireGuard / **AmneziaWG** | `wireguard://`, `awg://`, INI / `.conf`, **Amnezia `vpn://`** | UDP, multi-peer, **обфускация AWG 1.x/2.0** (jc/jmin/jmax, s1–s4, h1–h4 вкл. **диапазоны `N-M`**, i1–i5), авто-MTU 1280 |
 | **MASQUE** (Cloudflare WARP) | `masque://` | QUIC / HTTP-3 (RFC 9484 CONNECT-IP), fallback HTTP/2, pinning ECDSA P-256 |
 | **TrustTunnel** (AdGuard) | `tt://` | HTTP/2 или HTTP/3 (QUIC) поверх TLS, Basic auth; ссылка может нести самоподписанный сертификат |
 | **OpenVPN** | профиль `.ovpn`, форма, sing-box JSON | UDP или TCP, только TUN; tls-auth, tls-crypt, tls-crypt-v2 |
+| **OpenConnect** | форма, sing-box JSON | TLS, DTLS; шлюзы FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper |
 | **Tailscale** | sing-box JSON, визард | WireGuard mesh, MagicDNS, exit node, ретрансляторы DERP |
 
 **XHTTP** — нативный транспорт (Xray splithttp: `mode` auto/packet-up/stream-up/stream-one) с полным клиентским набором полей: placement'ы session/seq/uplink (path/query/header/cookie), ключи, метод upload, X-Padding obfs-режим (`repeat-x`/`tokenish`) и packet-up-tuning — читаются из плоских query-параметров и из `extra` (URL-encoded JSON). Работает с TLS и Reality, несовместим с XTLS-Vision (ограничение протокола).

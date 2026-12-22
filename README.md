@@ -18,7 +18,7 @@ is ready to use right away.
 
 Experienced users get full control over their network traffic:
 
-- 15 protocols running at the same time in any combination, including WireGuard ·
+- 17 protocols running at the same time in any combination, including WireGuard ·
   AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 ·
   TUIC · OpenVPN;
 - any mix of servers, multi-hop tunnel chains, load balancing and automatic server
@@ -170,7 +170,7 @@ precise behaviour; the sections below are the tour.
 
 Add servers by subscription URL, direct proxy link, WireGuard URI/INI, OpenVPN `.ovpn` profile, Amnezia `vpn://` link, raw sing-box JSON — a single outbound or a **whole config**, from which nodes, auto-select groups and detour chains are imported — or **Import from file…** (a local `.txt`/`.json`/`.conf`/`.ovpn`; a file with more than one node becomes a file-backed subscription). The smart-paste dialog auto-detects the format and previews the content. Enable/disable subscriptions without deleting them. Offline rehydrate — nodes are restored from the body cache on app restart.
 
-- **15 protocols**: VLESS (incl. post-quantum ML-KEM-768 encryption), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (incl. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://` links**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (`.ovpn` profiles), **Tailscale** (a sing-box endpoint that joins your tailnet; the Tailscale preset gives each node its MagicDNS server and routes tailnet traffic to it by `preferred_by`, without fixed `.ts.net` rules or `100.64.0.0/10` routes)
+- **17 protocols**: VLESS (incl. post-quantum ML-KEM-768 encryption), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, HTTP, WireGuard (incl. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://` links**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (`.ovpn` profiles), **OpenConnect** (FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper), **Tailscale** (a sing-box endpoint that joins your tailnet; the Tailscale preset gives each node its MagicDNS server and routes tailnet traffic to it by `preferred_by`, without fixed `.ts.net` rules or `100.64.0.0/10` routes)
 - Formats: Base64, Xray JSON Array (incl. dialerProxy chains and every protocol in the array), plain text, sing-box JSON — outbound, array, whole config or array of configs, with groups and `detour` chains
 - **Node deduplication** — one server listed several times across a subscription collapses into a single node
 - **Auto nodes** — a provider's "Auto | Best server" entry arrives as one node with a pool inside: the row shows mode and contents (`🔀 [15/7]` — load balance, `🎯 [3]` — single fastest). You can build your own inside a folder: "Add auto node…" — membership by regex rule, by checkbox list, or "all servers in this folder"
@@ -447,10 +447,12 @@ View and edit the raw sing-box JSON config. The editor is line-based: only visib
 | **AnyTLS** | `anytls://` | TLS (incl. REALITY, uTLS, ALPN), idle sessions |
 | SSH | `ssh://` | TCP, host key / password / private key |
 | SOCKS | `socks://` / `socks5://` | TCP, auth |
+| HTTP | `proxy-http://` / `proxy-https://` | TCP (CONNECT), auth; TLS with `proxy-https://` |
 | WireGuard / **AmneziaWG** | `wireguard://`, `awg://`, INI / `.conf`, **Amnezia `vpn://`** | UDP, multi-peer, **AWG 1.x/2.0 obfuscation** (jc/jmin/jmax, s1–s4, h1–h4 incl. **`N-M` ranges**, i1–i5), auto-MTU 1280 |
 | **MASQUE** (Cloudflare WARP) | `masque://` | QUIC / HTTP-3 (RFC 9484 CONNECT-IP), HTTP/2 fallback, ECDSA P-256 pinning |
 | **TrustTunnel** (AdGuard) | `tt://` | HTTP/2 or HTTP/3 (QUIC) over TLS, Basic auth; the link may carry a self-signed certificate |
 | **OpenVPN** | `.ovpn` profile, form, sing-box JSON | UDP or TCP, TUN only; tls-auth, tls-crypt, tls-crypt-v2 |
+| **OpenConnect** | form, sing-box JSON | TLS, DTLS; FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper gateways |
 | **Tailscale** | sing-box JSON, wizard | WireGuard mesh, MagicDNS, exit node, DERP relays |
 
 **XHTTP** is a native transport (Xray splithttp: `mode` auto/packet-up/stream-up/stream-one) with the full client-side param set: session/seq/uplink placements (path/query/header/cookie), keys, upload method, X-Padding obfs mode (`repeat-x`/`tokenish`) and packet-up tuning — read both from flat query params and from the `extra` (URL-encoded JSON) parameter. Works with TLS and Reality, incompatible with XTLS-Vision (protocol limitation).
