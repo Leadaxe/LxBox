@@ -103,7 +103,7 @@ is visible to everybody, with or without a code. It is a different thing from
 | revoked, on entry | This code was revoked. |
 | revoked, in the chat | Your access code was revoked. The chat is closed on this device. — Enter another code |
 | too many attempts | Too many attempts. Try again in an hour. |
-| hourly limit | You have sent 10 messages in an hour. You can write again at 17:40. |
+| hourly limit | You have sent 100 messages in an hour. You can write again at 17:40. |
 | daily budget spent | The assistant has reached its limit for today. It will be back tomorrow at 03:00. |
 | no network, server down | No connection to the chat server. Your message is not lost. — Try again |
 
@@ -447,7 +447,7 @@ short:
   show.
 
 `conversation` is a random string made by the app per conversation. The hourly
-limit (10 messages) counts by the access code, not by the conversation.
+limit (100 messages, owner 2026-12-22) counts by the access code, not by the conversation.
 
 ## Server address
 

@@ -408,7 +408,7 @@ class AiNoticeCard extends StatelessWidget {
     if (at == null) return e.message;
     final time = formatTimeHm(at);
     if (e.kind == AiNoticeKind.hourLimit) {
-      return getLocalText.s("You have sent %1\$d messages in an hour. You can write again at %2\$s.", e.limit ?? 10, time);
+      return getLocalText.s("You have sent %1\$d messages in an hour. You can write again at %2\$s.", e.limit ?? 100, time);
     }
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);

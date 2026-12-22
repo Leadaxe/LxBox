@@ -171,7 +171,7 @@ An error is the same envelope with `error` instead of `items`:
 | `too_many_attempts` | 429 | too many failed activations on the server; try in an hour |
 | `code_limit` | 429 | the spending limit of this code is used up |
 | `budget_exhausted` | 429 | the server's daily limit is used up; `retry_at` |
-| `rate_limited` | 429 | more than 10 messages in an hour; `retry_at` |
+| `rate_limited` | 429 | more than 100 messages in an hour with one code; `retry_at`, `limit` |
 | `too_large` | 413 | the request is over the size limit |
 | `bad_request` | 400 | malformed request or wrong order of events |
 | `unknown_conversation` | 404 | the conversation is older than 7 days or does not exist |
