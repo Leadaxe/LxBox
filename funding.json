@@ -1,0 +1,150 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Leadaxe",
+    "email": "leadaxe@gmail.com",
+    "phone": "",
+    "description": "Independent developer, author and sole maintainer of three GPLv3 projects that form one stack: sing-box-lx (a thin, continuously rebased fork of the sing-box network core), L×Box (an Android VPN/proxy client built on it) and Sing-Box Launcher (a desktop client for Windows and macOS). The work is done in spare time and is paid for out of pocket; the only income so far is small voluntary donations. The apps carry no ads, no subscriptions and no telemetry.",
+    "webpageUrl": {
+      "url": "https://github.com/Leadaxe"
+    }
+  },
+  "projects": [
+    {
+      "guid": "lxbox",
+      "name": "L×Box",
+      "description": "Free Android client for networks where traffic is filtered: VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP and Tailscale in one app, with subscriptions, routing rules and per-app tunnelling. No ads, no accounts, no data collection. Published on GitHub, Google Play and F-Droid (built from source). About 84,000 release downloads and 870 GitHub stars since June 2026; about 1,240 monthly active devices on Google Play alone (November 2026), growing without promotion.",
+      "webpageUrl": {
+        "url": "https://github.com/Leadaxe/LxBox"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Leadaxe/LxBox"
+      },
+      "licenses": [
+        "spdx:GPL-3.0-only"
+      ],
+      "tags": [
+        "android",
+        "vpn",
+        "proxy",
+        "privacy",
+        "censorship-circumvention",
+        "networking",
+        "sing-box"
+      ]
+    },
+    {
+      "guid": "sing-box-lx",
+      "name": "sing-box-lx",
+      "description": "A thin fork of the sing-box core that closes the gap between fast-moving servers (Xray, AmneziaWG) and clients: XHTTP transport, REALITY with the X25519MLKEM768 post-quantum key exchange, AmneziaWG 3.x, MASQUE and more. Every addition lives in separate files behind its own build tag, has a test and a stated condition for removal, and each stable upstream release is merged within days. Used beyond its own clients: Linux builds for routers (MIPS, ARM) and an Android library for third-party apps. About 59,000 release downloads.",
+      "webpageUrl": {
+        "url": "https://github.com/Leadaxe/sing-box-lx"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Leadaxe/sing-box-lx"
+      },
+      "licenses": [
+        "spdx:GPL-3.0-or-later"
+      ],
+      "tags": [
+        "networking",
+        "proxy",
+        "vpn",
+        "golang",
+        "censorship-circumvention",
+        "sing-box",
+        "infrastructure"
+      ]
+    },
+    {
+      "guid": "singbox-launcher",
+      "name": "Sing-Box Launcher",
+      "description": "Desktop GUI client for the same core on Windows and macOS (Linux from source): configuration wizard, subscriptions, routing rules, per-process traffic profiler. About 59,000 release downloads and 750 GitHub stars.",
+      "webpageUrl": {
+        "url": "https://github.com/Leadaxe/singbox-launcher"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Leadaxe/singbox-launcher"
+      },
+      "licenses": [
+        "spdx:GPL-3.0-only"
+      ],
+      "tags": [
+        "desktop",
+        "vpn",
+        "proxy",
+        "windows",
+        "macos",
+        "networking",
+        "sing-box"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "bank",
+        "type": "bank",
+        "address": "",
+        "description": "Bank transfer (wire). Account details are provided by email."
+      },
+      {
+        "guid": "crypto",
+        "type": "other",
+        "address": "https://github.com/Leadaxe/LxBox/blob/main/docs/DONATE.md",
+        "description": "USDT (TRC20, ERC20), BTC, ETH. Addresses are listed on the linked page."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "core-maintenance-year",
+        "status": "active",
+        "name": "One year of core and client maintenance",
+        "description": "Keeps the stack alive for a year: merging every stable sing-box release into the fork within days, tracking protocol changes on the server side (Xray, AmneziaWG) so that clients keep connecting, reproducible F-Droid builds, release infrastructure and user support for the Android and desktop clients.",
+        "amount": 25000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "bank"
+        ]
+      },
+      {
+        "guid": "infrastructure-year",
+        "status": "active",
+        "name": "Infrastructure for a year",
+        "description": "Build and release infrastructure, test devices and test servers, store fees.",
+        "amount": 10000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "bank"
+        ]
+      },
+      {
+        "guid": "any-amount",
+        "status": "active",
+        "name": "Any amount",
+        "description": "Voluntary support from users.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "crypto",
+          "bank"
+        ]
+      }
+    ],
+    "history": [
+      {
+        "year": 2026,
+        "income": 0,
+        "expenses": 0,
+        "currency": "USD",
+        "description": "No grants or sponsorship. Small voluntary crypto donations from users; all costs are paid by the author."
+      }
+    ]
+  }
+}
