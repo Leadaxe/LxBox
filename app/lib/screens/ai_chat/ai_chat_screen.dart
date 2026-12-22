@@ -53,6 +53,31 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
+  Future<void> _newConversation() async {
+    // Приветствие без вопросов человека терять не жалко.
+    if (_chat.entries.any((e) => e is AiUserEntry)) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(getLocalText.s("Start a new conversation?")),
+          content: Text(getLocalText.s("This one will be removed from the phone. The assistant will not remember it. The changes already made stay.")),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(getLocalText.s("Cancel")),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(getLocalText.s("New conversation")),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    _chat.newConversation();
+  }
+
   Future<void> _report(AiAnswerEntry e) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -104,7 +129,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   tooltip: getLocalText.s("New conversation"),
                   onPressed: _chat.entries.isEmpty || _chat.applying
                       ? null
-                      : _chat.newConversation,
+                      : _newConversation,
                 ),
                 IconButton(
                   icon: const Icon(Icons.settings_outlined),

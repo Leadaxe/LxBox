@@ -209,6 +209,24 @@ void main() {
     expect(find.text('half a th'), findsOneWidget);
   });
 
+  testWidgets('новый разговор переспрашивает', (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Answer'}], 'done': true},
+    ];
+    await act(tester, () => chat.send('one'));
+    await tester.tap(find.byIcon(Icons.add_comment_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(chat.entries, hasLength(2));
+    await tester.tap(find.byIcon(Icons.add_comment_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New conversation'));
+    await tester.pumpAndSettle();
+    expect(chat.entries, isEmpty);
+  });
+
   testWidgets('без разрешений: карточки данных, проверок и изменений',
       (tester) async {
     await start(tester,
