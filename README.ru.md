@@ -71,19 +71,29 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 ## Скриншоты
 
 <p align="center">
-<img src="docs/screenshots/home.jpg" width="240" alt="Главный экран"/>
-<img src="docs/screenshots/routing.jpg" width="240" alt="Маршрутизация"/>
-<img src="docs/screenshots/statistics.jpg" width="240" alt="Статистика"/>
+<img src="docs/screenshots/home.jpg" width="240" alt="Главный экран: список узлов с пингом"/>
+<img src="docs/screenshots/servers.jpg" width="240" alt="Серверы: подписки с трафиком и сроком, папки, цепочка, WARP"/>
+<img src="docs/screenshots/get_warp.jpg" width="240" alt="Get WARP: бесплатный туннель Cloudflare WARP настраивается в приложении"/>
 </p>
 <p align="center">
-<img src="docs/screenshots/speed_test.jpg" width="240" alt="Тест скорости"/>
-<img src="docs/screenshots/dns_settings.jpg" width="240" alt="Настройки DNS"/>
+<img src="docs/screenshots/hop_chain.jpg" width="240" alt="Цепочка: один сервер через другой"/>
+<img src="docs/screenshots/routing.jpg" width="240" alt="Правила маршрутизации и пресеты"/>
+<img src="docs/screenshots/routing_rules.jpg" width="240" alt="Редактор правила: наборы, домены, суффиксы, диапазоны адресов"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/app_picker.jpg" width="240" alt="Выбор приложений для правила"/>
+<img src="docs/screenshots/dns_settings.jpg" width="240" alt="DNS-серверы: UDP, DoT и DoH"/>
+<img src="docs/screenshots/workspaces.jpg" width="240" alt="Рабочие пространства: отдельные наборы серверов и правил"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/statistics.jpg" width="240" alt="Живые соединения: правило и выход каждого"/>
+<img src="docs/screenshots/url_check.jpg" width="240" alt="Проверка адреса: каждый шаг маршрута со временем"/>
+<img src="docs/screenshots/speed_test.jpg" width="240" alt="Встроенный тест скорости"/>
+</p>
+<p align="center">
 <img src="docs/screenshots/vpn_settings.jpg" width="240" alt="Настройки VPN"/>
-</p>
-<p align="center">
-<img src="docs/screenshots/routing_rules.jpg" width="240" alt="Правила маршрутизации"/>
-<img src="docs/screenshots/app_picker.jpg" width="240" alt="Выбор приложений"/>
-<img src="docs/screenshots/app_settings.jpg" width="240" alt="Настройки приложения"/>
+<img src="docs/screenshots/config_editor.jpg" width="240" alt="Редактор конфига: JSON sing-box как он есть"/>
+<img src="docs/screenshots/home_dark.jpg" width="240" alt="Тёмная тема"/>
 </p>
 
 ---
