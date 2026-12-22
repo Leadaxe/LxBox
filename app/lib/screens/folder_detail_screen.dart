@@ -2057,8 +2057,6 @@ class _MemberTile extends StatelessWidget {
         ? getLocalText.s("Unreadable entry")
         : (node.label.isNotEmpty ? node.label : node.tag);
     if (isChainLink) title = '⚙ $title'; // §239 — авто-маркировка звена
-    // §435 — у безадресных (группа §322, Tailscale) адреса нет: только тип,
-    // без «:0».
     final warnings = node == null
         ? const <NodeWarning>[]
         : recordNodeWarnings(node, member.warnings, build: buildWarnings);
@@ -2073,9 +2071,7 @@ class _MemberTile extends StatelessWidget {
                     protocolCaps(node.protocol),
                     if (node.manualDefault.isNotEmpty) node.manualDefault,
                   ].join(' · ')
-                : node.isAddressless
-                    ? protocolCaps(node.protocol)
-                    : '${protocolCaps(node.protocol)} · ${node.server}:${node.port}';
+                : detourNodeSubline(node);
 
     final Widget? trailing = _probeBadge(context, theme);
 

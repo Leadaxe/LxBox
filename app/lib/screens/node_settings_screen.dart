@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/tag_resolver.dart';
 import '../controllers/subscription_controller.dart';
+import '../models/body_address.dart';
 import '../models/codec/source_record.dart';
 import '../models/core_reject_verdict.dart';
 import '../vpn/box_vpn_client.dart';
@@ -380,9 +381,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             ? getLocalText.s("No address")
             // Порт 0 — узел без отдельного порта (OpenConnect: адрес шлюза
             // целиком в `server`, с портом внутри URL) — «:0» не дописываем.
-            : node.port > 0
-                ? '${node.server}:${node.port}'
-                : node.server;
+            : addressText(node.server, node.port);
     // §455 — источник как есть; предпросмотр JSON — то, что уйдёт в ядро:
     // у записи вида `singbox` это объект узла (дословно), иначе emit()
     // модели. §722 — гейт тот же, что у сборки (`verbatimBodyOf`): вид

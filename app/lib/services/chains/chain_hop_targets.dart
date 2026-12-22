@@ -175,8 +175,6 @@ String _nodeSubline(ConfigNode n, {required bool isGroup}) {
     return '${n.type} · $count';
   }
   final (:server, :port) = bodyAddress(n.raw);
-  final addr = server.isNotEmpty
-      ? (port == null ? server : '$server:$port')
-      : '';
+  final addr = addressText(server, port);
   return [protocolCaps(n.type), if (addr.isNotEmpty) addr].join(' · ');
 }

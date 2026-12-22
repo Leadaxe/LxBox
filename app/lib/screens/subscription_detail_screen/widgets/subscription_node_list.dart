@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../models/body_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
@@ -254,6 +255,7 @@ class SubscriptionNodeList extends StatelessWidget {
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, i) {
         final node = nodes[i];
+        final addr = addressText(node.server, node.port);
         // §283 — per-node toggle (только top-level ноды подписки).
         final togglable =
             onToggleNode != null && togglableNodes.contains(node);
@@ -320,7 +322,7 @@ class SubscriptionNodeList extends StatelessWidget {
                     NodeInfoBadge(node.warnings),
                   Flexible(
                     child: Text(
-                      '${node.protocol}  ${node.server}:${node.port}',
+                      [node.protocol, if (addr.isNotEmpty) addr].join('  '),
                       style: TextStyle(
                           fontSize: 11,
                           color: theme.colorScheme.onSurfaceVariant),
@@ -371,9 +373,10 @@ class SubscriptionNodeList extends StatelessWidget {
   void _showNodeMenu(BuildContext context, NodeSpec node) {
     final tag =
         (chainHops.contains(node) ? null : configTagOf?.call(node)) ?? node.tag;
+    final addr = addressText(node.server, node.port);
     final info = node.rawSource.isNotEmpty
         ? node.rawSource
-        : '${node.protocol}://${node.server}:${node.port}';
+        : [node.protocol, if (addr.isNotEmpty) addr].join('://');
     showAppBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(

@@ -741,7 +741,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     return [
       _kvRow(context, getLocalText.s("Type"), kindLine),
       if (server.isNotEmpty)
-        _kvRow(context, getLocalText.s("Server"), port == null ? server : '$server:$port'),
+        _kvRow(context, getLocalText.s("Server"), addressText(server, port)),
       if (_isGroupNode)
         _kvRow(
             context,

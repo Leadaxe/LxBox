@@ -14,6 +14,15 @@
   return root;
 }
 
+/// Адрес для показа — один на все экраны, списки и окна выбора:
+/// `адрес:порт`; порт не назван (`null` или 0, как у OpenConnect) — только
+/// адрес; адреса нет (Tailscale, группа) — пустая строка.
+String addressText(String server, int? port) => server.isEmpty
+    ? ''
+    : port == null || port <= 0
+        ? server
+        : '$server:$port';
+
 ({String server, int? port}) _addressOf(Map<dynamic, dynamic> map) {
   final server = map['server'];
   final port = map['server_port'];

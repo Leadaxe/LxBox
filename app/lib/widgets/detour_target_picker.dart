@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/subscription_controller.dart';
+import '../models/body_address.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
 import '../models/node_link.dart';
@@ -39,8 +40,8 @@ class DetourTarget {
 /// Сабстрока узла в пикере: `TYPE · server:port`; у безадресных (§435 —
 /// группа §322, Tailscale) адреса нет — только тип, без `:0`.
 String detourNodeSubline(NodeSpec n) {
-  final type = protocolCaps(n.protocol);
-  return n.isAddressless ? type : '$type · ${n.server}:${n.port}';
+  final addr = addressText(n.server, n.port);
+  return [protocolCaps(n.protocol), if (addr.isNotEmpty) addr].join(' · ');
 }
 
 /// §248 — подпись сохранённого detour-значения: тег detour-Направления (или его
