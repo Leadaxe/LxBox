@@ -1,6 +1,6 @@
 # L×Box — sing-box VPN client for Android
 
-**English** | [Русский](README.ru.md)
+**English** | [Русский](README.ru.md) | [简体中文](README.zh-CN.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Leadaxe%2FLxBox-blue)](https://github.com/Leadaxe/LxBox)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -37,6 +37,8 @@ English and Russian UI.
 </p>
 
 **[Download the latest APK](https://github.com/Leadaxe/LxBox/releases/latest)** | **[Документация на русском](README.ru.md)** | **[User Guide](docs/USER_GUIDE.md)** | **[Support the project](docs/DONATE.md)** | **[Public servers registry](docs/PUBLIC_SOURCES.md)**
+
+Desktop (Windows, macOS): [Sing-Box Launcher](https://github.com/Leadaxe/singbox-launcher)
 
 ---
 

@@ -1,6 +1,6 @@
 # L×Box
 
-[English](README.md) | **Русский**
+[English](README.md) | **Русский** | [简体中文](README.zh-CN.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Leadaxe%2FLxBox-blue)](https://github.com/Leadaxe/LxBox)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -30,6 +30,8 @@ L×Box — бесплатный VPN- и прокси-клиент для Android
 </p>
 
 **[Скачать последний релиз](https://github.com/Leadaxe/LxBox/releases/latest)** | **[English README](README.md)** | **[Руководство пользователя](docs/USER_GUIDE.ru.md)** | **[Поддержать проект](docs/DONATE.ru.md)** | **[Реестр публичных серверов](docs/PUBLIC_SOURCES.ru.md)**
+
+Для компьютера (Windows, macOS): [Sing-Box Launcher](https://github.com/Leadaxe/singbox-launcher)
 
 ---
 
