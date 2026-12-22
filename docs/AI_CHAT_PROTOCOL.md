@@ -209,8 +209,9 @@ An error is the same envelope with `error` instead of `items`:
 ## What the server keeps
 
 - Conversations — messages, settings with labels in place of secrets, logs as they were sent: 30 days, then deleted. The
-  developer can read them to improve the assistant. A new conversation gets short notes about up to five past ones; the
-  notes are kept for 30 days and erased when the AI chat is turned off or the code is released or revoked. Turning the AI chat off does not delete them earlier.
+  developer can read them to improve the assistant. A new conversation gets short notes about up to five past ones named
+  by the phone. The notes are kept with their conversations, for 30 days. A new or reinstalled phone does not know the past
+  conversations, so the assistant does not remember them. Turning the AI chat off does not delete them earlier.
 - Reported answers (the answer and the question): 30 days.
 - For each access code: when it was activated, when it was last used, how many messages and how much money it spent.
   The token is stored as a hash.
