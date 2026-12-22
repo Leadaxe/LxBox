@@ -238,6 +238,7 @@ String _securityOf(Map<String, dynamic>? body) {
 String _kindOf(DecodedBody d) => switch (d) {
       UriLines() => 'uri_lines',
       IniConfig() => 'ini',
+      ProfileConfig() => 'ovpn',
       AmneziaConfig() => 'amnezia',
       JsonConfig(source: final s) => 'json:${s.kind}',
       DecodeFailure() => 'decode_failure',
