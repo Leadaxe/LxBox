@@ -13,6 +13,7 @@ import '../../settings_screen.dart';
 import '../../diagnostics/diagnostics_screen.dart';
 import '../../stats_screen.dart';
 import '../../subscriptions_screen.dart';
+import '../../../services/ai_chat/chat_controller.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/nudges/nudge_nav.dart';
 
@@ -99,12 +100,19 @@ class HomeDrawer extends StatelessWidget {
               onTap: () =>
                   _go(context, DiagnosticsScreen(homeController: controller)),
             ),
-            ListTile(
-              leading: const Icon(Icons.forum_outlined),
-              title: Text(getLocalText.s("AI chat")),
-              subtitle: Text(getLocalText.s("Ask for help with the setup")),
-              onTap: () =>
-                  _go(context, AiChatScreen(buildScreen: buildRouteScreen)),
+            ListenableBuilder(
+              listenable: AiChatController.I,
+              builder: (context, _) => ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: Text(getLocalText.s("AI chat")),
+                subtitle: Text(getLocalText.s("Ask for help with the setup")),
+                // Бот ответил или ждёт решения, пока чат был закрыт.
+                trailing: AiChatController.I.unseen
+                    ? const Icon(Icons.circle, size: 10, color: Colors.orange)
+                    : null,
+                onTap: () =>
+                    _go(context, AiChatScreen(buildScreen: buildRouteScreen)),
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.bar_chart_outlined),

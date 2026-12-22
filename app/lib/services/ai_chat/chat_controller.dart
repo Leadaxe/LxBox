@@ -154,6 +154,21 @@ class AiChatController extends ChangeNotifier {
 
   final List<AiChatEntry> entries = [];
 
+  /// Недописанное сообщение: экран чата закрывали, не отправив.
+  String draft = '';
+
+  bool _unseen = false;
+
+  /// Бот ответил или ждёт решения, а экрана чата человек с тех пор не видел.
+  bool get unseen => _unseen;
+
+  /// Экран чата на виду.
+  void markSeen() {
+    if (!_unseen) return;
+    _unseen = false;
+    notifyListeners();
+  }
+
   bool get loaded => _loaded;
   bool get active => _device.active;
   AiPermissions get permissions => _device.permissions;
@@ -257,6 +272,7 @@ class AiChatController extends ChangeNotifier {
     await _save(_device.copyWith(active: true, usedPct: r.usedPct ?? 0));
     await _statisticsOn();
     _closed = false;
+    _unseen = false;
     entries.clear();
     _begin();
     notifyListeners();
@@ -283,6 +299,8 @@ class AiChatController extends ChangeNotifier {
         level: _device.level));
     entries.clear();
     _unlockNow();
+    _unseen = false;
+    draft = '';
     _closed = false;
     _begin();
     notifyListeners();
@@ -292,6 +310,7 @@ class AiChatController extends ChangeNotifier {
   /// После отзыва: убрать переписку и показать ввод кода.
   void enterAnotherCode() {
     _closed = false;
+    _unseen = false;
     entries.clear();
     _begin();
     notifyListeners();
@@ -302,6 +321,7 @@ class AiChatController extends ChangeNotifier {
     entries.clear();
     _begin();
     _busy = false;
+    _unseen = false;
     notifyListeners();
   }
 
@@ -394,6 +414,7 @@ class AiChatController extends ChangeNotifier {
   /// — остановились на ошибке.
   Future<bool> _pump({bool quiet = false}) async {
     if (_busy) return false;
+    final before = entries.lastOrNull;
     final epoch = _epoch;
     bool current() => epoch == _epoch;
     _busy = true;
@@ -447,6 +468,8 @@ class AiChatController extends ChangeNotifier {
     } finally {
       if (current()) {
         _busy = false;
+        // Бот остановился: ответил, ждёт карточку или не смог.
+        if (!quiet && !identical(entries.lastOrNull, before)) _unseen = true;
         notifyListeners();
       }
     }

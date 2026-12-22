@@ -25,12 +25,13 @@ class AiChatScreen extends StatefulWidget {
 
 class _AiChatScreenState extends State<AiChatScreen> {
   AiChatController get _chat => widget.chat ?? AiChatController.I;
-  final _input = TextEditingController();
+  late final _input = TextEditingController(text: _chat.draft);
   final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    _input.addListener(() => _chat.draft = _input.text);
     unawaited(_chat.open());
   }
 
@@ -82,9 +83,16 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Поверх чата может быть открыт другой экран — тогда ответа не видно.
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
     return ListenableBuilder(
       listenable: _chat,
       builder: (context, _) {
+        if (onTop && _chat.unseen) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _chat.markSeen();
+          });
+        }
         final talking = _chat.active || _chat.closed;
         return Scaffold(
           appBar: AppBar(

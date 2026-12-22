@@ -51,6 +51,11 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
   decides by itself.
 - After a code is entered the assistant writes first (event `start`).
 - *Turn off AI chat* is in the chat settings, not in a ⋮ menu.
+- The conversation lives in the app process, not on the screen: the person may
+  leave the chat, the assistant goes on. When it has answered or waits for a
+  decision and the chat is not on the screen, the menu item «AI chat» gets an
+  orange dot until the chat is opened (owner, 2026-12-22). A message that was
+  not sent stays in the input when the chat is closed.
 - A read answer is at most 128 KiB, the answers of one step 450 KiB; a larger
   one is replaced by its size, the model narrows the request.
 - After a change batch the app adds `rebuild {status, body}` to the result next

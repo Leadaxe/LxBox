@@ -161,6 +161,39 @@ void main() {
     expect(find.text('Delete'), findsNothing);
   });
 
+  testWidgets('вышли из чата: текст цел, ответ отмечен до возвращения',
+      (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    await tester.enterText(find.byType(TextField), 'half a th');
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Seen'}], 'done': true},
+    ];
+    await act(tester, () => chat.send('one'));
+    await tester.pump();
+    expect(chat.unseen, isFalse, reason: 'чат на экране');
+
+    // Экран поверх чата.
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.push(MaterialPageRoute<void>(builder: (_) => const Text('OTHER')));
+    await tester.pumpAndSettle();
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Later'}], 'done': true},
+    ];
+    await act(tester, () => chat.send('two'));
+    await tester.pump();
+    expect(chat.unseen, isTrue);
+    nav.pop();
+    await tester.pumpAndSettle();
+    expect(chat.unseen, isFalse);
+
+    // Чат закрыли и открыли снова.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MaterialApp(
+        home: AiChatScreen(chat: chat, buildScreen: (_) => null)));
+    await tester.pump();
+    expect(find.text('half a th'), findsOneWidget);
+  });
+
   testWidgets('без разрешений: карточки данных, проверок и изменений',
       (tester) async {
     await start(tester,
