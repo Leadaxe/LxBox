@@ -6,10 +6,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
+import 'package:lxbox/models/import_rule.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_dialect.dart';
+import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/models/ui_msg.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/lx_backup.dart';
@@ -19,6 +21,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../parser/engine_test_setup.dart';
+import '../services/folder_rule_helper.dart';
 
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
@@ -131,6 +134,46 @@ void main() {
     expect(member.node!.tag, 'berlin');
     expect(await c.addMembersToFolder(0, _profile('tap')), isNotNull);
     expect((c.entries.single.list as FolderServers).members, hasLength(1));
+  });
+
+  test('папка, поиск и замена: имя меняется без правки текста профиля, '
+      'адрес — заменой профиля телом узла', () async {
+    await c.addFolder('Work');
+    final text = _profile('tls_crypt');
+    await c.addMembersToFolder(0, text, nameFallback: 'berlin');
+    FolderMember member() =>
+        (c.entries.single.list as FolderServers).members.single;
+
+    await c.applyFolderEdit(
+      0,
+      oneRule(
+        field: 'tag',
+        value: 'berlin',
+        action: ImportRuleAction.replace,
+        find: 'berlin',
+        replaceWith: 'paris',
+      ),
+    );
+    expect(member().node!.tag, 'paris');
+    expect(member().dialect, SourceDialect.ovpn);
+    expect(member().raw.trim(), text.trim());
+
+    final ca = (member().node!.emit(TemplateVars.empty).map['tls']
+        as Map)['certificate'];
+    await c.applyFolderEdit(
+      0,
+      oneRule(
+        value: 'vpn.example.com',
+        action: ImportRuleAction.replace,
+        find: 'vpn.example.com',
+        replaceWith: 'vpn.example.net',
+      ),
+    );
+    final body = member().node!.emit(TemplateVars.empty).map;
+    expect(member().node!.tag, 'paris');
+    expect(member().dialect, SourceDialect.singbox);
+    expect(body['server'], 'vpn.example.net');
+    expect((body['tls'] as Map)['certificate'], ca);
   });
 
   test('тело подписки: узел OpenVPN; негодный профиль — причина', () async {

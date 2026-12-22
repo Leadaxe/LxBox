@@ -203,6 +203,8 @@ void main() {
           server: outer.server,
           port: outer.port,
           rawSource: outer.rawSource,
+          // TLS у naive обязателен: без него запись отбраковывает реестр.
+          tls: (outer as NaiveSpec).tls,
           chained: chained,
         );
         final batches = buildProbeBatches([withDetour]);
