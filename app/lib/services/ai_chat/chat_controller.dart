@@ -691,16 +691,38 @@ class AiChatController extends ChangeNotifier {
 
   // ─── ответ модели ───
 
+  static final _linkRe = RegExp(r'\[([^\[\]\n]+)\]\(([a-z]+:[^()\s]+)\)');
+
+  /// Ссылки Markdown в тексте: экран приложения — кнопкой под ответом, в
+  /// тексте его название; у сайта виден адрес, чтобы не спрятать чужой.
+  static String _withoutLinks(
+    String text,
+    List<({String label, NudgeLinkAction action})> screens,
+  ) =>
+      text.replaceAllMapped(_linkRe, (m) {
+        final label = m[1]!;
+        final url = m[2]!;
+        if (!url.startsWith('lxbox:')) return label == url ? url : '$label ($url)';
+        // Модель пишет и `lxbox://route:dns`, и `lxbox://dns`.
+        final a = NudgeLinkAction.parse(url) ??
+            NudgeLinkAction('route', url.replaceFirst(RegExp(r'^lxbox:/*'), ''));
+        if (a.action == 'route' && isResolvableNudgeAction(a)) {
+          screens.add((label: label, action: a));
+        }
+        return label;
+      });
+
   Future<void> _onItems(
     List<Map<String, dynamic>> items,
     int seq,
   ) async {
     final texts = <String>[];
     final opens = <({String label, NudgeLinkAction action})>[];
+    final links = <({String label, NudgeLinkAction action})>[];
     for (final i in items) {
       switch (i['type']) {
         case 'text':
-          final t = '${i['text'] ?? ''}'.trim();
+          final t = _withoutLinks('${i['text'] ?? ''}', links).trim();
           if (t.isNotEmpty) texts.add(t);
         case 'open':
           final a = NudgeLinkAction.parse('${i['link']}');
@@ -713,6 +735,11 @@ class AiChatController extends ChangeNotifier {
           }
         case 'request' || 'run':
           _asks.add(i);
+      }
+    }
+    for (final l in links) {
+      if (opens.every((o) => o.action.payload != l.action.payload)) {
+        opens.add(l);
       }
     }
     if (texts.isNotEmpty || opens.isNotEmpty) {

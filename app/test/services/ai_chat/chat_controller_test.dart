@@ -644,6 +644,30 @@ void main() {
     expect([for (final o in opens) o.label], ['DNS']);
   });
 
+  test('ссылки в тексте: экран — кнопкой, у сайта виден адрес', () async {
+    await activated();
+    replies = [
+      {
+        'items': [
+          {
+            'type': 'text',
+            'text': 'Open [App settings](lxbox://app-settings), '
+                '[DNS](lxbox://route:dns), [no such](lxbox://nowhere) '
+                'or [the site](https://example.com/a).',
+          },
+          {'type': 'open', 'label': 'DNS', 'link': 'lxbox://route:dns'},
+        ],
+        'done': true,
+      },
+    ];
+    await chat.send('x');
+    final e = chat.entries.last as AiAnswerEntry;
+    expect(e.text,
+        'Open App settings, DNS, no such or the site (https://example.com/a).');
+    expect([for (final o in e.opens) o.action.payload],
+        ['dns', 'app-settings']);
+  });
+
   test('жалоба уходит с номером ответа', () async {
     await activated();
     replies = [says('bad'), {'items': <Object?>[], 'done': true}];
