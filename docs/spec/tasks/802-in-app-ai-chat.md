@@ -211,6 +211,21 @@ the person seeing it, and `check-url` requests an address the model chose.
   (`buildDebugRouter`, `DebugContext`, `errorMapper`), without the HTTP server,
   token and Host check — the way `assistantGatewayCall` does it today.
 
+## Workspace copies (owner, 2026-12-22)
+
+The owner's words: «еще боту надо давать возможность не бекапы делать а
+создавать копии рабочих пространств — для этого сделай отдельный api доступный
+и в debug api создать удалить переименовать».
+
+Debug API `/workspaces`: list, `POST` — copy the current settings under a new
+name, `PATCH /workspaces/{name}` — rename, `DELETE /workspaces/{name}`. The copy
+is made aside: the current workspace stays the same, the VPN is not touched
+(«Save as» on the home screen makes the copy the current one). A taken name is
+refused, never overwritten. The current workspace cannot be deleted. Creating
+and renaming are changes, deleting is a dangerous change. Switching between
+workspaces stays with the person, on the home screen. The model makes a copy
+before large changes instead of a backup.
+
 ## Change card
 
 ```

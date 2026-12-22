@@ -466,6 +466,16 @@ DNS servers that named the direction — an outbound-type variable of a
 template server, body.detour of a user server: the value degrades to vpn-1
 (disable/delete), like a rule target.
 
+=== Workspaces (named copies of all settings) ===
+
+GET    /workspaces                               {current, workspaces:[{name,current,saved_at,size_bytes}]}
+POST   /workspaces                               Body {"name":"..."}: copy the current settings, subscriptions and
+                                                 rule sets under a new name → 201. The current workspace stays the
+                                                 same. Name taken → 409. Make a copy before large changes.
+PATCH  /workspaces/{name}                        Body {"name":"new"}: rename. Name taken → 409.
+DELETE /workspaces/{name}                        Delete the copy. The current one → 409.
+Switching to another workspace is done by the user on the home screen.
+
 === Mixins CRUD (user inserts into the final config, spec 704) ===
 
 GET    /mixins                                   List mixins in apply order
@@ -1000,6 +1010,11 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PATCH', 'path': '/directions/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour}', 'description': 'Partial update. auto merges into current urltest options; "auto":null disables the twin. tag immutable; vpn-1 cannot be disabled. detour:true = direction selectable as detour target (stays a valid rule target; include_block allowed), vpn-1 included; detour:false resets detour references to None. Toggling detour renames the direction: the reserved gear prefix is added to/stripped from the stored label — responses carry the normalized label. Mutation responses carry "healed":{rules,detours,includes,chain_positions,dns_servers}.'},
     {'method': 'DELETE', 'path': '/directions/{tag}', 'params': {'target': 'replacement target, default vpn-1', 'rebuild': 'true|false'}, 'description': 'Remove direction. vpn-1 not deletable (409). Rules (outbound and outbound-type preset variables), route_final and DNS servers (outbound-type variables of template servers, body.detour of user servers) that name the direction or its <tag>-auto switch to one target: ?target= (any rule target — direct-out, an enabled direction, block — except the direction itself and its -auto; else 400), default vpn-1. Detour references reset to None; the tag is stripped from every other direction include[], chain positions and auto group members. Response carries "healed":{target,rules,detours,includes,chain_positions,dns_servers} and "link_groups" when groups lost a member.'},
     {'method': 'POST', 'path': '/directions/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[tag,...]}', 'description': 'Reorder (exactly the current tags). Order = emit order in config.'},
+    // Workspaces
+    {'method': 'GET', 'path': '/workspaces', 'description': 'Named copies of all settings → {current, workspaces:[{name,current,saved_at,size_bytes}]}'},
+    {'method': 'POST', 'path': '/workspaces', 'body': '{"name":"..."}', 'description': 'Copy the current settings, subscriptions and rule sets under a new name → 201 + the list. The current workspace stays the same; nothing restarts. Name taken → 409, invalid name → 400. Use it before large changes. Only the user switches workspaces, on the home screen.'},
+    {'method': 'PATCH', 'path': '/workspaces/{name}', 'body': '{"name":"new name"}', 'description': 'Rename (the name in the path is URL-encoded) → the list. Unknown → 404, name taken → 409.'},
+    {'method': 'DELETE', 'path': '/workspaces/{name}', 'description': 'Delete the copy for good → the list. The current workspace → 409, unknown → 404.'},
     // Mixins CRUD (spec 704)
     {'method': 'GET', 'path': '/mixins', 'description': 'List mixins of the final config in apply order: {id,name,enabled,target,op,value}'},
     {'method': 'GET', 'path': '/mixins/{id}', 'description': 'Single mixin (404 if unknown)'},

@@ -82,6 +82,7 @@ auth), а не факт, что за границей всё открыто.
   - [`reveal` и `warnings` у одной записи](#reveal-и-warnings-у-одной-записи)
 - [Nodes — `/nodes/*`](#nodes--nodes)
 - [Directions CRUD — `/directions/*`](#directions-crud--directions)
+- [Workspaces — `/workspaces/*`](#workspaces--workspaces)
 - [Mixins CRUD — `/mixins/*`](#mixins-crud--mixins)
 - [Chains CRUD — `/chains/*`](#chains-crud--chains)
 - [Folders CRUD — `/folders/*`](#folders-crud--folders)
@@ -996,6 +997,26 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   regex в `node_filter`) → 400, Направление не создано.
 
 ---
+
+## Workspaces — `/workspaces/*`
+
+Рабочие пространства: именованные копии настроек, тел подписок и наборов
+правил. Адрес записи — имя (в пути — в URL-кодировке).
+
+| Endpoint | Method | Body |
+|---|---|---|
+| `/workspaces` | GET | — → `{current, workspaces:[{name, current, saved_at, size_bytes}]}` |
+| `/workspaces` | POST | `{"name":"..."}` → 201: копия текущего состояния под новым именем |
+| `/workspaces/{name}` | PATCH | `{"name":"новое"}` |
+| `/workspaces/{name}` | DELETE | — |
+
+- Создание не меняет текущее пространство и не трогает VPN (в отличие от
+  «Save as» на главном экране, после которого текущим становится копия).
+- Занятое имя → 409, недопустимое (пустое, длиннее 64 знаков, `/`, `\`, точка
+  в начале) → 400, неизвестное → 404, удаление текущего → 409. Пока
+  пространство загружается → 409.
+- Переключение между пространствами через API недоступно: его делает человек
+  на главном экране.
 
 ## Mixins CRUD — `/mixins/*`
 

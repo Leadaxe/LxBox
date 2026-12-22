@@ -225,6 +225,13 @@ class WorkspaceController extends ChangeNotifier {
     await refresh();
   }
 
+  /// Скопировать сцену в новый слот [name], оставаясь в текущем.
+  Future<void> copyTo(String name) async {
+    await SettingsStorage.flushToDisk();
+    await _store.copyTo(name);
+    await refresh();
+  }
+
   Future<void> rename(String oldName, String newName) async {
     await _store.rename(oldName, newName);
     await refresh();

@@ -164,6 +164,24 @@ class WorkspaceStore {
         AppLog.I.info('workspaces: saved scene as "$name"');
       });
 
+  /// Скопировать сцену в новый слот [rawName]; `current` остаётся прежним.
+  /// Существующий слот не перезаписывается.
+  Future<void> copyTo(String rawName) => _locked(() async {
+        final name = _requireValid(rawName);
+        final m = await readManifest();
+        // `current` без папки («Default» до первой загрузки) тоже занят.
+        if (m.names.contains(name) || await _slotExists(name)) {
+          throw WorkspaceError(WorkspaceErrorKind.exists, name);
+        }
+        await _copySceneToSlot(name);
+        final next = m.withSlotSaved(name, DateTime.now());
+        // §445 — как у [saveAs]: копия продолжает те же личности Tailscale.
+        await _tailscale('copy', (root) => TailscaleStateStore.I.forkSlot(
+            root: root, from: m.current, to: name, slotNames: next.names));
+        await _writeManifest(next);
+        AppLog.I.info('workspaces: copied scene to "$name"');
+      });
+
   /// Загрузить слот [rawName]. Сначала сцена уходит в слот `current`
   /// (папка создаётся, если её ещё нет — так появляется «Default»).
   ///

@@ -35,6 +35,7 @@ import '../handlers/subs.dart';
 import '../handlers/warp.dart';
 import '../handlers/warp_quick.dart';
 import '../handlers/wifi_history.dart';
+import '../handlers/workspaces.dart';
 import '../../usage_stats/usage_events.dart';
 import 'config.dart';
 import 'middleware/access_log.dart';
@@ -353,6 +354,7 @@ Router buildDebugRouter() {
     ..mount('/directions', directionsHandler) // §238 — Направления роутинга §125
     ..mount('/chains', chainsHandler) // §393 C — источники-цепочки SPEC 110
     ..mount('/mixins', mixinsHandler) // §704 — миксины итогового конфига
+    ..mount('/workspaces', workspacesHandler) // копии рабочих пространств
     ..mount('/folders', foldersHandler) // §238 — папки серверов §234
     // Фича 478 — страховка «отказ ядра выключает узел»: фаза автомата,
     // вердикты, плашка и диалог предела наблюдаемы и управляемы снаружи.

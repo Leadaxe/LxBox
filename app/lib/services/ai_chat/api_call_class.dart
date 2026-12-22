@@ -66,6 +66,8 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'POST /directions': AiCallClass.change,
   'PATCH /directions/{tag}': AiCallClass.change,
   'POST /directions/reorder': AiCallClass.change,
+  'POST /workspaces': AiCallClass.change,
+  'PATCH /workspaces/{name}': AiCallClass.change,
   'POST /mixins': AiCallClass.change,
   'PATCH /mixins/{id}': AiCallClass.change,
   'POST /mixins/reorder': AiCallClass.change,
