@@ -429,7 +429,8 @@ Lines of the kinds:
 - `apps` — «Installed apps. Names and package names.»
 - `device` — «Device. Model, Android version, L×Box version, battery
   optimization.»
-- `network` — «Network. Network type, Wi-Fi name, VPN on or off.»
+- `network` — «Network. Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses
+  in the local network, DNS.»
 
 Translations go through the usual l10n.
 

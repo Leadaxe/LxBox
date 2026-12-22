@@ -8858,8 +8858,8 @@
   "Names and package names.": {
     "value": "Названия и имена пакетов."
   },
-  "Network type, Wi-Fi name, VPN on or off.": {
-    "value": "Тип сети, имя Wi-Fi, включён ли VPN."
+  "Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS.": {
+    "value": "Тип сети, имя Wi-Fi, включён ли VPN, IPv4 и IPv6, адреса в локальной сети, DNS."
   },
   "New conversation": {
     "value": "Новый разговор"

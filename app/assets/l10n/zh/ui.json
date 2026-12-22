@@ -8513,8 +8513,8 @@
   "Names and package names.": {
     "value": "名称和包名。"
   },
-  "Network type, Wi-Fi name, VPN on or off.": {
-    "value": "网络类型、Wi-Fi 名称、VPN 是否开启。"
+  "Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS.": {
+    "value": "网络类型、Wi-Fi 名称、VPN 是否开启、IPv4 和 IPv6、本地网络地址、DNS。"
   },
   "New conversation": {
     "value": "新对话"
