@@ -93,6 +93,7 @@ class _Methods {
   static const isIgnoringBatteryOptimizations = 'isIgnoringBatteryOptimizations';
   static const getUsageDeviceFacts = 'getUsageDeviceFacts';
   static const getNetworkFacts = 'getNetworkFacts';
+  static const getPermissionFacts = 'getPermissionFacts';
   static const openBatteryOptimizationSettings = 'openBatteryOptimizationSettings';
   static const openAppDetailsSettings = 'openAppDetailsSettings';
   static const areNotificationsEnabled = 'areNotificationsEnabled';

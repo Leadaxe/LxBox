@@ -507,6 +507,19 @@ itself. The person may write at that time: the message stops the work.
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».
 
+## The Debug API follows the screens (owner, 2026-12-23)
+
+The assistant can do only what the Debug API can: «вкладку диагностика сделать в
+api полностью», «проверяй что там надо вынести чего нет». Added: the whole
+Diagnostics screen (`/diagnostics/*`), live connections, the reasons why something
+is not in the config (`/build`), the catalog of settings (`/catalog/*`), switches of
+subscription nodes, the DNS cache, Android permissions.
+
+Not added, found by comparing the screens with the API: Test servers of a
+subscription without the VPN, the reply of the subscription server (Source tab),
+Tailscale login and logout, the OpenConnect sign-in form, groups made of links, the
+readable content of a rule set.
+
 ## Retention (owner, 2026-12-22)
 
 The owner's words: «ничего не стирать 30 дней! все будем анализировать!».
@@ -567,8 +580,8 @@ nothing leaves before the person activates a code or writes in the chat.
 - Batches of API calls; changes only through the change card.
 - Change card shows the API calls.
 - Model: Claude Opus. Chat budget: 5 $ a day, separate from the bot.
-- Separate Cloudflare worker; conversations kept there 7 days
-  (since 2026-12-22 — 30 days).
+- Separate Cloudflare worker; conversations kept there
+  30 days (2026-12-22; 7 days before that).
 
 ## Owner decisions (2026-12-22)
 

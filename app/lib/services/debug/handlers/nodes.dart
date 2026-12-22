@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart' show PlatformException;
+
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
 import '../../../models/node_link.dart';
 import '../../../models/server_list.dart';
+import '../../../vpn/cc_channel.dart';
 import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
@@ -38,11 +41,43 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
       s[1].isNotEmpty) {
     return _setDetour(s[1], req, ctx);
   }
+  if (req.path == '/nodes/status' && req.method == 'GET') return _status(req);
   if (req.path != '/nodes/link') throw NotFound('nodes path: ${req.path}');
   if (req.method != 'GET') {
     throw BadRequest('method ${req.method} not allowed on /nodes/link');
   }
   return _link(req, ctx);
+}
+
+/// `GET /nodes/status?tag=<tag>` — состояние WG/AWG-узла в работающем ядре, как в
+/// секции пиров на экране узла. Спящий узел не будится.
+Future<DebugResponse> _status(DebugRequest req) async {
+  final tag = req.requiredQuery('tag');
+  final CcWireGuardStatus s;
+  try {
+    s = await CcChannel.instance.getWireGuardStatus(tag);
+  } on PlatformException catch (e) {
+    throw Conflict(e.message ?? e.code);
+  }
+  final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  return JsonResponse({
+    'tag': tag,
+    'state': s.endpointState,
+    'idle_s': s.idleSinceSeconds,
+    'peers': [
+      for (final p in s.peers)
+        {
+          'public_key': p.publicKey,
+          'endpoint': p.endpoint,
+          'last_handshake_s_ago':
+              p.lastHandshakeUnix == 0 ? null : now - p.lastHandshakeUnix,
+          'rx': p.rxBytes,
+          'tx': p.txBytes,
+          'session_rx': p.sessionRxBytes,
+          'session_tx': p.sessionTxBytes,
+        },
+    ],
+  });
 }
 
 /// `GET /nodes/link?tag=<tag>` — экспорт узла ссылкой: ровно то, что кладёт в

@@ -184,7 +184,8 @@ internal object BgCcMethods {
             val ua = a.str("user_agent")
             val maxBytes = a.int("max_bytes", 0)
             val headers = headerPairsArg(a.get<Any>("headers"))
-            if (cc != null) bg { cc.startConnectionTest(link, pkg, depth, fresh, ua, maxBytes, headers) }
+            val network = a.str("network")
+            if (cc != null) bg { cc.startConnectionTest(link, pkg, depth, fresh, ua, maxBytes, headers, network) }
             cc != null
         }
         "ccStopConnectionTest" -> {

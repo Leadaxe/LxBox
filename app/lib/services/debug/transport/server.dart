@@ -42,6 +42,10 @@ import 'middleware/access_log.dart';
 import 'middleware/auth.dart';
 import 'middleware/error_mapper.dart';
 import 'middleware/host_check.dart';
+import '../handlers/build.dart';
+import '../handlers/catalog.dart';
+import '../handlers/connections.dart';
+import '../handlers/diagnostics.dart';
 import 'middleware/timeout.dart';
 import 'pipeline.dart';
 import 'request.dart';
@@ -267,6 +271,7 @@ class DebugServer {
         return next();
       },
       timeoutMiddleware(config.requestTimeout, perPath: {
+        ...kDiagnosticsRequestTimeouts,
         '/taildrop/send': config.requestTimeout > kTaildropSendRequestTimeout
             ? config.requestTimeout
             : kTaildropSendRequestTimeout,
@@ -346,6 +351,10 @@ Router buildDebugRouter() {
     ..mount('/action', actionHandler)
     ..mount('/files', filesHandler)
     ..mount('/diag', diagHandler)
+    ..mount('/diagnostics', diagnosticsHandler) // раздел Diagnostics
+    ..mount('/connections', connectionsHandler)
+    ..mount('/build', buildHandler) // что не вошло в конфиг
+    ..mount('/catalog', catalogHandler) // что бывает в настройках
     ..mount('/backup', backupHandler)
     ..mount('/rules', rulesHandler)
     ..mount('/subs', subsHandler)

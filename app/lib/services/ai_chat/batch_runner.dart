@@ -8,6 +8,7 @@ import '../debug/debug_registry.dart';
 import '../debug/handlers/taildrop.dart' show kTaildropSendRequestTimeout;
 import '../debug/handlers/warp_quick.dart' show kWarpQuickRequestTimeout;
 import '../debug/transport/middleware/error_mapper.dart';
+import '../debug/handlers/diagnostics.dart' show kDiagnosticsRequestTimeouts;
 import '../debug/transport/middleware/timeout.dart';
 import '../debug/transport/pipeline.dart';
 import '../debug/transport/request.dart';
@@ -395,6 +396,7 @@ class AiBatchRunner {
       [
         errorMapper,
         timeoutMiddleware(ctx.config.requestTimeout, perPath: const {
+          ...kDiagnosticsRequestTimeouts,
           '/taildrop/send': kTaildropSendRequestTimeout,
           '/warp/quick': kWarpQuickRequestTimeout,
         }),

@@ -717,6 +717,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         userAgent: String = "",
         maxBytes: Int = 0,
         headers: List<List<String>> = emptyList(),
+        network: String = "",
     ) {
         stopConnectionTest()
         val gen = connTestGen.incrementAndGet()
@@ -734,6 +735,8 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 setAppDNS(true)
                 setDepth(depth)
                 setFresh(fresh)
+                // udp — только DNS и маршрут: пакетов тест не шлёт.
+                if (network.isNotEmpty()) setNetwork(network)
                 // §769 — ответ теста идёт в блок Response вкладки URL Check.
                 userAgentHeaders(userAgent, headers)?.let { setHeaders(it) }
                 if (maxBytes > 0) setMaxBytes(maxBytes)

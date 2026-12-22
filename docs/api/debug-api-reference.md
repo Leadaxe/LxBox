@@ -94,6 +94,8 @@ auth), а не факт, что за границей всё открыто.
 - [Wi-Fi history — `/wifi_history`](#wi-fi-history--wifi_history)
 - [Files](#files)
 - [Backup — `/backup/*`](#backup--backup)
+- [Раздел Diagnostics — `/diagnostics/*`](#раздел-diagnostics--diagnostics)
+- [Соединения, сборка, справочник настроек](#соединения-сборка-справочник-настроек)
 - [Diagnostics — `/diag/*`](#diagnostics--diag)
 - [Nudges feed — `/nudges/*`](#nudges-feed--nudges)
 - [Сеть Tailscale — `/tailscale`](#сеть-tailscale--tailscale)
@@ -1915,6 +1917,44 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 `merge=false` (default) — replace всего документа (категорий у запроса нет; замена по категориям — только у UI-импорта); `merge=true` — слияние, то же, что Merge в UI: списки по идентичности записи (источники по `id`, цепочки / Направления / DNS-серверы по тегу, правила по `ref` пресета, `id` или содержимому; новые — в конец, правила — в конец пользовательской зоны `num`), Tunnel apps — объединение пакетов, режим получателя, если не `off`; скаляры, `vars` и `vpn_settings` — значение получателя, отсутствующий ключ — из файла. Если маршрутизация устройства совпадает с новой установкой этой версии, ключи Routing тела (`rules`, `directions`, `dns`, `tun_apps`, `route_final`, `vpn_mode`, `mixins` и их маркеры миграций) заменяют ключи устройства целиком, как при замене. Ответ: `applied.merge` = `{sources, rules, directions, dns_servers, dns_rules, tun_apps, mixins, keys}` по `{added, kept}` и `taken_from_file` — список ключей, взятых из тела целиком (пустой при обычном слиянии), `applied.vpn_settings_kept`. Кеши (cache.db, stderr.log, SRS-blob, runtime node-tags) в backup не входят — restore их пересоздаёт.
 
 ---
+
+## Раздел Diagnostics — `/diagnostics/*`
+
+Те же тесты, что на экране Diagnostics. Проваленный тест — не ошибка запроса:
+ответ 200, причина в `error`. Path MTU — `POST /action/pathmtu`.
+
+| Запрос | Тело | Ответ |
+|---|---|---|
+| `GET /diagnostics/targets` | — | готовые адреса: `url_checks`, `stun_servers`, `network_quality_configs`, `speed_test_servers`, `speed_test_streams`, `path_mtu_target` |
+| `POST /diagnostics/url-check` | `{url, app?, depth?, fresh?, udp?, headers?, exit?, max_bytes?}` | `{ok, failed_at, findings, stages, reply}` — как адрес проходит через работающее ядро |
+| `POST /diagnostics/stun` | `{server?, exit?}` | `{external_addr, latency_ms, nat_mapping, nat_filtering, verdict, stages}`, до 30 с |
+| `POST /diagnostics/network-quality` | `{config?, exit?}` | скорость и отклик под нагрузкой (RPM); ~20 с, десятки мегабайт трафика |
+| `POST /diagnostics/speed-test` | `{server?, streams?, upload?}` | `{ping_ms, download_mbps, upload_mbps, exit}`; до 2 минут, до сотен мегабайт; работает и без VPN |
+
+- `depth`: `full` (по умолчанию), `connect`, `route` — какое правило и какой
+  выход, без соединения, `dns` — какой сервер ответил и что.
+- `udp` — маршрут для UDP (звонки, игры), только `route` и `dns`; `url` может
+  быть `хост:порт`. Проходит ли UDP на деле — `/diagnostics/stun`.
+- `app` — пакет, чей трафик изображает тест; `fresh` — мимо DNS-кэша; `exit` —
+  узел или группа вместо правил (только `full`).
+- Без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
+  первый, — 409 (`url-check`, `speed-test`).
+
+## Соединения, сборка, справочник настроек
+
+| Запрос | Что делает |
+|---|---|
+| `GET /connections[?q=&limit=]` | живые соединения ядра, новые сверху: `id, app, domain, destination, network, rule, chain, up, down, started_at` |
+| `POST /connections/close` | `{"id": "…"}` или `{"all": true}` |
+| `POST /action/clear-dns-cache` | сбросить DNS-кэш работающего ядра, соединения остаются |
+| `GET /nodes/status?tag=` | WG/AWG-узел в работающем ядре: `state`, `idle_s`, `peers[{endpoint, last_handshake_s_ago, rx, tx, …}]`; `last_handshake_s_ago: null` — рукопожатия в этом сеансе не было |
+| `GET /build` | что последняя сборка не взяла в конфиг и почему: узлы, источники, цепочки, правила и DNS-серверы без цели, Направления без узлов, шаблон. `built: false` — сборки с запуска не было |
+| `GET /catalog/vars`, `/catalog/presets`, `/catalog/dns_servers` `[?q=]` | что бывает в настройках: имена, допустимые значения, умолчания. Значения секретов — с `reveal=true` |
+| `GET\|POST /subs/{id}/nodes` | узлы подписки `{node, protocol, enabled}`; `POST {"enabled", "nodes"?}` переключает названные или все. Незнакомое имя — 404, ничего не меняется |
+
+`GET /device` отдаёт и `permissions`: `notifications`, `location_precise`,
+`location_always`, `nearby_wifi`, `location_switch_on` — без геолокации не
+работают правила по Wi-Fi.
 
 ## Diagnostics — `/diag/*`
 

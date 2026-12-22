@@ -13,6 +13,8 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'POST /action/urltest': AiCallClass.read,
   'POST /action/urltest-all': AiCallClass.read,
   'POST /action/pathmtu': AiCallClass.read,
+  'POST /diagnostics/url-check': AiCallClass.read,
+  'POST /diagnostics/stun': AiCallClass.read,
   'POST /folders/{id}/probe': AiCallClass.read,
   'POST /tailscale/ping': AiCallClass.read,
 
@@ -38,6 +40,12 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'POST /action/set-core-hang-limit': AiCallClass.change,
   'POST /action/set-transient-timeout': AiCallClass.change,
   'POST /action/reset-network': AiCallClass.change,
+  'POST /action/clear-dns-cache': AiCallClass.change,
+  'POST /connections/close': AiCallClass.change,
+  'POST /subs/{id}/nodes': AiCallClass.change,
+  // Тратят десятки мегабайт трафика человека.
+  'POST /diagnostics/network-quality': AiCallClass.change,
+  'POST /diagnostics/speed-test': AiCallClass.change,
   'POST /action/quic-knobs': AiCallClass.change,
   'POST /action/switch-node': AiCallClass.change,
   'POST /action/set-group': AiCallClass.change,

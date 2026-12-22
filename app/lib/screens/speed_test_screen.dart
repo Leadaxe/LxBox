@@ -1,20 +1,15 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
 import '../controllers/home_controller.dart';
 import '../models/parser_config.dart' show SpeedTestServer;
-import '../services/app_log.dart';
-import '../vpn/platform_channels.dart' show PlatformChannels;
-import '../vpn/cc_channel.dart';
+import '../services/diagnostics/speed_tester.dart';
 import '../services/error_format.dart';
 import '../services/format_utils.dart' show formatTimeHm;
 import '../widgets/template_aware_state.dart';
 import '../services/template_loader.dart';
 import '../services/l10n/locale_controller.dart';
-import '../services/subscription/user_agent.dart';
 import '../services/usage_stats/usage_events.dart';
 import '../widgets/safe_bottom.dart';
 
@@ -127,46 +122,14 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
   // Поэтому «Via» берётся из ядра: на время теста подписка на CommandClient
   // connections (profilerClient, refcount §259), outbound соединения к хосту
   // сервера. До теста и без ответа ядра узел не называем.
-  final _cc = CcChannel.instance;
-  StreamSubscription<List<CcConnection>>? _routeSub;
-  String? _observedRoute;
+  final _tester = const SpeedTester();
+  final _route = SpeedTestRoute();
   String? _observedRouteServerId;
-
-  void _startRouteWatch(String host) {
-    _observedRoute = null;
-    _observedRouteServerId = _serverId(_selectedServer);
-    if (!_vpnEnabled || host.isEmpty) return;
-    unawaited(_cc.acquireProfiler());
-    _routeSub = _cc.connections.listen(
-      (conns) {
-        for (final c in conns) {
-          final sameHost =
-              c.domain == host || c.destination.startsWith('$host:');
-          if (!sameHost || c.outbound.isEmpty) continue;
-          if (c.packageName.isNotEmpty &&
-              c.packageName != PlatformChannels.packageName) {
-            continue;
-          }
-          _observedRoute = c.outbound;
-        }
-      },
-      onError: (Object e, StackTrace _) =>
-          AppLog.I.debug('[speedtest] connections stream error: $e'),
-    );
-  }
-
-  void _stopRouteWatch() {
-    final sub = _routeSub;
-    if (sub == null) return;
-    _routeSub = null;
-    unawaited(sub.cancel());
-    unawaited(_cc.releaseProfiler());
-  }
 
   /// Значение для истории: `Direct` без VPN, outbound из ядра, пусто — неизвестно.
   String get _routeForHistory {
     if (!_vpnEnabled) return 'Direct'; // l10n-exempt: outbound tag-like label
-    return _observedRoute ?? '';
+    return _route.observed ?? '';
   }
 
   String get _routeLabel {
@@ -179,7 +142,7 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
     if (!tested) {
       return getLocalText.s("Route depends on your rules, shown after the test");
     }
-    final route = _observedRoute;
+    final route = _route.observed;
     if (route != null) return getLocalText.s("Via: %s", route);
     return getLocalText.s("Route depends on your rules");
   }
@@ -189,7 +152,7 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
 
   @override
   void dispose() {
-    _stopRouteWatch();
+    _route.stop();
     super.dispose();
   }
 
@@ -207,11 +170,12 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
     });
     final selected = _selectedServer;
     final hasUpload = _serverHasUpload(selected);
-    _startRouteWatch(Uri.tryParse(_serverDownloadUrl(selected))?.host ?? '');
+    _observedRouteServerId = _serverId(selected);
+    _route.start(_serverDownloadUrl(selected), vpnUp: _vpnEnabled);
 
     try {
       // Ping — 5 attempts, trimmed mean
-      final pingResult = await _testPing();
+      final pingResult = await _tester.ping(_servers[selected]);
       if (!mounted) return;
       setState(() {
         _ping = pingResult;
@@ -229,9 +193,9 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
       });
 
       // Upload — только у сервера с проверяемым endpoint (§634).
-      final double? ulSpeed = hasUpload ? await _testUpload(selected) : null;
+      final double? ulSpeed = hasUpload ? await _tester.upload(_servers[selected]) : null;
       if (!mounted) return;
-      _stopRouteWatch();
+      _route.stop();
       setState(() {
         if (ulSpeed != null) _uploadMbps = ulSpeed;
         _progress = 1.0;
@@ -258,184 +222,24 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
             _status = getLocalText.s("Error: %s", formatUserError(e).render()));
       }
     } finally {
-      _stopRouteWatch();
+      _route.stop();
       if (mounted) setState(() => _running = false);
     }
   }
 
-  String _serverPingUrl(int i) =>
-      _servers[i].pingUrl.isNotEmpty ? _servers[i].pingUrl : _serverDownloadUrl(i);
-
-  Future<double> _testPing() async {
-    final url = _serverPingUrl(_selectedServer);
-    final times = <int>[];
-    for (var i = 0; i < 5; i++) {
-      try {
-        final sw = Stopwatch()..start();
-        final response = await http
-            .get(Uri.parse(url),
-                headers: {'User-Agent': resolveAppUserAgent()})
-            .timeout(const Duration(seconds: 5));
-        sw.stop();
-        if (response.statusCode < 400) {
-          times.add(sw.elapsedMilliseconds);
-        }
-      } catch (e) {
-        AppLog.I.debug('[speedtest] ping attempt $i failed: $e');
-      }
-    }
-
-    if (times.isEmpty) return -1;
-    times.sort();
-    // Trimmed mean: drop min and max if we have 3+
-    if (times.length >= 3) {
-      final trimmed = times.sublist(1, times.length - 1);
-      return trimmed.reduce((a, b) => a + b) / trimmed.length;
-    }
-    return times.reduce((a, b) => a + b) / times.length;
-  }
+  Future<double> _testDownload() => _tester.download(
+        _servers,
+        _selectedServer,
+        _streams,
+        onProgress: (mbps) {
+          if (!mounted || !_running) return;
+          setState(() => _downloadMbps = mbps);
+        },
+      );
 
   String _serverName(int i) =>
       _servers[i].name.isNotEmpty ? _servers[i].name : getLocalText.s("Server %d", i);
   String _serverDownloadUrl(int i) => _servers[i].downloadUrl;
-
-  /// Download test: parallel streams with real-time speed updates.
-  Future<double> _testDownload() async {
-    final url = _serverDownloadUrl(_selectedServer);
-    if (url.isNotEmpty) {
-      try {
-        final result = await _multiStreamDownload(url, _streams);
-        if (result > 0) return result;
-      } catch (e) {
-        AppLog.I.debug('[speedtest] download (primary) failed: $e');
-      }
-    }
-    // Fallback to other servers
-    for (var i = 0; i < _servers.length; i++) {
-      if (i == _selectedServer) continue;
-      final fallbackUrl = _serverDownloadUrl(i);
-      if (fallbackUrl.isEmpty) continue;
-      try {
-        final result = await _multiStreamDownload(fallbackUrl, _streams);
-        if (result > 0) return result;
-      } catch (e) {
-        AppLog.I.debug('[speedtest] download (fallback server $i) failed: $e');
-      }
-    }
-    return 0;
-  }
-
-  var _dlBytesTotal = 0;
-
-  Future<double> _multiStreamDownload(String url, int streams) async {
-    final client = http.Client();
-    _dlBytesTotal = 0;
-    final sw = Stopwatch()..start();
-
-    // Real-time UI update timer
-    final uiTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (!mounted || !_running) return;
-      final seconds = sw.elapsedMilliseconds / 1000.0;
-      if (seconds > 0.5) {
-        setState(() {
-          _downloadMbps = (_dlBytesTotal * 8 / 1000000) / seconds;
-        });
-      }
-    });
-
-    try {
-      final futures = <Future<void>>[];
-      for (var i = 0; i < streams; i++) {
-        futures.add(_downloadStream(client, url));
-      }
-      await Future.wait(futures).timeout(const Duration(seconds: 15));
-      sw.stop();
-      uiTimer.cancel();
-
-      if (_dlBytesTotal == 0) return 0;
-      final seconds = sw.elapsedMilliseconds / 1000.0;
-      return (_dlBytesTotal * 8 / 1000000) / seconds;
-    } catch (_) {
-      sw.stop();
-      uiTimer.cancel();
-      if (_dlBytesTotal == 0) return 0;
-      final seconds = sw.elapsedMilliseconds / 1000.0;
-      return (_dlBytesTotal * 8 / 1000000) / seconds;
-    } finally {
-      client.close();
-    }
-  }
-
-  Future<void> _downloadStream(http.Client client, String url) async {
-    try {
-      final request = http.Request('GET', Uri.parse(url))
-        ..headers['User-Agent'] = resolveAppUserAgent();
-      final response = await client.send(request).timeout(const Duration(seconds: 15));
-      await for (final chunk in response.stream) {
-        _dlBytesTotal += chunk.length;
-      }
-    } catch (e) {
-      AppLog.I.debug('[speedtest] download stream aborted: $e');
-    }
-  }
-
-  /// §634 — 2 параллельных потока по 5 МБ на upload-endpoint сервера.
-  /// Засчитываются только байты запросов, на которые сервер ответил < 400;
-  /// потоки останавливаются по дедлайну, отправленное до него учитывается.
-  /// -1 — сервер не принял ни одного запроса.
-  Future<double> _testUpload(int server) async {
-    final client = http.Client();
-    _ulBytesTotal = 0;
-    final sw = Stopwatch()..start();
-    try {
-      await Future.wait([
-        for (var i = 0; i < 2; i++)
-          _uploadStream(client, _servers[server], 5 * 1024 * 1024, sw),
-      ]);
-    } finally {
-      sw.stop();
-      client.close();
-    }
-    if (_ulBytesTotal == 0) return -1;
-    final seconds = sw.elapsedMilliseconds / 1000.0;
-    return (_ulBytesTotal * 8 / 1000000) / seconds;
-  }
-
-  var _ulBytesTotal = 0;
-  static const _uploadDeadline = Duration(seconds: 30);
-
-  Future<void> _uploadStream(http.Client client, SpeedTestServer server,
-      int total, Stopwatch sw) async {
-    final uri = Uri.parse(server.uploadUrl!);
-    final headers = {
-      'Content-Type': 'application/octet-stream',
-      'User-Agent': resolveAppUserAgent(),
-    };
-    final chunk = (server.uploadChunkBytes ?? total).clamp(1, total);
-    final data = Uint8List(chunk);
-    var sent = 0;
-    try {
-      while (sent < total && sw.elapsed < _uploadDeadline) {
-        final body = total - sent >= chunk
-            ? data
-            : Uint8List.sublistView(data, 0, total - sent);
-        final request = server.uploadMethod == 'POST'
-            ? client.post(uri, body: body, headers: headers)
-            : client.put(uri, body: body, headers: headers);
-        final response =
-            await request.timeout(_uploadDeadline - sw.elapsed);
-        if (response.statusCode >= 400) {
-          AppLog.I.debug(
-              '[speedtest] upload rejected: HTTP ${response.statusCode}');
-          return;
-        }
-        sent += body.length;
-        _ulBytesTotal += body.length;
-      }
-    } catch (e) {
-      AppLog.I.debug('[speedtest] upload stream aborted: $e');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -784,6 +784,47 @@ GET  /taildrop/service-files                   Service-file counters since proce
                                                  skipped_no_permission, expired, invalid, unknown_kind, skipped_scheme, no_handler,
                                                  last{kind,at,sha256} (value with reveal).
 
+=== Diagnostics screen (the same tests; a failed test is 200 with "error") ===
+
+GET  /diagnostics/targets                      Ready-made addresses: url_checks, stun_servers, network_quality_configs,
+                                                 speed_test_servers, speed_test_streams, path_mtu_target
+POST /diagnostics/url-check                    Body {url, app?, depth?, fresh?, udp?, headers?, exit?, max_bytes?}: how one
+                                                 address
+                                                 goes through the running core → {ok, failed_at, findings, stages:[{id,parent,
+                                                 kind,subject,result,ms,error,attrs}], reply:{status,headers,body}}.
+                                                 depth: full (default) | connect | route (which rule and exit, no
+                                                 connection) | dns (which DNS server answered and what). app = package
+                                                 whose traffic it imitates; url may be host:port or IP:port; udp = the route
+                                                 of UDP (calls, games), depth route or dns only; fresh = past the DNS cache; exit = a node or
+                                                 group tag instead of the rules (depth full only). 409 VPN off
+POST /diagnostics/stun                         Body {server?, exit?}: UDP and NAT type → {external_addr, latency_ms,
+                                                 nat_mapping, nat_filtering, verdict: open|restricted|symmetric|unknown,
+                                                 stages}. exit absent = by the rules. ≤30 s. 409 VPN off
+POST /diagnostics/network-quality              Body {config?, exit?}: speed and latency under load (RPM), ~20 s, spends tens
+                                                 of MB of traffic. 409 VPN off
+POST /diagnostics/speed-test                   Body {server?, streams?: 1..10, upload?}: → {ping_ms, download_mbps, upload_mbps,
+                                                 exit}. ≤2 min, spends up to hundreds of MB. Works without the VPN too
+                                                 Path MTU: POST /action/pathmtu
+
+=== Connections, build problems, catalog ===
+
+GET  /connections[?q=<substr>][&limit=N]       Live connections of the core, newest first: {id, app, domain, destination,
+                                                 network, rule, chain (exit first), up, down, started_at}. q searches
+                                                 domain, destination, app, rule and chain; limit 1..500, default 100
+POST /connections/close                        Body {"id": "..."} or {"all": true}
+GET  /nodes/status?tag=T                       WireGuard/AWG node in the core: state (never_built|building|up|asleep|torn_down|
+                                                 down|disabled), idle_s, peers:[{endpoint, last_handshake_s_ago (null = none
+                                                 this session: the server does not answer), rx, tx, session_rx, session_tx}]
+GET  /build                                    What the last config build left out and why: nodes (by config tag), sources
+                                                 (by source id), chains, rules and DNS servers with a missing target,
+                                                 directions without nodes, template. built=false — no build since start
+GET  /catalog/vars[?q=][&reveal=true]                        Variables of VPN Settings: name, type, default, value, options, title, tooltip
+GET  /catalog/presets[?q=]                     Rule presets: preset_id, title, description, default_enabled, locked, vars
+GET  /catalog/dns_servers[?q=]                 Ready-made DNS servers: tag, description, default_enabled, vars
+GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled}. POST {"enabled": bool,
+                                                 "nodes"?: [names]} — without nodes all of them
+POST /action/clear-dns-cache                   Drop cached DNS answers of the running core; connections stay. 409 VPN off
+
 === Diagnostics ===
 
 GET /diag/dump                                 Full JSON pack from DumpBuilder.build (config + vars + subs + log + stderr + exit_info + logcat).
@@ -1112,6 +1153,23 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/taildrop/inbox/cancel', 'body': '{tag,index}', 'description': 'Cancel a file being received (index into receiving)'},
     {'method': 'PUT', 'path': '/taildrop/settings', 'params': {'rebuild': 'true|false'}, 'body': '{tag,autosave?,commands?,allow?}', 'description': 'autosave / commands = enabled, stored inverted as node record fields disable_taildrop_autosave / disable_taildrop_commands (at once) and Allow Taildrop (node body; after rebuild + reload-vpn)'},
     {'method': 'GET', 'path': '/taildrop/service-files', 'params': {'reveal': 'true|false'}, 'description': 'Service-file counters since process start; last executed command {kind,at,sha256}, value with reveal'},
+    // Diagnostics screen
+    {'method': 'GET', 'path': '/diagnostics/targets', 'description': 'Ready-made addresses of the Diagnostics screen'},
+    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/speed-test', 'body': '{server?, streams?: 1..10, upload?: bool}', 'description': 'Speed Test → {ping_ms,download_mbps,upload_mbps,exit}; ≤2 min, up to hundreds of MB of traffic; works without the VPN'},
+    // Connections, build problems, catalog
+    {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
+    {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},
+    {'method': 'GET', 'path': '/nodes/status', 'params': {'tag': 'node tag as in the config'}, 'description': 'WireGuard/AWG node in the running core: {state, idle_s, peers:[{public_key,endpoint,last_handshake_s_ago,rx,tx,session_rx,session_tx}]}; last_handshake_s_ago null = no handshake this session. 409 VPN off or not a WireGuard node'},
+    {'method': 'GET', 'path': '/build', 'description': 'What the last config build left out and why: nodes, sources, chains, rules, route_final, dns_servers, directions_without_nodes, template'},
+    {'method': 'GET', 'path': '/catalog/vars', 'params': {'q': 'substring', 'reveal': 'true|false (values of secrets)'}, 'description': 'Variables of VPN Settings: name, type, default, value, options, title, tooltip; write with PUT /settings/vars/{key}'},
+    {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled, locked, vars'},
+    {'method': 'GET', 'path': '/catalog/dns_servers', 'params': {'q': 'substring'}, 'description': 'Ready-made DNS servers: tag, description, default_enabled, vars'},
+    {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled}'},
+    {'method': 'POST', 'path': '/subs/{id}/nodes', 'params': {'rebuild': 'true|false'}, 'body': '{enabled: bool, nodes?: [names as in GET]}', 'description': 'Turn nodes of a subscription on or off; without nodes all of them'},
+    {'method': 'POST', 'path': '/action/clear-dns-cache', 'description': 'Drop cached DNS answers of the running core; connections stay. 409 VPN off'},
     // Diagnostics
     {'method': 'GET', 'path': '/diag/dump', 'description': 'Full DumpBuilder JSON-pack'},
     {'method': 'GET', 'path': '/diag/exit-info', 'description': 'ApplicationExitInfo entries (API 30+; empty on lower)'},

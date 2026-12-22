@@ -2,11 +2,13 @@ import 'dart:async';
 
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/import_rule.dart';
+import '../../../models/node_spec.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_entry.dart';
+import '../../node_hash.dart' show sourceDisableKeys;
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
@@ -91,6 +93,15 @@ Future<DebugResponse> subsHandler(DebugRequest req, DebugContext ctx) async {
     return _refresh(id, req, ctx);
   }
 
+  // /subs/{id}/nodes — узлы подписки и их переключатели.
+  if (segs.length == 2 && segs[1] == 'nodes') {
+    return switch (req.method) {
+      'GET' => _nodes(id, ctx),
+      'POST' => _setNodes(id, req, ctx),
+      _ => throw BadRequest('method ${req.method} not allowed on /subs/{id}/nodes'),
+    };
+  }
+
   // §346 — /subs/{id}/rules[...] — import-правила §302.
   if (segs[1] == 'rules') {
     // /subs/{id}/rules
@@ -141,6 +152,79 @@ Future<DebugResponse> _list(DebugContext ctx, DebugRequest req) async {
     out.add(serializeSourceEntry(e, reveal: reveal, liveEntry: liveEntry));
   }
   return JsonResponse(out);
+}
+
+/// Подписка [id] с прочитанными узлами: позиция, запись и имена узлов (§400 —
+/// тёзки нумеруются, имя совпадает с отметкой «выключен»).
+Future<(int, SubscriptionServers, Map<NodeSpec, String>)> _subscriptionNodes(
+    String id, SubscriptionController sub) async {
+  final at = sub.entries.indexWhere((e) => e.id == id);
+  if (at < 0) throw NotFound('sub: $id');
+  final entry = sub.entries[at];
+  if (entry.list is! SubscriptionServers) {
+    throw const Conflict('not a subscription: a single server is switched by '
+        'PATCH /subs/{id} {"enabled"}, a folder member by '
+        'PATCH /folders/{id}/members/{idx}');
+  }
+  await sub.ensureHydrated(entry);
+  final idx = sub.entries.indexOf(entry);
+  final list = entry.list;
+  if (idx < 0 || list is! SubscriptionServers) throw NotFound('sub: $id');
+  return (idx, list, sourceDisableKeys(list.nodes));
+}
+
+List<Map<String, Object?>> _nodeRows(
+        SubscriptionServers list, Map<NodeSpec, String> names) =>
+    [
+      for (final n in list.nodes)
+        if (names[n] case final name?)
+          {
+            'node': name,
+            'protocol': n.protocol,
+            'enabled': !list.disabledHashes.containsKey(name),
+          },
+    ];
+
+Future<DebugResponse> _nodes(String id, DebugContext ctx) async {
+  final (_, list, names) = await _subscriptionNodes(id, ctx.requireSub());
+  return JsonResponse({'nodes': _nodeRows(list, names)});
+}
+
+/// `POST /subs/{id}/nodes {"enabled": bool, "nodes"?: [name…]}` — без `nodes`
+/// переключаются все. Имена — как в `GET`; незнакомое имя — 404, ничего не
+/// меняется.
+Future<DebugResponse> _setNodes(
+    String id, DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, const {'enabled', 'nodes'});
+  final enabled = fieldBool(body, 'enabled');
+  if (enabled == null) throw const BadRequest('field "enabled" required');
+  final sub = ctx.requireSub();
+  final (idx, list, names) = await _subscriptionNodes(id, sub);
+  if (!body.containsKey('nodes')) {
+    await sub.setAllSubscriptionNodes(idx, enabled: enabled);
+  } else {
+    final raw = body['nodes'];
+    if (raw is! List || raw.isEmpty || raw.any((n) => n is! String)) {
+      throw const BadRequest('nodes: a non-empty list of names');
+    }
+    final wanted = raw.cast<String>().toSet();
+    final unknown = wanted.difference(names.values.toSet());
+    if (unknown.isNotEmpty) throw NotFound('nodes: ${unknown.join(', ')}');
+    for (final n in list.nodes) {
+      final name = names[n];
+      if (!wanted.contains(name)) continue;
+      // Поштучно: включение снимает вердикт ядра, как переключатель на экране.
+      if (list.disabledHashes.containsKey(name) == enabled) {
+        await sub.toggleSubscriptionNode(idx, n);
+      }
+    }
+  }
+  final now = sub.entries[idx].list as SubscriptionServers;
+  return JsonResponse({
+    'ok': true,
+    'nodes': _nodeRows(now, names),
+    ...await maybeRebuild(req, ctx),
+  });
 }
 
 Future<DebugResponse> _single(String id, DebugContext ctx, DebugRequest req) async {

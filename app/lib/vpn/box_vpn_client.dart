@@ -693,6 +693,18 @@ class BoxVpnClient {
 
   /// Сети телефона: адреса, маршруты по умолчанию, DNS. Пусто — канал не
   /// ответил.
+  /// Разрешения Android, данные приложению (`PermissionFacts.kt`).
+  Future<Map<String, bool>> getPermissionFacts() async {
+    final r = await _invoke<Map<dynamic, dynamic>>(
+      _Methods.getPermissionFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return {
+      for (final e in (r ?? const {}).entries) '${e.key}': e.value == true,
+    };
+  }
+
   Future<List<Map<String, Object?>>> getNetworkFacts() async {
     final r = await _invoke<List<dynamic>>(
       _Methods.getNetworkFacts,
