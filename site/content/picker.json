@@ -1,0 +1,55 @@
+{
+ "text": {
+  "en": {"h": "Find your case in three questions", "p": "Answer and get the walkthroughs that fit.", "wait": "Answer all three questions.", "res": "These fit:", "all": "All cases",
+         "pc": "On a computer the same core runs in Sing-Box Launcher.", "pcget": "Download Sing-Box Launcher"},
+  "ru": {"h": "Подбор за три вопроса", "p": "Ответьте — и получите подходящие разборы.", "wait": "Ответьте на все три вопроса.", "res": "Вам подойдёт:", "all": "Все кейсы",
+         "pc": "На компьютере то же ядро работает в Sing-Box Launcher.", "pcget": "Скачать Sing-Box Launcher"}
+ },
+ "q": [
+  {"id": "have", "en": "What do you have?", "ru": "Что у вас есть?", "a": [
+    ["server", "My own server", "Свой сервер"],
+    ["sub", "A subscription or keys", "Подписка или ключи"],
+    ["none", "Nothing yet", "Пока ничего"]]},
+  {"id": "need", "en": "What do you need?", "ru": "Что нужно?", "a": [
+    ["start", "Just get it running", "Просто запустить"],
+    ["multi", "Several networks at once", "Несколько сетей сразу"],
+    ["split", "Some apps past the VPN", "Часть приложений мимо VPN"],
+    ["home", "Home devices from far away", "Домашние устройства издалека"],
+    ["stable", "A connection that does not drop", "Чтобы связь не обрывалась"],
+    ["safe", "Privacy and DNS", "Приватность и DNS"]]},
+  {"id": "where", "en": "Where?", "ru": "Где?", "a": [
+    ["phone", "Phone", "Телефон"],
+    ["pc", "Computer", "Компьютер"],
+    ["tv", "TV", "Телевизор"]]}
+ ],
+ "map": {
+  "phone": {
+   "start": {"server": ["sing-box-android-import-config", "vless-reality-xhttp-android", "migrate-from-other-clients"],
+             "sub": ["sing-box-android-import-config", "find-server-among-hundreds-filter-sort-android", "subscription-app-not-supported-empty-list"],
+             "none": ["free-vpn-android-without-server", "open-source-vpn-client-no-ads-no-account", "sing-box-android-import-config"]},
+   "multi": {"server": ["android-one-vpn-three-networks", "vless-over-warp-android", "tailscale-and-wireguard-android"],
+             "sub": ["several-vpn-subscriptions-one-app", "two-vpns-at-once-android", "android-one-vpn-three-networks"],
+             "none": ["free-vpn-android-without-server", "two-tailscale-networks-android", "zerotier-netbird-with-vpn"]},
+   "split": {"*": ["split-tunneling-android", "banking-app-direct-rest-vpn-android", "domestic-sites-direct-rest-through-vpn"]},
+   "home":  {"*": ["home-nas-tailscale-and-vpn-android", "tailscale-exit-node-android", "local-network-printer-nas-with-vpn-android"]},
+   "stable": {"server": ["vpn-keeps-disconnecting-android", "auto-switch-vpn-servers", "mtu-mobile-network"],
+              "sub": ["auto-switch-vpn-servers", "check-vpn-keys-list-remove-dead-android", "vpn-keeps-disconnecting-android"],
+              "none": ["warp-not-connecting", "vpn-keeps-disconnecting-android", "vpn-battery-drain-android"]},
+   "safe":  {"server": ["dns-leak-android-vpn", "double-hop-vpn-android", "vpn-drops-traffic-leak-android"],
+             "sub": ["dns-leak-android-vpn", "vpn-drops-traffic-leak-android", "ad-blocking-with-vpn-android"],
+             "none": ["open-source-vpn-client-no-ads-no-account", "dns-leak-android-vpn", "ad-blocking-with-vpn-android"]}
+  },
+  "pc": {
+   "start": {"*": ["sing-box-gui-windows", "sing-box-client-macos", "sing-box-gui-linux"]},
+   "multi": {"*": ["split-tunneling-desktop", "which-program-connects-where-windows-mac", "vless-client-windows"]},
+   "split": {"*": ["split-tunneling-desktop", "which-program-connects-where-windows-mac"]},
+   "home":  {"*": ["manage-sing-box-openwrt-remote", "send-files-phone-computer-tailscale-taildrop", "transfer-vpn-settings-new-phone-desktop"]},
+   "stable": {"*": ["vpn-stays-on-after-closing-app-mac-windows", "which-program-connects-where-windows-mac"]},
+   "safe":  {"*": ["which-program-connects-where-windows-mac", "split-tunneling-desktop"]}
+  },
+  "tv": {
+   "*": {"*": ["vpn-android-tv-setup-from-phone", "tailscale-exit-node-android", "android-auto-chromecast-with-vpn"]},
+   "home": {"*": ["vpn-android-tv-setup-from-phone", "home-router-vpn-phone-away-from-home", "tailscale-exit-node-android"]}
+  }
+ }
+}

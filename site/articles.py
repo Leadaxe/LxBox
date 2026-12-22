@@ -97,6 +97,7 @@ def build(B):
 {json.dumps(ld, ensure_ascii=False, indent=1)}
 </script>
 <style>{B['CSS']}{CSS}</style>
+{B['HEAD_JS'](up)}
 </head>
 <body>
 <header class="site-head"><div class="w"><a class="brand" href="{up}{pre[lang] or './' if not up else pre[lang]}"><img src="{up}assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="{x['lang']}">{nav}</nav></div></header>
@@ -158,7 +159,7 @@ def build(B):
             {'@type': 'CollectionPage', 'name': x['list_title'], 'description': x['list_desc'], 'url': url, 'inLanguage': lang},
             {'@type': 'ItemList', 'itemListElement': [{'@type': 'ListItem', 'position': n + 1, 'url': f'{BASE}{pre[lang]}{s}/', 'name': A[s][lang]['h1']} for n, s in enumerate(s for _, ss in groups for s in ss)]},
             crumbs(lang)]}
-        main = f'<nav class="crumb" aria-label="{x["crumbs"]}"><a href="../">L×Box</a> › {x["cases"]}</nav>\n<div class="art" style="padding-bottom:12px"><h1>{x["list_h1"]}</h1><p class="lead">{x["list_lead"]}</p></div>\n<div class="find" id="find" hidden data-search="{FIND[lang][0]}" data-topics="{FIND[lang][1]}" data-all="{FIND[lang][2]}" data-shown="{FIND[lang][3]}" data-none="{FIND[lang][4]}"></div>\n{body}<script defer src="{"../" * (2 if lang != "en" else 1)}assets/cases.js?v=1"></script><section class="end"><h2>{x["install"]}</h2><p>{x["install_p"]}</p>{install(lang)}</section>'
+        main = f'<nav class="crumb" aria-label="{x["crumbs"]}"><a href="../">L×Box</a> › {x["cases"]}</nav>\n<div class="art" style="padding-bottom:12px"><h1>{x["list_h1"]}</h1><p class="lead">{x["list_lead"]}</p></div>\n<div class="find" id="find" hidden data-search="{FIND[lang][0]}" data-topics="{FIND[lang][1]}" data-all="{FIND[lang][2]}" data-shown="{FIND[lang][3]}" data-none="{FIND[lang][4]}"></div>\n{body}<section class="end"><h2>{x["install"]}</h2><p>{x["install_p"]}</p>{install(lang)}</section>'
         write(pre[lang] + 'cases', shell(lang, 'cases/', x['list_title'], x['list_desc'], ld, main))
     # записи для sitemap.xml
     urls = ''

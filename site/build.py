@@ -134,9 +134,40 @@ NAMES = [('en', 'English'), ('ru', 'Русский'), ('zh', '简体中文')]
 _T = pathlib.Path(__file__).parent / 'theme'
 _css = lambda n: '\n' + ''.join(l for l in (_T / n).read_text(encoding='utf-8').splitlines(True) if not l.startswith('/*'))
 SITE_CSS = _css('tokens.css') + _css('chrome.css')
-BASE_CSS = SITE_CSS + _css('base.css')
+BASE_CSS = SITE_CSS + _css('base.css') + _css('live.css')
 CSS = BASE_CSS + _css('home.css')
 e = html.escape
+UI = json.loads((pathlib.Path(__file__).parent / 'content/ui.json').read_text(encoding='utf-8'))
+PICK = json.loads((pathlib.Path(__file__).parent / 'content/picker.json').read_text(encoding='utf-8'))
+ART = articles.load()
+# В <head> каждой страницы: тема до первой отрисовки и общий скрипт
+HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=1"></script>'
+
+def picker(k):
+    if k not in PICK['text']: return ''
+    t = PICK['text'][k]; i = 1 if k == 'en' else 2
+    slugs = []
+    for w in PICK['map'].values():
+        for n in w.values():
+            for ss in n.values():
+                for s in ss:
+                    if s not in ART: sys.exit(f'picker.json: нет материала {s}')
+                    if s not in slugs: slugs.append(s)
+    qs = ''.join(f'<fieldset data-q="{q["id"]}"><legend>{e(q[k])}</legend><div>' + ''.join(f'<button type="button" value="{a[0]}" aria-pressed="false">{e(a[i])}</button>' for a in q['a']) + '</div></fieldset>\n' for q in PICK['q'])
+    cards = ''.join(f'<li data-s="{s}" hidden><h3><a href="{s}/">{articles.inline(ART[s][k]["h1"], str)}</a></h3><p>{e(ART[s][k]["card"])}</p></li>\n' for s in slugs)
+    get = f'<ul class="get get-phone"><li><a class="p" href="{PLAY}">Google Play</a></li><li><a href="{L[k]["fdroid"]}">F-Droid</a></li><li><a href="{REL}">GitHub Releases</a></li></ul>'
+    getpc = f'<div class="get-pc" hidden><p class="s">{e(t["pc"])}</p><ul class="get"><li><a class="p" href="{LAUNCHER}/releases/latest">{e(t["pcget"])}</a></li></ul></div>'
+    return f'''<section class="pick" id="pick" hidden data-map="{e(json.dumps(PICK['map'], ensure_ascii=False, separators=(',', ':')))}"><div class="w">
+<h2>{e(t['h'])}</h2>
+<p class="s">{e(t['p'])}</p>
+{qs}<p class="wait">{e(t['wait'])}</p>
+<div class="res" hidden><h3>{e(t['res'])}</h3>
+<ul class="cards">
+{cards}</ul>
+{get}{getpc}
+<p class="s"><a href="cases/">{e(t['all'])}</a></p></div>
+</div></section>
+'''
 # Разбор к каждому пункту раздела «Для чего его ставят» (по порядку пунктов)
 USE_CASE = ['android-one-vpn-three-networks', 'vless-over-warp-android', 'two-tailscale-networks-android', None,None, 'wireguard-and-warp-android']
 
@@ -145,12 +176,15 @@ def diagram(d):
     for i, y in enumerate(ys):
         col = ['var(--hot)', 'var(--ink)', 'var(--hot)'][i]
         dash = ' stroke-dasharray="7 6"' if i == 2 else ''
+        o.append('<g class="ln">')
+        o.append(f'<rect x="0" y="{y-38}" width="420" height="60" fill="transparent"/>')
+        o.append(f'<text x="4" y="{y-17}">{e(d["apps"][i])}</text>')
+        o.append(f'<text x="410" y="{y-17}" text-anchor="end">{e(d["exits"][i])}</text>')
         o.append(f'<path d="M12 {y}H100C125 {y} 125 130 150 130" fill="none" stroke="{col}" stroke-width="4"{dash}/>')
         o.append(f'<path d="M270 130C295 130 295 {y} 320 {y}H398" fill="none" stroke="{col}" stroke-width="4"{dash}/>')
         o.append(f'<path d="M396 {y-8}L410 {y}L396 {y+8}Z" fill="{col}"/>')
         o.append(f'<circle cx="12" cy="{y}" r="7" fill="var(--bg)" stroke="{col}" stroke-width="4"/>')
-        o.append(f'<text x="4" y="{y-17}">{e(d["apps"][i])}</text>')
-        o.append(f'<text x="410" y="{y-17}" text-anchor="end">{e(d["exits"][i])}</text>')
+        o.append('</g>')
     o.append('<rect x="148" y="92" width="124" height="76" rx="14" fill="var(--core)"/>')
     o.append('<text class="c" x="210" y="126" text-anchor="middle" style="font-size:20px;font-weight:800">L×Box</text>')
     o.append(f'<text class="c" x="210" y="148" text-anchor="middle">{e(d["rules"])}</text>')
@@ -210,6 +244,7 @@ def page(k):
 {json.dumps(ld, ensure_ascii=False, indent=1)}
 </script>
 <style>{CSS}</style>
+{HEAD_JS(up)}
 </head>
 <body>
 <header class="site-head"><div class="w"><a class="brand" href="./"><img src="{up}assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="{t['langs']}">{langs}</nav></div></header>
@@ -220,10 +255,11 @@ def page(k):
 <p class="lead">{e(t['lead'])}</p>
 <ul class="get" aria-label="{e(t['get'])}"><li><a class="p" href="{PLAY}">Google Play</a></li><li><a href="{t['fdroid']}">F-Droid</a></li><li><a href="{REL}">GitHub Releases</a></li></ul>
 <p class="s">{e(t['under'])}</p>
+<p class="live" id="live" hidden data-repo="Leadaxe/LxBox" data-href="{REL}"></p>
 </div>
 <figure class="dg">{diagram(t['dg'])}<figcaption>{e(t['dg']['cap'])}</figcaption></figure>
 </section>
-<section class="w">
+{picker(k)}<section class="w">
 <h2>{e(t['uses_h'])}</h2>
 <ul class="uses">
 {uses}</ul>
@@ -289,7 +325,7 @@ print('статей:', len(A), '(en и ru)')
 (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n')
 # Общая основа оформления отдельным файлом: её подключают страницы вне сборщика (статистика)
 (OUT / 'assets').mkdir(exist_ok=True)
-(OUT / 'assets/cases.js').write_text((_T / 'cases.js').read_text(encoding='utf-8'), encoding='utf-8')
+(OUT / 'assets/site.js').write_text('var UI=' + json.dumps(UI, ensure_ascii=False, separators=(',', ':')) + ';\n' + (_T / 'site.js').read_text(encoding='utf-8'), encoding='utf-8')
 (OUT / 'assets/site.css').write_text('/* L×Box: цвета, шрифт, шапка и подвал сайта. Собирается из темы, руками не править. */' + SITE_CSS, encoding='utf-8')
 
 # Картинки пересобираются только по ключу --assets: повторное сжатие меняет байты без причины
