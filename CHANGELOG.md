@@ -10,6 +10,14 @@
 
 ### Changed
 
+- **Core sing-box-lx `v1.14.10-lx.60`.** A WARP node over WireGuard no longer
+  hangs for good after a network change; WireGuard and AmneziaWG nodes with a
+  dead server stop draining the battery; sites over IPv6 through WARP over HTTP/3
+  no longer hang in a narrow network. (RU: Ядро sing-box-lx `v1.14.10-lx.60`. Узел
+  WARP через WireGuard больше не зависает насовсем после смены сети; узлы
+  WireGuard и AmneziaWG с недоступным сервером не расходуют батарею; сайты по
+  IPv6 через WARP по HTTP/3 не виснут в узкой сети.)
+
 - **Core sing-box-lx `v1.15.0-lx.1-rc.8`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that
