@@ -15,7 +15,7 @@ L×Box — бесплатный VPN- и прокси-клиент для Android
 
 Опытным пользователям L×Box даёт полный контроль над сетевым трафиком:
 
-- более 12 протоколов, работающих одновременно в любых комбинациях, включая WireGuard · AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN;
+- 15 протоколов, работающих одновременно в любых комбинациях, включая WireGuard · AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN;
 - любые сочетания серверов, многоступенчатые цепочки туннелей, балансировка трафика и автовыбор соединения;
 - маршрутизация по приложениям, доменам, IP-адресам и другим признакам;
 - тонкая настройка DNS;
@@ -132,7 +132,7 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 
 Добавляйте серверы по URL подписки, прямой ссылке, WireGuard URI/INI, профилю OpenVPN `.ovpn`, Amnezia `vpn://`-ссылке, raw sing-box JSON — отдельным outbound'ом или **конфигом целиком**, из которого приезжают узлы, группы автовыбора и цепочки detour — или через **Import from file…** (локальный `.txt`/`.json`/`.conf`/`.ovpn`; файл более чем с одной нодой становится файловой подпиской). Умный диалог вставки определяет формат автоматически и показывает превью. Включение/отключение подписок без удаления. Офлайн-rehydrate — ноды восстанавливаются из кеша тела при старте приложения.
 
-- **13 протоколов**: VLESS (вкл. постквантовое шифрование ML-KEM-768), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (вкл. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://`-ссылки**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **Tailscale** (endpoint sing-box, который сам входит в ваш tailnet; пресет Tailscale даёт каждому узлу его MagicDNS-сервер и ведёт трафик tailnet к нему через `preferred_by`, без жёстких правил `.ts.net` и маршрутов `100.64.0.0/10`)
+- **15 протоколов**: VLESS (вкл. постквантовое шифрование ML-KEM-768), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (вкл. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://`-ссылки**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (профили `.ovpn`), **Tailscale** (endpoint sing-box, который сам входит в ваш tailnet; пресет Tailscale даёт каждому узлу его MagicDNS-сервер и ведёт трафик tailnet к нему через `preferred_by`, без жёстких правил `.ts.net` и маршрутов `100.64.0.0/10`)
 - Форматы: Base64, Xray JSON Array (вкл. цепочки dialerProxy и все протоколы массива), plain text, sing-box JSON — outbound, массив, конфиг целиком или массив конфигов, с группами и цепочками `detour`
 - **Дедупликация узлов** — один сервер, перечисленный в подписке несколько раз, становится одним узлом
 - **Авто-узлы** — провайдерский пункт «Авто | Лучший сервер» приезжает одним узлом с пулом внутри: в строке виден режим и состав (`🔀 [15/7]` — балансировка, `🎯 [3]` — один быстрейший). Свой авто-узел можно собрать в папке: «Add auto node…» — членство по regex-правилу, списку галочками или «все серверы папки»
@@ -444,7 +444,7 @@ sing-box JSON
 ```
 
 - **Bundled-ядро** — [sing-box-lx](https://github.com/Leadaxe/sing-box-lx), форк sing-box ветки 1.14 с собственными расширениями: AmneziaWG 2.0, нативный XHTTP, round-robin-балансировщик, idle-suspend простаивающих туннелей, MASQUE / CONNECT-IP outbound, DNS-группы, доступ к конфигу работающего ядра, краш- и OOM-репорты. Управляющий канал — libbox `CommandClient` (без Clash API, без открытого порта). Точная версия пинится в [`app/android/libbox.version`](app/android/libbox.version); AAR скачивается из GitHub Releases форка скриптом `scripts/fetch-libbox.sh` с проверкой SHA256
-- **Sealed `NodeSpec`** — 12 протоколов, полиморфный `emit(vars)` / `toUri()` (round-trip-инвариант)
+- **Sealed `NodeSpec`** — типизированные модели протоколов, полиморфный `emit(vars)` / `toUri()` (round-trip-инвариант)
 - **`EmitContext`** — пробрасывает шаблонные vars в per-node emit
 - **`ValidationResult`** — типизированные проблемы: dangling refs, пустой urltest, невалидный selector default
 

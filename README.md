@@ -18,7 +18,7 @@ is ready to use right away.
 
 Experienced users get full control over their network traffic:
 
-- more than 12 protocols running at the same time in any combination, including WireGuard ·
+- 15 protocols running at the same time in any combination, including WireGuard ·
   AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 ·
   TUIC · OpenVPN;
 - any mix of servers, multi-hop tunnel chains, load balancing and automatic server
@@ -170,7 +170,7 @@ precise behaviour; the sections below are the tour.
 
 Add servers by subscription URL, direct proxy link, WireGuard URI/INI, OpenVPN `.ovpn` profile, Amnezia `vpn://` link, raw sing-box JSON — a single outbound or a **whole config**, from which nodes, auto-select groups and detour chains are imported — or **Import from file…** (a local `.txt`/`.json`/`.conf`/`.ovpn`; a file with more than one node becomes a file-backed subscription). The smart-paste dialog auto-detects the format and previews the content. Enable/disable subscriptions without deleting them. Offline rehydrate — nodes are restored from the body cache on app restart.
 
-- **13 protocols**: VLESS (incl. post-quantum ML-KEM-768 encryption), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (incl. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://` links**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **Tailscale** (a sing-box endpoint that joins your tailnet; the Tailscale preset gives each node its MagicDNS server and routes tailnet traffic to it by `preferred_by`, without fixed `.ts.net` rules or `100.64.0.0/10` routes)
+- **15 protocols**: VLESS (incl. post-quantum ML-KEM-768 encryption), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (incl. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://` links**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (`.ovpn` profiles), **Tailscale** (a sing-box endpoint that joins your tailnet; the Tailscale preset gives each node its MagicDNS server and routes tailnet traffic to it by `preferred_by`, without fixed `.ts.net` rules or `100.64.0.0/10` routes)
 - Formats: Base64, Xray JSON Array (incl. dialerProxy chains and every protocol in the array), plain text, sing-box JSON — outbound, array, whole config or array of configs, with groups and `detour` chains
 - **Node deduplication** — one server listed several times across a subscription collapses into a single node
 - **Auto nodes** — a provider's "Auto | Best server" entry arrives as one node with a pool inside: the row shows mode and contents (`🔀 [15/7]` — load balance, `🎯 [3]` — single fastest). You can build your own inside a folder: "Add auto node…" — membership by regex rule, by checkbox list, or "all servers in this folder"
@@ -482,7 +482,7 @@ sing-box JSON
 ```
 
 - **Bundled core** — [sing-box-lx](https://github.com/Leadaxe/sing-box-lx), a fork of the sing-box 1.14 branch with its own extensions: AmneziaWG 2.0, native XHTTP, the round-robin load balancer, idle-suspend for unreachable tunnels, a MASQUE / CONNECT-IP outbound, DNS groups, access to the running core's config, and crash/OOM reporting. The control channel runs over libbox `CommandClient` (no Clash API, no open port). The exact version is pinned in [`app/android/libbox.version`](app/android/libbox.version); the AAR is fetched from the fork's GitHub Releases by `scripts/fetch-libbox.sh` with SHA256 verification
-- **Sealed `NodeSpec`** — 12 protocols, polymorphic `emit(vars)` / `toUri()` (round-trip invariant)
+- **Sealed `NodeSpec`** — typed protocol models, polymorphic `emit(vars)` / `toUri()` (round-trip invariant)
 - **`EmitContext`** — passes template vars into per-node emit
 - **`ValidationResult`** — typed issues: dangling refs, empty urltest, invalid selector default
 

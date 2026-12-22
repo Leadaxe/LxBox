@@ -67,8 +67,8 @@
 ## 功能一览
 
 - **协议：** VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC v5、NaïveProxy、AnyTLS、SSH、SOCKS、
-  WireGuard / AmneziaWG、MASQUE（Cloudflare WARP）、TrustTunnel、Tailscale。
-- **导入：** 订阅 URL、分享链接、WireGuard 与 AmneziaWG `.conf`、Amnezia `vpn://` 链接、Xray JSON、
+  WireGuard / AmneziaWG、MASQUE（Cloudflare WARP）、TrustTunnel、OpenVPN、Tailscale。
+- **导入：** 订阅 URL、分享链接、WireGuard 与 AmneziaWG `.conf`、OpenVPN 配置文件（`.ovpn`）、Amnezia `vpn://` 链接、Xray JSON、
   sing-box JSON（单个 outbound 或整份配置）。
 - **路由：** 按应用、域名、IP、端口、协议和 Wi-Fi 网络设置规则。规则指向“方向”，即一组命名的服务器；
   多个方向可以同时工作。
