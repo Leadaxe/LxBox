@@ -235,10 +235,6 @@ key-direction 1
 <p>WireGuard configs and VLESS links are added with <b>⋮ → Paste from clipboard</b>, and Tailscale has its own tab in <b>Add server…</b>.</p>
 <h2 id="how-to-check">How to check</h2>
 <p>Open an address behind the OpenVPN server, then tap the connection in <b>Statistics</b>: the server is named there. If the server is your general exit, its <b>Diagnostics</b> tab <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-sends-a-test-request-through-one-node">sends a test request</a> through it. With <b>Only its own networks</b> on, the row shows <code>no route</code> in place of a ping, which is normal.</p>
-<h2 id="ovpn-import-is-planned">.ovpn import is planned</h2>
-<p>Opening an <code>.ovpn</code> file directly is planned as a distant task, with no date. To vote or describe your case, write in <a href="https://github.com/Leadaxe/LxBox/issues/217">the OpenVPN request on GitHub</a>: it is closed for now, but comments are open. The most useful detail is where your file comes from and how you sign in.</p>
-<p>Even when import appears, it will not take:</p>
-<ul><li>a file without the username and password inside, if the server asks for them;</li><li>sign-in with a one-time code or through a browser;</li><li>a private key protected by a password.</li></ul>
 <h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
 <p><b><code>cipher</code> copied as it is.</b> In JSON the field with that name belongs to the static-key mode. With certificates, use <code>data_ciphers_fallback</code>.</p>
 <p><b>File paths.</b> A line like <code>ca ca.crt</code> points to a file next to the config. The phone has no such file: paste its contents.</p>
