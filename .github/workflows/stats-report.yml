@@ -1,6 +1,6 @@
-# Открытая страница статистики L×Box: раз в сутки забирает готовую страницу с сервера статистики
-# по закрытому ключу и кладёт её в ветку gh-pages, в папку stats/report/ (остальное в ветке не трогает).
-# Адрес: https://leadaxe.github.io/LxBox/stats/report/
+# Открытая страница статистики L×Box: раз в сутки забирает готовые страницы с сервера статистики
+# по закрытому ключу и кладёт их в ветку gh-pages, в папку stats/report/ (остальное в ветке не трогает).
+# Адреса: https://leadaxe.github.io/LxBox/stats/report/ (английская) и …/stats/report/ru/ (русская)
 name: stats-report
 
 on:
@@ -23,26 +23,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: gh-pages
-      - name: Fetch the page
+      - name: Fetch the pages
         env:
           STATS_PUBLIC_TOKEN: ${{ secrets.STATS_PUBLIC_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$STATS_PUBLIC_TOKEN"
-          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 20 \
-            -H "Authorization: Bearer $STATS_PUBLIC_TOKEN" \
-            -o "$RUNNER_TEMP/report.html" \
-            https://stats.lxbox-bot.workers.dev/public_report
-          # не публиковать обрезанный или чужой ответ
-          grep -q "Статистика L×Box" "$RUNNER_TEMP/report.html"
-          grep -q "</html>" "$RUNNER_TEMP/report.html"
-          test "$(wc -c < "$RUNNER_TEMP/report.html")" -gt 2000
-          mkdir -p stats/report
-          cp "$RUNNER_TEMP/report.html" stats/report/index.html
+          # страница на сервере → файл в ветке: английская (основная) и русская
+          fetch() {
+            curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 20 \
+              -H "Authorization: Bearer $STATS_PUBLIC_TOKEN" \
+              -o "$RUNNER_TEMP/report.html" \
+              "https://stats.lxbox-bot.workers.dev/$1"
+            # не публиковать обрезанный или чужой ответ
+            grep -q "Статистика L×Box" "$RUNNER_TEMP/report.html"
+            grep -q "</html>" "$RUNNER_TEMP/report.html"
+            test "$(wc -c < "$RUNNER_TEMP/report.html")" -gt 2000
+            mkdir -p "$2"
+            cp "$RUNNER_TEMP/report.html" "$2/index.html"
+          }
+          fetch public_report stats/report
+          fetch public_report/ru stats/report/ru
       - name: Commit only stats/report
         run: |
           set -euo pipefail
-          git add stats/report/index.html
+          git add stats/report/index.html stats/report/ru/index.html
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "stats report: daily update"
