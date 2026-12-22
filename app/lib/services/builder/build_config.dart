@@ -1005,7 +1005,12 @@ Future<BuildResult?> _buildConfig({
       ...linkBuild.emitted, // фича 033 — группы из ссылок
     };
     var finalTag = settings.routeFinal;
-    if (!validFinals.contains(finalTag)) {
+    final literal = kRouteFinalLiterals[finalTag];
+    if (literal != null) {
+      emitWarnings.add('Route final "$finalTag" is not an outbound — '
+          'switched to $literal.');
+      finalTag = literal;
+    } else if (!validFinals.contains(finalTag)) {
       emitWarnings.add(
           'Route final "$finalTag" no longer exists — switched to vpn-1.');
       routeFinalMissing = finalTag; // §784 — снек на Home

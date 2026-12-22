@@ -527,6 +527,13 @@
 
 ### Fixed
 
+- **"Block everything else" brought by a backup stays a block.** Default traffic
+  set to `reject` or `drop` in the launcher went through the VPN after the import;
+  now it is blocked, and `direct` goes directly. (RU: «Блокировать всё остальное»
+  из бэкапа остаётся блокировкой. Default traffic со значением `reject` или
+  `drop` из лаунчера после импорта уходил в VPN; теперь он блокируется, а
+  `direct` идёт напрямую.)
+
 - **Importing settings onto a new phone with Merge kept the factory VPN ① and
   VPN ②.** The filter of VPN ① from the file was lost, a VPN ② removed on the old
   phone appeared, presets turned off or removed there came back. Routing never
