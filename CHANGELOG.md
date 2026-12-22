@@ -10,6 +10,16 @@
 
 ### Changed
 
+- **An XHTTP node whose session id settings the core rejects is dropped with a
+  warning.** A subscription node with, for example, `Base62` and length 4 used
+  to reach the core, which refused the whole config, so autostart stopped. Now
+  only that node is dropped; the other nodes work
+  ([task 726](docs/spec/tasks/726-xhttp-session-id-table-length.md), contract
+  1.1.248). (RU: XHTTP-узел с настройками идентификатора сессии, которые ядро
+  отвергает, отбрасывается с предупреждением. Узел подписки, например с
+  `Base62` и длиной 4, доходил до ядра, ядро отвергало весь конфиг, и
+  автозапуск вставал. Теперь уходит только этот узел, остальные работают.)
+
 - **WARP MASQUE: a new node gets MTU 1300 instead of 1280.** At 1280 QUIC over
   IPv6 through WARP did not come up. Nodes you already have keep their MTU.
   (RU: WARP MASQUE: mtu 1300 по умолчанию для новых узлов вместо 1280 — при 1280

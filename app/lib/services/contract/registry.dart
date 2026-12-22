@@ -222,6 +222,12 @@ final class FieldSchema {
   late final Map<String, dynamic>? minWhen =
       (raw['min_when'] as Map?)?.cast<String, dynamic>();
 
+  /// Контракт 1.1.248 — `id_space`: ёмкость пространства идентификаторов.
+  /// Поле — диапазон длины, сосед `alphabet` — алфавит; ядро xhttp отвергает
+  /// весь конфиг, если len(alphabet)^min < `min` (см. [idSpaceSufficient]).
+  late final Map<String, dynamic>? idSpace =
+      (raw['id_space'] as Map?)?.cast<String, dynamic>();
+
   // §772 (волна 4) — части [defaultWhen] и [minWhen], которые санитайзер
   // спрашивает у каждого отсутствующего поля каждого узла.
 

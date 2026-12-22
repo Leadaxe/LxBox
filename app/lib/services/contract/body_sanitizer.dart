@@ -2156,6 +2156,40 @@ final class _Ctx {
         break;
       }
     }
+
+    // Контракт 1.1.248 — `id_space`: пара алфавит/длина, которую ядро xhttp
+    // (`resolveSessionID`) отвергает вместе со ВСЕМ конфигом. Судится только
+    // когда заданы оба поля — одно без другого уже разобрал `requires`.
+    // Зеркало `nodeflow.applyIDSpace` лаунчера.
+    for (final key in order) {
+      if (!kept.containsKey(key)) continue;
+      final rule = fields[key]?.idSpace; 
+      if (rule == null || rule['action'] != 'drop_node') continue;
+      final alphabetPath = rule['alphabet'] as String?;
+      final floor = rule['min'];
+      if (alphabetPath == null || floor is! num) continue;
+      final length = kept[key];
+      final table = _valueAt(alphabetPath, kept, prefix);
+      // Длина из extra Xray приходит числом (Int32Range: 4 → «4»): эмит
+      // стрингифицирует её позже, судить надо уже сейчас.
+      if (length is! String && length is! int) continue;
+      if (table is! String) continue;
+      final l = '$length'.trim(), t = table.trim();
+      if (l.isEmpty || t.isEmpty) continue;
+      final named = (rule['named'] as Map?)?.cast<String, dynamic>() ?? {};
+      if (idSpaceSufficient(t, l, named, floor)) continue;
+      final path = _join(prefix, key);
+      final shown = '${alphabetPath.split('.').last}=$t $key=$l';
+      final code = rule['code'] as String?;
+      if (code != null) {
+        warn(code,
+            path: path,
+            value: shown,
+            params: {'path': path, 'field': path, 'value': shown});
+      }
+      dropNode = true;
+      explicitDropNode = true;
+    }
   }
 
   /// Контракт 1.1.61 — `coerce_when`: годное значение из `values` поля
@@ -3128,4 +3162,33 @@ final class _Repair {
         path: path,
         value: RegistrySanitizer.renderWarningValue(original as Object));
   }
+}
+
+/// Контракт 1.1.248 — зеркало `resolveSessionID` ядра
+/// (`transport/v2rayxhttp/meta.go`) и `nodeflow.IDSpaceSufficient` лаунчера:
+/// имя алфавита разворачивается по [named] (регистр значим), алфавит обязан
+/// быть ASCII, длина — «N» или «N-M» (перевёрнутая пара допустима), нижняя
+/// граница выше нуля, len(alphabet)^min ≥ [minSpace].
+bool idSpaceSufficient(
+    String table, String length, Map<String, dynamic> named, num minSpace) {
+  final chars = named[table];
+  if (chars is String) table = chars;
+  if (table.codeUnits.any((c) => c > 127)) return false;
+  int? lo;
+  if (!length.contains('-')) {
+    lo = int.tryParse(length);
+  } else {
+    final i = length.indexOf('-');
+    final a = int.tryParse(length.substring(0, i).trim());
+    final b = int.tryParse(length.substring(i + 1).trim());
+    if (a != null && b != null) lo = b < a ? b : a;
+  }
+  if (lo == null || lo <= 0) return false;
+  if (table.length <= 1) return false;
+  var space = 1.0;
+  for (var i = 0; i < lo; i++) {
+    space *= table.length;
+    if (space >= minSpace) return true;
+  }
+  return space >= minSpace;
 }
