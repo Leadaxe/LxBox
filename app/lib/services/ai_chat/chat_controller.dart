@@ -464,7 +464,15 @@ class AiChatController extends ChangeNotifier {
       'seq': _seq,
       'app': _app,
       'delimiter': _labels.delimiter,
+      // Подсказка модели, о чём её всё равно спросят; решает приложение.
       'level': _device.level.name,
+      'permissions': {
+        'all': permissions.bypass,
+        'logs': permissions.logs,
+        'config': permissions.config,
+        'change': permissions.change,
+        'api': permissions.api,
+      },
       'events': [
         for (final e in events)
           e['type'] == 'message'

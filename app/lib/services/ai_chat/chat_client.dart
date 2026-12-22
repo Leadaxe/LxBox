@@ -64,10 +64,14 @@ final class AiChatReply {
       return null;
     }
     if (j is! Map<String, dynamic> || j['v'] == null) return null;
-    final u = j['usage'];
-    final pct = u is Map ? u['used_pct'] : null;
-    final used = pct is num ? pct.toInt().clamp(0, 100) : null;
+    final l = j['limit'];
+    final pct = l is Map ? l['used_percent'] : null;
     final e = j['error'];
+    final used = pct is num
+        ? pct.toInt().clamp(0, 100)
+        : e is Map && e['code'] == 'code_limit'
+            ? 100
+            : null;
     if (e is Map<String, dynamic>) {
       final m = e['message'];
       return AiChatReply(

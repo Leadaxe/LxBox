@@ -42,8 +42,12 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
 - The consent to send data is given once, on the code screen, above Activate.
 - Logs (`/logs`, app log, logcat, core stderr) leave as they are, without
   labels. Settings and configs keep the labels.
-- The server returns `usage.used_pct`; under the consent line above the input
+- The server returns `limit.used_percent`; under the consent line above the input
   the chat shows «Limit used: 25%».
+- *Intelligence* — Low, Medium, High (default) — is in the same screen; the level
+  and the permissions go in the envelope of every step (`level`, `permissions`)
+  and work from the next step. They only tell the model what to expect, the app
+  decides by itself.
 - After a code is entered the assistant writes first (event `start`).
 - *Turn off AI chat* is in the chat settings, not in a ⋮ menu.
 - A read answer is at most 128 KiB, the answers of one step 450 KiB; a larger

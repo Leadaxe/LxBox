@@ -363,13 +363,13 @@ void main() {
     test('расход кода: из любого ответа, переживает перезапуск', () async {
       await activated();
       replies = [
-        {...says('ok'), 'usage': {'used_pct': 25}},
+        {...says('ok'), 'limit': {'used_percent': 25}},
       ];
       await chat.send('a');
       expect(chat.usedPct, 25);
       expect((await store.read()).usedPct, 25);
       replies = [
-        {...fails('code_limit'), 'usage': {'used_pct': 100}},
+        fails('code_limit', {'limit': 100}),
       ];
       await chat.send('b');
       expect(chat.usedPct, 100);
@@ -483,6 +483,16 @@ void main() {
     await chat.send('b');
     expect([sent[0]['level'], sent[1]['level']], ['high', 'medium']);
     expect((await store.read()).level, AiLevel.medium);
+    await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
+    replies = [says('3')];
+    await chat.send('c');
+    expect(sent[2]['permissions'], {
+      'all': false,
+      'logs': false,
+      'config': true,
+      'change': true,
+      'api': true,
+    });
   });
 
   test('права по умолчанию и чтение прежнего файла', () async {

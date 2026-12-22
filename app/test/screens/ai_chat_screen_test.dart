@@ -102,7 +102,7 @@ void main() {
     expect(find.text('This code does not exist. Check the letters and numbers.'),
         findsOneWidget);
     replies = [
-      {'ok': true, 'usage': {'used_pct': 0}},
+      {'ok': true, 'limit': {'used_percent': 0}},
       {'items': [{'type': 'text', 'text': 'Hello **you**'}], 'done': true},
     ];
     await act(tester, () async => tester.tap(find.text('Activate')));
@@ -133,7 +133,7 @@ void main() {
           ]},
         ],
         'done': false,
-        'usage': {'used_pct': 25},
+        'limit': {'used_percent': 25},
       },
     ];
     await act(tester, () => chat.send('Remove it'));
