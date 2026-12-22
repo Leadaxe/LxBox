@@ -206,8 +206,10 @@ and the developer knows whom the code was given to.
 
 **How long it is kept.** On the L×Box server — 30 days, then deleted. An answer
 you report is kept for 30 days as well. The assistant keeps short notes about
-your past conversations, to help you better in a new one: for 30 days, and
-turning the AI chat off erases them at once. The AI service keeps requests and
+your past conversations, to help you better in a new one: as long as the
+conversations themselves, 30 days. It remembers only the conversations of this
+phone: after a reinstall, on a new phone or after the chat is turned off it does
+not remember the past ones. The AI service keeps requests and
 answers for up to 30 days, and longer if a request breaks its rules.
 
 **What you control.** The gear in the chat sets what the assistant does without
