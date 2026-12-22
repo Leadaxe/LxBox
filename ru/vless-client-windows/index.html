@@ -112,6 +112,76 @@ p{margin:0}
 .n{white-space:nowrap}
 .s{font-size:15px;color:var(--soft)}
 
+.site-head .tools{display:flex;align-items:center;gap:10px;flex:1 1 220px;justify-content:flex-end;min-width:0}
+.hs{position:relative;flex:0 1 260px;min-width:0}
+.hs input{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.hs input:focus-visible,.th:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hs-list{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:min(420px,calc(100vw - 40px));margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.hs-list a{display:block;padding:8px 10px;border-radius:8px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+.hs-list a:hover,.hs-list a.on{background:var(--hot-soft)}
+.hs-list .m{font-size:14px;color:var(--soft);padding:8px 10px;border-top:1px solid var(--line);margin-top:4px}
+.hs-list .m a{padding:0;color:var(--link);display:inline}
+.hs-list .m a:hover,.hs-list .m a.on{background:none;text-decoration:underline}
+.th{font:inherit;font-size:18px;line-height:1;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.th:hover{border-color:var(--ink)}
+[hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chips button,.pick fieldset button{font:inherit;font-size:15px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chips button:hover,.pick fieldset button:hover{border-color:var(--ink)}
+.chips button[aria-pressed="true"],.pick fieldset button[aria-pressed="true"]{background:var(--hot);border-color:var(--hot);color:#101a33;font-weight:650}
+.chips button:focus-visible,.pick fieldset button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hop{font-size:15px;color:var(--soft);margin:10px 0 0;min-height:3em;max-width:44em}
+.hop.set{color:var(--ink);border-left:3px solid var(--hot);padding-left:12px}
+.route .h{cursor:pointer;border-bottom:1px dashed currentColor}
+.route .h:hover,.route .h.on{color:var(--ink);background:var(--hot-soft);border-radius:4px}
+.route .way{color:var(--ink)}
+.route .h:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.dg .ln{cursor:pointer;transition:opacity .2s}
+.dg .ln.off{opacity:.28}
+.dg .ln:focus{outline:none}
+.dg .ln:focus-visible text{text-decoration:underline}
+.dg .chips{margin-top:0}
+.dg .chips button{font-size:14px;padding:6px 11px}
+.live{font-size:15px;margin-top:10px}
+.live a{color:var(--soft);text-decoration:none}
+.live a:hover{color:var(--link)}
+.prog{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px;color:var(--soft);background:var(--bg);padding:10px 0 12px;margin:18px 0 6px}
+.prog button{font:inherit;font-size:14px;color:var(--link);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.prog b{flex:0 0 100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--hot);transition:width .25s}
+.art ol>li{position:relative}
+.art ol>li>.ck{position:absolute;right:100%;top:0;margin-right:2.1em;padding:3px;cursor:pointer}
+.art ol>li>.ck input{width:18px;height:18px;accent-color:var(--hot);cursor:pointer;margin:0;display:block}
+.art ol>li.done>.sb{max-height:1.6em;overflow:hidden;opacity:.5;text-decoration:line-through;text-decoration-color:var(--line)}
+@media (max-width:820px){.art ol>li>.ck{position:static;float:right;margin:0 0 4px 10px}}
+.cp{cursor:copy}
+.cp:hover{outline:1px dashed var(--soft);outline-offset:2px}
+#toast{position:fixed;z-index:50;font:14px var(--font);background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:8px;pointer-events:none}
+.pick{background:var(--panel);border-block:1px solid var(--line)}
+.pick fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}
+.pick legend{font-weight:680;padding:0;margin-bottom:10px}
+.pick fieldset div{display:flex;flex-wrap:wrap;gap:8px}
+.pick .wait{color:var(--soft);margin-top:22px}
+.pick .res{margin-top:26px}
+.pick .cards{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:14px}
+.pick .cards li{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.pick .cards h3{font-size:18px;margin:0 0 6px}
+.pick .cards p{color:var(--soft);font-size:16px;margin:0}
+.pick .res .s{margin-top:16px}
+@media (min-width:800px){.pick .cards{grid-template-columns:repeat(3,1fr)}}
+.cmpw{overflow-x:auto;margin-top:18px}
+table.cmp{min-width:640px;margin:0}
+table.cmp th,table.cmp td{padding:10px 8px;text-align:center;white-space:normal;font-weight:400;font-size:15px;vertical-align:middle}
+table.cmp thead th{font-weight:700;border-top:0}
+table.cmp tbody th{text-align:left;padding-left:0}
+table.cmp label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+table.cmp input{width:18px;height:18px;accent-color:var(--hot);margin:3px 0 0;flex:none}
+table.cmp td[data-v="yes"]{color:var(--ink);font-weight:700}
+table.cmp td[data-v="unknown"],table.cmp td[data-v="no"]{color:var(--soft)}
+table.cmp tr.want th{font-weight:680}
+table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
+#cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
+
 section{padding-block:44px}
 .hero{display:grid;gap:36px;padding-top:28px}
 .hero>*{min-width:0}
@@ -187,14 +257,10 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 .find{padding-block:8px 6px;display:grid;gap:12px}
 .find input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%;max-width:34rem}
 .find input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
-.chips button:hover{border-color:var(--ink)}
-.chips button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.chips [aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#101a33;font-weight:650}
 .find .s{min-height:1.5em}
-[hidden]{display:none!important}
 </style>
+<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../../assets/site.js?v=1"></script>
 </head>
 <body>
 <header class="site-head"><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../vless-client-windows/" hreflang="en" lang="en">English</a><a href="../../ru/vless-client-windows/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>

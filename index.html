@@ -99,6 +99,76 @@ p{margin:0}
 .n{white-space:nowrap}
 .s{font-size:15px;color:var(--soft)}
 
+.site-head .tools{display:flex;align-items:center;gap:10px;flex:1 1 220px;justify-content:flex-end;min-width:0}
+.hs{position:relative;flex:0 1 260px;min-width:0}
+.hs input{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.hs input:focus-visible,.th:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hs-list{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:min(420px,calc(100vw - 40px));margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.hs-list a{display:block;padding:8px 10px;border-radius:8px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+.hs-list a:hover,.hs-list a.on{background:var(--hot-soft)}
+.hs-list .m{font-size:14px;color:var(--soft);padding:8px 10px;border-top:1px solid var(--line);margin-top:4px}
+.hs-list .m a{padding:0;color:var(--link);display:inline}
+.hs-list .m a:hover,.hs-list .m a.on{background:none;text-decoration:underline}
+.th{font:inherit;font-size:18px;line-height:1;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.th:hover{border-color:var(--ink)}
+[hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chips button,.pick fieldset button{font:inherit;font-size:15px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chips button:hover,.pick fieldset button:hover{border-color:var(--ink)}
+.chips button[aria-pressed="true"],.pick fieldset button[aria-pressed="true"]{background:var(--hot);border-color:var(--hot);color:#101a33;font-weight:650}
+.chips button:focus-visible,.pick fieldset button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hop{font-size:15px;color:var(--soft);margin:10px 0 0;min-height:3em;max-width:44em}
+.hop.set{color:var(--ink);border-left:3px solid var(--hot);padding-left:12px}
+.route .h{cursor:pointer;border-bottom:1px dashed currentColor}
+.route .h:hover,.route .h.on{color:var(--ink);background:var(--hot-soft);border-radius:4px}
+.route .way{color:var(--ink)}
+.route .h:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.dg .ln{cursor:pointer;transition:opacity .2s}
+.dg .ln.off{opacity:.28}
+.dg .ln:focus{outline:none}
+.dg .ln:focus-visible text{text-decoration:underline}
+.dg .chips{margin-top:0}
+.dg .chips button{font-size:14px;padding:6px 11px}
+.live{font-size:15px;margin-top:10px}
+.live a{color:var(--soft);text-decoration:none}
+.live a:hover{color:var(--link)}
+.prog{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px;color:var(--soft);background:var(--bg);padding:10px 0 12px;margin:18px 0 6px}
+.prog button{font:inherit;font-size:14px;color:var(--link);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.prog b{flex:0 0 100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--hot);transition:width .25s}
+.art ol>li{position:relative}
+.art ol>li>.ck{position:absolute;right:100%;top:0;margin-right:2.1em;padding:3px;cursor:pointer}
+.art ol>li>.ck input{width:18px;height:18px;accent-color:var(--hot);cursor:pointer;margin:0;display:block}
+.art ol>li.done>.sb{max-height:1.6em;overflow:hidden;opacity:.5;text-decoration:line-through;text-decoration-color:var(--line)}
+@media (max-width:820px){.art ol>li>.ck{position:static;float:right;margin:0 0 4px 10px}}
+.cp{cursor:copy}
+.cp:hover{outline:1px dashed var(--soft);outline-offset:2px}
+#toast{position:fixed;z-index:50;font:14px var(--font);background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:8px;pointer-events:none}
+.pick{background:var(--panel);border-block:1px solid var(--line)}
+.pick fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}
+.pick legend{font-weight:680;padding:0;margin-bottom:10px}
+.pick fieldset div{display:flex;flex-wrap:wrap;gap:8px}
+.pick .wait{color:var(--soft);margin-top:22px}
+.pick .res{margin-top:26px}
+.pick .cards{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:14px}
+.pick .cards li{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.pick .cards h3{font-size:18px;margin:0 0 6px}
+.pick .cards p{color:var(--soft);font-size:16px;margin:0}
+.pick .res .s{margin-top:16px}
+@media (min-width:800px){.pick .cards{grid-template-columns:repeat(3,1fr)}}
+.cmpw{overflow-x:auto;margin-top:18px}
+table.cmp{min-width:640px;margin:0}
+table.cmp th,table.cmp td{padding:10px 8px;text-align:center;white-space:normal;font-weight:400;font-size:15px;vertical-align:middle}
+table.cmp thead th{font-weight:700;border-top:0}
+table.cmp tbody th{text-align:left;padding-left:0}
+table.cmp label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+table.cmp input{width:18px;height:18px;accent-color:var(--hot);margin:3px 0 0;flex:none}
+table.cmp td[data-v="yes"]{color:var(--ink);font-weight:700}
+table.cmp td[data-v="unknown"],table.cmp td[data-v="no"]{color:var(--soft)}
+table.cmp tr.want th{font-weight:680}
+table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
+#cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
+
 section{padding-block:44px}
 .hero{display:grid;gap:36px;padding-top:28px}
 .hero>*{min-width:0}
@@ -136,6 +206,8 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 @media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
 @media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 </style>
+<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="assets/site.js?v=1"></script>
 </head>
 <body>
 <header class="site-head"><div class="w"><a class="brand" href="./"><img src="assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="./" hreflang="en" lang="en" aria-current="page">English</a><a href="ru/" hreflang="ru" lang="ru">Русский</a><a href="zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav></div></header>
@@ -146,9 +218,66 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 <p class="lead">L×Box (LxBox) is a free, open-source VPN and proxy client. VLESS, Cloudflare WARP, AmneziaWG and Tailscale work side by side in one core, and your rules decide which app or site goes where.</p>
 <ul class="get" aria-label="Get L×Box"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
 <p class="s">Android 7.0 or later. No root needed.</p>
+<p class="live" id="live" hidden data-repo="Leadaxe/LxBox" data-href="https://github.com/Leadaxe/LxBox/releases/latest"></p>
 </div>
-<figure class="dg"><svg viewBox="0 0 420 240" role="img" aria-label="Diagram: three apps go through the rules in the L×Box core and leave through three exits at the same time: a VLESS server, Cloudflare WARP and a tailnet."><path d="M12 40H100C125 40 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M270 130C295 130 295 40 320 40H398" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M396 32L410 40L396 48Z" fill="var(--hot)"/><circle cx="12" cy="40" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/><text x="4" y="23">Browser</text><text x="410" y="23" text-anchor="end">VLESS server</text><path d="M12 130H100C125 130 125 130 150 130" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M270 130C295 130 295 130 320 130H398" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M396 122L410 130L396 138Z" fill="var(--ink)"/><circle cx="12" cy="130" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/><text x="4" y="113">Work app</text><text x="410" y="113" text-anchor="end">WARP</text><path d="M12 220H100C125 220 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M270 130C295 130 295 220 320 220H398" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M396 212L410 220L396 228Z" fill="var(--hot)"/><circle cx="12" cy="220" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/><text x="4" y="203">NAS app</text><text x="410" y="203" text-anchor="end">Your tailnet</text><rect x="148" y="92" width="124" height="76" rx="14" fill="var(--core)"/><text class="c" x="210" y="126" text-anchor="middle" style="font-size:20px;font-weight:800">L×Box</text><text class="c" x="210" y="148" text-anchor="middle">rules</text></svg><figcaption>An example setup: three exits live at once in the single VPN slot Android allows.</figcaption></figure>
+<figure class="dg"><svg viewBox="0 0 420 240" role="img" aria-label="Diagram: three apps go through the rules in the L×Box core and leave through three exits at the same time: a VLESS server, Cloudflare WARP and a tailnet."><g class="ln"><rect x="0" y="2" width="420" height="60" fill="transparent"/><text x="4" y="23">Browser</text><text x="410" y="23" text-anchor="end">VLESS server</text><path d="M12 40H100C125 40 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M270 130C295 130 295 40 320 40H398" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M396 32L410 40L396 48Z" fill="var(--hot)"/><circle cx="12" cy="40" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/></g><g class="ln"><rect x="0" y="92" width="420" height="60" fill="transparent"/><text x="4" y="113">Work app</text><text x="410" y="113" text-anchor="end">WARP</text><path d="M12 130H100C125 130 125 130 150 130" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M270 130C295 130 295 130 320 130H398" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M396 122L410 130L396 138Z" fill="var(--ink)"/><circle cx="12" cy="130" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/></g><g class="ln"><rect x="0" y="182" width="420" height="60" fill="transparent"/><text x="4" y="203">NAS app</text><text x="410" y="203" text-anchor="end">Your tailnet</text><path d="M12 220H100C125 220 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M270 130C295 130 295 220 320 220H398" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M396 212L410 220L396 228Z" fill="var(--hot)"/><circle cx="12" cy="220" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/></g><rect x="148" y="92" width="124" height="76" rx="14" fill="var(--core)"/><text class="c" x="210" y="126" text-anchor="middle" style="font-size:20px;font-weight:800">L×Box</text><text class="c" x="210" y="148" text-anchor="middle">rules</text></svg><figcaption>An example setup: three exits live at once in the single VPN slot Android allows.</figcaption></figure>
 </section>
+<section class="pick" id="pick" hidden data-map="{&quot;phone&quot;:{&quot;start&quot;:{&quot;server&quot;:[&quot;sing-box-android-import-config&quot;,&quot;vless-reality-xhttp-android&quot;,&quot;migrate-from-other-clients&quot;],&quot;sub&quot;:[&quot;sing-box-android-import-config&quot;,&quot;find-server-among-hundreds-filter-sort-android&quot;,&quot;subscription-app-not-supported-empty-list&quot;],&quot;none&quot;:[&quot;free-vpn-android-without-server&quot;,&quot;open-source-vpn-client-no-ads-no-account&quot;,&quot;sing-box-android-import-config&quot;]},&quot;multi&quot;:{&quot;server&quot;:[&quot;android-one-vpn-three-networks&quot;,&quot;vless-over-warp-android&quot;,&quot;tailscale-and-wireguard-android&quot;],&quot;sub&quot;:[&quot;several-vpn-subscriptions-one-app&quot;,&quot;two-vpns-at-once-android&quot;,&quot;android-one-vpn-three-networks&quot;],&quot;none&quot;:[&quot;free-vpn-android-without-server&quot;,&quot;two-tailscale-networks-android&quot;,&quot;zerotier-netbird-with-vpn&quot;]},&quot;split&quot;:{&quot;*&quot;:[&quot;split-tunneling-android&quot;,&quot;banking-app-direct-rest-vpn-android&quot;,&quot;domestic-sites-direct-rest-through-vpn&quot;]},&quot;home&quot;:{&quot;*&quot;:[&quot;home-nas-tailscale-and-vpn-android&quot;,&quot;tailscale-exit-node-android&quot;,&quot;local-network-printer-nas-with-vpn-android&quot;]},&quot;stable&quot;:{&quot;server&quot;:[&quot;vpn-keeps-disconnecting-android&quot;,&quot;auto-switch-vpn-servers&quot;,&quot;mtu-mobile-network&quot;],&quot;sub&quot;:[&quot;auto-switch-vpn-servers&quot;,&quot;check-vpn-keys-list-remove-dead-android&quot;,&quot;vpn-keeps-disconnecting-android&quot;],&quot;none&quot;:[&quot;warp-not-connecting&quot;,&quot;vpn-keeps-disconnecting-android&quot;,&quot;vpn-battery-drain-android&quot;]},&quot;safe&quot;:{&quot;server&quot;:[&quot;dns-leak-android-vpn&quot;,&quot;double-hop-vpn-android&quot;,&quot;vpn-drops-traffic-leak-android&quot;],&quot;sub&quot;:[&quot;dns-leak-android-vpn&quot;,&quot;vpn-drops-traffic-leak-android&quot;,&quot;ad-blocking-with-vpn-android&quot;],&quot;none&quot;:[&quot;open-source-vpn-client-no-ads-no-account&quot;,&quot;dns-leak-android-vpn&quot;,&quot;ad-blocking-with-vpn-android&quot;]}},&quot;pc&quot;:{&quot;start&quot;:{&quot;*&quot;:[&quot;sing-box-gui-windows&quot;,&quot;sing-box-client-macos&quot;,&quot;sing-box-gui-linux&quot;]},&quot;multi&quot;:{&quot;*&quot;:[&quot;split-tunneling-desktop&quot;,&quot;which-program-connects-where-windows-mac&quot;,&quot;vless-client-windows&quot;]},&quot;split&quot;:{&quot;*&quot;:[&quot;split-tunneling-desktop&quot;,&quot;which-program-connects-where-windows-mac&quot;]},&quot;home&quot;:{&quot;*&quot;:[&quot;manage-sing-box-openwrt-remote&quot;,&quot;send-files-phone-computer-tailscale-taildrop&quot;,&quot;transfer-vpn-settings-new-phone-desktop&quot;]},&quot;stable&quot;:{&quot;*&quot;:[&quot;vpn-stays-on-after-closing-app-mac-windows&quot;,&quot;which-program-connects-where-windows-mac&quot;]},&quot;safe&quot;:{&quot;*&quot;:[&quot;which-program-connects-where-windows-mac&quot;,&quot;split-tunneling-desktop&quot;]}},&quot;tv&quot;:{&quot;*&quot;:{&quot;*&quot;:[&quot;vpn-android-tv-setup-from-phone&quot;,&quot;tailscale-exit-node-android&quot;,&quot;android-auto-chromecast-with-vpn&quot;]},&quot;home&quot;:{&quot;*&quot;:[&quot;vpn-android-tv-setup-from-phone&quot;,&quot;home-router-vpn-phone-away-from-home&quot;,&quot;tailscale-exit-node-android&quot;]}}}"><div class="w">
+<h2>Find your case in three questions</h2>
+<p class="s">Answer and get the walkthroughs that fit.</p>
+<fieldset data-q="have"><legend>What do you have?</legend><div><button type="button" value="server" aria-pressed="false">My own server</button><button type="button" value="sub" aria-pressed="false">A subscription or keys</button><button type="button" value="none" aria-pressed="false">Nothing yet</button></div></fieldset>
+<fieldset data-q="need"><legend>What do you need?</legend><div><button type="button" value="start" aria-pressed="false">Just get it running</button><button type="button" value="multi" aria-pressed="false">Several networks at once</button><button type="button" value="split" aria-pressed="false">Some apps past the VPN</button><button type="button" value="home" aria-pressed="false">Home devices from far away</button><button type="button" value="stable" aria-pressed="false">A connection that does not drop</button><button type="button" value="safe" aria-pressed="false">Privacy and DNS</button></div></fieldset>
+<fieldset data-q="where"><legend>Where?</legend><div><button type="button" value="phone" aria-pressed="false">Phone</button><button type="button" value="pc" aria-pressed="false">Computer</button><button type="button" value="tv" aria-pressed="false">TV</button></div></fieldset>
+<p class="wait">Answer all three questions.</p>
+<div class="res" hidden><h3>These fit:</h3>
+<ul class="cards">
+<li data-s="sing-box-android-import-config" hidden><h3><a href="sing-box-android-import-config/">How do I use sing-box on Android without editing JSON?</a></h3><p>Paste a link, a subscription or a ready config. The app builds the sing-box JSON itself.</p></li>
+<li data-s="vless-reality-xhttp-android" hidden><h3><a href="vless-reality-xhttp-android/">How do I connect VLESS with REALITY or XHTTP on Android?</a></h3><p>Paste a VLESS link or subscription, see what each field means and check that the server answers.</p></li>
+<li data-s="migrate-from-other-clients" hidden><h3><a href="migrate-from-other-clients/">How do I move from v2rayNG, NekoBox, Hiddify or WireGuard to L×Box?</a></h3><p>Subscriptions, links and .conf files move. Routing rules and backups of other apps do not.</p></li>
+<li data-s="find-server-among-hundreds-filter-sort-android" hidden><h3><a href="find-server-among-hundreds-filter-sort-android/">My subscription has hundreds of servers. How do I find the one I need?</a></h3><p>Three hundred servers in the subscription, and you need two. Filter by flag, protocol and ping, then set your own order.</p></li>
+<li data-s="subscription-app-not-supported-empty-list" hidden><h3><a href="subscription-app-not-supported-empty-list/">Why does my VPN subscription show “App not supported” or an empty list?</a></h3><p>The provider sent one stub instead of a server list. How to see its answer and what the panel is waiting for.</p></li>
+<li data-s="free-vpn-android-without-server" hidden><h3><a href="free-vpn-android-without-server/">How do I get a free VPN on Android without my own server?</a></h3><p>One button registers Cloudflare WARP, tests addresses on your network and keeps the ones that answer.</p></li>
+<li data-s="open-source-vpn-client-no-ads-no-account" hidden><h3><a href="open-source-vpn-client-no-ads-no-account/">Is there an open source VPN client for Android with no ads and no account?</a></h3><p>What the app sends, to whom, how to turn it off, and how to verify it yourself.</p></li>
+<li data-s="android-one-vpn-three-networks" hidden><h3><a href="android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></h3><p>Your own server for general traffic, WARP for chosen apps, tailnet machines by name.</p></li>
+<li data-s="vless-over-warp-android" hidden><h3><a href="vless-over-warp-android/">How do I chain VLESS and WARP on Android?</a></h3><p>Pass through your VLESS server and leave through WARP, or enter through WARP and leave through the server.</p></li>
+<li data-s="tailscale-and-wireguard-android" hidden><h3><a href="tailscale-and-wireguard-android/">Can I use Tailscale and WireGuard at the same time on Android?</a></h3><p>The office over WireGuard, your own machines over Tailscale, everything else on its usual route.</p></li>
+<li data-s="several-vpn-subscriptions-one-app" hidden><h3><a href="several-vpn-subscriptions-one-app/">How do I use several VPN subscriptions in one app?</a></h3><p>Three providers and hundreds of servers in one list. How to label, filter, test and fold them.</p></li>
+<li data-s="two-vpns-at-once-android" hidden><h3><a href="two-vpns-at-once-android/">Can I run two VPNs at the same time on Android without root?</a></h3><p>Android allows one VPN app. One app can still hold several tunnels and give each its own traffic.</p></li>
+<li data-s="two-tailscale-networks-android" hidden><h3><a href="two-tailscale-networks-android/">How do I connect to two Tailscale networks at the same time on Android?</a></h3><p>A home tailnet and a work tailnet, both reachable by machine name, with no account switching.</p></li>
+<li data-s="zerotier-netbird-with-vpn" hidden><h3><a href="zerotier-netbird-with-vpn/">Can I use ZeroTier or NetBird and a VPN at the same time on Android?</a></h3><p>There is no such node in L×Box today. Three workarounds and what each one costs.</p></li>
+<li data-s="split-tunneling-android" hidden><h3><a href="split-tunneling-android/">How do I set up split tunneling on Android?</a></h3><p>Two levels of split tunneling: a list of apps, then rules by domain and address.</p></li>
+<li data-s="banking-app-direct-rest-vpn-android" hidden><h3><a href="banking-app-direct-rest-vpn-android/">How do I exclude a banking app from the VPN on Android?</a></h3><p>Chosen apps use the ordinary network, and the rest of the phone goes through your server.</p></li>
+<li data-s="domestic-sites-direct-rest-through-vpn" hidden><h3><a href="domestic-sites-direct-rest-through-vpn/">How do I open local sites directly and send everything else through the VPN?</a></h3><p>Banks, shops and state services see your usual address. Everything else goes through your server.</p></li>
+<li data-s="home-nas-tailscale-and-vpn-android" hidden><h3><a href="home-nas-tailscale-and-vpn-android/">How do I reach my home NAS over Tailscale while another VPN is on?</a></h3><p>The NAS opens over Tailscale from any network, and the internet still goes through your server.</p></li>
+<li data-s="tailscale-exit-node-android" hidden><h3><a href="tailscale-exit-node-android/">How do I use my home computer as a VPN exit for an Android phone or TV?</a></h3><p>The phone or TV reaches the internet through your home computer. No rented server is needed.</p></li>
+<li data-s="local-network-printer-nas-with-vpn-android" hidden><h3><a href="local-network-printer-nas-with-vpn-android/">Why can't I access my printer or NAS when the VPN is on?</a></h3><p>The printer, the NAS and the router answer again while the rest of the traffic stays in the VPN.</p></li>
+<li data-s="vpn-keeps-disconnecting-android" hidden><h3><a href="vpn-keeps-disconnecting-android/">Why does my VPN keep disconnecting on Android?</a></h3><p>Battery settings, Always-on, a second VPN app: how to find what stops the tunnel.</p></li>
+<li data-s="auto-switch-vpn-servers" hidden><h3><a href="auto-switch-vpn-servers/">How do I make the VPN switch to another server when one stops working?</a></h3><p>The main server goes silent, and the next one takes over without you opening the app.</p></li>
+<li data-s="mtu-mobile-network" hidden><h3><a href="mtu-mobile-network/">What MTU should WireGuard use on Android in a mobile network?</a></h3><p>The tunnel is up and pages hang. Measure the packet limit of your network and set the MTU from it.</p></li>
+<li data-s="check-vpn-keys-list-remove-dead-android" hidden><h3><a href="check-vpn-keys-list-remove-dead-android/">How do I test all my VPN keys at once and remove the dead ones?</a></h3><p>Dozens of keys have piled up, and you cannot tell which still work. One folder, one test with the VPN off, two taps to clean up.</p></li>
+<li data-s="warp-not-connecting" hidden><h3><a href="warp-not-connecting/">WARP is not connecting on my phone. What do I do?</a></h3><p>Find a Cloudflare address that answers on your network, mask WireGuard or go over TCP.</p></li>
+<li data-s="vpn-battery-drain-android" hidden><h3><a href="vpn-battery-drain-android/">Why does a VPN or Tailscale drain the battery on Android, and what can I set?</a></h3><p>Which settings reduce the work of a VPN in the background and what you give up for each.</p></li>
+<li data-s="dns-leak-android-vpn" hidden><h3><a href="dns-leak-android-vpn/">How do I check for a DNS leak on Android and fix it?</a></h3><p>Who sees the names of the sites you open, and how to send DNS through the tunnel.</p></li>
+<li data-s="double-hop-vpn-android" hidden><h3><a href="double-hop-vpn-android/">How do I set up a double hop VPN on Android?</a></h3><p>Two servers in a row: the first sees your address, the second sees only the first.</p></li>
+<li data-s="vpn-drops-traffic-leak-android" hidden><h3><a href="vpn-drops-traffic-leak-android/">What happens to my traffic if the VPN drops on Android?</a></h3><p>What goes past the tunnel when the VPN stops, and which switches close the gap.</p></li>
+<li data-s="ad-blocking-with-vpn-android" hidden><h3><a href="ad-blocking-with-vpn-android/">Can I use an ad blocker and a VPN at the same time on Android?</a></h3><p>Ad domains are rejected by a rule inside the VPN app, so a second VPN is not needed.</p></li>
+<li data-s="sing-box-gui-windows" hidden><h3><a href="sing-box-gui-windows/">How do I run sing-box on Windows with a normal window?</a></h3><p>An installer with the core inside, a window for links and subscriptions, and a choice between a system VPN and a proxy without admin rights.</p></li>
+<li data-s="sing-box-client-macos" hidden><h3><a href="sing-box-client-macos/">Which sing-box client works on my Mac, including an old Intel one?</a></h3><p>One launcher for Apple Silicon and for Intel Macs down to macOS 10.13. Which build to take and how to connect the first server.</p></li>
+<li data-s="sing-box-gui-linux" hidden><h3><a href="sing-box-gui-linux/">Is there a sing-box GUI for Linux?</a></h3><p>One script or one Docker command builds the program. Ready-made packages do not exist yet.</p></li>
+<li data-s="split-tunneling-desktop" hidden><h3><a href="split-tunneling-desktop/">How do I send only some sites or programs through a VPN on Windows or macOS?</a></h3><p>Choose by site or by program what goes through the VPN and what connects directly.</p></li>
+<li data-s="which-program-connects-where-windows-mac" hidden><h3><a href="which-program-connects-where-windows-mac/">How do I see which program is connecting to what address on Windows or Mac?</a></h3><p>A live list of connections with the program, the address and the server used. Then one rule sends that program the way you need.</p></li>
+<li data-s="vless-client-windows" hidden><h3><a href="vless-client-windows/">Which Windows client opens VLESS REALITY and Hysteria2 links?</a></h3><p>One window for VLESS, Hysteria2 and other server links, with a separate build for Windows 7.</p></li>
+<li data-s="manage-sing-box-openwrt-remote" hidden><h3><a href="manage-sing-box-openwrt-remote/">How do I manage sing-box on a router without editing JSON over SSH?</a></h3><p>The core runs on the router or VPS, the window runs on your computer. Pair once, edit the config with the mouse, press Deploy.</p></li>
+<li data-s="send-files-phone-computer-tailscale-taildrop" hidden><h3><a href="send-files-phone-computer-tailscale-taildrop/">How do I send files and clipboard between my Android phone and PC without a cloud?</a></h3><p>Files, links and copied text go between your phone and computer over your own Tailscale network. The VPN stays on.</p></li>
+<li data-s="transfer-vpn-settings-new-phone-desktop" hidden><h3><a href="transfer-vpn-settings-new-phone-desktop/">How do I transfer VPN settings to a new phone or a computer?</a></h3><p>Subscriptions, servers and rules move to a new phone or to a computer in one file.</p></li>
+<li data-s="vpn-stays-on-after-closing-app-mac-windows" hidden><h3><a href="vpn-stays-on-after-closing-app-mac-windows/">How do I keep the VPN running after I close the app on Mac or Windows?</a></h3><p>The core runs as a system service, so quitting the window does not drop the connection. How to set it up on a Mac and on Windows.</p></li>
+<li data-s="vpn-android-tv-setup-from-phone" hidden><h3><a href="vpn-android-tv-setup-from-phone/">How do I set up a VPN on Android TV without typing with the remote?</a></h3><p>The TV shows a QR code, the phone scans it and sends servers and rules. Nothing is typed with the remote.</p></li>
+<li data-s="android-auto-chromecast-with-vpn" hidden><h3><a href="android-auto-chromecast-with-vpn/">Why do Android Auto and Chromecast stop working with a VPN, and what can I do?</a></h3><p>What you can try today when the car or the TV does not see a phone with a VPN on.</p></li>
+<li data-s="home-router-vpn-phone-away-from-home" hidden><h3><a href="home-router-vpn-phone-away-from-home/">My router runs the VPN. What do I do with the phone outside the house?</a></h3><p>At home the router does the work. Outside, the phone goes through its own server and still reaches the home network.</p></li>
+</ul>
+<ul class="get get-phone"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul><div class="get-pc" hidden><p class="s">On a computer the same core runs in Sing-Box Launcher.</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/singbox-launcher/releases/latest">Download Sing-Box Launcher</a></li></ul></div>
+<p class="s"><a href="cases/">All cases</a></p></div>
+</div></section>
 <section class="w">
 <h2>What people use it for</h2>
 <ul class="uses">
