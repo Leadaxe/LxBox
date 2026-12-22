@@ -106,6 +106,8 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses p{color:var(--soft);max-width:44em}
 .uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
 .uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
 .shots{display:grid;gap:28px;margin-top:26px}
 .shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
 .shots figcaption{max-width:300px}
@@ -122,7 +124,7 @@ footer{padding:32px 0 48px}
 footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
 @media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
-@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r{grid-column:2}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 </style>
 </head>
 <body>
@@ -140,13 +142,14 @@ footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;ma
 <section class="w">
 <h2>What people use it for</h2>
 <ul class="uses">
-<li><h3>Several VPNs at the same time</h3><p>Android allows one active VPN app. The VLESS app, the WARP app and the Tailscale app push each other out: whichever starts last takes the tunnel. L×Box runs all three inside one core.</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p></li>
-<li><h3>A proxy that exits through WARP</h3><p>Traffic goes through your VLESS server and then through Cloudflare WARP, so the destination site does not see your VPS address. The app checks the chain before it builds the config and shows the latency of each hop.</p><p class="r"><span>phone</span> <span>→ VLESS server</span> <span>→ WARP</span> <span>→ site</span></p></li>
-<li><h3>Your tailnet without the Tailscale app</h3><p>The phone joins the tailnet as a node inside the core, with MagicDNS, exit nodes and device ping. The rest of your traffic keeps its own route.</p><p class="r"><span>phone</span> <span>→ tailnet device</span></p></li>
+<li><h3>Several VPNs at the same time</h3><p>Android allows one active VPN app. The VLESS app, the WARP app and the Tailscale app push each other out: whichever starts last takes the tunnel. L×Box runs all three inside one core.</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p><p class="more"><a href="android-one-vpn-three-networks/">Read the walkthrough</a></p></li>
+<li><h3>A proxy that exits through WARP</h3><p>Traffic goes through your VLESS server and then through Cloudflare WARP, so the destination site does not see your VPS address. The app checks the chain before it builds the config and shows the latency of each hop.</p><p class="r"><span>phone</span> <span>→ VLESS server</span> <span>→ WARP</span> <span>→ site</span></p><p class="more"><a href="vless-over-warp-android/">Read the walkthrough</a></p></li>
+<li><h3>Your tailnet without the Tailscale app</h3><p>The phone joins the tailnet as a node inside the core, with MagicDNS, exit nodes and device ping. The rest of your traffic keeps its own route.</p><p class="r"><span>phone</span> <span>→ tailnet device</span></p><p class="more"><a href="two-tailscale-networks-android/">Read the walkthrough</a></p></li>
 <li><h3>Different exits for different apps and sites</h3><p>A rule matches an app, a domain, an IP address, a port or a Wi-Fi network and sends it to a named group of servers. Any number of groups work at the same time.</p><p class="r"><span>banking app</span> <span>→ direct</span></p></li>
 <li><h3>Many subscriptions in one list</h3><p>Import by URL, file, QR code or pasted link. L×Box removes duplicate nodes, lets you switch off single servers, rewrites nodes with filter rules and updates subscriptions on its own.</p><p class="r"><span>URL, file, QR, link</span> <span>→ one node list</span></p></li>
-<li><h3>A first tunnel without a server</h3><p>Get WARP registers a free Cloudflare WARP account and creates WireGuard or MASQUE keys on the device. The private key never leaves the phone.</p><p class="r"><span>Get WARP</span> <span>→ connected</span></p></li>
+<li><h3>A first tunnel without a server</h3><p>Get WARP registers a free Cloudflare WARP account and creates WireGuard or MASQUE keys on the device. The private key never leaves the phone.</p><p class="r"><span>Get WARP</span> <span>→ connected</span></p><p class="more"><a href="wireguard-and-warp-android/">Read the walkthrough</a></p></li>
 </ul>
+<p class="allc"><a href="cases/">All cases</a></p>
 </section>
 <section class="w">
 <h2>Screens</h2>

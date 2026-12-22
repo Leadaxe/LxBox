@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flutter performance with 6000 list items: a case study</title>
+<meta name="description" content="Config rebuild with 6000 servers went from 3.9–4.4 s to 0.49–0.82 s on an Android emulator. The causes, the fixes and what is still slow in a Flutter app.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/flutter-6000-servers/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Flutter performance with 6000 list items: a case study">
+<meta property="og:description" content="Config rebuild with 6000 servers went from 3.9–4.4 s to 0.49–0.82 s on an Android emulator. The causes, the fixes and what is still slow in a Flutter app.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/flutter-6000-servers/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Flutter performance with 6000 list items: what a huge VPN subscription does to an Android app",
+   "description": "Config rebuild with 6000 servers went from 3.9–4.4 s to 0.49–0.82 s on an Android emulator. The causes, the fixes and what is still slow in a Flutter app.",
+   "url": "https://leadaxe.github.io/LxBox/flutter-6000-servers/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/flutter-6000-servers/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Flutter performance with 6000 list items: what a huge VPN subscription does to an Android app",
+     "item": "https://leadaxe.github.io/LxBox/flutter-6000-servers/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../flutter-6000-servers/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/flutter-6000-servers/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>Flutter performance with 6000 list items: what a huge VPN subscription does to an Android app</h1>
+<p class="route"><span>subscription</span> <span>→ parsing</span> <span>→ config</span> <span>→ window</span></p>
+<p>A <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#subscription--a-providers-server-list-that-updates-itself">VPN subscription</a> is a link that returns a list of servers. Public lists reach thousands of entries, and a client has to download the list, parse every line, build a config for its networking core and keep the window responsive.</p>
+<p><a href="https://github.com/Leadaxe/LxBox">L×Box</a> is an open-source VPN client for Android with a <a href="https://flutter.dev/">Flutter</a> interface. With 6000 servers and the VPN on, rebuilding its config took 3.9–4.4 seconds, and the window was frozen for 3.2–3.8 of them. The same rebuild takes 0.49–0.82 seconds after the work described here. This article goes through the causes, the fixes and what is still slow.</p>
+<h2 id="1-how-it-was-measured">1. How it was measured</h2>
+<p>All figures come from an Android emulator, a release build and server lists from public sources. The "after" column was measured on 1 December 2026. The "before" column comes from 30 November 2026 for 1000 servers and from earlier development builds for 6000 servers. Figures on a phone will differ; phones were not part of this measurement.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">What was measured</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody><tr><td>Config rebuild, VPN on, 1000 servers</td><td>5.6–7.5 s</td><td>0.41–1.01 s</td></tr><tr><td>Config rebuild, VPN on, 6000 servers</td><td>3.9–4.4 s, window frozen 3.2–3.8 s</td><td>0.49–0.82 s, window pauses up to 0.28 s</td></tr><tr><td>Config rebuild, VPN off, 6000 servers</td><td>0.6–0.7 s</td><td>0.43–0.51 s</td></tr><tr><td>Window response while all servers are pinged: median / 95th percentile / worst</td><td>75 / 189 / 472 ms</td><td>9 / 92 / 229 ms</td></tr><tr><td>Parsing a subscription of 4669 lines</td><td>1.84–1.96 s</td><td>1.31–1.52 s</td></tr><tr><td>Parsing a subscription of 6108 lines</td><td>1.89 s</td><td>0.94–1.57 s</td></tr><tr><td>Cold start to a ready list</td><td>about 3.6 s</td><td>3.1–3.9 s</td></tr></tbody></table></div>
+<p>The 1000-server row looks worse than the 6000-server row because the "before" figures come from different builds: the defect from section 2 was already fixed when the 6000-server list was measured. In both rows the VPN is on, and without it the same rebuild took well under a second. So the search began with what the app does only when the VPN is running.</p>
+<h2 id="2-an-error-nobody-answered">2. An error nobody answered</h2>
+<p>L×Box runs in two Android processes: one holds the Flutter window, the other the VPN service with the core. The window sends the new config to the service process for a check. Android <a href="https://developer.android.com/reference/android/os/TransactionTooLargeException">limits the size of one message between processes</a>, so an argument above 256 KB goes through a temporary file.</p>
+<p>The file was created with <a href="https://developer.android.com/reference/java/io/File"><code>File.createTempFile(&quot;x-&quot;, …)</code></a>. Java requires a prefix of at least three characters and throws an exception for a shorter one. The exception was thrown before the <code>try</code> block, after the call had been registered as pending. Nobody completed that call. The Dart side waited five seconds for its timeout and reported the check result as unknown. This was the larger part of the 5.6–7.5 seconds in the table.</p>
+<p>The fix has two parts:</p>
+<ul><li>the prefix is long enough;</li><li>packing the arguments happens inside <code>try</code>, and any failure before sending removes the pending call and returns an error at once.</li></ul>
+<p>The second part matters more for other apps with a <a href="https://docs.flutter.dev/platform-integration/platform-channels">platform channel</a>. A <code>Future</code> that waits for native code needs an answer on every path, including the path where the request was never sent. A timeout hides such a defect as slowness.</p>
+<h2 id="3-a-linear-search-inside-build">3. A linear search inside <code>build</code></h2>
+<p>The home screen shows a warning icon next to servers with a problem. To find the owner of a server name, the code walked through the list of all servers. It did so for each row that could have a warning, during the widget build on the UI thread. The cost grew as the number of servers multiplied by the number of names: unnoticeable with a hundred servers, a frozen window with 6000.</p>
+<p>The code now builds an index (name → owner) once per pass and looks names up in it.</p>
+<p>The same shape turned up in three more places:</p>
+<ul><li><b>Group membership.</b> <code>list.contains</code> inside a loop over the same list. A set next to the list answers the question, and the list keeps the order.</li><li><b>Cycle search in the server graph.</b> The neighbours of a node were computed again on every return to it. They are computed once per call.</li><li><b>Health of server groups.</b> During a mass ping, each dead server caused a walk through all groups and all their members. A reverse index (server → its groups) and the list of fully dead groups are computed once per batch of results.</li></ul>
+<p>None of this shows up on a test list of twenty servers. On 6000 servers, thread dumps taken one, two and three seconds into the freeze all showed the UI thread busy inside a widget build.</p>
+<h2 id="4-fewer-updates-of-the-window">4. Fewer updates of the window</h2>
+<p>Pinging 1000 servers produces a stream of results. Each batch recomputed the state of the groups and rebuilt the home screen, so the window's processor load stayed at about 100 % for the whole run.</p>
+<p>Two limits helped. The interval between batches of ping results depends on the number of servers and stays within 120–500 ms. Group states that come from the core are applied at most once every 500 ms. The load on the window fell to 9–55 %.</p>
+<h2 id="5-parsing-compile-once-then-split">5. Parsing: compile once, then split</h2>
+<p>Each line of a subscription is a link with a protocol, address and parameters. L×Box parses links by a table of rules, and the table is data: which parameter goes to which field and under which condition. Reading that data again for each server was a large part of the parsing time. What changed:</p>
+<ul><li>rule attributes and conditions are turned into ready objects once;</li><li>regular expressions are created once and kept;</li><li>the first lines are read lazily, without splitting the whole document;</li><li>on repeated builds, a server that passed the check without remarks and has not changed is not checked again.</li></ul>
+<p>The next step is several cores. Lines of a link list do not depend on each other, so a list of 2000 lines or more is cut into parts of at least 1000 lines. The number of parts is the number of cores minus one, four at most. The first part is parsed by the background isolate that already handles the subscription, the others by <a href="https://api.dart.dev/dart-isolate/Isolate/run.html"><code>Isolate.run</code></a>. The results are joined in the original line order. JSON documents are not split, because their elements refer to each other.</p>
+<p>Parts of 500 lines were tried and rejected: starting an isolate and loading the rules into it took away most of the gain. The split has a price at any size: on a computer the result came sooner, but the total processor time grew.</p>
+<h2 id="6-how-the-fixes-were-checked">6. How the fixes were checked</h2>
+<p>A faster parser that drops one server in a thousand is a defect. So the parsing changes were compared with the previous version on a set of 251 result dumps: parsed servers, warnings and built configs. The dumps had to match byte for byte. A change with no gain beyond the spread of the measurement did not count as an optimization.</p>
+<h2 id="7-what-is-still-slow">7. What is still slow</h2>
+<ul><li><b>Updating a subscription.</b> Downloading takes 70–90 % of the time. In the measurement by stages, parsing took 0.33–0.43 s and everything else 0.13 s or less. The download time includes the emulator's own network.</li><li><b>Cold start.</b> It did not get faster. With the VPN off, the window is ready 2.1–2.3 s after launch in the measurement by stages. About 0.8 s of this is initialization before <code>runApp</code>, and 0.9 s is parsing the saved subscriptions again (1.4 s with the VPN on).</li><li><b>Rebuilding the config.</b> It still runs on the UI thread, and with 6000 servers the window pauses for up to 0.28 s. In an earlier series on the same day, 3 rebuilds out of 28 had a longer pause, 473–608 ms. No single place in the code was found for it.</li></ul>
+<p>L×Box also limits the list by default: <b>Node budget</b> in <b>App Settings → Subscriptions</b> is 1000 servers in total. The 6000-server figures were taken with the budget raised to 6000. The setting's description in the user guide warns that above 1000 the app may freeze or be closed by the system. The whole subscription is parsed in any case and cut to the budget afterwards.</p>
+<h2 id="in-short">In short</h2>
+<p>The largest delays had simple causes: a call that never received an answer, and a linear search inside a widget build. Splitting the parsing between cores came last and gave less than either of them. Both delays became visible on a release build with a list as long as the ones people load.</p>
+<p>What the app does with those servers: <a href="../android-one-vpn-three-networks/">three networks in one VPN</a>, <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#2-directions-sets-the-exits">directions</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></li><li><a href="../vless-over-warp-android/">How do I chain VLESS and WARP on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

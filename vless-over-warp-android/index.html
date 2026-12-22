@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VLESS through Cloudflare WARP on Android, both ways</title>
+<meta name="description" content="How to chain a VLESS server and Cloudflare WARP on Android: exit through WARP or enter through it, with Detour or a hop chain in L×Box, and per-hop checks.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vless-over-warp-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VLESS through Cloudflare WARP on Android, both ways">
+<meta property="og:description" content="How to chain a VLESS server and Cloudflare WARP on Android: exit through WARP or enter through it, with Detour or a hop chain in L×Box, and per-hop checks.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/vless-over-warp-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I chain VLESS and WARP on Android?",
+   "description": "How to chain a VLESS server and Cloudflare WARP on Android: exit through WARP or enter through it, with Detour or a hop chain in L×Box, and per-hop checks.",
+   "url": "https://leadaxe.github.io/LxBox/vless-over-warp-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/vless-over-warp-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I chain VLESS and WARP on Android?",
+     "item": "https://leadaxe.github.io/LxBox/vless-over-warp-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../vless-over-warp-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/vless-over-warp-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I chain VLESS and WARP on Android?</h1>
+<p class="route"><span>phone</span> <span>→ VLESS server</span> <span>→ WARP</span> <span>→ site</span> <br><span>phone</span> <span>→ WARP</span> <span>→ VLESS server</span> <span>→ site</span></p>
+<p>You have your own VLESS server. You want websites to see a Cloudflare address and not the address of your server. Or the reverse: the phone should reach the server through WARP, so that the server does not see the address of your mobile network. In both cases one tunnel has to run inside the other.</p>
+<h2 id="which-order-do-you-need">Which order do you need?</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Route</th><th scope="col">Sites see</th><th scope="col">Who sees the phone's own address</th></tr></thead><tbody><tr><td>phone → VLESS → WARP → site</td><td>a Cloudflare address</td><td>your VLESS server</td></tr><tr><td>phone → WARP → VLESS → site</td><td>your server's address</td><td>Cloudflare</td></tr></tbody></table></div>
+<p>Separate apps cannot build either route: Android runs <a href="https://developer.android.com/develop/connectivity/vpn">one active VPN service per user or profile</a>, so the output of one app cannot be passed to another. L×Box has both protocols in one core, and a server there has a <b>Detour</b> setting: which other server its connection goes through. The sing-box core calls it <a href="https://sing-box.sagernet.org/configuration/shared/dial/"><code>detour</code></a>.</p>
+<h2 id="preparation">Preparation</h2>
+<ol><li>Get WARP with the VPN off: <b>≡ → Subscriptions &amp; proxy → ⋮ → Get WARP</b>, then <b>Get WARP</b> on the <b>Auto</b> tab. A <code>WARP</code> folder appears. It works as one group with two servers: one over AmneziaWG (WireGuard with obfuscation), one over MASQUE.</li><li>Copy the <code>vless://</code> link of your server and tap <b>⋮ → Paste from clipboard</b>. Add the server by its own link and not as a part of a subscription: the detour window does not list subscription servers.</li></ol>
+<h2 id="route-1-leave-through-warp">Route 1: leave through WARP</h2>
+<ol><li>On the <b>Servers</b> screen open the <code>WARP</code> folder and its <b>Settings</b> tab.</li><li>Tap <b>Detour server</b> and choose your VLESS server under <b>Standalone servers</b>. Both WARP servers now connect through it. The line below the setting shows the route.</li><li>Open <b>Routing → Directions</b>, tap <code>VPN ①</code>, type <code>^WARP$</code> into <b>Node filter (regex)</b> and tap <b>Save</b>. Without the filter the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#2-directions-sets-the-exits">direction</a> also holds the VLESS server, and part of the traffic may leave from it.</li><li>In <b>Routing → Rules</b> check that <b>Default traffic (no rule matched)</b> says <code>VPN ①</code>.</li><li>Tap <b>Start</b>.</li></ol>
+<p>The same recipe is in the guide under <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#double-hop-the-last-server-does-not-see-your-ip">Double hop</a>.</p>
+<h2 id="route-2-enter-through-warp">Route 2: enter through WARP</h2>
+<ol><li>Clear the detour of the <code>WARP</code> folder if you set it before: the two settings together make a loop, and the VPN will not start.</li><li>Tap the VLESS server, then <b>Node → Detour server</b>. Choose <code>WARP</code> under <b>Replace groups</b>: the group picks one of its two servers by itself. To fix one of them, expand the row of the folder below. Save.</li><li>In <b>Routing → Directions → VPN ①</b> set a filter that matches only the name of the VLESS server.</li><li>Tap <b>Start</b>.</li></ol>
+<h2 id="another-way-a-hop-chain">Another way: a hop chain</h2>
+<p>If you want to see the route as a list, use <b>⋮ → Add hop chain…</b> on the <b>Servers</b> screen and add positions in packet order. The first is the hop closest to you, the last one is what the site sees. A chain and a detour do the same work, so one of them is enough. The guide compares them in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-chain-builds-a-route-a-detour-adds-an-intermediate-server-in-front-of-one-server">Hop chains</a>.</p>
+<p>The chain has a <b>Diagnostics</b> tab. With the VPN on, <b>Probe by position</b> measures the route hop by hop and shows <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-shows-which-hop-breaks-the-chain">where it breaks</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>Open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. On route 1 the page says <code>warp=on</code>, and <code>ip</code> is not the address of your server. On route 2 it says <code>warp=off</code>, and <code>ip</code> is the address of your server.</li><li>Open <b>Statistics</b> and tap any connection. The <b>Detour</b> line lists <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">both servers</a>.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>Route 1 needs UDP on the server, or MASQUE.</b> AmneziaWG works over UDP only. If your server does not forward UDP, the connection looks established and no data arrives. MASQUE has a way out: the wizard gives it the HTTP version <code>Auto (h3 → h2)</code>, which tries HTTP/3 for 3 seconds and then goes to HTTP/2 over TCP. A MASQUE server made by hand with a fixed <code>h3</code> times out behind a TCP hop. The guide lists <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-chain-needs-a-recent-core-and-compatible-hops">what can stand after what</a>.</p>
+<p><b>The intermediate server disappeared.</b> If the server chosen as a detour is turned off, the one behind it connects directly, and L×Box marks it with ⚠ and <code>Hop … unavailable: hop removed</code>. If it is deleted, the detour is cleared and the app says so. Look at the route line under <b>Detour server</b> after changing the server list.</p>
+<p><b>"Routing loop — VPN not started".</b> Two servers go through each other. The window lists them; clear the detour of one.</p>
+<p><b>A server from a subscription.</b> Long-press it, tap <b>Copy URI</b> and paste the link as a separate server. The other way is a direction with <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-direction-with-use-as-detour-serves-as-a-switchable-intermediate-server"><b>Use as detour</b></a>.</p>
+<p><b>Two layers cost time.</b> Each connection is encrypted twice and travels to both servers. The ping in the list includes the whole route.</p>
+<p>More about the parts: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#get-warp-adds-a-server-without-a-subscription">Get WARP</a>, the <a href="https://sing-box.sagernet.org/configuration/outbound/vless/">VLESS outbound in sing-box</a>. If you need the two side by side and not one inside the other, see <a href="../android-one-vpn-three-networks/">one VPN for three networks</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../wireguard-and-warp-android/">How do I run WireGuard and Cloudflare WARP at the same time on Android?</a></li><li><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></li><li><a href="../two-tailscale-networks-android/">How do I connect to two Tailscale networks at the same time on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

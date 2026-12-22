@@ -21,4 +21,102 @@
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://leadaxe.github.io/LxBox/zh/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/"/>
   </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/cases/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/cases/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/cases/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/cases/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/cases/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/cases/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/cases/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/cases/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/two-tailscale-networks-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/two-tailscale-networks-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/two-tailscale-networks-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/two-tailscale-networks-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/two-tailscale-networks-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/two-tailscale-networks-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/two-tailscale-networks-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/two-tailscale-networks-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/tailscale-and-wireguard-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/tailscale-and-wireguard-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/tailscale-and-wireguard-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/tailscale-and-wireguard-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/tailscale-and-wireguard-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/tailscale-and-wireguard-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/tailscale-and-wireguard-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/tailscale-and-wireguard-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/wireguard-and-warp-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/wireguard-and-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/wireguard-and-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/wireguard-and-warp-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/wireguard-and-warp-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/wireguard-and-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/wireguard-and-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/wireguard-and-warp-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/vless-over-warp-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vless-over-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/vless-over-warp-android/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/vless-over-warp-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/vless-over-warp-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/flutter-6000-servers/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/flutter-6000-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/flutter-6000-servers/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/flutter-6000-servers/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/flutter-6000-servers/"/>
+  </url>
 </urlset>

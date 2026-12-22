@@ -106,6 +106,8 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses p{color:var(--soft);max-width:44em}
 .uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
 .uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
 .shots{display:grid;gap:28px;margin-top:26px}
 .shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
 .shots figcaption{max-width:300px}
@@ -122,7 +124,7 @@ footer{padding:32px 0 48px}
 footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
 @media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
-@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r{grid-column:2}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 </style>
 </head>
 <body>
@@ -140,13 +142,14 @@ footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;ma
 <section class="w">
 <h2>它能做什么</h2>
 <ul class="uses">
-<li><h3>同时使用多个 VPN</h3><p>Android 只允许一个 VPN 应用处于活动状态。VLESS、WARP 和 Tailscale 的应用会互相挤掉，最后启动的那个占用隧道。L×Box 在同一个核心里运行这三者。</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p></li>
-<li><h3>代理之后从 WARP 出口</h3><p>流量先经过你的 VLESS 服务器，再经过 Cloudflare WARP，目标网站看不到你的 VPS 地址。应用会在生成配置之前检查这条链，并显示每一跳的延迟。</p><p class="r"><span>手机</span> <span>→ VLESS 服务器</span> <span>→ WARP</span> <span>→ 网站</span></p></li>
-<li><h3>不装 Tailscale 应用也能进入 tailnet</h3><p>手机作为节点在核心内加入 tailnet，支持 MagicDNS、exit node 和设备 ping。其他流量仍走各自的路线。</p><p class="r"><span>手机</span> <span>→ tailnet 设备</span></p></li>
+<li><h3>同时使用多个 VPN</h3><p>Android 只允许一个 VPN 应用处于活动状态。VLESS、WARP 和 Tailscale 的应用会互相挤掉，最后启动的那个占用隧道。L×Box 在同一个核心里运行这三者。</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p><p class="more"><a href="../android-one-vpn-three-networks/">阅读详解（英文）</a></p></li>
+<li><h3>代理之后从 WARP 出口</h3><p>流量先经过你的 VLESS 服务器，再经过 Cloudflare WARP，目标网站看不到你的 VPS 地址。应用会在生成配置之前检查这条链，并显示每一跳的延迟。</p><p class="r"><span>手机</span> <span>→ VLESS 服务器</span> <span>→ WARP</span> <span>→ 网站</span></p><p class="more"><a href="../vless-over-warp-android/">阅读详解（英文）</a></p></li>
+<li><h3>不装 Tailscale 应用也能进入 tailnet</h3><p>手机作为节点在核心内加入 tailnet，支持 MagicDNS、exit node 和设备 ping。其他流量仍走各自的路线。</p><p class="r"><span>手机</span> <span>→ tailnet 设备</span></p><p class="more"><a href="../two-tailscale-networks-android/">阅读详解（英文）</a></p></li>
 <li><h3>不同的应用和网站走不同出口</h3><p>规则可以匹配应用、域名、IP 地址、端口或 Wi-Fi 网络，并把流量送到一组命名的服务器。多个这样的组可以同时工作。</p><p class="r"><span>银行应用</span> <span>→ 直连</span></p></li>
 <li><h3>大量订阅合并管理</h3><p>通过 URL、文件、二维码或粘贴链接导入。L×Box 会去除重复节点，可以单独停用某些服务器，用过滤规则改写节点，并自动更新订阅。</p><p class="r"><span>URL、文件、二维码、链接</span> <span>→ 一个节点列表</span></p></li>
-<li><h3>没有服务器也能建立第一条隧道</h3><p>“获取 WARP”会注册免费的 Cloudflare WARP 账号，并在设备上生成 WireGuard 或 MASQUE 密钥。私钥不会离开手机。</p><p class="r"><span>获取 WARP</span> <span>→ 已连接</span></p></li>
+<li><h3>没有服务器也能建立第一条隧道</h3><p>“获取 WARP”会注册免费的 Cloudflare WARP 账号，并在设备上生成 WireGuard 或 MASQUE 密钥。私钥不会离开手机。</p><p class="r"><span>获取 WARP</span> <span>→ 已连接</span></p><p class="more"><a href="../wireguard-and-warp-android/">阅读详解（英文）</a></p></li>
 </ul>
+<p class="allc"><a href="../cases/">全部案例（英文）</a></p>
 </section>
 <section class="w">
 <h2>界面</h2>

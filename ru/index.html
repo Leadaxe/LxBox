@@ -106,6 +106,8 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses p{color:var(--soft);max-width:44em}
 .uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
 .uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
 .shots{display:grid;gap:28px;margin-top:26px}
 .shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
 .shots figcaption{max-width:300px}
@@ -122,7 +124,7 @@ footer{padding:32px 0 48px}
 footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
 @media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
 @media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
-@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r{grid-column:2}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
 </style>
 </head>
 <body>
@@ -140,13 +142,14 @@ footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;ma
 <section class="w">
 <h2>Для чего его ставят</h2>
 <ul class="uses">
-<li><h3>Несколько VPN одновременно</h3><p>Android разрешает одно активное VPN-приложение. Приложения VLESS, WARP и Tailscale вытесняют друг друга: туннель забирает то, что стартовало последним. L×Box запускает все три внутри одного ядра.</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p></li>
-<li><h3>Прокси с выходом через WARP</h3><p>Трафик идёт через ваш сервер VLESS, затем через Cloudflare WARP, и сайт назначения не видит адрес VPS. Приложение проверяет цепочку до сборки конфига и показывает задержку каждого хопа.</p><p class="r"><span>телефон</span> <span>→ сервер VLESS</span> <span>→ WARP</span> <span>→ сайт</span></p></li>
-<li><h3>Свой tailnet без приложения Tailscale</h3><p>Телефон входит в tailnet узлом внутри ядра: MagicDNS, exit node, пинг устройств. Остальной трафик идёт своим маршрутом.</p><p class="r"><span>телефон</span> <span>→ устройство tailnet</span></p></li>
+<li><h3>Несколько VPN одновременно</h3><p>Android разрешает одно активное VPN-приложение. Приложения VLESS, WARP и Tailscale вытесняют друг друга: туннель забирает то, что стартовало последним. L×Box запускает все три внутри одного ядра.</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p><p class="more"><a href="android-one-vpn-three-networks/">Читать разбор</a></p></li>
+<li><h3>Прокси с выходом через WARP</h3><p>Трафик идёт через ваш сервер VLESS, затем через Cloudflare WARP, и сайт назначения не видит адрес VPS. Приложение проверяет цепочку до сборки конфига и показывает задержку каждого хопа.</p><p class="r"><span>телефон</span> <span>→ сервер VLESS</span> <span>→ WARP</span> <span>→ сайт</span></p><p class="more"><a href="vless-over-warp-android/">Читать разбор</a></p></li>
+<li><h3>Свой tailnet без приложения Tailscale</h3><p>Телефон входит в tailnet узлом внутри ядра: MagicDNS, exit node, пинг устройств. Остальной трафик идёт своим маршрутом.</p><p class="r"><span>телефон</span> <span>→ устройство tailnet</span></p><p class="more"><a href="two-tailscale-networks-android/">Читать разбор</a></p></li>
 <li><h3>Разные выходы для приложений и сайтов</h3><p>Правило выбирает приложение, домен, IP-адрес, порт или сеть Wi-Fi и ведёт трафик в Направление — именованную группу серверов. Одновременно работает любое число Направлений.</p><p class="r"><span>приложение банка</span> <span>→ напрямую</span></p></li>
 <li><h3>Много подписок в одном списке</h3><p>Импорт по URL, из файла, по QR-коду или вставленной ссылке. L×Box убирает повторы, переписывает узлы правилами фильтра и сам обновляет подписки. Отдельные серверы можно выключить.</p><p class="r"><span>URL, файл, QR, ссылка</span> <span>→ один список</span></p></li>
-<li><h3>Первый туннель без своего сервера</h3><p>«Получить WARP» регистрирует бесплатную учётную запись Cloudflare WARP и создаёт ключи WireGuard или MASQUE на устройстве. Приватный ключ не покидает телефон.</p><p class="r"><span>Получить WARP</span> <span>→ подключено</span></p></li>
+<li><h3>Первый туннель без своего сервера</h3><p>«Получить WARP» регистрирует бесплатную учётную запись Cloudflare WARP и создаёт ключи WireGuard или MASQUE на устройстве. Приватный ключ не покидает телефон.</p><p class="r"><span>Получить WARP</span> <span>→ подключено</span></p><p class="more"><a href="wireguard-and-warp-android/">Читать разбор</a></p></li>
 </ul>
+<p class="allc"><a href="cases/">Все кейсы</a></p>
 </section>
 <section class="w">
 <h2>Экраны</h2>

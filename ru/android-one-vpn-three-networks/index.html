@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VLESS, WARP и Tailscale в одном VPN на Android</title>
+<meta name="description" content="Android держит активным один VPN. Откуда ограничение и как одно приложение ведёт VLESS, Cloudflare WARP и Tailscale одновременно: настройка по шагам.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/android-one-vpn-three-networks/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="VLESS, WARP и Tailscale в одном VPN на Android">
+<meta property="og:description" content="Android держит активным один VPN. Откуда ограничение и как одно приложение ведёт VLESS, Cloudflare WARP и Tailscale одновременно: настройка по шагам.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Почему на Android нельзя включить три VPN-приложения сразу и как VLESS, Cloudflare WARP и Tailscale делят один туннель",
+   "description": "Android держит активным один VPN. Откуда ограничение и как одно приложение ведёт VLESS, Cloudflare WARP и Tailscale одновременно: настройка по шагам.",
+   "url": "https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Почему на Android нельзя включить три VPN-приложения сразу и как VLESS, Cloudflare WARP и Tailscale делят один туннель",
+     "item": "https://leadaxe.github.io/LxBox/ru/android-one-vpn-three-networks/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../android-one-vpn-three-networks/" hreflang="en" lang="en">English</a><a href="../../ru/android-one-vpn-three-networks/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Почему на Android нельзя включить три VPN-приложения сразу и как VLESS, Cloudflare WARP и Tailscale делят один туннель</h1>
+<p class="route"><span>телефон</span> <span>→ сервер VLESS</span> <br><span>телефон</span> <span>→ WARP</span> <br><span>телефон</span> <span>→ tailnet</span></p>
+<p>Android держит активным один VPN. Включите клиент VLESS, затем приложение Cloudflare WARP, затем Tailscale — подключённым останется только последнее. Чтобы все три сети работали одновременно, нужно одно VPN-приложение, которое знает все три протокола и для каждого соединения выбирает, какой использовать.</p>
+<p>Статья объясняет, откуда берётся ограничение, и собирает такую настройку в <a href="https://github.com/Leadaxe/LxBox">L×Box</a> — бесплатном VPN-клиенте для Android с открытым кодом. Результат: общий трафик идёт через ваш сервер VLESS, выбранные приложения — через бесплатный аккаунт WARP, а машины вашего tailnet (частной сети Tailscale) доступны по именам.</p>
+<h2 id="1-откуда-берётся-ограничение">1. Откуда берётся ограничение</h2>
+<p>VPN-приложение на Android построено на системном классе <code>VpnService</code>. Приложение просит у системы виртуальный сетевой интерфейс (TUN), и система направляет в него трафик телефона в виде IP-пакетов. Приложение читает пакеты, шифрует их и передаёт на сервер.</p>
+<p>Правило записано в <a href="https://developer.android.com/develop/connectivity/vpn">документации Android для разработчиков</a>:</p>
+<blockquote><p>There's only one active service per user or profile. Starting a new service automatically stops an active service.</p></blockquote>
+<p>По-русски: на пользователя или профиль приходится одна активная служба, и запуск новой останавливает работающую. «На профиль» означает, что рабочий профиль может держать свой VPN рядом с VPN личного профиля. Приложения одного профиля всё равно делят один VPN.</p>
+<p>Ограничена служба VPN, а не протоколы. Android не смотрит, что приложение делает с пакетом после того, как прочитало его из интерфейса.</p>
+<pre tabindex="0"><code>Три приложения                      Одно приложение
+
+VLESS ───────┐                      все приложения ──▶ TUN ──▶ ядро
+WARP ────────┼──▶ одно место                                    ├──▶ сервер VLESS
+Tailscale ───┘    (за последним)                               ├──▶ Cloudflare WARP
+                                                               └──▶ tailnet</code></pre>
+<h2 id="2-как-три-протокола-живут-в-одном-ядре">2. Как три протокола живут в одном ядре</h2>
+<p>L×Box запускает один <code>VpnService</code> и одно сетевое ядро sing-box-lx — ответвление <a href="https://github.com/SagerNet/sing-box">sing-box</a>. Три сети — это три записи в конфиге этого ядра:</p>
+<ul><li><b>VLESS</b> — прокси-протокол. Ядро открывает соединение с вашим сервером и передаёт ему адрес назначения.</li><li><b>WARP</b> доступен по <a href="https://www.wireguard.com/">WireGuard</a>, AmneziaWG (WireGuard с обфускацией) или MASQUE (туннель поверх QUIC). Туннель ведёт само ядро.</li><li><b>Tailscale</b> работает внутри ядра как отдельный узел сети, в пользовательском пространстве. Телефон виден в вашем tailnet как устройство.</li></ul>
+<p>Ни одному из них не нужен второй интерфейс TUN, поэтому Android видит один VPN. Для каждого соединения ядро проходит список правил сверху вниз, и первое совпавшее правило выбирает выход.</p>
+<h2 id="3-шаг-1-добавить-бесплатный-warp">3. Шаг 1: добавить бесплатный WARP</h2>
+<p>Начните с этого шага: мастер проверяет серверы, и VPN должен быть выключен.</p>
+<ol><li>Откройте <b>≡ → Subscriptions &amp; proxy</b>. Это экран <b>Servers</b>.</li><li>Нажмите <b>⋮ → Get WARP</b>. Мастер открывается на вкладке <b>Auto</b>.</li><li>Нажмите <b>Get WARP</b>.</li></ol>
+<p>Приложение создаёт ключи на телефоне, регистрирует аккаунт WARP в Cloudflare и проверяет до 10 вариантов сервера на каждый транспорт. Приватный ключ не покидает телефон. Мастер оставляет один рабочий сервер AmneziaWG и один рабочий сервер MASQUE и кладёт их в новую папку <code>WARP</code>. Папка ведёт себя как одна запись и сама выбирает между двумя серверами.</p>
+<p>Если в вашей сети не ответил ни один вариант, на вкладке <b>Manual</b> адрес и транспорт задаются вручную.</p>
+<h2 id="4-шаг-2-добавить-свой-сервер-vless">4. Шаг 2: добавить свой сервер VLESS</h2>
+<p>Скопируйте ссылку <code>vless://</code> своего сервера. На экране <b>Servers</b> нажмите <b>⋮ → Paste from clipboard</b>. Поддерживаются VLESS с Reality и с транспортом XHTTP. Ссылка на подписку вставляется так же и приносит вместо одного сервера список.</p>
+<h2 id="5-шаг-3-добавить-свой-tailnet">5. Шаг 3: добавить свой tailnet</h2>
+<ol><li>В консоли администратора Tailscale создайте <a href="https://tailscale.com/docs/features/access-control/auth-keys">ключ авторизации (auth key)</a>.</li><li>В L×Box нажмите <b>⋮ → Add server…</b> и откройте вкладку <b>Tailscale</b>.</li><li>Вставьте ключ в поле <b>Auth key</b>.</li><li>Если в tailnet есть маршрутизаторы подсетей, включите <b>Accept routes</b>.</li><li>Поле <b>Control URL (optional)</b> оставьте пустым. Адрес собственного сервера <a href="https://headscale.net/">Headscale</a> вписывается сюда.</li><li>Поле <b>Exit node (optional)</b> оставьте пустым: в этой настройке Tailscale несёт только трафик к вашим машинам.</li><li>Нажмите <b>Add</b>.</li></ol>
+<h2 id="6-шаг-4-решить-что-куда-идёт">6. Шаг 4: решить, что куда идёт</h2>
+<p>L×Box отправляет трафик в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">Направления (Directions)</a>. Направление — это именованный выход, который набирает серверы из всего, что есть на экране <b>Servers</b>. В свежей установке включено <code>vpn-1</code>, на экране оно подписано <code>VPN ①</code>. С пустым фильтром в него попадают все серверы, и WARP тоже, поэтому два выхода нужно развести.</p>
+<p><b>Уберите WARP из основного выхода.</b> Откройте <b>Routing → Directions</b>, нажмите <code>VPN ①</code>, впишите <code>^WARP$</code> в поле <b>Node filter (regex)</b> и включите переключатель <code>!</code> слева от поля. Он обращает фильтр: подходят все серверы, кроме папки WARP. Строка под полем показывает, сколько серверов совпало. Нажмите <b>Save</b>.</p>
+<p><b>Создайте выход для WARP.</b> Нажмите <b>Add direction</b>, введите тег <code>cloudflare</code> и задайте фильтр <code>^WARP$</code> без переключателя. По тегу приложение ссылается на Направление, и сменить его потом нельзя.</p>
+<p>Сервера Tailscale нет ни в одном из двух списков. Без exit node у него нет выхода в интернет, и Направления его не предлагают.</p>
+<p><b>Отправьте выбранные приложения в WARP.</b> Откройте <b>Routing → Rules → Add rule</b>. Дайте правилу имя, в <b>Action</b> выберите Направление <code>cloudflare</code>, нажмите <b>+ Condition → Apps</b>, отметьте приложения и нажмите <b>Save</b>. Домены вынесите в отдельное правило с условием <b>Destination / Rule sets</b>: условия внутри одного правила соединяются через «и», поэтому правило с приложением и доменом ловит только соединения этого приложения с этим доменом.</p>
+<p><b>Tailnet оставьте готовому правилу.</b> Правило <b>Tailscale networks</b> в свежей установке уже есть в списке и включено. Оно отправляет соединения с адресами tailnet и с принятыми подсетями через сервер Tailscale. Имена машин разбирает DNS того же tailnet. Перечислять адреса не нужно: ядро спрашивает у работающего узла Tailscale, какие адреса и имена принадлежат ему.</p>
+<p><b>Проверьте последнюю строку.</b> <b>Default traffic (no rule matched)</b> решает, куда идёт остальное. В свежей установке она указывает на <code>vpn-1</code>, а здесь это ваш сервер VLESS.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Трафик</th><th scope="col">Что его ловит</th><th scope="col">Выход</th></tr></thead><tbody><tr><td>Машины вашего tailnet</td><td><b>Tailscale networks</b></td><td>Tailscale</td></tr><tr><td>Выбранные приложения</td><td>ваше правило</td><td>WARP</td></tr><tr><td>Всё остальное</td><td><b>Default traffic (no rule matched)</b></td><td>VLESS</td></tr></tbody></table></div>
+<p>Порядок важен. Новое правило приложение ставит ниже <b>Tailscale networks</b>, и здесь такой порядок подходит: браузер из правила для WARP открывает машины tailnet через Tailscale. Если перетащить своё правило выше <b>Tailscale networks</b>, весь трафик этого браузера уйдёт в WARP. В свежей установке есть и другие правила: <b>Ru internet segment</b> и <b>BitTorrent</b> отправляют свой трафик напрямую, мимо всех трёх сетей. Ненужные выключите.</p>
+<h2 id="7-шаг-5-запустить-и-проверить">7. Шаг 5: запустить и проверить</h2>
+<p>Нажмите <b>Start</b> на главном экране. В первый раз Android спросит разрешение на создание VPN.</p>
+<ul><li>В списке Направлений на главном экране откройте <b>NETWORKS</b>. Там сервер Tailscale показывает состояние: <code>running</code> — подключён, <code>sign-in needed</code> — устройство не вошло в tailnet.</li><li>Откройте машину своего tailnet по имени.</li><li>Откройте <b>Statistics</b>. Карточка <b>All rules</b> на вкладке <b>Stats</b> перечисляет сработавшие правила, а нажатие на соединение показывает, через какой сервер оно прошло.</li></ul>
+<h2 id="8-чего-эта-настройка-не-делает">8. Чего эта настройка не делает</h2>
+<ul><li>Она не снимает ограничение Android. L×Box занимает единственное место для VPN, и запуск приложения Tailscale или WARP отключит его.</li><li>WARP и VLESS здесь работают рядом: соединение идёт либо через один, либо через другой. Чтобы провести трафик через один сервер, а затем через второй, в L×Box есть цепочки серверов — отдельная настройка (<b>⋮ → Add hop chain…</b>). По шагам: <a href="../vless-over-warp-android/">VLESS через WARP</a>.</li><li>Правило Tailscale начинает срабатывать, когда узел подключился к tailnet. В первые мгновения после <b>Start</b> соединение с машиной tailnet идёт по правилам ниже.</li></ul>
+<h2 id="коротко">Коротко</h2>
+<p>Android разрешает один активный VPN на профиль, каким бы ни был протокол. Одно приложение с одним ядром держит VLESS, WARP и Tailscale на этом единственном месте, а выход определяют три строки в списке правил: адреса tailnet — в Tailscale, выбранные приложения — в WARP, остальное — на ваш сервер.</p>
+<p>Каждая часть подробно описана в руководстве: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">Направления</a>, <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#3-rules-задаёт-исключения-и-выход-по-умолчанию">правила</a>, <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#get-warp-добавляет-сервер-без-подписки">WARP</a> и <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#узел-tailscale-вводит-телефон-в-вашу-сеть-tailscale">Tailscale</a>. Если tailnet два, читайте <a href="../two-tailscale-networks-android/">Две сети Tailscale одновременно</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../two-tailscale-networks-android/">Как подключиться к двум сетям Tailscale сразу на Android?</a></li><li><a href="../wireguard-and-warp-android/">Как включить WireGuard и Cloudflare WARP одновременно на Android?</a></li><li><a href="../vless-over-warp-android/">Как пустить VLESS через WARP на Android и наоборот?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
