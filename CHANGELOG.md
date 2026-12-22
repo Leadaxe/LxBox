@@ -10,6 +10,14 @@
 
 ### Changed
 
+- **Bypass the tunnel shows which entries are not applied.** An entry that
+  includes the tunnel's own address, or is not an address range, gets a warning
+  sign under the field with the reason, as soon as it is typed. Before, only the
+  build report said so. (RU: Bypass the tunnel показывает, какие строки не
+  применяются. Строка, в которую входит адрес самого туннеля, или не диапазон
+  адресов получает под полем знак предупреждения с причиной сразу при вводе.
+  Раньше об этом говорил только отчёт сборки.)
+
 - **The hint under Fill missing says what the mode does.** In a subscription every
   server connects through the chosen outbound first, and the provider's own
   detours are kept after it; the old text said that such servers do not get the

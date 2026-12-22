@@ -2114,8 +2114,8 @@ core. Traffic to these addresses goes without the VPN, and routing rules,
 DNS hijack and Statistics do not see it. Do not add networks you reach
 through a VPN server, the FakeIP pool (`198.18.0.0/15`) or the tunnel's own
 address: the app drops an entry that is not a CIDR or covers the tunnel
-address and warns about it in the build report. The list applies after a
-full VPN restart.
+address. Such an entry gets a warning sign under the field with the reason,
+and a line in the build report. The list applies after a full VPN restart.
 
 #### TLS Fragmentation splits the first hop's TLS handshake
 
