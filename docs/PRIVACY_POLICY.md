@@ -163,17 +163,32 @@ The AI chat (menu → **AI chat**) is an optional assistant that helps to set up
 the app and find problems. It works only after you enter an access code. Until
 then no message and none of your data is sent by the chat.
 
-**What is sent while the chat is in use:**
+**What the assistant may take.** To solve your request, the AI assistant may
+take any information available to the app — with your permission, and nothing
+the app itself has no access to. Keys, passwords and subscription links in the
+settings are replaced with labels, see below. You give the permission when you activate the chat; the gear and the lock in the
+chat narrow it at any time: what is not allowed there, the assistant asks for on
+a card, and you can refuse.
 
-* your messages;
+This information includes:
+
 * app settings: servers with their addresses, rules, subscriptions, DNS;
 * logs, as they are — they may contain addresses of sites and servers;
-* phone model, Android version, app version, battery optimisation state;
-* network type, Wi-Fi name, whether the VPN is on;
-* the list of installed apps and the results of checks (a site, a server, your
-  Tailscale devices) — only when the assistant asks for them;
-* the access code and a random number the app makes to recognise the device in
-  the chat. The app sends no phone identifier, name or e-mail.
+* the state of the app: whether the VPN is on, current connections (address and
+  app), results of checks (a site, a server, your Tailscale devices), crash
+  reports and performance data, usage counters, the list of files received over
+  Taildrop without their contents;
+* phone model, Android version, language, app version, battery optimisation
+  state;
+* the network: its type, names and addresses of Wi-Fi access points, whether there is IPv4 and IPv6, addresses
+  in the local network, routes, DNS. Of the phone's public address only the
+  beginning is taken;
+* the list of installed apps.
+
+Your messages, the access code, the app version and language, and a random
+number the app makes to recognise the device in the chat are sent with every
+request — the chat cannot work without them. The app sends no phone identifier,
+name or e-mail.
 
 **What is cut out.** In settings and configs the app replaces keys, passwords
 and subscription links with labels before sending. Nothing is cut out of the
