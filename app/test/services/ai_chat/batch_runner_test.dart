@@ -302,11 +302,12 @@ void main() {
       }),
     ], consent: all, approved: true);
     expect(r.single.status, 201);
-    expect((await SettingsStorage.getCustomRules()).single.name, 'Chat');
+    // Пересборка сеет правила пресетов — своё ищется по имени.
+    expect([for (final x in await SettingsStorage.getCustomRules()) x.name],
+        contains('Chat'));
     expect(r.single.rebuild, isNotNull);
     final list =
         await runner.run([call('GET /rules')], consent: all, approved: false);
-    // Пересборка сеет правила пресетов — своё ищется по имени.
     expect([for (final x in list.single.body as List) (x as Map)['name']],
         contains('Chat'));
   });
