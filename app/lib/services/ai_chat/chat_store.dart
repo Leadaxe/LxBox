@@ -1,0 +1,154 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:path_provider/path_provider.dart';
+
+/// Что боту можно. [bypass] — всё без вопросов; иначе действуют остальные
+/// четыре, и разрешённое он спрашивает карточкой.
+class AiPermissions {
+  const AiPermissions({
+    this.bypass = true,
+    this.logs = true,
+    this.config = true,
+    this.change = true,
+    this.api = true,
+  });
+
+  final bool bypass;
+  final bool logs;
+  final bool config;
+  final bool change;
+
+  /// Вызовы API вообще: без них бот только советует словами.
+  final bool api;
+
+  AiPermissions copyWith({
+    bool? bypass,
+    bool? logs,
+    bool? config,
+    bool? change,
+    bool? api,
+  }) =>
+      AiPermissions(
+        bypass: bypass ?? this.bypass,
+        logs: logs ?? this.logs,
+        config: config ?? this.config,
+        change: change ?? this.change,
+        api: api ?? this.api,
+      );
+
+  Map<String, Object?> toJson() => {
+        'bypass': bypass,
+        'logs': logs,
+        'config': config,
+        'change': change,
+        'api': api,
+      };
+
+  factory AiPermissions.fromJson(Object? j) {
+    bool on(String k) => j is! Map || j[k] != false;
+    return AiPermissions(
+      bypass: on('bypass'),
+      logs: on('logs'),
+      config: on('config'),
+      change: on('change'),
+      api: on('api'),
+    );
+  }
+}
+
+/// Состояние чата на устройстве.
+class AiChatDeviceState {
+  const AiChatDeviceState({
+    this.token,
+    this.active = false,
+    this.permissions = const AiPermissions(),
+    this.server,
+  });
+
+  /// Токен устройства. Есть и до активации: потерянный ответ сервера
+  /// повторяется с тем же токеном.
+  final String? token;
+  final bool active;
+  final AiPermissions permissions;
+
+  /// Последний адрес сервера, полученный с GitHub.
+  final String? server;
+
+  AiChatDeviceState copyWith({
+    String? token,
+    bool? active,
+    AiPermissions? permissions,
+    String? server,
+  }) =>
+      AiChatDeviceState(
+        token: token ?? this.token,
+        active: active ?? this.active,
+        permissions: permissions ?? this.permissions,
+        server: server ?? this.server,
+      );
+
+  Map<String, Object?> toJson() => {
+        'token': ?token,
+        'active': active,
+        'permissions': permissions.toJson(),
+        'server': ?server,
+      };
+
+  factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
+    final token = j['token'];
+    final server = j['server'];
+    return AiChatDeviceState(
+      token: token is String && token.isNotEmpty ? token : null,
+      active: j['active'] == true && token is String && token.isNotEmpty,
+      permissions: AiPermissions.fromJson(j['permissions']),
+      server: server is String && server.isNotEmpty ? server : null,
+    );
+  }
+}
+
+/// Файл в `no_backup/`: ни системный бэкап, ни перенос на другой телефон, ни
+/// бэкап и дамп приложения его не берут — второго устройства с тем же токеном
+/// не появится, а права бота не приедут с чужого телефона.
+class AiChatStore {
+  AiChatStore(this.dir);
+
+  final Directory dir;
+
+  File get file => File('${dir.path}/state.json');
+
+  /// Подмена для тестов.
+  static AiChatStore? debugOverride;
+
+  static Future<AiChatStore> locate() async {
+    final o = debugOverride;
+    if (o != null) return o;
+    final files = await getApplicationSupportDirectory();
+    return AiChatStore(Directory('${files.parent.path}/no_backup/ai_chat'));
+  }
+
+  Future<AiChatDeviceState> read() async {
+    try {
+      if (!await file.exists()) return const AiChatDeviceState();
+      final j = jsonDecode(await file.readAsString());
+      if (j is Map<String, dynamic>) return AiChatDeviceState.fromJson(j);
+    } catch (_) {}
+    return const AiChatDeviceState();
+  }
+
+  Future<void> write(AiChatDeviceState s) async {
+    await dir.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(jsonEncode(s.toJson()), flush: true);
+    await tmp.rename(file.path);
+  }
+
+  /// 32 случайных байта в base64url.
+  static String newToken([Random? random]) {
+    final r = random ?? Random.secure();
+    return base64Url
+        .encode([for (var i = 0; i < 32; i++) r.nextInt(256)])
+        .replaceAll('=', '');
+  }
+}
