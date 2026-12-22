@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leadaxe.github.io/LxBox/sitemap.xml

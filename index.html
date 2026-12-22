@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L×Box: sing-box VPN client for Android (VLESS, WARP, Tailscale)</title>
+<meta name="description" content="LxBox is a free, open-source sing-box client for Android. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP and Tailscale run at the same time, with routing by app and domain.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/">
+<link rel="alternate" hreflang="zh-Hans" href="https://leadaxe.github.io/LxBox/zh/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="L×Box: sing-box VPN client for Android (VLESS, WARP, Tailscale)">
+<meta property="og:description" content="LxBox is a free, open-source sing-box client for Android. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP and Tailscale run at the same time, with routing by app and domain.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="L×Box: sing-box VPN client for Android (VLESS, WARP, Tailscale)">
+<meta name="twitter:description" content="LxBox is a free, open-source sing-box client for Android. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP and Tailscale run at the same time, with routing by app and domain.">
+<meta name="twitter:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<link rel="icon" type="image/png" sizes="180x180" href="assets/icon-180.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "L×Box",
+ "alternateName": "LxBox",
+ "description": "LxBox is a free, open-source sing-box client for Android. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP and Tailscale run at the same time, with routing by app and domain.",
+ "url": "https://leadaxe.github.io/LxBox/",
+ "inLanguage": "en",
+ "image": "https://leadaxe.github.io/LxBox/assets/icon-180.png",
+ "screenshot": [
+  "https://leadaxe.github.io/LxBox/assets/home.webp",
+  "https://leadaxe.github.io/LxBox/assets/profiler.webp",
+  "https://leadaxe.github.io/LxBox/assets/dns.webp"
+ ],
+ "operatingSystem": "Android",
+ "applicationCategory": "UtilitiesApplication",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+ "downloadUrl": "https://github.com/Leadaxe/LxBox/releases/latest",
+ "sameAs": [
+  "https://github.com/Leadaxe/LxBox",
+  "https://play.google.com/store/apps/details?id=com.leadaxe.lxbox",
+  "https://f-droid.org/en/packages/com.leadaxe.lxbox/"
+ ],
+ "author": {
+  "@type": "Person",
+  "name": "Leadaxe",
+  "url": "https://github.com/Leadaxe"
+ }
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r{grid-column:2}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="./"><img src="assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="./" hreflang="en" lang="en" aria-current="page">English</a><a href="ru/" hreflang="ru" lang="ru">Русский</a><a href="zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav></div></header>
+<main>
+<section class="hero w">
+<div>
+<h1>A <span class="n">sing-box</span> VPN client for Android that runs several tunnels at once</h1>
+<p class="lead">L×Box (LxBox) is a free, open-source VPN and proxy client. VLESS, Cloudflare WARP, AmneziaWG and Tailscale work side by side in one core, and your rules decide which app or site goes where.</p>
+<ul class="get" aria-label="Get L×Box"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<p class="s">Android 7.0 or later. No root needed.</p>
+</div>
+<figure class="dg"><svg viewBox="0 0 420 240" role="img" aria-label="Diagram: three apps go through the rules in the L×Box core and leave through three exits at the same time: a VLESS server, Cloudflare WARP and a tailnet."><path d="M12 40H100C125 40 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M270 130C295 130 295 40 320 40H398" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M396 32L410 40L396 48Z" fill="var(--hot)"/><circle cx="12" cy="40" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/><text x="4" y="23">Browser</text><text x="410" y="23" text-anchor="end">VLESS server</text><path d="M12 130H100C125 130 125 130 150 130" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M270 130C295 130 295 130 320 130H398" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M396 122L410 130L396 138Z" fill="var(--ink)"/><circle cx="12" cy="130" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/><text x="4" y="113">Work app</text><text x="410" y="113" text-anchor="end">WARP</text><path d="M12 220H100C125 220 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M270 130C295 130 295 220 320 220H398" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M396 212L410 220L396 228Z" fill="var(--hot)"/><circle cx="12" cy="220" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/><text x="4" y="203">NAS app</text><text x="410" y="203" text-anchor="end">Your tailnet</text><rect x="148" y="92" width="124" height="76" rx="14" fill="var(--core)"/><text class="c" x="210" y="126" text-anchor="middle" style="font-size:20px;font-weight:800">L×Box</text><text class="c" x="210" y="148" text-anchor="middle">rules</text></svg><figcaption>An example setup: three exits live at once in the single VPN slot Android allows.</figcaption></figure>
+</section>
+<section class="w">
+<h2>What people use it for</h2>
+<ul class="uses">
+<li><h3>Several VPNs at the same time</h3><p>Android allows one active VPN app. The VLESS app, the WARP app and the Tailscale app push each other out: whichever starts last takes the tunnel. L×Box runs all three inside one core.</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p></li>
+<li><h3>A proxy that exits through WARP</h3><p>Traffic goes through your VLESS server and then through Cloudflare WARP, so the destination site does not see your VPS address. The app checks the chain before it builds the config and shows the latency of each hop.</p><p class="r"><span>phone</span> <span>→ VLESS server</span> <span>→ WARP</span> <span>→ site</span></p></li>
+<li><h3>Your tailnet without the Tailscale app</h3><p>The phone joins the tailnet as a node inside the core, with MagicDNS, exit nodes and device ping. The rest of your traffic keeps its own route.</p><p class="r"><span>phone</span> <span>→ tailnet device</span></p></li>
+<li><h3>Different exits for different apps and sites</h3><p>A rule matches an app, a domain, an IP address, a port or a Wi-Fi network and sends it to a named group of servers. Any number of groups work at the same time.</p><p class="r"><span>banking app</span> <span>→ direct</span></p></li>
+<li><h3>Many subscriptions in one list</h3><p>Import by URL, file, QR code or pasted link. L×Box removes duplicate nodes, lets you switch off single servers, rewrites nodes with filter rules and updates subscriptions on its own.</p><p class="r"><span>URL, file, QR, link</span> <span>→ one node list</span></p></li>
+<li><h3>A first tunnel without a server</h3><p>Get WARP registers a free Cloudflare WARP account and creates WireGuard or MASQUE keys on the device. The private key never leaves the phone.</p><p class="r"><span>Get WARP</span> <span>→ connected</span></p></li>
+</ul>
+</section>
+<section class="w">
+<h2>Screens</h2>
+<div class="shots">
+<figure><img src="assets/home.webp" width="540" height="1160" loading="lazy" alt="Node list: VLESS REALITY, WARP over MASQUE and WARP over AmneziaWG, each with its ping"><figcaption>Node list: VLESS REALITY, WARP over MASQUE and WARP over AmneziaWG, each with its ping</figcaption></figure>
+<figure><img src="assets/profiler.webp" width="540" height="1160" loading="lazy" alt="Profiler: which app opened a connection, and which rule and exit it used"><figcaption>Profiler: which app opened a connection, and which rule and exit it used</figcaption></figure>
+<figure><img src="assets/dns.webp" width="540" height="1160" loading="lazy" alt="DNS servers over UDP, DoT and DoH, direct or through the VPN"><figcaption>DNS servers over UDP, DoT and DoH, direct or through the VPN</figcaption></figure>
+</div>
+</section>
+<section class="w">
+<h2>Numbers</h2>
+<p class="proto"><b>More than 12 protocols, in any combination:</b> VLESS (REALITY, XHTTP), VMess, Trojan, Shadowsocks, Hysteria2, TUIC v5, NaïveProxy, AnyTLS, TrustTunnel, WireGuard, AmneziaWG, MASQUE, Tailscale, OpenVPN, SSH, SOCKS.</p>
+<table>
+<tr><th scope="row">Config rebuild with the VPN on, 1,000 nodes (5.6–7.5 s before the November–December 2026 rework)</th><td>0.41–1.01 s</td></tr>
+<tr><th scope="row">Config rebuild with the VPN on, 6,000 nodes</th><td>0.49–0.82 s</td></tr>
+<tr><th scope="row">Longest pause of the app window during that rebuild</th><td>0.28 s</td></tr>
+<tr><th scope="row">Reading a subscription of 4,669 lines</th><td>1.31–1.52 s</td></tr>
+</table>
+<p class="s">Measured on an Android emulator with a release build on 1 December 2026. The 6,000-node run used a raised node limit; the default is 1,000. Times on a phone will differ.</p>
+</section>
+<section class="w">
+<h2>Same author, same core</h2>
+<div class="two">
+<div><h3><a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a></h3><p>The desktop client for Windows and macOS, with subscriptions, routing rules and a traffic profiler.</p></div>
+<div><h3><a href="https://github.com/Leadaxe/sing-box-lx">sing-box-lx</a></h3><p>The core inside both apps: a sing-box fork that adds native XHTTP, AmneziaWG 2.0, a MASQUE outbound, a round-robin load balancer and idle suspend for tunnels.</p></div>
+</div>
+</section>
+<section class="priv"><div class="w">
+<h2>No ads, no third-party analytics, no account</h2>
+<p>Usage statistics are optional. The app asks once at first run: the box is ticked in the Google Play and GitHub versions and unticked in the F-Droid version. You can turn statistics off any time.</p>
+</div></section>
+</main>
+<footer><div class="w"><ul><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

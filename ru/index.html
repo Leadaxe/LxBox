@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L×Box: VPN-клиент sing-box для Android (VLESS, WARP, Tailscale)</title>
+<meta name="description" content="LxBox — бесплатный клиент sing-box для Android с открытым кодом. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP и Tailscale работают одновременно, маршруты — по приложениям и доменам.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/">
+<link rel="alternate" hreflang="zh-Hans" href="https://leadaxe.github.io/LxBox/zh/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="L×Box: VPN-клиент sing-box для Android (VLESS, WARP, Tailscale)">
+<meta property="og:description" content="LxBox — бесплатный клиент sing-box для Android с открытым кодом. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP и Tailscale работают одновременно, маршруты — по приложениям и доменам.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="L×Box: VPN-клиент sing-box для Android (VLESS, WARP, Tailscale)">
+<meta name="twitter:description" content="LxBox — бесплатный клиент sing-box для Android с открытым кодом. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP и Tailscale работают одновременно, маршруты — по приложениям и доменам.">
+<meta name="twitter:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "SoftwareApplication",
+ "name": "L×Box",
+ "alternateName": "LxBox",
+ "description": "LxBox — бесплатный клиент sing-box для Android с открытым кодом. VLESS, REALITY, XHTTP, Hysteria2, AmneziaWG, Cloudflare WARP и Tailscale работают одновременно, маршруты — по приложениям и доменам.",
+ "url": "https://leadaxe.github.io/LxBox/ru/",
+ "inLanguage": "ru",
+ "image": "https://leadaxe.github.io/LxBox/assets/icon-180.png",
+ "screenshot": [
+  "https://leadaxe.github.io/LxBox/assets/home.webp",
+  "https://leadaxe.github.io/LxBox/assets/profiler.webp",
+  "https://leadaxe.github.io/LxBox/assets/dns.webp"
+ ],
+ "operatingSystem": "Android",
+ "applicationCategory": "UtilitiesApplication",
+ "offers": {
+  "@type": "Offer",
+  "price": "0",
+  "priceCurrency": "USD"
+ },
+ "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+ "downloadUrl": "https://github.com/Leadaxe/LxBox/releases/latest",
+ "sameAs": [
+  "https://github.com/Leadaxe/LxBox",
+  "https://play.google.com/store/apps/details?id=com.leadaxe.lxbox",
+  "https://f-droid.org/en/packages/com.leadaxe.lxbox/"
+ ],
+ "author": {
+  "@type": "Person",
+  "name": "Leadaxe",
+  "url": "https://github.com/Leadaxe"
+ }
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r{grid-column:2}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="./"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../" hreflang="en" lang="en">English</a><a href="../ru/" hreflang="ru" lang="ru" aria-current="page">Русский</a><a href="../zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav></div></header>
+<main>
+<section class="hero w">
+<div>
+<h1>VPN-клиент <span class="n">sing-box</span> для Android, в котором несколько туннелей работают сразу</h1>
+<p class="lead">L×Box (LxBox) — бесплатный VPN- и прокси-клиент с открытым кодом. VLESS, Cloudflare WARP, AmneziaWG и Tailscale работают рядом в одном ядре, а ваши правила решают, какое приложение и какой сайт куда идёт.</p>
+<ul class="get" aria-label="Скачать L×Box"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<p class="s">Android 7.0 и новее. Root не нужен.</p>
+</div>
+<figure class="dg"><svg viewBox="0 0 420 240" role="img" aria-label="Схема: три приложения проходят через правила в ядре L×Box и одновременно выходят тремя путями: через сервер VLESS, Cloudflare WARP и tailnet."><path d="M12 40H100C125 40 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M270 130C295 130 295 40 320 40H398" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M396 32L410 40L396 48Z" fill="var(--hot)"/><circle cx="12" cy="40" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/><text x="4" y="23">Браузер</text><text x="410" y="23" text-anchor="end">Сервер VLESS</text><path d="M12 130H100C125 130 125 130 150 130" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M270 130C295 130 295 130 320 130H398" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M396 122L410 130L396 138Z" fill="var(--ink)"/><circle cx="12" cy="130" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/><text x="4" y="113">Работа</text><text x="410" y="113" text-anchor="end">WARP</text><path d="M12 220H100C125 220 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M270 130C295 130 295 220 320 220H398" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M396 212L410 220L396 228Z" fill="var(--hot)"/><circle cx="12" cy="220" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/><text x="4" y="203">Клиент NAS</text><text x="410" y="203" text-anchor="end">Ваш tailnet</text><rect x="148" y="92" width="124" height="76" rx="14" fill="var(--core)"/><text class="c" x="210" y="126" text-anchor="middle" style="font-size:20px;font-weight:800">L×Box</text><text class="c" x="210" y="148" text-anchor="middle">правила</text></svg><figcaption>Пример настройки: три выхода работают сразу в единственном VPN-слоте, который даёт Android.</figcaption></figure>
+</section>
+<section class="w">
+<h2>Для чего его ставят</h2>
+<ul class="uses">
+<li><h3>Несколько VPN одновременно</h3><p>Android разрешает одно активное VPN-приложение. Приложения VLESS, WARP и Tailscale вытесняют друг друга: туннель забирает то, что стартовало последним. L×Box запускает все три внутри одного ядра.</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p></li>
+<li><h3>Прокси с выходом через WARP</h3><p>Трафик идёт через ваш сервер VLESS, затем через Cloudflare WARP, и сайт назначения не видит адрес VPS. Приложение проверяет цепочку до сборки конфига и показывает задержку каждого хопа.</p><p class="r"><span>телефон</span> <span>→ сервер VLESS</span> <span>→ WARP</span> <span>→ сайт</span></p></li>
+<li><h3>Свой tailnet без приложения Tailscale</h3><p>Телефон входит в tailnet узлом внутри ядра: MagicDNS, exit node, пинг устройств. Остальной трафик идёт своим маршрутом.</p><p class="r"><span>телефон</span> <span>→ устройство tailnet</span></p></li>
+<li><h3>Разные выходы для приложений и сайтов</h3><p>Правило выбирает приложение, домен, IP-адрес, порт или сеть Wi-Fi и ведёт трафик в Направление — именованную группу серверов. Одновременно работает любое число Направлений.</p><p class="r"><span>приложение банка</span> <span>→ напрямую</span></p></li>
+<li><h3>Много подписок в одном списке</h3><p>Импорт по URL, из файла, по QR-коду или вставленной ссылке. L×Box убирает повторы, переписывает узлы правилами фильтра и сам обновляет подписки. Отдельные серверы можно выключить.</p><p class="r"><span>URL, файл, QR, ссылка</span> <span>→ один список</span></p></li>
+<li><h3>Первый туннель без своего сервера</h3><p>«Получить WARP» регистрирует бесплатную учётную запись Cloudflare WARP и создаёт ключи WireGuard или MASQUE на устройстве. Приватный ключ не покидает телефон.</p><p class="r"><span>Получить WARP</span> <span>→ подключено</span></p></li>
+</ul>
+</section>
+<section class="w">
+<h2>Экраны</h2>
+<div class="shots">
+<figure><img src="../assets/home.webp" width="540" height="1160" loading="lazy" alt="Список узлов: VLESS REALITY, WARP через MASQUE и WARP через AmneziaWG, у каждого свой пинг"><figcaption>Список узлов: VLESS REALITY, WARP через MASQUE и WARP через AmneziaWG, у каждого свой пинг</figcaption></figure>
+<figure><img src="../assets/profiler.webp" width="540" height="1160" loading="lazy" alt="Профайлер: какое приложение открыло соединение, какое правило и какой выход сработали"><figcaption>Профайлер: какое приложение открыло соединение, какое правило и какой выход сработали</figcaption></figure>
+<figure><img src="../assets/dns.webp" width="540" height="1160" loading="lazy" alt="Серверы DNS по UDP, DoT и DoH, напрямую или через VPN"><figcaption>Серверы DNS по UDP, DoT и DoH, напрямую или через VPN</figcaption></figure>
+</div>
+</section>
+<section class="w">
+<h2>Числа</h2>
+<p class="proto"><b>Более 12 протоколов в любых сочетаниях:</b> VLESS (REALITY, XHTTP), VMess, Trojan, Shadowsocks, Hysteria2, TUIC v5, NaïveProxy, AnyTLS, TrustTunnel, WireGuard, AmneziaWG, MASQUE, Tailscale, OpenVPN, SSH, SOCKS.</p>
+<table>
+<tr><th scope="row">Пересборка конфига при включённом VPN, 1000 узлов (5,6–7,5 с до переработки в ноябре–декабре 2026)</th><td>0,41–1,01 с</td></tr>
+<tr><th scope="row">Пересборка конфига при включённом VPN, 6000 узлов</th><td>0,49–0,82 с</td></tr>
+<tr><th scope="row">Самая долгая пауза окна во время этой пересборки</th><td>0,28 с</td></tr>
+<tr><th scope="row">Разбор подписки на 4669 строк</th><td>1,31–1,52 с</td></tr>
+</table>
+<p class="s">Замер на эмуляторе Android, release-сборка, 01.12.2026. Для 6000 узлов лимит узлов был поднят, по умолчанию он 1000. На телефоне время будет другим.</p>
+</section>
+<section class="w">
+<h2>Тот же автор, то же ядро</h2>
+<div class="two">
+<div><h3><a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a></h3><p>Клиент для Windows и macOS: подписки, правила маршрутизации, профайлер трафика.</p></div>
+<div><h3><a href="https://github.com/Leadaxe/sing-box-lx">sing-box-lx</a></h3><p>Ядро обоих приложений: форк sing-box с нативным XHTTP, AmneziaWG 2.0, исходящим MASQUE, балансировщиком round-robin и приостановкой простаивающих туннелей.</p></div>
+</div>
+</section>
+<section class="priv"><div class="w">
+<h2>Без рекламы, без сторонней аналитики, без учётной записи</h2>
+<p>Статистика использования — по желанию. Приложение спрашивает один раз при первом запуске: в версиях из Google Play и с GitHub галочка поставлена, в версии из F-Droid снята. Выключить статистику можно в любой момент.</p>
+</div></section>
+</main>
+<footer><div class="w"><ul><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
