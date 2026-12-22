@@ -19,6 +19,7 @@ import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/settings.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
@@ -228,6 +229,70 @@ void main() {
     expect((await SettingsStorage.getChains()).single.hops.last.tag, tag);
     expect((await stored())[neighbour].detourPolicy.overrideDetour.tag, tag);
   }
+
+  group('/settings/mtu', () {
+    Future<Map<String, dynamic>> mtu([Map<String, dynamic>? body]) async {
+      final r = await settingsHandler(
+        DebugRequest.forTest(
+          method: body == null ? 'GET' : 'PUT',
+          path: '/settings/mtu',
+          body: body == null ? const [] : utf8.encode(jsonEncode(body)),
+        ),
+        DebugContext(
+            registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026, 12, 19)),
+      );
+      return jsonDecode(jsonEncode((r as JsonResponse).body))
+          as Map<String, dynamic>;
+    }
+
+    test('узел: меняется только mtu, остальное и имя на месте', () async {
+      final id = await create(jsonEncode(_wg()));
+      await create(_uriA); // без своего MTU в список не попадает
+      expect(await mtu(), {
+        'tun': 9000,
+        'nodes': [
+          {
+            'node': 'wg-home',
+            'type': 'wireguard',
+            'mtu': 1420,
+            'source_id': id,
+            'editable': true,
+          },
+        ],
+      });
+      final r = await mtu({'node': 'wg-home', 'mtu': 1280});
+      expect([r['before'], r['mtu']], [1420, 1280]);
+      final raw = ((await stored()).first as UserServer).rawBody;
+      final n = (await mtu())['nodes'] as List;
+      expect((n.single as Map)['mtu'], 1280);
+      for (final part in [_priv, _pub, '10.7.0.2/32', '192.0.2.10', '51820']) {
+        expect(raw, contains(part));
+      }
+    });
+
+    test('интерфейс VPN', () async {
+      expect((await mtu({'tun': 1400}))['tun'], 1400);
+      expect((await mtu())['tun'], 1400);
+    });
+
+    test('негодное: ничего не записано', () async {
+      await create(jsonEncode(_wg()));
+      final before = await storedJson();
+      for (final b in [
+        {'tun': 500},
+        {'node': 'wg-home', 'mtu': 100},
+        {'node': 'wg-home'},
+        {'tun': 1400, 'node': 'wg-home', 'mtu': 1280},
+        <String, dynamic>{},
+      ]) {
+        await expectLater(mtu(b), throwsA(isA<BadRequest>()), reason: '$b');
+      }
+      await expectLater(
+          mtu({'node': 'no such', 'mtu': 1280}), throwsA(isA<NotFound>()));
+      expect(await storedJson(), before);
+      expect((await mtu())['tun'], 9000);
+    });
+  });
 
   test('WireGuard: чтение → правка address, mtu, allowed_ips → отправка; '
       'id, место, выключенность, detour, tls и ссылки сохранены', () async {

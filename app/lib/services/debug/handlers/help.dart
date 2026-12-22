@@ -806,6 +806,14 @@ GET|PUT /settings/vpn_mode                     body partial {mode,proxy_protocol
 GET|PUT /settings/ping_options                 URLTest defaults. PUT replaces the whole object: {url?,timeout_ms?,concurrency?,presets?,groups?}
                                                  (groups = per-group overrides map)
 GET|PUT|DELETE /settings/ping_options/groups/{tag}  Per-group URLTest override. PUT body {url?,timeout_ms?} (≥1 required); DELETE clears
+GET /settings/mtu                              Packet size (MTU) everywhere the app sets it: {tun, nodes:[{node,type,mtu,
+                                                 source_id,member?,editable}]}. tun — the VPN interface of the phone, one
+                                                 for all traffic; a node (wireguard, masque) has its own, mtu null = not
+                                                 set, the core chooses. Other types have no MTU
+PUT /settings/mtu[?rebuild=true]               body {"tun":1280..65535} or {"node":"<tag>","mtu":576..9000}. Sites that
+                                                 hang through one WireGuard/WARP node: lower the mtu of that node, not
+                                                 tun; POST /action/pathmtu gives the sizes (recommend). Works after
+                                                 rebuild-config and reload-vpn. A node of a subscription → 409
 GET|PUT /settings/tun_apps                     Per-app tunnel list. body {"mode":"off|allow|deny","packages":["pkg",...]} (config-significant, ?rebuild)
 PUT    /settings/vars/{key}                    body {"value":"..."}; blocklist: debug_token/debug_enabled/debug_port
                                                  A template var with a closed list takes only its values, else 400
@@ -1119,6 +1127,8 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET|PUT', 'path': '/settings/ping_options', 'body': '{url?,timeout_ms?,concurrency?,presets?,groups?}', 'description': 'URLTest defaults; PUT replaces the whole object (groups = per-group overrides map)'},
     {'method': 'GET|PUT|DELETE', 'path': '/settings/ping_options/groups/{tag}', 'body': '{url?,timeout_ms?} (PUT, ≥1 required)', 'description': 'Per-group URLTest override; DELETE clears it'},
     {'method': 'GET|PUT', 'path': '/settings/tun_apps', 'body': '{"mode":"off|allow|deny","packages":["pkg",...]}', 'description': 'Per-app tunnel list (config-significant, ?rebuild)'},
+    {'method': 'GET', 'path': '/settings/mtu', 'description': 'Packet size (MTU) everywhere the app sets it: tun — the VPN interface of the phone, nodes — wireguard and masque nodes with their own mtu (null = not set, the core chooses). → {tun, nodes:[{node,type,mtu,source_id,member?,editable}]}'},
+    {'method': 'PUT', 'path': '/settings/mtu', 'params': {'rebuild': 'true|false'}, 'body': '{"tun":1280..65535} or {"node":"<tag>","mtu":576..9000}', 'description': 'Set the packet size (MTU) of the VPN interface or of one node. Sites that hang through one WireGuard/WARP node: lower the mtu of that node, not tun; POST /action/pathmtu gives the sizes in recommend. Works after rebuild-config and reload-vpn. A node of a subscription → 409'},
     {'method': 'PUT', 'path': '/settings/vars/{key}', 'body': '{"value":"..."}', 'description': 'Set var (blocklist: debug_token/debug_enabled/debug_port). A value outside the closed list of a template var → 400 that lists the allowed ones'},
     {'method': 'DELETE', 'path': '/settings/vars/{key}', 'description': 'Delete var'},
     {'method': 'PUT', 'path': '/settings/dns_options/servers', 'body': '{"servers":[{kind,tag?,ref?,enabled,body?}]}', 'description': 'Set DNS servers list (storage records; kind user|preset|template, other forms → 400)'},

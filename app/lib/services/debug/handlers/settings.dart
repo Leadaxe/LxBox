@@ -15,6 +15,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
+import 'mtu.dart';
 
 /// `/settings/*` — scoped writes на `SettingsStorage`. Не generic
 /// `PUT /state/storage?key=X` по двум причинам:
@@ -26,6 +27,7 @@ import '_shared.dart';
 ///
 /// Routes:
 /// - `PUT    /settings/route_final`             body `{"outbound":"..."}`
+/// - `GET|PUT /settings/mtu`                  размер пакета: туннель и узлы
 /// - `PUT    /settings/vars/{key}`              body `{"value":"..."}`
 /// - `DELETE /settings/vars/{key}`              — удалить var
 /// - `PUT    /settings/dns_options/servers`     body `{"servers":[...]}`
@@ -99,6 +101,11 @@ Future<DebugResponse> settingsHandler(DebugRequest req, DebugContext ctx) async 
     case '/settings/tun_apps':
       if (req.method == 'GET') return _getTunApps();
       if (req.method == 'PUT') return _putTunApps(req, ctx);
+      throw _methodNotAllowed(req.method, path);
+
+    case '/settings/mtu':
+      if (req.method == 'GET') return getMtu(ctx);
+      if (req.method == 'PUT') return putMtu(req, ctx);
       throw _methodNotAllowed(req.method, path);
 
     case '/settings/vpn/allow_bypass':

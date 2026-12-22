@@ -101,6 +101,7 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'PUT /settings/ping_options': AiCallClass.change,
   'PUT /settings/ping_options/groups/{tag}': AiCallClass.change,
   'PUT /settings/tun_apps': AiCallClass.change,
+  'PUT /settings/mtu': AiCallClass.change,
   'PUT /settings/vars/{key}': AiCallClass.change,
   'PUT /settings/dns_options/servers': AiCallClass.change,
   'PUT /settings/dns_options/rules': AiCallClass.change,
