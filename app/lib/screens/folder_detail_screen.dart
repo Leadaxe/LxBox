@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../models/node_spec.dart';
+import '../models/protocol_names.dart';
 
 import 'package:flutter/material.dart';
 
@@ -2069,12 +2070,12 @@ class _MemberTile extends StatelessWidget {
             : node is AutoSelectSpec && node.isManual
                 // §565 — род ручного выбора и выбранный член.
                 ? [
-                    node.protocol.toUpperCase(),
+                    protocolCaps(node.protocol),
                     if (node.manualDefault.isNotEmpty) node.manualDefault,
                   ].join(' · ')
                 : node.isAddressless
-                    ? node.protocol.toUpperCase()
-                    : '${node.protocol.toUpperCase()} · ${node.server}:${node.port}';
+                    ? protocolCaps(node.protocol)
+                    : '${protocolCaps(node.protocol)} · ${node.server}:${node.port}';
 
     final Widget? trailing = _probeBadge(context, theme);
 

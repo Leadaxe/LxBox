@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/server_list.dart';
+import '../../../models/protocol_names.dart';
 import '../../../models/ui_msg.dart';
 import '../../../services/subscription/input_helpers.dart';
 import '../../../services/l10n/locale_controller.dart';
@@ -70,7 +71,7 @@ Widget? buildSubscriptionEntrySubtitle(
     if (!hideUserProtocol) {
       final node = entry.list.nodes.isNotEmpty ? entry.list.nodes.first : null;
       statusText = node != null
-          ? getLocalText.s("%s server", node.protocol.toUpperCase())
+          ? getLocalText.s("%s server", protocolCaps(node.protocol))
           : '';
       // §722 D — запись из нескольких узлов (владелец + звенья): число
       // узлов, как «N hops» у строки цепочки.

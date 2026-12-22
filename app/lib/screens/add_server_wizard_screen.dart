@@ -392,7 +392,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
     return [
       if (codes.any((w) => w.code == 'ovpn_credentials_missing'))
         getLocalText.s(
-          "The profile asks for a username and password. Enter them to add the server.",
+          "The profile asks for a username and password. Enter them below.",
         ),
       for (final w in codes)
         if (w.code != 'ovpn_credentials_missing' &&

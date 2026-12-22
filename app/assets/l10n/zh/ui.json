@@ -8396,8 +8396,8 @@
   "The form is off: Source is not a valid JSON object or OpenVPN profile.": {
     "value": "表单已停用：来源不是有效的 JSON 对象或 OpenVPN 配置文件。"
   },
-  "The profile asks for a username and password. Enter them to add the server.": {
-    "value": "此配置文件需要用户名和密码。请填写后再添加服务器。"
+  "The profile asks for a username and password. Enter them below.": {
+    "value": "此配置文件需要用户名和密码。请在下方填写。"
   },
   "The profile was not loaded": {
     "value": "配置文件未加载"

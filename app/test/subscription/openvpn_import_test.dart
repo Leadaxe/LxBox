@@ -188,7 +188,7 @@ void main() {
     final node = nodes.single;
     expect((node.server, node.port), ('de.example.com', 1194));
     expect(node.isAddressless, isFalse);
-    expect(detourNodeSubline(node), 'OPENVPN-CLIENT · de.example.com:1194');
+    expect(detourNodeSubline(node), 'OPENVPN · de.example.com:1194');
     expect(nodeIdentityKey(node), nodeIdentityKeyRaw(node));
     expect(nodeIdentityKey(node), contains('de.example.com|1194'));
 
@@ -209,7 +209,7 @@ void main() {
       selfTag: '',
     );
     expect(hops.singleWhere((h) => h.tag == 'de').subline,
-        'OPENVPN-CLIENT · de.example.com:1194');
+        'OPENVPN · de.example.com:1194');
 
     // Тот же узел, пришедший JSON-телом (так он хранится после правки формой).
     final json =

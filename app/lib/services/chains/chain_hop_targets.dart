@@ -17,6 +17,7 @@ import '../../models/body_address.dart';
 import '../../models/config_node.dart';
 import '../../models/direction.dart';
 import '../../models/link_group.dart';
+import '../../models/protocol_names.dart';
 import '../../models/source_chain.dart';
 import '../builder/node_link_resolve.dart';
 import 'chain_hop_candidate.dart';
@@ -177,5 +178,5 @@ String _nodeSubline(ConfigNode n, {required bool isGroup}) {
   final addr = server.isNotEmpty
       ? (port == null ? server : '$server:$port')
       : '';
-  return [n.type.toUpperCase(), if (addr.isNotEmpty) addr].join(' · ');
+  return [protocolCaps(n.type), if (addr.isNotEmpty) addr].join(' · ');
 }

@@ -10,7 +10,10 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_dialect.dart';
 import 'package:lxbox/screens/add_server_wizard_screen.dart';
+import 'package:lxbox/screens/folder_detail_screen.dart';
+import 'package:lxbox/screens/home/node_list_presenter.dart' show protoLabel;
 import 'package:lxbox/screens/node_settings_screen.dart';
+import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_subtitle.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/url_launcher.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
@@ -169,7 +172,7 @@ void main() {
       expect(
         find.text(
           'The profile asks for a username and password. '
-          'Enter them to add the server.',
+          'Enter them below.',
         ),
         findsOneWidget,
       );
@@ -222,6 +225,37 @@ void main() {
       await add(tester, c);
       expect(rawOf(c)['servers'], hasLength(4));
     });
+  });
+
+  testWidgets('тип в списках — OPENVPN, а не код типа', (tester) async {
+    bigScreen(tester);
+    expect(protoLabel('openvpn-client'), 'OpenVPN');
+    final c = SubscriptionController();
+    await tester.runAsync(() async {
+      await c.init();
+      await c.addFromInput(_profile('multi_remote'), nameHint: 'office');
+      await c.addFolder('F');
+      await c.addMembersToFolder(1, _profile('multi_remote'));
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) =>
+                buildSubscriptionEntrySubtitle(context, c.entries.first, c)!,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('OPENVPN server'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FolderDetailScreen(entry: c.entries[1], controller: c),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('OPENVPN · de.example.com:1194'), findsOneWidget);
   });
 
   group('Source у узла', () {
