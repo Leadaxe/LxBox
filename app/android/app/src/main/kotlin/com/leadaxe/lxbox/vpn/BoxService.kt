@@ -809,7 +809,10 @@ class BoxService(
                 appLogLine("INFO [vpn] the core refused the start, repairing the config: $core")
                 val t0 = SystemClock.elapsedRealtime()
                 StartRepairClient.repair(service, core, alive).also {
-                    appLogLine("INFO [vpn] start repair: $it in ${SystemClock.elapsedRealtime() - t0}ms")
+                    val line = "[vpn] start repair: $it in ${SystemClock.elapsedRealtime() - t0}ms"
+                    // Окна обычно нет, и журнал приложения строку не получит.
+                    Log.i(TAG, line)
+                    appLogLine("INFO $line")
                 }
             },
             retry = {

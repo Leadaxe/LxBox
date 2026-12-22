@@ -92,12 +92,14 @@ class LxBoxTileService : TileService() {
                 renderTile(VpnStatus.Started)
                 connectOrPromptConsent()
             }
-            VpnStatus.Started -> {
+            // Starting — тоже Stop: старт с починкой конфига (задача 818)
+            // длится секунды, до минуты, и отменить его надо с плитки же.
+            VpnStatus.Starting, VpnStatus.Started -> {
                 renderTile(VpnStatus.Stopped)
                 BoxVpnService.stop(applicationContext)
             }
-            // Starting / Stopping — игнор, чтобы не плодить race'ы.
-            else -> {
+            // Уже останавливается — второй раз не нужно.
+            VpnStatus.Stopping -> {
                 Log.d(TAG, "onClick ignored in transient state ${cur.name}")
                 renderTile()
             }

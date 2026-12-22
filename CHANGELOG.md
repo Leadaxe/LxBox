@@ -25,7 +25,8 @@
   server is turned off with the core's reason, VPN starts on the rest, and on
   opening the app the "N disabled" banner lists what was turned off. A start
   with no such server takes as long as before. If the core refuses for another
-  reason, VPN stops with that reason, as before
+  reason, VPN stops with that reason, as before. A tap on the tile while VPN
+  is starting now cancels the start; before, it did nothing
   ([task 478F](docs/spec/tasks/478F-core-rejected-node-auto-disable/spec.md)).
   (RU: Один сервер, который ядро не принимает, больше не срывает запуск VPN с
   плитки в шторке, при загрузке телефона и из автоматизации. Раньше такие
@@ -33,7 +34,8 @@
   сервер выключается с причиной ядра, VPN поднимается на остальных, при
   открытии приложения плашка «N disabled» перечисляет выключенное. Обычный
   запуск не стал дольше. Если ядро отказало по другой причине, VPN
-  останавливается с ней, как раньше.)
+  останавливается с ней, как раньше. Нажатие плитки, пока VPN запускается,
+  теперь отменяет запуск, раньше оно ничего не делало.)
 
 - **A subscription update with the app closed no longer turns the VPN off
   because of one server the core refuses.** Before restarting the VPN on the

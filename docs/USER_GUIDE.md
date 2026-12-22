@@ -3560,7 +3560,7 @@ yet: connect to see the numbers.
 
 The L×Box tile in the shade (Quick Settings) turns the VPN on and off with the
 current configuration. Add the tile to the quick settings panel: shade → edit
-tiles (pencil). On the first tap the tile opens the app so that Android can
+tiles (pencil). A tap while VPN is starting cancels the start. On the first tap the tile opens the app so that Android can
 request the VPN permission.
 
 The app icon shortcut does the same: a long press on the icon shows
