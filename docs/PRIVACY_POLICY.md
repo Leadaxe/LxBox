@@ -167,10 +167,13 @@ the app and find problems. It works only after you enter an access code. Until
 then no message and none of your data is sent by the chat.
 
 **What the assistant may take.** To solve your request, the AI assistant may
-take the data below — with your permission and nothing beyond this list. You
-give the permission when you activate the chat; the gear and the lock in the
+take any information available to the app — with your permission, and nothing
+the app itself has no access to. Keys, passwords and subscription links in the
+settings are replaced with labels, see below. You give the permission when you activate the chat; the gear and the lock in the
 chat narrow it at any time: what is not allowed there, the assistant asks for on
 a card, and you can refuse.
+
+This information includes:
 
 * app settings: servers with their addresses, rules, subscriptions, DNS;
 * logs, as they are — they may contain addresses of sites and servers;
