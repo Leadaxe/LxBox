@@ -19,7 +19,11 @@ String aiPresent(AiSecretLabels labels, String text) => labels.present(
 
 final _inlineRe = RegExp(r'\*\*(.+?)\*\*|`([^`\n]+)`');
 
-/// Лёгкий Markdown ответа: жирный, код, заголовки, списки.
+final _tableRow = RegExp(r'^\s*\|(.*)\|\s*$');
+final _tableRule = RegExp(r'^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*:?-*:?\s*$');
+
+/// Лёгкий Markdown ответа: жирный, код, заголовки, списки; таблица —
+/// строками.
 class AiChatText extends StatelessWidget {
   const AiChatText(this.text, {super.key});
 
@@ -54,6 +58,20 @@ class AiChatText extends StatelessWidget {
       if (spans.isNotEmpty) spans.add(const TextSpan(text: '\n'));
       if (code) {
         spans.add(TextSpan(text: raw, style: _mono));
+        continue;
+      }
+      if (_tableRule.hasMatch(raw)) {
+        spans.removeLast();
+        continue;
+      }
+      final row = _tableRow.firstMatch(raw);
+      if (row != null) {
+        // Таблица на узком экране нечитаема: строка — ячейки через точку.
+        final cells = [
+          for (final c in row[1]!.split('|'))
+            if (c.trim().isNotEmpty) c.trim(),
+        ];
+        spans.addAll(_inline(cells.join('  ·  ')));
         continue;
       }
       final head = RegExp(r'^#{1,4}\s+(.*)$').firstMatch(raw);

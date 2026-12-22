@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
@@ -110,6 +111,14 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)));
     expect(find.textContaining('Hello you', findRichText: true), findsWidgets);
     expect(find.text('Limit used: 0%'), findsOneWidget);
+  });
+
+  testWidgets('таблица ответа — строками без разметки', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+            body: AiChatText('Rules:\n| # | Rule |\n|---|---|\n| 1 | **BT** |\nEnd'))));
+    final t = tester.widget<SelectableText>(find.byType(SelectableText));
+    expect(t.textSpan!.toPlainText(), 'Rules:\n#  ·  Rule\n1  ·  BT\nEnd');
   });
 
   testWidgets('служебная строка чтения, красная карточка, кнопка экрана',
