@@ -3628,8 +3628,8 @@
   "Members connect through their personal detours": {
     "value": "Члены папки подключаются через свои личные detour"
   },
-  "Members with their own detour keep it; this outbound is set only where none is defined": {
-    "value": "Члены со своим detour сохраняют его; этот исходящий канал назначается только там, где detour не задан"
+  "Members with their own Detour server keep it; the others connect through this outbound first": {
+    "value": "Члены со своим Detour-сервером сохраняют его; остальные подключаются сначала через этот исходящий канал"
   },
   "Memory": {
     "value": "Память"
@@ -4062,8 +4062,8 @@
   "Nodes update in the list only; the config waits for the next rebuild": {
     "value": "Узлы обновятся только в списке; конфиг дождётся следующей пересборки"
   },
-  "Nodes with their own detour keep it; this outbound is set only where none is defined": {
-    "value": "Узлы со своим detour сохраняют его; этот исходящий канал назначается только там, где detour не задан"
+  "Every node connects through this outbound first; existing detours are kept after it": {
+    "value": "Каждый узел подключается сначала через этот исходящий канал; существующие detour сохраняются после него"
   },
   "New": {
     "value": "Новое"

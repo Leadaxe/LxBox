@@ -3367,8 +3367,8 @@
   "Members connect through their personal detours": {
     "value": "成员通过各自单独的 detour 连接"
   },
-  "Members with their own detour keep it; this outbound is set only where none is defined": {
-    "value": "有自己 detour 的成员保持不变；此出站只在未定义 detour 处设置"
+  "Members with their own Detour server keep it; the others connect through this outbound first": {
+    "value": "有自己 Detour 服务器的成员保持不变；其他成员先经此出站连接"
   },
   "Memory": {
     "value": "内存"
@@ -3789,8 +3789,8 @@
   "Nodes update in the list only; the config waits for the next rebuild": {
     "value": "节点只在列表中更新；配置要等下次重建"
   },
-  "Nodes with their own detour keep it; this outbound is set only where none is defined": {
-    "value": "有自己 detour 的节点保持不变；此出站只在未定义 detour 处设置"
+  "Every node connects through this outbound first; existing detours are kept after it": {
+    "value": "所有节点都先经此出站连接；已有 detour 保留在其后"
   },
   "New": {
     "value": "新"

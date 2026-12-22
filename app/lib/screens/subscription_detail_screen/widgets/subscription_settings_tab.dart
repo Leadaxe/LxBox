@@ -331,8 +331,8 @@ class SubscriptionSettingsTab extends StatelessWidget {
                         value: false,
                         title: Text(getLocalText.s("Fill missing")),
                         subtitle: Text(folderMode
-                            ? getLocalText.s("Members with their own detour keep it; this outbound is set only where none is defined")
-                            : getLocalText.s("Nodes with their own detour keep it; this outbound is set only where none is defined")),
+                            ? getLocalText.s("Members with their own Detour server keep it; the others connect through this outbound first")
+                            : getLocalText.s("Every node connects through this outbound first; existing detours are kept after it")),
                       ),
                     ]),
                   ),

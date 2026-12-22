@@ -10,6 +10,16 @@
 
 ### Changed
 
+- **The hint under Fill missing says what the mode does.** In a subscription every
+  server connects through the chosen outbound first, and the provider's own
+  detours are kept after it; the old text said that such servers do not get the
+  outbound. In a folder, servers with their own Detour server keep it. Only the
+  text changed. (RU: Подпись под Fill missing говорит, что делает режим. В
+  подписке каждый сервер подключается сначала через выбранный исходящий, а
+  промежуточные серверы провайдера сохраняются после него; прежний текст
+  утверждал, что такие серверы его не получают. В папке серверы со своим Detour
+  server сохраняют его. Изменился только текст.)
+
 - **WARP MASQUE servers work on the new 1.15 core.** That core no longer knows
   the old record of such a server; the app now writes the new one when it builds
   the config. Saved servers, links and backups stay as they were, and going back

@@ -18,10 +18,16 @@ Toggle «Replace existing chain» (§073) под «Add detour» был невн�
 | Режим (title) | `replaceDetourChain` | Subtitle (подписка) |
 |---|---|---|
 | **Replace all** | `true` | Drop existing detours — every node connects through this outbound |
-| **Fill missing** | `false` (default) | Nodes with their own detour keep it; this outbound is set only where none is defined |
+| **Fill missing** | `false` (default) | Every node connects through this outbound first; existing detours are kept after it |
 
 Для папки (§239-конвенция `folderMode`) «node/nodes» → «member/members»:
-«…every **member** connects…» / «**Members** with their own detour…».
+«…every **member** connects…». У Fill missing текст папки свой, потому что поведение другое:
+«Members with their own Detour server keep it; the others connect through this outbound first».
+
+**Поправка 22.12.2026.** Прежняя подпись Fill missing («Nodes with their own detour keep it; this outbound is set only where none is defined») была неверна для подписки:
+исходящий получают все узлы, у узла с родной цепочкой он дописывается ей в хвост
+(телефон → исходящий → цепочка → узел). В папке член с личным Detour server
+сохраняет его и исходящий папки не получает. Поведение не менялось.
 
 ### Было → стало
 
