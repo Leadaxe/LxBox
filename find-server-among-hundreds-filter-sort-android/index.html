@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to find the right server among hundreds in a VPN list</title>
+<meta name="description" content="Search and sort a long server list in L×Box on Android: filter by name, flag, protocol, subscription and ping, or drag your favorite servers to the top.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="How to find the right server among hundreds in a VPN list">
+<meta property="og:description" content="Search and sort a long server list in L×Box on Android: filter by name, flag, protocol, subscription and ping, or drag your favorite servers to the top.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "My subscription has hundreds of servers. How do I find the one I need?",
+   "description": "Search and sort a long server list in L×Box on Android: filter by name, flag, protocol, subscription and ping, or drag your favorite servers to the top.",
+   "url": "https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "My subscription has hundreds of servers. How do I find the one I need?",
+     "item": "https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../find-server-among-hundreds-filter-sort-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/find-server-among-hundreds-filter-sort-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>My subscription has hundreds of servers. How do I find the one I need?</h1>
+<p class="route"><span>hundreds of servers</span> <span>→ filter by name and protocol</span> <span>→ order by ping</span> <span>→ the server you need</span></p>
+<p>Open the filter above the server list in L×Box and tap a country flag. The emoji from the names of your servers are already under the search field, so there is nothing to type. Then switch the order to <b>Ping</b>, and the servers that answered faster move to the top. You can also drag your favorites up by hand, and the app remembers their places.</p>
+<h2 id="search-by-name-or-flag">Search by name or flag</h2>
+<ol><li>On the home screen tap the filter icon to the right of <b>Nodes</b>.</li><li>On the <b>Regex</b> tab tap a flag under the field. A second flag adds a second country.</li><li>Or type part of a name: <code>amsterdam</code>, <code>premium</code>, <code>nl</code>. Case does not matter, and the text can be <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-filter-ignores-case-and-matches-anywhere-in-the-name">anywhere in the name</a>.</li><li>The <code>!</code> button to the left of the field reverses the condition: <code>test</code> with <code>!</code> removes trial servers.</li></ol>
+<p>The field accepts <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#regular-expressions-regex">regular expressions</a>. Some useful patterns:</p>
+<ul><li><code>🇩🇪|🇳🇱</code> finds Germany or the Netherlands;</li><li><code>^work-</code> finds names that start with <code>work-</code>;</li><li><code>[123]$</code> finds names that end with 1, 2 or 3.</li></ul>
+<p>The user guide has <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#examples-by-task">more examples</a>, and MDN describes <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions">the full syntax</a>. If the pattern has an error, the field is highlighted and the list stays as it was.</p>
+<h2 id="narrow-by-protocol-source-and-ping">Narrow by protocol, source and ping</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Tab</th><th scope="col">What it selects</th></tr></thead><tbody><tr><td><b>Protocol</b></td><td>the protocol, and in the second row transport and security: <code>ws</code>, <code>grpc</code>, <code>TLS</code>, <code>Reality</code></td></tr><tr><td><b>Sources</b></td><td>subscriptions and folders</td></tr><tr><td><b>Settings</b></td><td>servers no slower than a limit: <b>Test ≤ N ms</b></td></tr></tbody></table></div>
+<p>Conditions from different tabs apply together. Within one group any match is enough. For example, the flags of Germany and the Netherlands plus <code>Reality</code> give servers of both countries, but only those with Reality.</p>
+<p>The <b>Sources</b> tab recognizes a source by the prefix in the name. If a subscription has none, set its <b>Tag prefix</b> in the subscription settings. The article on <a href="../several-vpn-subscriptions-one-app/">several subscriptions</a> shows what else the prefix is good for.</p>
+<p>By default the other servers do not disappear: they turn pale and move down. To hide them, clear <b>Show non-matching (dimmed)</b> on the <b>Settings</b> tab.</p>
+<h2 id="choose-the-order">Choose the order</h2>
+<p>The sort button is next to the filter. Each tap switches to the next order:</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Order</th><th scope="col">How the servers stand</th></tr></thead><tbody><tr><td><b>Default</b></td><td>as the subscription lists them</td></tr><tr><td><b>Ping</b></td><td>fast to slow, then errors, then servers not measured yet</td></tr><tr><td><b>A–Z</b></td><td>by name</td></tr><tr><td><b>Custom</b></td><td>the way you arranged them</td></tr></tbody></table></div>
+<p>In <b>Custom</b>, drag a server by the strip at its left edge. You can also start from any other order: hold the left edge of a row and move it, and the list switches to <b>Custom</b> by itself. All Directions share this order. It survives a switch to <b>Ping</b> and back. New servers from the subscription go to the end.</p>
+<p>A long press on the sort button opens <b>Sort options</b>. There you decide whether <code>DIRECT</code> and <code>AUTO</code> stay on top and whether the list is sorted again after a manual ping.</p>
+<h2 id="refresh-the-numbers">Refresh the numbers</h2>
+<p>The speedometer on the home screen measures servers while the VPN is on. The number is the time of <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#ping-is-a-request-through-the-node-not-a-tcp-check">a request through the server</a>. With the VPN off, test a subscription or a folder on its own screen. For your own keys, see <a href="../check-vpn-keys-list-remove-dead-android/">how to check a list of keys</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>Turn a filter on. Its button gets a dot, and the chosen conditions are shown under the tabs.</li><li>Tap a server, start the VPN and open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. The <code>ip</code> line shows the server's address, and <code>loc</code> shows the country code.</li><li>If the country differs from the flag, read <a href="../check-vpn-server-ip-location-android/">why that happens</a>.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>Some servers are gone.</b> Most likely an old filter is still on: it is kept even after the app restarts. Look for the dot on the button and remove the condition with its ✕.</p>
+<p><b>Another Direction has another filter.</b> This is by design. The pattern, protocols, sources and ping limit are remembered separately for each Direction.</p>
+<p><b>The filter does not change the route.</b> It only affects how the list looks. To use only matching servers, move the pattern into a <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#2-directions-sets-the-exits">Direction</a> with the floppy disk button and save it. To have the app pick a server for you, set up an <a href="../auto-switch-vpn-servers/">auto group</a>.</p>
+<p><b>Servers without a number pass the ping limit.</b> They have not been measured, and the app does not drop them. Tap the speedometer.</p>
+<p><b>There is a <code>~</code> next to the number.</b> The server was measured from another Direction, with other test settings. Run the test here before you compare.</p>
+<p><b>The current server is always on top.</b> It is pinned, and sorting does not move it.</p>
+<p><b>The list is very long.</b> Scrolling is built for thousands of rows; see <a href="../flutter-6000-servers/">the article about 6000 servers</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../several-vpn-subscriptions-one-app/">How do I use several VPN subscriptions in one app?</a></li><li><a href="../auto-switch-vpn-servers/">How do I make the VPN switch to another server when one stops working?</a></li><li><a href="../flutter-6000-servers/">Flutter performance with 6000 list items: what a huge VPN subscription does to an Android app</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

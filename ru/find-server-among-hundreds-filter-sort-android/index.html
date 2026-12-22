@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Как найти нужный сервер среди сотен в VPN-подписке</title>
+<meta name="description" content="Поиск и порядок серверов в L×Box на Android: фильтр по имени, флагу, протоколу, подписке и пингу, четыре порядка списка и перетаскивание своих наверх.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/find-server-among-hundreds-filter-sort-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Как найти нужный сервер среди сотен в VPN-подписке">
+<meta property="og:description" content="Поиск и порядок серверов в L×Box на Android: фильтр по имени, флагу, протоколу, подписке и пингу, четыре порядка списка и перетаскивание своих наверх.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "В подписке сотни серверов. Как быстро найти нужный?",
+   "description": "Поиск и порядок серверов в L×Box на Android: фильтр по имени, флагу, протоколу, подписке и пингу, четыре порядка списка и перетаскивание своих наверх.",
+   "url": "https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "В подписке сотни серверов. Как быстро найти нужный?",
+     "item": "https://leadaxe.github.io/LxBox/ru/find-server-among-hundreds-filter-sort-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../find-server-among-hundreds-filter-sort-android/" hreflang="en" lang="en">English</a><a href="../../ru/find-server-among-hundreds-filter-sort-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>В подписке сотни серверов. Как быстро найти нужный?</h1>
+<p class="route"><span>сотни серверов</span> <span>→ фильтр по имени и протоколу</span> <span>→ порядок по пингу</span> <span>→ нужный сервер</span></p>
+<p>Откройте фильтр над списком серверов в L×Box и нажмите флаг страны. Под полем поиска стоят эмодзи из имён ваших серверов, поэтому набирать ничего не нужно. Затем поставьте порядок <b>Ping</b>, и ответившие быстрее окажутся сверху. Любимые серверы можно перетащить наверх руками, приложение запомнит их места.</p>
+<p>Названия кнопок — из английского интерфейса.</p>
+<h2 id="найти-по-имени-или-флагу">Найти по имени или флагу</h2>
+<ol><li>На главном экране справа от заголовка <b>Nodes</b> нажмите значок фильтра.</li><li>На вкладке <b>Regex</b> нажмите флаг под полем. Второй флаг добавит вторую страну.</li><li>Или введите часть имени: <code>amsterdam</code>, <code>premium</code>, <code>nl</code>. Регистр не важен, совпадение ищется <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#фильтр-ищет-без-учёта-регистра-и-в-любом-месте-имени">в любом месте имени</a>.</li><li>Кнопка <code>!</code> слева от поля переворачивает условие: <code>test</code> вместе с <code>!</code> уберёт пробные серверы.</li></ol>
+<p>Поле понимает <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#регулярные-выражения-regex">регулярные выражения</a>. Несколько полезных шаблонов:</p>
+<ul><li><code>🇩🇪|🇳🇱</code> — Германия или Нидерланды;</li><li><code>^work-</code> — имена, которые начинаются с <code>work-</code>;</li><li><code>[123]$</code> — имена с 1, 2 или 3 на конце.</li></ul>
+<p>Другие шаблоны есть <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#примеры-под-задачи">в руководстве</a>, а полный синтаксис описан <a href="https://developer.mozilla.org/ru/docs/Web/JavaScript/Guide/Regular_expressions">на MDN</a>. Если в шаблоне ошибка, поле подсветится, а список останется прежним.</p>
+<h2 id="отобрать-по-протоколу-источнику-и-пингу">Отобрать по протоколу, источнику и пингу</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Вкладка</th><th scope="col">Что отбирает</th></tr></thead><tbody><tr><td><b>Protocol</b></td><td>протокол, а вторым рядом транспорт и защиту: <code>ws</code>, <code>grpc</code>, <code>TLS</code>, <code>Reality</code></td></tr><tr><td><b>Sources</b></td><td>подписки и папки</td></tr><tr><td><b>Settings</b></td><td>серверы не медленнее заданного: <b>Test ≤ N ms</b></td></tr></tbody></table></div>
+<p>Условия с разных вкладок действуют вместе. Внутри одной группы хватает любого совпадения. Например, флаг Германии, флаг Нидерландов и <code>Reality</code> дают серверы обеих стран, но только с Reality.</p>
+<p>Вкладка <b>Sources</b> узнаёт источник по префиксу имени. Если у подписки его нет, задайте <b>Tag prefix</b> в её настройках. Зачем ещё нужен префикс, рассказано в статье <a href="../several-vpn-subscriptions-one-app/">про несколько подписок</a>.</p>
+<p>По умолчанию неподходящие серверы не исчезают, а бледнеют и уходят вниз. Чтобы скрыть их совсем, снимите на вкладке <b>Settings</b> флажок <b>Show non-matching (dimmed)</b>.</p>
+<h2 id="выбрать-порядок">Выбрать порядок</h2>
+<p>Кнопка сортировки стоит рядом с фильтром. Каждое нажатие включает следующий порядок:</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Порядок</th><th scope="col">Как стоят серверы</th></tr></thead><tbody><tr><td><b>Default</b></td><td>как их отдала подписка</td></tr><tr><td><b>Ping</b></td><td>от быстрых к медленным, затем ошибки, затем непроверенные</td></tr><tr><td><b>A–Z</b></td><td>по имени</td></tr><tr><td><b>Custom</b></td><td>так, как расставили вы</td></tr></tbody></table></div>
+<p>В порядке <b>Custom</b> тяните сервер за полосу у левого края. Из другого порядка можно начать сразу: задержите палец у левого края строки и ведите её на место, список сам перейдёт в <b>Custom</b>. Свой порядок один на все Направления, и он не пропадёт, если переключиться на <b>Ping</b> и вернуться. Новые серверы из подписки встают в конец.</p>
+<p>Долгое нажатие на кнопку сортировки открывает <b>Sort options</b>. Там решают, держать ли сверху <code>DIRECT</code> и <code>AUTO</code> и пересортировывать ли список после ручного замера.</p>
+<h2 id="обновить-числа">Обновить числа</h2>
+<p>Спидометр на главном экране измеряет серверы при включённом VPN. Число показывает время <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#пинг--это-запрос-через-узел-а-не-tcp-проверка">запроса через сервер</a>. Когда VPN выключен, проверяйте подписку или папку на её собственном экране. Как это сделать со своими ключами, описано в статье <a href="../check-vpn-keys-list-remove-dead-android/">про проверку списка ключей</a>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>Включите фильтр. На его кнопке появится точка, под вкладками будут видны выбранные условия.</li><li>Нажмите на сервер, запустите VPN и откройте <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>. В строке <code>ip</code> стоит адрес сервера, в <code>loc</code> — код страны.</li><li>Если страна не та, что на флаге, прочтите, <a href="../check-vpn-server-ip-location-android/">почему так бывает</a>.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Пропала часть серверов.</b> Скорее всего, остался старый фильтр: он сохраняется и после перезапуска приложения. Посмотрите на точку у кнопки и снимите условие крестиком.</p>
+<p><b>В другом Направлении фильтр другой.</b> Так и задумано: шаблон, протоколы, источники и порог пинга помнятся отдельно для каждого Направления.</p>
+<p><b>Фильтр не меняет маршрут.</b> Он влияет только на вид списка. Чтобы сервер выбирался лишь из подходящих, перенесите шаблон в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">Направление</a> кнопкой с дискетой и сохраните. Выбор без вашего участия настраивается через <a href="../auto-switch-vpn-servers/">автогруппу</a>.</p>
+<p><b>При пороге пинга видны серверы без числа.</b> Их ещё не измеряли, и приложение их не отбрасывает. Нажмите спидометр.</p>
+<p><b>Рядом с числом стоит <code>~</code>.</b> Сервер измеряли из другого Направления, с другими настройками проверки. Для сравнения запустите замер здесь.</p>
+<p><b>Текущий сервер всегда наверху.</b> Он закреплён, и сортировка его не двигает.</p>
+<p><b>Список очень длинный.</b> Прокрутка рассчитана и на тысячи строк, об этом статья <a href="../flutter-6000-servers/">про 6000 серверов</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../several-vpn-subscriptions-one-app/">Как объединить несколько подписок VPN в одном приложении?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../flutter-6000-servers/">Производительность Flutter на 6000 элементов: что делает с Android-приложением огромная VPN-подписка</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
