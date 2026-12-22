@@ -208,7 +208,7 @@ the chat is turned off. The statistics ID is not sent to the chat server, and
 the access code is not sent to the statistics server.
 
 What exactly the app and the server send to each other is described in
-[AI_CHAT_PROTOCOL.md](AI_CHAT_PROTOCOL.md).
+[AI_CHAT_PROTOCOL.md](https://github.com/Leadaxe/LxBox/blob/develop/docs/AI_CHAT_PROTOCOL.md).
 
 ## Network requests you trigger
 

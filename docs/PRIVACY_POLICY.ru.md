@@ -213,7 +213,7 @@ AI-чат (меню → **AI chat**) — необязательный помощ
 а код доступа — на сервер статистики.
 
 Что именно приложение и сервер отправляют друг другу, описано в
-[AI_CHAT_PROTOCOL.md](AI_CHAT_PROTOCOL.md) (на английском).
+[AI_CHAT_PROTOCOL.md](https://github.com/Leadaxe/LxBox/blob/develop/docs/AI_CHAT_PROTOCOL.md) (на английском).
 
 ## Запросы, которые инициируете вы
 
