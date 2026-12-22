@@ -20,6 +20,12 @@ L['en'] = dict(
  lead='L×Box (LxBox) is a free, open-source VPN and proxy client. VLESS, Cloudflare WARP, AmneziaWG and Tailscale work side by side in one core, and your rules decide which app or site goes where.',
  get='Get L×Box', fdroid='https://f-droid.org/en/packages/com.leadaxe.lxbox/',
  under='Android 7.0 or later. No root needed.',
+ easy=dict(h='New to VPN apps? Three steps and it works', p='You do not need to know what a protocol or a config is.',
+   steps=[('Copy the link', 'The one your provider or the server owner gave you: a subscription, one server or several, a WireGuard file. Any of them will do.'),
+          ('Paste it into L×Box', 'The app works out the format on its own and shows what it found before adding it.'),
+          ('Press Start', 'L×Box measures the servers and connects through the fastest one. If it stops answering, the app moves to the next.')],
+   warp='No link yet? Get WARP inside the app sets up a free Cloudflare WARP tunnel: no server of your own and no sign-up form.',
+   more='Step-by-step guide', slug='sing-box-android-import-config'),
  dg=dict(apps=['Browser', 'Work app', 'NAS app'], rules='rules', exits=['VLESS server', 'WARP', 'Your tailnet'],
    alt='Diagram: three apps go through the rules in the L×Box core and leave through three exits at the same time: a VLESS server, Cloudflare WARP and a tailnet.',
    cap='An example setup: three exits live at once in the single VPN slot Android allows.'),
@@ -59,6 +65,12 @@ L['ru'] = dict(
  lead='L×Box (LxBox) — бесплатный VPN- и прокси-клиент с открытым кодом. VLESS, Cloudflare WARP, AmneziaWG и Tailscale работают рядом в одном ядре, а ваши правила решают, какое приложение и какой сайт куда идёт.',
  get='Скачать L×Box', fdroid='https://f-droid.org/ru/packages/com.leadaxe.lxbox/',
  under='Android 7.0 и новее. Root не нужен.',
+ easy=dict(h='Впервые ставите VPN-клиент? Три шага — и работает', p='Не нужно знать, что такое протокол или конфиг.',
+   steps=[('Скопируйте ссылку', 'Ту, что дал провайдер или владелец сервера: подписку, один сервер или несколько, файл WireGuard. Подойдёт любая.'),
+          ('Вставьте её в L×Box', 'Приложение само определит формат и покажет, что нашло, прежде чем добавить.'),
+          ('Нажмите Start', 'L×Box измерит серверы и подключится через самый быстрый. Если он перестанет отвечать, приложение перейдёт на следующий.')],
+   warp='Ссылки пока нет? Get WARP в приложении сам настроит бесплатный туннель Cloudflare WARP: без своего сервера и без формы регистрации.',
+   more='Пошаговая инструкция', slug='sing-box-android-import-config'),
  dg=dict(apps=['Браузер', 'Работа', 'Клиент NAS'], rules='правила', exits=['Сервер VLESS', 'WARP', 'Ваш tailnet'],
    alt='Схема: три приложения проходят через правила в ядре L×Box и одновременно выходят тремя путями: через сервер VLESS, Cloudflare WARP и tailnet.',
    cap='Пример настройки: три выхода работают сразу в единственном VPN-слоте, который даёт Android.'),
@@ -98,6 +110,12 @@ L['zh'] = dict(
  lead='L×Box（LxBox）是免费开源的 VPN 与代理客户端。VLESS、Cloudflare WARP、AmneziaWG 和 Tailscale 在同一个核心里并行工作，哪个应用、哪个网站走哪条路，由你的规则决定。',
  get='获取 L×Box', fdroid='https://f-droid.org/zh_Hans/packages/com.leadaxe.lxbox/',
  under='需要 Android 7.0 或更高版本，不需要 root。',
+ easy=dict(h='第一次用这类应用？三步就能用', p='不需要知道什么是协议、什么是配置。',
+   steps=[('复制链接', '服务商或服务器主人给你的那条：订阅、一个或多个服务器、WireGuard 文件，都可以。'),
+          ('粘贴到 L×Box', '应用自己识别格式，添加之前先显示找到了什么。'),
+          ('点 Start', 'L×Box 会测量各个服务器，通过最快的一个连接；它不再响应时，应用换到下一个。')],
+   warp='还没有链接？应用里的 Get WARP 会自动配置免费的 Cloudflare WARP 隧道：不需要自己的服务器，也不用填注册表。',
+   more='分步说明', slug='sing-box-android-import-config'),
  dg=dict(apps=['浏览器', '办公应用', 'NAS 应用'], rules='规则', exits=['VLESS 服务器', 'WARP', '你的 tailnet'],
    alt='示意图：三个应用经过 L×Box 核心中的规则，同时从三个出口离开：VLESS 服务器、Cloudflare WARP 和 tailnet。',
    cap='配置示例：Android 只提供一个 VPN 位置，三个出口在其中同时工作。'),
@@ -165,6 +183,12 @@ def compare(k):
 <p class="s">{e(t['note'])}</p>
 </section>
 '''
+
+def easy(k):
+    t = L[k]["easy"]
+    li = ''.join(f'<li><b>{e(a)}</b><p>{e(b)}</p></li>' for a, b in t['steps'])
+    more = '' if k == 'zh' else f' <a href="{t["slug"]}/">{e(t["more"])}</a>'
+    return f'<section class="easy"><div class="w"><h2>{e(t["h"])}</h2><p class="ep">{e(t["p"])}</p><ol class="e3">{li}</ol><p class="ew">{e(t["warp"])}{more}</p></div></section>\n'
 
 def picker(k):
     if k not in PICK['text']: return ''
@@ -282,7 +306,7 @@ def page(k):
 </div>
 <figure class="dg">{diagram(t['dg'])}<figcaption>{e(t['dg']['cap'])}</figcaption></figure>
 </section>
-{picker(k)}<section class="w">
+{easy(k)}{picker(k)}<section class="w">
 <h2>{e(t['uses_h'])}</h2>
 <ul class="uses">
 {uses}</ul>
