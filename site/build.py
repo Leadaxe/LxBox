@@ -160,7 +160,7 @@ SHOTS = json.loads((pathlib.Path(__file__).parent / 'content/shots.json').read_t
 PICK = json.loads((pathlib.Path(__file__).parent / 'content/picker.json').read_text(encoding='utf-8'))
 ART = articles.load()
 # В <head> каждой страницы: тема до первой отрисовки и общий скрипт
-HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=1"></script>'
+HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=2"></script>'
 
 CMP = json.loads((pathlib.Path(__file__).parent / 'content/compare.json').read_text(encoding='utf-8')) if (pathlib.Path(__file__).parent / 'content/compare.json').exists() else None
 
