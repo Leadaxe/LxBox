@@ -694,6 +694,28 @@ void main() {
     expect(event(3)['text'], 'b');
   });
 
+  test('номера прошлых разговоров: пять последних, без текущего', () async {
+    await activated();
+    final ids = <Object?>[];
+    for (var i = 0; i < 7; i++) {
+      replies = [says('ok')];
+      await chat.send('m$i');
+      ids.add(sent.last['conversation']);
+      chat.newConversation();
+    }
+    replies = [says('ok'), says('ok')];
+    await chat.send('last');
+    await chat.send('again');
+    final five = ids.reversed.take(5).toList();
+    expect([sent.last['recent'], sent[sent.length - 2]['recent']], [five, five]);
+    expect(sent.first['recent'], isEmpty);
+    // Переживает перезапуск, выключение чата стирает.
+    expect((await store.read()).recent, hasLength(6));
+    replies = [<String, Object?>{'ok': true}];
+    expect(await chat.turnOff(), isTrue);
+    expect((await store.read()).recent, isEmpty);
+  });
+
   test('уровень бота: по умолчанию высший, уходит в каждом шаге', () async {
     await activated();
     replies = [says('1'), says('2')];

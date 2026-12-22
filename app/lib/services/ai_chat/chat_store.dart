@@ -81,6 +81,7 @@ class AiChatDeviceState {
     this.relay,
     this.usedPct,
     this.level = AiLevel.high,
+    this.recent = const [],
   });
 
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
@@ -101,6 +102,13 @@ class AiChatDeviceState {
   final int? usedPct;
   final AiLevel level;
 
+  /// Номера разговоров этого телефона, от новых к старым: по ним сервер даёт
+  /// помощнику заметки о прошлых.
+  final List<String> recent;
+
+  /// Сколько номеров хранить: пять прошлых и текущий.
+  static const kRecent = 6;
+
   AiChatDeviceState copyWith({
     String? token,
     String? code,
@@ -110,6 +118,7 @@ class AiChatDeviceState {
     String? relay,
     int? usedPct,
     AiLevel? level,
+    List<String>? recent,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -120,6 +129,7 @@ class AiChatDeviceState {
         relay: relay ?? this.relay,
         usedPct: usedPct ?? this.usedPct,
         level: level ?? this.level,
+        recent: recent ?? this.recent,
       );
 
   Map<String, Object?> toJson() => {
@@ -131,6 +141,7 @@ class AiChatDeviceState {
         'relay': ?relay,
         'used_pct': ?usedPct,
         'level': level.name,
+        if (recent.isNotEmpty) 'recent': recent,
       };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -146,6 +157,11 @@ class AiChatDeviceState {
       server: server is String && server.isNotEmpty ? server : null,
       relay: relay is String && relay.isNotEmpty ? relay : null,
       level: AiLevel.parse(j['level']),
+      recent: [
+        if (j['recent'] case final List l)
+          for (final x in l.take(kRecent))
+            if (x is String) x,
+      ],
       usedPct: switch (j['used_pct']) { final int n => n, _ => null },
     );
   }

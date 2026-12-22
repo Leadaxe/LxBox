@@ -497,7 +497,9 @@ The owner's words: «ничего не стирать 30 дней! все буд
 Conversations stay on the server for 30 days and the developer reads them in
 the admin page. Turning the chat off frees the code and removes the
 conversation from the phone only; the confirmation says so. The assistant's
-notes about past conversations (up to five, 30 days) are erased at once.
+notes about past conversations (up to five, 30 days) are erased at once. Which conversations were the last ones
+is said by the phone (`recent`): it keeps their numbers, and the list is erased
+when the chat is turned off or the code is revoked.
 
 ## Relay (owner, 2026-12-22)
 

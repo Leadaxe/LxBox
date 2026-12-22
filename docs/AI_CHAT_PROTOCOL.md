@@ -103,6 +103,7 @@ Authorization: Bearer <token>
   "delimiter": "⟦q7x⟧",
   "several_asks": true,
   "progress_steps": true,
+  "recent": ["c_71hd02kq"],
   "level": "high",
   "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true},
   "events": [ … ]
@@ -112,7 +113,8 @@ Authorization: Bearer <token>
 `conversation` is a random string the app makes for each conversation. `seq` numbers the steps; repeating a step
 returns the earlier answer and does not call the model again. `delimiter` is the marker of secret labels in this
 conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
-server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
+server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `recent` — up to five past
+conversations of this phone, the newest first: the server gives the assistant its short notes about these and no others. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
 tell the server what to expect, the app decides by itself.
 
 **Events — what happened on the phone since the last answer**

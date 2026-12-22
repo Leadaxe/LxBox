@@ -515,6 +515,14 @@ class AiChatController extends ChangeNotifier {
         }
         final seq = _seq++;
         _step = null;
+        // Разговор с сообщением человека — в список прошлых для следующих.
+        if (step.events.any((e) => e['type'] == 'message') &&
+            !_device.recent.contains(_conversation)) {
+          await _save(_device.copyWith(
+              recent: [_conversation, ..._device.recent]
+                  .take(AiChatDeviceState.kRecent)
+                  .toList()));
+        }
         if (error == 'refused') {
           entries.add(AiNoticeEntry(AiNoticeKind.message,
               message: reply.errorMessage));
@@ -571,6 +579,10 @@ class AiChatController extends ChangeNotifier {
       'progress_steps': true,
       // Подсказка модели, о чём её всё равно спросят; решает приложение.
       'level': _device.level.name,
+      'recent': [
+        for (final c in _device.recent)
+          if (c != _conversation) c,
+      ].take(5).toList(),
       'permissions': {
         'all': permissions.bypass,
         'logs': permissions.logs,
