@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress — mockups and texts approved by the owner 2026-12-22, implementation in `develop` (core 1.15) |
+| Status | In progress — the app side is in `develop` (core 1.15), not checked on a device yet; mockups and texts approved by the owner 2026-12-22 |
 | Date | 2026-12-10 |
 | Related specs | [750 AI assistant network control](750-ai-assistant-network-control.md), [592 Debug API help parity](592-debug-api-help-parity.md), [356 support message feed](356-support-message-feed.md), [422 feed gated by update consent](422-support-feed-gated-by-update-consent.md) |
 | Server side | lxbox-support-bot, task `002-app-chat-worker` (private repo) |
@@ -15,6 +15,41 @@ reach it today — the Android system assistant (AppFunctions: Android 16,
 early-access assistants only) and an agent on a computer over USB. Almost
 nobody can use either. A person who needs help ends up in the Telegram chat,
 describes the setup in words, and changes it by hand.
+
+## Permissions and prototype (owner, 2026-12-22, evening — overrides what differs below)
+
+The owner's words: «должна быть шестеренка еще — там настройки что отправлять и
+делать боту можно что нет какие права есть; по умолчанию: 0 — bypass
+permisions; 1. забирать логи 2. забирать конфиги (анонимизированые) 3. менять
+конфигурацию 4. пользоваться api для диагностики и изменений»; «там, где
+галочки не стоит, он задает вопросы, и я ему отказываю»; «ключики должны быть
+вырезаны. Из логов можно ничего не вырезать»; «где-то в строке … израсходовано
+25%».
+
+- A gear in the chat opens **AI chat settings**: *Bypass permissions* (on by
+  default) and four switches — *Read logs*, *Read configs*, *Change
+  configuration*, *Use the app API*. A switch that is on: the assistant does it
+  by itself. Off: it asks in the chat with a card, and the person may refuse.
+  With *Bypass permissions* on the four are on and locked.
+- Even then the assistant asks before a *Dangerous change* and before a call
+  that uses a stored key or sends the person's link to another host: a line
+  planted in a server name or a log could otherwise make it delete data or give
+  a key away.
+- Permissions live next to the device token, outside of every backup.
+- What the assistant did by itself is seen in the chat: reads and sent data as
+  one-line service messages with the status code, changes as a card with a
+  status on every line.
+- The consent to send data is given once, on the code screen, above Activate.
+- Logs (`/logs`, app log, logcat, core stderr) leave as they are, without
+  labels. Settings and configs keep the labels.
+- The server returns `usage.used_pct`; under the consent line above the input
+  the chat shows «Limit used: 25%».
+- After a code is entered the assistant writes first (event `start`).
+- *Turn off AI chat* is in the chat settings, not in a ⋮ menu.
+- A read answer is at most 128 KiB, the answers of one step 450 KiB; a larger
+  one is replaced by its size, the model narrows the request.
+- After a change batch the app adds `rebuild {status, body}` to the result next
+  to which it rebuilt the config. A failed rebuild cancels the VPN restart.
 
 ## Goal
 
