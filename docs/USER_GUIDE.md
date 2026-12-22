@@ -285,7 +285,7 @@ sources; they look alike but behave differently:
 |---|---|---|---|---|
 | Standalone server | One server added by hand | 1 | Never: the entry is static | You have one config |
 | Subscription | A provider's list of servers behind a link | Many | On its own, on a schedule, or via Update | You have a link from a provider |
-| Folder | A group of servers assembled by hand under one name | As many as you put in | Never: you manage the contents | A set of your own `.conf` files and links you want to keep together: "my Mullvad" |
+| Folder | A group of servers assembled by hand under one name | As many as you put in | Never: you manage the contents | A set of your own `.conf` and `.ovpn` files and links you want to keep together: "my Mullvad" |
 
 Sources do not touch the traffic stages: they only supply servers, and
 directions carry the traffic (section below).
@@ -391,6 +391,14 @@ Saving the form replaces the profile text with JSON. Not accepted: TAP
 profiles, a profile whose certificates or keys lie in separate files, a private
 key with a passphrase, PKCS#12, `scramble`, and servers that ask for a one-time
 code. The app names the reason. Scripts from a profile are never run.
+
+A profile with several `remote` lines gives one server. The lists and the
+server screen show the first address; the rest are in the **Backup servers**
+field, Advanced block of the form. The core goes through the addresses by itself
+when one does not answer.
+
+A subscription link may return an `.ovpn` profile instead of a list: the
+subscription then holds one server and updates as usual.
 
 The protocol tab of your own server and of a folder's server shows the
 text it came from: a link, a `.conf`, an `.ovpn` profile or JSON. Comments in JSON — `//`,
@@ -2772,6 +2780,34 @@ network: `dns_shield` (default), `google_doh` or `cloudflare_dot`. Plain UDP
 servers go through the tunnel and do not fit there. If names resolve, check
 the ping itself:
 [Ping is a request through the node](#ping-is-a-request-through-the-node-not-a-tcp-check).
+
+**An OpenVPN profile is not accepted.**
+The app shows the reason; what to do depends on it:
+
+| Message | Cause | Action |
+|---|---|---|
+| `The profile refers to a separate file: …` | A certificate or key lies in a file next to the profile | Ask for a profile with the certificates inside, or fill in the **OpenVPN** tab of Add server and load each file with **From file…** |
+| `TAP profiles are not supported, only TUN` | The profile is for a TAP device | Ask the administrator for a TUN profile |
+| `The private key is protected by a passphrase` | The core cannot open such a key | Remove the passphrase: `openssl pkey -in client.key -out client-plain.key`, put the result into the `<key>` block |
+| `PKCS#12 keys are not supported` | The certificate and key are packed into one `.p12` or `.pfx` file | Unpack it with `openssl pkcs12 -nodes` and put the parts into the `<ca>`, `<cert>` and `<key>` blocks |
+| `The profile uses XOR obfuscation (scramble)` | The server expects masked packets, and the core cannot send them | Ask the provider for a profile without `scramble` |
+| `The profile asks for a one-time code` | The account has two-factor sign-in | Ask the administrator for a profile without a one-time code |
+| `This is a server profile, a client one is needed` | The server's settings file was taken | Take the client profile: it has the lines `client` and `remote` |
+| `The profile has more than one of tls-auth, tls-crypt and tls-crypt-v2` | The profile was put together from several | Leave the block the server uses, delete the rest |
+| `The profile is damaged: line …` | A block or a quote is not closed: the file was cut short | Copy or download the profile again |
+| `This file is not an OpenVPN profile.` | **Load .ovpn file…** was given another file | Pick the `.ovpn` file |
+
+**An OpenVPN server is added with the warning `The profile asks for a username and password`.**
+The profile does not hold them, and the server refuses the connection without
+them. Enter both on the server's **OpenVPN** tab. Many providers have a separate
+username and password for manual setup, different from the account ones. For a
+server from a subscription, first make your own copy with **Duplicate to
+servers**, enter them there and turn the copy on.
+
+**An OpenVPN server connects, but HTTPS pages stall.**
+The packets may be too large for the path. On the server's **OpenVPN** tab,
+Advanced block, set a lower **MTU** (576 to 1500; empty means the value from
+the server).
 
 **The VPN stops in the background on Xiaomi, Samsung, Oppo, Huawei and similar phones.**
 The manufacturer's firmware closes background apps on top of Android's battery
