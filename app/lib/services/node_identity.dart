@@ -1,3 +1,4 @@
+import '../models/body_address.dart';
 import '../models/node_spec.dart';
 
 /// §321 P4 / §322 — идентичность узла: `protocol|server|port|credential`.
@@ -22,8 +23,9 @@ String? nodeIdentityKey(NodeSpec node) {
     final server = _patchServer(patch);
     if (server.isEmpty) return null;
     final type = patch['type']?.toString() ?? node.protocol;
-    return '$type|$server|${patch['server_port'] ?? node.port}|'
-        '${_patchCred(patch)}';
+    final port =
+        patch['server_port'] ?? bodyAddress(patch).port ?? node.port;
+    return '$type|$server|$port|${_patchCred(patch)}';
   }
   return nodeIdentityKeyRaw(node);
 }
@@ -55,9 +57,10 @@ String? nodeIdentityKeyRaw(NodeSpec node) {
   return '${node.protocol}|${node.server}|${node.port}|$cred';
 }
 
-/// Адрес из sing-box-патча. WireGuard-endpoint держит его в `peers[0]`.
+/// Адрес из sing-box-патча. WireGuard-endpoint держит его в `peers[0]`,
+/// OpenVPN с несколькими серверами — в `servers[0]` ([bodyAddress]).
 String _patchServer(Map<String, dynamic> patch) {
-  final direct = patch['server']?.toString() ?? '';
+  final direct = bodyAddress(patch).server;
   if (direct.isNotEmpty) return direct;
   final peers = patch['peers'];
   if (peers is List && peers.isNotEmpty && peers.first is Map) {

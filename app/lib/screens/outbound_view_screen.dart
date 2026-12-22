@@ -10,6 +10,7 @@ import '../services/contract/group_genus.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import '../widgets/urltest_mode_picker.dart';
+import '../models/body_address.dart';
 import '../models/config_node.dart';
 import '../models/dependency_graph.dart';
 import '../services/probe/chain_layer_probe.dart';
@@ -719,8 +720,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       ];
     }
     final raw = node.raw;
-    final server = raw['server'];
-    final port = raw['server_port'];
+    final (:server, :port) = bodyAddress(raw);
     final members = raw['outbounds'];
     final typeLabel =
         node.kind == 'endpoint' ? '${node.type} · endpoint' : node.type;
@@ -740,7 +740,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     ].join(' · ');
     return [
       _kvRow(context, getLocalText.s("Type"), kindLine),
-      if (server is String && server.isNotEmpty)
+      if (server.isNotEmpty)
         _kvRow(context, getLocalText.s("Server"), port == null ? server : '$server:$port'),
       if (_isGroupNode)
         _kvRow(

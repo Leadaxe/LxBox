@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
+import 'package:lxbox/models/config_node.dart';
 import 'package:lxbox/models/import_rule.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/parser_config.dart';
@@ -14,9 +15,13 @@ import 'package:lxbox/models/source_dialect.dart';
 import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/models/ui_msg.dart';
 import 'package:lxbox/services/builder/build_config.dart';
+import 'package:lxbox/services/chains/chain_hop_targets.dart';
+import 'package:lxbox/services/folder_find_replace.dart';
 import 'package:lxbox/services/lx_backup.dart';
+import 'package:lxbox/services/node_identity.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/subscription/sources.dart';
+import 'package:lxbox/widgets/detour_target_picker.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -174,6 +179,75 @@ void main() {
     expect(member().dialect, SourceDialect.singbox);
     expect(body['server'], 'vpn.example.net');
     expect((body['tls'] as Map)['certificate'], ca);
+  });
+
+  test('несколько серверов: адрес узла — первый с портом, тело без server',
+      () async {
+    final nodes =
+        (await parseFromSource(InlineSource(_profile('multi_remote')))).nodes;
+    final node = nodes.single;
+    expect((node.server, node.port), ('de.example.com', 1194));
+    expect(node.isAddressless, isFalse);
+    expect(detourNodeSubline(node), 'OPENVPN-CLIENT · de.example.com:1194');
+    expect(nodeIdentityKey(node), nodeIdentityKeyRaw(node));
+    expect(nodeIdentityKey(node), contains('de.example.com|1194'));
+
+    final body = node.emit(TemplateVars.empty).map;
+    expect(body, isNot(contains('server')));
+    expect(body, isNot(contains('server_port')));
+    expect(body['servers'], hasLength(3));
+
+    // Окно выбора позиции цепочки берёт адрес из собранного конфига.
+    final hops = collectChainHopTargets(
+      config: ParsedConfig.parse(jsonEncode({
+        'endpoints': [
+          {...body, 'tag': 'de'},
+        ],
+      })),
+      directions: const [],
+      chains: const [],
+      selfTag: '',
+    );
+    expect(hops.singleWhere((h) => h.tag == 'de').subline,
+        'OPENVPN-CLIENT · de.example.com:1194');
+
+    // Тот же узел, пришедший JSON-телом (так он хранится после правки формой).
+    final json =
+        (await parseFromSource(InlineSource(jsonEncode(body)))).nodes.single;
+    expect((json.server, json.port), ('de.example.com', 1194));
+    expect(json.emit(TemplateVars.empty).map, body);
+  });
+
+  test('один сервер — его адрес; Tailscale — без адреса', () async {
+    final one = (await parseFromSource(InlineSource(_profile('tls_crypt'))))
+        .nodes
+        .single;
+    expect((one.server, one.port), ('vpn.example.com', 1194));
+    expect(one.isAddressless, isFalse);
+    final ts = (await parseFromSource(
+      InlineSource('{"type": "tailscale", "tag": "ts"}'),
+    )).nodes.single;
+    expect((ts.server, ts.port, ts.isAddressless), ('', 0, true));
+    expect(nodeIdentityKey(ts), isNull);
+  });
+
+  test('несколько серверов: замена на негодный адрес отклонена', () async {
+    await c.addFolder('Work');
+    await c.addMembersToFolder(0, _profile('multi_remote'), nameFallback: 'de');
+    final folder = c.entries.single.list as FolderServers;
+    final plan = planFolderEdit(
+      folder,
+      oneRule(
+        value: 'nl.example.com',
+        action: ImportRuleAction.replace,
+        find: 'nl.example.com',
+        replaceWith: 'bad host!',
+      ),
+    );
+    expect(
+      plan.items.single.reason,
+      'The server address is not valid after the change',
+    );
   });
 
   test('тело подписки: узел OpenVPN; негодный профиль — причина', () async {

@@ -271,6 +271,19 @@ void main() {
       expect(serverOf(c).nodes.single.warnings, isEmpty);
     });
 
+    testWidgets('несколько серверов: в строке Server первый с портом, как в форме',
+        (tester) async {
+      await openSource(tester, _profile('multi_remote'));
+      expect(textOf(tester, 'server'), 'de.example.com');
+      expect(textOf(tester, 'server_port'), '1194');
+      await tester.tap(
+        find.descendant(of: find.byType(TabBar), matching: find.text('Node')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('de.example.com:1194'), findsOneWidget);
+      expect(find.text('No address'), findsNothing);
+    });
+
     testWidgets('нечитаемая строка не даёт сохранить', (tester) async {
       final c = await openSource(tester, _profile('tls_crypt'));
       final before = serverOf(c).rawBody;

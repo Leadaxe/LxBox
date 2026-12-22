@@ -13,6 +13,7 @@
 // Отсюда же берутся `reality` и `detour` кандидатов: и то, и другое — свойства
 // СОБРАННОГО outbound'а, а не строки подписки.
 
+import '../../models/body_address.dart';
 import '../../models/config_node.dart';
 import '../../models/direction.dart';
 import '../../models/link_group.dart';
@@ -172,9 +173,8 @@ String _nodeSubline(ConfigNode n, {required bool isGroup}) {
     final count = members is List ? members.length : 0;
     return '${n.type} · $count';
   }
-  final server = n.raw['server'];
-  final port = n.raw['server_port'];
-  final addr = (server is String && server.isNotEmpty)
+  final (:server, :port) = bodyAddress(n.raw);
+  final addr = server.isNotEmpty
       ? (port == null ? server : '$server:$port')
       : '';
   return [n.type.toUpperCase(), if (addr.isNotEmpty) addr].join(' · ');

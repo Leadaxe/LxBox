@@ -185,7 +185,8 @@ bool _validPort(Object? v) {
 }
 
 /// Адрес и порт сервера (`server` / `server_port`, у WireGuard
-/// `peers.N.address` / `peers.N.port`), ИЗМЕНЁННЫЕ правкой и ставшие
+/// `peers.N.address` / `peers.N.port`, у OpenVPN с несколькими серверами
+/// `servers.N.server` / `servers.N.server_port`), ИЗМЕНЁННЫЕ правкой и ставшие
 /// негодными, → причина; иначе `null`. Прежние значения не судятся.
 String? _brokenEndpoint(
     Map<String, dynamic> before, Map<String, dynamic> after) {
@@ -193,13 +194,17 @@ String? _brokenEndpoint(
     (before['server'], after['server'], true),
     (before['server_port'], after['server_port'], false),
   ];
-  final pb = before['peers'], pa = after['peers'];
-  if (pa is List) {
+  for (final (list, host, port) in const [
+    ('peers', 'address', 'port'),
+    ('servers', 'server', 'server_port'),
+  ]) {
+    final pb = before[list], pa = after[list];
+    if (pa is! List) continue;
     for (var k = 0; k < pa.length; k++) {
       final a = pa[k], b = (pb is List && k < pb.length) ? pb[k] : null;
       if (a is! Map) continue;
-      pairs.add(((b is Map) ? b['address'] : null, a['address'], true));
-      pairs.add(((b is Map) ? b['port'] : null, a['port'], false));
+      pairs.add(((b is Map) ? b[host] : null, a[host], true));
+      pairs.add(((b is Map) ? b[port] : null, a[port], false));
     }
   }
   for (final (was, now, isHost) in pairs) {
