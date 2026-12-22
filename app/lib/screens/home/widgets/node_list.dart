@@ -768,8 +768,11 @@ class HomeNodeList extends StatelessWidget {
         onPing: () => unawaited(controller.runNodeUrltest(tag)),
         // §466 — copyNodeUri стал async (диалог подтверждения у узла с
         // приватным ключом в ссылке); пункт меню — VoidCallback.
-        onCopyUri: () =>
-            unawaited(copyNodeUri(context, tag, subController)),
+        // Обращение 263 — у строки-Направления ссылки нет (не узел
+        // подписки): пункт давал только «No source URI», буфер пуст.
+        onCopyUri: state.groups.contains(tag)
+            ? null
+            : () => unawaited(copyNodeUri(context, tag, subController)),
         onViewJson: () => viewOutboundJson(context, tag, state,
             subController: subController, homeController: controller),
         onRunUrltest: isUrltestGroup

@@ -21,7 +21,8 @@ void main() {
     protocolLabel: null,
   );
 
-  Widget host(NodeViewItem i, {VoidCallback? onOpen}) => MaterialApp(
+  Widget host(NodeViewItem i, {VoidCallback? onOpen, VoidCallback? onCopy}) =>
+      MaterialApp(
     home: Scaffold(
       body: NodeRow(
         item: i,
@@ -29,6 +30,7 @@ void main() {
         onActivate: () {},
         onPing: () {},
         onOpenDirection: onOpen,
+        onCopyUri: onCopy,
       ),
     ),
   );
@@ -59,5 +61,21 @@ void main() {
     await tester.tap(find.text('Open direction'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(taps, 0);
+  });
+
+  testWidgets('строка-Направление без ссылки: нет Copy URI и лишнего разделителя',
+      (tester) async {
+    await tester.pumpWidget(host(item(), onOpen: () {}));
+    await tester.longPress(find.byType(NodeRow));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy URI'), findsNothing);
+    expect(find.byType(PopupMenuDivider), findsNothing);
+  });
+
+  testWidgets('обычный узел со ссылкой: Copy URI есть', (tester) async {
+    await tester.pumpWidget(host(item(), onCopy: () {}));
+    await tester.longPress(find.byType(NodeRow));
+    await tester.pumpAndSettle();
+    expect(find.text('Copy URI'), findsOneWidget);
   });
 }

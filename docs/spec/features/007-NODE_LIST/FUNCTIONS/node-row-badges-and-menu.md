@@ -71,7 +71,7 @@ ones.
 | Open direction | the row is a nested Direction other than the selected one, tunnel up — switches the Direction list at the top to it, the same as picking it there |
 | Turn off / Turn on | WG/AWG node, the core returned its state, tunnel up |
 | View details | always — the node screen |
-| Copy URI | an ordinary node; service nodes and auto-select groups do not have the item |
+| Copy URI | an ordinary node; service nodes, auto-select groups and nested Directions do not have the item |
 
 - Tapping a row only highlights it. The ▷ button on the right selects the
   node; for the active one it is ✓ and cannot be pressed.

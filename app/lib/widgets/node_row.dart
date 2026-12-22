@@ -601,7 +601,7 @@ class NodeRow extends StatelessWidget {
               title: Text(getLocalText.s("View details")),
             ),
           ),
-        if (showCopy) const PopupMenuDivider(),
+        if (showCopy && onCopyUri != null) const PopupMenuDivider(),
         if (showCopy && onCopyUri != null)
           PopupMenuItem<String>(
             value: 'copy_uri',
