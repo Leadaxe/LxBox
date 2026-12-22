@@ -349,6 +349,11 @@ class AiBatchRunner {
     return AiCallResult(r.status, body);
   }
 
+  /// Чтение для снимка данных: ответ как есть, с ключами — метки ставит
+  /// снимок.
+  Future<Object?> read(String api) async =>
+      (await _call(AiCall(method: 'GET', api: api), approved: false)).body;
+
   Future<({int status, Object? body})> _call(
     AiCall c, {
     required bool approved,
