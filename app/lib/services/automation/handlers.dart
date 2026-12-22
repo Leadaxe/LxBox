@@ -5,6 +5,7 @@ import '../app_log.dart';
 import '../core_reject/core_reject_runner.dart';
 import '../debug/context.dart';
 import '../debug/contract/errors.dart';
+import '../debug/handlers/_shared.dart' show buildFailure;
 import '../settings_storage.dart';
 import '../subscription/auto_updater.dart';
 import 'event_emitter.dart';
@@ -83,7 +84,7 @@ Future<int> actionRebuildConfig(DebugContext ctx) async {
   final json = await sub.generateConfig();
   if (json == null) {
     throw UpstreamError(
-        'generate failed: ${sub.lastError?.renderEn() ?? ''}');
+        'generate failed: ${buildFailure(sub)}');
   }
   final saved = await home.saveParsedConfig(json);
   if (!saved) {

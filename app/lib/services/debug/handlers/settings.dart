@@ -840,7 +840,7 @@ Future<DebugResponse> _rebuildConfig(DebugContext ctx) async {
   final json = await sub.generateConfig();
   if (json == null) {
     throw UpstreamError(
-        'generate failed: ${sub.lastError?.renderEn() ?? ''}');
+        'generate failed: ${buildFailure(sub)}');
   }
   final saved = await home.saveParsedConfig(json);
   if (!saved) {

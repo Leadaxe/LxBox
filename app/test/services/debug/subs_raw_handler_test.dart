@@ -614,6 +614,19 @@ void main() {
     });
   });
 
+  test('сборки не было: причина названа', () async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    DebugRegistry.I.home = home;
+    final id = await create(jsonEncode(_wg()));
+    await SettingsStorage.setConfigLockedForDebug(true);
+    addTearDown(() => SettingsStorage.setConfigLockedForDebug(false));
+    final res = await patch(id, {'raw': jsonEncode(_wg(mtu: 1280))},
+        query: {'rebuild': 'true'});
+    expect(res['rebuilt'], isFalse);
+    expect(res['rebuild_error'], contains('config is locked'));
+  });
+
   test('rebuild=true собирает конфиг с новым телом узла', () async {
     final home = HomeController();
     addTearDown(home.dispose);
