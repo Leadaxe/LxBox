@@ -13,6 +13,7 @@ import '../../models/tls_policy.dart';
 import '../contract/body_edit.dart' show editBodyPath;
 import '../contract/body_sanitizer.dart'
     show coreAtLeast, coreKnownAtLeast, fieldAllowedOn;
+import '../contract/successor.dart' show bothTlsFragments;
 import '../app_log.dart';
 import '../core_duration.dart';
 import '../dns/dns_server_holds.dart'

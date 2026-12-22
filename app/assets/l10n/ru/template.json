@@ -878,8 +878,8 @@
   "MASQUE idle timeout": {
     "value": "Таймаут простоя MASQUE"
   },
-  "Close a MASQUE tunnel that carried no traffic for this long; it reconnects on next use. A node's own idle timeout wins.": {
-    "value": "Закрывать туннель MASQUE, по которому столько времени не было трафика; он переподключится при следующем использовании. Собственный таймаут простоя узла сильнее."
+  "Close a MASQUE tunnel that carried no traffic for this long; it reconnects on next use. On core 1.14 a node's own idle timeout wins; core 1.15 has one timeout for all nodes.": {
+    "value": "Закрывать туннель MASQUE, по которому столько времени не было трафика; он переподключится при следующем использовании. На ядре 1.14 собственный таймаут простоя узла сильнее; на ядре 1.15 таймаут один на все узлы."
   },
   "Sniff guard": {
     "value": "Защита от сниффинга"

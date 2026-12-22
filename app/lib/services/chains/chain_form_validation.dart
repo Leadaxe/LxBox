@@ -386,7 +386,7 @@ List<ChainFormIssue> validateChainForm(
   for (var i = 1; i < hops.length; i++) {
     final c = ctx.candidates[hops[i]];
     if (c == null) continue;
-    if (c.outboundType == 'masque' && c.masqueVhttp == 'h3') {
+    if (c.masqueVhttp == 'h3') {
       soft.add(ChainFormIssue(
         code: ChainIssueCode.masqueFixedH3OnLink,
         level: ChainIssueLevel.warning,

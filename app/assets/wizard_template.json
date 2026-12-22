@@ -521,7 +521,7 @@
       "description": "MASQUE (HTTP/3), Hysteria2, TUIC and AWG with QUIC masquerade (ip=quic).",
       "vars": [
         { "name": "masque_idle_timeout", "type": "enum",
-          "default_value": "off", "required": true, "wizard_ui": "edit", "title": "MASQUE idle timeout", "tooltip": "Close a MASQUE tunnel that carried no traffic for this long; it reconnects on next use. A node's own idle timeout wins.",
+          "default_value": "off", "required": true, "wizard_ui": "edit", "title": "MASQUE idle timeout", "tooltip": "Close a MASQUE tunnel that carried no traffic for this long; it reconnects on next use. On core 1.14 a node's own idle timeout wins; core 1.15 has one timeout for all nodes.",
           "options": [
             {"title": "Off", "value": "off"},
             {"title": "2 minutes", "value": "2m"},

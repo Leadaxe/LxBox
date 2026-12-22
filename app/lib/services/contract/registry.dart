@@ -23,6 +23,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'rule_conditions.dart';
+import 'successor.dart';
 
 /// Чтение файла реестра. Инъекция ради тестов: прод читает `rootBundle`,
 /// тест — файловую систему, и сервис остаётся свободен от биндинга.
@@ -500,7 +501,11 @@ final class BodySchema {
     this.onCoreUnsupported,
     this.levels = const [],
     this.form,
+    this.successor,
   });
+
+  /// Контракт 1.1.254 — новая форма узла для ядра не младше порога.
+  final Successor? successor;
 
   /// Контракт 1.1.122 — секция `body.form` (`blocks`, `choices`). Читает её
   /// только модель формы (`registry_form.dart`). `null` — формы у схемы нет.
@@ -1122,6 +1127,12 @@ final class ContractRegistry {
         for (final e in (body['levels'] as List?) ?? const []) '$e',
       ],
       form: (body['form'] as Map?)?.cast<String, dynamic>(),
+      successor: body['successor'] == null
+          ? null
+          : Successor.tryParse(
+              body['successor'],
+              dialer: sharedSchema('dialer')?.order ?? const [],
+            ),
     );
   }
 

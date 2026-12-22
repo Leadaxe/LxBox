@@ -148,7 +148,7 @@ List<String> healCoreStrictRules(
               'accept it with this action.');
         }
       }
-      if (_bothFragments(
+      if (bothTlsFragments(
               rule['tls_fragment'], rule['tls_record_fragment']) &&
           (action == 'route-options' ||
               coreKnownAtLeast(coreVersion, kSingleFragmentMinCore))) {
@@ -191,11 +191,6 @@ void _renameTailscaleProtocol(Map<String, dynamic> rule, {required bool disco}) 
   }
 }
 
-/// `fragment` включён и строкой-методом ядра 1.15 (`"segment"`, `"record"`).
-bool _bothFragments(Object? fragment, Object? record) =>
-    record == true &&
-    (fragment == true || (fragment is String && fragment.isNotEmpty));
-
 /// 817 — узлы и DNS-серверы, у которых включены оба метода фрагментации: ядру
 /// с [kSingleFragmentMinCore] остаётся `record_fragment`. Теги — в ответе.
 /// Авторское тело правится тоже: ядро его не загрузит.
@@ -216,7 +211,7 @@ List<String> healTlsFragmentPair(
       if (e is! Map) continue;
       final tls = e['tls'];
       if (tls is! Map) continue;
-      if (!_bothFragments(tls['fragment'], tls['record_fragment'])) continue;
+      if (!bothTlsFragments(tls['fragment'], tls['record_fragment'])) continue;
       tls.remove('fragment');
       out.add(e['tag']?.toString() ?? '');
     }

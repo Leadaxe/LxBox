@@ -1441,7 +1441,7 @@ raw `/` inside the base64 is escaped (§106). The default port is `443`.
 | `sni` | The TLS SNI; empty means the core's default (`www.cloudflare.com` since lx.25-rc.4) |
 | `disable_sni` | `1`/`true` produces a ClientHello with no SNI. NOT a synonym for an empty `sni` (which is replaced by the profile's default). §393 |
 | `mtu` | int, default `1280` |
-| `idle_timeout` | A Go duration for the tunnel's idle-suspend. Empty = the key is not written and the tunnel is never suspended: the core's default is off, and the global `lx.masque.idle_timeout` (fork SPEC 098) is not written by LxBox; an explicit `0` or a negative value keeps the tunnel up whatever the global default (§128) |
+| `idle_timeout` | A Go duration for the tunnel's idle-suspend. Empty = the key is not written and the tunnel is never suspended: the core's default is off, unless the setting **MASQUE idle timeout** (`lx.masque.idle_timeout`) is on; an explicit `0` or a negative value keeps the tunnel up whatever that setting says. On core 1.15 the timeout is one for all nodes, see “The form for core 1.15” |
 | `keep_alive` | A Go duration for the QUIC keepalive (empty means `30s`; `vhttp=h3` only) |
 
 **§393 — two generations of names.** The emitter writes only the new ones
@@ -1456,6 +1456,10 @@ The key is named `vhttp` and NOT `transport`: in every other protocol
 the value is the HTTP version (`h3`/`h2`) as a flat string.
 
 ### sing-box Outbound Mapping
+
+The stored node, the backup and the link always keep the form below. A core of
+the 1.14 line gets it as it is; a core of the 1.15 line gets another form, see
+“The form for core 1.15”.
 
 It is emitted as an **Outbound** (not an Endpoint, unlike WireGuard). `ip` and
 `ipv6` are split out of `address` by looking for a `:` (v6). `mtu`,
@@ -1505,6 +1509,59 @@ supported in the client: it never went out.
 when `vhttp: h2`: with h3 there is nothing to fragment (QUIC does not carry TLS
 over TCP), the core ignores such fields with a warning, and the builder skips h3
 nodes silently.
+
+### The form for core 1.15
+
+Since `v1.15.0-lx.1-rc.9` the core has no outbound type `masque`: one such node
+would make it refuse the whole config. When the core is `v1.15.0-lx.1-rc.6` or
+newer, the config build writes the node as an endpoint `masque-client`, as the
+last step over the nodes. An older core, or one whose version is unknown, gets
+the old form. The single-node test, the probes and the check on saving a node do
+the same. The table is `body.successor` of `masque` in the registry.
+
+```json
+{
+  "type": "masque-client",
+  "tag": "<tag>",
+  "server": "<host>",
+  "server_port": 443,
+  "profile": "cloudflare",
+  "version": 3,
+  "disable_version_fallback": true,
+  "private_key": "<privKeyDer>",
+  "public_key": "<serverPubDer>",
+  "address": ["172.16.0.2/32", "2606:4700:110:...::/128"],
+  "tls": { "server_name": "www.cloudflare.com" },
+  "mtu": 1280,
+  "keep_alive_period": "30s"
+}
+```
+
+| Stored node | For core 1.15 |
+|---|---|
+| `vhttp: h3` | `version: 3`, `disable_version_fallback: true` |
+| `vhttp: h2` | `version: 2` |
+| `vhttp: auto` or no key | neither key: HTTP/3 with a fallback to HTTP/2 |
+| `ip`, `ipv6` | `address`, always with a mask |
+| `profile: standard` | no `profile`, `tls.enabled: true` |
+| `uri` | `headers.Host` and `path` |
+| `idle_timeout` | `lx.masque.idle_timeout` of the config, one for all nodes |
+| `detour` and other dial fields | unchanged |
+
+The shared timeout is the setting **MASQUE idle timeout**. With Off it is the
+longest timeout of the nodes; if a node has none, or `0`, it is not written and
+the tunnels stay up.
+
+A node the new form cannot express (a single network in `network_list`, a
+negative `keep_alive_period`, no address, an unknown key) is left out of the
+config with the warning `masque_core_unsupported`; the rest of the config works.
+
+The core brings these tunnels up at its start; a connection made before that,
+in the first half a second or so, is refused. Probes do not wait for the start:
+the app gives their temporary nodes `on_demand: true`, and the core then holds
+the first request until the tunnel is up. The tunnel config has no `on_demand`:
+with it the core closes a node, and its open connections, when another node is
+picked or the device pauses.
 
 **Fragmentation yields** (§574, contract 1.1.84). A node flag `tls.fragment`
 is removed when the build gives the node a `detour` (code

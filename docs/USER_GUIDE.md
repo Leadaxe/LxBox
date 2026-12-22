@@ -2234,7 +2234,9 @@ the group.
 
 The **QUIC** card holds **MASQUE idle timeout**: a MASQUE tunnel that
 carried no traffic for this long closes and reconnects on next use. Options:
-Off (default), 2, 5, 15 and 30 minutes. A node's own idle timeout wins.
+Off (default), 2, 5, 15 and 30 minutes. On core 1.14 a node's own idle timeout
+wins. Core 1.15 has one timeout for all MASQUE nodes: the one set here, and with
+Off the longest of the nodes' own timeouts; if a node has none, tunnels stay up.
 Where: VPN Settings → Core → QUIC.
 
 ### Mode selects the operating mode and tunnel options

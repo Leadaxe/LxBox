@@ -32,7 +32,7 @@ import '../../services/parser/json_comments.dart';
 import '../../services/parser/parse_all.dart';
 import '../../services/parser/source_classify.dart';
 
-export '../../services/builder/check_payload.dart' show checkPayloadFor;
+export '../../services/builder/check_payload.dart' show checkPayloadFor, coreRejectionOf;
 
 sealed class NodeDocumentPrep {
   const NodeDocumentPrep();

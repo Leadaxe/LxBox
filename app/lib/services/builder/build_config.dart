@@ -43,6 +43,7 @@ import 'rule_order.dart';
 import 'post_steps.dart';
 import '../chains/chain_takeover.dart' show applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
+import 'node_successor.dart';
 import 'registry_gate.dart';
 import 'rule_origins.dart';
 import 'rule_set_registry.dart';
@@ -1212,6 +1213,17 @@ Future<BuildResult?> _buildConfig({
             'hex "${h.original}" — kernel would reject the whole config.'
         : 'REALITY removed: outbound "${h.owner}" had invalid public_key '
             '"${h.original}" — node degraded to plain TLS.');
+  }
+
+  // Контракт 1.1.254 — ядру 1.15 узел WARP MASQUE пишется новой формой, в
+  // `endpoints`. Здесь: тела больше никто не правит, а ссылки на снятый узел
+  // дочистят шаги ниже. Невыразимый узел обычно снят раньше, гардом реестра.
+  for (final d in promoteNodes(config, coreVersion: settings.coreVersion)
+      .dropped) {
+    emitWarnings.add('${d.tag}: ${reportLineOf(d.warning)}');
+    registryReport.warningsByEmittedTag
+        .putIfAbsent(d.tag, () => [])
+        .add(d.warning);
   }
 
   // §393 A4 — ФИНАЛЬНЫЙ граф-санитайзер. Последняя точка, где виден весь

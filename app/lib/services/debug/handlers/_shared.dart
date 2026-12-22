@@ -7,8 +7,7 @@ import '../../../models/node_spec.dart' show NodeSpec;
 import '../../../models/node_warning.dart';
 import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
-import '../../../vpn/box_vpn_client.dart';
-import '../../builder/check_payload.dart' show checkPayloadFor;
+import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../core_duration.dart';
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
@@ -279,11 +278,8 @@ Future<SourceItem> checkNodeRaw(
 /// уходит в конфиг дословно. Отказ ядра — 400; ядро не ответило — сохранение
 /// не блокируется.
 Future<void> _requireCoreAccepts(String raw, SourceDialect dialect) async {
-  if (!dialect.isJson) return;
-  final payload = checkPayloadFor(raw, dialect);
-  if (payload == null) return;
-  final check = await BoxVpnClient.I.checkConfig(payload);
-  if (check != null && !check.ok) {
-    throw BadRequest('raw rejected by the core: ${check.error}');
+  final rejection = await coreRejectionOf(raw, dialect);
+  if (rejection != null) {
+    throw BadRequest('raw rejected by the core: $rejection');
   }
 }

@@ -14,7 +14,6 @@ import '../controllers/subscription_controller.dart';
 import '../models/body_address.dart';
 import '../models/codec/source_record.dart';
 import '../models/core_reject_verdict.dart';
-import '../vpn/box_vpn_client.dart';
 import '../services/error_format.dart';
 import '../services/parser/body_decoder.dart' show SourceKind, decode;
 import '../services/preset_nodes_view.dart';
@@ -677,18 +676,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       }
       ready = next as NodeDocumentReady;
     }
-    if (ready.dialect.isJson) {
-      final payload = checkPayloadFor(ready.text, ready.dialect);
-      if (payload != null) {
-        final check = await BoxVpnClient.I.checkConfig(payload);
-        if (!mounted) return false;
-        // null — мост недоступен (юнит-тест, старый native): проверять нечем,
-        // сохранение не блокируем.
-        if (check != null && !check.ok) {
-          _snack(getLocalText.s("The core rejected the node: %s", check.error));
-          return false;
-        }
-      }
+    final rejection = await coreRejectionOf(ready.text, ready.dialect);
+    if (!mounted) return false;
+    if (rejection != null) {
+      _snack(getLocalText.s("The core rejected the node: %s", rejection));
+      return false;
     }
     return _store(ready.text,
         // §456 — INI: имя — полем записи (`nameHint`).

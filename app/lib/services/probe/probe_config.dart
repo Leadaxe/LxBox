@@ -9,6 +9,7 @@ import '../../models/tls_policy.dart';
 import '../app_log.dart';
 import '../builder/detour_yields.dart' show yieldToBuildDetour;
 import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment, healTlsFragmentPair;
+import '../builder/node_successor.dart' show promoteNodes;
 import '../builder/registry_gate.dart';
 import '../builder/sniff_guard.dart' show probeSniffGuard;
 import '../settings_storage.dart' show SettingsStorage;
@@ -526,6 +527,13 @@ ProbeConfig _assemble(
   applyTlsFragment(config, vars, byTag: tlsByTag);
   healTlsFragmentPair(config, coreVersion: coreVersion);
   applyMixedCaseSni(config, vars, byTag: tlsByTag);
+  // Контракт 1.1.254 — форма узла под ядро, как у туннеля. `on_demand` — только
+  // пробе: без него ядро отвечает «endpoint is not ready yet», пока туннель
+  // поднимается, и живой узел выглядел бы мёртвым.
+  final promoted = promoteNodes(config, coreVersion: coreVersion).moved.toSet();
+  for (final e in config['endpoints'] as List<dynamic>? ?? const []) {
+    if (e is Map && promoted.contains(e['tag'])) e['on_demand'] = true;
+  }
   return ProbeConfig(
     configJson: jsonEncode(config),
     tagByIndex: tagByIndex,

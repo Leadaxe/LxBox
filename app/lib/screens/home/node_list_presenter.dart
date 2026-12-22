@@ -27,7 +27,7 @@ String protoLabel(String type) => type == GroupGenus.manual
       'hysteria2' => 'Hy2',
       'tuic' => 'TUIC',
       'wireguard' => 'WG',
-      'masque' => 'MASQUE', // §130 — WARP-транспорт
+      'masque' || 'masque-client' => 'MASQUE', // §130 — WARP-транспорт
       'anytls' => 'AnyTLS', // §269
       'ssh' => 'SSH',
       'socks' => 'SOCKS',

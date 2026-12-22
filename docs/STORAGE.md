@@ -1544,7 +1544,7 @@ The cached registered MASQUE-WARP account (Cloudflare's QUIC/CONNECT-IP transpor
 
 **§393 — the `network` key is gone from here.** The HTTP version (`h3`/`h2`) is a property of a node rather than of the registration, and it now lives in the node's `vhttp`.
 
-**Not config-significant** — a MASQUE node reaches the config through an ordinary `UserServer` (a `type:masque` outbound from `MasqueSpec`), so the account itself does not mark the config dirty.
+**Not config-significant** — a MASQUE node reaches the config through an ordinary `UserServer` (a `type:masque` outbound from `MasqueSpec`; the build writes it as `masque-client` for core 1.15), so the account itself does not mark the config dirty.
 
 CRUD: `getMasqueAccount()` / `setMasqueAccount(account?)` (null clears it, via `.remove('masque_account')`). It is part of the backup allowlist (`backup_service`).
 

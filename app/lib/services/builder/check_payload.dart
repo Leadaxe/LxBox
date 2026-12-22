@@ -3,9 +3,29 @@ import 'dart:convert';
 import '../../models/node_spec.dart';
 import '../../models/singbox_entry.dart';
 import '../../models/source_dialect.dart';
+import '../../vpn/box_vpn_client.dart';
 import '../parser/body_decoder.dart';
 import '../parser/parse_all.dart';
+import 'core_chain_capability.dart' show CoreVersionCache;
+import 'node_successor.dart';
 import 'verbatim_body.dart';
+
+/// §455 — ответ ядра на текст узла перед записью: причина отказа или `null`
+/// (принят; текст не JSON или не дал узла; мост недоступен — проверять нечем,
+/// запись не блокируется). Узлы проверяются в форме, в которой их получит это
+/// ядро; невыразимый в ней узел в конфиг не попал бы — это тоже отказ.
+Future<String?> coreRejectionOf(String text, SourceDialect dialect) async {
+  if (!dialect.isJson) return null;
+  final payload = checkPayloadFor(text, dialect);
+  if (payload == null) return null;
+  final config = jsonDecode(payload) as Map<String, dynamic>;
+  final version =
+      await CoreVersionCache.ensure(BoxVpnClient.I.getCoreVersion);
+  final dropped = promoteNodes(config, coreVersion: version).dropped;
+  if (dropped.isNotEmpty) return dropped.first.warning.params['reason'];
+  final check = await BoxVpnClient.I.checkConfig(jsonEncode(config));
+  return check == null || check.ok ? null : check.error;
+}
 
 /// §455 — полезная нагрузка для `Libbox.checkConfig()`: минимальный конфиг из
 /// ВСЕХ узлов записи (§722: владельцы документа и звенья их цепочек, `main +

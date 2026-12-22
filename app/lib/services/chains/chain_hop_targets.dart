@@ -144,7 +144,9 @@ List<ChainHopCandidate> collectChainHopTargets({
       outboundType: n.type,
       // transportLabel у masque — это и есть vhttp ('h3'/'h2'/'auto',
       // пусто → дефолт ядра h3), см. ConfigNode._deriveTransport.
-      masqueVhttp: n.type == 'masque' ? (n.transportLabel ?? 'h3') : '',
+      masqueVhttp: const {'masque', 'masque-client'}.contains(n.type)
+          ? (n.transportLabel ?? 'h3')
+          : '',
       subline: _nodeSubline(n, isGroup: isGroup),
       offered: !isGroup,
       link: pool?.linkOfFinal(n.tag),

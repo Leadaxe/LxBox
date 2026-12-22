@@ -10,6 +10,20 @@
 
 ### Changed
 
+- **WARP MASQUE servers work on the new 1.15 core.** That core no longer knows
+  the old record of such a server; the app now writes the new one when it builds
+  the config. Saved servers, links and backups stay as they were, and going back
+  to core 1.14 needs nothing. On core 1.15 the idle timeout is one for all MASQUE
+  servers: it is set in VPN Settings → Core → QUIC, and with Off the longest of
+  the servers' own timeouts is used. A server the new core cannot express is
+  left out of the config with a warning. (RU: Серверы WARP MASQUE работают на
+  новом ядре 1.15. Прежнюю запись такого сервера оно больше не знает, и
+  приложение пишет новую при сборке конфига. Сохранённые серверы, ссылки и
+  бэкапы не меняются, возврат на ядро 1.14 ничего не требует. На ядре 1.15 срок
+  простоя один на все серверы MASQUE: он задаётся в VPN Settings → Core → QUIC,
+  а при Off берётся наибольший из сроков самих серверов. Сервер, который новому
+  ядру не выразить, не попадает в конфиг, об этом есть предупреждение.)
+
 - **The list at the top of Home shows Directions first.** They go in the order of
   the Directions tab, then come folders and subscriptions turned into a group and
   other groups. Before, such groups stood above the Directions, and with nothing

@@ -15,6 +15,7 @@ const _protocolNames = <String, String>{
   'hysteria': 'Hysteria',
   'hysteria2': 'Hysteria2',
   'masque': 'MASQUE',
+  'masque-client': 'MASQUE', // форма ядра 1.15
   'naive': 'Naive',
   'openconnect': 'OpenConnect',
   'openvpn': 'OpenVPN',

@@ -318,6 +318,15 @@ addMasque(network):
 MasqueSpec.emit() → emitMasque() → Outbound{type:masque,...} → build_config.outbounds[]
 ```
 
+**Ядро 1.15 (22.12.2026).** Решение владельца: хранится старая запись, новую пишет
+сборка. Ядру с `1.15.0-lx.1-rc.6` узел уходит как endpoint `masque-client` по таблице
+`successor` реестра (контракт 1.1.254); с rc.9 типа `masque` в ядре нет. Код:
+`services/contract/successor.dart` (один узел), `services/builder/node_successor.dart`
+(конфиг и общий срок сна). Гейт `node_core_gate.dart` снимает непереводимый узел до
+групп и ссылок. `on_demand` в туннель не пишется: ядро рвёт открытые соединения при
+смене узла и на паузе устройства; пробам он ставится. Схема —
+[PROTOCOLS.md → The form for core 1.15](../../../PROTOCOLS.md#the-form-for-core-115).
+
 ---
 
 ## Тест-план
