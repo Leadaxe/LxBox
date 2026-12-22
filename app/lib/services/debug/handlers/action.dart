@@ -335,7 +335,8 @@ Future<DebugResponse> _stopVpn(DebugContext ctx) async {
 /// (тот же, что `GET/POST /core_reject/prompt`); `answer=keep` можно поставить
 /// в очередь до старта прогона.
 ///
-/// Без флага — прежний путь, байт в байт.
+/// Без флага — как плитка в шторке: отказ ядра чинит сама служба VPN
+/// (`StartRepairClient.kt`).
 Future<DebugResponse> _startVpnHeadless(
   DebugRequest req,
   DebugContext ctx,

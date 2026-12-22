@@ -63,8 +63,8 @@ class AppCoreRejectHost implements CoreRejectHost {
     final home = this.home;
     if (home == null) return const CoreAttempt.unavailable();
     final error = headless
-        ? await home.startAndAwaitVerdictHeadless()
-        : await home.startAndAwaitVerdict();
+        ? await home.startAndAwaitVerdictHeadless(guarded: true)
+        : await home.startAndAwaitVerdict(guarded: true);
     lastStartError = error;
     if (error == null) return const CoreAttempt.accepted();
     if (error.isEmpty) return const CoreAttempt.unavailable();

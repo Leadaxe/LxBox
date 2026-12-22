@@ -409,6 +409,13 @@
             android:name=".vpn.UiKeepAliveService"
             android:process=":ui"
             android:exported="false" />
+        <!-- 478 — ядро отвергло старт VPN без окна (плитка, загрузка,
+             автоматизация): служба привязывается сюда, процесс окна выключает
+             названные ядром серверы и пересобирает конфиг. -->
+        <service
+            android:name=".bgupdate.StartRepairService"
+            android:process=":ui"
+            android:exported="false" />
         <!-- §747 — канал окна к сервисной стороне: вызов с ответом
              (ContentProvider.call). Не экспортируется; табличного доступа нет. -->
         <provider

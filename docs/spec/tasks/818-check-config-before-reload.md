@@ -53,9 +53,14 @@ Approved by the owner on 2026-12-20: ask the core before the reload.
   (no reason when the core did not answer). An update that does not restart
   the VPN writes the config as before, without a check.
 
+- Start past the Start button — the quick settings tile, boot, automation,
+  the assistant, the watchdog, Always-on (the owner's decision of 2026-12-22):
+  nothing is checked beforehand; a start the core refuses is repaired with the
+  same loop without a window and repeated once, see
+  [478F](478F-core-rejected-node-auto-disable/spec.md), section 3d.
+
 Not covered: a config the core accepts but fails to start, for example a port
-in use; Start from the quick settings tile, at boot and from automation
-(Tasker): they start the service directly, without the Start guard.
+in use.
 
 ## Verification
 

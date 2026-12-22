@@ -22,6 +22,7 @@ import '../usage_stats/usage_sender.dart';
 import '../version_info.dart';
 import '../workspaces/workspace_store.dart';
 import 'background_update_bridge.dart';
+import 'start_repair.dart';
 
 /// 027F — проход обновления без окна. Его запускает будильник
 /// (`BackgroundUpdateJobService`) в движке без окна, только когда срок
@@ -35,9 +36,12 @@ Future<void> runBackgroundUpdatePass() async {
   var halted = false;
   String? summary;
   AutoUpdater? updater;
+  var repairing = false;
   BackgroundUpdateBridge.attachPass(() {
     halted = true;
     updater?.halt();
+    // Служба VPN больше не ждёт починки старта: прервать и тихий цикл.
+    if (repairing) CoreRejectState.I.cancelRun();
   });
   try {
     await VersionInfo.I.init();
@@ -69,6 +73,40 @@ Future<void> runBackgroundUpdatePass() async {
       await c.init();
       await c.rehydrationDone;
       return c;
+    }
+
+    // Ядро отвергло старт VPN без окна: только починка, обновления — своим
+    // будильником. Отметка для плашки — до ответа службе и конца прохода:
+    // окно, открытое посреди починки, ждёт его и сразу её увидит.
+    final repair = reasons.repair;
+    if (repair != null) {
+      repairing = true;
+      final r = halted
+          ? null
+          : await repairRefusedStart(
+              sub: await subs(),
+              error: repair,
+              check: BackgroundUpdateBridge.checkConfig,
+              matchesFile: BackgroundUpdateBridge.configMatchesFile,
+              save: (config) async {
+                await PendingGroupPicks.configSaving(config,
+                    fromBuild: BuildRecordsStore.isStaged(config));
+                final saved = await BackgroundUpdateBridge.saveConfig(config);
+                if (saved.ok) await BuildRecordsStore.configSaved(config);
+                return saved.ok;
+              },
+              halted: () => halted,
+            );
+      if (r != null && r.disabled.isNotEmpty) {
+        await BackgroundUpdateBridge.setNotice(
+            disabled: r.disabled, onStart: true);
+      }
+      await BackgroundUpdateBridge.repairDone(
+          ok: r?.ok ?? false, error: r?.error ?? '');
+      summary = 'start repair — ok: ${r?.ok ?? false}, '
+          'nodes disabled by the core: ${r?.disabled.length ?? 0}'
+          '${halted ? ' (halted)' : ''}';
+      return;
     }
 
     // Статистика (809, проверка без окна): та же проверка и отправка, что у
@@ -222,7 +260,9 @@ Future<void> runBackgroundUpdatePass() async {
 /// `config` итога — чистый конфиг для записи и перезапуска; `null` — не
 /// применять: [refusal] — за что ядро отказало, `null` при нём — ядро не
 /// ответило. [disabled] — узлы для плашки «N disabled» (только у чистого).
-@visibleForTesting
+///
+/// [restart] `false` — тот же прогон чинит отвергнутый старт
+/// ([repairRefusedStart]).
 Future<({String? config, List<DisabledNode> disabled, String? refusal})>
     checkBeforeBackgroundReload({
   required SubscriptionController sub,
@@ -232,6 +272,7 @@ Future<({String? config, List<DisabledNode> disabled, String? refusal})>
     String error,
     Future<String?> Function() rebuild,
   )? heal,
+  bool restart = true,
 }) async {
   final doHeal = heal ??
       (error, rebuild) => healReloadRefusal(
@@ -241,6 +282,7 @@ Future<({String? config, List<DisabledNode> disabled, String? refusal})>
             rebuildAndSave: rebuild,
             askPrompt: (_) async => CoreRejectPrompt.stop,
             checkConfig: check,
+            restart: restart,
           );
   var current = config;
   var healed = false;
@@ -254,7 +296,7 @@ Future<({String? config, List<DisabledNode> disabled, String? refusal})>
     }
     healed = true;
     AppLog.I.warning(
-        'background update: the core refused the config before restart: ${r.error}');
+        '${restart ? 'background update: the core refused the config before restart' : 'start repair: the core refused the config'}: ${r.error}');
     String? rebuilt;
     final h = await doHeal(r.error, () async => rebuilt = await sub.generateConfig());
     if (!h.clean) {

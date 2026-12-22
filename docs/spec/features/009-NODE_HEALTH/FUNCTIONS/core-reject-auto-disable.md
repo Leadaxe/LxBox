@@ -79,9 +79,12 @@ and a counter on the subscription/folder row.
   file; a manual disable is exported. Importing a file with a verdict drops
   it.
 - Runtime errors (timeout, ping, server refusal) do not disable a node.
-- Autostart, the tile, the Intent API, reconnect and a settings-set switch
-  start without the automation: a rejection of the new config waits for
-  Start.
+- Autostart, the tile, automation, the assistant, reconnect, a settings-set
+  switch and Always-on VPN start without a prior check. If the core rejects
+  the config, VPN stays in "Starting…" while the rejected servers are switched
+  off, then starts once more; the banner waits for the app to be opened. No
+  question is asked: at the limit, or after 60 s, VPN stops with the core's
+  reason.
 
 ## Boundaries
 
@@ -103,3 +106,4 @@ and a counter on the subscription/folder row.
 | 5 | [499](../../../tasks/499-core-reject-source-list-indicators.md) | Released v2.25.0 | The verdict is visible in the source list |
 | 6 | [503](../../../tasks/503-core-reject-list-disabled-node-navigation.md) | Released v2.25.0 | Navigation to a disabled node outside the build; "the same node" by reference |
 | 7 | [506](../../../tasks/506-change-review.md) | Released v2.25.2 | The automation — only the Start button (D1) |
+| 8 | [478F](../../../tasks/478F-core-rejected-node-auto-disable/spec.md) | In develop | Every way to start VPN, not only the button (the owner's decision of 2026-12-22 replaces D1) |

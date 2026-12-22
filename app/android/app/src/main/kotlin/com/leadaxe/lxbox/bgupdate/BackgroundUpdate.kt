@@ -14,6 +14,8 @@ import io.flutter.plugin.common.MethodCall
 import com.leadaxe.lxbox.vpn.BgClient
 import com.leadaxe.lxbox.vpn.ConfigFile
 import io.flutter.plugin.common.MethodChannel
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.util.Properties
 
@@ -88,6 +90,10 @@ object BackgroundUpdate {
     /** Окно, открытое во время прохода, ждёт его конца не дольше. */
     const val AWAIT_IDLE_TIMEOUT_MS = 20_000L
 
+    /** То же для починки старта VPN: её не прерывают, а ждут. Больше срока,
+     *  который службе VPN отпущен на починку ([StartRepairClient.LIMIT_MS]). */
+    const val AWAIT_REPAIR_TIMEOUT_MS = 75_000L
+
     private val main = Handler(Looper.getMainLooper())
 
     /** Идёт проход без окна (движок поднят). */
@@ -98,7 +104,8 @@ object BackgroundUpdate {
     private var passChannel: MethodChannel? = null
 
     /** Канал движка окна — чтобы попросить окно о своём проходе. */
-    private var windowChannel: MethodChannel? = null
+    var windowChannel: MethodChannel? = null
+        private set
 
     /** Окна, ждущие конца прохода ([awaitIdle]). */
     private val idleWaiters = ArrayList<MethodChannel.Result>()
@@ -385,6 +392,7 @@ object BackgroundUpdate {
 
     fun detachWindow(channel: MethodChannel) {
         if (windowChannel === channel) windowChannel = null
+        StartRepair.windowDetached(channel)
     }
 
     private fun handle(ctx: Context, call: MethodCall, result: MethodChannel.Result, window: Boolean) {
@@ -407,7 +415,25 @@ object BackgroundUpdate {
                 result.success(null)
             }
             // Проход без окна: ради чего его разбудили.
-            "passReasons" -> result.success(mapOf("subs" to passSubs, "usage" to passUsage))
+            "passReasons" -> result.success(
+                mapOf("subs" to passSubs, "usage" to passUsage, "repair" to passRepair),
+            )
+            // Починка старта: итог — службе VPN сразу, до закрытия движка.
+            "repairDone" -> {
+                StartRepair.engineAnswered(
+                    call.argument<Boolean>("ok") == true,
+                    call.argument<String>("error") ?: "",
+                )
+                result.success(null)
+            }
+            // Собранный конфиг — тот же, что лежит в файле.
+            "configMatchesFile" -> {
+                val config = call.argument<String>("config") ?: ""
+                BgClient.onLane {
+                    val same = ConfigFile.matches(ctx, config)
+                    BgClient.onMain { result.success(same) }
+                }
+            }
             "schedule" -> {
                 schedule(
                     ctx,
@@ -426,7 +452,10 @@ object BackgroundUpdate {
                         p.setProperty(KEY_NOTICE_RULE_SETS, "true")
                     }
                     call.argument<String>("coreReject")?.let {
-                        p.setProperty(KEY_NOTICE_CORE_REJECT, it)
+                        p.setProperty(
+                            KEY_NOTICE_CORE_REJECT,
+                            mergeCoreReject(p.getProperty(KEY_NOTICE_CORE_REJECT), it),
+                        )
                     }
                 }
                 result.success(null)
@@ -507,6 +536,9 @@ object BackgroundUpdate {
     private var passSubs = false
     private var passUsage = false
 
+    /** Починка старта VPN: чем ядро ответило на старт; `null` — обычный проход. */
+    private var passRepair: String? = null
+
     /** Задание, поднявшее идущий проход. */
     private var passJobId = 0
 
@@ -517,6 +549,12 @@ object BackgroundUpdate {
         passSubs = subs
         passUsage = usage
         passJobId = jobId
+    }
+
+    /** Движок поднимается чинить старт VPN ([StartRepair]). */
+    fun repairStarting(error: String) {
+        passStarting(subs = false, usage = false, jobId = 0)
+        passRepair = error
     }
 
     fun passStarted(channel: MethodChannel) {
@@ -530,6 +568,7 @@ object BackgroundUpdate {
         passChannel = null
         passSubs = false
         passUsage = false
+        passRepair = null
         passJobId = 0
         // Движок прохода закрыт — его захват отправки больше никто не снимет.
         if (usageHolderPass) usageHolder = null
@@ -538,9 +577,12 @@ object BackgroundUpdate {
         for (w in waiters) runCatching { w.success(null) }
     }
 
-    /** Попросить идущий проход остановиться (новое окно, срок задачи). */
-    fun haltPass() {
-        passChannel?.invokeMethod("halt", null)
+    /** Попросить идущий проход остановиться (новое окно, срок задачи).
+     *  `false` — движок ещё не поднялся, просить некого. */
+    fun haltPass(): Boolean {
+        val ch = passChannel ?: return false
+        ch.invokeMethod("halt", null)
+        return true
     }
 
     /**
@@ -552,14 +594,38 @@ object BackgroundUpdate {
             result.success(null)
             return
         }
-        Log.i(TAG, "window opened during a background pass — halting it")
+        val repair = passRepair != null
         idleWaiters.add(result)
-        haltPass()
+        if (repair) {
+            // Починка старта VPN: прервать её — значит сорвать старт.
+            Log.i(TAG, "window opened during a start repair — waiting for it")
+        } else {
+            Log.i(TAG, "window opened during a background pass — halting it")
+            haltPass()
+        }
         main.postDelayed({
             if (idleWaiters.remove(result)) {
                 Log.w(TAG, "background pass did not stop in time — window goes on")
                 runCatching { result.success(null) }
             }
-        }, AWAIT_IDLE_TIMEOUT_MS)
+        }, if (repair) AWAIT_REPAIR_TIMEOUT_MS else AWAIT_IDLE_TIMEOUT_MS)
     }
 }
+
+/**
+ * Отметка для плашки «N disabled»: окно ещё не открывали, а ядро отвергло
+ * новые серверы — прежние из неё не пропадают (без повторов по тегу).
+ */
+internal fun mergeCoreReject(old: String?, new: String): String = runCatching {
+    val was = JSONObject(old ?: return new).optJSONArray("disabled") ?: return new
+    val out = JSONObject(new)
+    val now = out.optJSONArray("disabled") ?: JSONArray()
+    val tags = (0 until now.length()).map { now.getJSONObject(it).optString("tag") }.toSet()
+    val all = JSONArray()
+    for (i in 0 until was.length()) {
+        val n = was.getJSONObject(i)
+        if (n.optString("tag") !in tags) all.put(n)
+    }
+    for (i in 0 until now.length()) all.put(now.getJSONObject(i))
+    out.put("disabled", all).toString()
+}.getOrDefault(new)

@@ -147,6 +147,9 @@ Future<({bool clean, String error})> healReloadRefusal({
   Future<String?> Function()? rebuildAndSave,
   Future<CoreRejectPrompt> Function(int limit)? askPrompt,
   Future<CoreCheck?> Function(String configJson)? checkConfig,
+
+  /// `false` — чинится старт, а не перезапуск ([CoreRejectState.bannerOnRestart]).
+  bool restart = true,
 }) async {
   final rebuild = rebuildAndSave ??
       (home != null ? () => rebuildConfigSilently(home, sub) : null);
@@ -164,14 +167,15 @@ Future<({bool clean, String error})> healReloadRefusal({
   final automaton = CoreRejectGuard(host);
   CoreRejectState.I.bindCancel(automaton.cancel);
   final run = await automaton.runAfterRefusal(error);
-  CoreRejectState.I.finish(run, restart: true);
+  CoreRejectState.I.finish(run, restart: restart);
   final clean = run.outcome == CoreRejectOutcome.startedWithDisabled;
   if (clean) {
     AppLog.I.info(
-        'core reject on restart: ${run.disabled.length} node(s) disabled');
+        'core reject on ${restart ? 'restart' : 'start'}: ${run.disabled.length} node(s) disabled');
     return (clean: true, error: '');
   }
-  AppLog.I.warning('core reject on restart: ${run.outcome.name} ${run.error}');
+  AppLog.I.warning(
+      'core reject on ${restart ? 'restart' : 'start'}: ${run.outcome.name} ${run.error}');
   if (run.outcome == CoreRejectOutcome.stoppedByUser && run.error.isEmpty) {
     return (clean: false, error: '');
   }

@@ -17,6 +17,7 @@ import '../../vpn/platform_channels.dart';
 import '../debug/debug_registry.dart';
 import '../subscription/auto_updater.dart';
 import '../usage_stats/usage_sender.dart';
+import 'start_repair.dart';
 
 /// 027F — обновление подписок и наборов правил при закрытом окне. Выключатель
 /// на случай отката: `false` — [reschedule] снимает будильник, фоновой работы
@@ -41,12 +42,13 @@ class BackgroundUpdateBridge {
 
   /// Окно, до первого чтения хранилища: идущий фоновый проход
   /// останавливается, окно ждёт его конца (два движка — два кэша настроек
-  /// над одними файлами). Без канала (тесты) и при ошибке — сразу.
+  /// над одними файлами). Починку старта VPN Android не прерывает: окно ждёт
+  /// её итога, отсюда большой срок. Без канала (тесты) и при ошибке — сразу.
   static Future<void> awaitIdle() async {
     try {
       await _ch
           .invokeMethod<void>('awaitIdle')
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 90));
     } catch (_) {}
   }
 
@@ -62,18 +64,34 @@ class BackgroundUpdateBridge {
         final usage = a is Map && a['usage'] == true;
         unawaited(onTick(subs: subs, usage: usage));
       }
+      // Ядро отвергло старт VPN (плитка, автоматизация…): чинит живое окно.
+      if (call.method == 'repairStart') {
+        final a = call.arguments;
+        final r = await WindowStartRepair.I
+            .run(a is Map ? a['error']?.toString() ?? '' : '');
+        return {'ok': r.ok, 'cancelled': r.cancelled, 'error': r.error};
+      }
+      if (call.method == 'repairCancel') WindowStartRepair.I.cancel();
       return null;
     });
   }
 
   /// Проход без окна: ради чего Android его поднял. Ошибка канала — как
-  /// раньше, только подписки.
-  static Future<({bool subs, bool usage})> passReasons() async {
+  /// раньше, только подписки. [repair] — чинить отвергнутый старт VPN: чем
+  /// ядро на него ответило.
+  static Future<({bool subs, bool usage, String? repair})>
+      passReasons() async {
     try {
       final m = await _ch.invokeMapMethod<String, Object?>('passReasons');
-      if (m != null) return (subs: m['subs'] == true, usage: m['usage'] == true);
+      if (m != null) {
+        return (
+          subs: m['subs'] == true,
+          usage: m['usage'] == true,
+          repair: m['repair']?.toString(),
+        );
+      }
     } catch (_) {}
-    return (subs: true, usage: false);
+    return (subs: true, usage: false, repair: null);
   }
 
   /// Ближайший срок среди подписок [lists] и наборов правил; `null` —
@@ -131,18 +149,20 @@ class BackgroundUpdateBridge {
   /// Задача 818 — итог пробы ядром: [disabled] — узлы, выключенные перед
   /// перезапуском (плашка «N disabled» при открытии окна), [refusal] — за что
   /// ядро не приняло конфиг (перезапуска не было; окно покажет «Reload
-  /// failed: …»).
+  /// failed: …»). [onStart] — узлы выключила починка старта, а не перезапуск.
   static Future<void> setNotice({
     int? servers,
     bool ruleSets = false,
     List<DisabledNode> disabled = const [],
     String? refusal,
+    bool onStart = false,
   }) async {
     final coreReject = disabled.isEmpty && (refusal == null || refusal.isEmpty)
         ? null
         : jsonEncode({
             'disabled': [for (final d in disabled) d.toJson()],
             'refusal': ?refusal,
+            if (onStart) 'start': true,
           });
     try {
       await _ch.invokeMethod<void>('setNotice', {
@@ -180,14 +200,17 @@ class BackgroundUpdateBridge {
   static bool _pendingRuleSets = false;
   static List<DisabledNode> _pendingDisabled = const [];
   static String? _pendingRefusal;
+  static bool _pendingOnStart = false;
 
   static void _takeCoreReject(Object? raw) {
     _pendingDisabled = const [];
     _pendingRefusal = null;
+    _pendingOnStart = false;
     if (raw is! String || raw.isEmpty) return;
     try {
       final m = jsonDecode(raw);
       if (m is! Map) return;
+      _pendingOnStart = m['start'] == true;
       final list = m['disabled'];
       if (list is List) {
         _pendingDisabled = [
@@ -228,7 +251,7 @@ class BackgroundUpdateBridge {
           outcome: CoreRejectOutcome.startedWithDisabled,
           disabled: disabled,
         ),
-        restart: true,
+        restart: !_pendingOnStart,
       );
     }
     if (refusal != null) onRefusal?.call(refusal);
@@ -291,6 +314,26 @@ class BackgroundUpdateBridge {
       AppLog.I.warning('background update: core check failed: $e');
       return null;
     }
+  }
+
+  /// Починка старта VPN: [config] — тот же текст, что лежит на диске.
+  static Future<bool> configMatchesFile(String config) async {
+    try {
+      return await _ch.invokeMethod<bool>(
+              'configMatchesFile', {'config': config}) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Починка старта VPN без окна: итог — службе VPN сразу, движок закроется
+  /// следом ([passDone]).
+  static Future<void> repairDone(
+      {required bool ok, required String error}) async {
+    try {
+      await _ch.invokeMethod<void>('repairDone', {'ok': ok, 'error': error});
+    } catch (_) {}
   }
 
   /// Проход без окна: туннель поднят.

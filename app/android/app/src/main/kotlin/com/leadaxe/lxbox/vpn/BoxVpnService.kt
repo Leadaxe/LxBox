@@ -32,6 +32,10 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
     companion object {
         private const val TAG = "BoxVpnService"
         const val ACTION_START = "com.leadaxe.lxbox.ACTION_START"
+
+        /// Старт ведёт страховка окна — см. [start].
+        internal const val EXTRA_GUARDED = "guarded"
+
         const val ACTION_STOP = "com.leadaxe.lxbox.ACTION_STOP"
         /// §129 — force-stop при зависшем-вхолостую ядре (см. BoxService.doForceStop).
         const val ACTION_FORCE_STOP = "com.leadaxe.lxbox.ACTION_FORCE_STOP"
@@ -196,7 +200,9 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
             return true
         }
 
-        fun start(context: Context) {
+        /// [guarded] — старт ведёт страховка окна (фича 478): отказ ядра
+        /// разберёт она, сама служба конфиг не чинит ([StartRepairClient]).
+        fun start(context: Context, guarded: Boolean = false) {
             if (BgLifecycle.refusesStart) {
                 // Ядро брошено, процесс уходит через секунды: старт рядом с
                 // брошенным ядром повис бы снова. Повторный старт попадёт уже
@@ -210,7 +216,10 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
             BgLifecycle.journal("start accepted in pid ${android.os.Process.myPid()} (status=${TunnelState.status.name})")
             // §747 G — процесс не завершается, пока система создаёт сервис.
             BgLifecycle.startRequested()
-            val intent = Intent(context, BoxVpnService::class.java).apply { action = ACTION_START }
+            val intent = Intent(context, BoxVpnService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_GUARDED, guarded)
+            }
             ContextCompat.startForegroundService(context, intent)
         }
 

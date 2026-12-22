@@ -649,14 +649,18 @@ that server off, quotes the core's reply word for word and starts again. If
 several servers are bad, a banner on the main screen says how many, and the
 **Show** button lists them.
 
-This happens when you press **Start** in the app. If the core refuses the
-configuration at another moment, for example when the app restarts VPN after
-a subscription updated itself, or when VPN is turned on from the Quick
-Settings tile or an automation app, VPN turns off rather than staying on with
-no traffic. The notification gives the core's reply; open the app (a tap on
-the notification does it) and the same reason is shown at the top of the main
-screen. Press **Start**: the app switches off the server the core named, as
-described above.
+This works however VPN is started: with **Start** in the app, from the Quick
+Settings tile, when the phone boots, or from an automation app. With the app
+closed VPN stays in "Starting…" a little longer while the server is switched
+off, and the banner waits until you open the app. When a subscription updates
+itself, the app asks the core before restarting VPN, so a bad server does not
+interrupt it.
+
+If the core refuses the configuration for a reason other than a server, or
+switching servers off did not help within a minute, VPN turns off rather than
+staying on with no traffic. The notification gives the core's reply; open the
+app (a tap on the notification does it) and the same reason is shown at the
+top of the main screen.
 
 The same happens when the core does not come up in time — on a start, or on a
 restart after a settings or subscription change. The time allowed grows with

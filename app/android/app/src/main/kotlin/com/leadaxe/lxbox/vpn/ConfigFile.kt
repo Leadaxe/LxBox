@@ -48,6 +48,9 @@ object ConfigFile {
         }
     }
 
+    /// [json] после обычной обработки записи — тот же текст, что в файле.
+    fun matches(ctx: Context, json: String): Boolean = stripClashApi(json) == read(ctx)
+
     /// Текст конфига; файла нет или чтение не удалось (запись в лог) — null.
     fun read(ctx: Context): String? {
         return try {

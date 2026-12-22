@@ -92,7 +92,8 @@ class MainActivity : FlutterActivity() {
         fun exitIfWindowless() {
             exitHandler.post {
                 if (!hadWindow && liveWindows == 0 &&
-                    !com.leadaxe.lxbox.bgupdate.BackgroundUpdate.passRunning) {
+                    !com.leadaxe.lxbox.bgupdate.BackgroundUpdate.passRunning &&
+                    !com.leadaxe.lxbox.bgupdate.StartRepair.bound) {
                     exitHandler.postDelayed(exitProcess, UI_EXIT_DELAY_MS)
                 }
             }
@@ -102,6 +103,8 @@ class MainActivity : FlutterActivity() {
             if (liveWindows > 0) return@Runnable
             // 027F — идёт обновление без окна в этом же процессе: не рвать.
             if (com.leadaxe.lxbox.bgupdate.BackgroundUpdate.passRunning) return@Runnable
+            // Служба VPN ждёт починки старта (478) от этого процесса.
+            if (com.leadaxe.lxbox.bgupdate.StartRepair.bound) return@Runnable
             Log.i(TAG, "window closed — ui process exits")
             // §747 — метка штатного выхода: в журнале выходов это SIGNALED/9,
             // как убийство; метка отличает.

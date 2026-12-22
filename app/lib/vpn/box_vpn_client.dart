@@ -144,10 +144,12 @@ class BoxVpnClient {
   // VPN lifecycle
   // ---------------------------------------------------------------------------
 
-  /// Request VPN start (may trigger system permission dialog).
-  Future<bool> startVPN() async {
+  /// Request VPN start (may trigger system permission dialog). [guarded] —
+  /// отказ ядра разберёт страховка окна (фича 478), службе чинить не нужно.
+  Future<bool> startVPN({bool guarded = false}) async {
     final ok = await _invoke<bool>(
       _Methods.startVPN,
+      args: {'guarded': guarded},
       timeout: _Timeouts.startVpn,
       onTimeoutValue: false,
     );
@@ -158,9 +160,11 @@ class BoxVpnClient {
   /// Работает ТОЛЬКО если VPN-разрешение уже выдано. Возвращает
   /// `(started, needsConsent)`: started=false+needsConsent=true → разрешения
   /// нет, нужен ручной старт из UI.
-  Future<({bool started, bool needsConsent})> startVpnHeadless() async {
+  Future<({bool started, bool needsConsent})> startVpnHeadless(
+      {bool guarded = false}) async {
     final r = await _invoke<Map<dynamic, dynamic>>(
       _Methods.startVpnHeadless,
+      args: {'guarded': guarded},
       timeout: _Timeouts.startVpn,
       onTimeoutValue: const {'started': false, 'needs_consent': false},
     );
