@@ -202,7 +202,7 @@ void main() {
       // Каждая запись «из настроек» посчитана.
       for (final e in dict.entries) {
         if (e.source != UsageEntrySource.settings) continue;
-        if (const {701, 702, 703, 704, 705}.contains(e.number)) continue;
+        if (const {701, 702, 703, 704, 705, 707}.contains(e.number)) continue;
         expect(features.containsKey(e.number), isTrue,
             reason: 'entry ${e.number} not collected');
       }

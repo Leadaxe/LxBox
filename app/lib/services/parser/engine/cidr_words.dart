@@ -7,12 +7,17 @@ import 'dart:io' show InternetAddress, InternetAddressType;
 import 'dart:typed_data' show Uint8List;
 
 /// «сеть [маска] [шлюз …]» → сеть в CIDR. Маска — непрерывная; без неё —
-/// один адрес; запись, уже несущая `/`, остаётся. Третье слово
-/// `net_gateway` — маршрут мимо туннеля, в туннель такая строка не ведёт.
+/// один адрес; запись, уже несущая `/`, остаётся. Слово `net_gateway` или
+/// `net_gateway_ipv6` где угодно после первого — маршрут мимо туннеля, в
+/// туннель такая строка не ведёт (контракт 1.1.252).
 String cidrFromNetmask(String value) {
   final words = _words(value);
   if (words.isEmpty) return '';
-  if (words.length > 2 && words[2] == 'net_gateway') return '';
+  if (words
+      .skip(1)
+      .any((w) => w == 'net_gateway' || w == 'net_gateway_ipv6')) {
+    return '';
+  }
   final slash = words[0].indexOf('/');
   if (slash >= 0) {
     final addr = InternetAddress.tryParse(words[0].substring(0, slash));

@@ -200,11 +200,7 @@ List<String> _expectedChainLabels(Map<String, dynamic> node) {
 
 /// Кейсы, чьё ТЕЛО в ожидании противоречит таблице реестра: `<кейс>` →
 /// причина. Снимается с исправлением на стороне лаунчера.
-const _pendingBodies = <String, String>{
-  'ovpn/routes_and_pull.body':
-      'таблица пишет route-ipv6 в тот же список (merge: append), а лаунчер '
-          'теряет его: applyRawList не исполняет merge',
-};
+const _pendingBodies = <String, String>{};
 
 /// §470 — узлы, чьи `warnings[]` сторона пока не сверяет по известной причине:
 /// `<кейс>|<подпись узла>` → причина.

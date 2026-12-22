@@ -11,7 +11,7 @@ import '../workspaces/workspace_store.dart';
 import 'usage_counters.dart';
 
 /// Статистика использования — в каком виде сервер отдаёт список подписки
-/// (записи словаря 701–704, 706).
+/// (записи словаря 701–704, 706, 707).
 ///
 /// Вид ответа подписка не хранит: разбор видит его и забывает. Здесь он
 /// запоминается при каждом успешном обновлении — отдельным файлом рядом со
@@ -46,7 +46,8 @@ enum UsageSubFormat {
   singbox('singbox', 702),
   xray('xray', 703),
   clash('clash', 704),
-  wireGuard('wg', 706);
+  wireGuard('wg', 706),
+  openVpn('ovpn', 707);
 
   const UsageSubFormat(this.code, this.entry);
 
@@ -121,6 +122,7 @@ Map<int, num> subscriptionPanelFeatures(
 UsageSubFormat? usageFormatOf(DecodedBody decoded) => switch (decoded) {
       UriLines() || AmneziaConfig() => UsageSubFormat.links,
       IniConfig() => UsageSubFormat.wireGuard,
+      ProfileConfig() => UsageSubFormat.openVpn,
       JsonConfig(source: final s) when s.mapper == 'singbox' =>
         UsageSubFormat.singbox,
       JsonConfig(source: final s) when s.mapper == 'xray' => UsageSubFormat.xray,
@@ -138,7 +140,7 @@ bool usageLooksLikeClash(DecodedBody decoded, String rawBody) =>
     (decoded is JsonConfig && decoded.source.kind == SourceKind.clashYaml) ||
     _clashYamlKey.hasMatch(rawBody);
 
-/// Записи 701–704, 706 по видам подписок с ID из [ids] (подписки активного
+/// Записи 701–704, 706, 707 по видам подписок с ID из [ids] (подписки активного
 /// пространства). Запись удалённой подписки, оставшаяся в файле, в счёт не
 /// идёт.
 Map<int, num> subscriptionFormatFeatures(

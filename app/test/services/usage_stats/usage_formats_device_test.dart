@@ -47,6 +47,8 @@ void main() {
       'Address = 10.0.0.2/32\n[Peer]\n'
       'PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\n'
       'Endpoint = h.example:51820\nAllowedIPs = 0.0.0.0/0\n';
+  final ovpnBody =
+      File('contract/corpus/body/ovpn/routes_ipv6.body').readAsStringSync();
   const clashYaml = 'port: 7890\nproxies:\n  - name: a\n    type: ss\n'
       '    server: h.example\n    port: 443\nproxy-groups: []\n';
   const linksBody =
@@ -54,7 +56,8 @@ void main() {
       'vless://uuid-2@h2.example:443?type=ws&security=tls#A2\n';
 
   group('format of the answer', () {
-    test('links, sing-box JSON, Xray JSON, WireGuard file, Clash JSON',
+    test('links, sing-box JSON, Xray JSON, WireGuard file, OpenVPN profile, '
+        'Clash JSON',
         () {
       expect(usageFormatOf(decode(linksBody)), UsageSubFormat.links);
       expect(
@@ -68,6 +71,7 @@ void main() {
           UsageSubFormat.xray);
       expect(usageFormatOf(decode('{"proxies":[]}')), UsageSubFormat.clash);
       expect(usageFormatOf(decode(wgBody)), UsageSubFormat.wireGuard);
+      expect(usageFormatOf(decode(ovpnBody)), UsageSubFormat.openVpn);
       expect(usageLooksLikeClash(decode(clashYaml), clashYaml), isTrue);
       expect(usageLooksLikeClash(decode('<html>stub</html>'), '<html>stub</html>'),
           isFalse);
@@ -77,9 +81,10 @@ void main() {
     test('only subscriptions of the current list count', () {
       final f = subscriptionFormatFeatures(
           {'a': 'uri', 'gone': 'xray', 'b': 'singbox'}, ['a', 'b', 'c']);
-      expect(f, {701: 1, 702: 1, 703: 0, 704: 0, 706: 0});
-      expect(subscriptionFormatFeatures({'a': 'clash', 'b': 'wg'}, ['a', 'b']),
-          {701: 0, 702: 0, 703: 0, 704: 1, 706: 1});
+      expect(f, {701: 1, 702: 1, 703: 0, 704: 0, 706: 0, 707: 0});
+      expect(subscriptionFormatFeatures(
+              {'a': 'clash', 'b': 'wg', 'c': 'ovpn'}, ['a', 'b', 'c']),
+          {701: 0, 702: 0, 703: 0, 704: 1, 706: 1, 707: 1});
     });
 
     test('public list: address equal to a list of a loaded manifest', () {

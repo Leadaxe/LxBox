@@ -589,7 +589,7 @@ Nothing is sent: no network code for statistics exists in this stage.
   function over the settings document of the active workspace; subscription
   servers come from the live subscription list when the home screen has
   loaded it).
-- Subscription response format (701–704, 706): `usage_formats.dart`. The
+- Subscription response format (701–704, 706, 707): `usage_formats.dart`. The
   subscription list forgets the format of an answer once it is parsed, so it
   is remembered on every successful update — a network refresh, a file
   subscription being added, a new source through Edit source — in
@@ -598,7 +598,8 @@ Nothing is sent: no network code for statistics exists in this stage.
   contract). The file maps the subscription ID (a random UUID) to a format
   code: `uri` (a list of links, a `vpn://` link too), `singbox`, `xray`,
   `wg` (a WireGuard file — counted in 706 together with single servers and
-  folder members from such a file), `clash`. Nothing else: no address, no
+  folder members from such a file), `ovpn` (an OpenVPN profile, 707),
+  `clash`. Nothing else: no address, no
   name, no response headers. A successful answer of an unknown form removes
   the subscription's record. Clash is the one format remembered on a failed
   update: the app does not read it, the answer (JSON with `proxies`, or YAML

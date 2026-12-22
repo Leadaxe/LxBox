@@ -32,7 +32,8 @@ can export a backup yourself; that file goes wherever you send it.
 The app also keeps usage counters for the last 2 days on the device: on which
 days the VPN was on, for how long, and how many times it was started. Older days
 are erased. For each subscription it also keeps the format of its last response
-(a list of links, sing-box JSON, Xray JSON, a WireGuard file or Clash) for as
+(a list of links, sing-box JSON, Xray JSON, a WireGuard file, an OpenVPN
+profile or Clash) for as
 long as the subscription exists. It also counts failures (a VPN start that did
 not succeed, a subscription that did not update), server switches and how often
 some actions are used, and whether this was on Wi-Fi or mobile data — only

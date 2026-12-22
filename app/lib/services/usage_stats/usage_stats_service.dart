@@ -104,7 +104,7 @@ Future<UsageStatsView> buildUsageStatsView(
     liveLists: liveLists,
     workspaces: workspaces,
   );
-  // Подписки активного пространства: вид ответа (701–704, 706) по ID — только у
+  // Подписки активного пространства: вид ответа (701–704, 706, 707) по ID — только у
   // обновлявшихся после этой версии; публичный список (705) — по адресу.
   final subs = (liveLists ?? SettingsStorage.serverListsOf(doc))
       .whereType<SubscriptionServers>()
