@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What is FakeIP? 198.18.x.x addresses in an Android VPN</title>
+<meta name="description" content="Why apps see 198.18.x.x addresses with FakeIP, what it changes in DNS and routing, when to turn it on in L×Box for Android, and what it can break.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/fakeip-android-vpn-explained/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="What is FakeIP? 198.18.x.x addresses in an Android VPN">
+<meta property="og:description" content="Why apps see 198.18.x.x addresses with FakeIP, what it changes in DNS and routing, when to turn it on in L×Box for Android, and what it can break.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "What is FakeIP and why do I see 198.18.x.x addresses?",
+   "description": "Why apps see 198.18.x.x addresses with FakeIP, what it changes in DNS and routing, when to turn it on in L×Box for Android, and what it can break.",
+   "url": "https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "What is FakeIP and why do I see 198.18.x.x addresses?",
+     "item": "https://leadaxe.github.io/LxBox/fakeip-android-vpn-explained/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../fakeip-android-vpn-explained/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/fakeip-android-vpn-explained/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>What is FakeIP and why do I see 198.18.x.x addresses?</h1>
+<p class="route"><span>app</span> <span>→ fake address 198.18.x.x</span> <span>→ L×Box finds the name</span> <span>→ rule by domain</span> <span>→ server</span></p>
+<p>FakeIP is a DNS mode of VPN clients built on sing-box. An app asks for the address of a site and gets a substitute at once, for example <code>198.18.0.7</code>. The client remembers which name stands behind it and connects by that name. In L×Box FakeIP is a ready-made preset and is off after a fresh install. You need it when rules by domain must know the exact name or when DNS queries should not go out ahead of the tunnel.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol><li>An app asks: what is the address of <code>example.com</code>?</li><li>L×Box answers with a free address from its pool and writes down the pair "address, name". No query goes to the network.</li><li>The app opens a connection to the fake address.</li><li>L×Box finds the name by the address, picks a rule by domain and sends the connection to the chosen server.</li><li>The real address is found after that. With VLESS, VMess, Trojan, Shadowsocks and SOCKS the server receives the name and resolves it itself.</li></ol>
+<p>The IPv4 pool is <code>198.18.0.0/15</code>. This range is <a href="https://www.rfc-editor.org/rfc/rfc2544">reserved for testing network devices</a> and is listed in the <a href="https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml">IANA registry of special addresses</a>. No public site lives there. The IPv6 pool is <code>2001:2::/48</code>, a <a href="https://www.rfc-editor.org/rfc/rfc5180">range with the same purpose</a>. Both match the examples in the <a href="https://sing-box.sagernet.org/configuration/dns/server/fakeip/">sing-box documentation</a>. Xray calls the same method <a href="https://xtls.github.io/en/config/fakedns.html">FakeDNS</a>.</p>
+<h2 id="when-to-turn-it-on">When to turn it on</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Your task</th><th scope="col">FakeIP</th></tr></thead><tbody><tr><td>Rules by domain must see the name of every connection</td><td>helps: the name is known before the first packet</td></tr><tr><td>DNS queries should not leave the phone ahead of the tunnel</td><td>helps</td></tr><tr><td>Pages wait for DNS on a slow network</td><td>helps: the answer comes from the phone</td></tr><tr><td>Your provider recognises the site by its name in TLS</td><td>does not help: FakeIP changes only DNS</td></tr><tr><td>An app connects to a bare IP address</td><td>does not help: there is no DNS query</td></tr></tbody></table></div>
+<p>Without FakeIP L×Box also routes by domain. It reads the name from the first packets of a connection. If your rules already work, you can leave FakeIP off.</p>
+<h2 id="how-to-turn-it-on">How to turn it on</h2>
+<ol><li>Open <b>Routing → Presets</b>, find <b>FakeIP</b> and tap <b>Add to Rules</b>.</li><li>The copy appears on the <b>Rules</b> tab <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#presets--a-catalog-of-ready-made-rules-to-copy-into-rules">in its own place in the order</a>. Leave it there.</li><li>Restart the VPN if the banner <code>Config changed — restart VPN to apply</code> appears.</li></ol>
+<p>Tap the preset on the <b>Rules</b> tab and open <b>Params</b> to <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-presets-parameters-change-in-its-copy-on-the-rules-tab">change its settings</a>:</p>
+<ul><li><b>DNS</b> turns fake addresses off without deleting the preset.</li><li><b>Block HTTPS records</b> is on. It gives an empty answer to <a href="https://www.rfc-editor.org/rfc/rfc9460">HTTPS and SVCB queries</a>, and apps use ordinary addresses.</li><li><b>IPv4 pool</b> and <b>IPv6 pool</b> set the ranges.</li><li><b>Fake IPv6 addresses</b> is on. When it is off, only the IPv4 pool is used.</li></ul>
+<p>FakeIP turns off <b>Resolve destination IP</b> in <b>Traffic Processing</b> by itself. When you turn FakeIP off, that setting comes back.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>Open <b>Statistics → Conns</b> and tap <b>DNS</b> above the list. Then open a site. The answers are addresses from <code>198.18.0.0/15</code>.</li><li>Open <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a> in a browser. The <code>ip=</code> line shows the address of your server. Sites never see fake addresses.</li><li>Tap a connection in <b>Statistics</b>. The details show <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">the server it went through</a>.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>A lookup or ping tool shows 198.18.x.x.</b> This is normal with FakeIP. To learn the real address of one site, make a <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#dns--resolve-decides-how-a-rules-domains-resolve">rule for its domain</a>, choose <b>Dedicated server</b> in <b>Answer</b> and keep the rule above FakeIP.</p>
+<p><b>A rule by IP range stopped working.</b> The core sees a fake address, and it is not in the range. Use a condition by domain. The <b>Ru internet segment</b> preset stands above FakeIP, so its domains still get real addresses.</p>
+<p><b>The VPN does not start: <code>Legacy Address Filter Fields in DNS rules is deprecated</code>.</b> The cause is a rule whose rule set has only IP ranges while its DNS options are changed. In that rule set <b>Answer</b> to <b>Default</b> and <b>IP version</b> to <b>Not set</b>. The guide lists this error in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#common-problems-symptom-cause-action">Common problems</a>.</p>
+<p><b>Your network already uses 198.18.x.x.</b> Set another <b>IPv4 pool</b>. The saved fake addresses start over after that.</p>
+<p><b>Pictures do not load in Chrome or Edge.</b> Older versions of L×Box took IPv6 addresses from <code>fc00::/18</code>, and these browsers treat them as a local network. Version <a href="https://github.com/Leadaxe/LxBox/releases/tag/v2.26.6">2.26.6</a> changed the pool. A range typed by hand stays as it was.</p>
+<p><b>FakeIP is on, and the answers are real.</b> Check that <b>Hijack DNS</b> is on in <b>Traffic Processing</b>. An app with its own encrypted DNS does not ask L×Box and gets real addresses too.</p>
+<p><b>An app has no network after the VPN is off.</b> It may still keep a fake address. Close the app and open it again. The Xray documentation <a href="https://xtls.github.io/en/config/fakedns.html">warns about the same effect</a>.</p>
+<p>To see who receives your DNS queries, go through the <a href="../dns-leak-android-vpn/">DNS leak test</a>. If one app fails with the VPN on, start with <a href="../app-not-working-with-vpn-ipv6-https-records/">IPv6 and HTTPS records</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../dns-leak-android-vpn/">How do I check for a DNS leak on Android and fix it?</a></li><li><a href="../split-dns-android-vpn/">How do I use a different DNS server for one domain with a VPN on Android?</a></li><li><a href="../app-not-working-with-vpn-ipv6-https-records/">Why is an app not working when the VPN is on?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

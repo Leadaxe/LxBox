@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local SOCKS5 proxy on Android (127.0.0.1) without a VPN</title>
+<meta name="description" content="Run a local SOCKS5 and HTTP proxy on an Android phone, send one app through it, and keep the VPN slot free. Modes, port, password and a check.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/local-socks-http-proxy-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Local SOCKS5 proxy on Android (127.0.0.1) without a VPN">
+<meta property="og:description" content="Run a local SOCKS5 and HTTP proxy on an Android phone, send one app through it, and keep the VPN slot free. Modes, port, password and a check.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I run a local SOCKS5 or HTTP proxy on Android for one app?",
+   "description": "Run a local SOCKS5 and HTTP proxy on an Android phone, send one app through it, and keep the VPN slot free. Modes, port, password and a check.",
+   "url": "https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I run a local SOCKS5 or HTTP proxy on Android for one app?",
+     "item": "https://leadaxe.github.io/LxBox/local-socks-http-proxy-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../local-socks-http-proxy-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/local-socks-http-proxy-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I run a local SOCKS5 or HTTP proxy on Android for one app?</h1>
+<p class="route"><span>Telegram</span> <span>→ 127.0.0.1:2080</span> <span>→ your server</span> <br><span>other apps</span> <span>→ ordinary network</span></p>
+<p>L×Box can open a proxy at <code>127.0.0.1:2080</code> on the phone itself. An app where you enter this address goes through your VLESS, WireGuard or other server. In <b>Proxy</b> mode no VPN is created at all: there is no key icon, and another VPN app can stay connected. Root is not needed.</p>
+<h2 id="choose-a-mode">Choose a mode</h2>
+<p>The switch is in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#operating-mode-tunnel-local-proxy-or-both"><b>VPN Settings → Mode</b></a>.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Mode</th><th scope="col">Whose traffic goes through L×Box</th><th scope="col">VPN slot of Android</th></tr></thead><tbody><tr><td><b>VPN</b>, the default</td><td>all apps, or the ones chosen in <b>Tunnel apps</b></td><td>taken</td></tr><tr><td><b>Proxy</b></td><td>only apps where you entered the proxy</td><td>free</td></tr><tr><td><b>VPN + Proxy</b></td><td>the tunnel as usual, plus everyone who comes to the proxy port</td><td>taken</td></tr></tbody></table></div>
+<p>Android keeps <a href="https://developer.android.com/develop/connectivity/vpn">one active VPN service per user or profile</a>. <b>Proxy</b> mode does not use it. For other ways to combine two VPNs see <a href="../two-vpns-at-once-android/">two VPNs at once</a>.</p>
+<h2 id="turn-the-proxy-on">Turn the proxy on</h2>
+<ol><li>Add a server or a subscription and make sure it works in the usual <b>VPN</b> mode.</li><li>Open <b>VPN Settings → Mode</b> and choose <b>Proxy</b>, or <b>VPN + Proxy</b>.</li><li>In the <b>Local proxy</b> block leave <b>Local proxy protocol</b> = <b>Mixed</b>. One port then accepts both HTTP and SOCKS5: this is the <a href="https://sing-box.sagernet.org/configuration/inbound/mixed/">mixed inbound of sing-box</a>.</li><li>Leave <b>Listen address</b> = <code>127.0.0.1</code> and <b>Listen port</b> = <code>2080</code>. The proxy is reachable only from this phone.</li><li>Turn on <b>Require auth</b> and fill in <b>Proxy username</b> and <b>Proxy password</b>. Without them any app on the phone can use the port.</li><li>Return to the home screen and start L×Box. If it was running, restart it.</li></ol>
+<h2 id="connect-one-app">Connect one app</h2>
+<p>The app must have a proxy setting of its own.</p>
+<p><b>Telegram.</b> Open <b>Settings → Data and Storage → Proxy Settings</b>; the path is in the <a href="https://core.telegram.org/proxy">Telegram documentation</a>. Add a <b>SOCKS5</b> proxy: server <code>127.0.0.1</code>, port <code>2080</code>, and the username and password from step 5.</p>
+<p><b>A terminal.</b> In curl the address goes after <code>-x</code>:</p>
+<p><code>curl -x socks5h://user:password@127.0.0.1:2080 https://www.cloudflare.com/cdn-cgi/trace</code></p>
+<p>With <code>socks5h</code> the proxy resolves the site name; this is described in the <a href="https://curl.se/docs/manpage.html">curl manual</a>.</p>
+<p><b>Another app.</b> Look for "Proxy" in its network settings. Choose SOCKS5 (<a href="https://www.rfc-editor.org/rfc/rfc1928">RFC 1928</a>) or HTTP. The address and the port are the same.</p>
+<h2 id="system-http-proxy-a-different-switch">System HTTP proxy: a different switch</h2>
+<p>In <b>VPN</b> and <b>VPN + Proxy</b> modes the <b>Tunnel options</b> block has <b>System HTTP proxy</b>, off by default. Android then tells all apps in the tunnel the address of a local HTTP proxy. Chrome and Google Play use it and connect over TCP, without QUIC.</p>
+<p>The switch works <a href="https://developer.android.com/reference/android/net/VpnService.Builder#setHttpProxy%28android.net.ProxyInfo%29">on Android 10 and newer</a>. For apps this is a recommendation. The ones that ignore it go <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#mode-selects-the-operating-mode-and-tunnel-options">through the tunnel as usual</a>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>Run the curl command above. The <code>ip=</code> line must show the address of your server. The same page in a browser without a proxy shows your ordinary address if you chose <b>Proxy</b> mode.</li><li>Open <b>Statistics → Conns</b>. Connections that came to the port carry the address they came from and the name of the entrance. Tap one to see <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#statistics-shows-which-servers-a-connection-went-through">the server it used</a>.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>Nothing goes through L×Box in Proxy mode.</b> This mode does not catch traffic by itself. Only apps with the proxy address go through it.</p>
+<p><b>Rules for apps do not fire.</b> In <b>Proxy</b> mode the core does not know which app opened the connection, so <b>Tunnel apps</b> and app conditions <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#common-problems-symptom-cause-action">have no effect</a>. Rules by domain and address work. In <b>VPN + Proxy</b> mode the <b>INBOUND</b> condition separates proxy traffic from the tunnel.</p>
+<p><b>Connection refused.</b> L×Box is stopped, or the port in the app differs from <b>Listen port</b>. The port must be between 1024 and 65535.</p>
+<p><b>The app asks for a proxy type.</b> MTProto is a different protocol. L×Box offers HTTP and SOCKS5.</p>
+<p><b>The app loses the network when L×Box stops.</b> An app with a proxy set by hand keeps going to the closed port. Turn the proxy off in the app too.</p>
+<p><b>A laptop or TV cannot connect.</b> The address <code>127.0.0.1</code> means the device itself. To let other devices in, set <b>Listen address</b> = <code>0.0.0.0</code>; the password then becomes mandatory. The steps are in <a href="../share-vpn-hotspot-no-root/">Share a VPN over a hotspot</a>.</p>
+<p><b>The app has no proxy setting.</b> Use <b>VPN</b> mode and <a href="../split-tunneling-android/">choose the apps for the tunnel</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../two-vpns-at-once-android/">Can I run two VPNs at the same time on Android without root?</a></li><li><a href="../share-vpn-hotspot-no-root/">How do I share my phone's VPN over a hotspot without root?</a></li><li><a href="../split-tunneling-android/">How do I set up split tunneling on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

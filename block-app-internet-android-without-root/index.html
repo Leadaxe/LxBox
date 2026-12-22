@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block internet access for one app on Android, no root</title>
+<meta name="description" content="How to block internet access for one Android app without root: a Reject rule for the app in L×Box. It works while the VPN is on. Wi-Fi only works too.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/block-app-internet-android-without-root/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Block internet access for one app on Android, no root">
+<meta property="og:description" content="How to block internet access for one Android app without root: a Reject rule for the app in L×Box. It works while the VPN is on. Wi-Fi only works too.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I block internet access for one app on Android without root?",
+   "description": "How to block internet access for one Android app without root: a Reject rule for the app in L×Box. It works while the VPN is on. Wi-Fi only works too.",
+   "url": "https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I block internet access for one app on Android without root?",
+     "item": "https://leadaxe.github.io/LxBox/block-app-internet-android-without-root/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../block-app-internet-android-without-root/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/block-app-internet-android-without-root/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I block internet access for one app on Android without root?</h1>
+<p class="route"><span>chosen app</span> <span>→ Reject</span> <br><span>other apps</span> <span>→ your rules</span> <span>→ internet</span></p>
+<p>Make a rule in L×Box: the condition is the app, the action is <b>Reject</b>. The app's connections are refused and every other app keeps its route. Root is not needed, because Android hands app traffic to L×Box through <a href="https://developer.android.com/develop/connectivity/vpn">its VPN interface</a>.</p>
+<p>The condition: the rule works only while the VPN in L×Box is on. Turn the VPN off and the app is online again.</p>
+<h2 id="make-the-rule">Make the rule</h2>
+<ol><li>Open <b>Routing → Rules → Add rule</b>.</li><li>In <b>Action</b> choose <b>Reject</b>.</li><li>Tap <b>+ Condition → Apps</b> and pick the app under <b>Packages</b>. You can pick several: one rule covers them all.</li><li>Save, then drag the rule to the top, right under <b>Traffic Processing</b>.</li><li>Restart the VPN.</li></ol>
+<p>Step 4 matters because <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#3-rules-sets-exceptions-and-the-default-exit">the first matching rule wins</a>. A new rule lands below ready-made ones such as BitTorrent and VoWiFi. Those send their traffic direct, and the app could slip out through them.</p>
+<p>To cover all apps of one vendor, use <b>Package regex</b> instead of a list. For example, <code>^com\.oplus\.</code> matches every package whose name starts that way.</p>
+<h2 id="block-only-mobile-data-or-only-some-sites">Block only mobile data, or only some sites</h2>
+<p>Two conditions in one rule mean <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-rule-fires-when-all-its-conditions-match">"both at once"</a>. This gives finer rules:</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">You want</th><th scope="col">Conditions in the Reject rule</th></tr></thead><tbody><tr><td>No internet at all</td><td>Apps</td></tr><tr><td>No mobile data, Wi-Fi stays</td><td>Apps + <b>Network type</b>: cellular</td></tr><tr><td>No access to certain domains</td><td>Apps + <b>Destination / Rule sets</b>: domains</td></tr></tbody></table></div>
+<p>To see which domains an app talks to before you choose, read <a href="../which-servers-android-app-connects-to/">which servers an Android app connects to</a>. To refuse ad domains for every app at once, take the <a href="../ad-blocking-with-vpn-android/">Block Ads preset</a>.</p>
+<h2 id="what-the-app-sees">What the app sees</h2>
+<p>In sing-box, the core inside L×Box, this is the <a href="https://sing-box.sagernet.org/configuration/route/rule_action/"><code>reject</code> action</a>. The core answers a new connection with a refusal, or closes it if it has already read the first packets to find the site's name. Either way nothing goes on to the server or to the internet, and the app behaves as it does with no network: an error, an old feed, an endless spinner.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>Open the app and refresh something that needs the network.</li><li>Open <b>≡ → Diagnostics → URL Check</b>, choose the app in the <b>App</b> field and run a check for any site. The <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#if-something-goes-wrong--where-to-look">route step shows the rule</a> that matched.</li><li>Run the same check for another app. It should go through.</li><li>Open <b>Statistics → Stats → All rules</b>. Your rule should have a count. If it is listed under <b>Never matched</b>, a rule above it takes the traffic.</li></ol>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The app is still online.</b> Look at <b>Routing → Tunnel apps</b>. An app in the <b>Deny-list</b>, or missing from the <b>Allow-list</b>, goes out directly, and <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#1-tunnel-apps-decides-which-apps-enter-lbox">rules do not apply to it</a>. It has to be inside the tunnel for the rule to refuse it.</p>
+<p><b>The app works again after a reboot.</b> The VPN has not started yet. Android can hold all traffic until it does: turn on always-on VPN and <b>Block connections without VPN</b> in the system settings. The steps are in <a href="../vpn-drops-traffic-leak-android/">when the VPN drops</a>. That switch affects every app on the phone.</p>
+<p><b>Another app went offline too.</b> Some apps share one Android user ID, and the system cannot tell them apart. L×Box marks them with the line <code>Shared with N other apps — they are routed together</code>.</p>
+<p><b>A notification still arrives.</b> Many apps get push messages through <a href="https://firebase.google.com/docs/cloud-messaging/fcm-architecture">Firebase Cloud Messaging</a>, and Google Play services holds that connection. Play services is a separate app, so your rule leaves it alone.</p>
+<p><b>A link still opens.</b> A page that opens in the browser is the browser's traffic.</p>
+<p><b>The proxy mode.</b> App rules need the tunnel. In <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#operating-mode-tunnel-local-proxy-or-both">Proxy mode</a> there is none, and the rule does nothing.</p>
+<p><b>You already use a no-root firewall.</b> Android runs one VPN app at a time, and firewalls of this kind use the same interface; NetGuard says so <a href="https://github.com/M66B/NetGuard/blob/master/FAQ.md">in its FAQ</a>. With L×Box, the VPN and the app rule live in one place.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2><p>Free and open source, Android 7.0 or later, no root.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../split-tunneling-android/">How do I set up split tunneling on Android?</a></li><li><a href="../ad-blocking-with-vpn-android/">Can I use an ad blocker and a VPN at the same time on Android?</a></li><li><a href="../which-servers-android-app-connects-to/">How can I see which servers and domains an Android app connects to without root?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

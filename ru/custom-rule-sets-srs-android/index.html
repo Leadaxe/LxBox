@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Свои списки правил sing-box (.srs, .json) на Android</title>
+<meta name="description" content="Как подключить свой rule-set sing-box на Android по ссылке: .srs или .json, что внутри, как часто обновляется и что делать с файлом, который собрали сами.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/custom-rule-sets-srs-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/custom-rule-sets-srs-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/custom-rule-sets-srs-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/custom-rule-sets-srs-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Свои списки правил sing-box (.srs, .json) на Android">
+<meta property="og:description" content="Как подключить свой rule-set sing-box на Android по ссылке: .srs или .json, что внутри, как часто обновляется и что делать с файлом, который собрали сами.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/custom-rule-sets-srs-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-23">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как подключить свой список правил sing-box (.srs) на Android?",
+   "description": "Как подключить свой rule-set sing-box на Android по ссылке: .srs или .json, что внутри, как часто обновляется и что делать с файлом, который собрали сами.",
+   "url": "https://leadaxe.github.io/LxBox/ru/custom-rule-sets-srs-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/custom-rule-sets-srs-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-23",
+   "dateModified": "2026-12-23",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как подключить свой список правил sing-box (.srs) на Android?",
+     "item": "https://leadaxe.github.io/LxBox/ru/custom-rule-sets-srs-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../custom-rule-sets-srs-android/" hreflang="en" lang="en">English</a><a href="../../ru/custom-rule-sets-srs-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как подключить свой список правил sing-box (.srs) на Android?</h1>
+<p class="route"><span>список по ссылке</span> <span>→ правило</span> <span>→ сервер, напрямую или Reject</span></p>
+<p>В L×Box ссылку на список вставляют в правило. Приложение скачает файл, покажет, что внутри, и будет обновлять его по расписанию. Куда отправить совпадения, решает правило: на сервер, <code>direct</code> или <b>Reject</b>. Подходят оба формата sing-box, <code>.srs</code> и <code>.json</code>. Выбрать файл из памяти телефона нельзя, поэтому собственному списку нужна ссылка.</p>
+<h2 id="добавить-список-по-ссылке">Добавить список по ссылке</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<ol><li>Откройте <b>Routing → Rules → Add rule</b> и выберите <b>Action</b>.</li><li>Нажмите <b>+ Condition → Destination / Rule sets</b>.</li><li>Вставьте ссылку в <b>Rule sets — URL (one per line)</b>. Несколько списков — каждый с новой строки.</li><li>Нажмите ☁ в блоке <b>Rule sets</b> и дождитесь загрузки.</li><li>Включите правило, сохраните и перетащите выше более широких.</li><li>Перезапустите VPN.</li></ol>
+<p>Ссылка начинается с <code>http://</code> или <code>https://</code>. Формат L×Box определяет по окончанию: <code>.json</code> — это <a href="https://sing-box.sagernet.org/en/docs/configuration/rule-set/source-format/">исходный формат</a>, всё остальное читается как двоичный. Ссылка на веб-страницу не подойдёт. На GitHub берите прямую ссылку на файл, например <code>https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-netflix.srs</code></p>
+<p>В том же условии можно заполнить <b>Domain suffixes</b>. Хватает совпадения <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#правило-срабатывает-когда-совпали-все-его-условия">с доменом или со списком</a>. Если в списке не хватает двух сайтов, второе правило не понадобится.</p>
+<h2 id="где-брать-списки">Где брать списки</h2>
+<ul><li><a href="https://github.com/SagerNet/sing-geosite">sing-geosite</a> — домены по сервисам и категориям.</li><li><a href="https://github.com/SagerNet/sing-geoip">sing-geoip</a> — диапазоны адресов по странам. Пример есть в статье <a href="../domestic-sites-direct-rest-through-vpn/">«местные сайты напрямую, остальное через VPN»</a>.</li><li>Собственный список. Положите файл <code>.json</code> туда, где на него есть прямая ссылка, например в открытый репозиторий.</li></ul>
+<p>Самый короткий файл выглядит так:</p>
+<pre tabindex="0"><code>{
+  &quot;version&quot;: 3,
+  &quot;rules&quot;: [
+    { &quot;domain_suffix&quot;: [&quot;example.com&quot;, &quot;example.org&quot;] }
+  ]
+}</code></pre>
+<p>Поля перечислены в документации sing-box, страница <a href="https://sing-box.sagernet.org/en/docs/configuration/rule-set/headless-rule/">headless rule</a>. Большой файл можно собрать в компактный <code>.srs</code> на компьютере:</p>
+<pre tabindex="0"><code>sing-box rule-set compile --output my-list.srs my-list.json</code></pre>
+<p>Фильтр AdGuard в <code>.txt</code> — другой формат. sing-box <a href="https://sing-box.sagernet.org/en/docs/configuration/rule-set/adguard/">преобразует его на компьютере</a>, а вы публикуете готовый <code>.srs</code>.</p>
+<h2 id="посмотреть-что-внутри">Посмотреть, что внутри</h2>
+<p>Нажмите на значок глаза рядом с облаком. В окне видно, сколько в списке правил и записей каждого вида, ниже идёт сам список. Длинные перечни обрезаны до первых 100 записей. Просмотр появился <a href="https://github.com/Leadaxe/LxBox/releases/tag/v2.26.3">в версии 2.26.3</a>.</p>
+<p>Там же сказано, хватает ли одной записи или нужны несколько условий сразу. У списка бывают свои условия, например порт 443, и соединения с другими портами он пропустит.</p>
+<h2 id="выбрать-как-часто-обновлять">Выбрать, как часто обновлять</h2>
+<p>В <b>Check for updates</b> есть интервалы от одного дня до года и <b>Never</b>. По умолчанию стоит неделя. <b>Update now</b> скачивает список сразу.</p>
+<p>L×Box проверяет списки и с открытым окном, и с закрытым. Во втором случае Android будит приложение <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#subscriptions-задаёт-когда-и-каким-клиентом-скачиваются-подписки">раз в час или реже</a>. Новый список действует со следующего запуска VPN. Чтобы включённый VPN перезапускался сам, включите <b>Auto-restart VPN on settings change</b>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>В блоке <b>Rule sets</b> видно, когда список обновлялся.</li><li>Запустите <b>≡ → Diagnostics → URL Check</b> для сайта из списка. На шаге маршрута видны правило и выход.</li><li>Посмотрите <b>Statistics → Stats → All rules</b>. Правило из <b>Never matched</b> не нужно или стоит ниже более широкого.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Правило не включается.</b> Один из списков не скачан. Откройте каждую ссылку в браузере: должен загрузиться файл, а не страница.</p>
+<p><b>Правило выключилось само.</b> Вы поменяли ссылку. Скачайте новый список и включите правило.</p>
+<p><b>Список не скачался.</b> В работе остаётся прежняя копия. При закрытом окне следующая попытка будет через сутки.</p>
+<p><b>Списки перестали обновляться.</b> Если выключена настройка <b>Auto-update subscriptions</b>, приложение в фоне не просыпается, и списки тоже ждут. Экономия заряда может отложить обновление.</p>
+<p><b>Правила перенесли на другой телефон, а они не работают.</b> Правило со списком <a href="../share-vpn-rules-and-servers-link-qr/">приходит выключенным</a>, пока список не скачан на новом устройстве.</p>
+<p><b>Вы доверяете автору списка.</b> Кто правит файл, тот решает, какие сайты попадут в правило. Время от времени заглядывайте внутрь или поставьте <b>Never</b>.</p>
+<p><b>В форме нет нужного поля.</b> Запишите правило в виде <b>Raw JSON</b> или <a href="../custom-sing-box-options-android-mixins/">добавьте миксин поверх конфига</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2><p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p><ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../domestic-sites-direct-rest-through-vpn/">Как открывать местные сайты напрямую, а остальное через VPN?</a></li><li><a href="../custom-sing-box-options-android-mixins/">Как добавить опцию sing-box, которой нет в настройках приложения на Android?</a></li><li><a href="../share-vpn-rules-and-servers-link-qr/">Как поделиться настройками VPN по ссылке или QR-коду?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
