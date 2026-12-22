@@ -55,7 +55,8 @@ const Set<String> _kNodeOnlyKeys = {'key', 'user', 'auth', 'obfs'};
 /// Ключ короче не ищется в свободном тексте: пострадали бы порты и даты.
 const int _kMinPlainLength = 8;
 
-/// Таблица меток одного разговора. Живёт только в памяти: всё, что уходит с
+/// Таблица меток одного разговора. Хранится на телефоне вместе с разговором
+/// ([toJson], папка `no_backup`): всё, что уходит с
 /// телефона, проходит через [mask]/[maskText], обратно значения ставят
 /// [restoreApi]/[restoreBody] — только в одобренной человеком пачке.
 class AiSecretLabels {
@@ -64,6 +65,23 @@ class AiSecretLabels {
     _names = {..._kStorageSecretKeys, ..._registryNames()};
     _index(this.delimiter, () => _register(this.delimiter));
   }
+
+  /// Таблица сохранённого разговора: номера меток прежние.
+  factory AiSecretLabels.fromJson(Map<String, dynamic> j) {
+    final l = AiSecretLabels(delimiter: j['delimiter'] as String);
+    for (final s in (j['secrets'] as List).cast<List>()) {
+      l._register(s[0] as String,
+          AiSecretOrigin.values.byName(s[1] as String), s[2] as String);
+    }
+    return l;
+  }
+
+  Map<String, Object?> toJson() => {
+        'delimiter': delimiter,
+        'secrets': [
+          for (final s in _all) [s.value, s.origin.name, s.ownerName],
+        ],
+      };
 
   static String _randomDelimiter(Random r) {
     const abc = 'abcdefghijkmnpqrstuvwxyz23456789';

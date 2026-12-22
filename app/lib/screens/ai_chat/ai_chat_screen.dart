@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
+import '../../services/format_utils.dart' show formatDayMonthTime;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/nudges/nudge_nav.dart';
 import '../../widgets/safe_bottom.dart';
@@ -279,6 +280,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiAnswerEntry() => _answer(context, e),
         AiDataEntry() => AiDataCard(entry: e, chat: _chat),
         AiRunEntry() => AiRunCard(entry: e, chat: _chat),
+        AiLaterEntry() => _laterQuestion(context, e),
+        AiRatingEntry() => AiRatingCard(entry: e, chat: _chat),
         AiNoticeEntry() => AiNoticeCard(entry: e, chat: _chat),
       };
 
@@ -316,6 +319,28 @@ class _AiChatScreenState extends State<AiChatScreen> {
               style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
         ),
         _copyButton(e.text),
+      ]),
+    );
+  }
+
+  /// Вопрос, обещанный помощником: та же реплика, но с часами и временем.
+  Widget _laterQuestion(BuildContext context, AiLaterEntry e) {
+    final theme = Theme.of(context);
+    final gray = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.schedule, size: 16, color: gray),
+          const SizedBox(width: 6),
+          Text(formatDayMonthTime(e.at),
+              style: theme.textTheme.bodySmall?.copyWith(color: gray)),
+        ]),
+        const SizedBox(height: 4),
+        AiChatText(e.text),
+        Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: _copyButton(e.text)),
       ]),
     );
   }

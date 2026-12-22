@@ -8817,7 +8817,7 @@
     "value": "Отклонить"
   },
   "Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and subscription links are cut out of the settings. What it does without asking is set in the chat settings.": {
-    "value": "Опишите проблему или что хотите настроить. Помощник сам читает настройки и журнал приложения и вносит изменения. Ключи, пароли и ссылки подписок из настроек вырезаются. Что он делает без вопросов, задаётся в настройках чата."
+    "value": "Опишите проблему или что хотите настроить. AI-помощь сама читает настройки и журнал приложения и вносит изменения. Ключи, пароли и ссылки подписок из настроек вырезаются. Что она делает без вопросов, задаётся в настройках чата."
   },
   "Device": {
     "value": "Устройство"
@@ -8916,31 +8916,31 @@
     "value": "Ответ и ваш вопрос уйдут разработчику L×Box."
   },
   "The assistant asks before what you have not allowed in the chat settings.": {
-    "value": "Помощник спрашивает о том, что вы не разрешили в настройках чата."
+    "value": "AI-помощь спрашивает о том, что вы не разрешили в настройках чата."
   },
   "The assistant did not answer. Your message is not lost.": {
-    "value": "Помощник не ответил. Сообщение не потеряно."
+    "value": "AI-помощь не ответила. Сообщение не потеряно."
   },
   "The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.": {
-    "value": "Помощник делает всё перечисленное ниже без вопросов. Перед удалением данных и отправкой ключа на новый адрес он всё же спросит."
+    "value": "AI-помощь делает всё перечисленное ниже без вопросов. Перед удалением данных и отправкой ключа на новый адрес она всё же спросит."
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
-    "value": "Включённое ниже помощник делает без вопросов. Об остальном спрашивает в чате."
+    "value": "Включённое ниже AI-помощь делает без вопросов. Об остальном спрашивает в чате."
   },
   "The assistant has reached its limit for today. It will be back at %s.": {
-    "value": "На сегодня лимит помощника исчерпан. Он вернётся в %s."
+    "value": "На сегодня лимит AI-помощи исчерпан. Она вернётся в %s."
   },
   "The assistant has reached its limit for today. It will be back tomorrow at %s.": {
-    "value": "На сегодня лимит помощника исчерпан. Он вернётся завтра в %s."
+    "value": "На сегодня лимит AI-помощи исчерпан. Она вернётся завтра в %s."
   },
   "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
-    "value": "Помощник сам читает настройки и вносит изменения. Перед удалением данных спросит."
+    "value": "AI-помощь сама читает настройки и вносит изменения. Перед удалением данных спросит."
   },
   "The conversation is removed from this device, the code can be used again.": {
     "value": "Разговор удаляется с этого устройства, код можно ввести снова."
   },
   "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your access code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки помощника о нём хранятся до 30 дней. Код доступа можно ввести снова на любом устройстве, но прошлых разговоров помощник помнить не будет. Статистику использования можно будет выключить в настройках приложения."
+    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Код доступа можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
   },
   "The limit of this access code is used up.": {
     "value": "Лимит этого кода доступа исчерпан."
@@ -9021,31 +9021,31 @@
     "value": "Начать новый разговор?"
   },
   "This one will be removed from the phone. The assistant keeps only a short note about it. The changes already made stay.": {
-    "value": "Этот удалится с телефона, помощник запомнит о нём только краткую заметку. Уже внесённые изменения останутся."
+    "value": "Этот удалится с телефона, AI-помощь запомнит о нём только краткую заметку. Уже внесённые изменения останутся."
   },
   "The assistant asks before what is not allowed in the settings": {
-    "value": "Помощник спрашивает обо всём, что не разрешено в настройках"
+    "value": "AI-помощь спрашивает обо всём, что не разрешено в настройках"
   },
   "The assistant acts without asking": {
-    "value": "Помощник действует без вопросов"
+    "value": "AI-помощь действует без вопросов"
   },
   "Turn off statistics and the AI chat?": {
     "value": "Выключить статистику и AI-чат?"
   },
   "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
-    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с помощником и не сможете им пользоваться, пока снова не введёте код доступа."
+    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с AI-помощью и не сможете ею пользоваться, пока снова не введёте код доступа."
   },
   "You": {
     "value": "Вы"
   },
   "Assistant": {
-    "value": "Помощник"
+    "value": "AI-помощь"
   },
   "Share conversation": {
     "value": "Отправить разговор"
   },
   "A text file: the messages and what the assistant did.": {
-    "value": "Текстовый файл: сообщения и что сделал помощник."
+    "value": "Текстовый файл: сообщения и что сделала AI-помощь."
   },
   "Your ID in the chat. If something is wrong, send it to the developer to find your conversations.": {
     "value": "Ваш номер в чате. Если что-то не так, пришлите его разработчику, он найдёт ваши разговоры."
@@ -9055,5 +9055,26 @@
   },
   "Not applied: not an address range, e.g. 192.168.0.0/16": {
     "value": "Не применяется: это не диапазон адресов, пример: 192.168.0.0/16"
+  },
+  "How was the conversation?": {
+    "value": "Как вам разговор?"
+  },
+  "Good": {
+    "value": "Хорошо"
+  },
+  "Bad": {
+    "value": "Плохо"
+  },
+  "What went wrong? (optional)": {
+    "value": "Что было не так? (необязательно)"
+  },
+  "Thank you, the rating is sent": {
+    "value": "Спасибо, оценка отправлена"
+  },
+  "The rating was not sent. Try again later.": {
+    "value": "Оценка не отправлена. Повторите позже."
+  },
+  "asked later": {
+    "value": "спросила позже"
   }
 }

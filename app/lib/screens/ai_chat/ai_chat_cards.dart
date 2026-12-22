@@ -488,3 +488,100 @@ class AiNoticeCard extends StatelessWidget {
     );
   }
 }
+
+/// «Как вам разговор?» — через полчаса тишины, один раз за разговор.
+class AiRatingCard extends StatefulWidget {
+  const AiRatingCard({super.key, required this.entry, required this.chat});
+
+  final AiRatingEntry entry;
+  final AiChatController chat;
+
+  @override
+  State<AiRatingCard> createState() => _AiRatingCardState();
+}
+
+class _AiRatingCardState extends State<AiRatingCard> {
+  final _note = TextEditingController();
+  bool _bad = false;
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(bool good) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    final ok = await widget.chat
+        .rate(widget.entry, good: good, note: good ? '' : _note.text);
+    if (mounted) setState(() => _sending = false);
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(getLocalText.s("The rating was not sent. Try again later."))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (widget.entry.good case final good?) {
+      final gray = theme.colorScheme.onSurfaceVariant;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(children: [
+          Icon(good ? Icons.thumb_up : Icons.thumb_down, size: 16, color: gray),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(getLocalText.s("Thank you, the rating is sent"),
+                style: theme.textTheme.bodySmall?.copyWith(color: gray)),
+          ),
+        ]),
+      );
+    }
+    final free = !_sending && !widget.chat.busy;
+    return _CardFrame(children: [
+      Text(getLocalText.s("How was the conversation?")),
+      const SizedBox(height: 10),
+      Wrap(spacing: 10, runSpacing: 8, children: [
+        OutlinedButton.icon(
+          icon: const Icon(Icons.thumb_up_outlined, size: 18),
+          label: Text(getLocalText.s("Good")),
+          onPressed: free ? () => _send(true) : null,
+        ),
+        _bad
+            ? FilledButton.icon(
+                icon: const Icon(Icons.thumb_down, size: 18),
+                label: Text(getLocalText.s("Bad")),
+                onPressed: () => setState(() => _bad = false),
+              )
+            : OutlinedButton.icon(
+                icon: const Icon(Icons.thumb_down_outlined, size: 18),
+                label: Text(getLocalText.s("Bad")),
+                onPressed: free ? () => setState(() => _bad = true) : null,
+              ),
+      ]),
+      if (_bad) ...[
+        const SizedBox(height: 12),
+        TextField(
+          controller: _note,
+          minLines: 1,
+          maxLines: 4,
+          maxLength: 1000,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            hintText: getLocalText.s("What went wrong? (optional)"),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        _buttons([
+          FilledButton(
+            onPressed: free ? () => _send(false) : null,
+            child: Text(getLocalText.s("Send")),
+          ),
+        ]),
+      ],
+    ]);
+  }
+}

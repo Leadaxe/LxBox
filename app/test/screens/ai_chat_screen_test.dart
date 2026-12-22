@@ -294,6 +294,32 @@ void main() {
     expect(text, isNot(contains('AB2C')));
   });
 
+  testWidgets('вопрос по времени и оценка на экране', (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    chat.entries
+      ..add(AiLaterEntry('Did it open?', DateTime(2026, 12, 23, 14, 7)))
+      ..add(AiRatingEntry());
+    chat.markSeen();
+    await act(tester, () => chat.setLevel(AiLevel.low)); // перерисовать
+    await tester.pump();
+    expect(find.text('Did it open?'), findsOneWidget);
+    expect(find.byIcon(Icons.schedule), findsOneWidget);
+    expect(aiChatTranscript(chat), contains('(asked later, 14:07):\nDid it open?'));
+    await tester.tap(find.text('Bad'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'What went wrong? (optional)'), 'slow');
+    replies = [{'items': <Object?>[], 'done': true}];
+    await act(tester, () async {
+      await tester.tap(find.text('Send'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pump();
+    expect(find.text('Thank you, the rating is sent'), findsOneWidget);
+  });
+
   testWidgets('новый разговор переспрашивает', (tester) async {
     await start(tester, permissions: const AiPermissions());
     replies = [

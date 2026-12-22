@@ -8710,5 +8710,26 @@
   },
   "Not applied: not an address range, e.g. 192.168.0.0/16": {
     "value": "未应用：不是地址范围，例如 192.168.0.0/16"
+  },
+  "How was the conversation?": {
+    "value": "这次对话怎么样？"
+  },
+  "Good": {
+    "value": "好"
+  },
+  "Bad": {
+    "value": "不好"
+  },
+  "What went wrong? (optional)": {
+    "value": "哪里不好？（可选）"
+  },
+  "Thank you, the rating is sent": {
+    "value": "谢谢，评价已发送"
+  },
+  "The rating was not sent. Try again later.": {
+    "value": "评价未发送，请稍后重试。"
+  },
+  "asked later": {
+    "value": "稍后询问"
   }
 }

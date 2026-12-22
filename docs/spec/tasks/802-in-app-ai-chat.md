@@ -491,6 +491,22 @@ long step comes in parts: the server says what it is doing, the line stands next
 to the dots and is not kept in the conversation, the app asks to continue by
 itself. The person may write at that time: the message stops the work.
 
+## The conversation on the phone, a later question, the rating (owner, 2026-12-23)
+
+- The current conversation is kept on the phone (`no_backup/ai_chat/conversation.json`)
+  and survives closing the app: the messages, the cards, the step without an
+  answer, the table of labels. It is erased by a new conversation, by turning the
+  chat off, by a revoked code and after 30 days. A batch of changes cut by
+  closing the app is not repeated: the assistant is told to look at the state.
+- The assistant may ask later: «надо сделать отложенный вопрос после
+  рекомендаций». The question appears in the chat at its time, with a clock. No
+  notification («отложенный вопрос оставить все таки до открытия экрана а не в
+  уведомление»); an orange dot calls to the chat.
+- «How was the conversation?» — Good, Bad with an optional note — appears once
+  per conversation after 30 minutes of silence, with the same orange dot. A later
+  question goes first.
+- In the Russian interface the assistant is called «AI-помощь».
+
 ## Retention (owner, 2026-12-22)
 
 The owner's words: «ничего не стирать 30 дней! все будем анализировать!».

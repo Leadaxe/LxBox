@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
+import '../services/ai_chat/chat_controller.dart';
 import '../services/background_update/background_update_bridge.dart';
 import '../services/source_update_notice.dart';
 import '../services/core_stop_notice.dart';
@@ -375,6 +376,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // пришёл от native (connectedSince=null) → no-op; реальный показ
       // ловит _onControllerChange, когда придёт connected и сессия дорастёт.
       unawaited(_maybeShowNudge());
+      // 802 — разговор с прошлого запуска: вопросу чата могло прийти время.
+      unawaited(AiChatController.I.load());
       // §654 C — холодный старт тапом по «Sign-in required».
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
@@ -863,6 +866,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _lifecycle = state;
     if (state == AppLifecycleState.resumed) {
       _controller.onAppResumed();
+      AiChatController.I.checkTimers(); // вопрос и оценка AI-чата
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707

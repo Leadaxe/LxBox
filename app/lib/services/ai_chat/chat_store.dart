@@ -203,6 +203,31 @@ class AiChatStore {
     await tmp.rename(file.path);
   }
 
+  File get _conversation => File('${dir.path}/conversation.json');
+
+  /// Текущий разговор; `null` — его нет или файл не прочитать.
+  Future<Map<String, dynamic>?> readConversation() async {
+    try {
+      if (!await _conversation.exists()) return null;
+      final j = jsonDecode(await _conversation.readAsString());
+      return j is Map<String, dynamic> ? j : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// `null` — разговор стёрт.
+  Future<void> writeConversation(String? json) async {
+    if (json == null) {
+      if (await _conversation.exists()) await _conversation.delete();
+      return;
+    }
+    await dir.create(recursive: true);
+    final tmp = File('${_conversation.path}.tmp');
+    await tmp.writeAsString(json, flush: true);
+    await tmp.rename(_conversation.path);
+  }
+
   /// 32 случайных байта в base64url.
   static String newToken([Random? random]) {
     final r = random ?? Random.secure();

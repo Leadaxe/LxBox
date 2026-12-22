@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
@@ -72,6 +73,21 @@ final class AiRunEntry extends AiChatEntry {
   bool get deletes => calls.any((c) => c.method == 'DELETE');
 }
 
+/// Вопрос, который помощник обещал задать позже: «получилось?».
+final class AiLaterEntry extends AiChatEntry {
+  AiLaterEntry(this.text, this.at);
+  final String text;
+  final DateTime at;
+}
+
+/// «Как вам разговор?»
+final class AiRatingEntry extends AiChatEntry {
+  AiRatingEntry([this.good]);
+
+  /// `null` — ещё не оценили.
+  bool? good;
+}
+
 enum AiNoticeKind {
   offline,
   upstream,
@@ -123,6 +139,7 @@ class AiChatController extends ChangeNotifier {
     Future<AiChatStore> Function()? store,
     Future<void> Function()? turnStatisticsOn,
     AiBatchRunner Function(AiSecretLabels, Future<void> Function())? runner,
+    this.now = DateTime.now,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
@@ -144,6 +161,8 @@ class AiChatController extends ChangeNotifier {
   final Future<void> Function() _statisticsOn;
   final AiBatchRunner Function(AiSecretLabels, Future<void> Function())
       _newRunner;
+
+  final DateTime Function() now;
 
   /// Изменение могло оборвать связь (перезапуск VPN): результаты шлются сами.
   final List<Duration> retryDelays;
@@ -224,19 +243,26 @@ class AiChatController extends ChangeNotifier {
       (e is AiDataEntry && e.state == AiCardState.waiting) ||
       (e is AiRunEntry && e.state == AiCardState.waiting));
 
+  /// Вопрос, взведённый помощником.
+  ({DateTime at, String text})? _later;
+
+  /// Когда спросить оценку; один раз за разговор.
+  DateTime? _rateAt;
+  bool _rated = false;
+  Timer? _alarm;
+
   void _begin() {
+    _later = null;
+    _rateAt = null;
+    _rated = false;
+    _arm();
     final r = Random.secure();
     const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
     _conversation =
         'c_${[for (var i = 0; i < 24; i++) abc[r.nextInt(abc.length)]].join()}';
-    _labels = AiSecretLabels()
+    _useLabels(AiSecretLabels()
       ..collect({'token': _device.token})
-      ..collect({'token': _device.code});
-    final collector = AiSecretCollector(_labels);
-    _collect = collector.collect;
-    _runner = _newRunner(_labels, _collect);
-    _snapshot =
-        AiAppSnapshot(labels: _labels, collectSecrets: _collect, runner: _runner);
+      ..collect({'token': _device.code}));
     _consent = {};
     _seq = 1;
     _epoch++;
@@ -247,15 +273,46 @@ class AiChatController extends ChangeNotifier {
     _client.preferDirect();
   }
 
+  void _useLabels(AiSecretLabels labels) {
+    _labels = labels;
+    final collector = AiSecretCollector(_labels);
+    _collect = collector.collect;
+    _runner = _newRunner(_labels, _collect);
+    _snapshot =
+        AiAppSnapshot(labels: _labels, collectSecrets: _collect, runner: _runner);
+  }
+
+  Future<void>? _loading;
+
+  /// Прочитать с телефона состояние и разговор, который не закончили. Сеть не
+  /// трогает: зовётся и на старте приложения, чтобы сработали таймеры.
+  Future<void> load() => _loading ??= () async {
+        final store = await _store();
+        _device = await store.read();
+        _begin();
+        if (_device.active) {
+          final saved = await store.readConversation();
+          if (saved != null) {
+            try {
+              _restore(saved);
+            } catch (e) {
+              AppLog.I.warning('[ai-chat] saved conversation: ${e.runtimeType}');
+              entries.clear();
+              _begin();
+            }
+          }
+        } else {
+          _keep(); // код отозван: разговор с телефона уходит
+        }
+        _loaded = true;
+        checkTimers();
+        notifyListeners();
+      }();
+
   /// Прочитать состояние устройства; один раз за процесс — свежий адрес
   /// сервера с GitHub (запрос идёт по действию человека: он открыл чат).
   Future<void> open() async {
-    if (!_loaded) {
-      _device = await (await _store()).read();
-      _loaded = true;
-      _begin();
-      notifyListeners();
-    }
+    await load();
     if (_addressAsked) return;
     _addressAsked = true;
     unawaited(() async {
@@ -321,6 +378,7 @@ class AiChatController extends ChangeNotifier {
     _unseen = false;
     entries.clear();
     _begin();
+    _keep();
     notifyListeners();
     // Бот здоровается первым.
     _next.add({'type': 'start'});
@@ -349,6 +407,7 @@ class AiChatController extends ChangeNotifier {
     draft = '';
     _closed = false;
     _begin();
+    _keep();
     notifyListeners();
     return true;
   }
@@ -359,6 +418,7 @@ class AiChatController extends ChangeNotifier {
     _unseen = false;
     entries.clear();
     _begin();
+    _keep();
     notifyListeners();
   }
 
@@ -366,6 +426,7 @@ class AiChatController extends ChangeNotifier {
     if (applying) return;
     entries.clear();
     _begin();
+    _keep();
     _busy = false;
     _unseen = false;
     notifyListeners();
@@ -383,6 +444,270 @@ class AiChatController extends ChangeNotifier {
     await _save(_device);
   }
 
+  // ─── вопросы по времени ───
+
+  static const _rateAfter = Duration(minutes: 30);
+
+  /// Помощник закончил ход: взвести его вопрос или, если его нет, оценку.
+  void _armAfter(List<Map<String, dynamic>> items) {
+    final l = items.lastWhereOrNull((i) => i['type'] == 'later');
+    final text = '${l?['text'] ?? ''}'.trim();
+    final after = l?['after_s'];
+    if (text.isNotEmpty && after is num) {
+      _later = (
+        at: now().add(Duration(seconds: after.toInt().clamp(60, 7200))),
+        text: text,
+      );
+      _rateAt = null;
+    } else {
+      _rateLater();
+    }
+    _arm();
+  }
+
+  /// Разговор из одного приветствия не оценивают.
+  void _rateLater() => _rateAt =
+      _rated || !entries.any((e) => e is AiUserEntry)
+          ? null
+          : now().add(_rateAfter);
+
+  void _arm() {
+    _alarm?.cancel();
+    final at = _later?.at ?? _rateAt;
+    if (at == null) return;
+    final wait = at.difference(now());
+    _alarm = Timer(wait.isNegative ? Duration.zero : wait, checkTimers);
+  }
+
+  /// Показать то, чему пришло время. Таймер мог проспать вместе с телефоном,
+  /// поэтому зовётся и на старте, и при возврате в приложение.
+  void checkTimers() {
+    final later = _later;
+    if (later != null) {
+      if (!later.at.isAfter(now())) {
+        entries.add(AiLaterEntry(later.text, later.at));
+        _later = null;
+        _rateLater();
+        _unseen = true;
+      }
+    } else if (_rateAt case final at? when !at.isAfter(now())) {
+      entries.add(AiRatingEntry());
+      _rateAt = null;
+      _rated = true;
+      _unseen = true;
+    } else {
+      return _arm();
+    }
+    _keep();
+    _arm();
+    notifyListeners();
+  }
+
+  // ─── хранение разговора ───
+
+  /// Сервер хранит разговор столько же.
+  static const _keepFor = Duration(days: 30);
+
+  Future<void> _saving = Future.value();
+
+  @visibleForTesting
+  Future<void> get saved => _saving;
+
+  /// Записать разговор на телефон. Записи идут по одной, ждать их не нужно.
+  void _keep() {
+    final json = entries.isEmpty && _step == null ? null : jsonEncode(_toJson());
+    _saving = _saving.then((_) async {
+      try {
+        await (await _store()).writeConversation(json);
+      } catch (e) {
+        AppLog.I.warning('[ai-chat] conversation not saved: ${e.runtimeType}');
+      }
+    });
+  }
+
+  Map<String, Object?> _toJson() => {
+        'v': 1,
+        'saved': now().millisecondsSinceEpoch,
+        'conversation': _conversation,
+        'seq': _seq,
+        'labels': _labels.toJson(),
+        'consent': [for (final k in _consent) k.name],
+        'entries': [for (final e in entries) ?_entryJson(e)],
+        'asks': _asks,
+        'next': _next,
+        if (_step case final s?)
+          'step': {'events': s.events, 'body': s.body, 'help': s.withHelp},
+        if (_later case final l?)
+          'later': {'at': l.at.millisecondsSinceEpoch, 'text': l.text},
+        'rate_at': ?_rateAt?.millisecondsSinceEpoch,
+        'rated': _rated,
+      };
+
+  Map<String, Object?>? _entryJson(AiChatEntry e) => switch (e) {
+        AiUserEntry() => {'t': 'user', 'text': e.text},
+        AiAnswerEntry() => {
+            't': 'answer',
+            // У ответа до обрыва разговора своя таблица меток, её не хранят.
+            'text': identical(e.labels, _labels)
+                ? e.text
+                : e.labels.present(e.text, (_) => '[key]'),
+            'opens': [
+              for (final o in e.opens)
+                [o.label, o.action.action, o.action.payload],
+            ],
+            'seq': e.seq,
+            'reported': e.reported,
+          },
+        AiDataEntry() => {
+            't': 'data',
+            'what': [for (final k in e.what) k.name],
+            'why': e.why,
+            'state': e.state.name,
+          },
+        AiRunEntry() => !identical(e.labels, _labels)
+            ? null
+            : {
+                't': 'run',
+                'id': e.id,
+                'calls': [
+                  for (final c in e.calls)
+                    {
+                      'label': c.label,
+                      'method': c.method,
+                      'api': c.api,
+                      'body': ?c.body,
+                    },
+                ],
+                'lost': e.lost,
+                'state': e.state.name,
+                // На экране от тела ответа нужен только текст ошибки.
+                'results': [
+                  for (final r in e.results)
+                    r == null
+                        ? null
+                        : [r.status, if (!r.skipped && !r.ok) r.body],
+                ],
+              },
+        AiLaterEntry() => {
+            't': 'later',
+            'text': e.text,
+            'at': e.at.millisecondsSinceEpoch,
+          },
+        AiRatingEntry() => {'t': 'rating', 'good': ?e.good},
+        AiNoticeEntry() => null,
+      };
+
+  static DateTime? _time(Object? ms) =>
+      ms is int ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+
+  void _restore(Map<String, dynamic> j) {
+    final saved = _time(j['saved']);
+    if (saved == null || now().difference(saved) > _keepFor) return;
+    _conversation = j['conversation'] as String;
+    _seq = j['seq'] as int;
+    _useLabels(AiSecretLabels.fromJson(j['labels'] as Map<String, dynamic>));
+    _consent = {
+      for (final k in j['consent'] as List) ?AiDataKind.parse(k),
+    };
+    _asks.addAll((j['asks'] as List).cast<Map<String, dynamic>>());
+    _next.addAll((j['next'] as List).cast<Map<String, dynamic>>());
+    if (j['step'] case final Map s) {
+      final step = _Step(
+          (s['events'] as List).cast<Map<String, dynamic>>(),
+          s['body'] as String)
+        ..withHelp = s['help'] == true;
+      if (!step.isStart) _step = step;
+    }
+    for (final e in (j['entries'] as List).cast<Map<String, dynamic>>()) {
+      entries.add(_entryFrom(e));
+    }
+    if (j['later'] case final Map l) {
+      _later = (at: _time(l['at'])!, text: l['text'] as String);
+    }
+    _rateAt = _time(j['rate_at']);
+    _rated = j['rated'] == true;
+    // Приложение закрыли посреди шага: сообщение цело, отправит человек.
+    if (!_cardWaits &&
+        (_step != null || _next.isNotEmpty || _asks.isNotEmpty)) {
+      entries.add(AiNoticeEntry(AiNoticeKind.upstream));
+    }
+  }
+
+  AiChatEntry _entryFrom(Map<String, dynamic> j) {
+    // Чего не успели сделать, спросим снова.
+    final state = AiCardState.values.byName('${j['state'] ?? 'done'}');
+    switch (j['t']) {
+      case 'user':
+        return AiUserEntry(j['text'] as String);
+      case 'answer':
+        return AiAnswerEntry(
+          j['text'] as String,
+          [
+            for (final o in (j['opens'] as List).cast<List>())
+              (
+                label: o[0] as String,
+                action: NudgeLinkAction(o[1] as String, o[2] as String),
+              ),
+          ],
+          j['seq'] as int,
+          _labels,
+        )..reported = j['reported'] == true;
+      case 'data':
+        return AiDataEntry(
+          {for (final k in j['what'] as List) ?AiDataKind.parse(k)},
+          j['why'] as String,
+          state == AiCardState.running ? AiCardState.waiting : state,
+        );
+      case 'run':
+        final e = AiRunEntry(
+          j['id'] as String,
+          [
+            for (final c in j['calls'] as List)
+              AiCall.fromJson(c) ?? AiCall(method: '?', api: '/'),
+          ],
+          j['lost'] as String,
+          _labels,
+          state,
+        );
+        for (final (i, r) in (j['results'] as List).indexed) {
+          if (r is List) {
+            e.results[i] = r[0] == 0
+                ? const AiCallResult.skipped()
+                : AiCallResult(r[0] as int, r.elementAtOrNull(1));
+          }
+        }
+        if (state == AiCardState.running) {
+          if (e.changes) {
+            // Часть могла примениться: повторять нельзя, модель проверит.
+            e.state = AiCardState.done;
+            _next.add({
+              'type': 'results',
+              'run': e.id,
+              'results': [
+                for (final _ in e.calls)
+                  {
+                    'status': 0,
+                    'body': {
+                      'error': 'the app was closed while the batch was running; '
+                          'read the state to see what was applied',
+                    },
+                  },
+              ],
+            });
+          } else {
+            e.state = AiCardState.waiting;
+          }
+        }
+        return e;
+      case 'later':
+        return AiLaterEntry(j['text'] as String, _time(j['at'])!);
+      case 'rating':
+        return AiRatingEntry(j['good'] as bool?);
+      default:
+        throw FormatException('entry ${j['t']}');
+    }
+  }
+
   // ─── действия человека ───
 
   Future<void> send(String raw) async {
@@ -398,6 +723,10 @@ class AiChatController extends ChangeNotifier {
     }
     // Неначатые просьбы снимаются: сервер сам закроет их перед сообщением.
     _asks.clear();
+    // Человек ответил сам: ни вопрос, ни оценка раньше следующего ответа.
+    _later = null;
+    _rateAt = null;
+    _arm();
     entries.add(AiUserEntry(text));
     _next.add({'type': 'message', 'text': text});
     await _pump();
@@ -438,21 +767,46 @@ class AiChatController extends ChangeNotifier {
   /// Пожаловаться на ответ. `false` — не отправлено.
   Future<bool> report(AiAnswerEntry e) async {
     if (e.reported) return true;
-    if (_busy || _step != null || !identical(e.labels, _labels)) return false;
+    if (!identical(e.labels, _labels)) return false;
+    if (!await _aside({'type': 'report', 'seq': e.seq})) return false;
+    e.reported = true;
+    _keep();
+    notifyListeners();
+    return true;
+  }
+
+  /// Оценить разговор. `false` — не отправлено.
+  Future<bool> rate(AiRatingEntry e, {required bool good, String note = ''}) async {
+    if (!await _aside({
+      'type': 'rating',
+      'value': good ? 'good' : 'bad',
+      if (note.trim().isNotEmpty)
+        'note': _labels.maskText(note.trim(), message: true),
+    })) {
+      return false;
+    }
+    e.good = good;
+    _keep();
+    notifyListeners();
+    return true;
+  }
+
+  /// Отправить событие, на которое модель не отвечает, мимо разговора.
+  Future<bool> _aside(_Event event) async {
+    if (_busy || _step != null) return false;
     // Сообщение, которое сервер не принял, ждёт своего повтора: жалоба уходит
     // без него.
     final waiting = List.of(_next);
     _next
       ..clear()
-      ..add({'type': 'report', 'seq': e.seq});
+      ..add(event);
     final epoch = _epoch;
     final ok = await _pump(quiet: true);
     if (epoch == _epoch) {
-      _next.removeWhere((x) => x['type'] == 'report');
+      _next.removeWhere((x) => identical(x, event));
       _next.insertAll(0, waiting);
+      _keep();
     }
-    if (ok) e.reported = true;
-    notifyListeners();
     return ok;
   }
 
@@ -480,6 +834,7 @@ class AiChatController extends ChangeNotifier {
         }
         if (_step == null && _next.isEmpty) break;
         final step = _step ??= await _newStep();
+        if (!quiet) _keep(); // до отправки: повтор уйдёт теми же байтами
         final reply = await _post(step, current);
         if (!current()) return false;
         final last = reply?.items.lastOrNull;
@@ -533,6 +888,7 @@ class AiChatController extends ChangeNotifier {
           _next.add({'type': 'continue'});
           notifyListeners();
         }
+        if (reply.done && !quiet) _armAfter(reply.items);
       }
       return current();
     } catch (e, st) {
@@ -545,6 +901,7 @@ class AiChatController extends ChangeNotifier {
         _status = null;
         // Бот остановился: ответил, ждёт карточку или не смог.
         if (!quiet && !identical(entries.lastOrNull, before)) _unseen = true;
+        if (!quiet) _keep();
         notifyListeners();
       }
     }
@@ -577,6 +934,8 @@ class AiChatController extends ChangeNotifier {
       'several_asks': true,
       // Долгий шаг сервер отдаёт частями со строкой состояния.
       'progress_steps': true,
+      // Помощник может попросить спросить человека позже.
+      'follow_ups': true,
       // Подсказка модели, о чём её всё равно спросят; решает приложение.
       'level': _device.level.name,
       'recent': [
@@ -911,6 +1270,7 @@ class AiChatController extends ChangeNotifier {
   Future<void> _execute(AiRunEntry e) async {
     final epoch = _epoch;
     e.state = AiCardState.running;
+    _keep(); // приложение могут закрыть посреди изменений
     notifyListeners();
     final r = await _runner.run(
       e.calls,
@@ -961,6 +1321,7 @@ class AiChatController extends ChangeNotifier {
   @override
   void dispose() {
     _unlock?.cancel();
+    _alarm?.cancel();
     super.dispose();
   }
 }
