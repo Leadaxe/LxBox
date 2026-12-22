@@ -63,7 +63,7 @@ rewritten references to the node.
   or the `[Peer]` comment name in a `vpn://` key, a WireGuard file name or
   `[Peer]` comment name. A tag that already has an emoji anywhere is not
   touched; a repeat does not duplicate (P4).
-- The wizard forms (SOCKS5, HTTP, Tailscale, OpenConnect) open with the
+- The wizard forms (SOCKS5, HTTP, Tailscale, OpenConnect, OpenVPN) open with the
   default name and its emoji already in the Tag field; the text of the field
   is saved as is (P2).
 - The tag in the wizard is not checked for uniqueness. On a collision the

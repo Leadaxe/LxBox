@@ -27,12 +27,15 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../../contract/registry.dart';
 import 'document.dart';
-import 'interpreter.dart' show detectMatchesJson;
+import 'interpreter.dart' show detectMatchesJson, formMatchesText;
 import 'section.dart';
 
 /// Корень черновых секций. Черновик временный: он живёт до прихода секций
 /// контрактом и в реестре не дублируется.
 const kDraftRoot = 'assets/contract_draft';
+
+/// Вид источника «профиль текстом директив»: имя секции-маппера в реестре.
+const String kProfileMapper = 'ovpn';
 
 /// Загрузка и кэш секций-мапперов.
 ///
@@ -296,6 +299,18 @@ final class MapperSections {
       }
     }
     return best ?? fallback;
+  }
+
+  /// Секция вида [kind], чей `detect` опознал ТЕКСТ (контракт 1.1.251):
+  /// вход схемы не несёт, и тип тела называет предикат секции.
+  MapperSection? matchText(String kind, String text) {
+    for (final type in typesFor(kind)) {
+      final section = sectionFor(kind, type);
+      if (section != null && formMatchesText(section.detect, text)) {
+        return section;
+      }
+    }
+    return null;
   }
 
   /// Все секции вида [kind], чей `detect` опознал элемент. Нужен ЛИНТЕРУ:

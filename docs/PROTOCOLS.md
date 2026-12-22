@@ -9,10 +9,40 @@ L×Box parses proxy URIs from subscriptions and converts them into [sing-box](ht
 - [`app/lib/services/parser/ini_parser.dart`](../app/lib/services/parser/ini_parser.dart) — WireGuard INI
 - [`app/lib/services/parser/parse_all.dart`](../app/lib/services/parser/parse_all.dart) — orchestrator
 - [`app/lib/models/node_spec.dart`](../app/lib/models/node_spec.dart), [`node_spec_emit.dart`](../app/lib/models/node_spec_emit.dart) — sealed `NodeSpec` + `emit()` / `toUri()`. `toUri()` is **not** implemented per variant: every variant delegates to `uriViaEngineRequired`, which writes the link through the section engine (the emit rules live in the registry). Tailscale is the one exception — `toUriTailscale`, because the node has no link form of its own
-- `openvpn-client` (task 586, contract 1.1.99) and `openconnect` (task 654, contract 1.1.120/1.1.122): registry types without an app model. Pasted as sing-box JSON (OpenConnect also gets an Add server form, task 654 wave B); no links. Accepted from any source (own record, a document with other types, a subscription) as `UnknownTypeSpec` without the unknown-type warning, into `endpoints[]`. The body is the sanitised one: described fields follow their registry rules, every other key passes through the wildcard `*` (contract 1.1.122; `openvpn-client` is `order: ["*"]`, i.e. as written). The node address is not written into the body (`openconnect` has no `server_port`). On a core without `with_openvpn` / `with_openconnect` the build drops the node with `openvpn_core_unsupported` / `openconnect_core_unsupported`
+- `openvpn-client` (task 586, contract 1.1.99) and `openconnect` (task 654, contract 1.1.120/1.1.122): registry types without an app model. Pasted as sing-box JSON or entered in the Add server form; `openvpn-client` is also read from an `.ovpn` profile, see [OpenVPN profiles](#openvpn-profiles-ovpn); no links. Accepted from any source (own record, a document with other types, a subscription) as `UnknownTypeSpec` without the unknown-type warning, into `endpoints[]`. The body is the sanitised one: described fields follow their registry rules, every other key passes through the wildcard `*` (contract 1.1.122; since contract 1.1.251 `openvpn-client` also has its form fields and the fields the core checks described). The node address is not written into the body (`openconnect` has no `server_port`). On a core without `with_openvpn` / `with_openconnect` the build drops the node with `openvpn_core_unsupported` / `openconnect_core_unsupported`
 - Wildcard `*` (contract 1.1.122): a `fields["*"]` entry is not a field; keys of that object not described in `fields` are copied as is, without `unknown_key`; it is not inherited by nested described objects. Every field walk skips it (`ContractRegistry` drops it from the parsed field maps, `order` keeps it as the emission slot). Form model of a node — `registry_form.dart` (attribute `form`, corpus `corpus/form`); label of the `variant` role (`openconnect·fortinet`) — `variantLabelByRegistry`
 - Config section of every type — the `kind` of its registry record (`ContractRegistry.isEndpointType`); the app keeps no list of endpoint types (task 586)
 - Types outside the registry (e.g. `future-proto`): accepted only from an own source (own server, folder member, node editor) as `UnknownTypeSpec` with an info warning «Unknown node type»; the body goes to the core as written, into `outbounds[]`; in a subscription such an entry is still dropped (task 585)
+
+### OpenVPN profiles (`.ovpn`)
+
+A profile is accepted as a file, as pasted text and as the body of a
+subscription. It is recognised by its content, the file name only supplies the
+node name. One text is one `openvpn-client` node; the text itself is kept as the
+source (`origin.kind: ovpn`). The directive table is the registry section
+[`openvpn-client.json`](../app/contract/registry/protocols/openvpn-client.json) →
+`mappers.ovpn`, printed in
+[the generated page](contract/protocols/openvpn-client.md).
+
+| In the profile | Result |
+|---|---|
+| Node name | `setenv FRIENDLY_NAME`, then the file name without the extension, then the address of the first server |
+| Several `remote` lines or `<connection>` blocks | one node with several `servers[]` |
+| `auth-user-pass` without a login and password, or with a file name | the node is added with the warning `ovpn_credentials_missing`; the login and password go into the node settings |
+| No `remote-cert-tls` | `tls.remote_certificate_tls: "none"`: without the key the core checks for a server certificate, which the profile did not ask for |
+| Scripts (`up`, `down` and others) | never run, each is named by `ovpn_script_ignored` |
+| Proxy and DNS lines | not applied, named by `ovpn_proxy_ignored` / `ovpn_dns_ignored` |
+
+The profile is rejected, with the reason shown, when a certificate or key lies in
+a separate file (`ovpn_external_file`), the device is TAP
+(`ovpn_tap_unsupported`), the private key has a passphrase
+(`ovpn_key_encrypted`), the key is PKCS#12 (`ovpn_pkcs12_unsupported`), the
+server uses `scramble` (`ovpn_obfuscation_unsupported`) or asks for a one-time
+code (`ovpn_interactive_auth_unsupported`), the profile describes a server
+(`ovpn_mode_unsupported`), carries several of `tls-auth`, `tls-crypt` and
+`tls-crypt-v2` (`ovpn_control_wrap_conflict`), or has an unclosed block or quote
+(`ovpn_syntax_invalid`). All codes with their texts are in
+[the warnings page](contract/warnings.md).
 
 **Sanitisers and guards.** Every place where a value is dropped, normalised,
 defaulted or degraded so the core does not fail — the full registry with

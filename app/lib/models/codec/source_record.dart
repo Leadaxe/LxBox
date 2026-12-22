@@ -218,7 +218,7 @@ Map<String, dynamic> _detourPolicyToRecord(DetourPolicy p) => {
     };
 
 /// `origin{kind, raw}`: §722 — `kind` — ХРАНИМЫЙ диалект записи
-/// (`singbox | xray | uri | wg_ini`, контракт 1.1.165), не вывод из текста;
+/// (`singbox | xray | uri | wg_ini | ovpn`, контракт 1.1.165), не вывод из текста;
 /// `raw` — байт в байт.
 Map<String, dynamic> _originToRecord(String raw, SourceDialect dialect) =>
     {'kind': dialect.code, 'raw': raw};
@@ -255,6 +255,7 @@ String sourceKindOf(String raw) {
   return switch (decoded) {
     JsonConfig(:final source) => source.kind,
     IniConfig() => 'wireguard_conf',
+    ProfileConfig() => 'openvpn_profile',
     AmneziaConfig() => 'amnezia_link',
     UriLines() => 'uri_lines',
     DecodeFailure() => '',

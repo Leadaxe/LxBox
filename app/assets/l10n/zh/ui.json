@@ -8293,5 +8293,122 @@
   },
   "Copy added below the subscription, turned off: %s": {
     "value": "副本已添加到订阅下方，处于关闭状态：%s"
+  },
+  "%1$s: line %2$d is not readable": {
+    "value": "%1$s：第 %2$d 行无法识别"
+  },
+  "Backup servers": {
+    "value": "备用服务器"
+  },
+  "CA certificate": {
+    "value": "CA 证书"
+  },
+  "Certificates and keys": {
+    "value": "证书和密钥"
+  },
+  "Checked against the server certificate (verify-x509-name). Empty = not checked": {
+    "value": "与服务器证书核对（verify-x509-name）。留空 = 不检查"
+  },
+  "Client certificate": {
+    "value": "客户端证书"
+  },
+  "Client private key": {
+    "value": "客户端私钥"
+  },
+  "Comma-separated, in order of preference. Empty = the core's own list": {
+    "value": "以逗号分隔，按优先顺序。留空 = 内核自带列表"
+  },
+  "Compression (comp-lzo)": {
+    "value": "压缩（comp-lzo）"
+  },
+  "Compression (compress)": {
+    "value": "压缩（compress）"
+  },
+  "Control channel protection": {
+    "value": "控制通道保护"
+  },
+  "Data ciphers": {
+    "value": "数据加密算法"
+  },
+  "Empty = from server; lower it if HTTPS stalls (%1$s…%2$s)": {
+    "value": "留空 = 由服务器决定；HTTPS 卡住时请调低（%1$s…%2$s）"
+  },
+  "Encryption": {
+    "value": "加密"
+  },
+  "Fallback cipher": {
+    "value": "后备加密算法"
+  },
+  "Fills the fields below from a profile": {
+    "value": "用配置文件填写下面的字段"
+  },
+  "For old servers that do not negotiate the cipher (cipher in .ovpn)": {
+    "value": "用于不协商加密算法的旧服务器（.ovpn 中的 cipher）"
+  },
+  "From file…": {
+    "value": "从文件…"
+  },
+  "Ignore routes from the server": {
+    "value": "忽略服务器下发的路由"
+  },
+  "Invalid OpenVPN profile": {
+    "value": "无效的 OpenVPN 配置文件"
+  },
+  "Key": {
+    "value": "密钥"
+  },
+  "Key direction": {
+    "value": "密钥方向"
+  },
+  "Leave both empty if the server signs in by username and password only": {
+    "value": "如果服务器仅用用户名和密码登录，两项均留空"
+  },
+  "Leave empty if the server signs in by certificate only": {
+    "value": "如果服务器仅用证书登录，请留空"
+  },
+  "Limits TCP packet size inside the tunnel. Empty = automatic": {
+    "value": "限制隧道内 TCP 数据包大小。留空 = 自动"
+  },
+  "Load .ovpn file…": {
+    "value": "加载 .ovpn 文件…"
+  },
+  "Must match the server. Leave off unless the server requires it": {
+    "value": "必须与服务器一致。除非服务器要求，否则保持关闭"
+  },
+  "OpenVPN client. TUN profiles only.": {
+    "value": "OpenVPN 客户端。仅支持 TUN 配置文件。"
+  },
+  "OpenVPN profile": {
+    "value": "OpenVPN 配置文件"
+  },
+  "OpenVPN profile: saved as is. The tag is stored separately.": {
+    "value": "OpenVPN 配置文件：按原样保存。标签单独存储。"
+  },
+  "Packet authentication": {
+    "value": "数据包认证"
+  },
+  "Protection": {
+    "value": "保护方式"
+  },
+  "Server certificate name": {
+    "value": "服务器证书名称"
+  },
+  "The form is off: Source is not a valid JSON object or OpenVPN profile.": {
+    "value": "表单已停用：来源不是有效的 JSON 对象或 OpenVPN 配置文件。"
+  },
+  "The profile asks for a username and password. Enter them to add the server.": {
+    "value": "此配置文件需要用户名和密码。请填写后再添加服务器。"
+  },
+  "The profile was not loaded": {
+    "value": "配置文件未加载"
+  },
+  "This file is not an OpenVPN profile.": {
+    "value": "此文件不是 OpenVPN 配置文件。"
+  },
+  "Tried when the main one does not answer. One per line: address port protocol": {
+    "value": "主服务器无响应时尝试。每行一个：地址 端口 协议"
+  },
+  "route-nopull in .ovpn": {
+    "value": ".ovpn 中的 route-nopull"
   }
 }

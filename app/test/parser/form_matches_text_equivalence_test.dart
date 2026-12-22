@@ -7,11 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/parser/engine/interpreter.dart';
 
 /// Прежняя реализация (develop до волны 3), без ветки `ini`: предикаты с
-/// `ini` здесь не сверяются, их код не менялся.
+/// `ini` здесь не сверяются, их код не менялся. Пейлоад — после `схема://`
+/// в НАЧАЛЕ текста: `://` в середине документа (адрес в комментарии профиля)
+/// текст над собой не прячет.
 bool _old(Map<String, dynamic>? d, String text) {
   if (d == null || d['default'] == true) return true;
-  final i = text.indexOf('://');
-  final payload = i <= 0 ? text : text.substring(i + 3);
+  final m = RegExp(r'[A-Za-z0-9+.\-]+://').matchAsPrefix(text.trimLeft());
+  final payload = m == null ? text : text.trimLeft().substring(m.end);
   final schemeIn = (d['scheme_in'] as List?)?.cast<String>();
   if (schemeIn != null) {
     final colon = text.indexOf(':');

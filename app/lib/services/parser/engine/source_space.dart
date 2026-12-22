@@ -104,6 +104,8 @@ final class SourceSpace {
     this.jsonBase,
     this.ini,
     this.iniInstances = const {},
+    this.directives = false,
+    this.optionalKeys = const {},
   }) : _query = query;
 
   final QueryPairs? _query;
@@ -166,6 +168,13 @@ final class SourceSpace {
   /// таблица исполняется один раз.
   final Map<String, List<Map<String, String>>> iniInstances;
 
+  /// [json] — дерево директив (`directive_space.dart`), а не JSON-документ.
+  final bool directives;
+
+  /// Ключи верхнего уровня [json], о незнакомости которых молчат: автор
+  /// текста сам назвал директиву необязательной.
+  final Set<String> optionalKeys;
+
   /// Копия, в которой секция [section] — это экземпляр [inst]: ключи прочих
   /// экземпляров той же секции из [ini] сняты, остальное общее (`[Interface]`
   /// и оболочка у экземпляров одни). Экземпляров у копии нет — второй раз она
@@ -217,5 +226,7 @@ final class SourceSpace {
         jsonBase: jsonBase,
         ini: ini,
         iniInstances: iniInstances,
+        directives: directives,
+        optionalKeys: optionalKeys,
       );
 }

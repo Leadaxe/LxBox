@@ -959,7 +959,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
       // §243 — INI-ноды получают имя файла прямо во фрагмент синтетического
       // URI (rawSource) — фолбэк-цикл ниже до них не дойдёт (_rawHasOwnName).
       final decoded = decode(input.trim());
-      records = decoded is UriLines && decoded.records != null;
+      records = (decoded is UriLines && decoded.records != null) ||
+          decoded is ProfileConfig;
       nodes = parseAll(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
       return humanizeError(e);
@@ -971,7 +972,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
         ErrKey.noServersFoundInInput,
         dropped: sorted,
         sourceLabel: inputSourceLabel(input),
-        // Контракт 1.1.214 — документ записей: фраза — текст кода отказа.
+        // Контракт 1.1.214 / 1.1.251 — документ записей и профиль: фраза —
+        // текст кода отказа.
         refusalText: records,
       );
     }
@@ -1335,7 +1337,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
         continue;
       }
       final previous = m.node;
-      var next = m.copyWith(raw: item.newRaw, nameHint: item.newName);
+      var next = m.copyWith(
+        raw: item.newRaw,
+        // Правка полей профиля `.ovpn` заменяет его телом узла: вид — по
+        // новому тексту.
+        dialect: sourceDialectOf(item.newRaw!),
+        nameHint: item.newName,
+      );
       if (verdictDroppedByEdit(
           warnings: next.warnings, before: previous, after: next.node)) {
         next = next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));

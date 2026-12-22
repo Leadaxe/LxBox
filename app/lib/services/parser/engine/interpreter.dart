@@ -32,7 +32,9 @@ import '../../../models/node_warning.dart';
 import '../../contract/registry.dart';
 import '../drop_verdict.dart';
 import '../text_lines.dart';
+import 'cidr_words.dart';
 import 'decoders.dart';
+import 'directive_space.dart';
 import 'ini_space.dart';
 import 'lexer.dart';
 import 'section.dart';
@@ -206,6 +208,44 @@ EngineResult? runSectionOnIni(
       dropped: dropped,
       context: context,
       inputCodes: parsed.codes);
+}
+
+/// Исполнить секцию на тексте директив (`space: directives`, контракт
+/// 1.1.251): строка — директива, материал в блоках `<имя>…</имя>`.
+///
+/// Разбор ведёт диалект секции (`directive_dialect`), дальше таблица читает
+/// дерево обычными путями `json.…`. Испорченный текст (не закрыт блок или
+/// кавычка) — отказ узла кодом диалекта с номером строки. [nameHint] — как у
+/// [runSectionOnIni].
+EngineResult? runSectionOnDirectives(
+  MapperSection section,
+  String text, {
+  String? nameHint,
+  MapperTrace? trace,
+  XrayDropVerdict? dropped,
+  Map<String, dynamic>? context,
+}) {
+  final dialect = section.directiveDialect ?? const DirectiveDialect();
+  final doc = parseDirectiveSpace(text, dialect);
+  if (doc.brokenLine != null || doc.tree.isEmpty) {
+    if (dropped != null && dropped.reason == null) {
+      final code = doc.brokenLine == null ? null : dialect.syntaxCode;
+      dropped.explicit = code != null;
+      dropped.reason = code == null
+          ? const RegistryWarning(code: 'form_unrecognized')
+          : RegistryWarning(code: code, params: {'line': '${doc.brokenLine}'});
+    }
+    return null;
+  }
+  final forms = formsInTrialOrder(section.forms);
+  final space = SourceSpace(
+    formId: forms.isEmpty ? '' : forms.first.id,
+    json: doc.tree,
+    directives: true,
+    optionalKeys: doc.optional,
+  );
+  return _execute(section, space, trace,
+      nameHint: nameHint, dropped: dropped, context: context);
 }
 
 /// Исполнить таблицу секции над пространством: один прогон либо — у входа
@@ -946,8 +986,11 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
   // документ подписки — мегабайты, и копия, `toLowerCase` и `replaceAll`
   // целого документа на каждый предикат были главной статьёй разбора вне
   // реестра. Строка пэйлоада строится только для `regex`.
-  final sep = text.indexOf('://');
-  final at = sep > 0 ? sep + 3 : 0;
+  //
+  // Пэйлоад есть только у текста, который САМ начинается схемой: `://` в
+  // комментарии документа (`# https://…` в профиле) его началом не служит,
+  // и всё, что выше, предикат обязан видеть.
+  final at = _payloadStart(text);
   final schemeIn = (d['scheme_in'] as List?)?.cast<String>();
   if (schemeIn != null) {
     final colon = text.indexOf(':');
@@ -1035,6 +1078,15 @@ bool formMatchesText(Map<String, dynamic>? d, String text) {
   }
   return true;
 }
+
+/// Начало пэйлоада ссылки `схема://…`; 0 — текст схемой не начинается.
+int _payloadStart(String text) {
+  final start = _skipTrimSpace(text, 0);
+  final sep = _schemeRe.matchAsPrefix(text, start);
+  return sep == null ? 0 : sep.end;
+}
+
+final RegExp _schemeRe = RegExp(r'[A-Za-z0-9+.\-]+://');
 
 /// Имя первой секции INI (`[Interface]` → `Interface`); `null` — секций нет.
 /// Комментарные и пустые строки до неё пропускаются. Документ читается
@@ -1456,6 +1508,16 @@ List<String> expandSelectorPaths(dynamic root, String path) {
 /// по `list.sep`, а не над исходной строкой.
 const Set<String> _kListNormalizers = {'port_range_spec', 'cidr_prefix'};
 
+/// Нормализаторы, которые у записи со `list` судят каждый ЭЛЕМЕНТ: над
+/// строкой целиком они приняли бы несколько значений за одно.
+const Set<String> _kItemNormalizers = {
+  'trim',
+  'optional_upper',
+  'hex_compact',
+  'cidr_netmask',
+  'cidr_ifconfig',
+};
+
 /// Беззнаковое целое: у диапазонных полей знака не бывает, а `int.tryParse`
 /// принял бы `-5` числом.
 final RegExp _kUintRe = RegExp(r'^\d+$');
@@ -1529,7 +1591,7 @@ final class _SectionPlan {
   static bool _absentNoop(MapperParam p) {
     if (p.deref != null || p.flatten.isNotEmpty) return false;
     // `fold` читает свой массив `from`, а не источник записи (§4b).
-    if (p.fold != null) return false;
+    if (p.fold != null || p.rows != null) return false;
     if (p.emptyCode != null) return false;
     if (p.absentDefault) return false;
     if (p.sets.containsKey('') || p.emptySignificant) return false;
@@ -2789,6 +2851,13 @@ final class _Run {
       return;
     }
 
+    // Контракт 1.1.251 (MAPPER_ENGINE §4d) — `rows`: своя ветка после `when`,
+    // завершает запись.
+    if (p.rows != null) {
+      _applyRows(p, p.rows!);
+      return;
+    }
+
     // Контракт 1.1.202 (MAPPER_ENGINE §4b) — `fold`: своя ветка после `when`,
     // завершает запись. Значение записи лишь ведёт к массиву (через `deref`).
     if (p.fold != null) {
@@ -2838,6 +2907,10 @@ final class _Run {
         return;
       }
     }
+
+    // Дерево директив несёт один нетекстовый скаляр — `set`: дальше по
+    // конвейеру он, как и всё в этом пространстве, слово.
+    if (space.directives && raw is bool) raw = '$raw';
 
     // Служебная запись массива в тело не едет: она только считает.
     if (p.onLenGt.isNotEmpty && p.mapsToPresent && p.mapsTo == null) return;
@@ -2902,7 +2975,8 @@ final class _Run {
           _applyOnInvalid(p, raw is String ? raw : '$raw');
           return;
         }
-      } else if (!_kListNormalizers.contains(norm)) {
+      } else if (!_kListNormalizers.contains(norm) &&
+          !(p.list != null && _kItemNormalizers.contains(norm))) {
         value = _normalize(value, norm);
       }
     }
@@ -2931,6 +3005,7 @@ final class _Run {
       }
       if (!(off.matched && off.value == null)) {
         _applyOnPresent(p, value is String ? value : '$value');
+        if (_dropNode) return;
       }
       _applyImplies(p);
       return;
@@ -2970,7 +3045,12 @@ final class _Run {
           // `implies` при этом молчит (контракт 1.1.175, семантика Go
           // `linkmap/exec.go`): запись ничего не написала, и дописывать к
           // «ничему» включатель блока незачем.
-          _applyValueSets(p, value);
+          //
+          // Ключ `sets` — написание ИСТОЧНИКА, как и ниже: таблица судит
+          // нормализованное (`0s`), ветка объявлена на пришедшем (`0`).
+          if (!_applyValueSets(p, raw is String ? raw : '$raw')) {
+            _applyValueSets(p, value);
+          }
           return;
         }
         value = mapped.value;
@@ -3428,7 +3508,25 @@ final class _Run {
         shown = m.namedGroup(first) ?? shown;
       }
     }
-    warnings.add(_declaredNote(p.onPresent, code, path: p.name, value: shown));
+    final note = _declaredNote(p.onPresent, code, path: p.name, value: shown);
+    // `action: reject` (контракт 1.1.251) — само наличие значения делает узел
+    // невозможным: код едет вердиктом, а не предупреждением узла.
+    if (p.onPresent['action'] == 'reject') {
+      _dropNode = true;
+      if (_dropped != null && note is RegistryWarning) {
+        _dropped.explicit = true;
+        _dropped.reason = note.params.containsKey('value')
+            ? note
+            : RegistryWarning(
+                code: note.code,
+                path: note.path,
+                value: note.value,
+                params: {...note.params, 'value': shown},
+              );
+      }
+      return;
+    }
+    warnings.add(note);
   }
 
   /// Предупреждение действия записи с ОБЪЯВЛЕННЫМИ параметрами
@@ -3437,8 +3535,12 @@ final class _Run {
   /// таблица «код → имя параметра» для него не нужна.
   NodeWarning _declaredNote(Map<String, dynamic> decl, String code,
       {required String path, required String value}) {
-    final w = NodeWarning.byCode(code, path: path, value: value);
     final declared = decl['params'];
+    // `value`, объявленный дословно, важнее пришедшего со входа (эталон —
+    // `on_present` в linkmap/exec.go).
+    final own = declared is Map ? declared['value'] : null;
+    final w = NodeWarning.byCode(code,
+        path: path, value: own == null ? value : '$own');
     if (w is! RegistryWarning || declared is! Map || declared.isEmpty) return w;
     return RegistryWarning(
       code: w.code,
@@ -3544,6 +3646,8 @@ final class _Run {
       if (v is String && v.isEmpty && !p.emptySignificant) continue;
       // Пустая карта — отсутствие значения, отвечает следующий источник.
       if (v is Map && v.isEmpty && p.type == 'object') continue;
+      // Директива без аргументов и пустой блок — тоже отсутствие.
+      if (v is List && v.isEmpty && space.directives) continue;
       return v;
     }
     return null;
@@ -3778,7 +3882,7 @@ final class _Run {
     // `materialize_default` — маппер ОБЯЗАН записать дефолт, даже когда
     // источник молчал (отличается от дефолта санитайзера: тот дефолты не
     // материализует вовсе).
-    if (p.materializeDefault && _read(path) == null) {
+    if (p.materializeDefault && _read(path) == null && _whenHolds(p.when)) {
       // Третий источник дефолта — `value_map[""]`: «пусто» и «не сказано»
       // диалект называет одним значением, и объявлять его дважды (в
       // `value_map` для пустой строки и ещё раз в `defaults`) значило бы
@@ -4324,12 +4428,14 @@ final class _Run {
       final spec = p.list!;
       final items = <dynamic>[];
       if (value is List) {
-        items.addAll(value);
+        for (final it in value) {
+          _addItem(p, items, it, noteDropped: true);
+        }
       } else if (value is String) {
         for (final part in value.split(spec.sep)) {
           final t = part.trim();
           if (t.isEmpty) continue;
-          items.add(t);
+          _addItem(p, items, t);
         }
       } else if (spec.coerceScalar) {
         items.add(value);
@@ -4386,6 +4492,31 @@ final class _Run {
     }
   }
 
+  /// Элемент списка в [out]: `normalize` записи и `list.item_map` судят
+  /// ЭЛЕМЕНТ, а не строку целиком.
+  ///
+  /// [noteDropped] — источник был массивом: элемент, от которого
+  /// нормализация не оставила ничего, назван кодом `on_item_invalid`.
+  void _addItem(MapperParam p, List<dynamic> out, dynamic item,
+      {bool noteDropped = false}) {
+    final norm = p.normalize;
+    if (item is String && norm != null && _kItemNormalizers.contains(norm)) {
+      if (item.trim().isEmpty) return;
+      final source = item;
+      item = _normalize(source, norm);
+      if (item.trim().isEmpty) {
+        final decl = (p.raw['on_item_invalid'] as Map?)?.cast<String, dynamic>();
+        final code = decl?['code'];
+        if (noteDropped && code is String) {
+          warnings.add(_declaredNote(decl!, code, path: p.name, value: source));
+        }
+        return;
+      }
+    }
+    final set = item is String ? p.list?.itemMap[item] : null;
+    set == null ? out.add(item) : out.addAll(set);
+  }
+
   /// `num` как целое — только если значение математически целое и конечное.
   /// `443.9.toInt()` дало бы 443 и молча сменило бы endpoint; строка
   /// `"443.9"` и так не парсится, JSON-double этот путь обходил.
@@ -4431,6 +4562,18 @@ final class _Run {
       // санитайзеру: нечисловое значение возвращается как пришло.
       case 'bandwidth_mbps':
         return normalizeBandwidthMbps(value)?.toString() ?? value;
+      // Контракт 1.1.251. Имя из словаря верхним регистром; ведущий `?` —
+      // пометка списка «если умеешь», а не часть имени.
+      case 'optional_upper':
+        final t = value.trim();
+        return (t.startsWith('?') ? t.substring(1) : t).toUpperCase();
+      // Отпечаток без двоеточий нижним регистром.
+      case 'hex_compact':
+        return value.trim().replaceAll(':', '').toLowerCase();
+      case 'cidr_netmask':
+        return cidrFromNetmask(value);
+      case 'cidr_ifconfig':
+        return cidrFromIfconfig(value);
       default:
         return value;
     }
@@ -4725,7 +4868,11 @@ final class _Run {
   /// звено объявлено, но LxBox называет безымянный файл литералом фолбэка —
   /// открытый пункт DELTAS реестра; прочитать звено там значило бы сменить
   /// тег, а с ним identity уже сохранённых узлов.
+  ///
+  /// У директив путь тела читается любой, и без маркера: адрес сервера
+  /// собирает запись, а не источник с одним именем.
   Object? _readLabelBodyPath(String src) {
+    if (space.directives) return _srcOf(src).isSourceAddress ? null : _read(src);
     if (space.scheme.isEmpty || !src.contains('[]')) return null;
     return _read(src);
   }
@@ -4776,6 +4923,86 @@ final class _Run {
       buf.writeCharCode(r);
     }
     return buf.toString();
+  }
+
+  // ─────────────────────── строки в массив (`rows`) ───────────────────────
+
+  /// `rows` (контракт 1.1.251): каждый элемент массива источника — строка,
+  /// список слов либо объект — становится объектом тела. Строка без
+  /// обязательного поля не считается. Единственная строка при
+  /// `single_at_root` кладёт поля в корень.
+  void _applyRows(MapperParam p, RowsSpec spec) {
+    final items = _valueOf(p);
+    final out = <Map<String, dynamic>>[];
+    if (items is List) {
+      for (var i = 0; i < items.length; i++) {
+        _noteRowExtra(spec, '${p.name}[$i]', items[i]);
+        final row = _rowOf(spec, items[i]);
+        if (row != null) out.add(row);
+      }
+    }
+    if (out.isEmpty) {
+      _applyOnEmpty(p);
+      return;
+    }
+    if (out.length == 1 && spec.singleAtRoot) {
+      for (final f in spec.fields) {
+        if (out.first.containsKey(f.path)) {
+          _write(f.path, out.first[f.path], p);
+        }
+      }
+    } else {
+      final path = p.mapsTo;
+      if (path == null) return;
+      _write(path, out, p);
+    }
+    _applyImplies(p);
+  }
+
+  Map<String, dynamic>? _rowOf(RowsSpec spec, dynamic item) {
+    final row = <String, dynamic>{};
+    for (final f in spec.fields) {
+      final v = _rowValue(f, item);
+      if (v != null) {
+        row[f.path] = v;
+      } else if (f.required) {
+        return null;
+      }
+    }
+    return row.isEmpty ? null : row;
+  }
+
+  /// Значение поля строки: первый непустой источник, затем `default`.
+  Object? _rowValue(RowField f, dynamic item) {
+    String? raw;
+    for (final src in f.source) {
+      final Object? v = src.startsWith(RowField.itemPrefix)
+          ? jsonPathValue(item, src.substring(RowField.itemPrefix.length))
+          : _readSourceBare(src);
+      if (v == null || v is Map || v is List || '$v'.trim().isEmpty) continue;
+      raw = '$v';
+      break;
+    }
+    if (raw == null) return f.defaultValue;
+    if (f.normalize != null) raw = _normalize(raw, f.normalize!);
+    if (f.valueMap.isNotEmpty) {
+      final mapped = _mapValue(f.valueMap, raw);
+      if (mapped.matched && mapped.value == null) return null;
+      raw = '${mapped.value}';
+    }
+    // Не число — в тело уходит как есть: судит санитайзер, и потеря получает
+    // код.
+    return f.type == 'int' ? _asInt(raw) ?? raw : raw;
+  }
+
+  /// Код за ключи объекта-строки, которых таблица не читает.
+  void _noteRowExtra(RowsSpec spec, String at, dynamic item) {
+    final code = spec.extraCode;
+    if (code == null || item is! Map) return;
+    for (final k in item.keys.cast<String>().toList()..sort()) {
+      if (spec.known.contains(k.toLowerCase())) continue;
+      warnings.add(NodeWarning.byCode(code, path: '$at.$k', value: k));
+    }
   }
 
   // ─────────────────────── неизвестные параметры ───────────────────────
@@ -4835,6 +5062,19 @@ final class _Run {
     // не кладёт — диалект Xray в тело ядра не едет ни одним именем.
     final json = space.json;
     if (json == null) return;
+    // У директив узел дерева — вся директива: объявлена она любой записью,
+    // которая читает хоть один её ключ. В тело незнакомая не едет никогда
+    // (это не поле ядра), внутрь обход не идёт.
+    if (space.directives) {
+      for (final name in json.keys) {
+        if (_declaredJson.contains(name.toLowerCase())) continue;
+        if (_labelKeys.contains(name.toLowerCase())) continue;
+        if (space.optionalKeys.contains(name)) continue;
+        if (section.ignoredKeys.contains(name)) continue;
+        warnings.add(_unknownWarning(code, name));
+      }
+      return;
+    }
     for (final e in json.entries) {
       // §598 — ключ, уже СУЖДЕННЫЙ веткой плоского слоя выше. У формы-
       // контейнера каждый скалярный ключ верхнего уровня лежит и в объекте,

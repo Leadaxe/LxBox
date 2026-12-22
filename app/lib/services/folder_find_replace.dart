@@ -429,6 +429,15 @@ FolderEditItem _planReplace(
       } catch (_) {
         return stays(getLocalText.s("Its link can't keep this change"), lines);
       }
+    case SourceDialect.ovpn:
+      // Имя профиля — поле записи: переименование текста не трогает. Правка
+      // полей заменяет профиль телом узла, обратно в `.ovpn` узел не пишется.
+      final sameBody =
+          _eq.equals(_withoutTag(body), _withoutTag(patched));
+      text = sameBody
+          ? m.raw
+          : const JsonEncoder.withIndent('  ')
+              .convert({...patched, 'tag': newTag});
     default:
       return stays(
           getLocalText.s("This source form can't be edited here"), lines);
@@ -441,9 +450,13 @@ FolderEditItem _planReplace(
   }
   if (!_eq.equals(_withoutTag(_canonical(readBack)), _withoutTag(patched))) {
     return stays(
-        m.dialect == SourceDialect.wgIni
-            ? getLocalText.s("Its .conf can't keep this change")
-            : getLocalText.s("Its link can't keep this change"),
+        switch (m.dialect) {
+          SourceDialect.wgIni =>
+            getLocalText.s("Its .conf can't keep this change"),
+          SourceDialect.ovpn =>
+            getLocalText.s("Not a valid server after the change"),
+          _ => getLocalText.s("Its link can't keep this change"),
+        },
         lines);
   }
   return FolderEditItem(

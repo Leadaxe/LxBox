@@ -150,11 +150,102 @@ final class FormFieldSpec {
 
   bool get isObject => type == 'object';
 
+  /// Контракт 1.1.251 — `form.multiline`: список строк многострочным полем
+  /// (строка поля — элемент списка).
+  bool get multiline => _form['multiline'] == true;
+
+  /// Контракт 1.1.251 — `form.rows`: массив объектов многострочным полем
+  /// (строка — элемент). `null` — поле не такое.
+  FormRows? get rows => FormRows._of(field);
+
   /// Контейнер (объект, массив, вариантный объект): форма его не рисует,
   /// рисует его поля. В [FormState.visible] он входит своим путём.
   bool get isContainer =>
       !discriminator &&
+      rows == null &&
       (type == 'object' || type == 'array' || field.variants != null);
+}
+
+/// `form.rows` массива объектов (контракт 1.1.251, лаунчер:
+/// `form_rows.go`): первый элемент правят поля корня [head], остальные —
+/// строки поля, слова строки — поля элемента в порядке `items.order`.
+final class FormRows {
+  const FormRows._(this._items, this.head, this.sep);
+
+  static FormRows? _of(FieldSchema f) {
+    final rows = f.form?['rows'];
+    final items = f.items;
+    if (f.type != 'array' || rows is! Map || items?.fields == null) {
+      return null;
+    }
+    return FormRows._(items!, [
+      for (final h in (rows['head'] as List?) ?? const []) '$h',
+    ], '${rows['sep'] ?? ' '}');
+  }
+
+  final FieldSchema _items;
+  final List<String> head;
+  final String sep;
+
+  List<String> get _order => _items.order ?? _items.fields!.keys.toList();
+
+  /// Текст поля для значения массива [value].
+  String textOf(Object? value) {
+    if (value is! List) return '';
+    final lines = <String>[];
+    for (final item in value) {
+      if (item is! Map) continue;
+      lines.add(
+        _order
+            .takeWhile(item.containsKey)
+            .map((n) => '${item[n]}')
+            .join(sep),
+      );
+    }
+    return lines.join('\n');
+  }
+
+  /// Массив из текста поля; [FormRowError] — строка не читается.
+  List<Map<String, dynamic>> parse(String text) {
+    final order = _order;
+    final out = <Map<String, dynamic>>[];
+    final lines = text.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      final words = [
+        for (final w in lines[i].split(RegExp(r'\s+')))
+          if (w.isNotEmpty) w,
+      ];
+      if (words.isEmpty) continue;
+      if (words.length > order.length) throw FormRowError(i + 1);
+      final m = <String, dynamic>{};
+      for (var k = 0; k < words.length; k++) {
+        final sub = _items.fields![order[k]]!;
+        switch (sub.type) {
+          case 'int' || 'uint16':
+            final n = int.tryParse(words[k]);
+            if (n == null ||
+                n < 0 ||
+                (sub.type == 'uint16' && (n < 1 || n > 65535))) {
+              throw FormRowError(i + 1);
+            }
+            m[order[k]] = n;
+          case 'enum' when !(sub.values ?? const []).contains(words[k]):
+            throw FormRowError(i + 1);
+          default:
+            m[order[k]] = words[k];
+        }
+      }
+      out.add(m);
+    }
+    return out;
+  }
+}
+
+/// Строка [line] (с 1) поля `form.rows` не разбирается.
+final class FormRowError implements Exception {
+  const FormRowError(this.line);
+
+  final int line;
 }
 
 /// Значение вне диапазона формы.
@@ -289,6 +380,55 @@ final class FormLayout {
     return out;
   }
 
+  /// Тело в виде формы (контракт 1.1.251): первый элемент массива с
+  /// `form.rows` поднят в поля корня, в массиве остались прочие. Умолчание
+  /// корня, действовавшее на все элементы, у прочих становится явным.
+  Map<String, dynamic> lift(Map<String, dynamic> body) {
+    var out = body;
+    for (final f in fields) {
+      final rows = f.rows;
+      final list = out[f.path];
+      if (rows == null || list is! List || list.isEmpty) continue;
+      final first = list.first;
+      if (first is! Map) continue;
+      out = _copyMap(out);
+      final rest = (out[f.path] as List).sublist(1);
+      for (final h in rows.head) {
+        final hasDefault = out.containsKey(h);
+        final def = out[h];
+        if (first.containsKey(h)) out[h] = _copy(first[h]);
+        if (!hasDefault) continue;
+        for (final item in rest) {
+          if (item is Map) item.putIfAbsent(h, () => def);
+        }
+      }
+      if (rest.isEmpty) {
+        out.remove(f.path);
+      } else {
+        out[f.path] = rest;
+      }
+    }
+    return out;
+  }
+
+  /// Обратно к [lift]: строки есть — массив из полей корня и строк, поля
+  /// корня сняты; строк нет — остаются поля корня.
+  Map<String, dynamic> lower(Map<String, dynamic> body) {
+    var out = body;
+    for (final f in fields) {
+      final rows = f.rows;
+      final list = out[f.path];
+      if (rows == null || list is! List || list.isEmpty) continue;
+      out = _copyMap(out);
+      final first = <String, dynamic>{};
+      for (final h in rows.head) {
+        if (out.containsKey(h)) first[h] = out.remove(h);
+      }
+      out[f.path] = <Object?>[first, ...out[f.path] as List];
+    }
+    return out;
+  }
+
   /// Записать значение поля [path] так, как пишет форма: значение
   /// ([withFormValue]) и `form.implies` поля — пути пишутся, когда значение
   /// непустое, и снимаются, когда поле очищено. Возвращает новое тело.
@@ -309,9 +449,10 @@ final class FormLayout {
   }
 
   /// Состояние формы на теле [body] (без `type`/`tag`; ключи сверх них
-  /// не мешают). Значения [fixed] перед вычислением кладутся поверх тела.
+  /// не мешают). Значения [fixed] перед вычислением кладутся поверх тела,
+  /// массивы с `form.rows` поднимаются ([lift]).
   FormState stateOf(Map<String, dynamic> body) {
-    final eval = fixed.isEmpty ? body : withFixed(body);
+    final eval = lift(fixed.isEmpty ? body : withFixed(body));
     final visible = <String>[];
     final required = <String>[];
     final missing = <String>[];
@@ -508,7 +649,7 @@ Object? formInputValue(FormFieldSpec f, String text) {
   final t = text.trim();
   if (t.isEmpty) return null;
   if (f.secret) return text;
-  if (f.type == 'int') return int.tryParse(t) ?? t;
+  if (f.type == 'int' || f.type == 'uint16') return int.tryParse(t) ?? t;
   return t;
 }
 
@@ -516,6 +657,13 @@ Object? formInputValue(FormFieldSpec f, String text) {
 /// Пустой ввод — пустой список: [withFormValue] ключ не пишет.
 List<String> formListInput(String text) => [
   for (final s in text.split(','))
+    if (s.trim().isNotEmpty) s.trim(),
+];
+
+/// Многострочное поле списка (`form.multiline`): строка — элемент, края
+/// обрезаны, пустые выброшены.
+List<String> formLinesInput(String text) => [
+  for (final s in text.split('\n'))
     if (s.trim().isNotEmpty) s.trim(),
 ];
 
@@ -791,6 +939,7 @@ final class _FormWalk {
     final itemFields = items?.fields;
     if (f.type == 'array' &&
         form != null &&
+        form['rows'] == null &&
         itemFields != null &&
         itemFields.isNotEmpty) {
       // Массив объектов с `form`: форма правит элемент [0].

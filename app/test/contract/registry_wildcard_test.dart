@@ -37,8 +37,8 @@ void main() {
       expect(oc.fields['tls']!.hasWildcard, isTrue);
       expect(oc.fields['token']!.hasWildcard, isTrue);
       final ovpn = ContractRegistry.I.schemaFor('openvpn-client')!;
-      expect(ovpn.order, [kWildcardField]);
-      expect(ovpn.fields, isEmpty);
+      expect(ovpn.order.last, kWildcardField);
+      expect(ovpn.fields.containsKey(kWildcardField), isFalse);
       expect(ContractRegistry.I.schemaFor('vless')!.hasWildcard, isFalse);
     });
 
@@ -53,14 +53,19 @@ void main() {
       expect(reg.knowsType('future-proto'), isFalse);
     });
 
-    test('openvpn-client (`order: ["*"]`) — тело как написано, без кодов', () {
+    test('openvpn-client: неописанные ключи остаются как написаны, без кодов', () {
       final body = <String, dynamic>{
         'type': 'openvpn-client',
         'tag': 'ovpn',
         'servers': [
-          {'address': 'vpn.example.com', 'port': 1194},
+          {'server': 'vpn.example.com', 'server_port': 1194},
         ],
-        'tls': {'anything': true},
+        'username': 'u',
+        'password': 'p',
+        'tls': {
+          'ca': ['CA'],
+          'anything': true,
+        },
         'z_last': 1,
       };
       final r = _sanitize(body);

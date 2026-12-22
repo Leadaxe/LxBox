@@ -15,7 +15,7 @@ import '../models/codec/source_record.dart';
 import '../models/core_reject_verdict.dart';
 import '../vpn/box_vpn_client.dart';
 import '../services/error_format.dart';
-import '../services/parser/body_decoder.dart' show SourceKind;
+import '../services/parser/body_decoder.dart' show SourceKind, decode;
 import '../services/preset_nodes_view.dart';
 import '../services/settings_storage.dart';
 import '../services/template_loader.dart';
@@ -34,6 +34,9 @@ import '../widgets/emoji_picker_button.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/node_diagnostics_tab.dart';
 import '../widgets/openconnect_form.dart';
+import '../widgets/openvpn_form.dart';
+import '../services/parser/parse_all.dart' show parseAll;
+import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/openconnect_status_tab.dart';
@@ -148,6 +151,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §654 B2 — последнее тело формы OpenConnect, разобранное из Source: пока
   /// текст не объект, форма показывает его неактивной.
   Map<String, dynamic>? _ocLastBody;
+
+  /// То же у формы OpenVPN.
+  Map<String, dynamic>? _ovpnLastBody;
+
+  /// Форма OpenVPN: строка Backup servers не читается — Save говорит этот
+  /// текст и не пишет (в тексте Source набранной строки нет).
+  String? _ovpnRowsError;
 
   /// Разбор + хранимый вердикт (`core_rejected` и др.) для секции
   /// Notifications во вкладке Diagnostics.
@@ -635,6 +645,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// true — записано (§626: Save диалога Unsaved changes закрывает экран
   /// только при успехе).
   Future<bool> _saveSource() async {
+    if (_ovpnRowsError case final error?) {
+      _snack(error);
+      return false;
+    }
     final text = _sourceCtrl.text.trim();
     if (text.isEmpty) {
       _snack(getLocalText.s("Source is empty"));
@@ -954,6 +968,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       _originalTag.isNotEmpty &&
       (_tagCtrl.text != _originalTag ||
           _sourceCtrl.text != _containerRaw ||
+          _ovpnRowsError != null ||
           _relayTagsEdited);
 
   /// §722 D — правлено поле Tag узла записи из аккордеона.
@@ -1537,11 +1552,58 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         },
       );
 
+  /// Тело формы OpenVPN из текста Source: JSON-объект узла либо узел профиля
+  /// `.ovpn` (тело разбора с `type` и `tag`). `null` — ни то ни другое.
+  Map<String, dynamic>? _openVpnFormBody(String text) {
+    final body = formBodyFromSource(text);
+    if (body != null || !isOpenVpnProfile(text)) return body;
+    final nodes = parseAll(decode(text), nameHint: _originalTag);
+    if (nodes.isEmpty) return null;
+    return {...nodes.first.emit(TemplateVars.empty).map, 'tag': _originalTag};
+  }
+
+  /// Форма OpenVPN над редактором Source — как форма OpenConnect выше. У
+  /// узла из профиля `.ovpn` форма показывает разобранное тело, а правка
+  /// поля заменяет профиль этим телом: правка узла заменяет источник целиком.
+  Widget _buildOpenVpnSourceForm(ThemeData theme) => ListenableBuilder(
+        listenable: _sourceCtrl,
+        builder: (context, _) {
+          final body = _openVpnFormBody(_sourceCtrl.text);
+          if (body != null) _ovpnLastBody = body;
+          final shown = body ?? _ovpnLastBody;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (body == null)
+                Text(
+                  getLocalText.s(
+                      "The form is off: Source is not a valid JSON object or OpenVPN profile."),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              if (shown != null)
+                OpenVpnForm(
+                  key: const ValueKey('node-openvpn-form'),
+                  body: shown,
+                  enabled: body != null,
+                  showErrors: true,
+                  onRowsError: (e) => _ovpnRowsError = e,
+                  onChanged: (b) {
+                    final next = sourceWithFormBody(_sourceCtrl.text, b);
+                    if (next != _sourceCtrl.text) _sourceCtrl.text = next;
+                  },
+                ),
+            ],
+          );
+        },
+      );
+
   /// §455 — вкладка Source: `origin.raw` как есть, единственное место правки.
   Widget _buildSourceTab(ThemeData theme) {
     // §686 — у auto-узла источник — запись группы, подписи вида нет.
     final isAuto = _autoGroup != null;
     final isOpenConnect = _node?.protocol == kOpenConnectScheme;
+    final isOpenVpn = _node?.protocol == kOpenVpnScheme;
     final kindNote = switch (_dialect) {
       SourceDialect.singbox => getLocalText.s(
           "sing-box JSON: sent to the core as is. The core checks it on save."),
@@ -1549,6 +1611,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           "Xray JSON: kept as written; the app translates it for the core."),
       SourceDialect.wgIni => getLocalText.s(
           "WireGuard config: saved as is. The tag is stored separately."),
+      SourceDialect.ovpn => getLocalText.s(
+          "OpenVPN profile: saved as is. The tag is stored separately."),
       SourceDialect.uri =>
         getLocalText.s("Link: saved as is. The tag is stored separately."),
     };
@@ -1564,16 +1628,25 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
               getLocalText.s(
                   "SSL VPN client: Cisco AnyConnect (ocserv), Fortinet, Palo Alto GlobalProtect, Juniper / Pulse Secure."),
               theme)
+        else if (isOpenVpn)
+          _sectionHeader(
+              'OpenVPN', // l10n-exempt: protocol name
+              getLocalText.s("OpenVPN client. TUN profiles only."),
+              theme)
         else
           _sectionHeader(getLocalText.s("Source"),
               getLocalText.s("The node's original text. Save writes it as is."), theme),
-        if (isOpenConnect) ...[
+        if (isOpenConnect || isOpenVpn) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: _buildOpenConnectSourceForm(theme),
+            child: isOpenVpn
+                ? _buildOpenVpnSourceForm(theme)
+                : _buildOpenConnectSourceForm(theme),
           ),
           Padding(
-            key: const ValueKey('openconnect-source-note'),
+            key: isOpenVpn
+                ? const ValueKey('openvpn-source-note')
+                : const ValueKey('openconnect-source-note'),
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
               getLocalText.s(

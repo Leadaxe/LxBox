@@ -299,7 +299,8 @@ Links the app reads: `vless`, `vmess`, `trojan`, `ss`, `hysteria`/`hy`,
 `hysteria2`/`hy2`, `tuic`, `anytls`, `ssh`, `masque`, `socks`/`socks5`,
 `proxy-http`/`proxy-https`, `naive+https`/`naive+quic`, `wireguard`/`wg`,
 `awg`/`amneziawg`, TrustTunnel `tt://` and Amnezia `vpn://`. WireGuard
-`.conf` files and sing-box or Xray JSON go in as text or a file. Service
+`.conf` files, OpenVPN `.ovpn` profiles and sing-box or Xray JSON go in as
+text or a file. Service
 lines such as `happ://routing/…` in a subscription are skipped. Other
 schemes are rejected with a note on the entry. A uTLS fingerprint like
 `hellochrome_120` is shortened to `chrome`; an unknown one becomes `chrome`
@@ -356,7 +357,7 @@ source and opens Source; the tag and the detour server stay as they are.
 
 The tabs of a server screen are **Node** (tag, detour, TLS and the other
 settings), a tab named after the protocol (**VLESS**, **WireGuard**,
-**OpenConnect**…) with the server's source, **JSON** and **Diagnostics**.
+**OpenConnect**, **OpenVPN**…) with the server's source, **JSON** and **Diagnostics**.
 On OpenConnect the protocol tab holds the connection form (server
 certificate and the rest) above the source text. Under **Pinned
 fingerprint**, **Fetch from server** connects to the server address, shows
@@ -380,8 +381,19 @@ in the browser, and after the sign-in the browser returns to the app. For a
 gateway type without browser sign-in the dialog reads
 `SSO for this gateway type is not supported yet`.
 
+An OpenVPN server is added from its `.ovpn` profile: pick the file, or paste
+the text of the profile. The other way is the **OpenVPN** tab of Add server:
+**Load .ovpn file…** fills the form from a profile, or fill it in yourself. If
+the profile asks for a login and password but does not hold them, the server is
+added with a warning; enter both on its **OpenVPN** tab. That tab holds the
+basic settings: address, login, certificates, control channel, encryption.
+Saving the form replaces the profile text with JSON. Not accepted: TAP
+profiles, a profile whose certificates or keys lie in separate files, a private
+key with a passphrase, PKCS#12, `scramble`, and servers that ask for a one-time
+code. The app names the reason. Scripts from a profile are never run.
+
 The protocol tab of your own server and of a folder's server shows the
-text it came from: a link, a `.conf` or JSON. Comments in JSON — `//`,
+text it came from: a link, a `.conf`, an `.ovpn` profile or JSON. Comments in JSON — `//`,
 `/* */` and `#` to the end of the line — are kept with the text: your notes
 on a server stay on Source after pasting, saving and restoring a backup.
 If you paste a whole config, only its nodes (`outbounds`, `endpoints`) are

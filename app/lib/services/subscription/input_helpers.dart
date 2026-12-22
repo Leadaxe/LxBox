@@ -117,6 +117,10 @@ bool isWireGuardConfig(String input) {
   return documentKindOf(input) == 'wireguard_conf';
 }
 
+/// Профиль OpenVPN (`.ovpn`, контракт 1.1.251) — вид судит реестр.
+bool isOpenVpnProfile(String input) =>
+    documentKindOf(input) == 'openvpn_profile';
+
 /// §110 — ссылка-контейнер Amnezia (контейнерный экспорт Amnezia/awg2).
 /// Не direct link: внутри не одноузловой URI, а base64-контейнер.
 ///
@@ -131,6 +135,11 @@ bool isAmneziaVpnLink(String input) =>
 String inputSourceLabel(String input) {
   final t = input.trim();
   final firstLine = t.split(RegExp(r'\r?\n')).first.trim();
+  // Профиль — раньше ссылки: его первой строкой бывает комментарий с адресом
+  // сайта провайдера.
+  if (isOpenVpnProfile(t)) {
+    return _bodyTypeOfKind(documentKindOf(t) ?? '') ?? 'input';
+  }
   if (firstLine.contains('://')) {
     final uri = Uri.tryParse(firstLine);
     if (uri != null) {

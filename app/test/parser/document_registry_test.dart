@@ -57,6 +57,7 @@ final Map<String, String> _documents = {
 String _kindOf(DecodedBody b) => switch (b) {
       UriLines() => 'UriLines(${b.lines.length},${b.skippedComments})',
       IniConfig() => 'IniConfig',
+      ProfileConfig() => 'ProfileConfig',
       AmneziaConfig() => 'AmneziaConfig(${b.iniTexts.length})',
       JsonConfig() => 'JsonConfig(${b.source.kind})',
       DecodeFailure() => 'DecodeFailure',

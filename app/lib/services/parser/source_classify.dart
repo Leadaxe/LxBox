@@ -20,7 +20,7 @@
 /// лишних ключей); обрезанный документ и элемент массива пересобираются без
 /// них. Разбор идёт по тексту без комментариев ([jsonSourceText]).
 ///
-/// Ссылки (`uri`) и `.conf` (`wg_ini`) — один элемент, текст как есть: где
+/// Ссылки (`uri`), `.conf` (`wg_ini`) и профиль `.ovpn` (`ovpn`) — один элемент, текст как есть: где
 /// список ссылок режется на записи построчно, решает вызывающий (как и раньше,
 /// по узлам разбора).
 ///
@@ -107,6 +107,7 @@ SourceDialect? dialectOfDecoded(DecodedBody decoded) => switch (decoded) {
         },
       UriLines() => SourceDialect.uri,
       IniConfig() => SourceDialect.wgIni,
+      ProfileConfig() => SourceDialect.ovpn,
       AmneziaConfig() => SourceDialect.uri,
       DecodeFailure() => null,
     };
@@ -138,8 +139,12 @@ SourceDialect sourceDialectOf(String text) {
 /// а также `uri`, чей текст — JSON. Вид — движком; JSON без вида → `singbox`.
 SourceDialect migrateLegacyDialect(String raw) => sourceDialectOf(raw);
 
+/// Текст целиком — источник: резать и обрезать в нём нечего.
+bool _isWhole(DecodedBody d) =>
+    d is IniConfig || d is ProfileConfig || d is AmneziaConfig;
+
 bool _looksJson(String t, DecodedBody decoded) {
-  if (decoded is IniConfig || decoded is AmneziaConfig) return false;
+  if (_isWhole(decoded)) return false;
   final h = t.trimLeft();
   return h.startsWith('{') || h.startsWith('[');
 }
@@ -156,7 +161,7 @@ SourceClassification classifySource(String text) {
   final plain = jsonSourceText(trimmed);
   final decoded = decode(plain);
 
-  if (decoded is IniConfig || decoded is AmneziaConfig) {
+  if (_isWhole(decoded)) {
     final d = dialectOfDecoded(decoded)!;
     return SourceClassification(
         dialect: d, items: [SourceItem(trimmed, d)]);

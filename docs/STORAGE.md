@@ -38,7 +38,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       │  last_node_count, total_node_count, consecutive_fails       LxBox runtime
 │       │                        — server (UserServer) —
 │       ├─ id, tag, enabled
-│       ├─ origin                object        {kind: uri|wg_ini|json, raw} — the original text, re-parsed on load
+│       ├─ origin                object        {kind: uri|wg_ini|ovpn|json, raw} — the original text, re-parsed on load
 │       ├─ detour                NodeLink?     personal detour of the server
 │       ├─ detour_policy         object?       LxBox: flags, only when not default
 │       ├─ tag_policy            object?       LxBox: {prefix}, only when set
@@ -371,7 +371,7 @@ cannot leave or get lost silently.
 | `dns_options{servers[], rules[], rules_json}` | `dns{servers[], rules[]}`; `rules_json` removed |
 | DNS `kind: inline` with `rule` / `varValues` / preset `tag` | `kind: user` with `body` / `vars` / preset `ref: "<preset_id>:<tag>"` |
 | `tag_prefix: "PR"` | `tag_policy: {prefix: "PR "}` — one trailing space added on write, exactly one removed on read |
-| `raw_body` string of a server, `raw` of a folder member | `origin{kind: uri\|wg_ini\|json, raw}` plus `tag` of the parsed node |
+| `raw_body` string of a server, `raw` of a folder member | `origin{kind: uri\|wg_ini\|ovpn\|json, raw}` plus `tag` of the parsed node |
 | `members[]` of a folder | `nodes[]` with `kind: server\|unsupported\|auto` |
 | folder member `raw: "autogroup://…"` | `kind: auto` record with `group{group_type: urltest, members[], strategy}` |
 | `disabled_hashes{identity: ISO-8601}` | `disabled{identity: unix seconds}` |
@@ -783,6 +783,10 @@ out of it. The name lives in the record's `tag` and is applied on read, as for
 every other kind (it also beats a `[Peer]` comment). Records made before
 §456 hold the synthetic `wg://…#name` link (kind `uri`) and keep reading as
 such; there is no migration, since the original file was never stored for them.
+
+**`origin.kind: ovpn`.** An OpenVPN profile is stored as its text byte for byte,
+like a `.conf`; the name lives in the record's `tag`. Saving the OpenVPN form
+replaces the source with the JSON body, and the kind becomes `json`.
 
 **`origin.kind: json` is a build mode (§455).** A server (or folder member)
 whose source is a bare sing-box body (source kind `singbox_outbound`, §576)

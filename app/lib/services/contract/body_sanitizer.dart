@@ -69,6 +69,9 @@ enum BodySource {
   /// §480 — контейнер Amnezia (`vpn://`).
   amnezia('amnezia'),
 
+  /// Профиль OpenVPN (`.ovpn`).
+  ovpn('ovpn'),
+
   /// Вход, который себя не назвал: форма редактора и прочее, где тело собрал
   /// наш разбор, а секции-маппера за ним не стоит.
   ///
@@ -819,6 +822,7 @@ final class _Ctx {
         continue;
       }
       final path = _join(prefix, key);
+      final codesBefore = warnings.length;
       final res = _sanitizeValue(src[key], f, path);
       if (dropNode) return out;
       // §472 шаг 5 — обязательное поле, СНЯТОЕ как негодное, равносильно
@@ -830,7 +834,15 @@ final class _Ctx {
       // Граница та же, что у отсутствующего поля выше: на корне уходит узел,
       // внутри объекта — сам объект (мусорный `reality.public_key` оставляет
       // узел на plain TLS, ровно как этого требует реестр).
-      if (!res.keep && f.required) {
+      if (!res.keep &&
+          f.required &&
+          !_requiredLifted(f, src, kept, prefix, key)) {
+        // Обязательный объект, снятый МОЛЧА (`tls: {}`), — то же, что его
+        // отсутствие: причину отказа узла называет общий код.
+        if (warnings.length == codesBefore) {
+          warn(f.code ?? 'field_missing',
+              path: path, params: {'field': path});
+        }
         if (prefix.isEmpty) {
           dropNode = true;
         } else {
@@ -1867,6 +1879,11 @@ final class _Ctx {
   /// (реестр вправе уехать вперёд кода; эталон — `valuePredicateHolds` в
   /// `nodeflow/sanitize.go`).
   bool _valuePredicateHolds(String path, Object? want) {
+    final items = path.indexOf('[].');
+    if (items > 0) {
+      return _anyItemHolds(
+          path.substring(0, items), path.substring(items + 3), want);
+    }
     Object? got;
     var present = false;
     if (!_switchedOff(path) && !explainedDrops.contains(path)) {
@@ -1893,6 +1910,31 @@ final class _Ctx {
       return false;
     }
     return present && '$want' == '$got';
+  }
+
+  /// Контракт 1.1.251 — предикат держится хотя бы у одного объекта массива
+  /// [head] (`servers[].network`). Снятый массив — «не задано».
+  bool _anyItemHolds(String head, String tail, Object? want) {
+    if (_switchedOff(head) || explainedDrops.contains(head)) return false;
+    final clean = _cleanAt(head);
+    return anyItemMatches(clean.$1 ? clean.$2 : _rawAt(head), tail, want);
+  }
+
+  /// Элементный суд условия `массив[].поле`: `in` либо равенство.
+  static bool anyItemMatches(Object? list, String tail, Object? want) {
+    if (list is! List) return false;
+    for (final item in list) {
+      if (item is! Map) continue;
+      final got = finalAt(item.cast<String, dynamic>(), tail);
+      if (got == null) continue;
+      if (want is Map) {
+        final inList = want['in'];
+        if (inList is List && inList.any((e) => '$e' == '$got')) return true;
+      } else if ('$want' == '$got') {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Значение по абсолютному пути в ЧИСТОМ состоянии: в снимке [sanitized]
@@ -2260,9 +2302,17 @@ final class _Ctx {
         branches = true;
         continue;
       }
+      final want = e.value;
+      final items = key.indexOf('[].');
+      if (items > 0) {
+        if (!anyItemMatches(finalAt(body, key.substring(0, items)),
+            key.substring(items + 3), want)) {
+          return false;
+        }
+        continue;
+      }
       final got = finalAt(body, key);
       final present = got != null && !(got is String && got.isEmpty);
-      final want = e.value;
       if (want is Map) {
         final inList = want['in'];
         final notIn = want['not_in'];

@@ -8638,5 +8638,122 @@
   },
   "Copy added below the subscription, turned off: %s": {
     "value": "Копия добавлена под подпиской, выключена: %s"
+  },
+  "%1$s: line %2$d is not readable": {
+    "value": "%1$s: строка %2$d не читается"
+  },
+  "Backup servers": {
+    "value": "Запасные серверы"
+  },
+  "CA certificate": {
+    "value": "Сертификат УЦ"
+  },
+  "Certificates and keys": {
+    "value": "Сертификаты и ключи"
+  },
+  "Checked against the server certificate (verify-x509-name). Empty = not checked": {
+    "value": "Сверяется с сертификатом сервера (verify-x509-name). Пусто — не проверяется"
+  },
+  "Client certificate": {
+    "value": "Сертификат клиента"
+  },
+  "Client private key": {
+    "value": "Закрытый ключ клиента"
+  },
+  "Comma-separated, in order of preference. Empty = the core's own list": {
+    "value": "Через запятую, по предпочтению. Пусто — список самого ядра"
+  },
+  "Compression (comp-lzo)": {
+    "value": "Сжатие (comp-lzo)"
+  },
+  "Compression (compress)": {
+    "value": "Сжатие (compress)"
+  },
+  "Control channel protection": {
+    "value": "Защита управляющего канала"
+  },
+  "Data ciphers": {
+    "value": "Шифры данных"
+  },
+  "Empty = from server; lower it if HTTPS stalls (%1$s…%2$s)": {
+    "value": "Пусто — от сервера; уменьшите, если HTTPS зависает (%1$s…%2$s)"
+  },
+  "Encryption": {
+    "value": "Шифрование"
+  },
+  "Fallback cipher": {
+    "value": "Запасной шифр"
+  },
+  "Fills the fields below from a profile": {
+    "value": "Заполняет поля ниже из профиля"
+  },
+  "For old servers that do not negotiate the cipher (cipher in .ovpn)": {
+    "value": "Для старых серверов, которые не согласуют шифр (cipher в .ovpn)"
+  },
+  "From file…": {
+    "value": "Из файла…"
+  },
+  "Ignore routes from the server": {
+    "value": "Не принимать маршруты от сервера"
+  },
+  "Invalid OpenVPN profile": {
+    "value": "Негодный профиль OpenVPN"
+  },
+  "Key": {
+    "value": "Ключ"
+  },
+  "Key direction": {
+    "value": "Направление ключа"
+  },
+  "Leave both empty if the server signs in by username and password only": {
+    "value": "Оставьте оба пустыми, если вход только по логину и паролю"
+  },
+  "Leave empty if the server signs in by certificate only": {
+    "value": "Оставьте пустым, если вход только по сертификату"
+  },
+  "Limits TCP packet size inside the tunnel. Empty = automatic": {
+    "value": "Ограничивает размер TCP-пакетов внутри туннеля. Пусто — автоматически"
+  },
+  "Load .ovpn file…": {
+    "value": "Загрузить файл .ovpn…"
+  },
+  "Must match the server. Leave off unless the server requires it": {
+    "value": "Должно совпадать с сервером. Не включайте, если сервер не требует"
+  },
+  "OpenVPN client. TUN profiles only.": {
+    "value": "Клиент OpenVPN. Только профили TUN."
+  },
+  "OpenVPN profile": {
+    "value": "Профиль OpenVPN"
+  },
+  "OpenVPN profile: saved as is. The tag is stored separately.": {
+    "value": "Профиль OpenVPN: сохраняется как есть. Тег хранится отдельно."
+  },
+  "Packet authentication": {
+    "value": "Подпись пакетов"
+  },
+  "Protection": {
+    "value": "Защита"
+  },
+  "Server certificate name": {
+    "value": "Имя в сертификате сервера"
+  },
+  "The form is off: Source is not a valid JSON object or OpenVPN profile.": {
+    "value": "Форма отключена: в источнике не JSON-объект и не профиль OpenVPN."
+  },
+  "The profile asks for a username and password. Enter them to add the server.": {
+    "value": "Профиль требует логин и пароль. Впишите их, чтобы добавить сервер."
+  },
+  "The profile was not loaded": {
+    "value": "Профиль не загружен"
+  },
+  "This file is not an OpenVPN profile.": {
+    "value": "Этот файл — не профиль OpenVPN."
+  },
+  "Tried when the main one does not answer. One per line: address port protocol": {
+    "value": "Пробуются, если основной не отвечает. По одному в строке: адрес порт протокол"
+  },
+  "route-nopull in .ovpn": {
+    "value": "route-nopull в .ovpn"
   }
 }

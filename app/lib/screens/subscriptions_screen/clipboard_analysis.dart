@@ -85,6 +85,18 @@ ClipboardAnalysis analyzeClipboard(String text) {
       subtitle: endpoint.isNotEmpty ? endpoint : '[Interface] + [Peer]',
     );
   }
+  // Профиль OpenVPN: адрес — из узла того же разбора, что сделает импорт;
+  // отказ (внешний файл, TAP, одноразовый код…) — в причинах отбраковки.
+  if (isOpenVpnProfile(text)) {
+    final dropped = <NodeWarning>[];
+    final nodes = parseAll(decode(text), dropped: dropped);
+    final first = nodes.isEmpty ? null : nodes.first;
+    return ClipboardAnalysis(
+      type: 'openvpn_profile',
+      title: getLocalText.s("OpenVPN profile"),
+      subtitle: first == null ? '' : '${first.server}:${first.port}',
+    ).withDropped(dropped);
+  }
   // §110 — Amnezia vpn://: декодим сразу, чтобы показать endpoint и число
   // контейнеров. Битая ссылка → unknown (юзер увидит стандартный диалог).
   if (isAmneziaVpnLink(text)) {

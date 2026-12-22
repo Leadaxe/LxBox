@@ -1424,7 +1424,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     final d = decode(_rawSource);
     return switch (d) {
       UriLines(lines: final l) => l.join('\n'),
-      IniConfig(text: final t) => t,
+      IniConfig(text: final t) || ProfileConfig(text: final t) => t,
       AmneziaConfig(iniTexts: final ts) => ts.join('\n\n'),
       JsonConfig() => _rawSource,
       DecodeFailure() => _rawSource,

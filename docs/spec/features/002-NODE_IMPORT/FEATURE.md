@@ -105,10 +105,13 @@ Principles the feature protects:
   after `#` travels as a message. **Witness:** unit tests "a banner as the ONLY entry of
   the body: no nodes, the reason is named", "the PORT is NOT a marker". **Mutation:**
   checking by port `1`.
-- **P16. Withdrawn** (audit [591](../../tasks/591-spec-kit-revision-audit.md), 2026-10-13).
-  An OpenVPN `.ovpn` profile is not supported: only a ready core body
-  `openvpn-client` is accepted (see the sing-box JSON function). A pasted
-  profile yields no nodes, and the reject sheet names the reason (`§500`).
+- **P16. An OpenVPN `.ovpn` profile becomes one node or a named rejection.** The
+  same for a file, a paste and a subscription body
+  ([OpenVPN profile import](../../tasks/584F-openvpn-import/spec.md)). A profile
+  without its login and password is accepted with `ovpn_credentials_missing`.
+  **Witness:** the contract corpus `body/ovpn/` and the units of
+  `test/subscription/openvpn_import_test.dart`. **Mutation:** recognition by
+  the file extension.
 
 ## Controlled parameters
 
@@ -155,6 +158,7 @@ text ─► source-kind recognition (registry, up to 2 base64 layers)
           ├─ link list ─► per line: scheme dispatcher ─► link mapper ────────┐
           ├─ vpn:// ─► profile unpacking ─► INI per container ─► conf mapper ┤
           ├─ .conf ─► conf mapper ───────────────────────────────────────────┤
+          ├─ .ovpn ─► ovpn mapper (registry directive table) ───────────────┤
           └─ JSON ─► walk elements along the registry path ─► xray/singbox mapper ┤
                                                                              ▼
                                raw map in core form ─► sanitizer by body schema
@@ -177,7 +181,7 @@ node ─► emit by the registry emit section ─► share link (or rejection)
 - Node name: the `#…` remark / `remarks` / `tag` / a comment under `[Peer]` / the file
   name; none of these — `<type>-<host>-<port>`. The name is also the node's identity.
 - The node's source text is stored as it came: a link byte for byte, an
-  outbound object, INI text. The model and warnings are restored from it.
+  outbound object, INI text, an OpenVPN profile. The model and warnings are restored from it.
 - An authored body (own server/folder member, kind `singbox_outbound`): the registry
   only reports, it does not change values.
 - Service outbounds (`direct`, `block`, `dns`, `freedom`, `blackhole`)

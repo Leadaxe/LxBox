@@ -34,6 +34,9 @@ abstract final class DraftNames {
   /// Диалект INI-разбора у секции вида источника `conf`.
   static const iniDialect = 'ini_dialect';
 
+  /// Диалект директив у секции с формой `space: directives`.
+  static const directiveDialect = 'directive_dialect';
+
   /// Выбор формы эмита по телу (W7).
   static const emitFormFrom = 'form_from';
 
@@ -255,19 +258,151 @@ final class LabelSpec {
 
 /// Правила списка (P9, FROZEN `list`).
 final class ListSpec {
-  const ListSpec({this.sep = ',', this.item, this.len, this.coerceScalar = false});
+  const ListSpec({
+    this.sep = ',',
+    this.item,
+    this.len,
+    this.coerceScalar = false,
+    this.itemMap = const {},
+  });
 
   factory ListSpec.fromJson(Map<String, dynamic> j) => ListSpec(
         sep: j['sep'] as String? ?? ',',
         item: j['item'] as String?,
         len: (j['len'] as num?)?.toInt(),
         coerceScalar: j['coerce_scalar'] as bool? ?? false,
+        itemMap: {
+          for (final e in ((j['item_map'] as Map?) ?? const {}).entries)
+            '${e.key}': _stringList(e.value, fallback: const []),
+        },
       );
 
   final String sep;
   final String? item;
   final int? len;
   final bool coerceScalar;
+
+  /// `item_map` (контракт 1.1.251) — слово списка, означающее набор:
+  /// элемент, ДОСЛОВНО равный ключу, заменяется словами набора. Судится
+  /// после `normalize` элемента.
+  final Map<String, List<String>> itemMap;
+}
+
+/// `rows` (контракт 1.1.251, MAPPER_ENGINE §4d) — строки источника в массив
+/// объектов тела.
+final class RowsSpec {
+  const RowsSpec({
+    this.fields = const [],
+    this.singleAtRoot = false,
+    this.known = const {},
+    this.extraCode,
+  });
+
+  factory RowsSpec.fromJson(Map<String, dynamic> j) {
+    final extra = j['on_extra'] as Map?;
+    return RowsSpec(
+      fields: [
+        for (final f in (j['fields'] as List?) ?? const [])
+          RowField.fromJson((f as Map).cast<String, dynamic>()),
+      ],
+      singleAtRoot: j['single_at_root'] as bool? ?? false,
+      known: {
+        for (final k in (extra?['known'] as List?) ?? const [])
+          '$k'.toLowerCase(),
+      },
+      extraCode: extra?['code'] as String?,
+    );
+  }
+
+  final List<RowField> fields;
+
+  /// Единственная строка кладёт свои поля в КОРЕНЬ тела, а не в массив.
+  final bool singleAtRoot;
+
+  /// Ключи объекта-строки, которые таблица читает (в нижнем регистре); за
+  /// прочие ставится [extraCode].
+  final Set<String> known;
+  final String? extraCode;
+}
+
+/// Поле строки `rows`.
+final class RowField {
+  const RowField({
+    required this.path,
+    this.source = const [],
+    this.type,
+    this.normalize,
+    this.valueMap = const {},
+    this.defaultValue,
+    this.required = false,
+  });
+
+  factory RowField.fromJson(Map<String, dynamic> j) => RowField(
+        path: j['path'] as String,
+        source: _stringList(j['source'], fallback: const []),
+        type: j['type'] as String?,
+        normalize: j['normalize'] as String?,
+        valueMap: ((j['value_map'] as Map?) ?? const {}).cast<String, dynamic>(),
+        defaultValue: j['default'],
+        required: j['required'] as bool? ?? false,
+      );
+
+  /// Приставка источника, который читается из САМОЙ строки; прочие
+  /// источники — из общего пространства: значение «для всех» служит строке
+  /// умолчанием.
+  static const itemPrefix = 'item.';
+
+  final String path;
+  final List<String> source;
+  final String? type;
+  final String? normalize;
+  final Map<String, dynamic> valueMap;
+  final Object? defaultValue;
+
+  /// Строка без этого поля отбрасывается.
+  final bool required;
+}
+
+/// Диалект текста директив (`directive_dialect`, контракт 1.1.251): всё, чем
+/// один такой формат отличается от другого (`directive_space.dart`).
+final class DirectiveDialect {
+  const DirectiveDialect({
+    this.commentPrefixes = const [],
+    this.stripPrefix = '',
+    this.nestedBlocks = const {},
+    this.optionalPrefix = const [],
+    this.keyed = const {},
+    this.syntaxCode,
+  });
+
+  factory DirectiveDialect.fromJson(Map<String, dynamic> j) => DirectiveDialect(
+        commentPrefixes:
+            _stringList(j['comment_prefixes'], fallback: const []),
+        stripPrefix: j['strip_prefix'] as String? ?? '',
+        nestedBlocks:
+            _stringList(j['nested_blocks'], fallback: const []).toSet(),
+        optionalPrefix: _stringList(j['optional_prefix'], fallback: const []),
+        keyed: _stringList(j['keyed'], fallback: const []).toSet(),
+        syntaxCode: j['syntax_code'] as String?,
+      );
+
+  /// Начало комментария — строки и хвоста строки между словами.
+  final List<String> commentPrefixes;
+
+  /// Приставка, которую автор может написать перед именем директивы.
+  final String stripPrefix;
+
+  /// Блоки, внутри которых лежат директивы, а не материал.
+  final Set<String> nestedBlocks;
+
+  /// Слова перед именем, которыми автор называет директиву необязательной.
+  final List<String> optionalPrefix;
+
+  /// Директивы «имя → значение»: у каждого первого аргумента своё значение.
+  final Set<String> keyed;
+
+  /// Код отказа за незакрытый блок или кавычку; параметр `line`.
+  final String? syntaxCode;
 }
 
 /// Правило ПОВТОРНОЙ секции INI (`ini_dialect.sections.<Name>`).
@@ -678,6 +813,12 @@ final class MapperParam {
   late final Map<String, dynamic>? fold =
       (raw['fold'] as Map?)?.cast<String, dynamic>();
 
+  /// Контракт 1.1.251 — `rows`: строки источника в массив объектов тела
+  /// (MAPPER_ENGINE §4d, исполняет движок, см. `_applyRows`).
+  late final RowsSpec? rows = raw['rows'] is Map
+      ? RowsSpec.fromJson((raw['rows'] as Map).cast<String, dynamic>())
+      : null;
+
   /// Контракт 1.1.63 — `substitute {sep, join, tokens}`: подстановка
   /// плейсхолдеров значения из источников.
   late final Map<String, dynamic>? substitute =
@@ -761,6 +902,7 @@ final class MapperSection {
     this.nestedQuiet = const {},
     this.kindWhen = const {},
     this.iniDialect,
+    this.directiveDialect,
     this.tlv,
     this.emit,
   });
@@ -826,6 +968,10 @@ final class MapperSection {
           ? null
           : IniDialect.fromJson(
               (j[DraftNames.iniDialect] as Map).cast<String, dynamic>()),
+      directiveDialect: j[DraftNames.directiveDialect] is Map
+          ? DirectiveDialect.fromJson((j[DraftNames.directiveDialect] as Map)
+              .cast<String, dynamic>())
+          : null,
       tlv: j['tlv'] is Map
           ? TlvDialect.fromJson((j['tlv'] as Map).cast<String, dynamic>())
           : null,
@@ -887,6 +1033,10 @@ final class MapperSection {
   /// служит не текст `.conf`.
   final IniDialect? iniDialect;
 
+  /// Контракт 1.1.251 — диалект директив; `null` у секций, где входом служит
+  /// не текст директив.
+  final DirectiveDialect? directiveDialect;
+
   /// §717 (контракт 1.1.175) — диалект бинарного контейнера `tlv`
   /// (MAPPER_ENGINE §4a): таблица тегов формы с декодером `tlv` и обратного
   /// хода `emit.container: "tlv"`.
@@ -915,6 +1065,7 @@ final class MapperSection {
         nestedQuiet: nestedQuiet,
         kindWhen: kindWhen,
         iniDialect: iniDialect,
+        directiveDialect: directiveDialect,
         tlv: tlv,
         emit: emit,
       );

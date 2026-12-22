@@ -92,6 +92,22 @@
 
 ### Added
 
+- **OpenVPN servers can be added from an `.ovpn` profile.** Pick the file, paste
+  the text of the profile, or give a subscription that returns one. Add server
+  has an OpenVPN tab with a form; **Load .ovpn file…** fills it from a profile.
+  An added server has the same form on its OpenVPN tab. A profile without its
+  login and password is added with a warning, enter them on that tab. A profile
+  that cannot work is refused with the reason: TAP, certificates in separate
+  files, a key with a passphrase, a one-time code
+  ([OpenVPN profile import](docs/spec/tasks/584F-openvpn-import/spec.md)).
+  (RU: Сервер OpenVPN можно добавить из профиля `.ovpn`: выбрать файл, вставить
+  текст профиля или дать подписку, которая его отдаёт. В Add server есть вкладка
+  OpenVPN с формой, **Load .ovpn file…** заполняет её из профиля. Та же форма —
+  на вкладке OpenVPN у добавленного сервера. Профиль без логина и пароля
+  добавляется с предупреждением, впишите их на этой вкладке. Профиль, который
+  работать не может, отклоняется с причиной: TAP, сертификаты отдельными
+  файлами, ключ под паролем, одноразовый код.)
+
 - **Open direction in the menu of a nested Direction on Home
   ([#263](https://github.com/Leadaxe/LxBox/issues/263)).** A long press on a row
   that is itself a Direction offers Open direction: the list at the top switches

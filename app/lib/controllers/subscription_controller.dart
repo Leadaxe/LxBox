@@ -1263,7 +1263,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       for (final l in pasted.split('\n'))
         if (l.trim().isNotEmpty) l.trim(),
     ];
-    if (lines.length > 1 && lines.any(isSubscriptionUrl)) {
+    // Профиль OpenVPN — один документ: адрес в его строке подпиской не станет.
+    if (lines.length > 1 &&
+        lines.any(isSubscriptionUrl) &&
+        !isOpenVpnProfile(pasted)) {
       for (final l in lines.where(isSubscriptionUrl)) {
         await addFromInput(l, origin: origin);
       }
@@ -1289,7 +1292,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         ? maskSubscriptionUrl(trimmed)
         : (trimmed.startsWith('{') || trimmed.startsWith('['))
             ? '<JSON outbound>'
-            : '<proxy link>';
+            : isOpenVpnProfile(trimmed)
+                ? '<OpenVPN profile>'
+                : '<proxy link>';
     AppLog.I.info('addFromInput: $inputPreview');
 
     try {
@@ -1354,6 +1359,38 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         );
         _entries.add(SubscriptionEntry(
             list: wgServer, nodeCount: wgServer.nodes.length));
+        await _persistAdded(before);
+      } else if (isOpenVpnProfile(trimmed)) {
+        final dropped = <NodeWarning>[];
+        final nodes =
+            parseAll(decode(trimmed), nameHint: nameHint, dropped: dropped);
+        if (nodes.isEmpty) {
+          // Фраза отказа — текст кода реестра: он говорит, что сделать с
+          // профилем (вшить файлы, взять профиль TUN).
+          _setParseInputReject(ErrKey.invalidOpenVpnProfile, trimmed,
+              dropped: dropped, refusalText: true);
+          return;
+        }
+        final spec = nodes.first;
+        // Имя файла и имя из профиля — явные; значок только имени, которое
+        // подставил разбор: адрес сервера.
+        if ((nameHint == null || nameHint.trim().isEmpty) &&
+            spec.tag == spec.server &&
+            !hasEmoji(spec.tag)) {
+          spec.applyRecordName('${defaultEmojiFor(spec)} ${spec.tag}');
+        }
+        final ovpnServer = UserServer(
+          id: newUuidV4(),
+          name: '',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          origin: origin,
+          rawBody: spec.rawSource,
+          nodes: [spec],
+        );
+        _entries.add(SubscriptionEntry(
+            list: ovpnServer, nodeCount: ovpnServer.nodes.length));
         await _persistAdded(before);
       } else if (isAmneziaVpnLink(trimmed)) {
         // §110 — Amnezia vpn://: один UserServer на ссылку, нод может быть

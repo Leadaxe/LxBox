@@ -19,7 +19,10 @@ enum SourceDialect {
   uri('uri'),
 
   /// WireGuard/AmneziaWG `.conf` (wg-quick).
-  wgIni('wg_ini');
+  wgIni('wg_ini'),
+
+  /// Профиль OpenVPN (`.ovpn`, контракт 1.1.251).
+  ovpn('ovpn');
 
   const SourceDialect(this.code);
 

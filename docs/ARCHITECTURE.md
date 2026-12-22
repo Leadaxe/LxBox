@@ -458,6 +458,12 @@ own parser by that form, and the `vpn://` container and provider service lines
 are recognised by `source_kinds.json`. Without a loaded registry no link is
 parsed; `engine_no_scheme_names_test` forbids scheme literals in the dispatcher.
 
+OpenVPN profiles add one more input space, `directives`: a line is a name and
+arguments, keys sit in `<name>` blocks (`engine/directive_space.dart`). The
+lexer knows no directive names; which one goes where is the registry section
+`openvpn-client.json` → `mappers.ovpn`, and anything it does not declare comes
+out as a code. The profile runs through the same interpreter as the links.
+
 Step 7 brought over the last two schemes — **masque** and **wireguard/AWG** —
 and with them the **second input of the same scheme, the INI text**
 (`wg-quick`). A mapper takes the source text, so an INI mapper differs from a
