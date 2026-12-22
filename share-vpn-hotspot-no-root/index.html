@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to share a phone VPN over hotspot or Wi-Fi without root</title>
+<meta name="description" content="Share a VPN over an Android hotspot with no root: L×Box opens a proxy with a password, a laptop or second phone uses it. What works and what does not.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/share-vpn-hotspot-no-root/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="How to share a phone VPN over hotspot or Wi-Fi without root">
+<meta property="og:description" content="Share a VPN over an Android hotspot with no root: L×Box opens a proxy with a password, a laptop or second phone uses it. What works and what does not.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I share my phone's VPN over a hotspot without root?",
+   "description": "Share a VPN over an Android hotspot with no root: L×Box opens a proxy with a password, a laptop or second phone uses it. What works and what does not.",
+   "url": "https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I share my phone's VPN over a hotspot without root?",
+     "item": "https://leadaxe.github.io/LxBox/share-vpn-hotspot-no-root/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../share-vpn-hotspot-no-root/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/share-vpn-hotspot-no-root/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I share my phone's VPN over a hotspot without root?</h1>
+<p class="route"><span>laptop or second phone</span> <span>→ proxy on the phone</span> <span>→ L×Box</span> <span>→ your server</span> <span>→ internet</span></p>
+<p>Share it as a proxy. L×Box on Android can open a proxy port with a password for the local network. A laptop or a second phone enters the phone's address in its proxy settings and goes out through the same VPN. Root is not needed, and nothing is installed on the second device.</p>
+<p>The limit comes with the method: only programs that use a proxy go through the VPN. An ordinary hotspot, with nothing set on the client, sends its clients past the VPN.</p>
+<h2 id="set-up-the-phone">Set up the phone</h2>
+<ol><li>Turn on the <a href="https://support.google.com/android/answer/9059108">hotspot</a>, or connect both devices to the same home Wi-Fi.</li><li>In L×Box open <b>VPN Settings → Mode</b> and choose <b>VPN + Proxy</b>. The tunnel keeps working for the phone, and the proxy opens next to it. The other choice, <b>Proxy</b>, opens only the port and leaves Android's VPN slot free. The modes are compared <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#operating-mode-tunnel-local-proxy-or-both">in the guide</a>.</li><li>In <b>Local proxy</b> set:</li></ol>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Option</th><th scope="col">Value</th><th scope="col">Why</th></tr></thead><tbody><tr><td>Local proxy protocol</td><td>Mixed</td><td>HTTP and SOCKS5 on one port</td></tr><tr><td>Listen address</td><td><code>0.0.0.0</code></td><td>Makes the port visible to other devices</td></tr><tr><td>Listen port</td><td><code>2080</code></td><td>The default; 1024 to 65535 are allowed</td></tr><tr><td>Require auth</td><td>on</td><td>Cannot be turned off with this address</td></tr></tbody></table></div>
+<ol start="4"><li>Note <b>Proxy username</b> and <b>Proxy password</b>. The app creates the password itself.</li><li>Start the VPN.</li><li>Find the phone's address. On home Wi-Fi it is in Android Settings → Wi-Fi → the current network. On a hotspot it is the address the client shows as its gateway or router.</li></ol>
+<h2 id="set-up-the-second-device">Set up the second device</h2>
+<ul><li><b>Android.</b> Open the Wi-Fi network, choose to modify it, set Proxy to manual, enter the phone's address and the port.</li><li><b>Windows.</b> Use the manual proxy in <a href="https://support.microsoft.com/en-us/windows/use-a-proxy-server-in-windows-03096c53-0554-4ffe-b6ab-8b1deee8dae1">Windows network settings</a>.</li><li><b>Mac.</b> Use <a href="https://support.apple.com/guide/mac-help/change-proxy-settings-on-mac-mchlp2591/mac">Proxies in the network settings</a>. There is a field for the username and password.</li><li><b>One browser only.</b> Enter the proxy in the browser if it has its own proxy settings.</li></ul>
+<p>When the device or browser asks for a login, enter the username and password from step 4.</p>
+<h2 id="how-to-check">How to check</h2>
+<ol><li>On the second device open a page that shows your IP. It should be the address of your VPN server.</li><li>Turn the proxy off on that device and reload the page. The address changes to the carrier's or the home provider's.</li><li>If the page does not open, check the phone's address first. It can change after reconnecting.</li></ol>
+<p>Your routing rules apply to these connections too. With the INBOUND condition in a rule, guests from the proxy can go to a separate Direction. The full recipe is <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#share-the-vpn-with-other-devices-over-wi-fi">in the guide</a>.</p>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<ul><li><b>Not all traffic is covered.</b> Browsers and part of the apps follow the system proxy. Games, messengers and everything that ignores it go out directly.</li><li><b>A TV or console with no proxy field cannot use this.</b> On Android TV, install L×Box on the TV itself and <a href="../vpn-android-tv-setup-from-phone/">send the settings from the phone</a>.</li><li><b>Listen address is still <code>127.0.0.1</code>.</b> Then only the phone itself can reach the port.</li><li><b>A café or hotel network.</b> Do not open the proxy there: everyone in that network sees the port.</li><li><b>The phone's address does not work from outside.</b> Both devices have to be in one local network.</li><li><b>You need the whole hotspot in the VPN today.</b> The open-source <a href="https://github.com/Mygod/VPNHotspot">VPN Hotspot</a> does that, and its page states that root is required.</li></ul>
+<h2 id="planned">Planned</h2>
+<p>Sharing the whole hotspot through the VPN, with nothing to set on the client, may appear in L×Box. It does not exist now, and there is no date.</p>
+<p>If you need it, write to <a href="https://github.com/Leadaxe/LxBox/issues">L×Box issues</a>. Say which device you want to connect and whether it has a proxy field: that decides what gets built first.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../vpn-android-tv-setup-from-phone/">How do I set up a VPN on Android TV without typing with the remote?</a></li><li><a href="../vpn-off-home-wifi-on-public-wifi-android/">How do I use a VPN only on public Wi-Fi and not at home?</a></li><li><a href="../android-one-vpn-three-networks/">Why Android can't run three VPN apps at once, and how VLESS, Cloudflare WARP and Tailscale share one tunnel</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

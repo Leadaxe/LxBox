@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hysteria2, TUIC, NaiveProxy, AnyTLS: one Android client</title>
+<meta name="description" content="A Hysteria2 client for Android that also runs TUIC, NaiveProxy and AnyTLS. Which link each one needs, UDP or TCP, and how to test every server.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/hysteria2-tuic-naive-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Hysteria2, TUIC, NaiveProxy, AnyTLS: one Android client">
+<meta property="og:description" content="A Hysteria2 client for Android that also runs TUIC, NaiveProxy and AnyTLS. Which link each one needs, UDP or TCP, and how to test every server.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Which Android client runs Hysteria2, TUIC and NaiveProxy together?",
+   "description": "A Hysteria2 client for Android that also runs TUIC, NaiveProxy and AnyTLS. Which link each one needs, UDP or TCP, and how to test every server.",
+   "url": "https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Which Android client runs Hysteria2, TUIC and NaiveProxy together?",
+     "item": "https://leadaxe.github.io/LxBox/hysteria2-tuic-naive-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../hysteria2-tuic-naive-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/hysteria2-tuic-naive-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>Which Android client runs Hysteria2, TUIC and NaiveProxy together?</h1>
+<p class="route"><span>phone</span> <span>→ Hysteria2 or TUIC over UDP</span> <span>→ internet</span> <br><span>phone</span> <span>→ NaiveProxy or AnyTLS over TCP</span> <span>→ internet</span></p>
+<p>L×Box runs Hysteria2, TUIC v5, NaiveProxy and AnyTLS in one core. You paste a link or a subscription, and the servers appear in one list next to VLESS or WireGuard. Hysteria2 and TUIC travel over UDP, AnyTLS and the usual <code>naive+https</code> over TCP. It helps to keep one of each kind: when a network drops UDP, the TCP server still connects.</p>
+<h2 id="what-each-protocol-needs">What each protocol needs</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Protocol</th><th scope="col">Runs over</th><th scope="col">Link</th></tr></thead><tbody><tr><td><a href="https://v2.hysteria.network/">Hysteria2</a></td><td>QUIC (UDP)</td><td><code>hysteria2://password@host:443?sni=example.com#Name</code></td></tr><tr><td><a href="https://sing-box.sagernet.org/configuration/outbound/tuic/">TUIC v5</a></td><td>QUIC (UDP)</td><td><code>tuic://UUID:password@host:443?sni=example.com#Name</code></td></tr><tr><td><a href="https://github.com/klzgrad/naiveproxy">NaiveProxy</a></td><td>HTTPS (TCP)</td><td><code>naive+https://user:password@host#Name</code></td></tr><tr><td><a href="https://github.com/anytls/anytls-go">AnyTLS</a></td><td>TLS (TCP)</td><td><code>anytls://password@host:443?sni=example.com#Name</code></td></tr></tbody></table></div>
+<p>The short form <code>hy2://</code> works as well. For <code>naive+https</code> and <code>anytls</code> the port may be left out, and 443 is used. L×Box also reads <code>naive+quic</code> links; those need UDP. A sing-box JSON config can be pasted instead of a link.</p>
+<h2 id="add-the-servers">Add the servers</h2>
+<ol><li>Open <b>≡ → Subscriptions &amp; proxy</b>.</li><li>Put the link into <b>Subscription URL or proxy link</b> and tap <b>+</b>. A provider's subscription address goes into the same field, and <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#subscription--a-providers-server-list-that-updates-itself">its list updates itself</a>.</li><li>Repeat for the other servers.</li><li>Return to the home screen and tap <b>Start</b>.</li></ol>
+<p>A protocol is a property of the server, so you need a server that runs it. The app does not turn a VLESS server into a Hysteria2 one.</p>
+<h2 id="let-the-app-switch-between-udp-and-tcp">Let the app switch between UDP and TCP</h2>
+<ol><li>Open <b>Routing → Directions</b> and tap <code>VPN ①</code>. A <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#2-directions-sets-the-exits">direction</a> is a named exit that holds a set of servers.</li><li>In <b>Node filter (regex)</b> leave the servers you want: <code>^(Hy2|Naive)</code> matches names that start with Hy2 or Naive. An empty filter takes all of them. The line under the field counts the matches.</li><li>Check that <b>Include auto (urltest)</b> is on, and choose the <b>Mode</b>. <b>Fastest</b> uses the server with the lowest latency. <b>Priority failover</b> uses the first live one in list order, which suits "Hysteria2 while UDP works, NaiveProxy otherwise".</li><li>Tap <b>Save</b>, then select the auto entry of this direction on the home screen.</li></ol>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>With the VPN on, tap the speedometer above the server list. The ping is <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#ping-is-a-request-through-the-node-not-a-tcp-check">a request through each server</a>, not a check of an open port.</li><li>Open <b>Diagnostics</b> on the server's screen and tap <b>Run</b>. The trace shows the address that sites see through <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-sends-a-test-request-through-one-node">this one server</a>.</li><li>In the same tab run <b>STUN [UDP]</b>. It tells whether UDP from your apps passes through the server, which matters for calls and games.</li><li>Test on mobile data and on Wi-Fi separately. UDP may pass on one and not on the other.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>Hysteria2 and TUIC give <code>ERR</code>, AnyTLS and VLESS work.</b> The network probably drops UDP, or the one port. For a port, Hysteria2 has <a href="https://v2.hysteria.network/docs/advanced/Port-Hopping/">port hopping</a>: the link carries a range, for example <code>host:443,20000-30000</code>, and the server must be set up for it. If UDP is dropped as a whole, port hopping does not help, as the Hysteria docs say. Take a server over TCP.</p>
+<p><b>The obfuscation password.</b> If the Hysteria2 server uses <code>salamander</code>, the link needs both <code>obfs=salamander</code> and <code>obfs-password</code>. Without them the server does not answer.</p>
+<p><b><code>fp</code> and <code>pbk</code> in a Hysteria2 or TUIC link have no effect.</b> A browser fingerprint and REALITY belong to TLS over TCP. L×Box drops them and leaves a note on the server. AnyTLS does accept both.</p>
+<p><b>TLS fragmentation.</b> It splits the TLS handshake inside TCP, so there is nothing for it to split in QUIC, and it is not applied to NaiveProxy. The exceptions are in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#tls-fragmentation-splits-the-first-hops-tls-handshake">the TLS section</a> of the guide.</p>
+<p><b>A single word before <code>@</code> in a Naive link is the password.</b> With a user name write <code>user:password</code>.</p>
+<p><b>One server through another.</b> Hysteria2 and TUIC placed after an HTTP proxy do not connect, because that proxy carries no UDP. The guide lists <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-chain-needs-a-recent-core-and-compatible-hops">which hops fit together</a>.</p>
+<p><b>Clash YAML is not read.</b> Ask the provider for a list of links or a sing-box or Xray config. All fields of each link are in the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PROTOCOLS.md">protocol reference</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../vless-reality-xhttp-android/">How do I connect VLESS with REALITY or XHTTP on Android?</a></li><li><a href="../amneziawg-wireguard-obfuscation-android/">How do I set up AmneziaWG and WireGuard obfuscation on Android?</a></li><li><a href="../openvpn-wireguard-vless-one-app-android/">Can one Android app run OpenVPN together with WireGuard, VLESS and Tailscale?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

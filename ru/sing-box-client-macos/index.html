@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sing-box на macOS: Apple Silicon и старые Intel</title>
+<meta name="description" content="VLESS-клиент для Mac с окном вместо JSON: какая сборка нужна на Apple Silicon, Intel и macOS 10.13–11, как установить, добавить ссылку и проверить маршрут.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/sing-box-client-macos/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/sing-box-client-macos/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/sing-box-client-macos/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/sing-box-client-macos/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="sing-box на macOS: Apple Silicon и старые Intel">
+<meta property="og:description" content="VLESS-клиент для Mac с окном вместо JSON: какая сборка нужна на Apple Silicon, Intel и macOS 10.13–11, как установить, добавить ссылку и проверить маршрут.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/sing-box-client-macos/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Какой VLESS-клиент поставить на Mac, если он ещё и старый?",
+   "description": "VLESS-клиент для Mac с окном вместо JSON: какая сборка нужна на Apple Silicon, Intel и macOS 10.13–11, как установить, добавить ссылку и проверить маршрут.",
+   "url": "https://leadaxe.github.io/LxBox/ru/sing-box-client-macos/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/sing-box-client-macos/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Какой VLESS-клиент поставить на Mac, если он ещё и старый?",
+     "item": "https://leadaxe.github.io/LxBox/ru/sing-box-client-macos/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../sing-box-client-macos/" hreflang="en" lang="en">English</a><a href="../../ru/sing-box-client-macos/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Какой VLESS-клиент поставить на Mac, если он ещё и старый?</h1>
+<p class="route"><span>Mac</span> <span>→ Sing-Box Launcher</span> <span>→ ваш сервер</span> <span>→ интернет</span></p>
+<p><a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md">Sing-Box Launcher</a> — бесплатная программа с открытым кодом, которая управляет ядром sing-box через обычное окно. Она принимает подписку, ссылку <code>vless://</code> или файл WireGuard, JSON писать не нужно. Для Mac есть две сборки: универсальная и отдельная для Intel с macOS от 10.13 до 11.</p>
+<h2 id="какую-сборку-скачать">Какую сборку скачать</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Mac</th><th scope="col">macOS</th><th scope="col">Файл в выпуске</th></tr></thead><tbody><tr><td>Apple Silicon</td><td>13 Ventura и новее</td><td><code>…-macos.zip</code></td></tr><tr><td>Intel</td><td>12 Monterey и новее</td><td><code>…-macos.zip</code></td></tr><tr><td>Intel</td><td>от 10.13 High Sierra до 11 Big Sur</td><td><code>…-macos-catalina.zip</code></td></tr></tbody></table></div>
+<p>Оба файла лежат на <a href="https://github.com/Leadaxe/singbox-launcher/releases/latest">странице последнего выпуска</a>. Образа <code>.dmg</code> нет, программа приходит в ZIP. Процессор и версию системы показывает меню Apple → «Об этом Mac».</p>
+<p>На Intel с macOS старше 13 работает отдельная сборка ядра. В ней нет протокола <code>naive</code>: такие серверы не попадут в конфиг, программа об этом предупредит. VLESS остаётся.</p>
+<h2 id="установка">Установка</h2>
+<p><b>Скриптом.</b> Он сам выбирает сборку по версии macOS, кладёт программу в <code>/Applications</code>, снимает карантин и сразу скачивает ядро. <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/scripts/install-macos.sh">Текст скрипта</a> открыт, его можно прочитать до запуска.</p>
+<pre tabindex="0"><code>curl -fsSL https://raw.githubusercontent.com/Leadaxe/singbox-launcher/main/scripts/install-macos.sh | bash</code></pre>
+<p>В конце скрипт предложит создать защищённую копию ядра для системного VPN и один раз спросит пароль администратора. Если отказаться, пароль спросит сам лаунчер при первом запуске.</p>
+<p><b>Через Homebrew.</b> Пакет лежит в <a href="https://github.com/Leadaxe/homebrew-tap">Leadaxe/homebrew-tap</a>. Ядро скачается при первом открытии.</p>
+<pre tabindex="0"><code>brew install --cask leadaxe/tap/singbox-launcher</code></pre>
+<p><b>Вручную.</b> Распакуйте ZIP и выполните в папке с программой:</p>
+<pre tabindex="0"><code>xattr -cr &quot;singbox-launcher.app&quot; &amp;&amp; chmod +x &quot;singbox-launcher.app/Contents/MacOS/singbox-launcher&quot;</code></pre>
+<p>Если macOS всё равно не открывает программу, зайдите в <b>System Settings → Privacy &amp; Security</b> и нажмите <b>Open Anyway</b>. Эта кнопка описана <a href="https://support.apple.com/en-us/102445">в справке Apple</a>.</p>
+<h2 id="первый-сервер">Первый сервер</h2>
+<p>Названия кнопок — из английского интерфейса. Русский включается в <b>Settings → Language</b>.</p>
+<ol><li>Откройте вкладку <b>Local</b>. Если ядра ещё нет, нажмите <b>Download</b>.</li><li>Нажмите <b>⚙️ Configurator</b> и перейдите на вкладку <b>Sources</b>.</li><li>Вставьте адрес подписки, ссылку на сервер или текст WireGuard <code>.conf</code> и нажмите <b>Add</b>.</li><li>Просмотрите <b>Rules</b> и <b>DNS</b>. Готовые наборы правил разобраны <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md#декларативная-маршрутизация-через-preset-bundles">в описании программы</a>.</li><li>Нажмите <b>Save</b>, вернитесь на <b>Local</b> и нажмите <b>Start</b>.</li></ol>
+<p>Своего сервера нет? На пустой вкладке <b>Sources</b> есть кнопка <b>Get free WARP servers</b>: лаунчер зарегистрирует учётную запись Cloudflare WARP и добавит её серверы.</p>
+<p>Если на телефоне уже настроен L×Box, набирать всё заново не придётся. В приложении есть <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#transfer-to-desktop-переносит-общую-часть-настроек-в-десктопный-лаунчер">Transfer to desktop</a>, а лаунчер читает этот файл в <b>Configurator → Final → Backup</b>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>В левой колонке <b>Local</b> видны серверы и их пинг.</li><li>На вкладке <b>Diagnostics</b> есть ссылки <b>IP Check Services</b>. Открытая страница должна показать адрес вашего сервера.</li><li>Кнопка <b>Traffic profiler</b> под Start/Stop показывает соединения: какая программа их открыла, куда и через какой сервер.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<ul><li><b>Программа не подписана сертификатом разработчика Apple.</b> Поэтому macOS переспрашивает при первом открытии, и поэтому нужен шаг с карантином.</li><li><b>Apple Silicon и macOS 12.</b> Окно откроется, но ядру нужна macOS 13.</li><li><b><code>curl: (60) … certificate is not yet valid</code>.</b> На Mac отстают часы. Включите автоматическую дату и время и повторите команду.</li><li><b>DNS идёт мимо туннеля.</b> macOS отправляет системные DNS-запросы через физический интерфейс, и правила DNS на них могут не действовать. Причина и обходной приём — <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#tun-поднят-но-dns-запросы-идут-мимо-туннеля">в «Решении проблем»</a>.</li><li><b>Ядро не стартует.</b> Откройте <b>Diagnostics → Log window</b> и найдите строку с <code>FATAL</code>: в ней названо место ошибки в конфиге.</li><li><b>Нужен только sing-box и свой JSON.</b> У проекта sing-box есть <a href="https://sing-box.sagernet.org/en/docs/clients/apple/">собственный клиент для Apple</a>, ему нужна macOS 13 или новее.</li></ul>
+<p>Тот же лаунчер работает <a href="../sing-box-gui-windows/">на Windows</a> и управляет <a href="../manage-sing-box-openwrt-remote/">sing-box на роутере</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../sing-box-gui-windows/">Как запустить sing-box на Windows через окно, а не через командную строку?</a></li><li><a href="../manage-sing-box-openwrt-remote/">Как управлять sing-box на роутере и не править JSON по SSH?</a></li><li><a href="../sing-box-iphone/">Есть ли sing-box на айфон и можно ли перенести туда настройки L×Box?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

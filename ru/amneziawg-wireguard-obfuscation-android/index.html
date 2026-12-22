@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AmneziaWG на Android: обфускация WireGuard и импорт vpn://</title>
+<meta name="description" content="Настройка AmneziaWG на Android в L×Box: импорт .conf, QR-кода и ключа vpn://, пакеты-приманки для обычного сервера WireGuard, проверка.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="AmneziaWG на Android: обфускация WireGuard и импорт vpn://">
+<meta property="og:description" content="Настройка AmneziaWG на Android в L×Box: импорт .conf, QR-кода и ключа vpn://, пакеты-приманки для обычного сервера WireGuard, проверка.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как настроить AmneziaWG на Android и замаскировать WireGuard?",
+   "description": "Настройка AmneziaWG на Android в L×Box: импорт .conf, QR-кода и ключа vpn://, пакеты-приманки для обычного сервера WireGuard, проверка.",
+   "url": "https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как настроить AmneziaWG на Android и замаскировать WireGuard?",
+     "item": "https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../amneziawg-wireguard-obfuscation-android/" hreflang="en" lang="en">English</a><a href="../../ru/amneziawg-wireguard-obfuscation-android/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как настроить AmneziaWG на Android и замаскировать WireGuard?</h1>
+<p class="route"><span>телефон</span> <span>→ приманки</span> <span>+ WireGuard</span> <span>→ ваш сервер</span> <br><span>телефон</span> <span>→ AmneziaWG</span> <span>→ сервер AmneziaWG</span></p>
+<p>L×Box принимает сервер AmneziaWG файлом <code>.conf</code>, QR-кодом, ссылкой <code>awg://</code> или ключом <code>vpn://</code> из AmneziaVPN. Обычный сервер WireGuard можно замаскировать с одной стороны, с телефона: настройка <b>Masquerade</b> шлёт перед рукопожатием пакеты-приманки, на сервере менять ничего не нужно.</p>
+<h2 id="что-меняет-обфускация">Что меняет обфускация</h2>
+<p>У WireGuard постоянные заголовки и размеры пакетов рукопожатия, поэтому классификатор трафика (DPI) его узнаёт. Авторы WireGuard прячут трафик не сами, а оставляют это внешнему слою, о чём пишут в <a href="https://www.wireguard.com/known-limitations/">известных ограничениях</a>. <a href="https://docs.amnezia.org/documentation/amnezia-wg/">AmneziaWG</a> оставляет криптографию WireGuard прежней и меняет вид пакетов.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Поля в конфиге</th><th scope="col">Что делают</th><th scope="col">Должны совпадать с сервером</th></tr></thead><tbody><tr><td><code>Jc</code>, <code>Jmin</code>, <code>Jmax</code></td><td>мусорные пакеты перед рукопожатием</td><td>нет</td></tr><tr><td><code>I1</code>–<code>I5</code></td><td>приманки под другой протокол поверх UDP</td><td>нет</td></tr><tr><td><code>S1</code>, <code>S2</code>, <code>H1</code>–<code>H4</code></td><td>добавка к рукопожатию, свои заголовки пакетов</td><td>да</td></tr><tr><td><code>S3</code>, <code>S4</code>, диапазоны в <code>H1</code>–<code>H4</code></td><td>AmneziaWG 2.0: добавка к пакетам данных, меняющиеся заголовки</td><td>да</td></tr><tr><td><code>HeaderProtectionKey</code></td><td>AmneziaWG 3: скрывает служебную часть пакетов</td><td>да</td></tr></tbody></table></div>
+<p>L×Box читает все эти поля. Их список есть в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PROTOCOLS.md#85-amneziawg-awg-awg2">справочнике протоколов</a> (на английском).</p>
+<h2 id="импорт-сервера-amneziawg">Импорт сервера AmneziaWG</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<ol><li>Откройте <b>≡ → Subscriptions &amp; proxy</b>.</li><li><p>Выберите способ под то, что у вас есть:</p>
+<ul><li>файл <code>.conf</code> — <b>⋮ → Import from file…</b>;</li><li>текст конфига, ссылка <code>awg://</code> или ключ <code>vpn://</code> — <b>⋮ → Paste from clipboard</b>;</li><li>QR-код — <b>⋮ → Scan QR code</b>.</li></ul></li><li>Нажмите на сервер. На вкладке <b>WireGuard</b> лежит исходный текст, на вкладке <b>INI</b> — тот же сервер в виде конфига. Сверьте значения <code>S</code> и <code>H</code> с сервером.</li><li>Вернитесь на главный экран и нажмите <b>Start</b>.</li></ol>
+<p>В ключе <code>vpn://</code> бывает несколько протоколов одного сервера. L×Box берёт из него WireGuard и AmneziaWG, остальные пропускает. Для сервера, добавленного ключом, AmneziaVPN этот ключ больше не показывает, а её файл <code>.backup</code> зашифрован. Ищите исходный ключ в сообщении или письме, с которым он пришёл. Весь переезд со снимками экрана описан в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/MIGRATION.ru.md">инструкции по переносу</a>.</p>
+<h2 id="маскировка-обычного-сервера-wireguard">Маскировка обычного сервера WireGuard</h2>
+<ol><li>Добавьте сервер. Приложение WireGuard отдаёт туннели архивом zip (<b>⋮ → Settings → Export tunnels to zip file</b>). L×Box архивы не открывает: сначала извлеките <code>.conf</code>, потом выберите <b>Import from file…</b>.</li><li>Нажмите на сервер и откройте <b>Node → Masquerade</b>.</li><li>Выберите протокол. Для <b>QUIC</b> нужен домен, он станет именем сервера внутри приманки. Для <b>STUN</b> домен не нужен. Есть ещё <b>DNS</b> и <b>SIP</b>.</li><li>Выбор сохраняется сразу. Нажмите <b>Start</b> на главном экране.</li></ol>
+<p>Обычный сервер WireGuard отбрасывает приманки и отвечает на рукопожатие, которое идёт следом. В списке такой сервер подписан как AmneziaWG. Если в конфиге уже есть свой <code>I1</code>, раздел выключен: приманка задана вручную.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>При включённом VPN нажмите на спидометр над списком серверов. Пинг — это <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#пинг--это-запрос-через-узел-а-не-tcp-проверка">запрос через сервер</a>: если появилось число, данные проходят в обе стороны.</li><li>Откройте у сервера вкладку <b>Diagnostics</b> и нажмите <b>Run</b>. <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#вкладка-diagnostics-отправляет-проверочный-запрос-через-один-узел">Cloudflare trace</a> покажет адрес, который видят сайты. Там должен быть адрес вашего сервера.</li><li>Сравните в одной сети две копии сервера, с маскировкой и без неё. Если отвечают обе, маскировка в этой сети не нужна.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Подключено, а данных нет.</b> Проверьте, что значения <code>S</code> и <code>H</code> те же, что на сервере. Если они разные, ошибки AmneziaWG не показывает. Скопируйте конфиг с сервера заново.</p>
+<p><b>Маленькие страницы открываются, большие висят.</b> Дело в размере пакета. <code>S4</code> добавляет байты к каждому пакету данных, и такому серверу нужен MTU поменьше. Как его подобрать, описано в статье <a href="../mtu-mobile-network/">про MTU в мобильной сети</a>.</p>
+<p><b>Сеть не пропускает UDP.</b> WireGuard и AmneziaWG работают только по UDP, маскировка этого не меняет. Нужен сервер поверх TCP: <a href="../vless-reality-xhttp-android/">VLESS</a> либо <a href="../hysteria2-tuic-naive-android/">NaïveProxy и AnyTLS</a>.</p>
+<p><b><code>HeaderProtectionKey</code> и короткие добавки.</b> С этим ключом каждое из <code>S1</code>–<code>S4</code> должно быть не меньше 12. Сервер с меньшими значениями L×Box не добавит.</p>
+<p><b>Туннель засыпает без дела.</b> L×Box останавливает простаивающие туннели WireGuard и будит их первым запросом. Сроки задаются в <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#wireguard-усыпляет-простаивающие-wireguard-туннели">VPN Settings → Core → WireGuard</a>.</p>
+<p><b>Для конкретной сети гарантии нет.</b> Какая приманка пройдёт, зависит от оператора. Если вы маскируете Cloudflare WARP, мастер умеет собрать папку вариантов для сравнения: <a href="../warp-not-connecting/">WARP не подключается</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../warp-not-connecting/">WARP не подключается на телефоне. Что делать?</a></li><li><a href="../mtu-mobile-network/">Какой MTU ставить WireGuard на Android в мобильной сети?</a></li><li><a href="../wireguard-and-warp-android/">Как включить WireGuard и Cloudflare WARP одновременно на Android?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sing-box на Android: импорт ссылки, подписки и JSON</title>
+<meta name="description" content="Как пользоваться sing-box на Android и не писать конфиг: вставьте в L×Box ссылку на сервер, подписку или готовый JSON. Что переносится, а что нет.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/sing-box-android-import-config/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/sing-box-android-import-config/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/sing-box-android-import-config/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/sing-box-android-import-config/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="sing-box на Android: импорт ссылки, подписки и JSON">
+<meta property="og:description" content="Как пользоваться sing-box на Android и не писать конфиг: вставьте в L×Box ссылку на сервер, подписку или готовый JSON. Что переносится, а что нет.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/sing-box-android-import-config/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как пользоваться sing-box на Android, не редактируя JSON?",
+   "description": "Как пользоваться sing-box на Android и не писать конфиг: вставьте в L×Box ссылку на сервер, подписку или готовый JSON. Что переносится, а что нет.",
+   "url": "https://leadaxe.github.io/LxBox/ru/sing-box-android-import-config/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/sing-box-android-import-config/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как пользоваться sing-box на Android, не редактируя JSON?",
+     "item": "https://leadaxe.github.io/LxBox/ru/sing-box-android-import-config/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../sing-box-android-import-config/" hreflang="en" lang="en">English</a><a href="../../ru/sing-box-android-import-config/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как пользоваться sing-box на Android, не редактируя JSON?</h1>
+<p class="route"><span>ссылка, подписка или JSON</span> <span>→ L×Box</span> <span>→ конфиг sing-box</span> <span>→ интернет</span></p>
+<p>Скопируйте то, что у вас есть, — ссылку на сервер, адрес подписки или JSON — и вставьте в L×Box. Приложение узнает формат, заберёт серверы и само соберёт <a href="https://sing-box.sagernet.org/en/docs/configuration/">конфиг sing-box</a> по вашим настройкам. Правила, DNS и выбор сервера настраиваются на экранах.</p>
+<p>Внутри работает ядро <a href="https://github.com/Leadaxe/sing-box-lx">sing-box-lx</a>, наш форк sing-box.</p>
+<h2 id="какое-приложение-выбрать">Какое приложение выбрать</h2>
+<p>Клиент самого проекта, <a href="https://sing-box.sagernet.org/en/docs/clients/android/">sing-box for Android</a>, запускает файлы конфигурации. Берите его, если есть полный конфиг и он должен работать ровно так, как написан. L×Box подойдёт, если у вас есть серверы, а остальное хочется настроить с телефона.</p>
+<h2 id="импорт-за-три-шага">Импорт за три шага</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<ol><li>Скопируйте ссылку, адрес или текст JSON.</li><li>В L×Box откройте <b>≡ → Subscriptions &amp; proxy</b> и нажмите <b>⋮ → Paste from clipboard</b>. Для QR-кода есть <b>⋮ → Scan QR code</b>, для файла — <b>⋮ → Import from file…</b>.</li><li>В окне написано, что распознано. Подтвердите, вернитесь на главный экран и нажмите <b>Start</b>.</li></ol>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Что вставили</th><th scope="col">Что получится</th></tr></thead><tbody><tr><td><code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hysteria2://</code>, <code>tuic://</code>, <code>wireguard://</code> и другие</td><td>один <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#одиночный-сервер--одна-запись-добавленная-вручную">сервер</a></td></tr><tr><td>Адрес подписки <code>https://</code></td><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#подписка--список-серверов-от-провайдера-который-обновляется-сам">список серверов</a>, который обновляется сам</td></tr><tr><td>Один outbound из JSON sing-box</td><td>один сервер</td></tr><tr><td>Массив outbound или целый конфиг</td><td>все серверы из него</td></tr><tr><td>Текст <code>.conf</code> от WireGuard</td><td>один сервер</td></tr></tbody></table></div>
+<p>В ответе подписки могут быть ссылки, Base64, JSON sing-box или JSON Xray: формат определяется сам. Список обновляется с интервалом, который задал провайдер, а если он не задан — раз в 24 часа. Когда загрузка не удалась, остаётся прежний список.</p>
+<h2 id="что-будет-с-целым-конфигом">Что будет с целым конфигом</h2>
+<p>Из полного конфига L×Box берёт серверы из <code>outbounds</code> и <code>endpoints</code>, цепочки <code>detour</code> между ними и группы <code>urltest</code>. Разделы <code>route</code>, <code>dns</code>, <code>inbounds</code>, <code>log</code> и <code>experimental</code> не переносятся. Окно импорта перечислит их в строке <code>Not imported:</code>.</p>
+<p>Для этих частей есть свои экраны:</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">В конфиге</th><th scope="col">В L×Box</th></tr></thead><tbody><tr><td><code>selector</code></td><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы"><b>Routing → Directions</b></a></td></tr><tr><td><code>route.rules</code></td><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#3-rules-задаёт-исключения-и-выход-по-умолчанию"><b>Routing → Rules</b></a></td></tr><tr><td><code>route.final</code></td><td>последняя строка Rules, <b>Default traffic (no rule matched)</b></td></tr><tr><td><code>dns</code></td><td><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#4-dns-решает-каким-сервером-резолвится-каждое-имя"><b>Routing → DNS</b></a></td></tr><tr><td><code>inbounds</code></td><td><b>VPN Settings → Mode</b></td></tr></tbody></table></div>
+<p>От JSON отказываться не обязательно. Правило можно записать как <b>Raw JSON</b> прямо в редакторе. А если чего-то нет на экранах, добавьте <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#миксины-сохраняют-правки-при-пересборке">миксин</a>: это небольшая правка JSON, которая применяется при каждой сборке.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>После <b>Start</b> серверы видны на главном экране. Нажмите на спидометр, чтобы измерить пинг. Это <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#пинг--это-запрос-через-узел-а-не-tcp-проверка">настоящий запрос через сервер</a>.</li><li>Откройте любой сайт, который показывает ваш IP.</li><li><b>≡ → Config Editor</b> показывает готовый JSON, который получило ядро. По нему удобно и изучать формат.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Правка в Config Editor пропала.</b> Она живёт <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#config-editor-правит-конфиг-ядра-до-следующей-пересборки">до следующей пересборки</a>, то есть до смены настроек или обновления подписки. Используйте миксин или правило Raw JSON. Весь файл закрепляет <b>Lock config (debug)</b> в <b>App Settings → Diagnostics</b>; переключатель виден при включённом Debug API. Пока он включён, изменения на экранах до VPN не доходят.</p>
+<p><b>Конфиг сохранился, а VPN не запускается.</b> <b>Save</b> проверяет только синтаксис JSON. Об ошибке в поле ядро сообщит при запуске.</p>
+<p><b>Не видно правил из моего конфига.</b> Они не переносятся. Прежде чем писать их заново, посмотрите <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#presets--каталог-готовых-правил-для-копирования-в-rules">готовые правила</a>: частые случаи там уже есть.</p>
+<p><b>Часть серверов пропущена.</b> Сервер неподдерживаемого типа не добавляется, а у соседнего появляется предупреждение об этом.</p>
+<p><b>Исчезли комментарии.</b> В JSON одного сервера они сохраняются. Целый конфиг разбирается на серверы, и комментарии из него теряются.</p>
+<p><b>Файл <code>.ovpn</code>.</b> Напрямую он не читается. Сервер описывают в JSON, есть <a href="../openvpn-wireguard-vless-one-app-android/">пример</a>.</p>
+<p>Чужой конфиг прочитайте, прежде чем вставлять: его серверы увидят, куда идут ваши соединения.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../openvpn-wireguard-vless-one-app-android/">Можно ли держать OpenVPN, WireGuard, VLESS и Tailscale в одном приложении на Android?</a></li><li><a href="../auto-switch-vpn-servers/">Как сделать, чтобы VPN сам переключался на другой сервер?</a></li><li><a href="../vpn-android-tv-setup-from-phone/">Как настроить VPN на Android TV, не набирая ничего пультом?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

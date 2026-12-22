@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sing-box GUI for Windows: install and add your first server</title>
+<meta name="description" content="Install a sing-box GUI on Windows 10, 11 or 7, get past the SmartScreen notice, paste a VLESS link or subscription and check which program uses the VPN.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/sing-box-gui-windows/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/sing-box-gui-windows/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/sing-box-gui-windows/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="sing-box GUI for Windows: install and add your first server">
+<meta property="og:description" content="Install a sing-box GUI on Windows 10, 11 or 7, get past the SmartScreen notice, paste a VLESS link or subscription and check which program uses the VPN.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/sing-box-gui-windows/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I run sing-box on Windows with a normal window?",
+   "description": "Install a sing-box GUI on Windows 10, 11 or 7, get past the SmartScreen notice, paste a VLESS link or subscription and check which program uses the VPN.",
+   "url": "https://leadaxe.github.io/LxBox/sing-box-gui-windows/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/sing-box-gui-windows/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I run sing-box on Windows with a normal window?",
+     "item": "https://leadaxe.github.io/LxBox/sing-box-gui-windows/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../sing-box-gui-windows/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/sing-box-gui-windows/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I run sing-box on Windows with a normal window?</h1>
+<p class="route"><span>Windows</span> <span>→ Sing-Box Launcher</span> <span>→ your server</span> <span>→ internet</span></p>
+<p><a href="https://github.com/Leadaxe/singbox-launcher">Sing-Box Launcher</a> is a free open-source sing-box GUI for Windows. The installer already contains the core and the network driver. You paste a link or a subscription, press <b>Save</b>, press <b>Start</b>, and there is no JSON to write.</p>
+<h2 id="pick-the-file">Pick the file</h2>
+<p>All files are on the <a href="https://github.com/Leadaxe/singbox-launcher/releases/latest">latest release page</a>.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Windows</th><th scope="col">File</th><th scope="col">What is inside</th></tr></thead><tbody><tr><td>10 / 11 x64</td><td><code>…-win64-setup.exe</code></td><td>Installer with everything included</td></tr><tr><td>10 / 11 x64</td><td><code>…-win64-full.zip</code></td><td>Portable copy with everything included</td></tr><tr><td>10 / 11 x64</td><td><code>…-win64.zip</code></td><td>Portable copy, the core downloads from the window</td></tr><tr><td>7, x86 or x64</td><td><code>…-win7-32.zip</code></td><td>Separate build, always runs as administrator</td></tr></tbody></table></div>
+<p>The installer asks for administrator rights once. The program goes to <code>C:\Program Files</code>, your settings to <code>%LOCALAPPDATA%\singbox-launcher</code>. Unpack a portable copy into a folder you can write to: its settings stay next to the program.</p>
+<h2 id="install">Install</h2>
+<ol><li>Run the installer. It is not code-signed yet, so Windows may show "Windows protected your PC".</li><li><p>Before you continue, compare the file with <code>checksums.txt</code> from the same release:</p>
+<pre tabindex="0"><code>Get-FileHash .\singbox-launcher-&lt;version&gt;-win64-setup.exe</code></pre></li><li>If the hash matches, choose <b>More info → Run anyway</b>.</li><li>Open the launcher. With <code>…-win64.zip</code>, press <b>Download</b> on the <b>Local</b> tab, then <b>Download wintun.dll</b>. <a href="https://www.wintun.net/">Wintun</a> is the driver that creates the VPN network adapter.</li></ol>
+<h2 id="add-the-first-server">Add the first server</h2>
+<ol><li>Press <b>⚙️ Configurator</b> and open the <b>Sources</b> tab.</li><li>Paste a subscription URL, a server link (<code>vless://</code>, <code>trojan://</code>, <code>hysteria2://</code>, <code>ss://</code>) or the text of a WireGuard <code>.conf</code>, and press <b>Add</b>.</li><li>To fill in a form instead, use <b>⋮ → Add server</b>.</li><li>Look through <b>Rules</b> and <b>DNS</b>. The ready-made rule sets are described <a href="https://github.com/Leadaxe/singbox-launcher#declarative-routing-with-preset-bundles">in the README</a>.</li><li>Press <b>Save</b>, return to <b>Local</b> and press <b>Start</b>.</li></ol>
+<p>With no server at hand, press <b>Get free WARP servers</b> on the empty <b>Sources</b> tab. The launcher registers a Cloudflare WARP account and adds its servers.</p>
+<h2 id="system-vpn-or-proxy">System VPN or proxy</h2>
+<p>By default the launcher uses TUN: a network adapter that takes traffic from every program. Windows lets only administrators create it. If the launcher runs without these rights, <b>Start</b> opens a dialog:</p>
+<ul><li><b>Restart as administrator</b> keeps TUN. Windows asks for confirmation, and the launcher restarts with the same settings.</li><li><b>Switch to proxy mode</b> works without administrator rights. Browsers and other programs that follow the Windows system proxy go through the VPN. The rest connect directly.</li></ul>
+<p>To start with the computer, use <b>Settings → Connection → Start with Windows</b> and <b>Connect VPN at sign-in</b>.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>The left column of <b>Local</b> shows the servers and their ping.</li><li>Open a site from <b>Diagnostics → IP Check Services</b>. It should show your server's address.</li><li>Press <b>Traffic profiler</b> under Start/Stop. It shows which process opened a connection, where it goes and through which server. A program missing here in proxy mode does not follow the system proxy.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<ul><li><b>The antivirus removed <code>sing-box.exe</code>.</b> Restore it from quarantine and exclude the program and data folders. The steps are <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#the-antivirus-deletes-or-blocks-the-launcher-or-sing-boxexe">in the troubleshooting guide</a>.</li><li><b>Start asks about administrator rights.</b> This is the TUN dialog described above. More detail is <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#start-shows-tun-needs-administrator-rights">in the same guide</a>.</li><li><b><code>set ipv6 address: Element not found</code>.</b> IPv6 is turned off in Windows. The launcher offers <b>Start without IPv6</b>.</li><li><b>The core stops at once.</b> Open <b>Diagnostics → Log window</b> and find the <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.md#the-core-does-not-start-the-log-says-fatal">line with <code>FATAL</code></a>.</li><li><b>The subscription loads empty.</b> The provider may count devices. Check <b>Send device ID</b> in the launcher's settings.</li><li><b>Windows 7</b> has no installer and no start with Windows.</li></ul>
+<p>The launcher also runs <a href="../sing-box-client-macos/">on a Mac</a> and can manage <a href="../manage-sing-box-openwrt-remote/">sing-box on an OpenWrt router</a>. Bug reports go to <a href="https://github.com/Leadaxe/singbox-launcher/issues">GitHub issues</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../sing-box-client-macos/">Which sing-box client works on my Mac, including an old Intel one?</a></li><li><a href="../manage-sing-box-openwrt-remote/">How do I manage sing-box on a router without editing JSON over SSH?</a></li><li><a href="../free-vpn-android-without-server/">How do I get a free VPN on Android without my own server?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

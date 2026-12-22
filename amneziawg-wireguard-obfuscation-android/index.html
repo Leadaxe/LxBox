@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AmneziaWG on Android: WireGuard obfuscation, vpn:// import</title>
+<meta name="description" content="WireGuard obfuscation on Android in L×Box: import an AmneziaWG .conf, QR code or vpn:// key, or add decoy packets to a plain WireGuard server.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/amneziawg-wireguard-obfuscation-android/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="AmneziaWG on Android: WireGuard obfuscation, vpn:// import">
+<meta property="og:description" content="WireGuard obfuscation on Android in L×Box: import an AmneziaWG .conf, QR code or vpn:// key, or add decoy packets to a plain WireGuard server.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I set up AmneziaWG and WireGuard obfuscation on Android?",
+   "description": "WireGuard obfuscation on Android in L×Box: import an AmneziaWG .conf, QR code or vpn:// key, or add decoy packets to a plain WireGuard server.",
+   "url": "https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I set up AmneziaWG and WireGuard obfuscation on Android?",
+     "item": "https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../amneziawg-wireguard-obfuscation-android/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/amneziawg-wireguard-obfuscation-android/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I set up AmneziaWG and WireGuard obfuscation on Android?</h1>
+<p class="route"><span>phone</span> <span>→ decoy packets</span> <span>+ WireGuard</span> <span>→ your server</span> <br><span>phone</span> <span>→ AmneziaWG</span> <span>→ AmneziaWG server</span></p>
+<p>L×Box imports an AmneziaWG server from a <code>.conf</code> file, a QR code, an <code>awg://</code> link or a <code>vpn://</code> key from AmneziaVPN. A plain WireGuard server can be masked from the phone alone: its <b>Masquerade</b> setting sends decoy packets before the handshake, and the server needs no changes.</p>
+<h2 id="what-obfuscation-changes">What obfuscation changes</h2>
+<p>WireGuard has fixed packet headers and handshake sizes, so a traffic classifier (DPI) can recognise it. Hiding that is outside the protocol's goals: the WireGuard authors list it under <a href="https://www.wireguard.com/known-limitations/">known limitations</a>. <a href="https://docs.amnezia.org/documentation/amnezia-wg/">AmneziaWG</a> keeps WireGuard's cryptography and changes what the packets look like.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Fields in the config</th><th scope="col">What they do</th><th scope="col">Server must match</th></tr></thead><tbody><tr><td><code>Jc</code>, <code>Jmin</code>, <code>Jmax</code></td><td>junk packets before the handshake</td><td>no</td></tr><tr><td><code>I1</code>–<code>I5</code></td><td>decoy packets that imitate another UDP protocol</td><td>no</td></tr><tr><td><code>S1</code>, <code>S2</code>, <code>H1</code>–<code>H4</code></td><td>padding of the handshake, custom packet headers</td><td>yes</td></tr><tr><td><code>S3</code>, <code>S4</code>, ranges in <code>H1</code>–<code>H4</code></td><td>AmneziaWG 2.0: padding of data packets, changing headers</td><td>yes</td></tr><tr><td><code>HeaderProtectionKey</code></td><td>AmneziaWG 3: hides the service part of packets</td><td>yes</td></tr></tbody></table></div>
+<p>L×Box reads all of these. The field list is in the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PROTOCOLS.md#85-amneziawg-awg-awg2">protocol reference</a>.</p>
+<h2 id="import-an-amneziawg-server">Import an AmneziaWG server</h2>
+<ol><li>Open <b>≡ → Subscriptions &amp; proxy</b>.</li><li><p>Pick the way that fits what you have:</p>
+<ul><li>a <code>.conf</code> file: <b>⋮ → Import from file…</b>;</li><li>the text of the config, an <code>awg://</code> link or a <code>vpn://</code> key: <b>⋮ → Paste from clipboard</b>;</li><li>a QR code: <b>⋮ → Scan QR code</b>.</li></ul></li><li>Tap the server. The <b>WireGuard</b> tab shows the source text, and <b>INI</b> shows the same server as a config. Compare the <code>S</code> and <code>H</code> values with the server.</li><li>Go back to the home screen and tap <b>Start</b>.</li></ol>
+<p>A <code>vpn://</code> key can describe several protocols of one server. L×Box takes WireGuard and AmneziaWG from it and skips the rest. For a server that was added by key, AmneziaVPN does not show the key again, and its <code>.backup</code> file is encrypted, so look for the original key in the message or email it came in. The <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/MIGRATION.md">migration guide</a> has screenshots of the whole move.</p>
+<h2 id="mask-a-plain-wireguard-server">Mask a plain WireGuard server</h2>
+<ol><li>Import the server. The WireGuard app gives its tunnels as a zip archive (<b>⋮ → Settings → Export tunnels to zip file</b>). L×Box does not open archives, so extract the <code>.conf</code> first and then use <b>Import from file…</b>.</li><li>Tap the server and open <b>Node → Masquerade</b>.</li><li>Choose a protocol. <b>QUIC</b> needs a domain, which becomes the server name inside the decoy. <b>STUN</b> does not need one. <b>DNS</b> and <b>SIP</b> are also there.</li><li>The choice is saved at once. Tap <b>Start</b> on the home screen.</li></ol>
+<p>A plain WireGuard server drops the decoys and answers the normal handshake that follows. The app labels such a server AmneziaWG. If the config already has its own <code>I1</code>, the section is off, because the decoy is set by hand.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>With the VPN on, tap the speedometer above the server list. The ping is <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#ping-is-a-request-through-the-node-not-a-tcp-check">a request through the server</a>, so a number means that data passes both ways.</li><li>Open the server's <b>Diagnostics</b> tab and tap <b>Run</b>. The <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#the-diagnostics-tab-sends-a-test-request-through-one-node">Cloudflare trace</a> shows the address that sites see. It must be the address of your server.</li><li>Compare two copies of one server, with masquerade and without it, on the same network. If both answer, the network does not need the masking.</li></ul>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>Connected, but no data.</b> Check that the <code>S</code> and <code>H</code> values are the same as on the server. AmneziaWG reports no error when they differ. Copy the config from the server again.</p>
+<p><b>Small pages open, large ones hang.</b> This is a question of packet size. <code>S4</code> adds bytes to every data packet, so such a server needs a lower MTU. See <a href="../mtu-mobile-network/">MTU on mobile networks</a>.</p>
+<p><b>The network drops UDP.</b> WireGuard and AmneziaWG work over UDP only, and masking does not change that. Use a server over TCP: <a href="../vless-reality-xhttp-android/">VLESS</a>, or <a href="../hysteria2-tuic-naive-android/">NaiveProxy and AnyTLS</a>.</p>
+<p><b><code>HeaderProtectionKey</code> and short padding.</b> The key needs <code>S1</code>–<code>S4</code> of at least 12 each. With smaller values L×Box does not add the server.</p>
+<p><b>The tunnel sleeps when idle.</b> L×Box suspends unused WireGuard tunnels and wakes them on the first request. The timings are in <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#wireguard-puts-idle-wireguard-tunnels-to-sleep">VPN Settings → Core → WireGuard</a>.</p>
+<p><b>No guarantee for a given network.</b> Which decoy passes depends on the operator. If Cloudflare WARP is what you are masking, the wizard can build a folder of variants to compare: see <a href="../warp-not-connecting/">WARP does not connect</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../warp-not-connecting/">WARP is not connecting on my phone. What do I do?</a></li><li><a href="../mtu-mobile-network/">What MTU should WireGuard use on Android in a mobile network?</a></li><li><a href="../wireguard-and-warp-android/">How do I run WireGuard and Cloudflare WARP at the same time on Android?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

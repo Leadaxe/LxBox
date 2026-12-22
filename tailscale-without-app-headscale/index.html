@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tailscale on Android without the Tailscale app, or Headscale</title>
+<meta name="description" content="Join a tailnet from Android without the official client: a Tailscale node in L×Box with an auth key, or your Headscale address in Control URL. All steps.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/tailscale-without-app-headscale/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Tailscale on Android without the Tailscale app, or Headscale">
+<meta property="og:description" content="Join a tailnet from Android without the official client: a Tailscale node in L×Box with an auth key, or your Headscale address in Control URL. All steps.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "How do I use Tailscale on Android without installing the Tailscale app?",
+   "description": "Join a tailnet from Android without the official client: a Tailscale node in L×Box with an auth key, or your Headscale address in Control URL. All steps.",
+   "url": "https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/",
+   "inLanguage": "en",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Cases",
+     "item": "https://leadaxe.github.io/LxBox/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "How do I use Tailscale on Android without installing the Tailscale app?",
+     "item": "https://leadaxe.github.io/LxBox/tailscale-without-app-headscale/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Language"><a href="../tailscale-without-app-headscale/" hreflang="en" lang="en" aria-current="page">English</a><a href="../ru/tailscale-without-app-headscale/" hreflang="ru" lang="ru">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Breadcrumb"><a href="../">L×Box</a> › <a href="../cases/">Cases</a></nav>
+<article class="art">
+<h1>How do I use Tailscale on Android without installing the Tailscale app?</h1>
+<p class="route"><span>phone</span> <span>→ L×Box</span> <span>→ machines of your tailnet</span> <br><span>phone</span> <span>→ your VPN server or directly</span> <span>→ internet</span></p>
+<p>Add the tailnet to L×Box as a server. You need one auth key. The phone joins the network as its own device, opens machines by name and keeps the VPN slot shared with your other servers. The same form accepts the address of a Headscale server.</p>
+<h2 id="when-this-is-useful">When this is useful</h2>
+<p>The <a href="https://tailscale.com/docs/install/android">official Tailscale app</a> is enough if Tailscale is the only VPN on the phone. It takes the <a href="https://developer.android.com/develop/connectivity/vpn">single VPN slot</a> of Android, though, and any other VPN then has to be off. A node inside L×Box works next to VLESS, WireGuard or WARP.</p>
+<p>The node uses the <a href="https://sing-box.sagernet.org/en/docs/configuration/endpoint/tailscale/">Tailscale endpoint of sing-box</a>. It runs inside the app, without root.</p>
+<h2 id="steps-with-a-tailscale-account">Steps with a Tailscale account</h2>
+<ol><li>In the Tailscale admin console, on the Keys page, create an <a href="https://tailscale.com/docs/features/access-control/auth-keys">auth key</a>. A one-off key is enough for one phone.</li><li>In L×Box open <b>≡ → Subscriptions &amp; proxy</b> and tap <b>⋮ → Add server…</b>. Go to the <b>Tailscale</b> tab.</li><li>Paste the key into <b>Auth key</b>. Leave <b>Control URL (optional)</b> empty.</li><li>In <b>Hostname (optional)</b> type the name under which the phone should appear in the network.</li><li>Turn on <b>Accept routes</b> if some machines are reached through a <a href="https://tailscale.com/docs/features/subnet-routers">subnet router</a>.</li><li>Leave <b>Exit node (optional)</b> empty. It is needed only when the internet should also go through one of your machines; that is a <a href="../tailscale-exit-node-android/">separate setup</a>.</li><li>Tap <b>Add</b>, return to the home screen and tap <b>Start</b>.</li></ol>
+<p><b>Ephemeral</b> suits a test: the device leaves the tailnet when it goes offline. For your own phone keep it off.</p>
+<h2 id="the-same-with-headscale">The same with Headscale</h2>
+<p><a href="https://github.com/juanfont/headscale">Headscale</a> is a self-hosted control server for Tailscale clients. The phone needs its address and a key.</p>
+<ol><li><p>On the server create a pre-auth key. The Headscale <a href="https://headscale.net/stable/usage/getting-started/">getting started page</a> gives the command:</p>
+<pre tabindex="0"><code>headscale preauthkeys create --user &lt;USER_ID&gt;</code></pre>
+<p>By that page, the key works once and is valid for one hour.</p></li><li>Put the key into <b>Auth key</b> in the same form.</li><li>Put the address of the server, for example <code>https://headscale.example.com</code>, into <b>Control URL (optional)</b>.</li><li>The rest of the form does not change.</li></ol>
+<p>Open <code>https://headscale.example.com/health</code> in the phone's browser before you start. If the page does not load, the node will not connect either.</p>
+<h2 id="if-only-the-control-server-is-hard-to-reach">If only the control server is hard to reach</h2>
+<p>The node talks to the control server to sign in and to learn about other devices. When this address does not open from your network, choose another server of your own, not one from a subscription, in <b>Detour server</b> of the Tailscale node. Only the <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#a-tailscale-node-adds-the-phone-to-your-tailscale-network">connection to the control server</a> goes through it. The direct path between the phone and your machines stays as it was.</p>
+<h2 id="how-to-check">How to check</h2>
+<ul><li>On the home screen open the list of directions and choose <b>NETWORKS</b>. The node should read <code>running</code>. <code>sign-in needed</code> means that the key was not accepted.</li><li>Long-press the node, open <b>View details</b> and go to the <b>Network</b> tab. It shows the network name, this phone with its MagicDNS name and addresses, and the list of devices.</li><li>Tap a device and use <b>Ping</b>.</li><li>Open one of your machines by its name in a browser. Names work when <a href="https://tailscale.com/docs/features/magicdns">MagicDNS</a> is on in the tailnet.</li></ul>
+<p>The node appears in the admin console, or in <code>headscale nodes list</code>, as a new machine.</p>
+<h2 id="limits-and-common-mistakes">Limits and common mistakes</h2>
+<p><b>The key has expired or was already used.</b> Open the <b>Network</b> tab and tap <b>Replace key</b>. After the first sign-in the registration lives on the phone, and the key is not asked for again.</p>
+<p><b>The app's data was cleared.</b> The registration is erased with it. The phone joins as a new device and needs a new key.</p>
+<p><b>A name or address does not open, though the node is <code>running</code>.</b> Check in <b>Routing → Rules</b> that the ready-made rule <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md#presets--a-catalog-of-ready-made-rules-to-copy-into-rules"><b>Tailscale networks</b></a> is on. A fresh install has it on.</p>
+<p><b>The node is missing from <code>VPN ①</code>.</b> This is expected. Without an exit node it leads only to your machines, so L×Box lists it under <b>NETWORKS</b>.</p>
+<p><b>Both apps are installed.</b> Starting the Tailscale app takes the slot, and L×Box stops. Two apps with one account also show up as two devices.</p>
+<p><b>Other mesh networks.</b> L×Box has no node for ZeroTier, NetBird or EasyTier.</p>
+<p>With <b>Allow Taildrop</b> on, files travel between the phone and your devices through the Share menu. A pair of tailnets is covered in <a href="../two-tailscale-networks-android/">Two Tailscale networks at once</a>.</p>
+</article>
+<section class="end">
+<h2>Install L×Box</h2>
+<p>Free and open source, Android 7.0 or later, no root.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/en/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Related cases</h2>
+<ul class="rel"><li><a href="../home-nas-tailscale-and-vpn-android/">How do I reach my home NAS over Tailscale while another VPN is on?</a></li><li><a href="../two-tailscale-networks-android/">How do I connect to two Tailscale networks at the same time on Android?</a></li><li><a href="../tailscale-exit-node-android/">How do I use my home computer as a VPN exit for an Android phone or TV?</a></li><li><a href="../cases/">All cases</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../cases/">All cases</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.md">User guide</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a></li><li><a href="https://github.com/Leadaxe/LxBox">Source code</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">License: GPLv3</a></li></ul><p class="s">L×Box may be used only in compliance with the laws of the country where it is used.</p></div></footer>
+</body>
+</html>

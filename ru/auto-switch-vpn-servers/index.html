@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Автопереключение серверов, когда текущий перестал отвечать</title>
+<meta name="description" content="Как на Android настроить переход на запасной VPN-сервер: список по порядку или самый быстрый из подписки, что вызывает переход и как его проверить.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/auto-switch-vpn-servers/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/auto-switch-vpn-servers/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/auto-switch-vpn-servers/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/auto-switch-vpn-servers/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Автопереключение серверов, когда текущий перестал отвечать">
+<meta property="og:description" content="Как на Android настроить переход на запасной VPN-сервер: список по порядку или самый быстрый из подписки, что вызывает переход и как его проверить.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/auto-switch-vpn-servers/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как сделать, чтобы VPN сам переключался на другой сервер?",
+   "description": "Как на Android настроить переход на запасной VPN-сервер: список по порядку или самый быстрый из подписки, что вызывает переход и как его проверить.",
+   "url": "https://leadaxe.github.io/LxBox/ru/auto-switch-vpn-servers/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/auto-switch-vpn-servers/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как сделать, чтобы VPN сам переключался на другой сервер?",
+     "item": "https://leadaxe.github.io/LxBox/ru/auto-switch-vpn-servers/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../auto-switch-vpn-servers/" hreflang="en" lang="en">English</a><a href="../../ru/auto-switch-vpn-servers/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как сделать, чтобы VPN сам переключался на другой сервер?</h1>
+<p class="route"><span>телефон</span> <span>→ основной сервер</span> <span>→ интернет</span> <br><span>основной сервер молчит</span> <span>→ запасной сервер</span> <span>→ интернет</span></p>
+<p>Соберите серверы в автогруппу L×Box и выберите, по какому принципу она работает. Группа проверяет серверы по расписанию и вне очереди, если соединение не открылось. Когда текущий сервер не отвечает, новые соединения идут через другой. Сам VPN при этом не отключается.</p>
+<h2 id="сначала-выберите-режим">Сначала выберите режим</h2>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Ваш случай</th><th scope="col">Режим</th></tr></thead><tbody><tr><td>Есть основной сервер и запасной</td><td><b>priority failover</b></td></tr><tr><td>Адрес не должен меняться, пока сервер работает: сайты разлогинивают при новом IP</td><td><b>hold until failure</b></td></tr><tr><td>Подойдёт любой сервер, лучше самый быстрый</td><td><b>fastest node</b></td></tr><tr><td>Много похожих серверов и много соединений</td><td><b>load balance pool</b></td></tr></tbody></table></div>
+<p><b>priority failover</b> идёт по вашему списку сверху вниз и берёт первый живой сервер. Когда оживает тот, что выше, трафик возвращается к нему. <b>hold until failure</b> назад не возвращается: перешёл на новый сервер и держит его.</p>
+<h2 id="основной-сервер-и-запасной">Основной сервер и запасной</h2>
+<p>Названия кнопок — из английского интерфейса.</p>
+<ol><li>Добавьте оба сервера в <b>≡ → Subscriptions &amp; proxy</b>, например через <b>⋮ → Paste from clipboard</b>.</li><li>На том же экране нажмите <b>⋮ → Add auto group…</b> и назовите группу <code>main-spare</code>.</li><li>На вкладке <b>Members</b> кнопкой <b>Add member</b> добавьте основной сервер, потом запасной. Порядок меняется перетаскиванием, верхний главнее.</li><li>На вкладке <b>Settings</b> проверьте, что <b>Mode</b> — <b>priority failover</b>. У новой группы он стоит сразу.</li><li>На главном экране нажмите <b>Start</b>, выберите <code>VPN ①</code> и нажмите <code>main-spare</code>.</li></ol>
+<p>В группу можно добавить и целую подписку, папку или <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#2-directions-задаёт-выходы">Направление</a>. Например, первым поставить домашний компьютер с <a href="../tailscale-exit-node-android/">exit node Tailscale</a>, а под ним — арендованный сервер.</p>
+<h2 id="лучший-сервер-из-подписки">Лучший сервер из подписки</h2>
+<p>Для этого ничего создавать не нужно. В <code>VPN ①</code> уже есть автоматическая строка: в свежей установке галочка <b>Include auto (urltest)</b> в <b>Routing → Directions → VPN ①</b> стоит. Выберите на главном экране эту строку вместо сервера. Режим задаёт <b>Mode</b> в том же редакторе, по умолчанию там <b>fastest node</b>.</p>
+<p>Если подписка — лишь один из ваших выходов, сверните её в одну строку. Для этого в её настройках есть <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#replace-with-a-group-сворачивает-подписку-или-папку-в-одну-группу"><b>Replace with a group</b></a>.</p>
+<h2 id="что-вызывает-переход">Что вызывает переход</h2>
+<ul><li><b>Плановая проверка.</b> Сервер должен открыть проверочную страницу. По умолчанию это происходит раз в 15 минут, интервал можно поменять.</li><li><b>Неоткрывшееся соединение.</b> Ядро сразу проверяет сервер, но не чаще раза в 15 секунд. Такое TCP-соединение ещё раз пробуют открыть через другой сервер.</li><li><b>Смена сети</b>, например с Wi-Fi на мобильную.</li></ul>
+<p>Если сервер отвечает отказом, группа уходит с него сразу. Молчащего ждут до 15 секунд. Правила каждого режима описаны в <a href="https://github.com/Leadaxe/sing-box-lx/blob/lx/docs-lx/lx-urltest.md">документации ядра</a>. За основу взята <a href="https://sing-box.sagernet.org/en/docs/configuration/outbound/urltest/">группа URLTest из sing-box</a>, а список по порядку добавлен в нашем ядре.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ol><li>На главном экране долгим нажатием на группу откройте <b>View details</b>. В <b>Members</b> виден последний пинг каждого сервера, а рабочий выделен жирным и точкой. Выше — <b>Last check</b> и <b>Next check</b>.</li><li>Остановите основной сервер, если он ваш. Если нет, поставьте первым в списке сервер, который уже не работает.</li><li>Откройте несколько сайтов. Отметка должна перейти на запасной.</li><li>Откройте <a href="https://www.cloudflare.com/cdn-cgi/trace">cloudflare.com/cdn-cgi/trace</a>: адрес теперь от запасного сервера.</li><li>Снова запустите основной. В режиме <b>priority failover</b> трафик вернётся к нему после одной из следующих проверок.</li></ol>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<p><b>Сервер выбран вручную.</b> Если в <code>VPN ①</code> нажать на конкретный сервер, он закрепляется, и переключений не будет. Выберите группу или автоматическую строку.</p>
+<p><b>Загрузка оборвалась при переходе.</b> Она шла через упавший сервер, её придётся начать заново. Соединения, которые ещё живы, остаются на старом сервере до закрытия. Чтобы переводить их сразу, включите в группе <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#interrupt-connections-on-switch--две-галочки-на-два-события"><b>Interrupt connections on switch</b></a>.</p>
+<p><b><code>direct-out</code> в конце списка.</b> Его можно добавить последним резервом. Тогда при отказе всех серверов трафик пойдёт в интернет без VPN. Если вам так нельзя, не добавляйте его. О соседнем случае — <a href="../vpn-drops-traffic-leak-android/">что будет, когда VPN отключится</a>.</p>
+<p><b>Серверы пропали все сразу.</b> У двух серверов одного провайдера причина часто общая. Полезнее запасной от другого провайдера или с другим протоколом, например <a href="../vless-over-warp-android/">через WARP</a>.</p>
+<p><b>Сервер жив, а один сайт не открывается.</b> Группа проверяет серверы, а не сайты. Поможет раздел <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#частые-проблемы-симптом-причина-действие">«Частые проблемы»</a>.</p>
+<p><b><code>ERR</code> у рабочего сервера.</b> Он не успел открыть проверочную страницу. Её адрес и время ожидания меняются: <a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md#пинг--это-запрос-через-узел-а-не-tcp-проверка">как устроен пинг</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../vpn-drops-traffic-leak-android/">Что будет с трафиком, если VPN на Android отключится?</a></li><li><a href="../vless-over-warp-android/">Как пустить VLESS через WARP на Android и наоборот?</a></li><li><a href="../android-one-vpn-three-networks/">Почему на Android нельзя включить три VPN-приложения сразу и как VLESS, Cloudflare WARP и Tailscale делят один туннель</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>

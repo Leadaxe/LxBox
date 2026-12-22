@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sing-box с графическим интерфейсом на Windows</title>
+<meta name="description" content="Клиент sing-box для Windows 10, 11 и 7 с обычным окном: какой файл скачать, что делать с SmartScreen, как добавить VLESS-ссылку и проверить маршрут.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/">
+<link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/sing-box-gui-windows/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/sing-box-gui-windows/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="sing-box с графическим интерфейсом на Windows">
+<meta property="og:description" content="Клиент sing-box для Windows 10, 11 и 7 с обычным окном: какой файл скачать, что делать с SmartScreen, как добавить VLESS-ссылку и проверить маршрут.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="article:published_time" content="2026-12-22">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="L×Box, a sing-box VPN client for Android">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "TechArticle",
+   "headline": "Как запустить sing-box на Windows через окно, а не через командную строку?",
+   "description": "Клиент sing-box для Windows 10, 11 и 7 с обычным окном: какой файл скачать, что делать с SmartScreen, как добавить VLESS-ссылку и проверить маршрут.",
+   "url": "https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/",
+   "mainEntityOfPage": "https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/",
+   "inLanguage": "ru",
+   "datePublished": "2026-12-22",
+   "dateModified": "2026-12-22",
+   "image": "https://leadaxe.github.io/LxBox/assets/og.png",
+   "author": {
+    "@type": "Person",
+    "name": "Leadaxe",
+    "url": "https://github.com/Leadaxe"
+   },
+   "about": {
+    "@type": "SoftwareApplication",
+    "name": "L×Box",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "url": "https://leadaxe.github.io/LxBox/ru/"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "L×Box",
+     "item": "https://leadaxe.github.io/LxBox/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Кейсы",
+     "item": "https://leadaxe.github.io/LxBox/ru/cases/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как запустить sing-box на Windows через окно, а не через командную строку?",
+     "item": "https://leadaxe.github.io/LxBox/ru/sing-box-gui-windows/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--link:#a84300;--hot:#f47b20;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--link:#ff9d52;--core:#f47b20;--coreink:#101a33}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.w{max-width:1080px;margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+header .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.brand img{display:block;width:36px;height:36px}
+nav{display:flex;gap:16px;font-size:15px}
+nav a{padding:6px 0}
+nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+.s{font-size:15px;color:var(--soft)}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:grid;gap:28px;margin-top:26px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:18px;border:1px solid var(--line)}
+.shots figcaption{max-width:300px}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+footer{padding:32px 0 48px}
+footer ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.shots{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+
+.crumb{font-size:15px;color:var(--soft);padding-top:18px}
+.art{padding-block:18px 44px}
+.art>*{max-width:44rem}
+.art h1{font-size:clamp(28px,4vw,42px)}
+.art h2{font-size:clamp(22px,2.6vw,28px);margin-top:44px}
+.art h3{margin-top:28px}
+.art p,.art ul,.art ol,.art pre,.art blockquote{margin:16px 0 0}
+.art ul,.art ol{padding-left:24px}
+.art li{margin-top:8px}
+.art li>*:first-child{margin-top:0}
+.art code{font:.9em/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.art pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.art pre code{background:none;border:0;padding:0;overflow-wrap:normal;font-size:14px}
+.art blockquote{border-left:3px solid var(--hot);padding-left:16px;color:var(--soft)}
+.art .tw{overflow-x:auto;margin-top:20px}
+.art table{margin:0;font-size:16px}
+.art th{font-weight:680}
+.art th,.art td{text-align:left;white-space:normal;font-weight:400;padding:11px 18px 11px 0;min-width:8em}
+.art th{font-weight:680}
+.route{font-weight:680;color:var(--link)}
+.route span{white-space:nowrap}
+.cards{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:16px}
+.cards li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.cards h3{font-size:19px}
+.cards p{margin-top:8px;color:var(--soft)}
+.cards .route{color:var(--ink);font-size:15px}
+.group{padding-block:22px}
+.end{border-top:1px solid var(--line);padding-block:36px}
+.end p{color:var(--soft);margin-top:8px}
+.end ul.rel{margin:14px 0 0;padding-left:20px}
+.end .rel li{margin-top:8px}
+nav.crumb{display:block}.crumb a{display:inline;margin:0}
+.end h2:not(:first-child){margin-top:44px}
+@media (max-width:560px){.art table{font-size:15px}.art th,.art td{min-width:0;padding-right:10px}}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../sing-box-gui-windows/" hreflang="en" lang="en">English</a><a href="../../ru/sing-box-gui-windows/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<nav class="crumb" aria-label="Путь по сайту"><a href="../">L×Box</a> › <a href="../cases/">Кейсы</a></nav>
+<article class="art">
+<h1>Как запустить sing-box на Windows через окно, а не через командную строку?</h1>
+<p class="route"><span>Windows</span> <span>→ Sing-Box Launcher</span> <span>→ ваш сервер</span> <span>→ интернет</span></p>
+<p>Поставьте <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md">Sing-Box Launcher</a>. Это бесплатный клиент sing-box для Windows с открытым кодом. Ядро и сетевой драйвер уже лежат в установщике. Вставляете ссылку или подписку, нажимаете <b>Save</b>, затем <b>Start</b>.</p>
+<h2 id="какой-файл-скачать">Какой файл скачать</h2>
+<p>Все файлы — на <a href="https://github.com/Leadaxe/singbox-launcher/releases/latest">странице последнего выпуска</a>.</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">Windows</th><th scope="col">Файл</th><th scope="col">Что внутри</th></tr></thead><tbody><tr><td>10 / 11 x64</td><td><code>…-win64-setup.exe</code></td><td>Установщик, всё включено</td></tr><tr><td>10 / 11 x64</td><td><code>…-win64-full.zip</code></td><td>Переносная копия, всё включено</td></tr><tr><td>10 / 11 x64</td><td><code>…-win64.zip</code></td><td>Переносная копия, ядро скачивается из окна</td></tr><tr><td>7, x86 и x64</td><td><code>…-win7-32.zip</code></td><td>Отдельная сборка, всегда с правами администратора</td></tr></tbody></table></div>
+<p>Установщик один раз спросит права администратора. Программа встанет в <code>C:\Program Files</code>, настройки лягут в <code>%LOCALAPPDATA%\singbox-launcher</code>. Переносную копию распакуйте туда, где вам разрешена запись: её настройки хранятся рядом с программой.</p>
+<h2 id="установка">Установка</h2>
+<ol><li>Запустите установщик. Цифровой подписи у него пока нет, поэтому Windows может показать окно «Система Windows защитила ваш компьютер».</li><li><p>Сначала сверьте файл с <code>checksums.txt</code> из того же выпуска. Команда для PowerShell:</p>
+<pre tabindex="0"><code>Get-FileHash .\singbox-launcher-&lt;version&gt;-win64-setup.exe</code></pre></li><li>Сумма совпала — нажмите <b>«Подробнее» → «Выполнить в любом случае»</b>.</li><li>Откройте лаунчер. Если взяли <code>…-win64.zip</code>, нажмите на вкладке <b>Local</b> кнопку <b>Download</b>, потом <b>Download wintun.dll</b>. <a href="https://www.wintun.net/">Wintun</a> — драйвер, который создаёт сетевой адаптер для VPN.</li></ol>
+<h2 id="первый-сервер">Первый сервер</h2>
+<p>Названия кнопок — из английского интерфейса. Русский включается в <b>Settings → Language</b>.</p>
+<ol><li>Нажмите <b>⚙️ Configurator</b> и откройте вкладку <b>Sources</b>.</li><li>Вставьте адрес подписки, ссылку на сервер (<code>vless://</code>, <code>trojan://</code>, <code>hysteria2://</code>, <code>ss://</code>) или текст WireGuard <code>.conf</code> и нажмите <b>Add</b>.</li><li>Если ссылки нет, а есть адрес и ключи, заполните форму: <b>⋮ → Add server</b>.</li><li>Просмотрите <b>Rules</b> и <b>DNS</b>. Что делает каждый готовый набор правил, написано <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/README.ru.md#декларативная-маршрутизация-через-preset-bundles">в описании программы</a>.</li><li>Нажмите <b>Save</b>, вернитесь на <b>Local</b> и нажмите <b>Start</b>.</li></ol>
+<p>Сервера ещё нет? Нажмите <b>Get free WARP servers</b> на пустой вкладке <b>Sources</b>. Лаунчер зарегистрирует учётную запись Cloudflare WARP и добавит её серверы.</p>
+<h2 id="системный-vpn-или-прокси">Системный VPN или прокси</h2>
+<p>По умолчанию включён TUN: сетевой адаптер, который забирает трафик всех программ. Создать его Windows разрешает только администратору. Если прав нет, после <b>Start</b> откроется окно с выбором:</p>
+<ul><li><b>Restart as administrator</b> оставляет TUN. Windows попросит подтверждение, лаунчер перезапустится с теми же настройками.</li><li><b>Switch to proxy mode</b> прав не требует. Через VPN пойдут браузеры и программы, которые слушаются системного прокси Windows. Остальные выйдут напрямую.</li></ul>
+<p>Автозапуск включается в <b>Settings → Connection</b>: <b>Start with Windows</b> и <b>Connect VPN at sign-in</b>.</p>
+<h2 id="как-проверить">Как проверить</h2>
+<ul><li>В левой колонке <b>Local</b> видны серверы и пинг.</li><li>Откройте сайт из <b>Diagnostics → IP Check Services</b>. Он должен показать адрес вашего сервера.</li><li>Нажмите <b>Traffic profiler</b> под Start/Stop. Там видно, какой процесс открыл соединение, куда и через какой сервер. Если в режиме прокси программы в списке нет, системный прокси она не учитывает.</li></ul>
+<h2 id="ограничения-и-частые-ошибки">Ограничения и частые ошибки</h2>
+<ul><li><b>Антивирус удалил <code>sing-box.exe</code>.</b> Верните файл из карантина и добавьте в исключения папки программы и данных. Порядок действий — <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#антивирус-удаляет-или-блокирует-лаунчер-или-sing-boxexe">в «Решении проблем»</a>.</li><li><b>Start спрашивает про права администратора.</b> Это окно TUN из раздела выше, подробнее — <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#start-показывает-для-tun-нужны-права-администратора">там же</a>.</li><li><b><code>set ipv6 address: Element not found</code>.</b> В Windows отключён IPv6. Лаунчер предложит <b>Start without IPv6</b>.</li><li><b>Ядро сразу останавливается.</b> Откройте <b>Diagnostics → Log window</b> и найдите <a href="https://github.com/Leadaxe/singbox-launcher/blob/main/docs/TROUBLESHOOTING.ru.md#ядро-не-запускается-в-логе-fatal">строку с <code>FATAL</code></a>.</li><li><b>Подписка пустая.</b> Провайдер может считать устройства. Проверьте <b>Send device ID</b> в настройках лаунчера.</li><li><b>Windows 7.</b> Установщика и автозапуска в этой сборке нет.</li></ul>
+<p>Лаунчер работает и <a href="../sing-box-client-macos/">на Mac</a>, а ещё управляет <a href="../manage-sing-box-openwrt-remote/">sing-box на роутере OpenWrt</a>. Об ошибках пишите <a href="https://github.com/Leadaxe/singbox-launcher/issues">в issues на GitHub</a>.</p>
+</article>
+<section class="end">
+<h2>Установить L×Box</h2>
+<p>Бесплатно, код открыт, Android 7.0 и новее, root не нужен.</p>
+<ul class="get"><li><a class="p" href="https://play.google.com/store/apps/details?id=com.leadaxe.lxbox">Google Play</a></li><li><a href="https://f-droid.org/ru/packages/com.leadaxe.lxbox/">F-Droid</a></li><li><a href="https://github.com/Leadaxe/LxBox/releases/latest">GitHub Releases</a></li></ul>
+<h2>Соседние кейсы</h2>
+<ul class="rel"><li><a href="../sing-box-client-macos/">Какой VLESS-клиент поставить на Mac, если он ещё и старый?</a></li><li><a href="../manage-sing-box-openwrt-remote/">Как управлять sing-box на роутере и не править JSON по SSH?</a></li><li><a href="../free-vpn-android-without-server/">Как получить бесплатный VPN на Android без своего сервера?</a></li><li><a href="../cases/">Все кейсы</a></li></ul>
+</section>
+</main>
+<footer><div class="w"><ul><li><a href="../../ru/cases/">Все кейсы</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
