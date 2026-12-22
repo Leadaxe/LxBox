@@ -116,7 +116,7 @@ void main() {
   testWidgets('таблица ответа — строками без разметки', (tester) async {
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
-            body: AiChatText('Rules:\n| # | Rule |\n|---|---|\n| 1 | **BT** |\nEnd'))));
+            body: AiChatText('Rules:\n| # | Rule |\n|---|---|\n| 1 | **B`T`** |\nEnd'))));
     final t = tester.widget<SelectableText>(find.byType(SelectableText));
     expect(t.textSpan!.toPlainText(), 'Rules:\n#  ·  Rule\n1  ·  BT\nEnd');
   });

@@ -37,8 +37,10 @@ class AiChatText extends StatelessWidget {
     for (final m in _inlineRe.allMatches(line)) {
       if (m.start > at) out.add(TextSpan(text: line.substring(at, m.start)));
       out.add(m[1] != null
+          // Внутри жирного бывает код.
           ? TextSpan(
-              text: m[1], style: const TextStyle(fontWeight: FontWeight.w600))
+              children: _inline(m[1]!),
+              style: const TextStyle(fontWeight: FontWeight.w600))
           : TextSpan(text: m[2], style: _mono));
       at = m.end;
     }
