@@ -461,6 +461,19 @@ void main() {
       expect(chat.canWrite, isTrue);
     });
 
+    test('страна не поддерживается: текст сервера, без повтора', () async {
+      await activated();
+      replies = [fails('region_unsupported')];
+      await chat.send('a');
+      final n = chat.entries.last as AiNoticeEntry;
+      expect([n.kind, n.message],
+          [AiNoticeKind.message, 'msg-region_unsupported']);
+      expect([sent.length, chat.canWrite], [1, true]);
+      replies = [says('ok')];
+      await chat.send('b');
+      expect([sent[1]['seq'], event(1)['text']], [1, 'b']);
+    });
+
     test('код отозван: чат закрыт, переписка на экране', () async {
       await activated();
       replies = [fails('code_revoked')];
