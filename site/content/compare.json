@@ -1,24 +1,24 @@
 {
- "checked": "2026-12-22",
+ "checked": "2026-12-23",
  "source": "цитаты и оговорки по каждой ячейке — в рабочей папке research/, файл clients-compare-2026-12-22.json (в репозиторий не входит)",
  "text": {
   "en": {
-   "h": "What L×Box and other open-source clients can do",
+   "h": "What L×Box and other clients can do",
    "p": "Tick what you need: the columns line up by the number of matches.",
    "yes": "yes",
    "none": "—",
    "out": "Matches out of %1:",
    "empty": "Nothing ticked yet.",
-   "note": "“yes” means the client's own description or source code states the feature; the link leads to the source. A dash means it was not found in the official sources, which is not the same as absent. A note in a cell gives the condition and is not counted as a match. Checked on 22 December 2026; for Hiddify the stable version 5.9.15."
+   "note": "“yes” means the client's own description or source code states the feature; the link leads to the source. A dash means it was not found in the official sources, which is not the same as absent. A note in a cell gives the condition and is not counted as a match. Checked on 22–23 December 2026; for Hiddify the stable version 5.9.15, for Happ 4.13.0."
   },
   "ru": {
-   "h": "Что умеют L×Box и другие открытые клиенты",
+   "h": "Что умеют L×Box и другие клиенты",
    "p": "Отметьте, что вам нужно: колонки встанут по числу совпадений.",
    "yes": "да",
    "none": "—",
    "out": "Совпадений из %1:",
    "empty": "Пока ничего не отмечено.",
-   "note": "«да» — возможность заявлена в описании клиента или видна в его исходном коде; ссылка ведёт на источник. Прочерк — в официальных источниках не найдено, и это не то же самое, что «нет». Пометка в ячейке называет условие и в совпадения не входит. Проверено 22 декабря 2026; у Hiddify — стабильная версия 5.9.15."
+   "note": "«да» — возможность заявлена в описании клиента или видна в его исходном коде; ссылка ведёт на источник. Прочерк — в официальных источниках не найдено, и это не то же самое, что «нет». Пометка в ячейке называет условие и в совпадения не входит. Проверено 22–23 декабря 2026; у Hiddify — стабильная версия 5.9.15, у Happ — 4.13.0."
   }
  },
  "features": [
@@ -81,6 +81,11 @@
    "raw_json",
    "Run your own JSON config of the core",
    "Запуск своего JSON-конфига ядра"
+  ],
+  [
+   "open",
+   "Source code is published",
+   "Исходный код опубликован"
   ],
   [
    "fdroid",
@@ -153,6 +158,10 @@
     "play": {
      "v": "yes",
      "url": "https://play.google.com/store/apps/details?id=com.leadaxe.lxbox"
+    },
+    "open": {
+     "v": "yes",
+     "url": "https://github.com/Leadaxe/LxBox/blob/main/LICENSE"
     }
    }
   },
@@ -223,6 +232,10 @@
     "play": {
      "v": "yes",
      "url": "https://sing-box.sagernet.org/en/docs/clients/android/"
+    },
+    "open": {
+     "v": "yes",
+     "url": "https://github.com/SagerNet/sing-box-for-android/blob/dev/LICENSE"
     }
    }
   },
@@ -278,6 +291,10 @@
     },
     "play": {
      "v": "none"
+    },
+    "open": {
+     "v": "yes",
+     "url": "https://github.com/2dust/v2rayNG/blob/master/LICENSE"
     }
    }
   },
@@ -336,6 +353,10 @@
     },
     "play": {
      "v": "none"
+    },
+    "open": {
+     "v": "yes",
+     "url": "https://github.com/MatsuriDayo/NekoBoxForAndroid/blob/main/LICENSE"
     }
    }
   },
@@ -397,6 +418,10 @@
     "play": {
      "v": "yes",
      "url": "https://github.com/hiddify/hiddify-app/blob/v5.9.15/README.md?plain=1#L13"
+    },
+    "open": {
+     "v": "yes",
+     "url": "https://github.com/hiddify/hiddify-app/blob/main/LICENSE.md"
     }
    }
   },
@@ -454,6 +479,72 @@
     },
     "play": {
      "v": "none"
+    },
+    "open": {
+     "v": "part",
+     "url": "https://github.com/KaringX/karing/blob/main/pubspec.yaml",
+     "en": "VPN module not published",
+     "ru": "модуль VPN не опубликован"
+    }
+   }
+  },
+  {
+   "id": "happ",
+   "name": "Happ",
+   "f": {
+    "wireguard": {
+     "v": "yes",
+     "url": "https://t.me/happ_proxy/89"
+    },
+    "amneziawg": {
+     "v": "none"
+    },
+    "warp": {
+     "v": "none"
+    },
+    "tailscale": {
+     "v": "none"
+    },
+    "hysteria2": {
+     "v": "yes",
+     "url": "https://www.happ.su/main/faq/adding-configuration-subscription"
+    },
+    "tuic": {
+     "v": "none"
+    },
+    "naive": {
+     "v": "none"
+    },
+    "xhttp": {
+     "v": "yes",
+     "url": "https://github.com/Happ-proxy/happ-android/releases/tag/4.3.0"
+    },
+    "per_app": {
+     "v": "yes",
+     "url": "https://github.com/Happ-proxy/happ-android/releases/tag/4.12.0"
+    },
+    "chain": {
+     "v": "none"
+    },
+    "subscriptions": {
+     "v": "yes",
+     "url": "https://www.happ.su/main/faq/adding-configuration-subscription"
+    },
+    "raw_json": {
+     "v": "yes",
+     "url": "https://www.happ.su/main/dev-docs/examples-of-links-and-parameters"
+    },
+    "open": {
+     "v": "none"
+    },
+    "fdroid": {
+     "v": "none"
+    },
+    "play": {
+     "v": "part",
+     "url": "https://t.me/happ_proxy/141",
+     "en": "temporarily unavailable",
+     "ru": "временно недоступен"
     }
    }
   }
