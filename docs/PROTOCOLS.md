@@ -1557,7 +1557,7 @@ negative `keep_alive_period`, no address, an unknown key) is left out of the
 config with the warning `masque_core_unsupported`; the rest of the config works.
 
 The core brings these tunnels up at its start; a connection made before that,
-in the first half a second or so, is refused. Probes do not wait for the start:
+in the first second or so, is refused. Probes do not wait for the start:
 the app gives their temporary nodes `on_demand: true`, and the core then holds
 the first request until the tunnel is up. The tunnel config has no `on_demand`:
 with it the core closes a node, and its open connections, when another node is
