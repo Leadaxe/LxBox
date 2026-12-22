@@ -26,6 +26,7 @@ class AiChatScreen extends StatefulWidget {
 class _AiChatScreenState extends State<AiChatScreen> {
   AiChatController get _chat => widget.chat ?? AiChatController.I;
   final _input = TextEditingController();
+  final _scroll = ScrollController();
 
   @override
   void initState() {
@@ -36,6 +37,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   void dispose() {
     _input.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -43,7 +45,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final t = text ?? _input.text;
     if (t.trim().isEmpty || !_chat.canWrite) return;
     if (text == null) _input.clear();
+    // Ответу нужен экран: клавиатура закрывает половину.
+    FocusManager.instance.primaryFocus?.unfocus();
     unawaited(_chat.send(t));
+    // Список перевёрнут: 0 — последнее сообщение.
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   Future<void> _report(AiAnswerEntry e) async {
@@ -188,6 +194,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     return Align(
       alignment: Alignment.topCenter,
       child: ListView.separated(
+        controller: _scroll,
         reverse: true,
         shrinkWrap: true,
         padding: _chat.closed

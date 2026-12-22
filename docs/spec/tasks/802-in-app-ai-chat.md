@@ -32,7 +32,8 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
   by itself. Off: it asks in the chat with a card, and the person may refuse.
   With *Bypass permissions* on the four are on and locked.
 - Even then the assistant asks before a *Dangerous change* and before a call
-  that uses a stored key or sends the person's link to another host: a line
+  that puts a key next to an address its own server record does not have
+  (editing the server itself — MTU, port — is not asked about): a line
   planted in a server name or a log could otherwise make it delete data or give
   a key away.
 - Permissions live next to the device token, outside of every backup.

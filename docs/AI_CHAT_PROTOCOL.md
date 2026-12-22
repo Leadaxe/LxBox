@@ -8,8 +8,8 @@ and what comes back. It describes protocol version 1.
 The AI chat is an optional screen. It works only after the person enters an access code. The person writes a request;
 a language model on the L×Box chat server answers in text, asks for data it needs, or proposes actions. Every piece of
 data goes out as a visible line or card in the chat. What the assistant may do without asking is set in the chat
-settings: by default it reads and changes the settings by itself, and it always asks before deleting data or using a
-stored key. Keys, passwords and subscription links are cut out of the settings and configs: the app replaces them with
+settings: by default it reads and changes the settings by itself, and it always asks before deleting data or sending
+a stored key to a new address. Keys, passwords and subscription links are cut out of the settings and configs: the app replaces them with
 labels before sending. Logs are sent as they are. The server never executes anything on the phone; it only returns
 text and a list of calls, and the app decides what to do with them.
 
@@ -148,7 +148,7 @@ The app, not the model. Every call in a `run` is a call to the app's own local A
 | Class | Examples | Runs |
 |---|---|---|
 | Read | every `GET`; checks that store nothing | at once if *Use the app API* is on, otherwise after **Allow** |
-| Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; always after a card if it uses a stored key |
+| Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; always after a card if it sends a stored key to an address its server does not have yet |
 | Dangerous change | deletions, whole-state writes, anything that sends data off the phone | always after a red card that says what will be lost |
 
 The label on a card line is written by the model; the method and path under it are written by the app from the call it

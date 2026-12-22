@@ -66,7 +66,7 @@ class AiChatSettingsScreen extends StatelessWidget {
                 secondary: const Icon(Icons.key_outlined),
                 title: Text(getLocalText.s("Bypass permissions")),
                 subtitle: Text(p.bypass
-                    ? getLocalText.s("The assistant does everything below without asking. It still asks before deleting data or using your keys.")
+                    ? getLocalText.s("The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.")
                     : getLocalText.s("The assistant does what is on below without asking. It asks in the chat about the rest.")),
                 value: p.bypass,
                 onChanged: (v) => chat.setPermissions(p.copyWith(bypass: v)),

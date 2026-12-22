@@ -723,19 +723,28 @@ class AiChatController extends ChangeNotifier {
     entries.add(entry);
     final p = permissions;
     final free = entry.changes
-        ? (p.bypass || p.change) && !entry.dangerous && !_usesKeys(calls)
+        ? (p.bypass || p.change) &&
+            !entry.dangerous &&
+            !await _sendsKeyAway(calls)
         : p.bypass || p.api;
     if (free) await _execute(entry);
   }
 
-  /// Пачка подставит ключ, которого человек сам в чат не присылал, или
-  /// отправит его на чужой адрес — об этом спрашивают всегда.
-  bool _usesKeys(List<AiCall> calls) {
+  /// Ключ уйдёт не туда, где он уже используется: вызов ставит его рядом с
+  /// адресом, которого нет в записи его сервера. Об этом спрашивают всегда.
+  /// Правка самого сервера (MTU, SNI, порт) вопроса не требует.
+  Future<bool> _sendsKeyAway(List<AiCall> calls) async {
     for (final c in calls) {
-      for (final u in _labels.usesOf(c.api, c.body)) {
-        if (u.secret.origin != AiSecretOrigin.message) return true;
-        final own = Uri.tryParse(u.secret.value)?.host ?? '';
-        if (u.host.isNotEmpty && u.host.split(':').first != own) return true;
+      final uses = _labels.usesOf(c.api, c.body);
+      if (uses.isEmpty) continue;
+      final target = aiAddressesIn('${Uri.decodeFull(_labels.restoreApi(c.api))}'
+          ' ${jsonEncode(_labels.restoreBody(c.body))}');
+      for (final u in uses) {
+        // Ссылку человек прислал сам — она и есть адрес.
+        final home = u.secret.origin == AiSecretOrigin.message
+            ? aiAddressesIn(u.secret.value)
+            : await aiHomeAddresses(u.secret);
+        if (home == null || !home.containsAll(target)) return true;
       }
     }
     return false;
@@ -779,6 +788,16 @@ class AiChatController extends ChangeNotifier {
       out.add(j);
     }
     _next.add({'type': 'results', 'run': id, 'results': out});
+  }
+
+  /// Значение метки текущего разговора; `null` — такой нет.
+  @visibleForTesting
+  String? debugRestore(String label) {
+    try {
+      return '${_labels.restoreBody(label)}';
+    } on AiUnknownLabel {
+      return null;
+    }
   }
 
   @override

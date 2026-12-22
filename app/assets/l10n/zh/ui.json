@@ -8576,8 +8576,8 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "助手没有回答。您的消息没有丢失。"
   },
-  "The assistant does everything below without asking. It still asks before deleting data or using your keys.": {
-    "value": "助手无需询问即可执行以下所有操作。删除数据或使用您的密钥前仍会询问。"
+  "The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.": {
+    "value": "助手无需询问即可执行以下所有操作。删除数据或将密钥发送到新地址前仍会询问。"
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "助手会直接执行下方已开启的操作，其余操作会在聊天中询问。"

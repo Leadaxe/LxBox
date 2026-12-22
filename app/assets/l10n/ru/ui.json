@@ -8921,8 +8921,8 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "Помощник не ответил. Сообщение не потеряно."
   },
-  "The assistant does everything below without asking. It still asks before deleting data or using your keys.": {
-    "value": "Помощник делает всё перечисленное ниже без вопросов. Перед удалением данных и использованием ваших ключей он всё же спросит."
+  "The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.": {
+    "value": "Помощник делает всё перечисленное ниже без вопросов. Перед удалением данных и отправкой ключа на новый адрес он всё же спросит."
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "Включённое ниже помощник делает без вопросов. Об остальном спрашивает в чате."
