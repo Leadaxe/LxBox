@@ -118,7 +118,7 @@
     var figs = all('figure', box), nav = el('div', { 'class': 'shn' }), lock = 0;
     var btns = figs.map(function (f, i) {
       var b = el('button', { type: 'button' }, f.getAttribute('data-t'));
-      b.addEventListener('click', function () { mark(i); lock = Date.now(); var to = f.offsetLeft - figs[0].offsetLeft; box.scrollTo({ left: to, behavior: 'smooth' }); setTimeout(function () { if (btns[i].classList.contains('on') && Math.abs(box.scrollLeft - to) > 4 && to < box.scrollWidth - box.clientWidth) box.scrollTo({ left: to }); }, 650); });
+      b.addEventListener('click', function () { mark(i); lock = Date.now(); box.scrollTo({ left: f.offsetLeft - figs[0].offsetLeft }); });
       nav.appendChild(b); return b;
     });
     function mark(i) { btns.forEach(function (b, n) { b.classList.toggle('on', n === i); }); }
