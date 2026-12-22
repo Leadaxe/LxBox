@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_icons.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
 import 'package:lxbox/screens/home/widgets/home_menu_button.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
@@ -207,6 +208,32 @@ void main() {
         home: AiChatScreen(chat: chat, buildScreen: (_) => null)));
     await tester.pump();
     expect(find.text('half a th'), findsOneWidget);
+  });
+
+  testWidgets('уровень и замок переключаются на экране чата', (tester) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await start(tester, permissions: const AiPermissions());
+    final was = chat.level;
+    for (var i = 1; i <= 3; i++) {
+      await tester.tap(find.byType(AiLevelIcon));
+      await tester.pumpAndSettle();
+      expect(chat.level, AiLevel.values[(was.index + i) % 3]);
+    }
+    expect(chat.permissions.bypass, isTrue);
+    await tester.tap(find.byIcon(Icons.lock_open_outlined));
+    await tester.pumpAndSettle();
+    expect(chat.permissions.bypass, isFalse);
+    await tester.tap(find.byIcon(Icons.lock_outlined));
+    await tester.pumpAndSettle();
+    expect(chat.permissions.bypass, isTrue);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.lock_open_outlined), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('High'), findsOneWidget);
   });
 
   testWidgets('новый разговор переспрашивает', (tester) async {

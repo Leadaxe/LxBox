@@ -202,6 +202,14 @@ class AiChatController extends ChangeNotifier {
   _Step? _step;
   final List<_Event> _next = [];
 
+  /// Просьбы последнего ответа, до которых очередь ещё не дошла. Ответы на все
+  /// уходят одним шагом.
+  final List<Map<String, dynamic>> _asks = [];
+
+  bool get _cardWaits => entries.any((e) =>
+      (e is AiDataEntry && e.state == AiCardState.waiting) ||
+      (e is AiRunEntry && e.state == AiCardState.waiting));
+
   void _begin() {
     final r = Random.secure();
     const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -218,6 +226,7 @@ class AiChatController extends ChangeNotifier {
     _epoch++;
     _step = null;
     _next.clear();
+    _asks.clear();
     _client.preferDirect();
   }
 
@@ -350,6 +359,8 @@ class AiChatController extends ChangeNotifier {
         e.state = AiCardState.cancelled;
       }
     }
+    // Неначатые просьбы снимаются: сервер сам закроет их перед сообщением.
+    _asks.clear();
     entries.add(AiUserEntry(text));
     _next.add({'type': 'message', 'text': text});
     await _pump();
@@ -424,7 +435,13 @@ class AiChatController extends ChangeNotifier {
         e.kind != AiNoticeKind.revoked);
     notifyListeners();
     try {
-      while (current() && (_step != null || _next.isNotEmpty)) {
+      while (current()) {
+        // Жалоба (quiet) идёт мимо очереди просьб.
+        if (_step == null && !quiet) {
+          await _answerAsks(current);
+          if (!current() || _cardWaits) break;
+        }
+        if (_step == null && _next.isEmpty) break;
         final step = _step ??= await _newStep();
         final reply = await _post(step, current);
         if (!current()) return false;
@@ -494,6 +511,8 @@ class AiChatController extends ChangeNotifier {
       'seq': _seq,
       'app': _app,
       'delimiter': _labels.delimiter,
+      // Ответ может нести несколько просьб `request` и `run`.
+      'several_asks': true,
       // Подсказка модели, о чём её всё равно спросят; решает приложение.
       'level': _device.level.name,
       'permissions': {
@@ -645,7 +664,6 @@ class AiChatController extends ChangeNotifier {
   ) async {
     final texts = <String>[];
     final opens = <({String label, NudgeLinkAction action})>[];
-    Map<String, dynamic>? phone;
     for (final i in items) {
       switch (i['type']) {
         case 'text':
@@ -661,22 +679,35 @@ class AiChatController extends ChangeNotifier {
             opens.add((label: label, action: a));
           }
         case 'request' || 'run':
-          phone ??= i;
+          _asks.add(i);
       }
     }
     if (texts.isNotEmpty || opens.isNotEmpty) {
       entries.add(AiAnswerEntry(texts.join('\n\n'), opens, seq, _labels));
       notifyListeners();
     }
-    if (phone == null) return;
-    // Человек уже написал следующее: сервер сам закроет этот запрос.
-    if (_next.isNotEmpty) return;
-    if (phone['type'] == 'request') {
-      await _onRequest(phone);
-    } else {
-      await _onRun(phone);
+  }
+
+  /// Выполнить просьбы по порядку до первой, которой нужен ответ человека.
+  Future<void> _answerAsks(bool Function() current) async {
+    while (current() && _asks.isNotEmpty && !_cardWaits) {
+      // Человек уже написал следующее: сервер сам закроет эти просьбы.
+      if (_next.any((e) => e['type'] == 'message')) {
+        _asks.clear();
+        return;
+      }
+      final ask = _asks.removeAt(0);
+      if (ask['type'] == 'request') {
+        await _onRequest(ask);
+      } else {
+        await _onRun(ask);
+      }
     }
   }
+
+  /// Сколько ещё места в шаге: ответы на несколько просьб делят его.
+  int get _room =>
+      max(0, _maxStepBytes - utf8.encode(jsonEncode(_next)).length);
 
   /// Виды данных, которые уходят без вопроса, вместе с уже разрешёнными.
   Set<AiDataKind> get _granted {
@@ -721,9 +752,10 @@ class AiChatController extends ChangeNotifier {
     notifyListeners();
     final data = await _snapshot.build(e.what);
     if (epoch != _epoch) return;
+    final room = _room;
     for (final k in data.keys.toList()) {
       final size = utf8.encode(jsonEncode(data[k])).length;
-      if (size > _maxStepBytes ~/ data.length) {
+      if (size > room ~/ data.length) {
         data[k] = {
           'error': 'too large, read the parts through the API',
           'size': size,
@@ -800,7 +832,7 @@ class AiChatController extends ChangeNotifier {
   }
 
   void _results(String id, List<AiCallResult> results) {
-    var left = _maxStepBytes;
+    var left = _room;
     final out = <Object?>[];
     for (final r in results) {
       final j = r.toJson();

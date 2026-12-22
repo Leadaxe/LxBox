@@ -9022,5 +9022,11 @@
   },
   "This one will be removed from the phone. The assistant will not remember it. The changes already made stay.": {
     "value": "Этот удалится с телефона, помощник его не вспомнит. Уже внесённые изменения останутся."
+  },
+  "The assistant asks before what is not allowed in the settings": {
+    "value": "Помощник спрашивает обо всём, что не разрешено в настройках"
+  },
+  "The assistant acts without asking": {
+    "value": "Помощник действует без вопросов"
   }
 }

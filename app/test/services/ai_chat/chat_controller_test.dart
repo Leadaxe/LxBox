@@ -213,6 +213,47 @@ void main() {
       expect([for (final s in sent) s['seq']], [1, 2, 3]);
     });
 
+    test('несколько просьб в ответе: по порядку, ответы одним шагом', () async {
+      Map<String, Object?> many(List<Map<String, Object?>> of) => {
+            'items': [for (final a in of) ...a['items']! as List],
+            'done': false,
+          };
+      await activated();
+      replies = [
+        many([
+          asks(['logs']),
+          runs([c('GET /state')]),
+          runs([c('DELETE /subs/old')], lost: 'all'),
+          runs([c('GET /rules')]),
+        ]),
+        says('ok'),
+      ];
+      await chat.send('x');
+      // Третья ждёт человека: до его ответа ничего не уходит.
+      expect([sent.length, sent.first['several_asks']], [1, true]);
+      expect(calls, isNot(contains('GET /rules')));
+      final card = chat.entries.whereType<AiRunEntry>().last;
+      expect(card.state, AiCardState.waiting);
+      await chat.cancelRun(card);
+      expect([for (final e in sent[1]['events'] as List) e['type']],
+          ['data', 'results', 'run_cancelled', 'results']);
+      expect(calls, contains('GET /rules'));
+
+      // Новое сообщение снимает и ждущую, и следующие за ней.
+      calls.clear();
+      replies = [
+        many([
+          runs([c('DELETE /subs/old')], lost: 'all'),
+          runs([c('GET /rules')]),
+        ]),
+        says('ok'),
+      ];
+      await chat.send('y');
+      await chat.send('stop');
+      expect([event(3)['type'], event(3)['text']], ['message', 'stop']);
+      expect(calls, isNot(contains('GET /rules')));
+    });
+
     test('удаление всё равно ждёт кнопки', () async {
       await activated();
       replies = [

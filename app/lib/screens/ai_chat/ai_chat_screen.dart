@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
+import '../../services/ai_chat/chat_store.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/nudges/nudge_nav.dart';
 import '../../widgets/safe_bottom.dart';
 import 'ai_chat_cards.dart';
 import 'ai_chat_code_view.dart';
+import 'ai_chat_icons.dart';
 import 'ai_chat_settings_screen.dart';
 import 'ai_chat_text.dart';
 
@@ -51,6 +53,26 @@ class _AiChatScreenState extends State<AiChatScreen> {
     unawaited(_chat.send(t));
     // Список перевёрнут: 0 — последнее сообщение.
     if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  /// Что теперь стоит: по одному значку не прочесть.
+  void _tell(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+        content: Text(text), duration: const Duration(milliseconds: 1500)));
+
+  void _nextLevel() {
+    final l = AiLevel.values[(_chat.level.index + 1) % AiLevel.values.length];
+    unawaited(_chat.setLevel(l));
+    _tell('${getLocalText.s("Intelligence")}: ${aiLevelLabel(l)}');
+  }
+
+  void _toggleBypass() {
+    final p = _chat.permissions;
+    unawaited(_chat.setPermissions(p.copyWith(bypass: !p.bypass)));
+    _tell(p.bypass
+        ? getLocalText.s("The assistant asks before what is not allowed in the settings")
+        : getLocalText.s("The assistant acts without asking"));
   }
 
   Future<void> _newConversation() async {
@@ -124,6 +146,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
             title: Text(getLocalText.s("AI chat")),
             actions: [
               if (_chat.active) ...[
+                IconButton(
+                  icon: AiLevelIcon(_chat.level),
+                  tooltip: '${getLocalText.s("Intelligence")}: '
+                      '${aiLevelLabel(_chat.level)}',
+                  onPressed: _nextLevel,
+                ),
+                IconButton(
+                  icon: Icon(
+                      aiPermissionsIcon(bypass: _chat.permissions.bypass)),
+                  tooltip: getLocalText.s("Bypass permissions"),
+                  isSelected: _chat.permissions.bypass,
+                  onPressed: _toggleBypass,
+                ),
                 IconButton(
                   icon: const Icon(Icons.add_comment_outlined),
                   tooltip: getLocalText.s("New conversation"),

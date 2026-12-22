@@ -4,6 +4,7 @@ import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/safe_bottom.dart';
+import 'ai_chat_icons.dart';
 
 /// Шестерёнка AI-чата: что бот делает сам, а о чём спрашивает.
 class AiChatSettingsScreen extends StatelessWidget {
@@ -63,7 +64,7 @@ class AiChatSettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8).withSafeBottom(context),
             children: [
               SwitchListTile(
-                secondary: const Icon(Icons.key_outlined),
+                secondary: Icon(aiPermissionsIcon(bypass: p.bypass)),
                 title: Text(getLocalText.s("Bypass permissions")),
                 subtitle: Text(p.bypass
                     ? getLocalText.s("The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.")
@@ -102,7 +103,7 @@ class AiChatSettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.psychology_outlined),
+                leading: AiLevelIcon(chat.level),
                 title: Text(getLocalText.s("Intelligence")),
                 subtitle: Text(getLocalText.s("Higher is smarter and uses up the limit faster.")),
               ),
@@ -110,10 +111,14 @@ class AiChatSettingsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: SegmentedButton<AiLevel>(
                   segments: [
-                    ButtonSegment(value: AiLevel.low, label: Text(getLocalText.s("Low"))),
-                    ButtonSegment(value: AiLevel.medium, label: Text(getLocalText.s("Medium"))),
-                    ButtonSegment(value: AiLevel.high, label: Text(getLocalText.s("High"))),
+                    for (final l in AiLevel.values)
+                      ButtonSegment(
+                        value: l,
+                        icon: AiLevelIcon(l),
+                        label: Text(aiLevelLabel(l), maxLines: 1),
+                      ),
                   ],
+                  showSelectedIcon: false,
                   selected: {chat.level},
                   onSelectionChanged: (s) => chat.setLevel(s.single),
                 ),

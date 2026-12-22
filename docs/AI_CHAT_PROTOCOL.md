@@ -101,6 +101,7 @@ Authorization: Bearer <token>
   "seq": 3,
   "app": {"version": "2.27.0", "platform": "android", "locale": "en"},
   "delimiter": "⟦q7x⟧",
+  "several_asks": true,
   "level": "high",
   "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true},
   "events": [ … ]
@@ -109,7 +110,8 @@ Authorization: Bearer <token>
 
 `conversation` is a random string the app makes for each conversation. `seq` numbers the steps; repeating a step
 returns the earlier answer and does not call the model again. `delimiter` is the marker of secret labels in this
-conversation. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
+conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
+server gives them one by one. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
 tell the server what to expect, the app decides by itself.
 
 **Events — what happened on the phone since the last answer**
@@ -148,6 +150,10 @@ tell the server what to expect, the app decides by itself.
 | `request` | `what[]`, `why` | sends the allowed kinds and says so in a line; otherwise shows a data card with **Send** and **Decline** |
 | `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`; `lost` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words |
 | `open` | `label`, `link` | shows a button that opens a screen of the app |
+
+An answer may carry several `request` and `run` items. The app does them in order; one that needs the person stops the
+rest until the person answers. The replies to all of them leave together in one step, in the same order. If the person
+writes a message instead, the asks not yet done are dropped.
 
 `done: false` means the server waits for the phone (`results`, `data` or `data_declined`). `limit.used_percent` is how
 much of the access code's spending limit is used; the app shows it in the chat.
