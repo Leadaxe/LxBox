@@ -143,6 +143,29 @@ ART = articles.load()
 # В <head> каждой страницы: тема до первой отрисовки и общий скрипт
 HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=1"></script>'
 
+CMP = json.loads((pathlib.Path(__file__).parent / 'content/compare.json').read_text(encoding='utf-8')) if (pathlib.Path(__file__).parent / 'content/compare.json').exists() else None
+
+def compare(k):
+    """Таблица «что умеет клиент»: данные и источники — content/compare.json."""
+    if not CMP or k not in CMP['text']: return ''
+    t = CMP['text'][k]; i = 1 if k == 'en' else 2
+    head = '<th scope="col"></th>' + ''.join(f'<th scope="col" data-c="{n}">{e(c["name"])}</th>' for n, c in enumerate(CMP['clients']))
+    def cell(n, c, fid):
+        f = c['f'].get(fid, {}); v = f.get('v', 'unknown'); s = e(t[v])
+        if v == 'yes' and f.get('url'): s = f'<a href="{e(f["url"])}" rel="noopener">{s}</a>'
+        return f'<td data-c="{n}" data-v="{v}">{s}</td>'
+    rows = ''.join(f'<tr><th scope="row">{e(f[i])}</th>' + ''.join(cell(n, c, f[0]) for n, c in enumerate(CMP['clients'])) + '</tr>\n' for f in CMP['features'])
+    return f'''<section class="w" id="compare">
+<h2>{e(t['h'])}</h2>
+<p class="s">{e(t['p'])}</p>
+<div class="cmpw" tabindex="0"><table class="cmp"><thead><tr>{head}</tr></thead>
+<tbody>
+{rows}</tbody></table></div>
+<p id="cmp-out" aria-live="polite" data-t="{e(t['out'])}" data-empty="{e(t['empty'])}">{e(t['empty'])}</p>
+<p class="s">{e(t['note'])}</p>
+</section>
+'''
+
 def picker(k):
     if k not in PICK['text']: return ''
     t = PICK['text'][k]; i = 1 if k == 'en' else 2
@@ -265,7 +288,7 @@ def page(k):
 {uses}</ul>
 <p class="allc"><a href="{cup}cases/">{x['all']}</a></p>
 </section>
-<section class="w">
+{compare(k)}<section class="w">
 <h2>{e(t['shots_h'])}</h2>
 <div class="shots">
 {shots}</div>
