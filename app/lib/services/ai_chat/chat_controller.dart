@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../app_log.dart';
@@ -284,9 +285,15 @@ class AiChatController extends ChangeNotifier {
         'locale': LocaleController.I.effectiveTag,
       };
 
-  /// Номер текущего разговора: по нему его находят на сервере. Не секрет —
-  /// без токена телефона с ним ничего не сделать.
-  String get conversationId => _conversation;
+  /// Постоянный номер этого телефона в чате: человек присылает его, и по нему
+  /// находят его разговоры. Начало хеша токена — сам токен из него не
+  /// получить. Меняется, когда чат выключили и включили снова.
+  String? get supportId {
+    final t = _device.token;
+    if (t == null) return null;
+    final h = sha256.convert(utf8.encode(t)).toString().toUpperCase();
+    return 'LX-${h.substring(0, 4)}-${h.substring(4, 8)}';
+  }
 
   /// Код доступа, введённый на этом телефоне.
   String? get accessCode => _device.code;

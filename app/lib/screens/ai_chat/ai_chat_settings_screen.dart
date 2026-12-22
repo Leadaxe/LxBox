@@ -44,17 +44,18 @@ class AiChatSettingsScreen extends StatelessWidget {
   }
 
   Widget _copyRow(
-          BuildContext context, IconData icon, String title, String value) =>
+          BuildContext context, IconData icon, String title, String text,
+          {required String copy}) =>
       ListTile(
         leading: Icon(icon),
         title: Text(title),
-        subtitle: Text(value),
+        subtitle: Text(text),
         trailing: IconButton(
           icon: const Icon(Icons.copy_outlined),
           tooltip: getLocalText.s("Copy"),
           onPressed: () async {
             final messenger = ScaffoldMessenger.of(context);
-            await Clipboard.setData(ClipboardData(text: value));
+            await Clipboard.setData(ClipboardData(text: copy));
             messenger.showSnackBar(
                 SnackBar(content: Text(getLocalText.s("Copied"))));
           },
@@ -151,11 +152,14 @@ class AiChatSettingsScreen extends StatelessWidget {
                 enabled: chat.entries.any((e) => e is AiUserEntry),
                 onTap: () => shareAiChat(chat),
               ),
-              _copyRow(context, Icons.tag, getLocalText.s("Conversation ID"),
-                  chat.conversationId),
+              if (chat.supportId case final id?)
+                _copyRow(context, Icons.support_agent_outlined, id,
+                    getLocalText.s("Your ID in the chat. If something is wrong, send it to the developer to find your conversations."),
+                    copy: id),
               if (chat.accessCode case final code?)
                 _copyRow(context, Icons.key_outlined,
-                    getLocalText.s("Access code"), code),
+                    getLocalText.s("Access code"), code,
+                    copy: code),
               ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),

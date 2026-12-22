@@ -8702,8 +8702,8 @@
   "A text file: the messages and what the assistant did.": {
     "value": "文本文件：消息以及助手执行的操作。"
   },
-  "Conversation ID": {
-    "value": "对话编号"
+  "Your ID in the chat. If something is wrong, send it to the developer to find your conversations.": {
+    "value": "您在聊天中的编号。如有问题，请发送给开发者以便查找您的对话。"
   },
   "Not applied: it includes the tunnel's own address %s": {
     "value": "未应用：其中包含隧道自身的地址 %s"

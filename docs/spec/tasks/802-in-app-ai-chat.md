@@ -476,9 +476,12 @@ The owner's words: «хочу чтобы ты код здесь писал и д
   file to the system share sheet: the messages and a line for every action.
 - A **Copy** button stands under every message, of the person and of the
   assistant.
-- The chat settings show the **Conversation ID** with **Copy**, and the shared
-  file starts with it: the developer finds the conversation on the server by it.
-  It is not a secret; the device token is never shown.
+- The chat settings show the person's ID, `LX-7F3A-92C1`, with **Copy**, and the
+  shared file has it at the top. The owner's words: «я хочу чтобы человек мог
+  мне прислать код и сказать у меня проблема почитай». It is the first 8 hex
+  digits of the SHA-256 of the device token: the same for all conversations of
+  this phone until the chat is turned off, and the token cannot be got from it.
+  The token itself is never shown.
 
 ## Long steps (owner, 2026-12-22)
 

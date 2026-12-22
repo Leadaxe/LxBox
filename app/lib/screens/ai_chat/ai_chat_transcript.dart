@@ -12,7 +12,7 @@ import 'ai_chat_text.dart';
 /// приложения сюда не входят, ключи — именами, как на экране.
 String aiChatTranscript(AiChatController chat, {DateTime? at}) {
   final when = (at ?? DateTime.now()).toString().substring(0, 16);
-  final out = ['L×Box ${VersionInfo.I.version} · AI chat · $when\n${chat.conversationId}'];
+  final out = ['L×Box ${VersionInfo.I.version} · AI chat · $when\nID ${chat.supportId}'];
   for (final e in chat.entries) {
     switch (e) {
       case AiUserEntry():
