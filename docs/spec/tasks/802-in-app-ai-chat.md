@@ -125,7 +125,8 @@ The owner's words: «ai чат автоматом включит статист�
   off, first turn off the AI chat.» The other two switches (only through the
   VPN, not in roaming) stay the person's choice.
 - **Turn off AI chat** in the ⋮ menu of the chat asks: «Turn off the AI chat?
-  The conversation will be erased. Your access code can be entered again on any
+  The conversation is removed from this device. On the server it is kept for
+  up to 30 days. Your access code can be entered again on any
   device. You will be able to turn usage statistics off in App Settings.» It
   unbinds the code on the server. Without a connection it is not done, the app
   says so.
@@ -379,7 +380,7 @@ and puts the secret back in the model's calls before running them.
    key is, and it must not depend on which server answered.
 6. **Where the table lives.** Only in the app's memory, for one conversation.
    It never leaves the phone and is dropped when the conversation is closed.
-   The server keeps the conversation (7 days) with labels only. A
+   The server keeps the conversation (30 days) with labels only. A
    conversation ends when the person starts a new one or the app process
    dies; a conversation whose table is gone cannot be continued.
 
@@ -405,7 +406,7 @@ processed by an AI service provider on the developer's behalf. Google Play
 data is shared» without requiring names, and does not count a service
 provider acting on the developer's instructions as sharing. It does require
 «the developer's data retention and deletion policy», so the policy states
-the retention: 7 days on our server, up to 30 days at the AI service (longer
+the retention: 30 days on our server, up to 30 days at the AI service (longer
 if a request is flagged as a violation of its rules) — see *Retention at the AI
 service*.
 
@@ -426,7 +427,7 @@ Translations go through the usual l10n.
 Requests and answers are deleted within 30 days; content flagged as a violation
 of the usage policy is kept up to 2 years, its safety scores up to 7 years. It
 is not used for training without permission. The chosen model requires the
-30-day retention, so «7 days everywhere» cannot be promised.
+30-day retention.
 
 ## Protocol with the server
 
@@ -448,6 +449,13 @@ short:
 
 `conversation` is a random string made by the app per conversation. The hourly
 limit (100 messages, owner 2026-12-22) counts by the access code, not by the conversation.
+
+## Retention (owner, 2026-12-22)
+
+The owner's words: «ничего не стирать 30 дней! все будем анализировать!».
+Conversations stay on the server for 30 days and the developer reads them in
+the admin page. Turning the chat off frees the code and removes the
+conversation from the phone only; the confirmation says so.
 
 ## Relay (owner, 2026-12-22)
 
@@ -496,7 +504,8 @@ nothing leaves before the person activates a code or writes in the chat.
 - Batches of API calls; changes only through the change card.
 - Change card shows the API calls.
 - Model: Claude Opus. Chat budget: 5 $ a day, separate from the bot.
-- Separate Cloudflare worker; conversations kept there 7 days.
+- Separate Cloudflare worker; conversations kept there 7 days
+  (since 2026-12-22 — 30 days).
 
 ## Owner decisions (2026-12-22)
 
@@ -552,7 +561,7 @@ release, so the menu item is added last, when the chat server is running; until
 then the code in `develop` is not reachable by a person.
 
 1. **Server, on the computer**: codes (issue, list, unbind, revoke), activation,
-   protocol, limits, budget, 7-day cleanup. Tests with a fake model.
+   protocol, limits, budget, 30-day cleanup. Tests with a fake model.
 2. **App, without the network**: secret labels, route classes, batch runner.
    Unit tests; the largest risk is here, so it goes before the screens.
 3. **App, screens**: menu item, code, chat, both cards, errors, report.

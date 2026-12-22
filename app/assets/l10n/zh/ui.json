@@ -8591,11 +8591,11 @@
   "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
     "value": "助手会自行读取您的设置并进行更改，删除数据前会询问。"
   },
-  "The conversation is erased, the code can be used again.": {
-    "value": "对话将被清除，访问码可再次使用。"
+  "The conversation is removed from this device, the code can be used again.": {
+    "value": "对话将从此设备移除，访问码可再次使用。"
   },
-  "The conversation will be erased. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
-    "value": "对话将被清除。您的访问码可在任何设备上再次输入。之后您可以在应用设置中关闭使用统计。"
+  "The conversation is removed from this device. On the server it is kept for up to 30 days. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
+    "value": "对话将从此设备移除，在服务器上最多保留 30 天。您的访问码可在任何设备上再次输入。之后您可以在应用设置中关闭使用统计。"
   },
   "The limit of this access code is used up.": {
     "value": "此访问码的额度已用完。"

@@ -8936,11 +8936,11 @@
   "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
     "value": "Помощник сам читает настройки и вносит изменения. Перед удалением данных спросит."
   },
-  "The conversation is erased, the code can be used again.": {
-    "value": "Разговор стирается, код можно ввести снова."
+  "The conversation is removed from this device, the code can be used again.": {
+    "value": "Разговор удаляется с этого устройства, код можно ввести снова."
   },
-  "The conversation will be erased. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор будет стёрт. Код доступа можно будет ввести снова на любом устройстве. Статистику использования можно будет выключить в настройках приложения."
+  "The conversation is removed from this device. On the server it is kept for up to 30 days. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Разговор удалится с этого устройства. На сервере он хранится до 30 дней. Код доступа можно будет ввести снова на любом устройстве. Статистику использования можно будет выключить в настройках приложения."
   },
   "The limit of this access code is used up.": {
     "value": "Лимит этого кода доступа исчерпан."

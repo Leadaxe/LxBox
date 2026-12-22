@@ -26,7 +26,7 @@ text and a list of calls, and the app decides what to do with them.
 | A batch of read calls runs — allowed in the chat settings, or after **Allow** | The answers of those calls, secrets labelled except in logs | Chat server, then the AI service |
 | A change runs — allowed in the chat settings, or after **Apply all** | The result of each call (status code and answer), secrets labelled | Chat server, then the AI service |
 | The person presses the report flag on an answer | The number of the answer; the server copies that answer and the question to the developer | Chat server |
-| The person turns the AI chat off | A request that erases the conversation on the server and frees the code | Chat server |
+| The person turns the AI chat off | A request that frees the code; the conversation is removed from the phone, the server keeps it until its term | Chat server |
 
 There is no microphone, no camera, no background listening and no periodic upload. The chat sends something only
 while it works on a message the person has sent.
@@ -187,7 +187,7 @@ An error is the same envelope with `error` instead of `items`:
 | `region_unsupported` | 403 | the AI service does not serve the country the request comes from; the app tries the relay once |
 | `too_large` | 413 | the request is over the size limit |
 | `bad_request` | 400 | malformed request or wrong order of events |
-| `unknown_conversation` | 404 | the conversation is older than 7 days or does not exist |
+| `unknown_conversation` | 404 | the conversation is older than 30 days or does not exist |
 | `need_help` | 409 | the server does not know the API of this app version; the app repeats the request with `help` |
 | `unsupported_version` | 426 | this protocol version is no longer served |
 | `refused` | 200 | the model declined to answer |
@@ -197,7 +197,8 @@ An error is the same envelope with `error` instead of `items`:
 
 ## What the server keeps
 
-- Conversations, with labels in place of secrets: 7 days, then deleted. Turning the AI chat off deletes them at once.
+- Conversations — messages, settings with labels in place of secrets, logs as they were sent: 30 days, then deleted. The
+  developer can read them to improve the assistant. Turning the AI chat off does not delete them earlier.
 - Reported answers (the answer and the question): 30 days.
 - For each access code: when it was activated, when it was last used, how many messages and how much money it spent.
   The token is stored as a hash.

@@ -16,7 +16,7 @@ class AiChatSettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Turn off the AI chat?")),
-        content: Text(getLocalText.s("The conversation will be erased. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.")),
+        content: Text(getLocalText.s("The conversation is removed from this device. On the server it is kept for up to 30 days. Your access code can be entered again on any device. You will be able to turn usage statistics off in App Settings.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -122,7 +122,7 @@ class AiChatSettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),
-                subtitle: Text(getLocalText.s("The conversation is erased, the code can be used again.")),
+                subtitle: Text(getLocalText.s("The conversation is removed from this device, the code can be used again.")),
                 enabled: !chat.applying,
                 onTap: () => _turnOff(context),
               ),
