@@ -9215,6 +9215,20 @@
   "The VPN did not turn back on: %s": {
     "value": "VPN не включился снова: %s"
   },
+  "A deletion comes next, it will be asked about separately.": {
+    "value": "Потом — удаление, о нём спросим отдельно."
+  },
+  "A change that needs attention comes next, it will be asked about separately.": {
+    "value": "Потом — изменение, которое требует внимания, о нём спросим отдельно."
+  },
+  "Then %d more to do.": {
+    "value": {
+      "one": "Потом — ещё %d действие.",
+      "few": "Потом — ещё %d действия.",
+      "many": "Потом — ещё %d действий.",
+      "other": "Потом — ещё %d действия."
+    }
+  },
   "Own model": {
     "value": "Своя модель"
   },

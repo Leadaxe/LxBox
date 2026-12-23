@@ -8870,6 +8870,17 @@
   "The VPN did not turn back on: %s": {
     "value": "VPN 未能重新开启：%s"
   },
+  "A deletion comes next, it will be asked about separately.": {
+    "value": "接下来是删除操作，将单独询问。"
+  },
+  "A change that needs attention comes next, it will be asked about separately.": {
+    "value": "接下来是需要注意的更改，将单独询问。"
+  },
+  "Then %d more to do.": {
+    "value": {
+      "other": "之后还有 %d 项操作。"
+    }
+  },
   "Own model": {
     "value": "自己的模型"
   },

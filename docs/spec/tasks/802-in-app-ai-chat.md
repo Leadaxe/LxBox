@@ -578,6 +578,28 @@ closes it. One widget for both (`AiStepDetails`).
   A config of 22 KB takes 3 KB. At the start of the app the files without a step of
   their own are removed. An answer that could not be written does not stop the chat.
 
+## Ordinary actions and deletions on cards of their own (owner, 2026-12-23)
+
+«разделить бы»: a red card «Changes that delete data» also held «Turn the VPN back on». The
+look is by the mockup, approved by AI PM: «смотреть не хочу — доверяю его вкусу».
+
+- A batch is shown in parts, in the order of its calls: ordinary actions in a row — an
+  ordinary card, deletions and other dangerous calls in a row — a red one. A read stands
+  with its neighbours. Numbers run through the whole batch. The next part appears when the
+  one before it is done; until then the card says what comes next.
+- From a call that turns the VPN off to the one that turns it on is one piece, on one card:
+  the phone must not wait for an answer without a connection.
+- Each part follows the permissions by itself: with *Bypass permissions* only the dangerous
+  one asks.
+- An error, a restore or *Cancel* on a part — the rest does not run. The assistant gets one
+  `results` for the whole batch: the calls not run are `skipped`, `declined: true` when the
+  person refused a later part; the first part cancelled — `run_cancelled`, as before.
+- One snapshot, before the first action. The link is checked before a card is shown and
+  after the last part; parts that follow each other without a question are checked once.
+- *Undo all* stands on the last part done and undoes the whole batch.
+- The app is closed while a part waits — the card and the answers of the parts done are
+  there after the start. The person writes a message instead — it counts as a refusal.
+
 ## Can it be brought back (2026-12-23)
 
 The red card said «This cannot be undone.» next to *Undo all* when the model had not said
@@ -716,7 +738,7 @@ connections has not moved, no other VPN has taken the slot).
 - First the VPN, then the check of the link and the decision about a restore. The other
   changes are not undone because of it.
 - The same call (`start-vpn`, `start-vpn-headless`, `reconnect`) with its `wait`, 30 s without
-  one, one attempt. In `results`: `vpn_restored`, on a failure `vpn_restore_error`.
+  one, one attempt. In `results`: `connection_restored`, on a failure `connection_restore_error`.
 - In the chat: «The changes stopped on an error. The app turned the VPN back on.» or «The VPN
   did not turn back on: …».
 - The app was closed in the middle — the VPN is not started, the late check works as before.

@@ -775,9 +775,9 @@ void main() {
     ];
     await act(tester, () => chat.send('x'));
     expect(
-        find.text('You can disable it instead and enable it again later. '
-            'The other changes will be applied.'),
+        find.text('You can disable it instead and enable it again later.'),
         findsOneWidget);
+    expect(find.text('Then 1 more to do.'), findsOneWidget);
     await act(tester, () async => tester.tap(find.text('Disable')));
     await act(tester,
         () => Future<void>.delayed(const Duration(milliseconds: 150)));

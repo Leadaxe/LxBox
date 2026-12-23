@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../services/ai_chat/batch_parts.dart';
 import '../../services/ai_chat/batch_runner.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/data_kinds.dart';
@@ -324,6 +325,21 @@ class AiRunCard extends StatelessWidget {
   final AiRunEntry entry;
   final AiChatController chat;
 
+  /// Пачка этой карточкой не кончается: что будет потом.
+  static String? _then(AiRunEntry e) {
+    if (e.rest.isEmpty ||
+        e.state != AiCardState.waiting && e.state != AiCardState.running) {
+      return null;
+    }
+    final next = aiBatchParts(e.rest).first;
+    if (next.any((c) => c.method == 'DELETE')) {
+      return getLocalText.s("A deletion comes next, it will be asked about separately.");
+    }
+    return AiBatchRunner.isDangerous(next)
+        ? getLocalText.s("A change that needs attention comes next, it will be asked about separately.")
+        : getLocalText.plural("Then %d more to do.", e.rest.length);
+  }
+
   /// Можно ли вернуть потерянное. О кнопке сказано, только пока она есть или
   /// появится; об отменённом и уже возвращённом не говорится.
   String? _return(AiRunEntry e) {
@@ -371,7 +387,7 @@ class AiRunCard extends StatelessWidget {
         danger: danger,
       ),
       for (final (i, c) in e.calls.indexed)
-        _CallRow(number: i + 1, call: c, entry: e, chat: chat),
+        _CallRow(index: i, call: c, entry: e, chat: chat),
       if (danger && (e.deletes || e.lost.isNotEmpty)) ...[
         if (e.lost.isNotEmpty || _return(e) != null) const Divider(),
         if (e.lost.isNotEmpty) ...[
@@ -390,6 +406,13 @@ class AiRunCard extends StatelessWidget {
                 color: e.undoReturns ? cs.onSurfaceVariant : cs.error),
           ),
       ],
+      if (_then(e) case final text?)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(text,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant)),
+        ),
       if (e.state == AiCardState.cancelled)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -505,18 +528,18 @@ class AiUndoneLine extends StatelessWidget {
 
 class _CallRow extends StatefulWidget {
   const _CallRow({
-    required this.number,
+    required this.index,
     required this.call,
     required this.entry,
     required this.chat,
   });
 
-  final int number;
+  final int index;
   final AiCall call;
   final AiRunEntry entry;
   final AiChatController chat;
 
-  AiCallResult? get result => entry.results[number - 1];
+  AiCallResult? get result => entry.results[index];
   AiSecretLabels get labels => entry.labels;
   AiCardState get state => entry.state;
 
@@ -556,11 +579,11 @@ class _CallRowState extends State<_CallRow> {
         ?_errorOf(r.disable?.status ?? r.status, r.disable?.body ?? r.body),
       if (r?.rebuild case final b?) ?_errorOf(b.status, b.body),
     ];
-    final any = AiStepDetails.any(widget.entry, widget.number - 1);
+    final any = AiStepDetails.any(widget.entry, widget.index);
     final row = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
               width: 26,
-              child: Text('${widget.number}',
+              child: Text('${widget.entry.offset + widget.index + 1}',
                   style: TextStyle(color: cs.onSurfaceVariant))),
           Expanded(
             child: Column(
@@ -621,7 +644,7 @@ class _CallRowState extends State<_CallRow> {
           padding: const EdgeInsets.only(left: 26, bottom: 6),
           child: AiStepDetails(
               entry: widget.entry,
-              index: widget.number - 1,
+              index: widget.index,
               chat: widget.chat,
               path: false),
         ),

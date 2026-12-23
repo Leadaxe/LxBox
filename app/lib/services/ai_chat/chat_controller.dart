@@ -14,6 +14,7 @@ import '../usage_stats/usage_sender.dart';
 import '../version_info.dart';
 import 'api_call_class.dart';
 import 'app_snapshot.dart';
+import 'batch_parts.dart';
 import 'batch_runner.dart';
 import 'chat_client.dart';
 import 'chat_store.dart';
@@ -79,6 +80,21 @@ final class AiRunEntry extends AiChatEntry {
 
   /// Прочитана с диска: ответы лежат отдельно, [AiAnswerFiles].
   bool fromDisk = false;
+
+  /// Пачка показана частями ([aiBatchParts]), карточка — одна из них, [id] у
+  /// всех один. Сколько вызовов было до неё.
+  int offset = 0;
+
+  /// Вызовы пачки после этой части.
+  List<AiCall> rest = const [];
+
+  /// Ответы прошлых частей: серверу они уходят вместе, когда пачка кончится.
+  List<Object?> carry = const [];
+  Map<String, Object?> carryExtra = const {};
+
+  /// Прошлая часть, за которой эта идёт без вопроса: связь проверяется один
+  /// раз, после последней.
+  ({bool linked, String picks, AiVpnMark mark, List<AiCall> calls})? chained;
 
   /// Помощник просит не откатывать эту пачку, если пропадёт связь с ним.
   final bool noRollback;
@@ -455,9 +471,11 @@ class AiChatController extends ChangeNotifier {
   /// На какой карточке стоит «Откатить всё»: последняя с изменениями.
   bool offersUndo(AiRunEntry e) =>
       _undo?.runs.lastOrNull == e.id &&
-      identical(e, entries.lastWhereOrNull(
-          (x) => x is AiRunEntry && x.id == e.id)) &&
-      e.state == AiCardState.done;
+      e.state == AiCardState.done &&
+      identical(e, entries.lastWhereOrNull((x) =>
+          x is AiRunEntry &&
+          x.id == e.id &&
+          x.state != AiCardState.cancelled));
 
   bool get canUndo => _undo != null && !_busy && !_working;
 
@@ -523,8 +541,12 @@ class AiChatController extends ChangeNotifier {
   void _checked({required bool applied}) {
     _held?.unchecked = false;
     _lateTimer?.cancel();
-    if (applied) _release();
+    // Снимок один на всю пачку: вторая её часть ещё ждёт.
+    if (applied && !_midBatch) _release();
   }
+
+  /// Пачка выполнена не вся: идёт или ждёт человека следующая часть.
+  bool _midBatch = false;
 
   /// К состоянию до последних шагов возвращаться больше незачем.
   void _release() {
@@ -1085,7 +1107,7 @@ class AiChatController extends ChangeNotifier {
     await _saving;
     final saved =
         await (await _store()).answers.read(_conversation, e.id);
-    final x = saved?.elementAtOrNull(i);
+    final x = saved?.elementAtOrNull(e.offset + i);
     if (x is! Map) return null;
     final d = x['disable'];
     return aiAnswerFullOff(d is Map ? d['body'] : x['body']);
@@ -1124,6 +1146,13 @@ class AiChatController extends ChangeNotifier {
           },
       };
 
+  static Map<String, Object?> _callJson(AiCall c) => {
+        'label': c.label,
+        'method': c.method,
+        'api': c.api,
+        'body': ?c.body,
+      };
+
   Map<String, Object?>? _entryJson(AiChatEntry e) => switch (e) {
         AiUserEntry() => {'t': 'user', 'text': e.text},
         AiAnswerEntry() => {
@@ -1151,19 +1180,20 @@ class AiChatController extends ChangeNotifier {
             : {
                 't': 'run',
                 'id': e.id,
-                'calls': [
-                  for (final c in e.calls)
-                    {
-                      'label': c.label,
-                      'method': c.method,
-                      'api': c.api,
-                      'body': ?c.body,
-                    },
-                ],
+                'calls': [for (final c in e.calls) _callJson(c)],
                 'lost': e.lost,
                 'state': e.state.name,
                 if (e.noRollback) 'no_rollback': true,
                 if (e.undone) 'undone': true,
+                if (e.offset > 0) 'offset': e.offset,
+                // Нужно, только пока пачка не кончилась.
+                if (e.state == AiCardState.waiting ||
+                    e.state == AiCardState.running) ...{
+                  if (e.rest.isNotEmpty)
+                    'rest': [for (final c in e.rest) _callJson(c)],
+                  if (e.carry.isNotEmpty) 'carry': e.carry,
+                  if (e.carryExtra.isNotEmpty) 'carry_extra': e.carryExtra,
+                },
                 // На экране от тела ответа нужен только текст ошибки.
                 'results': [
                   for (final r in e.results)
@@ -1231,6 +1261,8 @@ class AiChatController extends ChangeNotifier {
           h['print'] as String?, h['unchecked'] == true, h['ask'] == true,
           h['picks'] as String?);
     }
+    _midBatch = entries.any((e) =>
+        e is AiRunEntry && e.offset > 0 && e.state == AiCardState.waiting);
     if (_typed) _dropWaiting();
     // Приложение закрыли посреди шага: сообщение цело, отправит человек.
     if (!_cardWaits &&
@@ -1278,6 +1310,15 @@ class AiChatController extends ChangeNotifier {
           noRollback: j['no_rollback'] == true,
         )
           ..undone = j['undone'] == true
+          ..offset = j['offset'] as int? ?? 0
+          ..rest = [
+            if (j['rest'] case final List l)
+              for (final c in l)
+                AiCall.fromJson(c) ?? AiCall(method: '?', api: '/'),
+          ]
+          ..carry = (j['carry'] as List?)?.cast<Object?>() ?? const []
+          ..carryExtra =
+              (j['carry_extra'] as Map?)?.cast<String, Object?>() ?? const {}
           ..fromDisk = true;
         for (final (i, r) in (j['results'] as List).indexed) {
           if (r is Map) {
@@ -1298,6 +1339,7 @@ class AiChatController extends ChangeNotifier {
               'type': 'results',
               'run': e.id,
               'results': [
+                ...e.carry,
                 for (final _ in e.calls)
                   {
                     'status': 0,
@@ -1306,7 +1348,10 @@ class AiChatController extends ChangeNotifier {
                           'read the state to see what was applied',
                     },
                   },
+                for (final _ in e.rest)
+                  const AiCallResult.skipped().toJson(),
               ],
+              ...e.carryExtra,
             });
           } else {
             e.state = AiCardState.waiting;
@@ -1365,6 +1410,8 @@ class AiChatController extends ChangeNotifier {
       }
       if (e is AiRunEntry && e.state == AiCardState.waiting) {
         e.state = AiCardState.cancelled;
+        // Первая часть выполнена: её ответы помощник ещё не видел.
+        if (e.offset > 0) _finishDeclined(e);
       }
     }
   }
@@ -1433,7 +1480,7 @@ class AiChatController extends ChangeNotifier {
     if (_outdated) {
       if (card.state == AiCardState.waiting && !_busy && !_working) {
         card.state = AiCardState.cancelled;
-        _results(card.id, _notStarted(card.calls, 409, _outdatedError));
+        _finish(card, _notStarted(card.calls, 409, _outdatedError));
         await _pump();
       }
       return false;
@@ -1460,7 +1507,11 @@ class AiChatController extends ChangeNotifier {
   Future<void> cancelRun(AiRunEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
     e.state = AiCardState.cancelled;
-    _next.add({'type': 'run_cancelled', 'run': e.id});
+    if (e.offset > 0) {
+      _finishDeclined(e);
+    } else {
+      _next.add({'type': 'run_cancelled', 'run': e.id});
+    }
     await _pump();
   }
 
@@ -2128,20 +2179,31 @@ class AiChatController extends ChangeNotifier {
       return;
     }
     final lost = item['lost'];
-    final entry = AiRunEntry(id, calls, lost is String ? lost.trim() : '',
+    final parts = AiBatchRunner.needsCard(calls) ? aiBatchParts(calls) : [calls];
+    final entry = AiRunEntry(id, parts.first, lost is String ? lost.trim() : '',
         _labels, AiCardState.waiting,
-        noRollback: item['no_rollback'] == true);
+        noRollback: item['no_rollback'] == true)
+      ..rest = [for (final p in parts.skip(1)) ...p];
+    await _offer(entry);
+  }
+
+  /// Показать карточку; [free] — выполнить, не спрашивая.
+  Future<void> _offer(AiRunEntry entry, {bool? free}) async {
     entries.add(entry);
     if (entry.deletes) await _offerDisable(entry);
-    final p = permissions;
-    final free = entry.changes
-        ? (p.bypass || p.change) &&
-            !entry.dangerous &&
-            !entry.noRollback &&
-            !await _sendsKeyAway(calls)
-        : p.bypass || p.api;
+    final go = free ?? await _isFree(entry);
     // Пока сверяли ключи, человек мог написать: карточка уже снята.
-    if (free && entry.state == AiCardState.waiting) await _execute(entry);
+    if (go && entry.state == AiCardState.waiting) await _execute(entry);
+  }
+
+  Future<bool> _isFree(AiRunEntry e) async {
+    final p = permissions;
+    return e.changes
+        ? (p.bypass || p.change) &&
+            !e.dangerous &&
+            !e.noRollback &&
+            !await _sendsKeyAway(e.calls)
+        : p.bypass || p.api;
   }
 
   /// Ключ уйдёт не туда, где он уже используется: вызов ставит его рядом с
@@ -2178,7 +2240,9 @@ class AiChatController extends ChangeNotifier {
 
   Future<void> _execute(AiRunEntry e, {bool disable = false}) async {
     final epoch = _epoch;
+    final chained = e.chained;
     e.state = AiCardState.running;
+    _midBatch = e.rest.isNotEmpty;
     _keep(); // приложение могут закрыть посреди изменений
     notifyListeners();
     var extra = const <String, Object?>{};
@@ -2192,7 +2256,9 @@ class AiChatController extends ChangeNotifier {
         // через VPN с этими изменениями.
         live = _held != null && await system.applied();
         // Была ли связь до изменений: не было — откат её не вернёт.
-        linked = !e.noRollback && await _reachable();
+        linked =
+            chained?.linked ?? !e.noRollback && await _reachable();
+        before = chained?.picks ?? before;
       } catch (x, st) {
         AppLog.I.error('[ai-chat] state before the batch: $x\n$st');
         _refuse(e, 500,
@@ -2204,7 +2270,11 @@ class AiChatController extends ChangeNotifier {
     _Held? held;
     if (e.changes) {
       final fresh = _undo == null;
-      final failed = await _takeSnapshots(renew: live && linked);
+      // Снимок один — до первого действия пачки.
+      final failed = chained != null && _held != null
+          ? null
+          : await _takeSnapshots(renew: live && linked && e.offset == 0);
+      if (chained != null) _held?.print = null;
       if (fresh && _undo != null) {
         final at = entries.indexOf(e);
         entries.insert(at < 0 ? entries.length : at, AiSavedEntry());
@@ -2215,10 +2285,10 @@ class AiChatController extends ChangeNotifier {
             'nothing was changed: the state could not be saved first ($failed)');
         return;
       }
-      _undo!.runs.add(e.id);
+      if (!_undo!.runs.contains(e.id)) _undo!.runs.add(e.id);
       _armUndo(); // с экрана чата могли уже уйти
+      if (!_held!.runs.contains(e.id)) _held!.runs.add(e.id);
       held = _held!
-        ..runs.add(e.id)
         ..unchecked = linked
         ..picks = before;
       // Без защиты — значит, и потом не отменять это молча.
@@ -2233,7 +2303,7 @@ class AiChatController extends ChangeNotifier {
           approved: e.changes,
           disable: disable,
           onResult: (i, x) {
-            if (e.results[i] == null && _stopsVpn.contains(e.calls[i].path)) {
+            if (e.results[i] == null && kAiStopsVpn.contains(e.calls[i].path)) {
               starts = system.vpnStarts();
             }
             e.results[i] = x;
@@ -2274,34 +2344,88 @@ class AiChatController extends ChangeNotifier {
       ];
       if (back == null) await vpnBack();
     }
+    final whole = r.every((x) => x.ok) && back == null && epoch == _epoch;
+    final next = whole && e.rest.isNotEmpty ? _nextPart(e, r) : null;
+    final free = next != null && await _isFree(next);
     if (held case final h?) {
-      if (linked) {
-        extra = await _verify(e, h, mark, picks: before);
-      } else if (!e.noRollback) {
+      if (linked && !free) {
+        extra = await _verify(
+            [...?chained?.calls, ...e.calls], e.id, h, chained?.mark ?? mark,
+            picks: before);
+      } else if (!linked && !e.noRollback) {
         extra = const {'rolled_back': false, 'rollback_reason': 'was_offline'};
       }
     }
     e.state = AiCardState.done;
-    if (epoch == _epoch) {
-      if (back case final b?) {
-        entries.add(b);
-        extra = {
-          ...extra,
-          'vpn_restored': b.error == null,
-          'vpn_restore_error': ?b.error,
-        };
-      }
-      _results(e.id, r, extra);
+    if (epoch != _epoch) {
+      _midBatch = false;
+      return notifyListeners();
     }
+    if (next != null && extra['rollback_reason'] != 'no_connection') {
+      next.carryExtra = {...e.carryExtra, ...extra};
+      if (free) {
+        next.chained = (
+          linked: linked,
+          picks: before,
+          mark: chained?.mark ?? mark!,
+          calls: [...?chained?.calls, ...e.calls],
+        );
+      }
+      _saveAnswers(e.id, jsonEncode(next.carry));
+      await _offer(next, free: free);
+      return notifyListeners();
+    }
+    if (back case final b?) {
+      entries.add(b);
+      extra = {
+        ...extra,
+        'connection_restored': b.error == null,
+        'connection_restore_error': ?b.error,
+      };
+    }
+    _finish(e, r, extra);
     notifyListeners();
   }
 
-  static const _stopsVpn = {'/action/stop-vpn', '/action/force-stop-vpn'};
-  static const _startsVpn = {
-    '/action/start-vpn',
-    '/action/start-vpn-headless',
-    '/action/reconnect',
-  };
+  /// Следующая часть пачки после [e], которая выполнена с ответами [r].
+  AiRunEntry _nextPart(AiRunEntry e, List<AiCallResult> r) {
+    final parts = aiBatchParts(e.rest);
+    return AiRunEntry(
+        e.id, parts.first, e.lost, e.labels, AiCardState.waiting,
+        noRollback: e.noRollback)
+      ..offset = e.offset + e.calls.length
+      ..rest = [for (final p in parts.skip(1)) ...p]
+      ..carry = [...e.carry, for (final x in r) x.toJson()];
+  }
+
+  /// Пачка кончилась на части [e]: ответы всех частей — одним событием, до
+  /// остальных вызовов дело не дошло.
+  void _finish(AiRunEntry e, List<AiCallResult> r,
+      [Map<String, Object?> extra = const {}]) {
+    _results(
+        e.id,
+        [...r, for (final _ in e.rest) const AiCallResult.skipped()],
+        {...e.carryExtra, ...extra},
+        e.carry);
+    if (!_midBatch && e.offset == 0) return;
+    _midBatch = false;
+    // Снимок держали ради следующей части.
+    if (_held != null && !_unchecked) {
+      unawaited(() async {
+        final applied = await system.applied();
+        if (_held != null && !_unchecked && !_midBatch && !_working) {
+          _checked(applied: applied);
+          _keep();
+        }
+      }());
+    }
+  }
+
+  /// Человек отказался от части [e]; прошлые выполнены.
+  void _finishDeclined(AiRunEntry e) => _finish(
+      e,
+      [for (final _ in e.calls) const AiCallResult.skipped()],
+      const {'declined': true});
 
   /// Пачка [e] выключила VPN и встала на ошибке, не дойдя до своего
   /// включения: выполнить его. Одна попытка. `null` — возвращать нечего или
@@ -2311,11 +2435,11 @@ class AiChatController extends ChangeNotifier {
         (r) => r != null && !r.skipped && !r.ok);
     if (failed < 0) return null;
     final stop = e.calls.lastIndexWhere(
-        (c) => _stopsVpn.contains(c.path), failed);
+        (c) => kAiStopsVpn.contains(c.path), failed);
     if (stop < 0) return null;
     if (e.results[stop]?.body case {'already_stopped': true}) return null;
     final start = e.calls
-        .indexWhere((c) => _startsVpn.contains(c.path), failed + 1);
+        .indexWhere((c) => kAiStartsVpn.contains(c.path), failed + 1);
     if (start < 0 || !await system.vpnLeftOff(starts)) return null;
     final c = e.calls[start];
     final wait = Uri.parse(c.api).queryParameters.containsKey('wait');
@@ -2353,7 +2477,7 @@ class AiChatController extends ChangeNotifier {
       e.results[i] = x;
     }
     e.state = AiCardState.done;
-    _results(e.id, r);
+    _finish(e, r);
     notifyListeners();
   }
 
@@ -2408,13 +2532,15 @@ class AiChatController extends ChangeNotifier {
 
   /// После изменений: связь есть — всё; пропала — вернуть как было.
   /// [picks] — серверы, выбранные до пачки.
-  Future<Map<String, Object?>> _verify(AiRunEntry e, _Held h, AiVpnMark? mark,
+  /// [calls] — вызовы пачки [run] с прошлой проверки.
+  Future<Map<String, Object?>> _verify(
+      List<AiCall> calls, String run, _Held h, AiVpnMark? mark,
       {required String picks}) async {
     try {
       _setPhase(AiGuardPhase.checking);
-      final vpnCalled = e.calls.any((c) => _vpnPaths.contains(c.path));
+      final vpnCalled = calls.any((c) => _vpnPaths.contains(c.path));
       if (vpnCalled) await Future<void>.delayed(times.vpnGrace);
-      final starting = e.calls.any((c) => c.path.startsWith('/action/start-vpn'));
+      final starting = calls.any((c) => c.path.startsWith('/action/start-vpn'));
       final vpnMoved =
           mark != null && await system.vpnSettled(mark, starting: starting);
       final settled = await system.fingerprint();
@@ -2446,7 +2572,7 @@ class AiChatController extends ChangeNotifier {
               !vpnCalled &&
               !vpnMoved &&
               aiPicksOf(print) == picks &&
-              !e.calls.any(_actsAtOnce)) {
+              !calls.any(_actsAtOnce)) {
             _checked(applied: false);
             return const {};
           }
@@ -2462,7 +2588,7 @@ class AiChatController extends ChangeNotifier {
                   : 'the person decides whether to undo',
             };
           }
-          return await _rollBack(current: e.id);
+          return await _rollBack(current: run);
       }
     } catch (x, st) {
       AppLog.I.error('[ai-chat] link check: $x\n$st');
@@ -2555,6 +2681,20 @@ class AiChatController extends ChangeNotifier {
         AiNoticeKind.undoAskPlain,
       }.contains(e.kind);
 
+  /// Начало пачки отменено: её часть, которая ждёт человека, уже ни к чему.
+  void _dropParts(List<String> runs) {
+    for (final e in entries.whereType<AiRunEntry>().toList()) {
+      if (e.offset == 0 ||
+          e.state != AiCardState.waiting ||
+          !runs.contains(e.id)) {
+        continue;
+      }
+      e.state = AiCardState.cancelled;
+      _midBatch = false;
+      _finish(e, _notStarted(e.calls, 409, _outdatedError));
+    }
+  }
+
   /// Вернуть состояние `ai_step`: отменяются все шаги после него. Ответ — поля
   /// события `results` пачки [current]; об остальных помощнику сообщается
   /// здесь: неотправленные результаты дополняются, о прочих — событие.
@@ -2571,6 +2711,7 @@ class AiChatController extends ChangeNotifier {
           at = i + 1;
         }
       }
+      _dropParts(h.runs);
       entries.insert(at, AiUndoneEntry(all: false, note: note ?? ''));
       _undo?.runs.removeWhere(h.runs.contains);
       // Состояние «Откатить всё» новее вернувшегося: в нём ещё есть изменения,
@@ -2694,7 +2835,7 @@ class AiChatController extends ChangeNotifier {
     ];
     final print = h.print;
     return cards.isNotEmpty &&
-        cards.length == h.runs.length &&
+        {for (final e in cards) e.id}.length == h.runs.length &&
         !cards.any((e) => e.calls.any(_actsAtOnce)) &&
         print != null &&
         h.picks != null &&
@@ -2766,6 +2907,7 @@ class AiChatController extends ChangeNotifier {
       for (final e in entries) {
         if (e is AiRunEntry && u.runs.contains(e.id)) e.undone = true;
       }
+      _dropParts(u.runs);
       entries.add(AiUndoneEntry(all: true, note: note ?? ''));
       _next.add({'type': 'undone_all', 'runs': u.runs, 'error': ?note});
       _outdated = true;
@@ -2810,8 +2952,9 @@ class AiChatController extends ChangeNotifier {
     _resume();
   }
 
+  /// [carry] — ответы прошлых частей этой пачки, они идут первыми.
   void _results(String id, List<AiCallResult> results,
-      [Map<String, Object?> extra = const {}]) {
+      [Map<String, Object?> extra = const {}, List<Object?> carry = const []]) {
     var left = _room;
     final out = <Object?>[];
     final texts = <String>[];
@@ -2819,8 +2962,10 @@ class AiChatController extends ChangeNotifier {
       for (final e in entries)
         if (e is AiRunEntry && e.id == id) e,
     ].lastOrNull;
-    for (final (i, r) in results.indexed) {
-      Object? j = r.toJson();
+    for (final (k, x) in [...carry, ...results].indexed) {
+      final r = x is AiCallResult ? x : null;
+      final i = k - carry.length;
+      Object? j = r == null ? x : r.toJson();
       var text = jsonEncode(j);
       final size = utf8.encode(text).length;
       if (size > left) {
@@ -2828,11 +2973,12 @@ class AiChatController extends ChangeNotifier {
           'error': 'the batch answer is too large, read this one alone',
           'size': size,
         };
-        j = {'status': r.status, 'body': body};
+        final status = r?.status ?? (x is Map ? x['status'] : 0);
+        j = {'status': status, 'body': body};
         text = jsonEncode(j);
         // Раскрытый шаг показывает то, что ушло помощнику.
-        if (entry != null && identical(entry.results[i], r)) {
-          entry.results[i] = AiCallResult(r.status, body);
+        if (r != null && identical(entry?.results.elementAtOrNull(i), r)) {
+          entry!.results[i] = AiCallResult(r.status, body);
         }
       } else {
         left -= size;
