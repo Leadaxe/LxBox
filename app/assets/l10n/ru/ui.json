@@ -8795,9 +8795,6 @@
   "A site or an app does not open": {
     "value": "Не открывается сайт или приложение"
   },
-  "Access code": {
-    "value": "Код доступа"
-  },
   "Activate": {
     "value": "Активировать"
   },
@@ -8848,9 +8845,6 @@
   },
   "Device": {
     "value": "Устройство"
-  },
-  "Enter another code": {
-    "value": "Ввести другой код"
   },
   "Error log": {
     "value": "Журнал ошибок"
@@ -8966,12 +8960,6 @@
   "The conversation is removed from this device, the code can be used again.": {
     "value": "Разговор удаляется с этого устройства, код можно ввести снова."
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your access code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Код доступа можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
-  },
-  "The limit of this access code is used up.": {
-    "value": "Лимит этого кода доступа исчерпан."
-  },
   "The report was not sent. Try again later.": {
     "value": "Жалоба не отправлена. Попробуйте позже."
   },
@@ -9007,9 +8995,6 @@
   },
   "You have sent %1$d messages in an hour. You can write again at %2$s.": {
     "value": "Вы отправили %1$d сообщений за час. Написать снова можно в %2$s."
-  },
-  "Your access code was revoked. The chat is closed on this device.": {
-    "value": "Ваш код доступа отозван. Чат на этом устройстве закрыт."
   },
   "[key: %s]": {
     "value": "[ключ: %s]"
@@ -9058,9 +9043,6 @@
   },
   "Turn off statistics and the AI chat?": {
     "value": "Выключить статистику и AI-чат?"
-  },
-  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
-    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с AI-помощью и не сможете ею пользоваться, пока снова не введёте код доступа."
   },
   "You": {
     "value": "Вы"
@@ -9163,5 +9145,113 @@
   },
   "asked later": {
     "value": "спросила позже"
+  },
+  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Промокод можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
+  },
+  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you turn the chat on again.": {
+    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с AI-помощью и не сможете ею пользоваться, пока снова не включите чат."
+  },
+  "Open Google AI Studio with the button below. You need a Google account.": {
+    "value": "Откройте Google AI Studio: кнопка ниже, нужен аккаунт Google."
+  },
+  "Tap Create API key. If it asks for a project, choose Create project, any name will do.": {
+    "value": "Нажмите Create API key. Если спросит проект — Create project, имя любое."
+  },
+  "Copy the key (Copy key), come back here and paste it.": {
+    "value": "Скопируйте ключ (Copy key), вернитесь сюда и вставьте."
+  },
+  "Promo code": {
+    "value": "Промокод"
+  },
+  "Enter promo code": {
+    "value": "Ввести промокод"
+  },
+  "Connect your own model": {
+    "value": "Подключить свою модель"
+  },
+  "The code comes from the L×Box developer.": {
+    "value": "Код выдаёт разработчик L×Box."
+  },
+  "Your Google API key, no promo code.": {
+    "value": "Ваш API-ключ Google, промокод не нужен."
+  },
+  "Own model": {
+    "value": "Своя модель"
+  },
+  "Provider": {
+    "value": "Поставщик"
+  },
+  "Model": {
+    "value": "Модель"
+  },
+  "API key": {
+    "value": "API-ключ"
+  },
+  "How to get a %s key": {
+    "value": "Как получить ключ %s"
+  },
+  "Open Google AI Studio": {
+    "value": "Открыть Google AI Studio"
+  },
+  "The key stays on this device. The conversation is kept on our server for 30 days.": {
+    "value": "Ключ остаётся на устройстве. Переписка хранится на нашем сервере 30 дней."
+  },
+  "Enter the key to connect the model.": {
+    "value": "Чтобы подключить модель, введите ключ."
+  },
+  "The model could not be checked. Try again later.": {
+    "value": "Не удалось проверить модель. Попробуйте позже."
+  },
+  "The model answers but cannot perform actions. Choose another model.": {
+    "value": "Модель отвечает, но действий выполнять не сможет. Выберите другую."
+  },
+  "You can try again now.": {
+    "value": "Можно повторить."
+  },
+  "You can try again in %d s.": {
+    "value": "Повторить можно через %d с."
+  },
+  "You can try again at %s.": {
+    "value": "Повторить можно в %s."
+  },
+  "Turn on the chat again": {
+    "value": "Включить чат снова"
+  },
+  "The limit of this promo code is used up.": {
+    "value": "Лимит этого промокода исчерпан."
+  },
+  "Your promo code was revoked. The chat is closed on this device.": {
+    "value": "Ваш промокод отозван. Чат на этом устройстве закрыт."
+  },
+  "The conversation and the key are removed from this device.": {
+    "value": "Разговор и ключ удаляются с этого устройства."
+  },
+  "The API key of your model is removed too.": {
+    "value": "API-ключ вашей модели тоже удалится."
+  },
+  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Статистику потом можно выключить в настройках приложения."
+  },
+  "Choose another model": {
+    "value": "Выбрать другую модель"
+  },
+  "You do not need to set up payment (Set up billing).": {
+    "value": "Оплату (Set up billing) подключать не нужно."
+  },
+  "Your limits at %s": {
+    "value": "Ваши лимиты в %s"
+  },
+  "Check model": {
+    "value": "Проверить"
+  },
+  "Tap “Check model”.": {
+    "value": "Нажмите «Проверить»."
+  },
+  "The model answers. Tap “Connect”.": {
+    "value": "Модель отвечает. Нажмите «Подключить»."
+  },
+  "Use the promo code": {
+    "value": "Перейти на промокод"
   }
 }

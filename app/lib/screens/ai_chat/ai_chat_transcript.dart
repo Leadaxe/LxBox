@@ -50,7 +50,7 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
         break;
     }
   }
-  return '${out.join('\n\n')}\n';
+  return chat.withoutOwnKey('${out.join('\n\n')}\n');
 }
 
 /// Файлом: длинный разговор мессенджер разбил бы на части.

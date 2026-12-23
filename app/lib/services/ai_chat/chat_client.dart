@@ -44,6 +44,10 @@ final class AiChatReply {
     this.errorMessage = '',
     this.error = const {},
     this.usedPct,
+    this.model,
+    this.modelRequests = const [],
+    this.check,
+    this.ok = true,
   });
 
   final List<Map<String, dynamic>> items;
@@ -58,6 +62,18 @@ final class AiChatReply {
 
   /// Израсходовано лимита кода, %.
   final int? usedPct;
+
+  /// Имя модели, которая ответила; обычный режим его не называет.
+  final String? model;
+
+  /// «Своя модель»: запросы, которые телефон шлёт поставщику сам.
+  final List<Map<String, dynamic>> modelRequests;
+
+  /// Итог «Проверить»: `ok`, `tools`.
+  final Map<String, dynamic>? check;
+
+  /// `false` — ответа не было: нет связи.
+  final bool ok;
 
   DateTime? get retryAt {
     final v = error['retry_at'];
@@ -93,6 +109,9 @@ final class AiChatReply {
       );
     }
     final items = j['items'];
+    final asks = j['model_requests'];
+    final model = j['model'];
+    final check = j['check'];
     return AiChatReply(
       items: [
         if (items is List)
@@ -101,6 +120,13 @@ final class AiChatReply {
       ],
       done: j['done'] != false,
       usedPct: used,
+      model: model is String && model.isNotEmpty ? model : null,
+      modelRequests: [
+        if (asks is List)
+          for (final a in asks)
+            if (a is Map<String, dynamic>) a,
+      ],
+      check: check is Map<String, dynamic> ? check : null,
     );
   }
 }
@@ -188,14 +214,20 @@ class AiChatClient {
     }
   }
 
+  /// [code] нет — чат включают своей моделью, промокод ей не нужен.
   Future<AiChatReply?> activate(
     AiChatAddress at, {
-    required String code,
+    required String? code,
     required String token,
     required Map<String, Object?> app,
   }) =>
       _send(at, '/v1/activate',
-          jsonEncode({'v': kAiChatProtocol, 'code': code, 'token': token, 'app': app}),
+          jsonEncode({
+            'v': kAiChatProtocol,
+            if (code == null) 'own_model': true else 'code': code,
+            'token': token,
+            'app': app,
+          }),
           timeout: _shortTimeout);
 
   Future<AiChatReply?> deactivate(AiChatAddress at, String token) =>

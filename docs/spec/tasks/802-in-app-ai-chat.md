@@ -541,6 +541,54 @@ connection, so the next call of the batch goes through the new VPN. The flag
 `always`, made the same day for a batch that turns the VPN off, was replaced by the
 restore below: «нет так не полное решение».
 
+## Own model (owner, 2026-12-23)
+
+«в BYOK режиме инструменты в воркере, но сами запросы к моделе идут от
+устройства»; «в приложении должно быть в настройках опции: подключить свою
+модель; ввести промокод. промокод — это от меня коды, подключить свою — ввести
+api ключ и указать поставщика»; «пока работаем только с гуугл и даем инструкцию
+для него».
+
+- Two ways to turn the chat on: **Enter promo code** — the regular mode, and
+  **Connect your own model** — a provider and an API key, no promo code. They stand
+  on the screen of a chat that is not on yet and first in the chat settings, where
+  a radio button says who answers. The words «access code» are gone from the
+  screens: it is a promo code. Everything else of turning on is the same
+  (statistics, consent, greeting).
+- A promo code entered later opens the regular mode; the conversation stays.
+  Without one the regular mode is closed, so after a refusal of the model the
+  chat offers **Enter promo code** instead of **Use the promo code**.
+- A provider is one record of a table (`kAiProviders`: name, address, tested
+  models, page for the key, page of the limits, steps of the instruction). There is one, Google. The
+  address never comes from the server; a path with `..`, a scheme or a host is
+  not executed, redirects are not followed: the key goes to one place.
+- Models are a list of names tested by us, without limits («нет, пусть идут
+  смотрят лимиты в своих кабинетах не надо писать ограничения»). Instead of the
+  chess piece the header shows a letter G; a tap opens the list. *Intelligence* in
+  the settings gives way to *Model*. The new model answers from the next step; a
+  step in progress is finished by the old one. Turning the mode on or off works at
+  once: a step in progress starts again in the new mode.
+- **Check model** has a one-time conversation, does not touch the current one and
+  does not turn the chat on. It says so when the model cannot call functions.
+- Under an answer — the name of the model. «Limit used» is hidden: this mode does
+  not spend the limit of the code.
+- The key is kept in `no_backup/ai_chat/state.json` next to the promo code. It is
+  labelled like any other key, cut out of the provider's answers before they go
+  to our server (from refusals its pieces too; the body of 401 and 403 is not sent), out of
+  the shared conversation, and the log gets only the kind of a network failure.
+  Turning the chat off erases it.
+- A cut: the request to the model is repeated with the same bytes within its time
+  limit; answers already received are kept until the step ends, so the model is
+  not asked twice. `model_lost` starts the step again, at most five times, and is
+  not shown.
+- A refusal shows the server's words, the words of the provider, the time of the
+  retry; for a used-up limit also **Choose another model** and a link to the limits at
+  the provider. The app does not switch the mode or the model by itself.
+- The way to the model is that of any request of the app: with the VPN on it goes
+  into the tunnel, in the allow-list mode too, and the routing rules choose the
+  server. It goes past the VPN when L×Box itself is in the deny-list or a rule sends
+  the address to `direct`, or in the proxy-only mode.
+
 ## Snapshots and the way back (owner, 2026-12-23)
 
 A change by the assistant may cut the person off from the assistant itself. The

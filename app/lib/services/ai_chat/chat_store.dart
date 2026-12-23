@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'own_model.dart';
+
 /// Что бот делает без вопросов. [bypass] — всё; иначе включённое делает сам,
 /// а о выключенном спрашивает карточкой.
 class AiPermissions {
@@ -82,13 +84,15 @@ class AiChatDeviceState {
     this.usedPct,
     this.level = AiLevel.high,
     this.recent = const [],
+    this.ownOnly = false,
+    this.own,
   });
 
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
   /// повторяется с тем же токеном.
   final String? token;
 
-  /// Код доступа — показать и скопировать в настройках чата. Нет у чата,
+  /// Промокод — показать и скопировать в настройках чата. Нет у чата,
   /// включённого прежней версией.
   final String? code;
   final bool active;
@@ -106,6 +110,12 @@ class AiChatDeviceState {
   /// помощнику заметки о прошлых.
   final List<String> recent;
 
+  /// Чат включён своей моделью: промокода нет, обычный режим закрыт.
+  final bool ownOnly;
+
+  /// «Своя модель» с ключом человека; `null` — не подключали.
+  final AiOwnModel? own;
+
   /// Сколько номеров хранить: пять прошлых и текущий.
   static const kRecent = 6;
 
@@ -119,6 +129,8 @@ class AiChatDeviceState {
     int? usedPct,
     AiLevel? level,
     List<String>? recent,
+    bool? ownOnly,
+    AiOwnModel? own,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -130,6 +142,8 @@ class AiChatDeviceState {
         usedPct: usedPct ?? this.usedPct,
         level: level ?? this.level,
         recent: recent ?? this.recent,
+        ownOnly: ownOnly ?? this.ownOnly,
+        own: own ?? this.own,
       );
 
   Map<String, Object?> toJson() => {
@@ -142,6 +156,8 @@ class AiChatDeviceState {
         'used_pct': ?usedPct,
         'level': level.name,
         if (recent.isNotEmpty) 'recent': recent,
+        if (ownOnly) 'own_only': true,
+        'own_model': ?own?.toJson(),
       };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -157,6 +173,8 @@ class AiChatDeviceState {
       server: server is String && server.isNotEmpty ? server : null,
       relay: relay is String && relay.isNotEmpty ? relay : null,
       level: AiLevel.parse(j['level']),
+      ownOnly: j['own_only'] == true,
+      own: AiOwnModel.fromJson(j['own_model']),
       recent: [
         if (j['recent'] case final List l)
           for (final x in l.take(kRecent))

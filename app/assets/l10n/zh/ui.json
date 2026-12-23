@@ -8450,9 +8450,6 @@
   "A site or an app does not open": {
     "value": "网站或应用打不开"
   },
-  "Access code": {
-    "value": "访问码"
-  },
   "Activate": {
     "value": "激活"
   },
@@ -8503,9 +8500,6 @@
   },
   "Device": {
     "value": "设备"
-  },
-  "Enter another code": {
-    "value": "输入其他访问码"
   },
   "Error log": {
     "value": "错误日志"
@@ -8559,7 +8553,7 @@
     "value": "未发送：%s"
   },
   "One code works on one device.": {
-    "value": "一个访问码只能用于一台设备。"
+    "value": "一个优惠码只能用于一台设备。"
   },
   "Read configs": {
     "value": "读取配置"
@@ -8619,13 +8613,7 @@
     "value": "助手会自行读取您的设置并进行更改，删除数据前会询问。"
   },
   "The conversation is removed from this device, the code can be used again.": {
-    "value": "对话将从此设备移除，访问码可再次使用。"
-  },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your access code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
-    "value": "对话将从此设备移除。对话及助手关于它的简短笔记在服务器上最多保留 30 天。您的访问码可以在任何设备上重新输入，但助手不会记得以往的对话。之后您可以在应用设置中关闭使用统计。"
-  },
-  "The limit of this access code is used up.": {
-    "value": "此访问码的额度已用完。"
+    "value": "对话将从此设备移除，优惠码可再次使用。"
   },
   "The report was not sent. Try again later.": {
     "value": "举报未发送，请稍后重试。"
@@ -8634,13 +8622,13 @@
     "value": "此操作无法撤销。"
   },
   "This code does not exist. Check the letters and numbers.": {
-    "value": "该访问码不存在，请检查字母和数字。"
+    "value": "该优惠码不存在，请检查字母和数字。"
   },
   "This code is already taken by another device. Look for another one.": {
-    "value": "该访问码已绑定到其他设备，请换一个。"
+    "value": "该优惠码已绑定到其他设备，请换一个。"
   },
   "This code was revoked.": {
-    "value": "该访问码已被撤销。"
+    "value": "该优惠码已被撤销。"
   },
   "Too many attempts. Try again in an hour.": {
     "value": "尝试次数过多，请一小时后再试。"
@@ -8662,9 +8650,6 @@
   },
   "You have sent %1$d messages in an hour. You can write again at %2$s.": {
     "value": "您在一小时内已发送 %1$d 条消息，可于 %2$s 再次发送。"
-  },
-  "Your access code was revoked. The chat is closed on this device.": {
-    "value": "您的访问码已被撤销，此设备上的聊天已关闭。"
   },
   "[key: %s]": {
     "value": "[密钥：%s]"
@@ -8713,9 +8698,6 @@
   },
   "Turn off statistics and the AI chat?": {
     "value": "关闭统计和 AI 聊天？"
-  },
-  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.": {
-    "value": "AI 聊天仅在统计开启时可用。您将失去与助手的对话，在重新输入访问码之前无法使用助手。"
   },
   "You": {
     "value": "您"
@@ -8818,5 +8800,113 @@
   },
   "asked later": {
     "value": "稍后询问"
+  },
+  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
+    "value": "对话将从此设备移除。对话及助手关于它的简短笔记在服务器上最多保留 30 天。您的优惠码可以在任何设备上重新输入，但助手不会记得以往的对话。之后您可以在应用设置中关闭使用统计。"
+  },
+  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you turn the chat on again.": {
+    "value": "AI 聊天仅在统计开启时可用。您将失去与助手的对话，在重新开启聊天之前无法使用助手。"
+  },
+  "Open Google AI Studio with the button below. You need a Google account.": {
+    "value": "点击下方按钮打开 Google AI Studio，需要 Google 账号。"
+  },
+  "Tap Create API key. If it asks for a project, choose Create project, any name will do.": {
+    "value": "点击 Create API key。如果要求选择项目，请选 Create project，名称随意。"
+  },
+  "Copy the key (Copy key), come back here and paste it.": {
+    "value": "复制密钥（Copy key），回到这里并粘贴。"
+  },
+  "Promo code": {
+    "value": "优惠码"
+  },
+  "Enter promo code": {
+    "value": "输入优惠码"
+  },
+  "Connect your own model": {
+    "value": "连接自己的模型"
+  },
+  "The code comes from the L×Box developer.": {
+    "value": "优惠码由 L×Box 开发者提供。"
+  },
+  "Your Google API key, no promo code.": {
+    "value": "使用您的 Google API 密钥，无需优惠码。"
+  },
+  "Own model": {
+    "value": "自己的模型"
+  },
+  "Provider": {
+    "value": "服务商"
+  },
+  "Model": {
+    "value": "模型"
+  },
+  "API key": {
+    "value": "API 密钥"
+  },
+  "How to get a %s key": {
+    "value": "如何获取 %s 密钥"
+  },
+  "Open Google AI Studio": {
+    "value": "打开 Google AI Studio"
+  },
+  "The key stays on this device. The conversation is kept on our server for 30 days.": {
+    "value": "密钥保留在此设备上。对话在我们的服务器上保留 30 天。"
+  },
+  "Enter the key to connect the model.": {
+    "value": "请输入密钥以连接模型。"
+  },
+  "The model could not be checked. Try again later.": {
+    "value": "无法检查模型，请稍后再试。"
+  },
+  "The model answers but cannot perform actions. Choose another model.": {
+    "value": "模型可以应答，但无法执行操作。请选择其他模型。"
+  },
+  "You can try again now.": {
+    "value": "现在可以重试。"
+  },
+  "You can try again in %d s.": {
+    "value": "%d 秒后可以重试。"
+  },
+  "You can try again at %s.": {
+    "value": "%s 可以重试。"
+  },
+  "Turn on the chat again": {
+    "value": "重新开启聊天"
+  },
+  "The limit of this promo code is used up.": {
+    "value": "此优惠码的额度已用完。"
+  },
+  "Your promo code was revoked. The chat is closed on this device.": {
+    "value": "您的优惠码已被撤销，此设备上的聊天已关闭。"
+  },
+  "The conversation and the key are removed from this device.": {
+    "value": "对话和密钥将从此设备移除。"
+  },
+  "The API key of your model is removed too.": {
+    "value": "您的模型的 API 密钥也会被移除。"
+  },
+  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
+    "value": "对话将从此设备移除。对话及助手关于它的简短笔记在服务器上最多保留 30 天。之后您可以在应用设置中关闭使用统计。"
+  },
+  "Choose another model": {
+    "value": "选择其他模型"
+  },
+  "You do not need to set up payment (Set up billing).": {
+    "value": "无需设置付款（Set up billing）。"
+  },
+  "Your limits at %s": {
+    "value": "您在 %s 的限额"
+  },
+  "Check model": {
+    "value": "检查模型"
+  },
+  "Tap “Check model”.": {
+    "value": "点击“检查模型”。"
+  },
+  "The model answers. Tap “Connect”.": {
+    "value": "模型可以应答。请点击“连接”。"
+  },
+  "Use the promo code": {
+    "value": "改用优惠码"
   }
 }

@@ -30,6 +30,51 @@ class AiLevelIcon extends StatelessWidget {
   }
 }
 
+/// Своя модель — гранёная G.
+class AiOwnModelIcon extends StatelessWidget {
+  const AiOwnModelIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: const Size.square(24),
+        painter: _LetterPainter(IconTheme.of(context).color ??
+            Theme.of(context).colorScheme.onSurfaceVariant),
+      );
+}
+
+class _LetterPainter extends CustomPainter {
+  _LetterPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+        Path()
+          ..moveTo(18.8, 7.6)
+          ..lineTo(15.2, 4)
+          ..lineTo(8.8, 4)
+          ..lineTo(4.8, 8)
+          ..lineTo(4.8, 16)
+          ..lineTo(8.8, 20)
+          ..lineTo(15.2, 20)
+          ..lineTo(19.2, 16)
+          ..lineTo(19.2, 12.4)
+          ..lineTo(13, 12.4),
+        line);
+  }
+
+  @override
+  bool shouldRepaint(_LetterPainter old) => old.color != color;
+}
+
 /// Рисунок в поле 24×24, линия 1,8.
 class _ChessPainter extends CustomPainter {
   _ChessPainter(this.level, this.color);

@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
+import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
+import 'ai_chat_own_model_screen.dart';
 import 'ai_chat_transcript.dart';
 
 /// Шестерёнка AI-чата: что бот делает сам, а о чём спрашивает.
@@ -19,7 +24,13 @@ class AiChatSettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Turn off the AI chat?")),
-        content: Text(getLocalText.s("The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your access code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.")),
+        content: Text([
+          chat.hasPromo
+              ? getLocalText.s("The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.")
+              : getLocalText.s("The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings."),
+          if (chat.ownModel != null)
+            getLocalText.s("The API key of your model is removed too."),
+        ].join(' ')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -43,6 +54,67 @@ class AiChatSettingsScreen extends StatelessWidget {
         content: Text(getLocalText.s("No connection to the chat server. The AI chat stays on."))));
   }
 
+  /// Кто отвечает: обычный режим по промокоду или своя модель. Не
+  /// настроенный способ при выборе открывает свой экран.
+  Widget _who(BuildContext context) {
+    void open(Widget screen) => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    void setUp({required bool own}) => open(own
+        ? AiChatOwnModelScreen(chat: chat)
+        : AiChatPromoScreen(chat: chat));
+    final own = chat.ownModel;
+    final code = chat.accessCode;
+    return DpadRadioGroup<bool>(
+      groupValue: chat.ownOn,
+      onChanged: (v) {
+        if (v == null) return;
+        if (v ? own == null : !chat.hasPromo) return setUp(own: v);
+        unawaited(chat.setOwnOn(v));
+      },
+      child: Column(children: [
+        RadioListTile<bool>(
+          value: false,
+          title: Text(chat.hasPromo
+              ? getLocalText.s("Promo code")
+              : getLocalText.s("Enter promo code")),
+          subtitle: code == null
+              ? chat.hasPromo
+                  ? null
+                  : Text(getLocalText.s("The code comes from the L×Box developer."))
+              : Text(code),
+          secondary: code == null ? null : _copyButton(context, code),
+        ),
+        RadioListTile<bool>(
+          value: true,
+          title: Text(own == null
+              ? getLocalText.s("Connect your own model")
+              : getLocalText.s("Own model")),
+          subtitle: Text(own == null
+              ? getLocalText.s("Your Google API key, no promo code.")
+              : '${own.provider.name}, ${own.model}'),
+          secondary: own == null
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  tooltip: getLocalText.s("Edit"),
+                  onPressed: () => setUp(own: true),
+                ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _copyButton(BuildContext context, String copy) => IconButton(
+        icon: const Icon(Icons.copy_outlined),
+        tooltip: getLocalText.s("Copy"),
+        onPressed: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          await Clipboard.setData(ClipboardData(text: copy));
+          messenger.showSnackBar(
+              SnackBar(content: Text(getLocalText.s("Copied"))));
+        },
+      );
+
   Widget _copyRow(
           BuildContext context, IconData icon, String title, String text,
           {required String copy}) =>
@@ -50,16 +122,7 @@ class AiChatSettingsScreen extends StatelessWidget {
         leading: Icon(icon),
         title: Text(title),
         subtitle: Text(text),
-        trailing: IconButton(
-          icon: const Icon(Icons.copy_outlined),
-          tooltip: getLocalText.s("Copy"),
-          onPressed: () async {
-            final messenger = ScaffoldMessenger.of(context);
-            await Clipboard.setData(ClipboardData(text: copy));
-            messenger.showSnackBar(
-                SnackBar(content: Text(getLocalText.s("Copied"))));
-          },
-        ),
+        trailing: _copyButton(context, copy),
       );
 
   @override
@@ -84,6 +147,8 @@ class AiChatSettingsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.symmetric(vertical: 8).withSafeBottom(context),
             children: [
+              _who(context),
+              const Divider(),
               SwitchListTile(
                 secondary: Icon(aiPermissionsIcon(bypass: p.bypass)),
                 title: Text(getLocalText.s("Bypass permissions")),
@@ -123,27 +188,37 @@ class AiChatSettingsScreen extends StatelessWidget {
                 (v) => p.copyWith(api: v),
               ),
               const Divider(),
-              ListTile(
-                leading: AiLevelIcon(chat.level),
-                title: Text(getLocalText.s("Intelligence")),
-                subtitle: Text(getLocalText.s("Higher is smarter and uses up the limit faster.")),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: SegmentedButton<AiLevel>(
-                  segments: [
-                    for (final l in AiLevel.values)
-                      ButtonSegment(
-                        value: l,
-                        icon: AiLevelIcon(l),
-                        label: Text(aiLevelLabel(l), maxLines: 1),
-                      ),
-                  ],
-                  showSelectedIcon: false,
-                  selected: {chat.level},
-                  onSelectionChanged: (s) => chat.setLevel(s.single),
+              if (chat.ownOn)
+                ListTile(
+                  leading: const AiOwnModelIcon(),
+                  title: Text(getLocalText.s("Model")),
+                  subtitle: Text(chat.ownModel!.model),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => pickAiModel(context, chat),
+                )
+              else ...[
+                ListTile(
+                  leading: AiLevelIcon(chat.level),
+                  title: Text(getLocalText.s("Intelligence")),
+                  subtitle: Text(getLocalText.s("Higher is smarter and uses up the limit faster.")),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  child: SegmentedButton<AiLevel>(
+                    segments: [
+                      for (final l in AiLevel.values)
+                        ButtonSegment(
+                          value: l,
+                          icon: AiLevelIcon(l),
+                          label: Text(aiLevelLabel(l), maxLines: 1),
+                        ),
+                    ],
+                    showSelectedIcon: false,
+                    selected: {chat.level},
+                    onSelectionChanged: (s) => chat.setLevel(s.single),
+                  ),
+                ),
+              ],
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.share_outlined),
@@ -156,14 +231,12 @@ class AiChatSettingsScreen extends StatelessWidget {
                 _copyRow(context, Icons.support_agent_outlined, id,
                     getLocalText.s("Your ID in the chat. If something is wrong, send it to the developer to find your conversations."),
                     copy: id),
-              if (chat.accessCode case final code?)
-                _copyRow(context, Icons.key_outlined,
-                    getLocalText.s("Access code"), code,
-                    copy: code),
               ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),
-                subtitle: Text(getLocalText.s("The conversation is removed from this device, the code can be used again.")),
+                subtitle: Text(chat.hasPromo
+                    ? getLocalText.s("The conversation is removed from this device, the code can be used again.")
+                    : getLocalText.s("The conversation and the key are removed from this device.")),
                 enabled: !chat.applying,
                 onTap: () => _turnOff(context),
               ),

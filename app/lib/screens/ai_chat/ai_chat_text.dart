@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/ai_chat/secret_labels.dart';
+import '../../services/format_utils.dart' show formatDayMonthTime, formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
 
 /// Имя ключа для человека: чей он.
@@ -91,4 +92,14 @@ class AiChatText extends StatelessWidget {
       style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.45),
     );
   }
+}
+
+/// «Повторить можно …» — по сроку, который назвал поставщик модели.
+String aiRetryText(DateTime at) {
+  final now = DateTime.now();
+  final left = at.difference(now).inSeconds + 1;
+  if (left <= 1) return getLocalText.s("You can try again now.");
+  if (left <= 120) return getLocalText.s("You can try again in %d s.", left);
+  return getLocalText.s("You can try again at %s.",
+      at.day == now.day ? formatTimeHm(at) : formatDayMonthTime(at));
 }

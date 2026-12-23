@@ -12,6 +12,7 @@ import '../../widgets/safe_bottom.dart';
 import 'ai_chat_cards.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
+import 'ai_chat_own_model_screen.dart';
 import 'ai_chat_settings_screen.dart';
 import 'ai_chat_text.dart';
 import 'ai_chat_thinking.dart';
@@ -151,12 +152,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
             title: Text(getLocalText.s("AI chat")),
             actions: [
               if (_chat.active) ...[
-                IconButton(
-                  icon: AiLevelIcon(_chat.level),
-                  tooltip: '${getLocalText.s("Intelligence")}: '
-                      '${aiLevelLabel(_chat.level)}',
-                  onPressed: _nextLevel,
-                ),
+                if (_chat.ownOn)
+                  IconButton(
+                    icon: const AiOwnModelIcon(),
+                    tooltip: '${getLocalText.s("Model")}: ${_chat.ownModel!.model}',
+                    onPressed: () => pickAiModel(context, _chat),
+                  )
+                else
+                  IconButton(
+                    icon: AiLevelIcon(_chat.level),
+                    tooltip: '${getLocalText.s("Intelligence")}: '
+                        '${aiLevelLabel(_chat.level)}',
+                    onPressed: _nextLevel,
+                  ),
                 IconButton(
                   icon: Icon(
                       aiPermissionsIcon(bypass: _chat.permissions.bypass)),
@@ -184,7 +192,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           body: !_chat.loaded
               ? const Center(child: CircularProgressIndicator())
               : !talking
-                  ? AiChatCodeView(chat: _chat)
+                  ? AiChatStartView(chat: _chat)
                   : Column(children: [
                       Expanded(
                         child: _chat.entries.isEmpty && !_chat.busy
@@ -379,7 +387,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ),
             ]),
           ),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+        Row(children: [
+          Expanded(
+            child: Text(e.model ?? '',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: cs.onSurfaceVariant)),
+          ),
           if (e.text.isNotEmpty) _copyButton(aiPresent(e.labels, e.text)),
           IconButton(
             visualDensity: VisualDensity.compact,
@@ -407,7 +422,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(getLocalText.s("Messages are sent to L×Box servers and AI services."),
               textAlign: TextAlign.center, style: small),
-          if (used != null)
+          if (used != null && !_chat.ownOn)
             Text(getLocalText.s("Limit used: %d%%", used),
                 textAlign: TextAlign.center, style: small),
           const SizedBox(height: 8),

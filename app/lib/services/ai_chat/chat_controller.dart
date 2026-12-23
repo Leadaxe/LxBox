@@ -17,6 +17,7 @@ import 'batch_runner.dart';
 import 'chat_client.dart';
 import 'chat_store.dart';
 import 'data_kinds.dart';
+import 'own_model.dart';
 import 'secret_labels.dart';
 import 'secret_sources.dart';
 import 'step_guard.dart';
@@ -31,7 +32,7 @@ final class AiUserEntry extends AiChatEntry {
 }
 
 final class AiAnswerEntry extends AiChatEntry {
-  AiAnswerEntry(this.text, this.opens, this.seq, this.labels);
+  AiAnswerEntry(this.text, this.opens, this.seq, this.labels, {this.model});
 
   /// Текст модели; метки ключей в нём экран заменяет именами из [labels].
   final String text;
@@ -40,6 +41,9 @@ final class AiAnswerEntry extends AiChatEntry {
   /// Номер шага — для жалобы на ответ.
   final int seq;
   final AiSecretLabels labels;
+
+  /// Кто ответил — для подписи; `null` — обычный режим.
+  final String? model;
   bool reported = false;
 }
 
@@ -127,6 +131,9 @@ enum AiNoticeKind {
   codeLimit,
   revoked,
 
+  /// «Своя модель»: поставщик отказал или не ответил.
+  ownModel,
+
   /// Прочее: текст пришёл с сервера.
   message,
 
@@ -161,9 +168,20 @@ final class _Held {
 }
 
 final class AiNoticeEntry extends AiChatEntry {
-  AiNoticeEntry(this.kind, {this.message = '', this.retryAt, this.limit});
+  AiNoticeEntry(this.kind,
+      {this.message = '',
+      this.detail = '',
+      this.modelLimit = false,
+      this.retryAt,
+      this.limit});
   final AiNoticeKind kind;
   final String message;
+
+  /// Слова поставщика модели.
+  final String detail;
+
+  /// Исчерпан лимит модели: у другой он свой.
+  final bool modelLimit;
   final DateTime? retryAt;
 
   /// Сообщений в час.
@@ -178,6 +196,10 @@ final class _Step {
   final List<_Event> events;
   String body;
   bool withHelp = false;
+
+  /// Удачные ответы своей модели по номеру запроса: если связь с сервером
+  /// оборвётся, о том же модель второй раз не спрашивают.
+  final Map<String, Map<String, Object?>> answers = {};
 
   bool get isStart => events.length == 1 && events.single['type'] == 'start';
   bool get carriesPhoneAnswer => events.any((e) => const {
@@ -201,6 +223,7 @@ class AiChatController extends ChangeNotifier {
     AiBatchRunner Function(AiSecretLabels, Future<void> Function())? runner,
     this.system = const AiStepSystem(),
     this.times = const AiGuardTimes(),
+    AiModelCaller Function()? models,
     this.now = DateTime.now,
     this.retryDelays = const [
       Duration(seconds: 2),
@@ -210,6 +233,8 @@ class AiChatController extends ChangeNotifier {
     ],
   })  : _client = client ?? AiChatClient(),
         _store = store ?? AiChatStore.locate,
+        _models = (models ?? AiModelCaller.new)(),
+        _checks = (models ?? AiModelCaller.new)(),
         _statisticsOn =
             turnStatisticsOn ?? (() => UsageSender.I.setShare(true)),
         _newRunner = runner ??
@@ -221,6 +246,10 @@ class AiChatController extends ChangeNotifier {
   final AiChatClient _client;
   final Future<AiChatStore> Function() _store;
   final Future<void> Function() _statisticsOn;
+
+  /// Своя модель: запросы разговора и отдельно «Проверить».
+  final AiModelCaller _models;
+  final AiModelCaller _checks;
   final AiBatchRunner Function(AiSecretLabels, Future<void> Function())
       _newRunner;
 
@@ -264,6 +293,20 @@ class AiChatController extends ChangeNotifier {
   AiPermissions get permissions => _device.permissions;
   int? get usedPct => _device.usedPct;
   AiLevel get level => _device.level;
+
+  /// Чат открыт промокодом — обычный режим доступен.
+  bool get hasPromo => _device.active && !_device.ownOnly;
+
+  /// Настроенная своя модель, даже если сейчас включён обычный режим.
+  AiOwnModel? get ownModel => _device.own;
+
+  /// Отвечает своя модель.
+  bool get ownOn => _mode != null;
+
+  AiOwnModel? get _mode {
+    final own = _device.own;
+    return own != null && (own.on || _device.ownOnly) ? own : null;
+  }
 
   /// Код отозван, пока человек был в чате: переписка на экране остаётся.
   bool get closed => _closed;
@@ -474,18 +517,19 @@ class AiChatController extends ChangeNotifier {
       onError: (Object e) =>
           AppLog.I.warning('[ai-chat] snapshot $name not deleted: $e')));
 
+  static String _newConversationId() {
+    final r = Random.secure();
+    const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    return 'c_${[for (var i = 0; i < 24; i++) abc[r.nextInt(abc.length)]].join()}';
+  }
+
   void _begin() {
     _later = null;
     _rateAt = null;
     _rated = false;
     _arm();
-    final r = Random.secure();
-    const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
-    _conversation =
-        'c_${[for (var i = 0; i < 24; i++) abc[r.nextInt(abc.length)]].join()}';
-    _useLabels(AiSecretLabels()
-      ..collect({'token': _device.token})
-      ..collect({'token': _device.code}));
+    _conversation = _newConversationId();
+    _useLabels(AiSecretLabels());
     _consent = {};
     _seq = 1;
     _epoch++;
@@ -493,16 +537,25 @@ class AiChatController extends ChangeNotifier {
     _next.clear();
     _asks.clear();
     _status = null;
+    _models.cancel();
     _client.preferDirect();
   }
 
   void _useLabels(AiSecretLabels labels) {
     _labels = labels;
+    _hideOwnKeys();
     final collector = AiSecretCollector(_labels);
     _collect = collector.collect;
     _runner = _newRunner(_labels, _collect);
     _snapshot =
         AiAppSnapshot(labels: _labels, collectSecrets: _collect, runner: _runner);
+  }
+
+  /// Ключи самого чата тоже уходят метками.
+  void _hideOwnKeys() {
+    for (final k in [_device.token, _device.code, _device.own?.key]) {
+      _labels.collect({'token': k});
+    }
   }
 
   Future<void>? _loading;
@@ -566,9 +619,14 @@ class AiChatController extends ChangeNotifier {
     }());
   }
 
-  Future<void> _save(AiChatDeviceState s) async {
+  Future<void> _written = Future.value();
+
+  /// Записи идут по одной: настройку меняют и посреди шага, который пишет сам.
+  Future<void> _save(AiChatDeviceState s) {
     _device = s;
-    await (await _store()).write(s);
+    final w = _written.then((_) async => (await _store()).write(s));
+    _written = w.catchError((_) {});
+    return w;
   }
 
   AiChatAddress get _address => (
@@ -593,7 +651,7 @@ class AiChatController extends ChangeNotifier {
     return 'LX-${h.substring(0, 4)}-${h.substring(4, 8)}';
   }
 
-  /// Код доступа, введённый на этом телефоне.
+  /// Промокод, введённый на этом телефоне.
   String? get accessCode => _device.code;
 
   /// Как код пишет сервер: группы по четыре знака через дефис.
@@ -602,18 +660,117 @@ class AiChatController extends ChangeNotifier {
     return RegExp('.{1,4}').allMatches(c).map((m) => m[0]).join('-');
   }
 
-  /// Активировать код. `null` — успех; иначе ответ с ошибкой, где
-  /// `errorCode == null` — нет связи.
+  /// Активировать промокод. `null` — успех; иначе ответ с ошибкой, где
+  /// `errorCode == null` — нет связи. Чат, уже включённый своей моделью,
+  /// переходит в обычный режим, разговор остаётся.
   Future<AiChatReply?> activate(String code) async {
+    final r = await _register(code);
+    if (r.errorCode != null || !r.ok) return r;
+    final talking = _device.active;
+    await _save(_device.copyWith(
+        active: true,
+        ownOnly: false,
+        own: _device.own?.turned(on: false),
+        code: _formatted(code),
+        usedPct: r.usedPct ?? 0));
+    if (talking) {
+      _modeChanged();
+      return null;
+    }
+    await _welcome();
+    return null;
+  }
+
+  /// Привязать этот телефон на сервере; [code] нет — для своей модели.
+  Future<AiChatReply> _register(String? code) async {
     final token = _device.token ?? AiChatStore.newToken();
     // Токен — на диск до запроса: ответ мог потеряться, повтор идёт с ним же.
     if (_device.token == null) await _save(_device.copyWith(token: token));
-    final r = await _client.activate(_address,
-        code: code, token: token, app: _app);
-    if (r == null) return const AiChatReply();
-    if (r.errorCode != null) return r;
+    return await _client.activate(_address,
+            code: code, token: token, app: _app) ??
+        const AiChatReply(ok: false);
+  }
+
+  /// Подключить свою модель; выключенный чат этим и включается. Ответ — как у
+  /// [activate].
+  Future<AiChatReply?> connectOwn(AiOwnModel own) async {
+    final talking = _device.active;
+    final was = ownOn;
+    if (!talking) {
+      final r = await _register(null);
+      if (r.errorCode != null || !r.ok) return r;
+    }
     await _save(_device.copyWith(
-        active: true, code: _formatted(code), usedPct: r.usedPct ?? 0));
+        active: true, ownOnly: talking ? null : true, own: own.turned(on: true)));
+    if (talking) {
+      _modeChanged(restart: !was);
+    } else {
+      await _welcome();
+    }
+    return null;
+  }
+
+  /// Другая модель того же поставщика — со следующего шага: начатый
+  /// доделывает прежняя.
+  Future<void> setOwnModelName(String id) async {
+    final own = _device.own;
+    if (own == null || own.model == id) return;
+    _device = _device.copyWith(own: own.withModel(id));
+    notifyListeners();
+    await _save(_device);
+  }
+
+  /// Выбрать, кто отвечает: своя модель или обычный режим. Действует и посреди
+  /// шага: он уйдёт заново по новым настройкам.
+  Future<void> setOwnOn(bool on) async {
+    final own = _device.own;
+    if (own == null || own.on == on || !on && !hasPromo) return;
+    _device = _device.copyWith(own: own.turned(on: on));
+    _modeChanged();
+    await _save(_device);
+  }
+
+  /// [restart] — идущий шаг не ждёт ответа своей модели.
+  void _modeChanged({bool restart = true}) {
+    if (restart) _models.cancel();
+    _hideOwnKeys();
+    _keep();
+    notifyListeners();
+  }
+
+  /// «Проверить»: отвечает ли модель и вызывает ли функции. Свой одноразовый
+  /// разговор, текущего не касается. Ответ с `check` — успех; иначе ошибка,
+  /// где `errorCode == null` — нет связи.
+  Future<AiChatReply> checkOwn(AiOwnModel own) async {
+    if (!_device.active) {
+      final r = await _register(null);
+      if (r.errorCode != null || !r.ok) return r;
+    }
+    final conversation = _newConversationId();
+    return await _exchange(
+          jsonEncode({
+            'v': kAiChatProtocol,
+            'conversation': conversation,
+            'seq': 1,
+            'app': _app,
+            'delimiter': '⟦check⟧',
+            'events': [
+              {'type': 'check_model'},
+            ],
+          }),
+          mode: () => own,
+          conversation: conversation,
+          seq: 1,
+          answers: {},
+          models: _checks,
+          checking: true,
+          current: () => true,
+        ) ??
+        const AiChatReply(ok: false);
+  }
+
+  /// Чат включён: статистика, чистый разговор, приветствие.
+  Future<void> _welcome() async {
     await _statisticsOn();
     _closed = false;
     _unseen = false;
@@ -624,7 +781,6 @@ class AiChatController extends ChangeNotifier {
     // Бот здоровается первым.
     _next.add({'type': 'start'});
     unawaited(_pump());
-    return null;
   }
 
   /// Выключить чат: сервер стирает переписку и освобождает код. `false` —
@@ -815,6 +971,7 @@ class AiChatController extends ChangeNotifier {
                 [o.label, o.action.action, o.action.payload],
             ],
             'seq': e.seq,
+            'model': ?e.model,
             'reported': e.reported,
           },
         AiDataEntry() => {
@@ -931,6 +1088,7 @@ class AiChatController extends ChangeNotifier {
           ],
           j['seq'] as int,
           _labels,
+          model: j['model'] as String?,
         )..reported = j['reported'] == true;
       case 'data':
         return AiDataEntry(
@@ -1043,6 +1201,16 @@ class AiChatController extends ChangeNotifier {
     if (_unchecked) await _lateCheck();
     await _pump();
   }
+
+  /// После отказа своей модели: обычный режим и тот же вопрос.
+  Future<void> backToRegular() async {
+    if (_busy) return;
+    await setOwnOn(false);
+    await retry();
+  }
+
+  /// Текст без ключа своей модели — для файла, который отправляют другим.
+  String withoutOwnKey(String text) => _device.own?.hideKey(text) ?? text;
 
   Future<void> approveData(AiDataEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
@@ -1263,7 +1431,7 @@ class AiChatController extends ChangeNotifier {
           continue;
         }
         if (quiet) break;
-        await _onItems(reply.items, seq);
+        await _onItems(reply.items, seq, reply.model);
         if (_status != null) {
           _next.add({'type': 'continue'});
           notifyListeners();
@@ -1363,11 +1531,106 @@ class AiChatController extends ChangeNotifier {
     });
   }
 
-  Future<AiChatReply?> _post(_Step step, bool Function() current) async {
+  Future<AiChatReply?> _post(_Step step, bool Function() current) =>
+      _exchange(
+        step.body,
+        mode: () => _mode,
+        conversation: _conversation,
+        seq: _seq,
+        answers: step.answers,
+        models: _models,
+        patient: step.carriesPhoneAnswer,
+        current: current,
+      );
+
+  /// Сколько раз за шаг телефон спрашивает модель и сколько раз начинает
+  /// заново шаг, который сервер потерял.
+  static const _maxModelRounds = 60;
+  static const _maxLost = 5;
+
+  /// Отправить шаг и дождаться обычного ответа. Со своей моделью сервер
+  /// вместо него просит спросить модель: ответы уходят с тем же `seq`.
+  Future<AiChatReply?> _exchange(
+    String body, {
+    required AiOwnModel? Function() mode,
+    required String conversation,
+    required int seq,
+    required Map<String, Map<String, Object?>> answers,
+    required AiModelCaller models,
+    required bool Function() current,
+    bool patient = false,
+    bool checking = false,
+  }) async {
+    // Шаг доделывает та же модель; другую выбирают на следующий.
+    var own = mode();
+    List<Map<String, Object?>>? results;
+    var lost = 0;
+    for (var round = 0; round < _maxModelRounds; round++) {
+      // Режим сменили, пока модель думала: шаг начинается заново.
+      final now = mode();
+      if ((now == null) != (own == null)) {
+        own = now;
+        results = null;
+      }
+      final r = await _deliver(
+        results == null
+            ? _withOwn(body, own)
+            : jsonEncode({
+                'v': kAiChatProtocol,
+                'conversation': conversation,
+                'seq': seq,
+                'app': _app,
+                'delimiter': _labels.delimiter,
+                'own_model': {'model': own!.model},
+                'events': const <Object?>[],
+                'model_results': results,
+              }),
+        patient: patient || results != null,
+        current: current,
+      );
+      if (r == null || !current()) return r;
+      if (r.errorCode == 'model_lost') {
+        if (++lost > _maxLost) break;
+        results = null;
+        continue;
+      }
+      if (r.modelRequests.isEmpty) return r;
+      final asked = own;
+      if (asked == null) break;
+      results = await Future.wait([
+        for (final q in r.modelRequests)
+          () async {
+            final known = answers['${q['id']}'];
+            if (known != null) return known;
+            final a = await models.ask(asked, q, retry: !checking);
+            if (a['status'] case final int s when s >= 200 && s < 300) {
+              answers['${q['id']}'] = a;
+            }
+            return a;
+          }(),
+      ]);
+      if (!current()) return null;
+    }
+    return const AiChatReply(errorCode: 'upstream');
+  }
+
+  /// Тот же шаг с отметкой режима; повтор даёт те же байты.
+  static String _withOwn(String body, AiOwnModel? own) => own == null
+      ? body
+      : '${body.substring(0, body.length - 1)},'
+          '"own_model":${jsonEncode({'model': own.model})}}';
+
+  /// Один запрос серверу. [patient] — в нём ответы телефона или модели:
+  /// потерять их жалко, обрыв повторяется сам.
+  Future<AiChatReply?> _deliver(
+    String body, {
+    required bool patient,
+    required bool Function() current,
+  }) async {
     for (var i = 0;; i++) {
-      final r = await _client.chat(_address, _device.token ?? '', step.body);
+      final r = await _client.chat(_address, _device.token ?? '', body);
       if (r != null ||
-          !step.carriesPhoneAnswer ||
+          !patient ||
           i >= retryDelays.length ||
           !current()) {
         return r;
@@ -1422,9 +1685,10 @@ class AiChatController extends ChangeNotifier {
         _forgetUndo();
         await _save(AiChatDeviceState(
             permissions: _device.permissions,
-        server: _device.server,
-        relay: _device.relay,
-        level: _device.level));
+            server: _device.server,
+            relay: _device.relay,
+            level: _device.level,
+            own: _device.own));
         _closed = true;
         entries.add(AiNoticeEntry(
             code == 'code_revoked'
@@ -1439,6 +1703,18 @@ class AiChatController extends ChangeNotifier {
         keep();
         notice(AiNoticeKind.dayLimit);
         _lockUntil(reply.retryAt);
+      case 'own_model_key' ||
+            'own_model_limit' ||
+            'own_model_missing' ||
+            'own_model_failed':
+        keep();
+        final wait = reply.error['retry_after_s'];
+        entries.add(AiNoticeEntry(AiNoticeKind.ownModel,
+            message: reply.errorMessage,
+            detail: '${reply.error['detail'] ?? ''}'.trim(),
+            modelLimit: code == 'own_model_limit',
+            retryAt:
+                wait is num ? now().add(Duration(seconds: wait.toInt())) : null));
       case 'code_limit':
         keep();
         notice(AiNoticeKind.codeLimit);
@@ -1515,6 +1791,7 @@ class AiChatController extends ChangeNotifier {
   Future<void> _onItems(
     List<Map<String, dynamic>> items,
     int seq,
+    String? model,
   ) async {
     final texts = <String>[];
     final opens = <({String label, NudgeLinkAction action})>[];
@@ -1543,7 +1820,8 @@ class AiChatController extends ChangeNotifier {
       }
     }
     if (texts.isNotEmpty || opens.isNotEmpty) {
-      entries.add(AiAnswerEntry(texts.join('\n\n'), opens, seq, _labels));
+      entries.add(AiAnswerEntry(texts.join('\n\n'), opens, seq, _labels,
+          model: model));
       notifyListeners();
     }
   }

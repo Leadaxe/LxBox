@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,8 @@ import '../../services/format_utils.dart' show formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
+import 'ai_chat_code_view.dart';
+import 'ai_chat_own_model_screen.dart';
 import 'ai_chat_text.dart';
 
 /// Рамка карточки чата.
@@ -565,11 +568,15 @@ class AiNoticeCard extends StatelessWidget {
         (Icons.hourglass_empty, _limitText(e)),
       AiNoticeKind.codeLimit => (
           Icons.hourglass_empty,
-          getLocalText.s("The limit of this access code is used up."),
+          getLocalText.s("The limit of this promo code is used up."),
         ),
       AiNoticeKind.revoked => (
           Icons.key_off_outlined,
-          getLocalText.s("Your access code was revoked. The chat is closed on this device."),
+          getLocalText.s("Your promo code was revoked. The chat is closed on this device."),
+        ),
+      AiNoticeKind.ownModel => (
+          Icons.error_outline,
+          e.detail.isEmpty ? e.message : '${e.message}\n${e.detail}',
         ),
       AiNoticeKind.message => (Icons.info_outline, e.message),
       AiNoticeKind.undoFailed => (
@@ -590,12 +597,13 @@ class AiNoticeCard extends StatelessWidget {
         ),
     };
     final action = closed
-        ? (getLocalText.s("Enter another code"), chat.enterAnotherCode)
+        ? (getLocalText.s("Turn on the chat again"), chat.enterAnotherCode)
         : switch (e.kind) {
             AiNoticeKind.offline ||
             AiNoticeKind.stillOffline ||
             AiNoticeKind.upstream ||
-            AiNoticeKind.codeLimit =>
+            AiNoticeKind.codeLimit ||
+            AiNoticeKind.ownModel =>
               (getLocalText.s("Try again"), chat.retry),
             AiNoticeKind.hourLimit || AiNoticeKind.dayLimit when !chat.locked =>
               (getLocalText.s("Try again"), chat.retry),
@@ -607,6 +615,12 @@ class AiNoticeCard extends StatelessWidget {
             _ => null,
           };
     final fg = red ? cs.onErrorContainer : cs.onSurface;
+    // Кнопок бывает несколько, одна под другой.
+    final link = TextButton.styleFrom(
+      padding: EdgeInsets.zero,
+      minimumSize: const Size(64, 40),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -620,28 +634,101 @@ class AiNoticeCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(text, style: TextStyle(color: fg)),
+            if (e.kind == AiNoticeKind.ownModel)
+              if (e.retryAt case final at?) _RetryIn(at),
             if (action != null)
-              Wrap(spacing: 16, children: [
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    foregroundColor: red ? cs.onErrorContainer : null,
-                  ),
-                  onPressed: chat.busy ? null : action.$2,
-                  child: Text(action.$1),
-                ),
-                if (e.kind == AiNoticeKind.stillOffline && chat.canUndoEarlier)
-                  TextButton(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: () => _undoAll(context, chat),
-                    child: Text(getLocalText.s("Undo all")),
-                  ),
-              ]),
+              TextButton(
+                style: link.copyWith(
+                    foregroundColor: red
+                        ? WidgetStatePropertyAll(cs.onErrorContainer)
+                        : null),
+                onPressed: chat.busy ? null : action.$2,
+                child: Text(action.$1),
+              ),
+            if (e.kind == AiNoticeKind.stillOffline && chat.canUndoEarlier)
+              TextButton(
+                style: link,
+                onPressed: () => _undoAll(context, chat),
+                child: Text(getLocalText.s("Undo all")),
+              ),
+            if (e.modelLimit && chat.ownOn) ...[
+              TextButton(
+                style: link,
+                onPressed: chat.busy ? null : () => _otherModel(context),
+                child: Text(getLocalText.s("Choose another model")),
+              ),
+              TextButton(
+                style: link,
+                onPressed: () => ul.UrlLauncher.open(
+                    chat.ownModel!.provider.limitsPage),
+                child: Text(getLocalText.s(
+                    "Your limits at %s", chat.ownModel!.provider.name)),
+              ),
+            ],
+            if (e.kind == AiNoticeKind.ownModel && chat.ownOn)
+              TextButton(
+                style: link,
+                onPressed: chat.busy
+                    ? null
+                    : chat.hasPromo
+                        ? chat.backToRegular
+                        : () => _enterPromo(context),
+                child: Text(chat.hasPromo
+                    ? getLocalText.s("Use the promo code")
+                    : getLocalText.s("Enter promo code")),
+              ),
           ]),
         ),
       ]),
     );
   }
+
+  /// Лимит у каждой модели свой: вопрос уходит выбранной.
+  Future<void> _otherModel(BuildContext context) async {
+    if (await pickAiModel(context, chat)) await chat.retry();
+  }
+
+  /// Промокод открывает обычный режим: вопрос уходит уже в нём.
+  Future<void> _enterPromo(BuildContext context) async {
+    final entered = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => AiChatPromoScreen(chat: chat)));
+    if (entered == true) await chat.retry();
+  }
+}
+
+/// Срок повтора идёт вниз на глазах.
+class _RetryIn extends StatefulWidget {
+  const _RetryIn(this.at);
+
+  final DateTime at;
+
+  @override
+  State<_RetryIn> createState() => _RetryInState();
+}
+
+class _RetryInState extends State<_RetryIn> {
+  late final _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+    if (!widget.at.isAfter(DateTime.now())) t.cancel();
+    setState(() {});
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    _tick;
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(aiRetryText(widget.at)),
+      );
 }
 
 /// «Как вам разговор?» — через полчаса тишины, один раз за разговор.

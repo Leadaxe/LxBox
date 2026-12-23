@@ -5,7 +5,7 @@ and what comes back. It describes protocol version 1.
 
 ## In one paragraph
 
-The AI chat is an optional screen. It works only after the person enters an access code. The person writes a request;
+The AI chat is an optional screen. It works only after the person enters a promo code or connects their own model. The person writes a request;
 a language model on the L×Box chat server answers in text, asks for data it needs, or proposes actions. Every piece of
 data goes out as a visible line or card in the chat. What the assistant may do without asking is set in the chat
 settings: by default it reads and changes the settings by itself, and it always asks before deleting data or sending
@@ -17,9 +17,11 @@ text and a list of calls, and the app decides what to do with them.
 
 | Moment | What is sent | To whom |
 |---|---|---|
-| The chat is never opened, or no code is entered | Nothing. The chat makes no request, in the foreground or in the background | — |
+| The chat is never opened, or it is not turned on | Nothing. The chat makes no request, in the foreground or in the background | — |
 | The person opens the chat screen | One request to GitHub for the current address of the chat server. No identifier is sent | GitHub |
-| The person presses **Activate** | The access code, a random token the app has just created, the app version | Chat server |
+| The person presses **Activate** | The promo code, a random token the app has just created, the app version | Chat server |
+| The person presses **Check model** or **Connect** on the *Own model* screen | A random token the app has just created, the app version, the name of the model. **Not the key** | Chat server |
+| The same **Check model**, and every step of a conversation with an own model | The request the chat server has prepared: the conversation with labels instead of secrets | The provider the person has chosen, with their key, directly from the phone |
 | The person sends a message | The text of the message, with secrets replaced by labels, the chosen level and permissions | Chat server, then the AI service |
 | The assistant asks for data and the kind is allowed in the chat settings, or the person presses **Send** on the data card | Only the kinds of data named in the chat | Chat server, then the AI service |
 | The person presses **Decline** | Nothing | — |
@@ -89,6 +91,9 @@ POST /v1/activate
 
 One code works on one device. The same code with the same token succeeds again (a retry after a lost answer); with
 another token it is refused.
+
+Without a promo code, for an own model: `{"v":1, "own_model":true, "token":"…", "app":{…}}`. Such a token works only with
+`own_model` in the steps; a promo code entered later with the same token opens the regular mode and keeps the conversations.
 
 ### A step of the conversation
 
@@ -176,7 +181,34 @@ rest until the person answers. The replies to all of them leave together in one 
 writes a message instead, the asks not yet done are dropped.
 
 `done: false` means the server waits for the phone (`results`, `data` or `data_declined`). `limit.used_percent` is how
-much of the access code's spending limit is used; the app shows it in the chat.
+much of the promo code's spending limit is used; the app shows it in the chat.
+
+### Own model
+
+The person may use their own key of a provider (now Google). The server still keeps the conversation and prepares the
+requests, but the phone sends them to the provider by itself. The server receives the name of the model and the answers,
+never the key.
+
+1. Every step carries `"own_model": {"model": "gemini-3.5-flash-lite"}`.
+2. Instead of an answer the server may return
+   `{"items":[], "done":false, "model_requests":[{"id":"m1_ab12cd34", "path":"chat/completions", "timeout_ms":120000, "body":{…}}]}`.
+3. The phone sends all of them at once: `POST <address of the provider>/<path>`, `Authorization: Bearer <key>`, `body` as it is.
+   The address is built into the app. A path with `..`, a scheme, a host or a query is not executed, a redirect is not
+   followed.
+4. The answers go back with the same `seq` and `own_model`: `"events":[], "model_results":[{"id", "status", "body"}]`.
+   No answer is `status: 0`. The key is cut out of every body, and the body of a 401 or 403 is not sent at all.
+5. Steps 2–4 repeat until a usual answer; its `model` is the name shown under the message.
+
+| `code` | HTTP | Meaning |
+|---|---|---|
+| `own_model_key` | 424 | the provider rejected the key |
+| `own_model_limit` | 424 | the limit of the key is used up; `retry_after_s` if the provider named it |
+| `own_model_missing` | 424 | the provider does not know the model |
+| `own_model_failed` | 424 | the model did not answer; `model_status`, `detail` — the provider's words |
+| `model_lost` | 409 | the server has dropped the step; the app sends it again without `model_results` |
+
+**Check model** is a separate one-time conversation with the event `check_model`; the answer is
+`"check":{"ok":true, "tools":true}`. `tools: false` means that the model cannot call functions, so it cannot act.
 
 ### Who decides what a call may do
 
@@ -197,7 +229,7 @@ is about to run.
 An error is the same envelope with `error` instead of `items`:
 
 ```
-{"v":1, "conversation":"c_9f2k41ab", "error":{"code":"code_limit", "message":"This access code has used up its limit. Ask the developer to raise it."}}
+{"v":1, "conversation":"c_9f2k41ab", "error":{"code":"code_limit", "message":"This promo code has used up its limit. Ask the developer to raise it."}}
 ```
 
 | `code` | HTTP | Meaning |
@@ -228,10 +260,10 @@ An error is the same envelope with `error` instead of `items`:
   by the phone. The notes are kept with their conversations, for 30 days. A new or reinstalled phone does not know the past
   conversations, so the assistant does not remember them. Turning the AI chat off does not delete them earlier.
 - Reported answers (the answer and the question): 30 days.
-- For each access code: when it was activated, when it was last used, how many messages and how much money it spent.
+- For each promo code: when it was activated, when it was last used, how many messages and how much money it spent.
   The token is stored as a hash.
 - The AI service keeps requests and answers for up to 30 days under its own rules.
 
-The access code ties the conversations of one device together and tells the developer whom the code was given to. The
-anonymous usage-statistics ID is never sent to the chat server, and the access code is never sent to the statistics
+The promo code ties the conversations of one device together and tells the developer whom the code was given to. The
+anonymous usage-statistics ID is never sent to the chat server, and the promo code is never sent to the statistics
 server.

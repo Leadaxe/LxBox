@@ -125,7 +125,9 @@ void main() {
   testWidgets('код: ошибка под полем, успех — приветствие и 0 %',
       (tester) async {
     await start(tester);
-    expect(find.text('Access code'), findsOneWidget);
+    await tester.tap(find.text('Enter promo code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Promo code'), findsWidgets);
     await tester.enterText(find.byType(TextField), 'LX7K-90QP-MMA2');
     await tester.pump();
     replies = [
@@ -143,8 +145,113 @@ void main() {
     await act(tester, () async => tester.tap(find.text('Activate')));
     await act(tester,
         () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Hello you', findRichText: true), findsWidgets);
     expect(find.text('Limit used: 0%'), findsOneWidget);
+  });
+
+  testWidgets('своя модель: подключение, список моделей, отказ, промокод',
+      (tester) async {
+    await start(tester);
+    Future<void> settle() async {
+      // Запись на диск идёт по-настоящему, анимация — по часам теста.
+      for (var i = 0; i < 6; i++) {
+        await act(tester,
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    FilledButton connect() =>
+        tester.widget(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.tap(find.text('Connect your own model'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to get a Google key'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(connect().onPressed, isNull);
+    expect(find.text('Enter the key to connect the model.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), ' AIza-1234\n5678 ');
+    await tester.pump();
+    replies = [
+      {'ok': true},
+      {'check': {'ok': true, 'tools': false}},
+      {'ok': true},
+      {'check': {'ok': true, 'tools': true}},
+      {'ok': true},
+      {'items': [{'type': 'text', 'text': 'Hello'}], 'done': true},
+    ];
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(find.text(text)));
+      await settle();
+    }
+
+    await tap('Check model');
+    expect(find.textContaining('cannot perform actions'), findsOneWidget);
+    await tap('Check model');
+    expect(find.text('The model answers. Tap “Connect”.'), findsOneWidget);
+    await tap('Connect');
+    expect([chat.active, chat.hasPromo, chat.ownModel!.key],
+        [true, false, 'AIza-12345678']);
+
+    // Вместо фигуры — буква со списком моделей; строки лимита нет.
+    expect(find.byType(AiLevelIcon), findsNothing);
+    expect(find.textContaining('Limit used'), findsNothing);
+    await tester.tap(find.byType(AiOwnModelIcon));
+    await tester.pumpAndSettle();
+    await tap('gemini-3.1-flash-lite');
+    expect(chat.ownModel!.model, 'gemini-3.1-flash-lite');
+
+    replies = [
+      {
+        'error': {
+          'code': 'own_model_limit',
+          'message': 'Limit',
+          'detail': 'Quota',
+          'retry_after_s': 53,
+        },
+      },
+    ];
+    await act(tester, () => chat.send('hi'));
+    expect(find.text('Limit\nQuota'), findsOneWidget);
+    expect(find.textContaining('You can try again in 5'), findsOneWidget);
+    expect(find.text('Your limits at Google'), findsOneWidget);
+    expect(find.text('Use the promo code'), findsNothing);
+    // Выбрал другую — вопрос уходит ей.
+    replies = [
+      {'error': {'code': 'own_model_key', 'message': 'Key'}},
+    ];
+    await tap('Choose another model');
+    await tap('gemini-3.5-flash-lite');
+    expect(find.text('Key'), findsOneWidget);
+    expect(find.text('Choose another model'), findsNothing);
+    // Промокод: обычный режим и тот же вопрос.
+    await tap('Enter promo code');
+    expect(find.text('Share anonymous usage statistics'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'AB2C-3D4E-5FGH');
+    await tester.pump();
+    replies = [
+      {'ok': true},
+      {
+        'items': [{'type': 'text', 'text': 'Regular'}],
+        'done': true,
+      },
+    ];
+    await tap('Activate');
+    expect(find.textContaining('Regular', findRichText: true), findsWidgets);
+    expect([chat.ownOn, chat.hasPromo], [false, true]);
+
+    // В настройках оба способа, выбор — переключателем.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Google, gemini-3.5-flash-lite'), findsOneWidget);
+    await tap('Own model');
+    expect(chat.ownOn, isTrue);
+    await tap('Promo code');
+    expect(chat.ownOn, isFalse);
   });
 
   testWidgets('таблица ответа — строками без разметки', (tester) async {
@@ -385,16 +492,16 @@ void main() {
     copied.clear();
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
+    expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.copy_outlined).first);
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
-    expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
     expect(chat.supportId, matches(RegExp(r'^LX-[0-9A-F]{4}-[0-9A-F]{4}$')));
     expect(find.text(chat.supportId!), findsOneWidget);
-    for (final i in [0, 1]) {
-      await tester.tap(find.byIcon(Icons.copy_outlined).at(i));
-      await tester.pumpAndSettle();
-    }
-    expect(copied, [chat.supportId!, 'AB2C-3D4E-5FGH']);
+    await tester.tap(find.byIcon(Icons.copy_outlined).last);
+    await tester.pumpAndSettle();
+    expect(copied, ['AB2C-3D4E-5FGH', chat.supportId!]);
 
     final text = aiChatTranscript(chat);
     expect(text, contains('You:\none'));

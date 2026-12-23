@@ -58,7 +58,7 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Turn off statistics and the AI chat?")),
-        content: Text(getLocalText.s("The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you enter an access code again.")),
+        content: Text(getLocalText.s("The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you turn the chat on again.")),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
