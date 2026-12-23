@@ -67,4 +67,21 @@ void main() {
     expect(c('POST /never/seen'), AiCallClass.change);
     expect(aiCallIsListed('POST', '/never/seen'), isFalse);
   });
+
+  test('чего «Откатить всё» не вернёт', () {
+    for (final (m, p) in [
+      ('DELETE', '/workspaces/Home'), ('DELETE', '/snapshots/x'),
+      ('POST', '/logs/clear'), ('POST', '/taildrop/send'),
+      ('POST', '/taildrop/inbox/delete'), ('POST', '/usage/send'), //
+    ]) {
+      expect(aiUndoReturns(m, p), isFalse, reason: '$m $p');
+    }
+    for (final (m, p) in [
+      ('DELETE', '/subs/a'), ('DELETE', '/folders/f/members/0'),
+      ('DELETE', '/rules/r'), ('DELETE', '/settings/dns_options/servers/t'),
+      ('PUT', '/config'), ('POST', '/backup/import'), //
+    ]) {
+      expect(aiUndoReturns(m, p), isTrue, reason: '$m $p');
+    }
+  });
 }

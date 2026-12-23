@@ -578,6 +578,14 @@ closes it. One widget for both (`AiStepDetails`).
   A config of 22 KB takes 3 KB. At the start of the app the files without a step of
   their own are removed. An answer that could not be written does not stop the chat.
 
+## Can it be brought back (2026-12-23)
+
+The red card said «This cannot be undone.» next to *Undo all* when the model had not said
+what would be lost. Now the app says it itself, by the call: «You can bring it back with
+“Undo all”.» while the button is there or will be; «This cannot be undone.» only for what a
+snapshot does not hold: a deleted Workspace copy or snapshot, cleared logs, files sent or
+deleted by Taildrop, sent statistics. Without `lost` there is no «What will be lost».
+
 ## The name of a key (owner, 2026-12-23)
 
 «каждый ключ называть именем подписки 1, именем подписки 2 и так далее»: one UUID stood

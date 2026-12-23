@@ -8861,6 +8861,9 @@
   "%1$s, key %2$s": {
     "value": "%1$s，密钥 %2$s"
   },
+  "You can bring it back with “Undo all”.": {
+    "value": "可以用“全部撤销”恢复。"
+  },
   "Own model": {
     "value": "自己的模型"
   },

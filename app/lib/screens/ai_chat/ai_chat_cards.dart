@@ -324,6 +324,16 @@ class AiRunCard extends StatelessWidget {
   final AiRunEntry entry;
   final AiChatController chat;
 
+  /// Можно ли вернуть потерянное. О кнопке сказано, только пока она есть или
+  /// появится; об отменённом и уже возвращённом не говорится.
+  String? _return(AiRunEntry e) {
+    if (e.state == AiCardState.cancelled || e.undone) return null;
+    if (!e.undoReturns) return getLocalText.s("This cannot be undone.");
+    return e.state != AiCardState.done || chat.offersUndo(e)
+        ? getLocalText.s("You can bring it back with “Undo all”.")
+        : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = entry;
@@ -363,15 +373,22 @@ class AiRunCard extends StatelessWidget {
       for (final (i, c) in e.calls.indexed)
         _CallRow(number: i + 1, call: c, entry: e, chat: chat),
       if (danger && (e.deletes || e.lost.isNotEmpty)) ...[
-        const Divider(),
-        Text(getLocalText.s("What will be lost"),
-            style: const TextStyle(fontWeight: FontWeight.w500)),
-        Text(
-          e.lost.isEmpty
-              ? getLocalText.s("This cannot be undone.")
-              : aiPresent(e.labels, e.lost),
-          style: theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-        ),
+        if (e.lost.isNotEmpty || _return(e) != null) const Divider(),
+        if (e.lost.isNotEmpty) ...[
+          Text(getLocalText.s("What will be lost"),
+              style: const TextStyle(fontWeight: FontWeight.w500)),
+          Text(
+            aiPresent(e.labels, e.lost),
+            style:
+                theme.textTheme.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+          ),
+        ],
+        if (_return(e) case final text?)
+          Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+                color: e.undoReturns ? cs.onSurfaceVariant : cs.error),
+          ),
       ],
       if (e.state == AiCardState.cancelled)
         Padding(

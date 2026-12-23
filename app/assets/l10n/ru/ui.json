@@ -8964,7 +8964,7 @@
     "value": "Жалоба не отправлена. Попробуйте позже."
   },
   "This cannot be undone.": {
-    "value": "Это нельзя отменить."
+    "value": "Вернуть будет нельзя."
   },
   "This code does not exist. Check the letters and numbers.": {
     "value": "Такого кода нет. Проверьте буквы и цифры."
@@ -9205,6 +9205,9 @@
   },
   "%1$s, key %2$s": {
     "value": "%1$s, ключ %2$s"
+  },
+  "You can bring it back with “Undo all”.": {
+    "value": "Вернуть можно кнопкой «Откатить всё»."
   },
   "Own model": {
     "value": "Своя модель"

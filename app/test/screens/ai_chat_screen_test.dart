@@ -698,6 +698,62 @@ void main() {
     expect(aiChatTranscript(chat), contains('All changes were undone.'));
   });
 
+  testWidgets('можно ли вернуть удалённое: правда на каждый случай',
+      (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    const can = 'You can bring it back with “Undo all”.';
+    const cannot = 'This cannot be undone.';
+    Future<AiRunEntry> ask(String id, String method, String api,
+        [String? lost]) async {
+      replies = [
+        {
+          'items': [
+            {'type': 'run', 'id': id, 'lost': ?lost, 'calls': [
+              {'label': 'Do $id', 'method': method, 'api': api},
+            ]},
+          ],
+          'done': false,
+        },
+      ];
+      await act(tester, () => chat.send('x'));
+      await tester.pumpAndSettle();
+      return chat.entries.whereType<AiRunEntry>().last;
+    }
+
+    const done = {
+      'items': [{'type': 'text', 'text': 'Done'}],
+      'done': true,
+    };
+    void seen(int back, int gone, int lost) => expect([
+          find.text(can).evaluate().length,
+          find.text(cannot).evaluate().length,
+          find.text('What will be lost').evaluate().length,
+        ], [back, gone, lost]);
+
+    // Модель не сказала, что пропадёт: заголовка нет, о возврате — правда.
+    final first = await ask('b1', 'DELETE', '/subs/old');
+    seen(1, 0, 0);
+    replies = [done];
+    await act(tester, () => chat.cancelRun(first));
+    seen(0, 0, 0);
+
+    final second = await ask('b2', 'DELETE', '/subs/old', 'The link.');
+    seen(1, 0, 1);
+    replies = [done];
+    await act(tester, () => chat.approveRun(second));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo all'), findsOneWidget);
+    seen(1, 0, 1);
+
+    final third = await ask('b3', 'DELETE', '/workspaces/Home', 'The copy.');
+    seen(1, 1, 2);
+    replies = [done];
+    await act(tester, () => chat.cancelRun(third));
+    seen(1, 0, 2);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 11));
+  });
+
   testWidgets('карточка удаления с «Выключить» на узком экране',
       (tester) async {
     subs = {'enabled': true, 'kind': 'SubscriptionServers'};

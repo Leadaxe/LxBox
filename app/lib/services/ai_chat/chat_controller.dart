@@ -99,6 +99,9 @@ final class AiRunEntry extends AiChatEntry {
   /// Все вызовы — удаления: тогда так и написано на кнопке.
   bool get deletesOnly => calls.every((c) => c.method == 'DELETE');
   bool get deletes => calls.any((c) => c.method == 'DELETE');
+
+  /// «Откатить всё» вернёт всё, что пачка удалит.
+  bool get undoReturns => calls.every((c) => aiUndoReturns(c.method, c.path));
 }
 
 /// Подключили свою модель: изменения теперь только после вопроса.
