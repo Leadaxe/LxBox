@@ -10,6 +10,13 @@
 
 ### Changed
 
+- **The hung-stop snapshot in the debug report is dated.** Its first line now
+  says when it was written and which app and core versions wrote it. The file
+  outlives app updates, so an old hang used to look like a fresh one. (RU:
+  Снимок зависшей остановки в отладочном отчёте получил дату. Первая строка
+  говорит, когда он записан и какими версиями приложения и ядра. Файл
+  переживает обновления, и старое зависание выглядело свежим.)
+
 - **A tap on a link adds a subscription or a server.** `lxbox://sub/…` and
   `lxbox://node/…` open L×Box and show the full subscription address or the list
   of servers; nothing is added or downloaded until you tap Add. The same links

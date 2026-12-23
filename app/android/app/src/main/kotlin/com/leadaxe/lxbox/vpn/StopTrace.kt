@@ -27,6 +27,10 @@ internal class StopTrace(
     /// (строка, warn). warn=false — штатная трасса (INFO, в `corelog.txt` не
     /// сохраняется); warn=true — зависание/ошибка (WARN, сохраняется).
     private val emit: (String, Boolean) -> Unit,
+    /// Версии приложения и ядра для заголовка файла дампа ([dumpHeader]).
+    /// Зовётся в потоке дампа, поэтому в ядро ходить не должна: оно в этот
+    /// момент может не отвечать.
+    private val versions: () -> String = { "" },
 ) {
     private val t0 = SystemClock.elapsedRealtime()
     private val lines = Collections.synchronizedList(ArrayList<String>())
@@ -118,7 +122,8 @@ internal class StopTrace(
     }
 
     private fun writeDumpFile(trace: String, dump: String) {
-        val body = "$trace\n\n$dump"
+        val head = dumpHeader(System.currentTimeMillis(), runCatching(versions).getOrDefault(""))
+        val body = "$head\n$trace\n\n$dump"
         val capped = if (body.length > DUMP_FILE_MAX_CHARS) {
             body.substring(0, DUMP_FILE_MAX_CHARS) + "\n…(truncated)"
         } else body
@@ -133,6 +138,22 @@ internal class StopTrace(
         /// поддержки полем `stop_stuck_goroutines`.
         const val DUMP_FILE_NAME = "stop_stuck_goroutines.txt"
         private const val DUMP_FILE_MAX_CHARS = 1 shl 20
+
+        /// Первая строка файла дампа: когда он записан и какими версиями.
+        /// Файл один и переживает обновления приложения, а в трассе только
+        /// время от загрузки телефона (`at=…ms`): без этой строки дамп
+        /// месячной давности в свежем паке поддержки не отличить от нового.
+        internal fun dumpHeader(
+            wallMs: Long,
+            versions: String,
+            zone: java.util.TimeZone = java.util.TimeZone.getDefault(),
+        ): String {
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US)
+            fmt.timeZone = zone
+            val v = versions.trim()
+            return "[stop] dump written ${fmt.format(java.util.Date(wallMs))}" +
+                if (v.isEmpty()) "" else " $v"
+        }
 
         private const val SUMMARY_MAX_GOROUTINES = 8
         private const val SUMMARY_MAX_LINES = 30

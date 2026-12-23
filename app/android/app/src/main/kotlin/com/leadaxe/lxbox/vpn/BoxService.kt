@@ -1155,10 +1155,24 @@ class BoxService(
     /// (поток core-лога → AppLog). warn-строки — `Log.e`: `logcat_tail` пака
     /// поддержки снимается с уровнем E.
     private fun newStopTrace(path: String) =
-        StopTrace(path, service.filesDir) { line, warn ->
-            if (warn) Log.e(TAG, line) else Log.i(TAG, line)
-            appLogLine("${if (warn) "WARN" else "INFO"} $line")
-        }
+        StopTrace(
+            path, service.filesDir,
+            emit = { line, warn ->
+                if (warn) Log.e(TAG, line) else Log.i(TAG, line)
+                appLogLine("${if (warn) "WARN" else "INFO"} $line")
+            },
+            versions = ::stopDumpVersions,
+        )
+
+    /// Версии для заголовка дампа зависшей остановки. Версия ядра — только
+    /// запомненная (`NativeCache`, §747): звать ядро из зависшей остановки
+    /// нельзя, оно может не ответить.
+    private fun stopDumpVersions(): String {
+        val info = service.packageManager.getPackageInfo(service.packageName, 0)
+        val code = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
+        val core = NativeCache.coreVersion(service, info.lastUpdateTime) ?: "unknown"
+        return "app=${info.versionName} build=$code core=$core"
+    }
 
     /// §668 — снимок контекста на входе остановки. Читается вне Main
     /// (конфиг — файл).
