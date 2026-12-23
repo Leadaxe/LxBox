@@ -19,12 +19,26 @@ import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
 import 'package:lxbox/services/ai_chat/secret_labels.dart';
+import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/router.dart';
 
 import '../contract_paths.dart';
 import '../services/assistant/assistant_fixtures.dart';
+
+class _NoSnapshots extends AiStepSystem {
+  @override
+  Future<void> take(String name) async {}
+  @override
+  Future<String?> restore(String name) async => null;
+  @override
+  Future<void> delete(String name) async {}
+  @override
+  Future<void> vpnSettled() async {}
+  @override
+  Future<String> fingerprint() async => '';
+}
 
 void main() {
   late List<Map<String, Object?>> replies;
@@ -50,13 +64,16 @@ void main() {
       DebugRegistry.I.sub = SubscriptionController();
       chat = AiChatController(
         client: AiChatClient(
-          client: () => MockClient((req) async => req.method == 'GET'
+          client: () => MockClient((req) async => req.url.path == '/health'
+              ? http.Response('{"ok":true}', 200)
+              : req.method == 'GET'
               ? http.Response('', 404)
               : http.Response.bytes(
                   utf8.encode(jsonEncode({'v': 1, ...replies.removeAt(0)})),
                   200)),
         ),
         store: () async => store,
+        system: _NoSnapshots(),
         turnStatisticsOn: () async {},
         runner: (labels, collect) => AiBatchRunner(
           labels: labels,
@@ -164,6 +181,51 @@ void main() {
         () => chat.approveRun(chat.entries.whereType<AiRunEntry>().last));
     expect(find.text('DELETE /subs/old · 200'), findsOneWidget);
     expect(find.text('Delete'), findsNothing);
+
+    // «Откатить всё»: подтверждение, серый знак, строка в переписке.
+    expect(find.byIcon(Icons.undo), findsOneWidget);
+    await tester.tap(find.text('Undo all'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo all changes?'), findsOneWidget);
+    expect(find.textContaining('What you changed yourself after that'),
+        findsOneWidget);
+    await act(tester, () async => tester.tap(find.text('Undo all').last));
+    await act(tester,
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(find.text('All changes were undone.'), findsOneWidget);
+    expect(find.text('Undo all'), findsNothing);
+    // Знак у вызова и у строки.
+    expect(find.byIcon(Icons.undo), findsNWidgets(2));
+    expect(aiChatTranscript(chat), contains('All changes were undone.'));
+  });
+
+  testWidgets('защита снята: предупреждение на карточке; плашки отката',
+      (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    replies = [
+      {
+        'items': [
+          {'type': 'run', 'id': 'b1', 'no_rollback': true, 'calls': [
+            {'label': 'Turn off', 'method': 'POST', 'api': '/rules'},
+          ]},
+        ],
+        'done': false,
+      },
+    ];
+    await act(tester, () => chat.send('x'));
+    expect(find.textContaining('will not be undone automatically'),
+        findsOneWidget);
+    chat.entries
+      ..add(AiUndoneEntry(all: false, note: 'VPN: no permission'))
+      ..add(AiNoticeEntry(AiNoticeKind.undoAsk))
+      ..add(AiNoticeEntry(AiNoticeKind.undoFailed));
+    await act(tester, () => chat.setLevel(AiLevel.low)); // перерисовать
+    await tester.pump();
+    expect(find.textContaining('the changes were undone. VPN: no permission'),
+        findsOneWidget);
+    expect(find.text('Undo changes'), findsOneWidget);
+    expect(find.textContaining('could not be undone'), findsOneWidget);
   });
 
   testWidgets('вышли из чата: текст цел, ответ отмечен до возвращения',

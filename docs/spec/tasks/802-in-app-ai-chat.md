@@ -524,19 +524,12 @@ field, a limit or an inactive code.
 - Broken connection, closed app, a limit: the queue is kept on the phone and goes
   once, with Try again.
 
-## A batch that survives a broken connection (owner, 2026-12-23)
+## Waiting for the VPN (2026-12-23)
 
-The server and the model are often reached through the VPN that the batch turns
-off, so the batch has to finish on the phone alone.
-
-- `always: true` in a call: it runs after an earlier error too, a failed config
-  rebuild included, and does not resume the ordinary calls. A restart of the VPN
-  with `always` goes ahead on the previous config when the rebuild failed. A batch
-  refused before it starts, or cancelled, runs nothing. The card and the consent
-  are the same as for any call; in a batch of reads the field changes nothing.
-- `wait=<1..60>` in the four calls that bring the VPN up: the answer comes after
-  the connection, so the next call of the batch goes through the new VPN.
-- The step says `safe_batches: true`: both are understood.
+`wait=<1..60>` in the four calls that bring the VPN up: the answer comes after the
+connection, so the next call of the batch goes through the new VPN. The flag
+`always`, made the same day for a batch that turns the VPN off, was replaced by the
+restore below: «нет так не полное решение».
 
 ## Snapshots and the way back (owner, 2026-12-23)
 
@@ -590,6 +583,7 @@ On the screen:
   added and the button leaves the card. The assistant learns about it with the
   next step: `{"type":"undone_all","runs":["b1","b2"]}`, the runs that were undone.
   The event does not go on its own and stands before the messages.
+  A late restore of one step uses the same event with `reason: "no_connection"`.
   It is sent only after a restore that worked; what did not come back is named in
   `error`. `runs` holds only the runs after this `ai_start` and may be empty. While
   a batch is running «Undo all» does not work. The server must know the event
@@ -614,7 +608,7 @@ this list costs one extra question and never a lost edit.
 
 With the chat server: the step says `snapshots: true` (a restore of `ai_step`,
 `no_rollback`, `wait` and `/snapshots`), only when all of it is in the build.
-`safe_batches` and `always` go away. The event `results` carries, next to `run` and
+`safe_batches` and `always` are gone. The event `results` carries, next to `run` and
 `results`, `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection`,
 `was_offline`) and `rollback_error`.
 

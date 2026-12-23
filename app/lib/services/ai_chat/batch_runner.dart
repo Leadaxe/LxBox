@@ -45,7 +45,6 @@ final class AiCall {
     required this.api,
     this.body,
     this.label = '',
-    this.always = false,
   }) : method = method.trim().toUpperCase();
 
   static AiCall? fromJson(Object? j) {
@@ -59,7 +58,6 @@ final class AiCall {
       api: api.trim(),
       body: j['body'],
       label: label is String ? label : '',
-      always: j['always'] == true,
     );
   }
 
@@ -69,9 +67,6 @@ final class AiCall {
 
   /// Подпись, которую написала модель.
   final String label;
-
-  /// Выполнить и после ошибки раньше в пачке: вернуть VPN, убрать за собой.
-  final bool always;
 
   /// Путь без query — для класса, согласия и журнала.
   String get path => Uri.tryParse(api)?.path ?? api.split('?').first;
@@ -210,7 +205,7 @@ class AiBatchRunner {
 
   /// Выполнить пачку по порядку. Изменения выполняются только с [approved]
   /// — человек нажал кнопку на карточке; такая пачка останавливается на
-  /// первой ошибке, дальше идут только вызовы с [AiCall.always]. [onResult] — для статусов на карточке.
+  /// первой ошибке. [onResult] — для статусов на карточке.
   Future<List<AiCallResult>> run(
     List<AiCall> calls, {
     required Set<AiDataKind> consent,
@@ -236,9 +231,8 @@ class AiBatchRunner {
 
     var stopped = false;
     var rebuildDue = false;
-    var rebuildFailed = false;
     for (final c in calls) {
-      if (stopped && !c.always) {
+      if (stopped) {
         put(const AiCallResult.skipped());
         continue;
       }
@@ -250,13 +244,10 @@ class AiBatchRunner {
       }
 
       if (_kRestarts.contains(c.path) &&
-          (rebuildDue || (!rebuildFailed && await _staleConfig()))) {
+          (rebuildDue || await _staleConfig())) {
         final r = await _rebuild();
         rebuildDue = false;
-        rebuildFailed = r.status >= 400;
-        // `always` возвращает VPN и на прежнем конфиге: ошибка сборки видна
-        // рядом.
-        if (rebuildFailed && !c.always) {
+        if (r.status >= 400) {
           // Ядро поднялось бы на прежнем конфиге, а человек видел бы успех.
           if (out.isEmpty) {
             put(AiCallResult.skipped(rebuild: r));
@@ -273,7 +264,7 @@ class AiBatchRunner {
           attach(r);
           put(await _execute(c, approved: approved));
         }
-        if (rebuildFailed || !out.last.ok) stopped = true;
+        stopped = !out.last.ok;
         continue;
       }
 

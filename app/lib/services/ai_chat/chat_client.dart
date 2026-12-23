@@ -147,6 +147,46 @@ class AiChatClient {
   static const _directChatTimeout = Duration(seconds: 90);
   static const _provenDirectChatTimeout = Duration(seconds: 150);
   static const _shortTimeout = Duration(seconds: 30);
+  static const _pingTimeout = Duration(seconds: 8);
+
+  /// Сервер напрямую ответил, что страну не обслуживает: живой `/health` тогда
+  /// ничего не обещает, разговор идёт только через ретранслятор.
+  bool _regionBlocked = false;
+
+  /// Дойдёт ли до помощника следующий шаг: оба пути сразу, без модели.
+  Future<bool> ping(AiChatAddress at) async {
+    final tries = [
+      if (!_regionBlocked || at.relay.isEmpty) _alive('${at.server}/health'),
+      if (at.relay.isNotEmpty) _alive(at.relay),
+    ];
+    final done = Completer<bool>();
+    var left = tries.length;
+    for (final t in tries) {
+      unawaited(t.then((ok) {
+        left--;
+        if (!done.isCompleted && (ok || left == 0)) done.complete(ok);
+      }));
+    }
+    final ok = await done.future;
+    AppLog.I.info('[ai-chat] ping → ${ok ? 'ok' : 'no answer'}');
+    return ok;
+  }
+
+  /// Страница входа в сеть или заглушка провайдера — не ответ.
+  Future<bool> _alive(String url) async {
+    final client = _newClient();
+    try {
+      final r = await client.get(Uri.parse(url), headers: {
+        'user-agent': resolveAppUserAgent()
+      }).timeout(_pingTimeout);
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      return j is Map && j['ok'] == true;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close();
+    }
+  }
 
   Future<AiChatReply?> activate(
     AiChatAddress at, {
@@ -189,7 +229,10 @@ class AiChatClient {
               token: token, timeout: directTimeout ?? timeout);
       if (!relay) {
         _directCuts = r == null ? _directCuts + 1 : 0;
-        if (r != null) _directWorks = true;
+        if (r != null) {
+          _directWorks = true;
+          _regionBlocked = r.errorCode == 'region_unsupported';
+        }
       }
       if (r != null && r.errorCode != 'region_unsupported') {
         // last — ответ «страна не обслуживается»: напрямую незачем и пробовать.

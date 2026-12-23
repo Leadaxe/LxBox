@@ -37,6 +37,8 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
                 '· ${getLocalText.s("Cancelled")}',
             ].join(' '),
         ].join('\n'));
+      case AiUndoneEntry():
+        out.add('↩ ${aiUndoneText(e)}');
       case AiLaterEntry():
         out.add('${getLocalText.s("Assistant")} '
             '(${getLocalText.s("asked later")}, '

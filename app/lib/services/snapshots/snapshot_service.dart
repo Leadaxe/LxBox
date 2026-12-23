@@ -90,6 +90,12 @@ class SnapshotService {
         return s;
       });
 
+  /// Выбор в ручных группах сейчас; без ядра — пусто.
+  Future<Map<String, String>> currentPicks() async =>
+      await _vpn.getVpnStatus() == TunnelStatus.connected
+          ? await _livePicks()
+          : const {};
+
   Future<Map<String, String>> _livePicks() async {
     try {
       final g = await CcChannel.instance.getGroups();

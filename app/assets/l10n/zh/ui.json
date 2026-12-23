@@ -8723,6 +8723,45 @@
   "Bad": {
     "value": "不好"
   },
+  "Undo changes": {
+    "value": "撤销更改"
+  },
+  "Undo all": {
+    "value": "全部撤销"
+  },
+  "Undo all changes?": {
+    "value": "撤销所有更改？"
+  },
+  "The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.": {
+    "value": "设置将恢复到助手在 %s 首次更改之前的状态。您在此之后自己做的更改也会被撤销。VPN 可能会短暂中断。"
+  },
+  "If the connection to the assistant is lost after this, the changes will not be undone automatically.": {
+    "value": "如果此后与助手的连接中断，更改不会自动撤销。"
+  },
+  "Checking the connection to the assistant…": {
+    "value": "正在检查与助手的连接…"
+  },
+  "Waiting for the network to check the connection…": {
+    "value": "正在等待网络以检查连接…"
+  },
+  "Undoing the changes…": {
+    "value": "正在撤销更改…"
+  },
+  "All changes were undone.": {
+    "value": "所有更改已撤销。"
+  },
+  "The connection to the assistant was lost, the changes were undone.": {
+    "value": "与助手的连接已中断，更改已撤销。"
+  },
+  "The connection to the assistant was lost, and the changes could not be undone.": {
+    "value": "与助手的连接已中断，更改未能撤销。"
+  },
+  "The changes could not be undone.": {
+    "value": "更改未能撤销。"
+  },
+  "There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too.": {
+    "value": "助手更改之后与其没有连接。此后设置又有变化：撤销也会移除这些更改。"
+  },
   "What did you like? (optional)": {
     "value": "喜欢哪些地方？（可选）"
   },

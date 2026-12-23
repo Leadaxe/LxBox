@@ -105,7 +105,7 @@ Authorization: Bearer <token>
   "several_asks": true,
   "progress_steps": true,
   "follow_ups": true,
-  "safe_batches": true,
+  "snapshots": true,
   "recent": ["c_71hd02kq"],
   "level": "high",
   "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true},
@@ -117,8 +117,9 @@ Authorization: Bearer <token>
 returns the earlier answer and does not call the model again. `delimiter` is the marker of secret labels in this
 conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
 server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `follow_ups` says that the app can
-ask a question later, see `later`. `safe_batches` says that the app understands `always` in a call
-and `wait` in the calls that bring the VPN up, see `run`. `recent` — up to five past
+ask a question later, see `later`. `snapshots` says that the app puts its
+settings back when a batch of changes cuts it off from the server, takes `no_rollback` in a batch (see `run`), `wait` in the calls that
+bring the VPN up, and has `/snapshots`. `recent` — up to five past
 conversations of this phone, the newest first: the server gives the assistant its short notes about these and no others. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
 tell the server what to expect, the app decides by itself.
 
@@ -130,7 +131,8 @@ tell the server what to expect, the app decides by itself.
 | `message` | `text` | the person wrote a message |
 | `data` | one field per kind: `config`, `logs`, `apps`, `device`, `network` | the kinds are allowed in the settings, or the person pressed **Send** |
 | `data_declined` | `what[]` | the person pressed **Decline** |
-| `results` | `run`, `results[]` — one `{status, body}` per call, in order; `{status:0, skipped:true}` for calls not run | a batch was run |
+| `results` | `run`, `results[]` — one `{status, body}` per call, in order; `{status:0, skipped:true}` for calls not run. After changes also `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection` — the server stopped answering; `was_offline` — it did not answer before the batch either, nothing was put back), `rollback_error` | a batch was run |
+| `undone_all` | `runs[]`, `error` | the person pressed **Undo all**: the settings are as before the first change of the conversation. With `reason: "no_connection"` — the app itself put back only the listed runs, later than their `results` were sent. Goes with the next step, before the messages |
 | `run_cancelled` | `run` | the person pressed **Cancel** on a card |
 | `rating` | `value` (`good`, `bad`), `note` | the person rated the conversation; the app asks once, after 30 minutes of silence |
 | `continue` | — | the last item of the previous answer was `status` |
@@ -162,7 +164,7 @@ server closes the requests left without an answer.
 |---|---|---|
 | `text` | `text` | shows the message |
 | `request` | `what[]`, `why` | sends the allowed kinds and says so in a line; otherwise shows a data card with **Send** and **Decline** |
-| `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`, `always`; `lost` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words. A batch with changes stops at the first error; a call with `always: true` still runs after it (after a failed config rebuild too) and does not resume the others. Nothing runs when the batch is refused before it starts or cancelled |
+| `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`; `lost`; `no_rollback` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words. `no_rollback: true` — do not put the settings back if the connection is lost after this batch; such a batch always waits on a card |
 | `status` | `text` | shows what the assistant is doing now, in place of the previous such line, and sends `continue` at once; the line is not a part of the conversation. A message of the person goes instead of `continue` and stops the work |
 | `later` | `after_s` (60–7200), `text` | shows the question in the chat after this time, with an orange dot on the menu; dropped if the person writes earlier. No request to the server, no notification |
 | `open` | `label`, `link` | shows a button that opens a screen of the app |

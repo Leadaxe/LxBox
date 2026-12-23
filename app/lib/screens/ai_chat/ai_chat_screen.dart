@@ -37,11 +37,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void initState() {
     super.initState();
     _input.addListener(() => _chat.draft = _input.text);
+    _chat.entered();
     unawaited(_chat.open());
   }
 
   @override
   void dispose() {
+    _chat.left();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -250,7 +252,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget _list(BuildContext context) {
     final rows = [
       for (final e in _chat.entries) _entry(context, e),
-      if (_chat.busy && !_working)
+      if (aiGuardStatus(_chat.phase) case final text?)
+        AiChatThinking(status: text)
+      else if (_chat.busy && !_working)
         AiChatThinking(status: _chat.status),
     ];
     return Align(
@@ -280,6 +284,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiAnswerEntry() => _answer(context, e),
         AiDataEntry() => AiDataCard(entry: e, chat: _chat),
         AiRunEntry() => AiRunCard(entry: e, chat: _chat),
+        AiUndoneEntry() => AiUndoneLine(entry: e),
         AiLaterEntry() => _laterQuestion(context, e),
         AiRatingEntry() => AiRatingCard(entry: e, chat: _chat),
         AiNoticeEntry() => AiNoticeCard(entry: e, chat: _chat),

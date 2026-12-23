@@ -6,6 +6,7 @@ import '../../services/ai_chat/batch_runner.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/data_kinds.dart';
 import '../../services/ai_chat/secret_labels.dart';
+import '../../services/ai_chat/step_guard.dart' show AiGuardPhase;
 import '../../services/format_utils.dart' show formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
@@ -216,6 +217,29 @@ class AiRunCard extends StatelessWidget {
   final AiRunEntry entry;
   final AiChatController chat;
 
+  Future<void> _undoAll(BuildContext context) async {
+    final since = chat.undoSince;
+    if (since == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getLocalText.s("Undo all changes?")),
+        content: Text(getLocalText.s("The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.", formatTimeHm(since))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(getLocalText.s("Cancel")),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(getLocalText.s("Undo all")),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await chat.undoAll();
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = entry;
@@ -256,6 +280,7 @@ class AiRunCard extends StatelessWidget {
           result: e.results[i],
           labels: e.labels,
           state: e.state,
+          undone: e.undone,
         ),
       if (danger && (e.deletes || e.lost.isNotEmpty)) ...[
         const Divider(),
@@ -274,6 +299,22 @@ class AiRunCard extends StatelessWidget {
           child: Text(getLocalText.s("Cancelled"),
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      if (chat.offersUndo(e))
+        _buttons([
+          TextButton.icon(
+            icon: const Icon(Icons.undo, size: 18),
+            label: Text(getLocalText.s("Undo all")),
+            onPressed: chat.canUndo ? () => _undoAll(context) : null,
+          ),
+        ]),
+      if (e.state == AiCardState.waiting && e.noRollback && e.changes)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+              getLocalText.s("If the connection to the assistant is lost after this, the changes will not be undone automatically."),
+              style:
+                  theme.textTheme.bodyMedium?.copyWith(color: cs.error)),
         ),
       if (e.state == AiCardState.waiting)
         _buttons([
@@ -298,6 +339,47 @@ class AiRunCard extends StatelessWidget {
   }
 }
 
+/// Чем занято приложение после изменений; `null` — ничем.
+String? aiGuardStatus(AiGuardPhase p) => switch (p) {
+      AiGuardPhase.idle => null,
+      AiGuardPhase.checking =>
+        getLocalText.s("Checking the connection to the assistant…"),
+      AiGuardPhase.waitingNetwork =>
+        getLocalText.s("Waiting for the network to check the connection…"),
+      AiGuardPhase.restoring => getLocalText.s("Undoing the changes…"),
+    };
+
+String aiUndoneText(AiUndoneEntry e) => [
+      e.all
+          ? getLocalText.s("All changes were undone.")
+          : getLocalText.s("The connection to the assistant was lost, the changes were undone."),
+      if (e.note.isNotEmpty) e.note,
+    ].join(' ');
+
+/// Строка в переписке: изменения отменены.
+class AiUndoneLine extends StatelessWidget {
+  const AiUndoneLine({super.key, required this.entry});
+
+  final AiUndoneEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gray = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.undo, size: 16, color: gray),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(aiUndoneText(entry),
+              style: theme.textTheme.bodySmall?.copyWith(color: gray)),
+        ),
+      ]),
+    );
+  }
+}
+
 class _CallRow extends StatefulWidget {
   const _CallRow({
     required this.number,
@@ -305,6 +387,7 @@ class _CallRow extends StatefulWidget {
     required this.result,
     required this.labels,
     required this.state,
+    required this.undone,
   });
 
   final int number;
@@ -312,6 +395,9 @@ class _CallRow extends StatefulWidget {
   final AiCallResult? result;
   final AiSecretLabels labels;
   final AiCardState state;
+
+  /// Изменение отменено откатом: галочка говорила бы «действует».
+  final bool undone;
 
   @override
   State<_CallRow> createState() => _CallRowState();
@@ -385,8 +471,10 @@ class _CallRowState extends State<_CallRow> {
           if (r != null)
             r.skipped
                 ? Icon(Icons.remove, size: 20, color: cs.onSurfaceVariant)
-                : Icon(r.ok ? Icons.check : Icons.close,
-                    size: 20, color: r.ok ? Colors.green : cs.error)
+                : widget.undone && r.ok
+                    ? Icon(Icons.undo, size: 20, color: cs.onSurfaceVariant)
+                    : Icon(r.ok ? Icons.check : Icons.close,
+                        size: 20, color: r.ok ? Colors.green : cs.error)
           else if (widget.state == AiCardState.running)
             const SizedBox(
                 width: 16,
@@ -449,6 +537,18 @@ class AiNoticeCard extends StatelessWidget {
           getLocalText.s("Your access code was revoked. The chat is closed on this device."),
         ),
       AiNoticeKind.message => (Icons.info_outline, e.message),
+      AiNoticeKind.undoFailed => (
+          Icons.cloud_off_outlined,
+          getLocalText.s("The connection to the assistant was lost, and the changes could not be undone."),
+        ),
+      AiNoticeKind.undoAllFailed => (
+          Icons.info_outline,
+          getLocalText.s("The changes could not be undone."),
+        ),
+      AiNoticeKind.undoAsk => (
+          Icons.cloud_off_outlined,
+          getLocalText.s("There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too."),
+        ),
     };
     final action = closed
         ? (getLocalText.s("Enter another code"), chat.enterAnotherCode)
@@ -459,6 +559,11 @@ class AiNoticeCard extends StatelessWidget {
               (getLocalText.s("Try again"), chat.retry),
             AiNoticeKind.hourLimit || AiNoticeKind.dayLimit when !chat.locked =>
               (getLocalText.s("Try again"), chat.retry),
+            AiNoticeKind.undoFailed =>
+              (getLocalText.s("Try again"), chat.undoStep),
+            AiNoticeKind.undoAllFailed =>
+              (getLocalText.s("Try again"), chat.undoAll),
+            AiNoticeKind.undoAsk => (getLocalText.s("Undo changes"), chat.undoStep),
             _ => null,
           };
     final fg = red ? cs.onErrorContainer : cs.onSurface;

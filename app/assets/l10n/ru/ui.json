@@ -9068,6 +9068,45 @@
   "Bad": {
     "value": "Плохо"
   },
+  "Undo changes": {
+    "value": "Откатить"
+  },
+  "Undo all": {
+    "value": "Откатить всё"
+  },
+  "Undo all changes?": {
+    "value": "Откатить все изменения?"
+  },
+  "The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.": {
+    "value": "Настройки станут такими, как до первого изменения помощника в %s. Ваши правки, сделанные после этого, тоже отменятся. VPN может ненадолго прерваться."
+  },
+  "If the connection to the assistant is lost after this, the changes will not be undone automatically.": {
+    "value": "Если после этого пропадёт связь с AI-помощью, изменения не откатятся сами."
+  },
+  "Checking the connection to the assistant…": {
+    "value": "Проверяю связь с AI-помощью…"
+  },
+  "Waiting for the network to check the connection…": {
+    "value": "Жду сеть, чтобы проверить связь…"
+  },
+  "Undoing the changes…": {
+    "value": "Откатываю изменения…"
+  },
+  "All changes were undone.": {
+    "value": "Все изменения отменены."
+  },
+  "The connection to the assistant was lost, the changes were undone.": {
+    "value": "Связь с AI-помощью пропала, изменения отменены."
+  },
+  "The connection to the assistant was lost, and the changes could not be undone.": {
+    "value": "Связь с AI-помощью пропала, отменить изменения не удалось."
+  },
+  "The changes could not be undone.": {
+    "value": "Отменить изменения не удалось."
+  },
+  "There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too.": {
+    "value": "После изменений помощника связи с ним нет. С тех пор настройки менялись: откат отменит и эти правки."
+  },
   "What did you like? (optional)": {
     "value": "Что понравилось? (необязательно)"
   },
