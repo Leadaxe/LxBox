@@ -134,6 +134,21 @@ Use of L×Box is allowed only in strict compliance with the laws of the country 
 <img src="docs/screenshots/home_dark.jpg" width="240" alt="L×Box dark theme"/>
 </p>
 
+### AI assistant — in the next version
+
+Describe what you want in plain words. The assistant looks at your settings only after you allow it, shows every change before making it, and saves a copy before anything is deleted.
+
+<p align="center">
+<img src="docs/screenshots/ai_checkup.jpg" width="240" alt="L×Box AI assistant — a checkup of the settings with what is worth fixing first"/>
+<img src="docs/screenshots/ai_country.jpg" width="240" alt="L×Box AI assistant — one app through a chosen country, changes shown on a card before applying"/>
+<img src="docs/screenshots/ai_verify.jpg" width="240" alt="L×Box AI assistant — after applying it checks the new route and reports what changed"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/ai_changes.jpg" width="240" alt="L×Box AI assistant — every change listed on a card with Apply and Cancel"/>
+<img src="docs/screenshots/ai_delete.jpg" width="240" alt="L×Box AI assistant — deleting comes on a red card with a saved copy first"/>
+<img src="docs/screenshots/ai_rules.jpg" width="240" alt="L×Box AI assistant — routing rules explained in plain words"/>
+</p>
+
 ---
 
 ## Features
