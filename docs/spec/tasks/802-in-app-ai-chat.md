@@ -907,6 +907,8 @@ nothing leaves before the person activates a code or writes in the chat.
 | The link is not checked after the previous changes — new ones do not start | AI PM: the restore point would be a wrong one |
 | Changes proposed before a restore do not run after it | AI PM: they were meant for the undone state |
 | A key for an address its record does not have is always asked about; also a host without a dot or an IP written as a number | the question — as before; the odd forms — AI PM: without them the question can be bypassed |
+| A step the server has lost (`model_lost`) starts again, at most five times | owner |
+| No separate warning on the card about a key for another address: the line «uses key: … → address» is enough | owner: «чушь какая-то» |
 | Connecting an own model turns off *Bypass permissions* and *Change configuration* once | asked, no answer yet |
 | *Undo all* goes away 10 minutes after leaving the chat screen | asked, no answer yet |
 
