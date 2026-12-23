@@ -36,6 +36,7 @@ import 'home/widgets/errors_counter_row.dart';
 import 'home/widgets/traffic_bar.dart';
 import 'owner_navigation.dart';
 import 'subscriptions_screen.dart';
+import 'subscriptions_screen/clipboard_analysis.dart' show lxboxLinkErrorText;
 import 'home/widgets/progress_banner.dart';
 import 'home/widgets/nodes_header.dart';
 import 'home/widgets/home_drawer.dart';
@@ -60,8 +61,8 @@ import '../services/debug/debug_registry.dart';
 import '../services/haptic_service.dart';
 import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
+import '../services/lxbox_links.dart';
 import '../services/rule_links.dart';
-import 'routing_screen/rule_transfer_dialogs.dart' show rulesLinkErrorText;
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/startup_timing.dart';
@@ -383,7 +384,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
         if (mounted) unawaited(_openTaildropRequest()); // §707
-        if (mounted) unawaited(_openRulesLinkRequest()); // задача 819
+        if (mounted) unawaited(_openLxboxLinkRequest()); // задача 819
       }));
     });
     // Update check (§036 + §390): снек показываем ТОЛЬКО из кеша, на старте.
@@ -842,14 +843,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         openNetwork: true);
   }
 
-  /// Задача 819 — приложение открыли ссылкой `lxbox://rules:…`: Routing →
-  /// Rules и предпросмотр импорта. Другие действия снаружи не исполняются.
-  Future<void> _openRulesLinkRequest() async {
+  /// Задача 819 — приложение открыли ссылкой `lxbox://`: правила — Routing →
+  /// Rules и предпросмотр импорта, подписка и сервер — Servers и
+  /// подтверждение добавления. Другие действия снаружи не исполняются.
+  Future<void> _openLxboxLinkRequest() async {
+    // Список источников прочитан: добавлять в недочитанный нельзя.
+    await Future.wait([_controllerInit, _subController.rehydrationDone]);
     final link = await CcChannel.instance.takeRulesLinkRequest();
     if (link == null || link.isEmpty || !mounted) return;
     if (!isRulesLink(link)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(rulesLinkErrorText(kRulesLinkNotSupported))));
+      try {
+        parseLxboxLink(link);
+      } on LxboxLinkException catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(lxboxLinkErrorText(e.message))));
+        return;
+      }
+      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => SubscriptionsScreen(
+          subController: _subController,
+          homeController: _controller,
+          autoUpdater: _autoUpdater,
+          link: link,
+        ),
+      )));
       return;
     }
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
@@ -871,7 +888,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707
-      unawaited(_openRulesLinkRequest()); // задача 819
+      unawaited(_openLxboxLinkRequest()); // задача 819
       _openConnectAuth.onState(context, foreground: true);
       _ruleSetAutoUpdater.onAppResumed(); // §366
       // §291 — досмотреть подписки на возврате из фона: periodic-таймер спит

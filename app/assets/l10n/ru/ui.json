@@ -1,4 +1,16 @@
 {
+  "This link is empty or damaged": {
+    "value": "Ссылка пустая или повреждена"
+  },
+  "This link has no subscription address": {
+    "value": "В ссылке нет адреса подписки"
+  },
+  "This link has a subscription address instead of a server": {
+    "value": "В ссылке адрес подписки, а не сервер"
+  },
+  "This link is too large": {
+    "value": "Ссылка слишком большая"
+  },
   "No target — set to %s, rule disabled": {
     "value": "Нет цели — задано %s, правило выключено"
   },

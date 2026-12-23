@@ -1,8 +1,9 @@
-/// Задача 819 — правила ссылкой: `lxbox://rules:<данные>` и
-/// `lxbox://rules:https://…`.
+/// Задача 819 — правила ссылкой: `lxbox://rules/<данные>` и
+/// `lxbox://rules/https://…`.
 ///
-/// Грамматика — та же, что у внутренних ссылок ленты подсказок
-/// (`nudge_nav.dart`): действие отделено от данных двоеточием. Данные —
+/// Запись общая со ссылками на подписку и сервер (`lxbox_links.dart`).
+/// Прежние `lxbox://rules:…` и `lxbox:rules:…` читаются, но не пишутся:
+/// первую Chrome не открывает. Данные —
 /// JSON файла обмена правил (`buildRulesExportMap`), сжатый raw DEFLATE и
 /// записанный base64url без `=`. Чтение снисходительное (обычный base64,
 /// `=`, zlib-обёртка, несжатый JSON), запись — всегда одна форма.
@@ -15,8 +16,10 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-/// Префикс ссылки с правилами.
-const String kRulesLinkPrefix = 'lxbox://rules:';
+import 'lxbox_links.dart';
+
+/// Начало ссылки с правилами, которую пишет приложение.
+const String kRulesLinkPrefix = 'lxbox://rules/';
 
 /// Задача 819 — предел длины ссылки с правилами внутри: одно сообщение
 /// Telegram (4096) с запасом.
@@ -64,38 +67,38 @@ class RulesLinkException implements Exception {
 
 const String kRulesLinkDamaged = 'This link has no rules or is damaged';
 const String kRulesLinkHttpsOnly = 'Only https addresses are allowed';
-const String kRulesLinkNotSupported =
-    'This link is not supported by this app version';
+const String kRulesLinkNotSupported = kLxboxLinkNotSupported;
 const String kRulesLinkTooLarge = 'The file is too large';
 const String kRulesLinkTimedOut = 'timed out';
 
-/// Похоже ли на то, что поле «From link» примет: ссылка `lxbox://rules:`
+/// Похоже ли на то, что поле «From link» примет: ссылка `lxbox://rules/`
 /// или адрес `https://`.
-bool looksLikeRulesLink(String text) {
-  final t = text.trim().toLowerCase();
-  return t.startsWith(kRulesLinkPrefix) || t.startsWith('https://');
-}
+bool looksLikeRulesLink(String text) =>
+    isRulesLink(text) || text.trim().toLowerCase().startsWith('https://');
 
-/// Ссылка ли это на правила (`lxbox://rules:`, регистр не важен).
+/// Ссылка ли это на правила — в любой из читаемых записей.
 bool isRulesLink(String text) =>
-    text.trim().toLowerCase().startsWith(kRulesLinkPrefix);
+    splitLxboxLink(text)?.action == kLxboxActionRules;
 
-/// Разбор того, что ввёл или прислал пользователь: ссылка `lxbox://rules:…`
+/// Разбор того, что ввёл или прислал пользователь: ссылка `lxbox://rules/…`
 /// или голый адрес `https://…`. Бросает [RulesLinkException].
 RulesLinkPayload parseRulesLink(String text) {
   final t = text.trim();
-  // Схема и действие — без учёта регистра (контракт: `LXBOX://Rules:…`).
-  final lower0 = t.toLowerCase();
-  final isLink = lower0.startsWith(kRulesLinkPrefix);
-  if (lower0.startsWith('lxbox://') && !isLink) {
+  final link = splitLxboxLink(t);
+  final isLink = link != null;
+  if (isLink && link.action != kLxboxActionRules) {
     throw const RulesLinkException(kRulesLinkNotSupported);
   }
-  var payload = isLink ? t.substring(kRulesLinkPrefix.length).trim() : t;
+  var payload = isLink ? link.data : t;
   if (payload.isEmpty) throw const RulesLinkException(kRulesLinkDamaged);
   // Адрес могли закодировать процентами (браузер, мессенджер).
   if (payload.toLowerCase().startsWith('http%3a') ||
       payload.toLowerCase().startsWith('https%3a')) {
-    payload = Uri.decodeComponent(payload);
+    try {
+      payload = Uri.decodeComponent(payload);
+    } catch (_) {
+      throw const RulesLinkException(kRulesLinkDamaged); // битые проценты
+    }
   }
   final lower = payload.toLowerCase();
   if (lower.startsWith('http://')) {

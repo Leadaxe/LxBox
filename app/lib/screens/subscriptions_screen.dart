@@ -9,6 +9,8 @@ import '../models/server_list.dart';
 import '../models/ui_msg.dart';
 import '../services/community_servers_loader.dart';
 import '../services/error_format.dart';
+import '../services/lxbox_links.dart';
+import '../services/rule_links.dart';
 import '../services/settings_storage.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/url_launcher.dart';
@@ -17,6 +19,7 @@ import 'app_settings_screen.dart';
 import 'folder_detail_screen.dart';
 import 'node_settings_screen.dart';
 import 'qr_scan_screen.dart';
+import 'routing_screen.dart';
 import 'subscription_detail_screen.dart';
 import 'subscription_detail_screen/widgets/node_warnings_sheet.dart';
 import 'warp_wizard_screen.dart';
@@ -53,6 +56,7 @@ class SubscriptionsScreen extends StatefulWidget {
     required this.autoUpdater,
     this.focusEntryId,
     this.initialInput,
+    this.link,
   });
 
   final SubscriptionController subController;
@@ -67,6 +71,10 @@ class SubscriptionsScreen extends StatefulWidget {
   /// `add:<uri>` nudges-ленты). Только prefill: добавление подтверждает сам
   /// юзер кнопкой «+». null = пустое поле.
   final String? initialInput;
+
+  /// Задача 819 — ссылка `lxbox://sub/…` или `lxbox://node/…`, открытая
+  /// снаружи: сразу показать подтверждение добавления.
+  final String? link;
 
   @override
   State<SubscriptionsScreen> createState() => _SubscriptionsScreenState();
@@ -144,6 +152,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
     _inputController.addListener(_onInputForHighlightDismiss);
     _scrollController.addListener(_onScrollForHighlightDismiss);
+    final link = widget.link;
+    if (link != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_addFromLxboxLink(link));
+      });
+    }
     final focus = widget.focusEntryId;
     if (focus != null) {
       WidgetsBinding.instance
@@ -706,6 +720,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       await _pasteFromClipboard();
       return;
     }
+    if (_isLxboxLink(text)) {
+      if (await _addFromLxboxLink(text) && mounted) {
+        _ignoreInputDismiss = true;
+        _inputController.clear();
+        _ignoreInputDismiss = false;
+      }
+      return;
+    }
     final baseline = _entryIds(widget.subController);
     await widget.subController.addFromInput(text);
     if (widget.subController.lastError == null) {
@@ -747,6 +769,66 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
+  /// Ссылка L×Box, которую понимает вставка: подписка, сервер или правила.
+  bool _isLxboxLink(String text) =>
+      isLxboxServerLink(text) || isRulesLink(text);
+
+  /// Задача 819 — ссылка `lxbox://` снаружи, из буфера, поля ввода или
+  /// QR-кода. До «Add» ничего не добавляется и не скачивается. Правила уходят
+  /// в свой предпросмотр. `true` — добавлено.
+  Future<bool> _addFromLxboxLink(String text,
+      {UserSource origin = UserSource.paste}) async {
+    if (isRulesLink(text)) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => RoutingScreen(
+          subController: widget.subController,
+          homeController: widget.homeController,
+          initialTab: RoutingTab.rules,
+          rulesLink: text,
+        ),
+      ));
+      return false;
+    }
+    final LxboxLink link;
+    try {
+      link = parseLxboxLink(text);
+    } on LxboxLinkException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(lxboxLinkErrorText(e.message))));
+      return false;
+    }
+    final title = getLocalText.s("Add servers");
+    final (input, name) = switch (link) {
+      LxboxSubLink(:final url, :final name) => (url, name),
+      LxboxNodeLink(:final text) => (text, ''),
+    };
+    final analysis = analyzeLxboxLink(link);
+    if (analysis.type == 'unknown') {
+      showUnknownFormatDialog(context, input, title: title);
+      return false;
+    }
+    final confirmed = await showConfirmAddDialog(context, analysis, title: title);
+    if (confirmed != true || !mounted) return false;
+    final baseline = _entryIds(widget.subController);
+    await widget.subController
+        .addFromInput(input, origin: origin, subscriptionName: name);
+    final addErr = widget.subController.lastError;
+    if (addErr == null) {
+      _snackExtrasDropped();
+      await _regenerateAndSave(entryBaseline: baseline);
+      return true;
+    }
+    if (mounted) {
+      _presentParseRejectSheetIfNeeded();
+      if (addErr is! ParseInputRejectedMsg || !addErr.hasDropped) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(addErr.render())),
+        );
+      }
+    }
+    return false;
+  }
+
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -759,6 +841,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       return;
     }
 
+    if (_isLxboxLink(text)) {
+      if (mounted) await _addFromLxboxLink(text);
+      return;
+    }
     final analysis = analyzeClipboard(text);
     if (!mounted) return;
 
@@ -809,6 +895,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
 
     final text = outcome.value;
+    if (_isLxboxLink(text)) {
+      await _addFromLxboxLink(text, origin: UserSource.qr);
+      return;
+    }
     final analysis = analyzeClipboard(text);
     if (!mounted) return;
 

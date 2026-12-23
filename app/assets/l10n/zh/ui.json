@@ -1,4 +1,16 @@
 {
+  "This link is empty or damaged": {
+    "value": "链接为空或已损坏"
+  },
+  "This link has no subscription address": {
+    "value": "链接中没有订阅地址"
+  },
+  "This link has a subscription address instead of a server": {
+    "value": "链接中是订阅地址，而不是服务器"
+  },
+  "This link is too large": {
+    "value": "链接过大"
+  },
   "No target — set to %s, rule disabled": {
     "value": "无目标 — 已设为 %s，规则已停用"
   },

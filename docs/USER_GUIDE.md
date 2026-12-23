@@ -24,6 +24,7 @@ code — about the logic and the order in which to set things up.
 - [Servers come from three sources: server, subscription, folder](#servers-come-from-three-sources-server-subscription-folder)
   - [Standalone server — one entry added by hand](#standalone-server--one-entry-added-by-hand)
   - [Subscription — a provider's server list that updates itself](#subscription--a-providers-server-list-that-updates-itself)
+  - [A link on a page adds a subscription or a server](#a-link-on-a-page-adds-a-subscription-or-a-server)
   - [Folder — a group of servers assembled by hand](#folder--a-group-of-servers-assembled-by-hand)
   - [Auto node — one list entry with a pool of servers inside](#auto-node--one-list-entry-with-a-pool-of-servers-inside)
   - [Servers carry traffic only through directions](#servers-carry-traffic-only-through-directions)
@@ -438,6 +439,26 @@ is marked "Choose the file again" in the list.
 The **Get WARP** item in the ⋮ menu of the Servers screen registers
 Cloudflare WARP for free and adds it as a server — for those without a
 subscription of their own. Details at the end of the guide.
+
+### A link on a page adds a subscription or a server
+
+A tap on a link that starts with `lxbox://sub/` (a subscription) or
+`lxbox://node/` (one or several servers) opens L×Box and shows what it adds:
+the full address of the subscription or the list of servers. Nothing is added
+or downloaded until you tap **Add**, and the VPN is not touched. Check the
+address: it is the site the servers will come from.
+
+If the app you got the link in does not make it tappable, copy the link and
+tap **+** on the Servers screen, or scan its QR code. If the link is damaged,
+L×Box says so and adds nothing. A link to a subscription you already have adds
+it a second time, as pasting its address does.
+
+For those who make such links: put the subscription address, with an optional
+name after `#`, or the server link into base64url and write it after the last
+slash: `https://example.com/s#My VPN` becomes
+`lxbox://sub/aHR0cHM6Ly9leGFtcGxlLmNvbS9zI015IFZQTg`. The
+[full format](../app/contract/docs/BACKUP.md) is in section 13 of the contract
+(in Russian).
 
 ### Folder — a group of servers assembled by hand
 
@@ -1096,11 +1117,13 @@ Three more facts decide whether a rule catches the traffic you expect:
 
 Routing → Rules → ⋮ → **Export rules...** saves the rules you pick to a file;
 the sheet of ways also has **Copy as link**, which puts them into one
-`lxbox://rules:…` link of up to 4000 characters, short enough for a chat
+`lxbox://rules/…` link of up to 4000 characters, short enough for a chat
 message. The DNS servers the rules use go with them. **Import rules...** asks
 **From file** or **From link**; a link field also takes the `https://` address
-of a rules file. A tap on such a link in a browser or a messenger opens L×Box
-with the same check. The launcher reads the same files and links.
+of a rules file. A tap on such a link on a web page opens L×Box with the same
+check. The launcher reads the same files and links. Links made by earlier
+versions (`lxbox://rules:…`) still work here; L×Box 2.26.6 does not read the
+new ones.
 
 Nothing changes before you confirm: the preview lists the rules with
 checkboxes, what does not come in and why, and what is adjusted. A rule whose

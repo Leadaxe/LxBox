@@ -114,8 +114,9 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
             </intent-filter>
-            <!-- Задача 819 — ссылки `lxbox://rules:…` из браузера и других
-                 приложений. Импорт всегда идёт через окно предпросмотра. -->
+            <!-- Задача 819 — ссылки `lxbox://` (подписка, сервер, правила) из
+                 браузера и других приложений. Добавление и импорт — всегда
+                 через окно подтверждения. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

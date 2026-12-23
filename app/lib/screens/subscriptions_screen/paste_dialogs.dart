@@ -7,11 +7,13 @@ import '../../services/l10n/locale_controller.dart';
 
 /// Dialog «Unknown format» — показывает обрезанный текст clipboard'а.
 /// Поведение 1:1 с прежней inline-версией в `_pasteFromClipboard`.
-void showUnknownFormatDialog(BuildContext context, String text) {
+/// [title] — заголовок, когда текст пришёл не из буфера (ссылка `lxbox://`).
+void showUnknownFormatDialog(BuildContext context, String text,
+    {String? title}) {
   showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(getLocalText.s("Add from clipboard")),
+      title: Text(title ?? getLocalText.s("Add from clipboard")),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,12 +45,16 @@ void showUnknownFormatDialog(BuildContext context, String text) {
 
 /// Confirm-dialog «Add from clipboard» — детект + предпросмотр. Возвращает
 /// `true` если юзер нажал «Add» (поведение 1:1 с прежней inline-версией).
+/// [title] — заголовок для ссылки `lxbox://`; её содержимое бывает длинным, и
+/// окно прокручивается.
 Future<bool?> showConfirmAddDialog(
-    BuildContext context, ClipboardAnalysis analysis) {
+    BuildContext context, ClipboardAnalysis analysis,
+    {String? title}) {
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(getLocalText.s("Add from clipboard")),
+      scrollable: title != null,
+      title: Text(title ?? getLocalText.s("Add from clipboard")),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

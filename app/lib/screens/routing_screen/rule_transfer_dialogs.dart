@@ -644,7 +644,7 @@ Future<RulesImportSource?> showRulesImportSourceSheet(BuildContext context) {
   );
 }
 
-/// Задача 819 — поле для ссылки `lxbox://rules:…` или адреса `https://…`.
+/// Задача 819 — поле для ссылки `lxbox://rules/…` или адреса `https://…`.
 /// [initial] — подходящая ссылка из буфера обмена. null — отмена.
 Future<String?> showRulesLinkInputDialog(BuildContext context,
     {String initial = ''}) {
@@ -685,7 +685,7 @@ class _RulesLinkInputDialogState extends State<_RulesLinkInputDialog> {
         keyboardType: TextInputType.url,
         decoration: const InputDecoration(
           // l10n-exempt: образец формы ссылки, одинаков во всех языках.
-          hintText: 'lxbox://rules:…  ·  https://…',
+          hintText: 'lxbox://rules/…  ·  https://…',
         ),
         onChanged: (_) => setState(() {}),
       ),

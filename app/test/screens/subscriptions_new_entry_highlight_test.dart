@@ -50,7 +50,9 @@ class _FakeSubController extends SubscriptionController {
 
   @override
   Future<void> addFromInput(String input,
-      {String? nameHint, UserSource origin = UserSource.paste}) async {
+      {String? nameHint,
+      UserSource origin = UserSource.paste,
+      String subscriptionName = ''}) async {
     debugSetEntries([...entries, _entry('added-${_seq++}', input.trim())]);
     notifyListeners();
   }

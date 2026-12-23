@@ -10,6 +10,22 @@
 
 ### Changed
 
+- **A tap on a link adds a subscription or a server.** `lxbox://sub/…` and
+  `lxbox://node/…` open L×Box and show the full subscription address or the list
+  of servers; nothing is added or downloaded until you tap Add. The same links
+  work from the clipboard, the input field and a QR code, and in the launcher.
+  (RU: Нажатие на ссылку добавляет подписку или сервер. `lxbox://sub/…` и
+  `lxbox://node/…` открывают L×Box и показывают полный адрес подписки или список
+  серверов; до кнопки Add ничего не добавляется и не скачивается. Те же ссылки
+  работают из буфера, поля ввода и QR-кода, а также в лаунчере.)
+
+- **Rule links are written as `lxbox://rules/…`.** Chrome did not open the
+  previous form, `lxbox://rules:…`. Old links are still read. L×Box 2.26.6 and
+  launcher 2.4.12 do not read the new form: update them. (RU: Ссылка на правила
+  пишется как `lxbox://rules/…`. Прежнюю запись, `lxbox://rules:…`, Chrome не
+  открывал. Старые ссылки читаются. L×Box 2.26.6 и лаунчер 2.4.12 новую запись
+  не читают: обновите их.)
+
 - **Get WARP: the Auto tab has the same header as Manual.** The Cloudflare cloud,
   the title and the description are shown until the check starts. On Manual the
   line with the link to the Cloudflare terms moved from the bottom to the header.

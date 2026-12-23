@@ -2,6 +2,7 @@ import '../../models/body_address.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/lxbox_links.dart';
 import '../../services/parser/body_decoder.dart';
 import '../../services/parser/engine/section_loader.dart';
 import '../../services/parser/parse_all.dart';
@@ -61,6 +62,60 @@ List<NodeWarning> _droppedOf(DecodedBody decoded) {
   }
   return dropped;
 }
+
+/// Задача 819 — превью ссылки `lxbox://sub/` или `lxbox://node/`. Адрес
+/// подписки показывается целиком: по нему человек решает, доверять ли ему.
+/// Несколько серверов — строкой на каждый.
+ClipboardAnalysis analyzeLxboxLink(LxboxLink link) {
+  switch (link) {
+    case LxboxSubLink(:final url, :final name):
+      return ClipboardAnalysis(
+        type: 'subscription',
+        title: getLocalText.s("Subscription URL"),
+        subtitle: name.isEmpty ? url : '$name\n$url',
+      );
+    case LxboxNodeLink(:final text):
+      // Ссылка-указатель на подписку: скачиваться будет этот адрес.
+      final pointer = subscriptionUrlOfLink(text);
+      if (pointer != null) return analyzeLxboxLink(LxboxSubLink(pointer, ''));
+      final analysis = analyzeClipboard(text);
+      if (analysis.type != 'direct' || !text.trim().contains('\n')) {
+        return analysis;
+      }
+      final dropped = <NodeWarning>[];
+      final List<NodeSpec> nodes;
+      try {
+        nodes = parseAll(decode(text), dropped: dropped);
+      } catch (_) {
+        return analysis;
+      }
+      if (nodes.length < 2) return analysis;
+      return ClipboardAnalysis(
+        type: 'direct',
+        title: getLocalText.plural("%d nodes", nodes.length),
+        subtitle: [
+          for (final n in nodes)
+            [n.label, addressText(n.server, n.port)]
+                .where((t) => t.isNotEmpty)
+                .join(' — '),
+        ].join('\n'),
+      ).withDropped(dropped);
+  }
+}
+
+/// Задача 819 — текст отказа ссылки на языке приложения. Литералы здесь, а не
+/// в `lxbox_links.dart`: гейт словаря ищет ключи по вызовам `getLocalText`.
+String lxboxLinkErrorText(String message) => switch (message) {
+      kLxboxLinkDamaged => getLocalText.s("This link is empty or damaged"),
+      kLxboxLinkNoAddress =>
+        getLocalText.s("This link has no subscription address"),
+      kLxboxLinkNodeIsSub => getLocalText
+          .s("This link has a subscription address instead of a server"),
+      kLxboxLinkTooLarge => getLocalText.s("This link is too large"),
+      kLxboxLinkNotSupported =>
+        getLocalText.s("This link is not supported by this app version"),
+      _ => message,
+    };
 
 ClipboardAnalysis analyzeClipboard(String text) {
   // Контракт 1.1.176 — ссылка-указатель на подписку показывается подпиской:

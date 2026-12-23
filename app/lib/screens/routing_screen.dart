@@ -89,7 +89,7 @@ class RoutingScreen extends StatefulWidget {
   /// DNS-health и nudge-ссылок `route:dns`, `route:routing/dns`.
   final RoutingTab initialTab;
 
-  /// Задача 819 — ссылка `lxbox://rules:…`, открытая снаружи: после загрузки
+  /// Задача 819 — ссылка `lxbox://rules/…`, открытая снаружи: после загрузки
   /// экрана сразу идёт её импорт (предпросмотр с подтверждением).
   final String? rulesLink;
 

@@ -1246,8 +1246,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// потерялось бы при ре-парсе после рестарта.
   /// [origin] — откуда приехала строка. Дефолт `paste` сохраняет поведение
   /// всех существующих вызовов; §375 (QR-сканер) передаёт `UserSource.qr`.
+  /// [subscriptionName] — название подписки из ссылки `lxbox://sub/` (задача
+  /// 819); пусто — имя даст ответ сервера, как у вставленного адреса.
   Future<void> addFromInput(String input,
-      {String? nameHint, UserSource origin = UserSource.paste}) async {
+      {String? nameHint,
+      UserSource origin = UserSource.paste,
+      String subscriptionName = ''}) async {
     final pasted = input.trim();
     if (pasted.isEmpty) return;
     _usageOrigin(isSubscriptionUrl(pasted)
@@ -1301,9 +1305,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       if (isSubscriptionUrl(trimmed)) {
         final list = SubscriptionServers(
           id: newUuidV4(),
-          name: '',
+          name: subscriptionName,
           enabled: true,
-          tagPrefix: '',
+          tagPrefix: _autoTagPrefixForName(subscriptionName),
           detourPolicy: DetourPolicy.defaults,
           url: trimmed,
           updateIntervalHours: 0, // §685 — «As subscription»
