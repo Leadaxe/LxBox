@@ -250,7 +250,8 @@ VPN-сервера; неудачное обновление дольше на о
 proxy (<адрес:порт>)`, затем `Fetch through the app's own proxy succeeded for
 <хост>` или `Fetch through the app's own proxy failed for <хост>: <ошибка>`.
 
-Проверка: `test/subscription/own_proxy_fallback_test.dart`; на эмуляторе — впереди.
+Проверка: `test/subscription/own_proxy_fallback_test.dart`; на эмуляторе
+23.12.2026 — удача, неудача, окно закрыто, режимы с туннелем, сертификат.
 Документы: CHANGELOG, `001-SUBSCRIPTIONS` (FEATURE, fetch-cache-offline),
 ARCHITECTURE.
 

@@ -100,4 +100,4 @@ updated, «Last success · Last attempt · N nodes», кнопка «Refresh now
 | 7 | [561](../../../tasks/561-dropped-only-in-source-summary.md) | Выполнено | Отбраковки живут в сводке подписки, восстанавливаются из кэша |
 | 8 | [515](../../../tasks/515-workspace-switch-stale-controller-persist.md) | Released v2.25.2 | Ответ после переключения пространства не пишется |
 | 9 | [603](../../../tasks/603-subscription-and-own-server-bugs.md) | Реализовано | Ключ кэша = SHA-256 от URL, одноразовый перенос файлов старого ключа |
-| 10 | [027F](../../../tasks/027F-subscription-auto-update/spec.md) | Реализовано, проверка на устройстве впереди | Режим Proxy: одна запасная попытка через собственный прокси |
+| 10 | [027F](../../../tasks/027F-subscription-auto-update/spec.md) | Реализовано, проверено на эмуляторе | Режим Proxy: одна запасная попытка через собственный прокси |

@@ -99,4 +99,4 @@ updated, "Last success · Last attempt · N nodes", "Refresh now" button.
 | 7 | [561](../../../tasks/561-dropped-only-in-source-summary.md) | Done | Rejections live in the subscription summary, restored from cache |
 | 8 | [515](../../../tasks/515-workspace-switch-stale-controller-persist.md) | Released v2.25.2 | A response after a workspace switch is not written |
 | 9 | [603](../../../tasks/603-subscription-and-own-server-bugs.md) | Implemented | Cache key = SHA-256 of the URL, one-time move of old-key files |
-| 10 | [027F](../../../tasks/027F-subscription-auto-update/spec.md) | Implemented, device check pending | Proxy mode: one fallback attempt through the app's own proxy |
+| 10 | [027F](../../../tasks/027F-subscription-auto-update/spec.md) | Implemented, checked on the emulator | Proxy mode: one fallback attempt through the app's own proxy |
