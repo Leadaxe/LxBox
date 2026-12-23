@@ -229,6 +229,7 @@ String? _buildReplacement(
 
   switch (rule.replaceMode) {
     case ImportRuleReplaceMode.set:
+      if (currentValue == null && !rule.createMissing) return null;
       return expanded;
 
     case ImportRuleReplaceMode.substitute:

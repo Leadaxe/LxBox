@@ -24,7 +24,8 @@ import 'dart:convert';
 /// Если путь указывает не на лист (например `tls.utls`), поддерево
 /// сериализуется в компактный JSON и правило работает с ним как с текстом.
 /// Несуществующий путь = `null`: условие по нему не матчится (кроме `negate`),
-/// замена по нему не применяется.
+/// Replace в режиме `set` такой путь создаёт, если у правила не снято
+/// [ImportRule.createMissing]; `substitute` не применяется.
 typedef JsonPath = String;
 
 enum ImportRuleOperator {
@@ -189,6 +190,10 @@ class ImportRule {
   /// берётся паттерн первого условия по тому же пути.
   final String substitutePattern;
 
+  /// Режим [ImportRuleReplaceMode.set]: создавать поле [targetPath], если его
+  /// в узле нет. `false` — узел без поля правило не меняет.
+  final bool createMissing;
+
   /// Per-rule вкл/выкл (плюс общий тумблер набора на подписке).
   final bool enabled;
 
@@ -200,6 +205,7 @@ class ImportRule {
     this.replacement = '',
     this.replaceMode = ImportRuleReplaceMode.set,
     this.substitutePattern = '',
+    this.createMissing = true,
     this.enabled = true,
   });
 
@@ -236,6 +242,7 @@ class ImportRule {
         if (replaceMode != ImportRuleReplaceMode.set)
           'replace_mode': replaceMode.name,
         if (substitutePattern.isNotEmpty) 'substitute': substitutePattern,
+        if (!createMissing) 'create_missing': false,
         if (!enabled) 'enabled': false,
       };
 
@@ -280,6 +287,7 @@ class ImportRule {
       replacement: (j['replacement'] as String?) ?? '',
       replaceMode: ImportRuleReplaceMode.fromName(j['replace_mode'] as String?),
       substitutePattern: (j['substitute'] as String?) ?? '',
+      createMissing: (j['create_missing'] as bool?) ?? true,
       enabled: (j['enabled'] as bool?) ?? true,
     );
   }
@@ -292,6 +300,7 @@ class ImportRule {
     String? replacement,
     ImportRuleReplaceMode? replaceMode,
     String? substitutePattern,
+    bool? createMissing,
     bool? enabled,
   }) =>
       ImportRule(
@@ -302,6 +311,7 @@ class ImportRule {
         replacement: replacement ?? this.replacement,
         replaceMode: replaceMode ?? this.replaceMode,
         substitutePattern: substitutePattern ?? this.substitutePattern,
+        createMissing: createMissing ?? this.createMissing,
         enabled: enabled ?? this.enabled,
       );
 
@@ -338,6 +348,7 @@ class ImportRule {
           replacement == other.replacement &&
           replaceMode == other.replaceMode &&
           substitutePattern == other.substitutePattern &&
+          createMissing == other.createMissing &&
           enabled == other.enabled);
 
   @override
@@ -349,6 +360,7 @@ class ImportRule {
         replacement,
         replaceMode,
         substitutePattern,
+        createMissing,
         enabled,
       );
 

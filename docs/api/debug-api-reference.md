@@ -788,6 +788,7 @@ Shape правила = `ImportRule.toJson()` (тот же, что в storage/bac
 `conditions[]` (`path`, `op`: `contains|equals|matches`, `pattern`, `negate`,
 `case_sensitive`), `match`: `all|any`, `action`: `replace|disable|enable`,
 `target_path`, `replacement`, `replace_mode`: `set|substitute`, `substitute`,
+`create_missing` (default `true`; `false`: `set` leaves nodes without the field unchanged),
 `enabled`. Enum'ы и имена полей проверяются строго → 400.
 
 ```bash

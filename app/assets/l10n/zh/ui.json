@@ -818,6 +818,9 @@
   "Add all defaults": {
     "value": "添加全部默认服务器"
   },
+  "Create the field if the node has none": {
+    "value": "节点没有该字段时创建它"
+  },
   "Custom server": {
     "value": "自定义服务器"
   },

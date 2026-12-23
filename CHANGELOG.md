@@ -10,6 +10,13 @@
 
 ### Changed
 
+- **Import rules: Create the field if the node has none.** The checkbox appears
+  with Set whole value and is on by default, as before. Turned off, the rule only
+  replaces the field where the node already has it. (RU: Правила импорта:
+  «Создавать поле, если его в узле нет». Галка видна при Set whole value и
+  включена по умолчанию, как и работало раньше. Если её снять, правило только
+  заменяет поле там, где оно уже есть.)
+
 - **Bypass the tunnel shows which entries are not applied.** An entry that
   includes the tunnel's own address, or is not an address range, gets a warning
   sign under the field with the reason, as soon as it is typed. Before, only the

@@ -822,6 +822,7 @@ const _importRuleFields = {
   'replacement',
   'replace_mode',
   'substitute',
+  'create_missing',
   'enabled',
 };
 
@@ -871,6 +872,7 @@ ImportRule _parseRule(Map<String, dynamic> body, {ImportRule? base}) {
         ? enumField('replace_mode', ImportRuleReplaceMode.values)
         : null,
     substitutePattern: fieldString(body, 'substitute'),
+    createMissing: fieldBool(body, 'create_missing'),
     enabled: fieldBool(body, 'enabled'),
   );
 }

@@ -1013,6 +1013,9 @@
   "Add all defaults": {
     "value": "Добавить все стандартные"
   },
+  "Create the field if the node has none": {
+    "value": "Создавать поле, если его в узле нет"
+  },
   "Custom server": {
     "value": "Свой сервер"
   },

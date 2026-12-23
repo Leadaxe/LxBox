@@ -702,6 +702,7 @@ the whole array (`reorderSources`).
       "replacement": "$1"                     // replacement takes $1..$9 from the matches condition.
     },                                        // replace_mode ∈ {set|substitute} (only substitute
     {                                         // is written); substitute? is what to find in the value.
+                                              // create_missing: only false is written (set skips nodes without the field).
       "conditions": [
         {"path": "tag", "op": "contains", "pattern": "⚡"}
       ],

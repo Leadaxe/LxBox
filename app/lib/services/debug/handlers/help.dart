@@ -357,7 +357,7 @@ GET    /subs/{id}/rules                        List: {import_rules_enabled, rule
 POST   /subs/{id}/rules[?index=N]              Create (201). ImportRule shape:
                                                  {conditions:[{path,op,pattern,negate,case_sensitive}],
                                                  match:all|any, action:replace|disable|enable, target_path,
-                                                 replacement, replace_mode:set|substitute, substitute, enabled}.
+                                                 replacement, replace_mode:set|substitute, substitute, create_missing, enabled}.
                                                  op: contains|equals|matches. index inserts at position
                                                  (default: append). "usable":false = rule parses but will be
                                                  skipped on apply (e.g. Replace without target_path) — allowed.
