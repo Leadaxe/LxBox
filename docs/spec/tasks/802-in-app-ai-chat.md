@@ -538,7 +538,7 @@ off, so the batch has to finish on the phone alone.
   the connection, so the next call of the batch goes through the new VPN.
 - The step says `safe_batches: true`: both are understood.
 
-## Snapshots and the way back (draft, 2026-12-23, waits for the owner's yes)
+## Snapshots and the way back (owner, 2026-12-23)
 
 A change by the assistant may cut the person off from the assistant itself. The
 app then puts everything back on its own.
@@ -564,7 +564,8 @@ off one batch, always with a card.
    set before the batch and taken off after a good ping. A mark found at the next
    start of the app → ping → restore if there is no answer. While the app is
    closed nothing happens.
-4. **Time.** Ping: directly and through the relay at once, 8 s. After the batch:
+4. **Time.** The copy: 60 MB of rule sets in 40 files take about 0.25 s on the
+   emulator, unchanged files are compared and not written again. Ping: directly and through the relay at once, 8 s. After the batch:
    first wait until the VPN has connected or failed (up to 60 s), then ping every
    3 s for 30 s. Usual price of a step — about a second; the longest wait — about
    100 s, plus the restore with a VPN restart. The phone has no network at all →
@@ -617,9 +618,8 @@ With the chat server: the step says `snapshots: true` (a restore of `ai_step`,
 `results`, `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection`,
 `was_offline`) and `rollback_error`.
 
-The moment of `ai_start` is not decided yet: the owner said «при запуске сессии»,
-and the text of the confirmation depends on it. Proposed: it is taken before the
-first batch with changes of a conversation, not at its opening: a conversation without changes costs nothing. It lives until a new
+`ai_start` is taken before the first batch with changes of a conversation, not at
+its opening: a conversation without changes costs nothing. It lives until a new
 conversation, turning the chat off, or 10 minutes after the person left the chat
 screen; coming back within them keeps it.
 
