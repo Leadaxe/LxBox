@@ -3,8 +3,11 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../../controllers/home_controller.dart';
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
+import '../config_dirty_check.dart';
+import '../config_staleness.dart';
 import '../core_reject/core_reject_state.dart';
 import '../debug/debug_registry.dart';
 import '../pending_group_picks.dart';
@@ -106,6 +109,34 @@ class AiStepSystem {
     }
   }
 
+  /// Работает ли VPN на том, что сейчас сохранено. Пока нет, проверка связи
+  /// ничего не говорит об изменениях: оборвать её они могут позже.
+  /// [wait] — дождаться ядра, если оно как раз перезапускается; иначе ответ
+  /// «ещё нет».
+  Future<bool> applied({bool wait = true}) async {
+    HomeController? home;
+    for (var i = 0; i < 50; i++) {
+      home = DebugRegistry.I.home;
+      if (home == null ||
+          SettingsStorage.configDirty ||
+          await BoxVpnClient().getVpnStatus() != TunnelStatus.connected) {
+        return false;
+      }
+      final saved = await ConfigDirtyCheck.readSavedConfig();
+      if (saved == null) return false;
+      switch (await home.savedConfigVerdict(saved)) {
+        case StalenessVerdict.fresh:
+          return true;
+        case StalenessVerdict.stale:
+          return false;
+        case StalenessVerdict.unknown: // ядро ещё перезапускается
+          if (!wait) return false;
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
+    return home != null && !home.state.configChangedNeedRestart;
+  }
+
   /// Выполнить пачку [body] и заметить правки настроек, которые сделала не она:
   /// человек мог уйти с экрана чата и менять их сам.
   Future<T> watched<T>(Future<T> Function() body, void Function() onEdit) async {
@@ -197,6 +228,10 @@ String aiPrintOf({required String settings, required String later}) {
   final a = settings.split(':'), b = later.split(':');
   return a.length == 3 && b.length == 3 ? '${a[0]}:${b[1]}:${b[2]}' : settings;
 }
+
+/// Выбранные серверы в отпечатке.
+String aiPicksOf(String print) =>
+    print.split(':').elementAtOrNull(1) ?? '';
 
 /// Менял ли человек что-то между отпечатками. [vpn] — считать ли правкой
 /// включённый или выключенный VPN: сразу после изменений он мог упасть и сам,

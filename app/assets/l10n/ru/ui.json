@@ -9122,6 +9122,9 @@
   "The connection to the assistant was lost, the changes were undone.": {
     "value": "Связь с AI-помощью пропала, изменения отменены."
   },
+  "The changes were undone, but there is still no connection to the assistant.": {
+    "value": "Изменения отменены, но связи с AI-помощью всё равно нет."
+  },
   "The connection to the assistant was lost, and the changes could not be undone.": {
     "value": "Связь с AI-помощью пропала, отменить изменения не удалось."
   },

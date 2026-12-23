@@ -39,6 +39,8 @@ class _NoSnapshots extends AiStepSystem {
   Future<AiVpnMark> vpnMark() async =>
       (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.disconnected);
   @override
+  Future<bool> applied({bool wait = true}) async => true;
+  @override
   Future<bool> vpnSettled(AiVpnMark mark, {bool starting = false}) async =>
       false;
   @override
@@ -263,13 +265,15 @@ void main() {
     chat.entries
       ..add(AiUndoneEntry(all: false, note: 'VPN: no permission'))
       ..add(AiNoticeEntry(AiNoticeKind.undoAsk))
-      ..add(AiNoticeEntry(AiNoticeKind.undoFailed));
+      ..add(AiNoticeEntry(AiNoticeKind.undoFailed))
+      ..add(AiNoticeEntry(AiNoticeKind.stillOffline));
     await act(tester, () => chat.setLevel(AiLevel.low)); // перерисовать
     await tester.pump();
     expect(find.textContaining('the changes were undone. VPN: no permission'),
         findsOneWidget);
     expect(find.text('Undo changes'), findsOneWidget);
     expect(find.textContaining('could not be undone'), findsOneWidget);
+    expect(find.textContaining('there is still no connection'), findsOneWidget);
   });
 
   testWidgets('вышли из чата: текст цел, ответ отмечен до возвращения',

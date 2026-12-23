@@ -620,6 +620,37 @@ On the screen:
   «Try again» appears and «Undo all» works again. The check runs, and restores if
   needed, when the network is back or on «Try again».
 
+**A change that is not in force yet** proves nothing by a good ping: a rule is saved,
+the VPN still runs on the old config, and the link breaks one step later, with the
+restart. So `ai_step` is the last state in which the VPN worked and the link was
+checked on it:
+
+- It is not taken anew while the assistant's changes wait: the saved config differs
+  from the running one (the core compares them), the settings are not built yet, or
+  the VPN is off. A new one is taken when the earlier steps are in force and the
+  ping passed after that.
+- A restore undoes all the steps after it. All their cards get the «undone» sign. The
+  results of the last batch carry `rolled_back`, the earlier ones go in
+  `undone_all` with `reason: "no_connection"` in the same step.
+- The person changed something between the steps, or one of them was a batch without
+  the protection → nothing is erased silently, the app asks.
+- The person restarted the VPN and the assistant stopped answering → the app checks
+  the link and asks, it does not restore by itself.
+- It outlives «Undo all» done to a later state, the 10 minutes after leaving and a
+  new conversation, for 24 hours at most. A new conversation does not know the runs
+  of the old one, they are not reported. Turning the chat off removes it.
+- The link is lost while the changes are not in force, the VPN did not move and the
+  picks are the same → the changes are not to blame (a server outage), nothing is
+  restored and the protection stays. A batch with a call that acts on the running VPN
+  at once does not count here.
+- «In force» is asked before a request goes out: an answer over the old config must
+  not end the protection.
+- `ai_start` newer than the restored `ai_step` (taken in a new conversation) is
+  removed: it holds the changes that were just undone.
+- After a restore, also after «Undo all», the link is checked again. Still no answer → a notice «The changes
+  were undone, but there is still no connection to the assistant.» with «Try again»
+  and, when there are earlier steps to undo, «Undo all».
+
 **After a VPN command** one answer is not enough: the first ping may still go the
 old way. The app waits until the restart of the core is over and pings once more
 3 s later. While the last batch is not checked, no new changes start: their

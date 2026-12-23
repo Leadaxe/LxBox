@@ -8777,6 +8777,9 @@
   "The connection to the assistant was lost, the changes were undone.": {
     "value": "与助手的连接已中断，更改已撤销。"
   },
+  "The changes were undone, but there is still no connection to the assistant.": {
+    "value": "更改已撤销，但仍然无法连接到助手。"
+  },
   "The connection to the assistant was lost, and the changes could not be undone.": {
     "value": "与助手的连接已中断，更改未能撤销。"
   },

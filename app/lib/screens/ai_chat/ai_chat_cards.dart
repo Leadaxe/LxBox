@@ -212,34 +212,35 @@ class AiServiceLine extends StatelessWidget {
 
 /// Пачка вызовов: чтения, сделанные без вопроса, — служебными строками,
 /// остальное — карточкой.
+/// «Откатить всё» — после подтверждения.
+Future<void> _undoAll(BuildContext context, AiChatController chat) async {
+  final since = chat.undoSince;
+  if (since == null) return;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(getLocalText.s("Undo all changes?")),
+      content: Text(getLocalText.s("The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.", formatTimeHm(since))),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(getLocalText.s("Cancel")),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(getLocalText.s("Undo all")),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await chat.undoAll();
+}
+
 class AiRunCard extends StatelessWidget {
   const AiRunCard({super.key, required this.entry, required this.chat});
 
   final AiRunEntry entry;
   final AiChatController chat;
-
-  Future<void> _undoAll(BuildContext context) async {
-    final since = chat.undoSince;
-    if (since == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Undo all changes?")),
-        content: Text(getLocalText.s("The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.", formatTimeHm(since))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(getLocalText.s("Cancel")),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(getLocalText.s("Undo all")),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await chat.undoAll();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -308,7 +309,7 @@ class AiRunCard extends StatelessWidget {
           TextButton.icon(
             icon: const Icon(Icons.undo, size: 18),
             label: Text(getLocalText.s("Undo all")),
-            onPressed: chat.canUndo ? () => _undoAll(context) : null,
+            onPressed: chat.canUndo ? () => _undoAll(context, chat) : null,
           ),
         ]),
       if (e.state == AiCardState.waiting && e.canDisable)
@@ -579,6 +580,10 @@ class AiNoticeCard extends StatelessWidget {
           Icons.info_outline,
           getLocalText.s("The changes could not be undone."),
         ),
+      AiNoticeKind.stillOffline => (
+          Icons.cloud_off_outlined,
+          getLocalText.s("The changes were undone, but there is still no connection to the assistant."),
+        ),
       AiNoticeKind.undoAsk => (
           Icons.cloud_off_outlined,
           getLocalText.s("There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too."),
@@ -588,6 +593,7 @@ class AiNoticeCard extends StatelessWidget {
         ? (getLocalText.s("Enter another code"), chat.enterAnotherCode)
         : switch (e.kind) {
             AiNoticeKind.offline ||
+            AiNoticeKind.stillOffline ||
             AiNoticeKind.upstream ||
             AiNoticeKind.codeLimit =>
               (getLocalText.s("Try again"), chat.retry),
@@ -615,14 +621,22 @@ class AiNoticeCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(text, style: TextStyle(color: fg)),
             if (action != null)
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  foregroundColor: red ? cs.onErrorContainer : null,
+              Wrap(spacing: 16, children: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    foregroundColor: red ? cs.onErrorContainer : null,
+                  ),
+                  onPressed: chat.busy ? null : action.$2,
+                  child: Text(action.$1),
                 ),
-                onPressed: chat.busy ? null : action.$2,
-                child: Text(action.$1),
-              ),
+                if (e.kind == AiNoticeKind.stillOffline && chat.canUndoEarlier)
+                  TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => _undoAll(context, chat),
+                    child: Text(getLocalText.s("Undo all")),
+                  ),
+              ]),
           ]),
         ),
       ]),
