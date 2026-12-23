@@ -324,6 +324,7 @@ class TailscaleStateStore {
     required String from,
     required String to,
     required Set<String> slotNames,
+    bool deleteUnused = true,
   }) =>
       _locked(() async {
         if (from == to) return;
@@ -338,7 +339,9 @@ class TailscaleStateStore {
           index.slots[to] = Map<String, String>.of(src);
         }
         await _write(root, index);
-        if (old != null) {
+        // Без удаления: каталоги, возможно, ещё держит ядро; ненужные снимет
+        // уборка сборки, когда оно остановлено.
+        if (old != null && deleteUnused) {
           await _deleteDirs(
               root, _unreferenced(index, {...slotNames, to}, old.values));
         }

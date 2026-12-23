@@ -1,6 +1,7 @@
 // 802 — снапшоты: снять и вернуть всё состояние. Главное здесь — не потерять
 // настройки: срыв на каждом шаге, запись прежним владельцем сцены, другое
 // пространство, импорт.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,6 +50,7 @@ void main() {
   late List<String> called;
   late List<Map<String, Object?>> groups;
   late bool starts;
+  Duration? slow;
 
   void mock() {
     ConfigDirtyCheck.resetForTesting();
@@ -72,6 +74,7 @@ void main() {
         case 'isConfigFromOtherVersion':
           return false;
         case 'getVpnStatus':
+          if (slow case final d?) await Future<void>.delayed(d);
           return {'status': vpn};
         case 'getReloadsDone':
           return reloads;
@@ -89,6 +92,20 @@ void main() {
       }
       return null;
     });
+  }
+
+  void copyDir(Directory from, Directory to) {
+    to.createSync(recursive: true);
+    for (final e in from.listSync(recursive: true)) {
+      final path = '${to.path}${e.path.substring(from.path.length)}';
+      if (e is Directory) {
+        Directory(path).createSync(recursive: true);
+      } else if (e is File && e.existsSync()) {
+        File(path)
+          ..parent.createSync(recursive: true)
+          ..writeAsBytesSync(e.readAsBytesSync());
+      }
+    }
   }
 
   Future<void> write(File f, String text) async {
@@ -138,6 +155,7 @@ void main() {
     called = [];
     groups = [];
     starts = true;
+    slow = null;
     mock();
     SettingsStorage.configDirty = false;
     await scene('before');
@@ -195,17 +213,17 @@ void main() {
     final deaths = <String, Directory>{};
     Future<void> die(String step) async {
       final to = Directory('${root.path}-$step');
-      await Process.run('cp', ['-R', root.path, to.path]);
+      copyDir(root, to);
       deaths[step] = to;
     }
 
     SnapshotStore.I.debugAfterStep = die;
     await SnapshotStore.I.copyBack(s);
     SnapshotStore.I.debugAfterStep = null;
-    expect(deaths.keys, ['scene', 'workspace', 'config', 'picks']);
+    expect(deaths.keys, ['workspace', 'scene', 'config', 'picks']);
     // И ещё одна: журнал уже есть, а файлы все прежние.
     final first = Directory('${root.path}-journal');
-    await Process.run('cp', ['-R', deaths['scene']!.path, first.path]);
+    copyDir(deaths['scene']!, first);
     deaths['journal'] = first;
     final keep = root;
     for (final d in deaths.entries) {
@@ -304,9 +322,68 @@ void main() {
     await snaps.restore(s);
     expect(ws.current, 'Home');
     await expectScene('before');
+    // То, что было на сцене Work, есть только там: ушло в свой слот.
+    expect(File('${docs().path}/workspaces/Work/lxbox_settings.json')
+        .readAsStringSync(), contains('after'));
+    expect(await ws.load('Work', stopVpn: () async => false),
+        WorkspaceLoadOutcome.loaded);
+    expect(await sceneTag(), 'after');
     // Слоты на месте, снапшота среди них нет.
     expect({for (final x in await WorkspaceStore.I.listSlots()) x.name},
         {'Home', 'Work'});
+  });
+
+  test('пространство без папки: его сцена при возврате не теряется', () async {
+    final s = await snaps.take('s'); // Default, слотов ещё нет
+    await ws.saveAs('Work');
+    await scene('work');
+    await snaps.restore(s);
+    expect(ws.current, 'Default');
+    await expectScene('before');
+    expect(File('${docs().path}/workspaces/Work/lxbox_settings.json')
+        .readAsStringSync(), contains('work'));
+  });
+
+  test('пока снапшот возвращается, другое пространство не загрузить',
+      () async {
+    await ws.copyTo('Work');
+    vpn = 'Started';
+    final s = await snaps.take('s');
+    WorkspaceLoadOutcome? got;
+    called.clear();
+    ws.onSceneRestored = () => unawaited(Future<void>.delayed(
+        const Duration(milliseconds: 5), () async {
+      got = await ws.load('Work', stopVpn: () async => false);
+    }));
+    addTearDown(() => ws.onSceneRestored = null);
+    slow = const Duration(milliseconds: 60);
+    await snaps.restore(s);
+    expect(got, WorkspaceLoadOutcome.busy);
+    expect(ws.restoring, isFalse);
+  });
+
+  test('хвост убитого возврата не трогает VPN спустя время', () async {
+    final s = await snaps.take('s'); // VPN выключен
+    await SnapshotStore.I.copyBack(s);
+    final j = File('${root.path}/no_backup/snapshots/restoring.json');
+    final m = jsonDecode(j.readAsStringSync()) as Map;
+    m['at'] = DateTime.now()
+        .subtract(const Duration(minutes: 10))
+        .millisecondsSinceEpoch;
+    j.writeAsStringSync(jsonEncode(m));
+    vpn = 'Started'; // человек включил сам
+    await snaps.finishPending();
+    expect(vpn, 'Started');
+    expect(j.existsSync(), isFalse);
+  });
+
+  test('оборванное снятие не оставляет папок', () async {
+    final half = Directory('${root.path}/no_backup/snapshots/half');
+    await half.create(recursive: true);
+    await snaps.take('s');
+    expect(await SnapshotStore.I.recover(), isNull);
+    expect(half.existsSync(), isFalse);
+    expect((await snaps.list()).single.name, 's');
   });
 
   test('в настройки, бэкап и каталог пространств снапшот не попадает',
@@ -373,6 +450,25 @@ void main() {
       expect(again.picks, {'vpn-1': 'Berlin'});
       await snaps.restore(again);
       expect(await PendingGroupPicks.read(), {'vpn-1': 'Berlin'});
+    });
+
+    test('выбор сменили до первого подъёма VPN: прежний — из конфига снапшота',
+        () async {
+      await config().writeAsString(jsonEncode({
+        'outbounds': [{'type': 'selector', 'tag': 'g', 'default': 'Berlin'}],
+      }));
+      final s = await snaps.take('s');
+      await PendingGroupPicks.picked('g', 'US');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      snaps.noteGroups([
+        const CcGroup(tag: 'g', type: 'Selector', selectable: true,
+            selected: 'US', isExpand: false, items: []),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      final again = (await snaps.read('s'))!;
+      expect(again.picks, {'g': 'Berlin'});
+      await snaps.restore(s.withPicks(again.picks));
+      expect(await PendingGroupPicks.read(), {'g': 'Berlin'});
     });
 
     test('VPN не поднялся: настройки вернулись, причина названа', () async {

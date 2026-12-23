@@ -358,6 +358,7 @@ Future<void> _save() async {
     return;
   }
   final data = Map<String, dynamic>.from(SettingsStorage._cache ?? {});
+  SettingsStorage.saveObserver?.call(data);
 
   // §751 — запись считается начатой с первого `await` (путь к файлам), а не
   // с `_atomicSave`: иначе ожидающий тест увидит пустой набор, пока путь ещё

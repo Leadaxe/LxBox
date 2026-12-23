@@ -579,8 +579,8 @@ off one batch, always with a card.
    HTTP answer of the model's address will do, the key is not sent.
 5. **What comes back.** Settings, sources, rules, rule sets, subscription cache,
    picks, VPN on or off: also after deletions, an imported backup. Another
-   Workspace loaded inside the batch: the mark of the current Workspace comes back
-   too, the slots themselves stay as they were saved. Not back: what was sent out
+   Workspace loaded meanwhile: its scene is saved into its own slot first, then the
+   mark of the current Workspace comes back. Not back: what was sent out
    (Taildrop, a WARP registration, statistics), saved files, cleared logs, closed
    connections. Tailscale: the node returns; its login returns if its state folder
    is still there, so the clean-up of unused folders counts snapshots as users.
@@ -614,6 +614,16 @@ On the screen:
   stays «not checked», the usual notice «No connection to the chat server» with
   «Try again» appears and «Undo all» works again. The check runs, and restores if
   needed, when the network is back or on «Try again».
+
+**After a VPN command** one answer is not enough: the first ping may still go the
+old way. The app waits until the restart of the core is over and pings once more
+3 s later. While the last batch is not checked, no new changes start: their
+snapshot would replace the one to go back to.
+
+**The person's own edits during the check** are not erased either: the settings are
+compared before the restore, and a write made during the batch by someone else than
+the batch is noticed. Then the app asks, as in the late check. The VPN going down
+by itself right after the changes is not an edit.
 
 **A late check** (the network came back after the 30 s, the app was started again)
 does not erase the person's own edits. At the end of the batch the app keeps a

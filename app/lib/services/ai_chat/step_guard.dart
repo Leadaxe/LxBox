@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
+import '../debug/debug_registry.dart';
 import '../settings_storage.dart';
 import '../snapshots/snapshot_service.dart';
 
@@ -22,6 +23,7 @@ final class AiGuardTimes {
     this.networkEvery = const Duration(seconds: 1),
     this.networkFor = const Duration(seconds: 30),
     this.lateEvery = const Duration(seconds: 10),
+    this.vpnGrace = const Duration(seconds: 3),
   });
 
   final Duration pingEvery;
@@ -31,7 +33,14 @@ final class AiGuardTimes {
 
   /// Как часто смотреть, не вернулась ли сеть, когда проверка отложена.
   final Duration lateEvery;
+
+  /// Сколько ждать, пока команда VPN без `wait` хотя бы начнётся: до этого
+  /// проверка прошла бы ещё через прежнее соединение.
+  final Duration vpnGrace;
 }
+
+/// VPN до пачки: по нему видно, что перезапуск ядра заказан и не кончился.
+typedef AiVpnMark = ({int reloadsSent, int? reloadsDone, TunnelStatus status});
 
 /// Что откату нужно от приложения; в тестах — подставное.
 class AiStepSystem {
@@ -53,22 +62,54 @@ class AiStepSystem {
 
   Future<void> delete(String name) => SnapshotService.I.delete(name);
 
-  /// Дождаться, пока VPN поднимется или остановится.
-  Future<void> vpnSettled() async {
+  Future<AiVpnMark> vpnMark() async => (
+        reloadsSent: DebugRegistry.I.home?.reloadCount ?? 0,
+        reloadsDone: await BoxVpnClient().getReloadsDone(),
+        status: await BoxVpnClient().getVpnStatus(),
+      );
+
+  /// Дождаться, пока VPN поднимется, остановится или кончит перезапуск,
+  /// заказанный после [mark]. Ответ — менялось ли с VPN что-нибудь.
+  Future<bool> vpnSettled(AiVpnMark mark) async {
     final limit = DateTime.now().add(const Duration(seconds: 60));
-    while (DateTime.now().isBefore(limit)) {
-      final s = await BoxVpnClient().getVpnStatus();
-      if (s != TunnelStatus.connecting && s != TunnelStatus.stopping) return;
+    while (true) {
+      final now = await vpnMark();
+      final sent = now.reloadsSent - mark.reloadsSent;
+      final done = (now.reloadsDone ?? 0) - (mark.reloadsDone ?? 0);
+      final busy = now.status == TunnelStatus.connecting ||
+          now.status == TunnelStatus.stopping ||
+          // Статус при перезапуске ядра не меняется.
+          now.status == TunnelStatus.connected && sent > 0 && done < sent;
+      if (!busy || DateTime.now().isAfter(limit)) {
+        return sent > 0 || done > 0 || now.status != mark.status;
+      }
       await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+  }
+
+  /// Выполнить пачку [body] и заметить правки настроек, которые сделала не она:
+  /// человек мог уйти с экрана чата и менять их сам.
+  Future<T> watched<T>(Future<T> Function() body, void Function() onEdit) async {
+    String? last;
+    String of(Map<String, dynamic> s) => aiStateFingerprint(s, const {}, false);
+    last = of(await SettingsStorage.exportRaw());
+    SettingsStorage.saveObserver = (s) {
+      final next = of(s);
+      if (next == last) return;
+      last = next;
+      if (Zone.current[#aiBatch] != true) onEdit();
+    };
+    try {
+      return await runZoned(body, zoneValues: {#aiBatch: true});
+    } finally {
+      SettingsStorage.saveObserver = null;
     }
   }
 
   /// Есть ли у телефона сеть под туннелем. Не узнали — считаем, что есть.
   Future<bool> hasNetwork() async {
     try {
-      final nets = await BoxVpnClient().getNetworkFacts();
-      return nets.isEmpty ||
-          nets.any((n) => n['type'] != 'vpn' && n['internet'] == true);
+      return await BoxVpnClient().hasNetwork() ?? true;
     } catch (_) {
       return true;
     }
@@ -99,7 +140,6 @@ const _ownFields = {
   'last_seen',
 };
 
-@visibleForTesting
 String aiStateFingerprint(
     Map<String, dynamic> settings, Map<String, String> picks, bool vpnUp) {
   Object? clean(Object? v) => switch (v) {
@@ -115,8 +155,22 @@ String aiStateFingerprint(
         final List l => [for (final x in l) clean(x)],
         _ => v,
       };
-  return sha256
-      .convert(utf8.encode(
-          jsonEncode([clean(settings), clean(picks), vpnUp])))
-      .toString();
+  String sha(Object? v) =>
+      sha256.convert(utf8.encode(jsonEncode(v))).toString();
+  return [
+    sha(clean(settings)),
+    picks.isEmpty ? '' : sha(clean(picks)),
+    vpnUp ? 'on' : 'off',
+  ].join(':');
+}
+
+/// Менял ли человек что-то между отпечатками. [vpn] — считать ли правкой
+/// включённый или выключенный VPN: сразу после изменений он мог упасть и сам,
+/// от них же. Выбор серверов без ядра неизвестен и правкой не считается.
+bool aiEdited(String before, String after, {required bool vpn}) {
+  final a = before.split(':'), b = after.split(':');
+  if (a.length != 3 || b.length != 3) return before != after;
+  return a[0] != b[0] ||
+      a[1].isNotEmpty && b[1].isNotEmpty && a[1] != b[1] ||
+      vpn && a[2] != b[2];
 }

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/tunnel_status.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_icons.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
@@ -35,7 +36,14 @@ class _NoSnapshots extends AiStepSystem {
   @override
   Future<void> delete(String name) async {}
   @override
-  Future<void> vpnSettled() async {}
+  Future<AiVpnMark> vpnMark() async =>
+      (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.disconnected);
+  @override
+  Future<bool> vpnSettled(AiVpnMark mark) async => false;
+  @override
+  Future<T> watched<T>(
+          Future<T> Function() body, void Function() onEdit) =>
+      body();
   @override
   Future<String> fingerprint() async => '';
 }
