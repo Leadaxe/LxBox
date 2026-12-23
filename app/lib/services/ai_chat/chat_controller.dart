@@ -518,7 +518,7 @@ class AiChatController extends ChangeNotifier {
   void _expireUndo() {
     if (_undo == null || _leftAt == null) return;
     // Посреди работы не отбирать: срок наступит после неё.
-    if (_busy || _working) {
+    if (_busy || _working || _midBatch) {
       _undoTimer = Timer(const Duration(seconds: 30), _expireUndo);
       return;
     }
@@ -2340,15 +2340,24 @@ class AiChatController extends ChangeNotifier {
       }
     } catch (x, st) {
       AppLog.I.error('[ai-chat] batch failed: $x\n$st');
+      if (back == null) await vpnBack();
       r = [
         for (final (i, done) in e.results.indexed)
           e.results[i] = done ?? AiCallResult(500, {'error': '${x.runtimeType}'}),
       ];
-      if (back == null) await vpnBack();
     }
-    final whole = r.every((x) => x.ok) && back == null && epoch == _epoch;
-    final next = whole && e.rest.isNotEmpty ? _nextPart(e, r) : null;
-    final free = next != null && await _isFree(next);
+    // Не пересобралось — изменения не действуют: дальше не идти.
+    final whole = r.every((x) => x.ok && (x.rebuild?.status ?? 0) < 400) &&
+        back == null &&
+        epoch == _epoch;
+    // Человек написал, пока часть шла: остальное — уже не то, о чём он просит.
+    var next =
+        whole && e.rest.isNotEmpty && !_typed ? _nextPart(e, r) : null;
+    var free = next != null && await _isFree(next);
+    if (_typed) {
+      next = null;
+      free = false;
+    }
     if (held case final h?) {
       if (linked && !free) {
         extra = await _verify(
@@ -2363,7 +2372,12 @@ class AiChatController extends ChangeNotifier {
       _midBatch = false;
       return notifyListeners();
     }
-    if (next != null && extra['rollback_reason'] != 'no_connection') {
+    if (_typed) next = null;
+    final kept = extra['rollback_reason'] != 'no_connection';
+    if (whole && kept && e.rest.isNotEmpty && next == null) {
+      extra = {...extra, 'declined': true};
+    }
+    if (next != null && kept) {
       next.carryExtra = {...e.carryExtra, ...extra};
       if (free) {
         next.chained = (
@@ -2433,16 +2447,21 @@ class AiChatController extends ChangeNotifier {
   /// включения: выполнить его. Одна попытка. `null` — возвращать нечего или
   /// VPN уже трогал человек.
   Future<AiVpnBackEntry?> _vpnBack(AiRunEntry e, Object? starts) async {
-    final failed = e.results.indexWhere(
-        (r) => r != null && !r.skipped && !r.ok);
-    if (failed < 0) return null;
-    final stop = e.calls.lastIndexWhere(
-        (c) => kAiStopsVpn.contains(c.path), failed);
-    if (stop < 0) return null;
+    bool reached(int i) => !(e.results[i]?.skipped ?? true);
+    // До своего включения пачка не дошла — значит, раньше была ошибка: вызова
+    // или пересборки конфига.
+    var stop = -1, start = -1;
+    for (final (i, c) in e.calls.indexed) {
+      if (kAiStopsVpn.contains(c.path) && reached(i)) {
+        stop = i;
+        start = -1;
+      } else if (stop >= 0 && start < 0 && kAiStartsVpn.contains(c.path)) {
+        start = i;
+      }
+    }
+    if (start < 0 || reached(start)) return null;
     if (e.results[stop]?.body case {'already_stopped': true}) return null;
-    final start = e.calls
-        .indexWhere((c) => kAiStartsVpn.contains(c.path), failed + 1);
-    if (start < 0 || !await system.vpnLeftOff(starts)) return null;
+    if (!await system.vpnLeftOff(starts)) return null;
     final c = e.calls[start];
     final wait = Uri.parse(c.api).queryParameters.containsKey('wait');
     AppLog.I.info('[ai-chat] the batch stopped with the VPN off: starting it');
@@ -2453,15 +2472,10 @@ class AiChatController extends ChangeNotifier {
             method: c.method,
             api: wait ? c.api : '${c.api}${c.api.contains('?') ? '&' : '?'}wait=30',
             body: c.body),
-      ], consent: _granted, approved: true))
+      ], consent: _granted, approved: true, asBuilt: true))
           .single;
-      final bad = r.rebuild != null && r.rebuild!.status >= 400
-          ? r.rebuild!.body
-          : r.ok
-              ? null
-              : r.body;
-      if (r.ok && bad == null) return AiVpnBackEntry();
-      return AiVpnBackEntry(switch (bad) {
+      if (r.ok) return AiVpnBackEntry();
+      return AiVpnBackEntry(switch (r.body) {
         {'reason': final String s} => s,
         {'error': {'message': final String s}} => s,
         {'error': final String s} => s,

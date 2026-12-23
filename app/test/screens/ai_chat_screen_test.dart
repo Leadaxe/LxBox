@@ -750,6 +750,11 @@ void main() {
     replies = [done];
     await act(tester, () => chat.cancelRun(third));
     seen(1, 0, 2);
+    // Не удаление по методу, но вернуть нельзя: сказано и без слов модели.
+    final fourth = await ask('b4', 'POST', '/logs/clear');
+    expect(find.text(cannot), findsOneWidget);
+    replies = [done];
+    await act(tester, () => chat.cancelRun(fourth));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 11));
   });

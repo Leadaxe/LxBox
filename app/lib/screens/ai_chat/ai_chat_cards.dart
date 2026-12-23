@@ -388,7 +388,8 @@ class AiRunCard extends StatelessWidget {
       ),
       for (final (i, c) in e.calls.indexed)
         _CallRow(index: i, call: c, entry: e, chat: chat),
-      if (danger && (e.deletes || e.lost.isNotEmpty)) ...[
+      if (danger &&
+          (e.deletes || e.lost.isNotEmpty || !e.undoReturns)) ...[
         if (e.lost.isNotEmpty || _return(e) != null) const Divider(),
         if (e.lost.isNotEmpty) ...[
           Text(getLocalText.s("What will be lost"),

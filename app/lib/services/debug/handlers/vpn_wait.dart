@@ -153,10 +153,19 @@ Future<Map<String, Object?>> waitVpnStop(
   // свой срок — событие и есть ответ.
   final limit = ok ? _kStopEvent : wait - clock.elapsed;
   final event = Stopwatch()..start();
-  while (!shown() && event.elapsed < limit) {
+  // Экран мог отстать и считать VPN выключенным: без ответа службы на саму
+  // остановку спросить и её.
+  Future<bool> down() async =>
+      shown() &&
+      (ok ||
+          switch (await BoxVpnClient().getVpnStatus()) {
+            TunnelStatus.disconnected || TunnelStatus.revoked => true,
+            _ => false,
+          });
+  while (!await down() && event.elapsed < limit) {
     await Future<void>.delayed(_kStopPoll);
   }
-  if (!ok && !shown()) {
+  if (!ok && !await down()) {
     throw NotStopped(
         state: home.state.tunnel.name, waitedMs: clock.elapsedMilliseconds);
   }

@@ -180,6 +180,13 @@ void main() {
       finish();
     });
 
+    test('экран отстал, остановка не удалась — не «остановлен»', () async {
+      event('Stopped'); // экран думает, что выключен; служба — нет
+      stopped.complete(false);
+      await expectLater(
+          post('stop-vpn?wait=1'), throwsA(isA<NotStopped>()));
+    });
+
     test('уже выключен — сразу, already_stopped', () async {
       event('Stopped');
       status = 'Stopped';

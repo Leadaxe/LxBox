@@ -866,6 +866,55 @@ void main() {
       expect(await chat.stepAnswer(cards().last, 0), contains('ok'));
     });
 
+    test('человек написал, пока шла первая часть: дальше не идём', () async {
+      for (final list in [[add, del], [del, add]]) {
+        sent.clear();
+        calls.clear();
+        chat.entries.clear();
+        await activated();
+        await chat.setPermissions(const AiPermissions());
+        onApi = (call) {
+          if (!call.startsWith('GET')) unawaited(chat.send('stop'));
+        };
+        replies = [runs(list), says('ok')];
+        await chat.send('go');
+        if (list.first == del) await chat.approveRun(cards().last);
+        onApi = null;
+        expect(did(), hasLength(1));
+        expect(cards(), hasLength(1));
+        expect([statuses(), results()['declined']], [[200, 0], true]);
+        expect((sent.last['events'] as List).last['type'], 'message');
+        await chat.saved;
+      }
+    });
+
+    test('конфиг не пересобрался: удаление не предлагается', () async {
+      SettingsStorage.configDirty = true;
+      apiReply = (call) => call == 'POST /action/rebuild-config'
+          ? const JsonResponse({'error': 'bad config'}, status: 500)
+          : null;
+      onApi = (call) {
+        if (call == 'POST /rules') SettingsStorage.markConfigDirty();
+      };
+      await activated();
+      replies = [runs([add, del]), says('ok')];
+      await chat.send('go');
+      expect(shown(), ['0:POST:done']);
+      expect(statuses(), [200, 0]);
+    });
+
+    test('ушёл на десять минут при ждущей второй: вернётся всё', () async {
+      await ask([on, del]);
+      chat.left();
+      clock = clock.add(const Duration(minutes: 11));
+      chat.checkTimers();
+      expect(chat.undoSince, isNotNull);
+      chat.entered();
+      replies = [says('ok')];
+      await chat.approveRun(cards().last);
+      expect(count('take ai_start'), 1);
+    });
+
     test('человек написал вместо ответа на вторую карточку', () async {
       await ask([on, del]);
       replies = [says('ok')];
@@ -933,6 +982,18 @@ void main() {
       expect(calls.where((x) => x.contains('start-vpn')), hasLength(1));
       expect([r['connection_restored'], r['connection_restore_error']], [false, 'broken']);
       expect(lines().single.error, 'broken');
+    });
+
+    test('перед включением не пересобрался конфиг: VPN включён на прежнем',
+        () async {
+      onApi = (call) {
+        if (call == 'POST /rules') SettingsStorage.markConfigDirty();
+      };
+      final r = await run(whole, {'POST /action/rebuild-config': 500});
+      expect(r['connection_restored'], isTrue);
+      expect(calls.last, 'POST /action/start-vpn-headless');
+      expect([for (final x in r['results'] as List) (x as Map)['status']],
+          [200, 200, 0]);
     });
 
     test('возвращать нечего или нельзя', () async {

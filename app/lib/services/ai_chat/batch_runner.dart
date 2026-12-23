@@ -273,12 +273,14 @@ class AiBatchRunner {
   /// Выполнить пачку по порядку. Изменения выполняются только с [approved]
   /// — человек нажал кнопку на карточке; такая пачка останавливается на
   /// первой ошибке. [disable] — единственное удаление пачки заменить
-  /// выключением. [onResult] — для статусов на карточке.
+  /// выключением. [onResult] — для статусов на карточке. [asBuilt] — старт VPN
+  /// на готовом конфиге, даже если изменения в него не вошли.
   Future<List<AiCallResult>> run(
     List<AiCall> calls, {
     required Set<AiDataKind> consent,
     required bool approved,
     bool disable = false,
+    bool asBuilt = false,
     void Function(int index, AiCallResult result)? onResult,
   }) async {
     if (needsCard(calls) && !approved) {
@@ -312,7 +314,8 @@ class AiBatchRunner {
         continue;
       }
 
-      if (_kRestarts.contains(c.path) &&
+      if (!asBuilt &&
+          _kRestarts.contains(c.path) &&
           (rebuildDue || await _staleConfig())) {
         final r = await _rebuild();
         rebuildDue = false;
